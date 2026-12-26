@@ -15,6 +15,7 @@ import { brandTheme, resolveAllModes, resolvePreview, type BrandInput } from '@p
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as B from './src/state/brand-input';
+import * as FB from './src/state/file-brands';
 import { BLANK_BRAND, seedFromColor } from './src/state/start-input';
 import { MODE_REFS, paletteRemovalEffects } from './src/state/name-refs';
 
@@ -166,13 +167,17 @@ const SNAPSHOT = [...new Set([...PROMISED, ...rows])];
 // modePalettes' copy is held in 3d instead, from dark.
 const unset = SNAPSHOT.filter((k) => b2[k]?.light === undefined && k !== 'modeLevers' && k !== 'modePalettes');
 ok(unset.length === 0, `#1946: light carries an entry in every snapshot field but modeLevers and modePalettes, so a dropped copy would show (unset: ${unset.join(', ') || 'none'})`);
-const lightInput = JSON.stringify(SNAPSHOT.map((k) => b2[k]?.light ?? null));
-const added = B.addCustomMode();
-const copied = (): string => JSON.stringify(SNAPSHOT.map((k) => b2[k]?.[added] ?? null));
-ok(copied() === lightInput, `the new custom mode holds a copy of light's per-mode input (${copied()})`);
-ok(JSON.stringify(store.brandState.customModes) === `[{"name":"${added}","base":"light"}]`, 'and keeps the record of the mode it started from');
+// The copy's picks name its own copy of each color (#4472), so light's `primary` reads `brand-2-primary` there, and its
+// palette swap is the one field light has none of.
+const COPIED = SNAPSHOT.filter((k) => k !== 'modePalettes');
+const lightInput = JSON.stringify(COPIED.map((k) => b2[k]?.light ?? null)).replaceAll('"palette":"primary"', '"palette":"brand-2-primary"');
+const added = `${FB.addBrandCopy('Prism3')}-light`;
+const copied = (): string => JSON.stringify(COPIED.map((k) => b2[k]?.[added] ?? null));
+ok(copied() === lightInput, `the new brand's light holds a copy of light's per-mode input (${copied()})`);
+ok(JSON.stringify(store.brandState.customModes) === '[{"name":"brand-2-light","base":"light","brand":"brand-2"},{"name":"brand-2-dark","base":"dark","brand":"brand-2"}]', `and is recorded as a brand, with a dark of its own (${JSON.stringify(store.brandState.customModes)})`);
 store.rebuild();
-const modeRoles = (m: string): string => JSON.stringify(resolveAllModes(brandTheme(structuredClone(store.brandState))).find((r) => r.mode === m)?.roles ?? null);
+// A role's color, not its path: the copy draws the same colors from its own palettes.
+const modeRoles = (m: string): string => JSON.stringify(Object.entries(resolveAllModes(brandTheme(structuredClone(store.brandState))).find((r) => r.mode === m)?.roles ?? {}).map(([k, r]) => [k, (r as { hex: string }).hex]));
 const addedBefore = modeRoles(added);
 ok(store.lastError === null && addedBefore === modeRoles('light'), 'at creation it resolves exactly as light does');
 // Edit light afterward, every per-mode field it has: the copy is deep, so none of it reaches the custom mode.
@@ -182,76 +187,10 @@ ok(store.lastError === null && addedBefore === modeRoles('light'), 'at creation 
 (b2.outlineHoverFill!.light as Record<string, unknown>).hover = 'neutral.200';
 store.rebuild();
 ok(store.lastError === null && modeRoles('light') !== addedBefore, `light's edits are real: light moved (${store.lastError ?? 'resolved'})`);
-ok(copied() === lightInput && modeRoles(added) === addedBefore, 'a later edit to light leaves the custom mode, and what it resolves to, as they were');
+ok(copied() === lightInput && modeRoles(added) === addedBefore, 'a later edit to light leaves the new brand, and what it resolves to, as they were');
 
-console.log('\n3d. The source is chosen at creation, then only recorded (#1946, owner decision O1 B, 2026-11-19)');
-// EXPECTED: the owner's O1 B, typed here: creation asks Light or Dark and copies that mode's per-mode input; afterward
-// `base` is a record nothing sets. ACTUAL: the store, and the engine's own resolution of the result.
+console.log('\n4. Personality');
 reset();
-const b3 = store.brandState as unknown as Record<string, Record<string, unknown> | undefined>;
-const dstep = store.theme.palettes.find((p) => p.palette === 'primary')!.steps[3];
-b3.overrides = { dark: { 'text.link.default': { palette: 'primary', step: dstep.key } } };
-b3.modeLevers = { dark: { density: 'compact' } };
-// A palette swap in dark (#1729's modePalettes, a mode row since the merge with #1946): light cannot hold one, so dark's
-// is where its copy is checked.
-b3.modePalettes = { dark: { primary: 'accent' } };
-b3.surfaces = { light: { base: 50 }, dark: { base: 900 } };
-store.rebuild();
-ok(store.lastError === null, `dark carries per-mode input of its own (${store.lastError ?? 'no error'})`);
-const DARK_FIELDS = ['overrides', 'modeLevers', 'modePalettes', 'surfaces'];
-const darkInput = JSON.stringify(DARK_FIELDS.map((k) => b3[k]?.dark ?? null));
-const fromDark = B.addCustomMode('dark');
-ok(fromDark === 'custom-1' && JSON.stringify(store.brandState.customModes) === '[{"name":"custom-1","base":"dark"}]',
-  `#1946 O1 B: a custom mode created from Dark records dark as where it started (${JSON.stringify(store.brandState.customModes)})`);
-ok(JSON.stringify(DARK_FIELDS.map((k) => b3[k]?.['custom-1'] ?? null)) === darkInput,
-  `#1946 O1 B: it holds a copy of dark's per-mode input, not light's (${JSON.stringify(DARK_FIELDS.map((k) => b3[k]?.['custom-1'] ?? null))})`);
-store.rebuild();
-const pageOf = (m: string): string | null => resolveAllModes(brandTheme(structuredClone(store.brandState))).find((r) => r.mode === m)?.roles['background.primary']?.path ?? null;
-ok(store.lastError === null && pageOf('custom-1') === pageOf('dark') && pageOf('custom-1') !== pageOf('light'),
-  `#1946 O1 B: a mode created from Dark resolves dark surfaces (custom-1 ${pageOf('custom-1')}, dark ${pageOf('dark')}, light ${pageOf('light')})`);
-ok(modeRoles('custom-1') === modeRoles('dark'), '#1946 O1 B: at creation it resolves exactly as dark does');
-// Nothing the Brand page writes through can move `base` after creation: no export of the module sets it.
-const baseWriters = Object.entries(B).filter(([k, v]) => typeof v === 'function' && /base/i.test(k)).map(([k]) => k);
-ok(baseWriters.length === 0, `#1946 O1 B: the base can't be changed after creation: no writer for it (${baseWriters.join(', ') || 'none'})`);
-B.renameCustomMode(0, 'night');
-ok(JSON.stringify(store.brandState.customModes) === '[{"name":"night","base":"dark"}]', '#1946 O1 B: a rename keeps the record of where it started');
-// Dark off: dark has nothing of its own to copy, so it is not a source.
-ok(B.setModeOff('dark') === null, 'dark turns off');
-const before3d = JSON.stringify(store.brandState);
-ok(B.addCustomMode('dark') === null && JSON.stringify(store.brandState) === before3d, '#1946 O1 B: with dark off, a custom mode cannot be created from dark, and nothing is written');
-ok(B.addCustomMode() === 'custom-2' && store.brandState.customModes?.at(-1)?.base === 'light', '#1946 O1 B: Light stays the default source');
-
-console.log('\n4. Custom modes and personality');
-reset();
-const name = B.addCustomMode();
-ok(name === 'custom-1' && takes(), `a custom mode is added as custom-1, and the engine takes it (${name})`);
-ok(!B.renameCustomMode(0, 'dark') && !B.renameCustomMode(0, 'Bad Name'), 'a custom mode cannot take a built-in name or a name that is not a slug');
-ok(B.renameCustomMode(0, 'promo') && B.customModes()[0].name === 'promo' && takes(), 'a custom mode renames');
-B.removeCustomMode(0);
-ok(store.brandState.customModes === undefined, 'removing the last custom mode leaves none');
-// D4 (#2487): a removed custom mode takes its per-mode data with it. The removal above is of a mode that never had any,
-// so it could not tell. Here custom-1 carries all four per-mode keys, and dark and light keep their own entries in two of them, so
-// the removal must take custom-1's entry out of each and leave theirs. The keys and values are typed here; "gone" is
-// read off the brand, and "the engine still builds" is the engine's own `brandTheme`.
-reset();
-B.addCustomMode();
-const pm = store.brandState as unknown as Record<string, Record<string, unknown> | undefined>;
-const cstep = store.theme.palettes.find((p) => p.palette === 'primary')!.steps[4];
-pm.overrides = { 'custom-1': { 'text.link.default': { palette: 'primary', step: cstep.key } } };
-pm.modeLevers = { dark: { density: 'compact' }, 'custom-1': { density: 'spacious' } };
-pm.modeAnchors = { 'custom-1': { primary: 400 } };
-pm.surfaces = { light: { base: 'white' }, 'custom-1': { base: 100 } };
-store.rebuild();
-ok(store.lastError === null && takes(), `D4: custom-1 with overrides, modeLevers, modeAnchors and surfaces of its own resolves (${store.lastError ?? 'no error'})`);
-B.removeCustomMode(0);
-const left = ['overrides', 'modeLevers', 'modeAnchors', 'surfaces'].filter((k) => pm[k] && 'custom-1' in pm[k]!);
-ok(left.length === 0 && store.brandState.customModes === undefined,
-  `D4: removing custom-1 takes its entry out of overrides, modeLevers, modeAnchors and surfaces (still there: ${left.join(', ') || 'none'})`);
-ok(pm.overrides === undefined && pm.modeAnchors === undefined
-  && JSON.stringify(pm.modeLevers) === '{"dark":{"density":"compact"}}' && JSON.stringify(pm.surfaces) === '{"light":{"base":"white"}}',
-  `D4: a key custom-1 emptied is gone, and the other modes' own entries stay (${JSON.stringify({ overrides: pm.overrides, modeLevers: pm.modeLevers, modeAnchors: pm.modeAnchors, surfaces: pm.surfaces })})`);
-store.rebuild();
-ok(store.lastError === null && takes(), `D4: after the removal the engine still builds the brand (${store.lastError ?? 'no error'})`);
 B.setPersonality('soft', true);
 ok(JSON.stringify(B.personality()) === '["soft"]' && takes(), 'a personality word is set, and the engine takes it');
 B.setPersonality('soft', false);
@@ -290,30 +229,6 @@ for (const [a, b] of [['soft', 'sharp'], ['dense', 'generous'], ['calm', 'energe
 ok(B.PERSONALITY_ORDER_LINE.length > 0 && B.PERSONALITY_ORDER_LINE.length <= 90, `#3976 the order line is one line of at most 90 characters (${B.PERSONALITY_ORDER_LINE.length})`);
 
 console.log('\n6. Brand B, the default theme\'s second brand (#1729, a brand since #4472)');
-// The default theme ships Brand B as two custom modes with a brand record, light and dark, each with a palette swap and
-// a per-mode font. Renaming one carries its per-mode keys to the new name; removing one takes its keys out, and the
-// engine still builds. Names and keys typed here.
-resetShipped();
-ok(JSON.stringify(B.customModes()) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"}]' && takes(), `#4472 the default theme ships Brand B's light and dark, each marked brand-b (${JSON.stringify(B.customModes())})`);
-ok(B.renameCustomMode(0, 'second') && takes()
-  && JSON.stringify(Object.keys(store.brandState.modePalettes ?? {}).sort()) === '["brand-b-dark","second"]' && JSON.stringify(Object.keys(store.brandState.modeLevers ?? {}).sort()) === '["brand-b-dark","second"]',
-  `#1729 renaming brand-b-light carries its palette swap and its font to the new name (${JSON.stringify({ modePalettes: Object.keys(store.brandState.modePalettes ?? {}), modeLevers: Object.keys(store.brandState.modeLevers ?? {}) })})`);
-resetShipped();
-B.removeCustomMode(0);
-ok(JSON.stringify(Object.keys(store.brandState.modePalettes ?? {})) === '["brand-b-dark"]' && JSON.stringify(Object.keys(store.brandState.modeLevers ?? {})) === '["brand-b-dark"]' && takes(),
-  `#1729 removing brand-b-light takes its palette swap and its font with it, and the engine still builds (${JSON.stringify({ modePalettes: store.brandState.modePalettes, modeLevers: store.brandState.modeLevers })})`);
-
-// Q-HC2: a custom mode can't take a name Brand B's high contrast uses, on or off, so no file is saved with the clash.
-// Mutation: the check dropped from `renameCustomMode` → `#4472 … off`.
-for (const hc of [true, false]) {
-  resetShipped();
-  if (!hc) store.brandState.modes = ['light', 'dark'];
-  B.addCustomMode();
-  const bytes = JSON.stringify(store.brandState);
-  ok(!B.renameCustomMode(2, 'brand-b-hc-light') && !B.renameCustomMode(2, 'brand-b-hc-dark') && JSON.stringify(store.brandState) === bytes && B.renameCustomMode(2, 'brand-b-hc'),
-    `#4472 a custom mode can't be named brand-b-hc-light or brand-b-hc-dark with high contrast ${hc ? 'on' : 'off'}, and nothing is written`);
-}
-
 // The removal confirm names each mode as the mode control shows it, "Brand B Light" and "Brand B Dark", never the slug
 // (owner decision 2026-11-19 on #4269). The lines are typed here, not read from `name-refs.ts` or the label rule.
 resetShipped();
@@ -321,16 +236,16 @@ const swapLines = paletteRemovalEffects(structuredClone(store.brandState), 'bran
 ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B Light, accent is no longer swapped for brand-b-accent.', 'In Brand B Dark, accent is no longer swapped for brand-b-accent.']),
   `#1729 removing brand-b-accent confirms it for each of Brand B's modes (${JSON.stringify(swapLines)})`);
 
-// #5828: the names each custom mode can have in the file, which Update file finds its Figma mode by. Never in the brand itself.
+// #5828: the names each added brand's mode can have in the file, which Update file finds its Figma mode by. Never in the brand itself.
 // Mutations: `modeAdded` dropped from Add → `#5828 added` and `#5828 replaced`; an entry not moved with its mode → `#5828 renamed`;
 // a stopped run read as refused → `#5828 stopped`; as written → the same; kept in one place for every brand → `#5828 loads`.
 {
   const names = (): string => JSON.stringify(store.earlierModeNames() ?? null);
-  const last = (): number => B.customModes().length - 1;
-  const rename = (...to: string[]): void => { for (const t of to) if (!B.renameCustomMode(last(), t)) throw new Error(`premise: ${t} refused`); };
+  const last = (): string => FB.addedBrands().at(-1)!, add = (): string => FB.addBrandCopy('Prism3')!, drop = (): void => { if (FB.removeBrand(last()) !== null) throw new Error('premise: the removal was refused'); };
+  const renamed = (slug: string, to: string): boolean => FB.renameBrand(slug, to, 'Prism3').slug === to;
+  const rename = (...to: string[]): void => { for (const t of to) if (!renamed(last(), t)) throw new Error(`premise: ${t} refused`); };
   resetShipped();
-  B.addCustomMode();
-  const first = B.customModes()[last()]!.name, added = names();
+  const first = add(), added = names();
   rename('promo', 'sale');
   ok(added === `{"${first}":[]}` && names() === '{"sale":[]}', `#5828 added: a mode added here has no Figma mode, whatever it is called since (${added}, ${names()})`);
   store.modesPosted()('written');
@@ -338,7 +253,7 @@ ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B Light, accent is no
   rename('deal', 'offer');
   ok(written === 'null' && names() === '{"offer":["sale"]}' && !JSON.stringify(store.brandState).includes('sale'),
     `#5828 renamed: once written, a mode renamed twice is looked for under the name the file has, which the brand doesn't hold (${written}, ${names()})`);
-  ok(!B.renameCustomMode(last(), 'dark') && names() === '{"offer":["sale"]}', '#5828 renamed: a refused rename changes nothing');
+  ok(!renamed(last(), 'dark') && names() === '{"offer":["sale"]}', '#5828 renamed: a refused rename changes nothing');
   rename('sale');
   const back = names();
   rename('offer');
@@ -356,22 +271,21 @@ ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B Light, accent is no
   // On the web, or in a file that holds no brand, Reset goes back to the brand as loaded. MUTATION: `resetToSaved` not carrying
   // `modeEntries` to the provenance it makes → this.
   resetShipped();
-  store.bringModeNames({ [B.customModes()[last()]!.name]: ['promo'] });
+  store.bringModeNames({ [last()]: ['promo'] });
   const held = names();
   store.brandState.radiusScale = 1.5; store.rebuild(); store.resetToSaved(null, 'x');
   ok(held !== 'null' && names() === held, `#5828 Reset with no saved brand keeps the names a mode may have in the file (${held}, ${names()})`);
   // The review's case: a mode the file holds under its first name, removed, and another added, which is given the same one.
   resetShipped();
-  B.addCustomMode(); store.modesPosted()('written');
-  const free = B.customModes()[last()]!.name;
-  B.removeCustomMode(last()); B.addCustomMode();
-  const again = [B.customModes()[last()]!.name, names()];
+  const free = add(); store.modesPosted()('written');
+  drop();
+  const again = [add(), names()];
   rename('sale');
   ok(again[0] === free && again[1] === `{"${free}":[]}` && names() === '{"sale":[]}', `#5828 replaced: another mode given a removed one's name is never taken for it (${again.join(' ')}, ${names()})`);
   // Two swap names through a third.
   resetShipped();
-  B.addCustomMode(); rename('promo'); B.addCustomMode(); rename('sale'); store.modesPosted()('written');
-  B.renameCustomMode(last() - 1, 'spare'); rename('promo'); B.renameCustomMode(last() - 1, 'sale');
+  add(); rename('promo'); add(); rename('sale'); store.modesPosted()('written');
+  renamed('promo', 'spare'); rename('promo'); renamed('spare', 'sale');
   ok(names() === '{"sale":["promo"],"promo":["sale"]}', `#5828 swapped: two modes that swap names are each followed (${names()})`);
   store.bringModeNames({ sale: ['promo'], promo: ['sale'] });
   ok(names() === '{"sale":["promo"],"promo":["sale"]}', '#5828 kept: work brought back says the same');

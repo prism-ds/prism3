@@ -6,11 +6,13 @@
  *   · A write can fail (the space is full). The editor goes on, and `state()` says `off` until a write is kept.
  *   · Another tab can have saved since. Every tab writes the whole brand to the same key, so a write then would replace
  *     that tab's work. This tab stops writing and says `other-tab`, until someone chooses which brand to keep.
+ *   · The brand a removal took (#4472) is stored beside the brand it was taken from, so it follows the same rule: a tab
+ *     that isn't saving leaves the other tab's copy alone, and writes its own once its brand is written.
  *
  * `persist-local.ts` holds the format. Nothing here touches the DOM, so `test-saving.ts` runs two savers over one store.
  */
 import { brandTheme, resolvePreview, serializeBrandInput, toDesignMd, type BrandInput } from '@prism3/engine';
-import { BRAND_KEY, clearInput, persistInput, restoreSession, type LocalStore } from './persist-local';
+import { BRAND_KEY, clearInput, persistInput, REMOVED_KEY, removedEntry, restoreRemoved, restoreSession, type LocalStore, type Removed } from './persist-local';
 import type { Origin, Provenance } from './provenance';
 import { migrateStoredInput } from './state/legacy-input';
 import { resolvedModes } from './state/verdict';
@@ -82,6 +84,10 @@ export type Saver = {
   readonly takeOther: () => Saved;
   /** Keep this tab's brand: write it over what the other tab saved. */
   readonly keepMine: (input: BrandInput, provenance: Provenance) => void;
+  /** Keep the removed brand this tab offers back, or null once the offer ends (#4472). */
+  readonly keepUndo: (r: Removed | null) => void;
+  /** The removed brand the store holds, read once as this tab opens. The caller checks it still stands. */
+  readonly takeUndo: () => Removed | null;
   /** Clear the saved brand this tab read. One another tab has saved since is left alone. */
   readonly clear: () => void;
 };
@@ -97,10 +103,23 @@ export const createSaver = (store: LocalStore | null, changed: () => void): Save
   const move = (to: SavingState): void => { if (state !== to) { state = to; changed(); } };
   /** Another tab's brand is in the store. A store another tab cleared holds nothing to replace. */
   const others = (): boolean => { const now = held(); return now !== null && now !== mine; };
+  /** #4472: the entry this tab offers back, and the one it last read from or wrote to the store: the only one it removes. */
+  let undo: string | null = null;
+  let wrote: string | null = null;
+  const putUndo = (): void => {
+    if (!store) return;
+    try {
+      const now = store.getItem(REMOVED_KEY);
+      if (undo !== null) { if (now !== undo) store.setItem(REMOVED_KEY, undo); }
+      else if (wrote !== null && now === wrote) store.removeItem(REMOVED_KEY);
+      wrote = undo;
+    } catch { /* no room, or blocked: the offer holds for this session only */ }
+  };
   const write = (input: BrandInput, provenance: Provenance): void => {
     missed = null;
     const kept = !!store && persistInput(store, input, provenance);
     mine = held();
+    if (kept) putUndo();
     move(kept ? 'on' : 'off');
   };
   return {
@@ -112,11 +131,18 @@ export const createSaver = (store: LocalStore | null, changed: () => void): Save
     },
     heard: () => {
       if (others()) move('other-tab');
-      else if (state === 'other-tab') { if (missed) write(...missed); else move('on'); }
+      else if (state === 'other-tab') { if (missed) write(...missed); else { putUndo(); move('on'); } }
     },
     takeOther: () => { const s = readSaved(store); if (s.kind === 'brand') { mine = held(); missed = null; move('on'); } return s; },
     keepMine: write,
+    keepUndo: (r) => { undo = r && removedEntry(r); if (state !== 'other-tab' && !others()) putUndo(); },
+    takeUndo: () => {
+      if (!store) return null;
+      const r = restoreRemoved(store);
+      if (r) wrote = undo = removedEntry(r);
+      return r;
+    },
     // Returned before `mine` moves: taken as read, the other tab's brand would be replaced by this tab's next save.
-    clear: () => { if (!store || others()) return; clearInput(store); mine = held(); },
+    clear: () => { if (!store || others()) return; clearInput(store); mine = held(); undo = wrote = null; },
   };
 };

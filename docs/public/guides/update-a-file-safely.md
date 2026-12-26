@@ -246,11 +246,19 @@ To move a frame, set its `brand` mode to the brand and its `color` mode to Light
 
 A mode that started from Dark, in a file with Dark off, is different. Its `brand` mode shows light colors, and the old mode holds the only dark ones, so **Clean up** does not list it. <!-- src: apps/plugin/src/prune-figma.ts@"export const unmovedModesOf".."!theme.modes.includes(c.base)" -->
 
-### When a mode is renamed
+### When a brand is renamed or removed
 
-To rename a custom mode, change it in **Custom mode name**. <!-- src: apps/studio/src/domains/brand.ts@"const nm = textField" --> The next Update file that updates the theme renames that mode in the file, so frames set to it stay on it. Two modes that swap names each keep their own frames. <!-- src: apps/plugin/src/rename-modes.ts@"export const resolveModes".."];\n};"#cdd60833 --> <!-- src: apps/plugin/src/rename-modes.ts@"export const renameModes".."\n};"#66dcc653 -->
+Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#6dff84a4 -->
 
-A mode you remove, and another you add, are two modes, whatever you call the second. The old one stays in the file, and frames set to it stay on it. If the new one has its name, the old one is renamed with a number after it, so that promo becomes promo-2. A value no other mode changes, such as a corner radius, goes back to the file’s own brand there. <!-- src: apps/plugin/src/rename-modes.ts@"export const resolveModes".."];\n};"#cdd60833 -->
+- **You removed the only added brand.** Frames set to it change to the main brand.
+- **You removed one of several.** Frames set to it keep its colors and fonts, but can take the main brand's weights, corners and motion. Its mode stays in the `brand` collection, and the run log names it.
+- **You renamed a brand.** Its mode is renamed too, so frames set to it stay on it.
+
+Every update saves a version first, so you can also go back in Figma's version history.
+
+To rename a brand, type over its name in **Brands in this file**. <!-- src: apps/studio/src/state/file-brands.ts@"label: 'Brands in this file'" --> The next Update file that updates the theme renames that mode in the file, so frames set to it stay on it. Two brands that swap names each keep their own frames. <!-- src: apps/plugin/src/rename-modes.ts@"export const resolveModes".."];\n};"#cdd60833 --> <!-- src: apps/plugin/src/rename-modes.ts@"export const renameModes".."\n};"#66dcc653 -->
+
+A brand you remove, and another you add, are two brands, whatever you call the second. The old one's mode stays in the file, and frames set to it stay on it. If the new one has its name, the old mode is renamed with a number after it, so that promo becomes promo-2. A value no other mode changes, such as a corner radius, goes back to the file’s own brand there. <!-- src: apps/plugin/src/rename-modes.ts@"export const resolveModes".."];\n};"#cdd60833 -->
 
 An older file with a custom mode named like an added brand's generated high contrast works like a rename. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file. It also becomes a brand, a mode of the `brand` collection. <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 --> <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
 

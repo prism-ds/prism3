@@ -93,6 +93,8 @@ import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
 import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { brandChangeLines } from '../state/file-brands';
+import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
@@ -1244,9 +1246,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         chev.setAttribute('aria-label', UPDATE_COPY.themeRow);
         chev.append(glyph('chevr'));
       }
+      // #4472 (Q-AM1 A): the brands this Theme step adds or stops writing, by name, and what becomes of frames set to one
+      // that goes. A row left out of this update draws no lines, since nothing then changes.
+      const brandLines = themeChanges && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName()).map((l) => line('update-theme-brand', l)) : [];
       const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
-        word: state, held: !on && !!themeChanges, end: chev,
+        word: state, held: !on && !!themeChanges, end: chev, extra: brandLines,
         box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') });
       // #678 (Q-HE4 A): said wherever the file holds a theme, "Up to date" included, since that word can't cover an edit.
       // After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.

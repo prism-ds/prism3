@@ -80,7 +80,9 @@ import { displayNameOf, entryOf } from './state/component-groups';
 // The brand's Control shape, for the Style guide's radius sample (UI redesign S7, owner decision D18 B).
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
+import { BRANDS_COPY, fileHasBrand, removeBrand } from './state/file-brands';
 import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
+import { engineRefusal } from './state/engine-takes';
 import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { lineOf, message, type Message } from './state/messages';
@@ -103,7 +105,7 @@ import {
 import {
   BRANDS, brandState, provenance, bootProvenance, theme, lastGoodInput, rp, currentMode, lastError, page,
   firstRun, setCurrentMode, ensureThemeFresh, loadInput, restoreInput, stashForLoad, resetToSaved, clearOrigin, setPage,
-  subscribe, invalidate, postedInput, sessionBrandWords, putInput,
+  subscribe, invalidate, postedInput, sessionBrandWords, putInput, editWithUndo,
   type Mode,
   bringModeNames, earlierModeNames, modesPosted,
 } from './state/store';
@@ -147,6 +149,8 @@ const syncErrorBar = (): void => {
   const fix = firstBreakpointFix(lastError);
   // The file's brand is the plugin's alone, and so are its messages.
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason]));
+  // #4472: said next, since the next edit ends it.
+  else if (undoLoad?.fell) globalErr.show(message('reset-gradients', [undoLoad.fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }));
   // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
   else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
   // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
@@ -1141,7 +1145,7 @@ const mountView = (view: RootView): void => {
         // S3: Brand's preview is the Style guide, lent the same way until a slice replaces it.
         // S6.2 lent Type's levers the legacy Text styles controls; S6.3 replaced them, so only the fonts are lent.
         // S8.2: the Components page's set builds, lent so that page never imports this file.
-        lend: { styleGuide: renderPreviewStyleGuide, fonts: () => host, sets: {
+        lend: { styleGuide: renderPreviewStyleGuide, fonts: () => host, removeBrand: removeFileBrand, fileHolds: (slug) => !!host.liveDue?.brands && fileHasBrand(host.liveDue.brands, slug), sets: {
           busy: componentBusy, agentBusy: () => agentRunning('components'), lastOf: (id) => host.setBuilds.get(id), off: () => writeOff(),
           run: runSets, stop: stopSets, current: () => run, last: () => lastRun,
           showResult: () => { setHost({ openDetail: 'components' }); hostChanged(); },
@@ -1246,7 +1250,7 @@ let undoFailure: typeof restoreFailure = null;
  *  nobody's work, so the way back stays the brand before it, on the add page too. */
 const standingUndo = (): UndoLoad | null => (undoLoad && !replaceAsks(brandState, provenance, lastApplied) ? undoLoad : null);
 /** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
-let undoBy: 'load' | 'reset' = 'load';
+let undoBy: 'load' | 'reset' | 'remove' = 'load';
 /** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
  *  before it lands supersedes it (`replaceWorking`). */
 let resetAsked = false;
@@ -1323,6 +1327,11 @@ const replaceWorking = (put: () => void): void => {
   build();
 };
 
+/** #4472: an Undo remove that stands over a load is Undo load's from here on: measured from the brand that load put in, and
+ *  named by the brand it brings back. */
+const carried = (keep: UndoLoad | null): UndoLoad | null =>
+  (keep?.removed ? { ...keep, after: structuredClone(brandState), name: shownName(keep.input) } : keep);
+
 /** A load the designer chose (an example, a design.md, a start-window path) that may replace unsaved edits (#1037). The
  *  brand it replaces is kept for Undo load when it was somebody's work; the guard asked first in that case (`replaceAsks`). */
 const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void => {
@@ -1330,7 +1339,7 @@ const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void 
   const failed = stands ? undoFailure : restoreFailure;
   const keep = stands ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
   loadBrand(input, origin);
-  undoLoad = keep;
+  undoLoad = carried(keep);
   undoFailure = failed;
   undoBy = 'load';
   barChanged();
@@ -1356,7 +1365,7 @@ const openOtherTabs = (): void => {
   spareOffer(mine);
   home = null;
   replaceWorking(() => restoreInput(s.input, provenanceOf(s.origin, s.baseline), s.input));
-  undoLoad = openedOver = mine;
+  undoLoad = openedOver = carried(mine);
   undoBy = 'load';
   barChanged();
 };
@@ -1457,10 +1466,43 @@ const resetWith = (saved: BrandInput | null): void => {
   undoLoad = keep;
   undoFailure = failed;
   undoBy = 'reset';
+  if ((keep as UndoLoad | null)?.fell) syncErrorBar();   // #4472
   lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
   // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
   if (saved && heldRestore) { heldRestore = null; heldMigrated = null; syncErrorBar(); }
   barChanged();
+};
+
+/** Remove a brand from the file (#4472, Q-AM1 A), once Brand › Modes has asked. Undo remove puts it back until the next
+ *  edit or load. False when the engine refused it, and nothing changed. */
+const removeFileBrand = (slug: string, name: string): boolean => {
+  const keep = editWithUndo(name, () => removeBrand(slug));
+  if (!keep) return false;
+  undoLoad = { ...keep, removed: true };
+  undoBy = 'remove';
+  barChanged();
+  return true;
+};
+
+/** #4472: the offer that began as a removal, as the saver has it, so it is handed over only when it changes (`barChanged`).
+ *  The saver writes it, never this file: another tab's brand in the store has its own offer beside it (#6055). */
+let keptRemoval: UndoLoad | null = null;
+const keepRemoval = (): void => {
+  const now = undoLoad?.removed ? undoLoad : null;
+  if (!saving || now === keptRemoval) return;
+  keptRemoval = now;
+  saving.keepUndo(now?.after ? { ...now, after: now.after, by: undoBy === 'remove' ? 'remove' : 'load' } : null);
+};
+/** That offer after a reload (#4472): the offer the browser kept, while the brand is still as the removal left it. Called
+ *  by `entry.ts` once the session has its brand. One that no longer stands, or that the engine refuses, is dropped. */
+export const resumeRemoval = (): void => {
+  const r = saving?.takeUndo();
+  if (!r) return;
+  // A removal is an edit, so its provenance is the session's own.
+  const { by, ...kept } = r;
+  const u: UndoLoad = { ...kept, removed: true, ...(by === 'remove' ? { provenance } : {}) };
+  if (stillOffered(u, brandState, provenance) && engineRefusal(r.lastGood) === null) { undoLoad = keptRemoval = u; undoBy = by; }
+  else saving!.keepUndo(null);
 };
 
 /** Undo load (#1037): the replaced brand back, with its edits and its origin, so they are still unsaved and still
@@ -1468,6 +1510,14 @@ const resetWith = (saved: BrandInput | null): void => {
 const undoLastLoad = (): void => {
   const u = undoLoad;
   if (!u) return;
+  if (undoBy === 'remove') {
+    // #4472: a removal was an edit, so its Undo is one too: it ends no restore failure, as a load would (`replaceWorking`).
+    undoLoad = null;
+    restoreInput(u.input, u.provenance, u.lastGood, true);
+    barChanged();
+    frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
+    return;
+  }
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
   const failed = undoFailure, set = undoAside;
   if (PRISM3_HOST === 'figma' && set) book.back(set);
@@ -1482,7 +1532,8 @@ const undoLastLoad = (): void => {
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).
 const endUndoOnEdit = (): void => {
-  if (undoLoad && !loading && !stillOffered(undoLoad, brandState, provenance)) { undoLoad = null; barChanged(); }
+  const said = undoLoad?.fell;
+  if (undoLoad && !loading && !stillOffered(undoLoad, brandState, provenance)) { undoLoad = null; barChanged(); if (said) syncErrorBar(); }
 };
 subscribe('brand', endUndoOnEdit);
 subscribe('identity', endUndoOnEdit);
@@ -1661,6 +1712,7 @@ const SAVE_FIRST_KEY = 'save-first';
 /** Tell the top bar its own state moved (UI redesign S13.1). It was `renderBar()`, which drew the bar here; the
  *  shell draws it now (`shell/bar.ts`) and repaints from the store's `bar` topic. */
 const barChanged = (): void => {
+  keepRemoval();
   if (!pendingLoad) forgetFailed(SAVE_FIRST_KEY);
   invalidate('bar');
   // #3697 Q-R9.1 A: a `file` load waiting on the confirm is drawn by the error strip, not the bar, so a change to the
@@ -1691,7 +1743,7 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: undoHint(undoLoad), by: undoBy } : null,
+  undo: undoLoad ? { hint: undoBy === 'remove' ? BRANDS_COPY.undoHint(undoLoad.name) : undoHint(undoLoad), by: undoBy } : null,
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 

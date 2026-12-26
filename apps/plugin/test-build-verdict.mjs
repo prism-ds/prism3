@@ -1982,10 +1982,10 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   ok(before.bar && before.applyDisabled === true,
     `A4 precondition: the refused restore shows the strip and turns Update file's action off — strip ${before.bar}, disabled ${before.applyDisabled}`);
   // Remove custom-1: it carries an override, so the page asks first, and its Remove is the edit.
-  await hooks.click(page.locator('[data-p3="custom-mode-remove"]'), { timeout: 4000 }).catch(() => {});
-  await page.waitForSelector('[data-p3="custom-mode-confirm-go"]', { timeout: 4000 }).catch(() => {});
+  await hooks.click(page.locator('[data-p3="file-brand-remove"]'), { timeout: 4000 }).catch(() => {});
+  await page.waitForSelector('[data-p3="file-brand-confirm-go"]', { timeout: 4000 }).catch(() => {});
   const same = await page.evaluate(() => {
-    const go = document.querySelector('[data-p3="custom-mode-confirm-go"]');
+    const go = document.querySelector('[data-p3="file-brand-confirm-go"]');
     if (!go) return { clicked: false };
     // Dispatched in the page, not through Playwright, so the read below runs in the same task as the edit.
     go.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -1993,7 +1993,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     return {
       clicked: true,
       bar: bar && !bar.hidden ? bar.textContent : null,
-      rows: document.querySelectorAll('[data-p3="custom-mode-row"]').length,
+      rows: document.querySelectorAll('[data-p3="file-brand"]').length,
     };
   });
   // Update file's action is read in its overlay, which a designer opens after the edit (it is modal: no edit happens

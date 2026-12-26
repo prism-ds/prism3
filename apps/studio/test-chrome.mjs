@@ -978,7 +978,7 @@ const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="s
  *  the way on to Color). */
 const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="lever-info"]', '[data-p3="personality-word"]',
   '[data-p3="mode-on-dark"]', '[data-p3="mode-on-hc-light"]', '[data-p3="mode-on-hc-dark"]', '[data-p3="mode-on-wireframe"]',
-  '[data-p3="custom-mode-add"]', '[data-p3="language-arabic"]', '[data-p3="brand-continue"]'];
+  '[data-p3="file-brand-add"]', '[data-p3="language-arabic"]', '[data-p3="brand-continue"]'];
 /** Type in the two panes (S6.2): the controls its levers must render, by hook (Faces: the library's Add face, the
  *  face for each text type, Show advanced; the way on to Shape). The lent legacy region is `INSPECT_LEGACY`'s. */
 const TYPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="face-add-input"]', '[data-p3="face-add"]', '[data-p3="family-select"]',
@@ -1392,8 +1392,8 @@ async function pickBarBrand(page, label) {
   await page.waitForFunction(() => !document.querySelector('[data-p3="brand-menu"]'));
 }
 /** The brand of the default theme that holds `mode` (the file's own four, then Brand B's two custom modes, #4472), or the
- *  brand a mode added in the run is (`custom-3` is Custom 3, #5642). */
-const brandOfMode = (mode) => (mode.startsWith('brand-b-') ? 'Brand B' : /^custom-\d+/.test(mode) ? `Custom ${/\d+/.exec(mode)[0]}` : 'Prism3');
+ *  brand a mode added in the run is (`brand-3-light` is Brand 3's, #4472). */
+const brandOfMode = (mode) => (mode.startsWith('brand-b-') ? 'Brand B' : /^brand-\d+/.test(mode) ? `Brand ${/\d+/.exec(mode)[0]}` : 'Prism3');
 /** #5291, #5345 step 4: in a file with an added brand the segments are the picked brand's appearances; pick the brand that
  *  has `mode` in the top bar first, so its segment is drawn. A no-op where the segment is there, or in a one-brand file. */
 async function brandFor(page, mode) {
@@ -5791,16 +5791,13 @@ const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 747 pairs leave the contrast check (1992 becomes 1245).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
-/** The default theme without Brand B (#1729): its two modes (#4472) removed on Brand, each through its confirm, so a case
+/** The default theme without Brand B (#1729), removed on Brand through its confirm, so a case
  *  decided on the four-mode theme sees the radios it was decided on. Six modes give way to the select (owner, 2026-12-11). */
 const removeBrandB = async (page) => {
   await goPlace(page, 'brand');
-  for (const m of ['brand-b-light', 'brand-b-dark']) {
-    await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
-    if (await page.evaluate(() => !!document.querySelector('[data-p3="custom-mode-confirm"]'))) await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-    // Its row, not the preview's list: until the second goes, the brand's missing appearance is generated from the other (#5642).
-    await page.waitForFunction((x) => ![...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), m, { timeout: 5000 });
-  }
+  await hooks.click(page.locator('[data-p3="file-brand-remove"]').first());
+  await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
+  await page.waitForFunction(() => !document.querySelector('[data-p3="file-brand"]'), null, { timeout: 5000 });
 };
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
 
@@ -5937,68 +5934,90 @@ for (const host of ['web', 'figma']) {
   await hooks.click(page.locator('[data-p3="mode-on-wireframe"]'));
   const wf = await page.evaluate(() => ({ confirm: !!document.querySelector('[data-p3="mode-off-confirm"]'), radio: !!document.querySelector('[data-p3="mode-option"][data-mode="wireframe"]') }));
   ok(!wf.confirm && !wf.radio, `modes: wireframe turns on, and off again with no confirm (it drops nothing) (${JSON.stringify(wf)})`);
-  // A custom mode: added, named, previewable, removed. Beside Brand B's two modes (#4472) the first is custom-3.
-  await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-  // Every added mode is a brand (#5642), so its modes are in the whole list and its segments are its own brand's.
+  {
+  // #4472 (Q-AM1 A): "Brands in this file". Every word is typed here. The list is the main brand, as text with no Remove,
+  // then one row per added brand; Brand B's two modes are one row.
   const listed = () => page.evaluate(() => [...(document.querySelector('[data-p3="mode-select"]')?.options ?? [])].map((o) => o.value));
-  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-select"] option[value="custom-3"]'));
-  const cm = await page.evaluate(() => ({ name: [...document.querySelectorAll('[data-p3="custom-mode-name"]')].pop()?.value, focus: document.activeElement?.getAttribute('data-p3') }));
-  ok(cm.name === 'custom-3' && cm.focus === 'custom-mode-name', `custom modes: Add custom mode adds custom-3, previewable, its name focused (${JSON.stringify(cm)})`);
-  // #1946 O1 B (owner decision 2026-11-19): the source is asked at creation, and afterward only recorded. custom-3 was
-  // created from Light (the default source), so its row records Light as text: there is no control left that sets it.
-  const rec1 = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-p3="custom-mode-row"] [data-p3="custom-mode-base"]')].pop(); const row = b?.closest('[data-p3="custom-mode-row"]');
-    return { tag: b?.tagName ?? null, text: b?.textContent ?? null, controls: row ? [...row.querySelectorAll('select, input:not([data-p3="custom-mode-name"]), [role="combobox"], [role="listbox"]')].length : -1 }; });
-  ok(rec1.tag === 'SPAN' && rec1.text === 'Started from Light' && rec1.controls === 0,
-    `#1946 O1 B: after creation the base is a read-only record, not a select, so it can't change base (${JSON.stringify(rec1)})`);
-  // A custom mode created from Dark (the source select, before Add): it records Dark, and no longer stops Dark off
-  // (#1946, owner decision 2026-11-18 A: a custom mode is a snapshot). Dark here drops nothing and takes no other mode
-  // (high contrast dark is already off), so it turns off at once, with no confirm: before #1946 the custom mode alone
-  // forced one, to say the change would be refused. Dark then comes back on for the rest of the case.
-  await hooks.selectOption(page.locator('[data-p3="custom-mode-source"]'), 'dark');
-  await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-select"] option[value="custom-4"]'));
-  const lastBase = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="custom-mode-base"]')].pop()?.textContent ?? null);
-  const savedOn = await persisted(page);
-  ok(await lastBase() === 'Started from Dark' && savedOn?.customModes?.at(-1)?.base === 'dark',
-    `#1946 O1 B: a custom mode created from Dark records Dark, on screen and saved (${await lastBase()}, ${JSON.stringify(savedOn?.customModes)})`);
-  // What it copied is the state suites' claim (test-brand-input.ts §3d: a mode created from Dark resolves dark surfaces);
-  // here dark holds nothing of its own at this point, so there is nothing to compare on screen.
+  const rows = () => page.evaluate(() => ({
+    title: document.querySelector('[data-p3="lever-custom-modes"] .p3-lever-label')?.textContent ?? document.querySelector('[data-p3="lever-custom-modes"]')?.textContent.slice(0, 19) ?? null,
+    main: document.querySelector('[data-p3="file-brand-main"]')?.textContent ?? null,
+    mainControls: document.querySelectorAll('[data-p3="file-brand-main"] :is(button, input)').length,
+    brands: [...document.querySelectorAll('[data-p3="file-brand"]')].map((r) => [r.querySelector('[data-p3="file-brand-name"]').value, r.querySelector('[data-p3="file-brand-note"]').textContent, r.querySelector('[data-p3="file-brand-remove"]').getAttribute('aria-label')]),
+    source: !!document.querySelector('[data-p3="lever-custom-modes"] select'),
+    focus: document.activeElement?.getAttribute('data-p3') ?? null,
+  }));
+  const l0 = await rows();
+  ok(l0.title?.startsWith('Brands in this file') && l0.main === 'acme-brandMain brand' && l0.mainControls === 0 && !l0.source && JSON.stringify(l0.brands) === '[["Brand B","brand-b in Figma and code","Remove Brand B"]]',
+    `#4472 brands: the main brand can't be removed, Brand B is one row, and nothing asks where a brand starts from (${JSON.stringify(l0)})`);
+  // Add: a brand with four appearances, its name selected. Dark is off in this case, so turn it on after: the brand gets one.
+  await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-select"] option[value="brand-3-light"]'));
+  const l1 = await rows();
+  ok(l1.brands.at(-1)?.[0] === 'Brand 3' && l1.focus === 'file-brand-name', `#4472 brands: Add a brand adds Brand 3, its name focused (${JSON.stringify(l1)})`);
+  const s1 = await persisted(page);
+  ok(['primary', 'accent'].every((c) => s1.brandColors.some((x) => x.name === `brand-3-${c}`)) && !s1.brandColors.some((x) => x.name.startsWith('brand-3-brand-b')),
+    `#4472 brands: it has its own copy of the main brand's colors (${s1.brandColors.map((x) => x.name)})`);
+  // Rename by keyboard: a taken name says so and nothing moves; a free one moves the mode, its settings and its colors.
+  const last = page.locator('[data-p3="file-brand-name"]').last();
+  await hooks.fill(last, 'brand B');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="file-brand-note"][role="alert"]'), null, { timeout: 5000 }).catch(() => {});
+  const l2 = await rows();
+  ok(l2.brands.at(-1)?.[0] === 'Brand 3' && l2.brands.at(-1)?.[1].includes('“brand B” is already used in this file, so this brand is still Brand 3.') && l2.focus === 'file-brand-name',
+    `#4472 brands: two brands can't have one name, and the field says why (${JSON.stringify(l2)})`);
+  await hooks.fill(page.locator('[data-p3="file-brand-name"]').last(), 'Summer Line');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-select"] option[value="summer-line-light"]'));
+  const l3 = await rows();
+  ok(JSON.stringify(l3.brands.at(-1)) === '["Summer Line","summer-line in Figma and code","Remove Summer Line"]' && !JSON.stringify(await persisted(page)).includes('brand-3'),
+    `#4472 brands: a rename moves everything the brand holds (${JSON.stringify(l3.brands)})`);
+  // #1946: Dark off leaves an added brand's own dark as it is, and still previewable; the file's Dark comes back on after.
+  const darkWas = await page.evaluate(() => document.querySelector('[data-p3="mode-on-dark"]')?.getAttribute('aria-checked'));
+  if (darkWas !== 'true') await hooks.click(page.locator('[data-p3="mode-on-dark"]'));
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-select"] option[value="summer-line-dark"]'));
   await hooks.click(page.locator('[data-p3="mode-on-dark"]'));
-  const askedFirst = await page.evaluate(() => !!document.querySelector('[data-p3="mode-off-confirm"]'));
-  ok(!askedFirst, '#1946: a custom mode based on dark no longer brings up the Dark-off confirm by itself');
-  const offDone = await page.waitForFunction(() => document.querySelector('[data-p3="mode-on-dark"]')?.getAttribute('aria-checked') === 'false', null, { timeout: 5000 }).then(() => true, () => false);
-  const afterOff = await page.evaluate(() => ({ refused: document.querySelector('[data-p3="lever-modes"]')?.dataset.refused ?? null, base: [...document.querySelectorAll('[data-p3="custom-mode-base"]')].pop()?.textContent ?? null,
-    source: document.querySelector('[data-p3="custom-mode-source"]')?.value ?? null, darkOffered: !document.querySelector('[data-p3="custom-mode-source"] option[value="dark"]')?.disabled }));
-  const savedOff = await persisted(page), offList = await listed();
-  ok(offDone && afterOff.refused !== 'true' && JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && ['custom-3', 'custom-4', 'custom-4-light'].every((m) => offList.includes(m)) && !offList.includes('custom-3-dark'),
-    `#1946: Dark off is taken with a custom mode based on dark, and the custom mode stays previewable, in its own brand (${JSON.stringify(afterOff)}, modes ${offList})`);
-  ok(afterOff.base === 'Started from Dark' && JSON.stringify(savedOff?.customModes) === '[{"name":"brand-b-light","base":"light","brand":"brand-b"},{"name":"brand-b-dark","base":"dark","brand":"brand-b"},{"name":"custom-3","base":"light"},{"name":"custom-4","base":"dark"}]',
-    `#1946: the custom mode keeps the record of where it started, on screen and saved (${afterOff.base}, ${JSON.stringify(savedOff?.customModes)})`);
-  ok(afterOff.source === 'light' && !afterOff.darkOffered, `#1946 O1 B: with Dark off, Dark is not offered as a source (${JSON.stringify(afterOff)})`);
+  if (await page.evaluate(() => !!document.querySelector('[data-p3="mode-off-confirm"]'))) await hooks.click(page.locator('[data-p3="mode-off-confirm-go"]'));
+  await page.waitForFunction(() => document.querySelector('[data-p3="mode-on-dark"]')?.getAttribute('aria-checked') === 'false');
+  const offList = await listed();
+  ok(offList.includes('summer-line-dark') && !offList.includes('dark') && (await persisted(page))?.customModes?.some((c) => c.name === 'summer-line-dark' && c.base === 'dark'),
+    `#1946: with Dark off, an added brand keeps the dark it holds (${offList})`);
   await hooks.click(page.locator('[data-p3="mode-on-dark"]'));
   await page.waitForFunction(() => document.querySelector('[data-p3="mode-on-dark"]')?.getAttribute('aria-checked') === 'true');
-  // custom-4 goes first, by its own remove (its confirm, if dark's copy holds anything, is taken), so custom-3's below is
-  // the last remove button: the default theme's Brand B (#1729) holds the first row.
-  await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
-  if (await page.evaluate(() => !!document.querySelector('[data-p3="custom-mode-confirm"]'))) await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-  const custom4Gone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-select"] option[value^="custom-4"]'), null, { timeout: 5000 }).then(() => true, () => false);
-  ok(custom4Gone, `custom modes: removing custom-4 takes it, and what was generated for it, out of the preview's modes (modes ${await listed()})`);
-  // custom-3 holds a copy of light's per-mode input since #1946 (this theme sets a light surface), so removing it
-  // drops that copy, and the confirm lists it first. The surface line is the confirm's own row format, typed here.
-  await hooks.click(page.locator('[data-p3="custom-mode-remove"]').last());
-  await hooks.need(page, '[data-p3="custom-mode-confirm"]');
-  const rmList = await page.evaluate(() => [...document.querySelectorAll('[data-p3="custom-mode-confirm"] li')].map((li) => li.textContent));
-  // Light also carries the owner's override, which the copy took, so the confirm lists it first, in the confirm's own row
-  // format, typed here: the five #4604 subtle tint overrides until #5185 slice E, the held `border.primary` since.
-  const RM_OVERRIDES = ['Role override: border.primary'];
-  const rmSurfaces = rmList.filter((l) => !RM_OVERRIDES.includes(l));
-  ok(RM_OVERRIDES.every((l) => rmList.includes(l)) && rmSurfaces.length > 0 && rmSurfaces.every((l) => l.startsWith('Surface: ')),
-    `#1946: removing custom-3 lists the copy of light's surface and its held border.primary override it drops (${JSON.stringify(rmList)})`);
-  await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-  // D10 (#2487 PR 5): a bounded wait whose result is the assertion, so a regression fails here by name instead of
-  // timing out into the catch and skipping the rest of the Brand case.
-  const customGone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-select"] option[value^="custom-3"]'), null, { timeout: 5000 }).then(() => true, () => false);
-  ok(customGone, `custom modes: removing custom-3 takes it, and what was generated for it, out of the preview's modes (modes ${await listed()})`);
+  // Remove, by keyboard: it asks, Escape keeps the brand and gives focus back; then it goes whole, and Undo remove brings it back.
+  const kept = JSON.stringify(await persisted(page));
+  await page.locator('[data-p3="file-brand-remove"]').last().focus();
+  await page.keyboard.press('Enter');
+  await hooks.need(page, '[data-p3="file-brand-confirm"]');
+  const ask = await page.evaluate(() => document.querySelector('[data-p3="file-brand-confirm"]')?.textContent ?? '');
+  ok(/^Remove Summer Line\?/.test(ask) && ask.includes('summer-line-primary') && ask.includes('Undo remove brings Summer Line back until your next edit.') && !ask.includes('Figma'),
+    `#4472 brands: Remove asks, says what goes and how to get it back, and on the web says nothing of a Figma file (${JSON.stringify(ask)})`);
+  await page.keyboard.press('Escape');
+  const l4 = await rows();
+  ok(JSON.stringify(await persisted(page)) === kept && l4.focus === 'file-brand-remove' && l4.brands.length === 2, `#4472 brands: Escape keeps the brand, and focus goes back to its Remove (${JSON.stringify([l4.focus, l4.brands.length])})`);
+  await page.keyboard.press('Enter');
+  await hooks.need(page, '[data-p3="file-brand-confirm"]');
+  await page.keyboard.press('Enter');
+  const gone = await page.waitForFunction(() => !document.querySelector('[data-p3="mode-select"] option[value^="summer-line"]'), null, { timeout: 5000 }).then(() => true, () => false);
+  const u0 = await page.evaluate(() => document.querySelector('[data-p3="undo-load"]')?.textContent ?? null);
+  ok(gone && !JSON.stringify(await persisted(page)).includes('summer-line') && u0 === 'Undo remove' && (await rows()).focus === 'file-brand-add',
+    `#4472 brands: the whole brand goes, every setting and color with it, and Undo remove is offered (${JSON.stringify([gone, u0])}, modes ${await listed()})`);
+  // #6091's review: the removal is saved at once, so the offer outlives a reload with it. Mutation: `resumeRemoval` not called
+  // by the entry → this check.
+  for (let i = 0; i < 2; i++) {
+    await page.reload({ waitUntil: 'networkidle' });
+    await hooks.need(page, '[data-p3="frame"]');
+  }
+  const u1 = await page.evaluate(() => document.querySelector('[data-p3="undo-load"]')?.textContent ?? null);
+  ok(u1 === 'Undo remove', `#4472 brands: Undo remove is still offered after two reloads (${JSON.stringify(u1)})`);
+  await goPlace(page, 'brand');
+  await hooks.click(page.locator('[data-p3="undo-load"]'));
+  await page.waitForFunction(() => document.querySelectorAll('[data-p3="file-brand"]').length === 2, null, { timeout: 5000 }).catch(() => {});
+  ok(JSON.stringify(await persisted(page)) === kept && !(await page.evaluate(() => document.querySelector('[data-p3="undo-load"]')?.isConnected ?? false)) && await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place) === 'brand',
+    '#4472 brands: Undo remove brings the brand back byte for byte, on the same page, and the offer ends');
+  await hooks.click(page.locator('[data-p3="file-brand-remove"]').last());
+  await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
+  await page.waitForFunction(() => document.querySelectorAll('[data-p3="file-brand"]').length === 1);
+  }
 
   // The Style guide is lent, and its own control redraws it in place, inside the preview (never a legacy tier).
   const sg = () => page.evaluate(() => ({ ground: document.querySelector('[data-p3="brand-style-guide"] [data-p3="style-guide-ground"]')?.value ?? null, roots: document.querySelectorAll('[data-p3="preview-body"] [data-p3="brand-style-guide"] [data-p3="specimen"]').length }));
@@ -6161,6 +6180,138 @@ for (const typing of [false, true]) {
     await ctx.close();
   }
 }
+// #6091's second review: a removed brand outlives another brand started over it, and then a reload. On an untouched
+// example, add a brand, remove it, then New project…: the brand is back to its starting values, so nothing asks. Mutations,
+// each failing here by name: `keepRemoval` keeping only `undoBy === 'remove'`; `loadReplacing` leaving the old `after`.
+{
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const undo = () => page.evaluate(() => { const b = document.querySelector('[data-p3="undo-load"]'); return b ? [b.textContent, b.title] : null; });
+  try {
+    await goPlace(page, 'brand');
+    await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="file-brand"]').length === 2);
+    const had = JSON.stringify(await persisted(page));
+    await hooks.click(page.locator('[data-p3="file-brand-remove"]').last());
+    await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="file-brand"]').length === 1);
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="undo-load"]')?.textContent === 'Undo load', null, { timeout: 5000 }).catch(() => {});
+    const u0 = await undo();
+    for (let i = 0; i < 2; i++) {
+      await page.reload({ waitUntil: 'networkidle' });
+      await hooks.need(page, '[data-p3="frame"]');
+    }
+    const u1 = await undo();
+    ok(JSON.stringify(u0) === '["Undo load","Back to Prism3, with your edits"]' && JSON.stringify(u1) === JSON.stringify(u0),
+      `#4472 brands: a removed brand is still offered after another is started and the page reloads, by the name of what comes back (${JSON.stringify([u0, u1])})`);
+    if (u1) await hooks.click(page.locator('[data-p3="undo-load"]'));
+    await page.waitForTimeout(300);
+    ok(JSON.stringify(await persisted(page)) === had && (await undo()) === null && (await page.evaluate(() => localStorage.getItem('prism3:undoRemove'))) === null,
+      '#4472 brands: Undo load brings it back byte for byte, and nothing stays stored');
+    // It comes back as an edited Prism3, not as the new project it replaced, so the next replacement asks about the right one.
+    // Mutation: `resumeRemoval` giving a carried offer the session's provenance.
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    const q = await page.waitForFunction(() => /Replace the current brand[^]*?anywhere else\./.exec(document.querySelector('[data-p3="brand-menu"]')?.textContent ?? '')?.[0], null, { timeout: 5000 }).then((x) => x.jsonValue(), () => null);
+    ok(!!q && q.includes('Your edits to the Prism3 example'), `#4472 brands: the brand that comes back keeps its own origin, so the next question names it (${JSON.stringify(q)})`);
+    ok(errors.length === 0, `#4472 started over: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
+  } catch (e) {
+    ok(false, `#4472 started over: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4472 with #6055, two tabs in one browser: the brand a removal took goes to the browser's storage through the tab's saver.
+// So a removal in a tab that has stopped saving leaves the other tab's copy alone, and a removal's offer outlives opening the
+// newer brand. Mutations, each failing here by name: `keepUndo` (`src/saving.ts`) writing whatever another tab saved;
+// `openOtherTabs` keeping the old `after`.
+{
+  const { ctx, page: a, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const undo = (p) => p.evaluate(() => { const b = document.querySelector('[data-p3="undo-load"]'); return b ? b.textContent : null; });
+  const rows = (p, n) => p.waitForFunction((k) => document.querySelectorAll('[data-p3="file-brand"]').length === k, n);
+  const add = async (p, n) => { await hooks.click(p.locator('[data-p3="file-brand-add"]')); await rows(p, n); };
+  const remove = async (p, n) => { await hooks.click(p.locator('[data-p3="file-brand-remove"]').last()); await hooks.click(p.locator('[data-p3="file-brand-confirm-go"]')); await rows(p, n); };
+  const copy = (p) => p.evaluate(() => localStorage.getItem('prism3:undoRemove'));
+  const reload = async (p) => { await p.reload({ waitUntil: 'networkidle' }); await hooks.need(p, '[data-p3="frame"]'); };
+  const asked = (p) => p.locator('[data-p3="saving-open-other"]').waitFor({ timeout: 5000 }).then(() => true, () => false);
+  try {
+    await goPlace(a, 'brand');
+    await add(a, 2);
+    const had = JSON.stringify(await persisted(a));
+    const b = await ctx.newPage();
+    b[UNWATCHED] = 'not loaded yet';
+    await hooks.watch(b);
+    await b.goto(a.url(), { waitUntil: 'networkidle' });
+    await watchStalls(b); delete b[UNWATCHED];
+    await hooks.need(b, '[data-p3="frame"]');
+    await goPlace(b, 'brand');
+    await remove(a, 1);
+    const kept = await copy(a), told = await asked(b);
+    await add(b, 3); await remove(b, 2);
+    ok(told && !!kept && (await copy(a)) === kept && (await undo(b)) === 'Undo remove',
+      `#4472 two tabs: a removal in the tab that isn't saving leaves the other tab's removed brand alone, and is still offered there (${told}, ${!!kept}, ${(await copy(a)) === kept}, ${await undo(b)})`);
+    await reload(a);
+    const u = await undo(a);
+    if (u) await hooks.click(a.locator('[data-p3="undo-load"]'));
+    await a.waitForTimeout(300);
+    ok(u === 'Undo remove' && JSON.stringify(await persisted(a)) === had, `#4472 two tabs: after a reload the first tab's removed brand comes back byte for byte (${u})`);
+    // Tab A removes it again and starts another brand, so its offer is Undo load; tab B then saves, and A opens that brand.
+    await goPlace(a, 'brand');
+    await remove(a, 1);
+    await hooks.click(a.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(a.locator('[data-p3="brand-menu-new-project"]'));
+    await a.waitForFunction(() => document.querySelector('[data-p3="undo-load"]')?.textContent === 'Undo load', null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+    const again = await asked(a);
+    await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+    await reload(a);
+    const u2 = await undo(a);
+    if (u2) await hooks.click(a.locator('[data-p3="undo-load"]'));
+    await a.waitForTimeout(300);
+    ok(again && u2 === 'Undo load' && JSON.stringify(await persisted(a)) === had, `#4472 two tabs: a removed brand is still offered after the other tab's brand is opened over it and the page reloads (${again}, ${u2})`);
+    ok(errors.length === 0, `#4472 two tabs: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
+  } catch (e) {
+    ok(false, `#4472 two tabs: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// #4472 (Q-AM1 A), in the plugin: the question names the Figma file only for a brand it holds, and Update file's Theme row
+// says which brands it adds and stops writing. The host's recount is planted as `main.ts` posts it; every word typed here.
+// Mutations, each failing by name: `brandChangeLines` returning [] → `#4472 update: …`; `fileHolds` always true → `#4472
+// plugin: … not in the file`.
+{
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const F = { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } } };
+  const due = (seq, brands) => postMsg(page, { type: 'file-due', seq, present: ['button'], theme: true, due: {}, queued: [], brands });
+  try {
+    await goPlace(page, 'brand');
+    await due(4e6, ['brand-b']);
+    const askOf = async (i) => {
+      await hooks.click(page.locator('[data-p3="file-brand-remove"]').nth(i));
+      await hooks.need(page, '[data-p3="file-brand-confirm"]');
+      return page.evaluate(() => document.querySelector('[data-p3="file-brand-confirm"]')?.textContent ?? '');
+    };
+    await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="file-brand"]').length === 2);
+    const fresh = await askOf(1);
+    ok(fresh.startsWith('Remove Brand 3?') && !fresh.includes('Figma'), `#4472 plugin: a brand not in the file yet says nothing of the file (${JSON.stringify(fresh)})`);
+    await hooks.click(page.locator('[data-p3="file-brand-confirm-cancel"]'));
+    const held = await askOf(0);
+    ok(held.includes('Nothing changes in the Figma file until Update file, which says what happens to frames set to Brand B.'), `#4472 plugin: a brand the file holds says the file waits for Update file (${JSON.stringify(held)})`);
+    await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="file-brand"]').length === 1);
+    await due(5e6, ['brand-b']);
+    await postMsg(page, F);
+    await hooks.click(page.locator('[data-p3="update-file"]'));
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, F);
+    await hooks.need(page, '[data-p3="update-theme-brand"]', WAIT);
+    const lines = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((n) => n.textContent));
+    ok(JSON.stringify(lines) === JSON.stringify(['Adds Brand 3.', 'Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners and motion. Move them to another brand, then remove its mode in Clean up.']),
+      `#4472 update: the Theme row names the brand it adds, the one it stops writing, and what its frames do (${JSON.stringify(lines)})`);
+    ok(errors.length === 0, `#4472 plugin: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
+  } catch (e) {
+    ok(false, `#4472 plugin brands: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 16
 
 // =============================================================================================
@@ -6216,21 +6367,21 @@ for (const { w, h } of WIDTHS) {
     const c4 = await settled(page);
     ok(c4.clipped.length === 0 && JSON.stringify(c4.modes) === JSON.stringify(want), `web light ${w} / brand, 8 modes: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c4)}`);
     if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
-    // A new custom mode is numbered after the ones the brand has, so beside Brand B's two modes (#1729, #4472) the first is custom-3.
+    // A new brand is numbered after the ones the file has, so beside Prism3 and Brand B the first is brand-3 (#4472).
     for (const n of [3, 4]) {
-      await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-      // Each is a brand (#5642): its own mode after the ones the file holds, and what is generated for it after the rest.
-      want.splice(6 + n - 3, 0, `custom-${n}`);
-      want.push(...['dark', 'hc-light', 'hc-dark'].map((a) => `custom-${n}-${a}`));
-      await page.waitForFunction((m) => !!document.querySelector(`[data-p3="mode-select"] option[value="${m}"]`), `custom-${n}`);
+      await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+      // Its light and dark come after the ones the file holds, and its high contrast, generated, after the rest.
+      want.splice(6 + (n - 3) * 2, 0, `brand-${n}-light`, `brand-${n}-dark`);
+      want.push(...['hc-light', 'hc-dark'].map((a) => `brand-${n}-${a}`));
+      await page.waitForFunction((m) => !!document.querySelector(`[data-p3="mode-select"] option[value="${m}"]`), `brand-${n}-light`);
       if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
       const c = await settled(page);
       const where = `web light ${w} / brand, ${want.length} modes`;
       ok(c.clipped.length === 0 && JSON.stringify(c.modes) === JSON.stringify(want), `${where}: every mode is choosable in the preview header, none clipped — ${JSON.stringify(c)}`);
       if (c.split) {
-        await pickMode(page, `custom-${n}`);
+        await pickMode(page, `brand-${n}-light`);
         const now = await page.evaluate(() => document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode);
-        ok(now === `custom-${n}`, `${where}: #5642 choosing custom-${n}, its own brand's Light, in its segment previews it (${now})`);
+        ok(now === `brand-${n}-light`, `${where}: #5642 choosing brand-${n}-light, its own brand's Light, in its segment previews it (${now})`);
       }
       if (c.select) {
         await modeLook(page, `custom-${n}`);
@@ -11810,13 +11961,11 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
   const where = `${host} ${theme}`;
   try {
     const names = [], ctls = [], gaps = [], swatches = [], nexts = [];
-    // Brand last: the QA-R1 check below reads its Add custom mode where the loop leaves the page.
+    // Brand last: the QA-R1 check below reads its Add a brand where the loop leaves the page.
     for (const place of ['color-fills', 'color-interactive', 'color-contrast', 'type', 'layout', 'brand']) {   // #4804: Contrast holds the floor row
       await goPlace(page, place);
       // Type (S6.3): every Show advanced open, so its size, weight, line height and letter spacing rows are read.
       if (place === 'type') await openTypeAdvanced(page);
-      // Brand's one select is the source a new custom mode copies (#1946 O1 B), drawn with or without a custom mode.
-      if (place === 'brand') await hooks.need(page, '[data-p3="custom-mode-source"]');
       names.push(...(await readNames(page)).map((n) => ({ ...n, place })));
       ctls.push(...(await readControls(page)).map((c) => ({ ...c, place })));
       gaps.push(...(await readRowGaps(page)).map(([l, g]) => ({ list: `${place} ${l}`, g })));
@@ -11860,8 +12009,8 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     ok(notMono.length === 0, `QA-B2: ${where}: every token under a label is set in the chrome's mono${notMono.length ? ` — ${JSON.stringify(notMono.slice(0, 2))}` : ''}`);
     // QA-B5, QA-B18: selects and step-picker buttons, each page represented.
     const placesWith = (k) => [...new Set(ctls.filter((c) => c.kind === k).map((c) => c.place))];
-    ok(placesWith('select').length === 4 && JSON.stringify(placesWith('pick')) === '["color-fills","color-interactive","color-contrast","layout"]' && ctls.some((c) => c.hook === 'custom-mode-source'),
-      `QA-B5: ${where}: selects are read on the four pages that draw one and picker buttons on Surfaces & fills, Interactive, Contrast and Layout (selects on ${JSON.stringify(placesWith('select'))}, picks on ${JSON.stringify(placesWith('pick'))})`);
+    ok(placesWith('select').length === 3 && JSON.stringify(placesWith('pick')) === '["color-fills","color-interactive","color-contrast","layout"]',
+      `QA-B5: ${where}: selects are read on the three pages that draw one and picker buttons on Surfaces & fills, Interactive, Contrast and Layout (selects on ${JSON.stringify(placesWith('select'))}, picks on ${JSON.stringify(placesWith('pick'))})`);
     const hs = [...new Set(ctls.map((c) => c.h))];
     ok(ctls.length >= 20 && Math.max(...hs) - Math.min(...hs) <= 0.5,
       `QA-B5: ${where}: every select and step-picker button in a levers pane has one height (${ctls.length} read, heights ${JSON.stringify(hs)})${hs.length > 1 ? ` — e.g. ${JSON.stringify(ctls.filter((c) => c.h !== hs[0]).slice(0, 2))}` : ''}`);
@@ -11883,31 +12032,31 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const offNext = nexts.filter((n) => !n.found || n.bg !== STYLE.fill[theme] || n.edge !== STYLE.fill[theme] || n.ink !== STYLE.ink[theme]);
     ok(nexts.length === 6 && offNext.length === 0,
       `QA-I12: ${where}: Continue is the filled primary button on every levers page (fill ${STYLE.fill[theme]}, ink ${STYLE.ink[theme]})${offNext.length ? ` — ${JSON.stringify(offNext)}` : ''}`);
-    // QA-R1: Add custom mode is the dashed add row, the list's full width, beside Interactive's (one helper).
+    // QA-R1: Add a brand is the dashed add row, the list's full width, beside Interactive's (one helper).
     const add = await page.evaluate(() => {
-      const b = document.querySelector('[data-p3="levers-pane"] [data-p3="custom-mode-add"]');
+      const b = document.querySelector('[data-p3="levers-pane"] [data-p3="file-brand-add"]');
       const ctl = b?.closest('.p3-lever-ctl');
       if (!b || !ctl) return null;
       const cs = getComputedStyle(b);
       return { styles: [cs.borderTopStyle, cs.borderRightStyle, cs.borderBottomStyle, cs.borderLeftStyle], w: +b.getBoundingClientRect().width.toFixed(2), full: +ctl.getBoundingClientRect().width.toFixed(2), bg: cs.backgroundColor, text: b.textContent };
     });
-    ok(!!add && add.styles.every((s) => s === 'dashed') && Math.abs(add.w - add.full) <= 0.5 && add.bg === 'rgba(0, 0, 0, 0)' && add.text === 'Add custom mode',
-      `QA-R1: ${where}: Add custom mode is a dashed add row, the list's full width, unfilled — read ${JSON.stringify(add)}`);
+    ok(!!add && add.styles.every((s) => s === 'dashed') && Math.abs(add.w - add.full) <= 0.5 && add.bg === 'rgba(0, 0, 0, 0)' && add.text === 'Add a brand',
+      `QA-R1: ${where}: Add a brand is a dashed add row, the list's full width, unfilled — read ${JSON.stringify(add)}`);
     ok(errors.length === 0, `shared styling: ${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `shared styling ${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// QA-R1's behavior, on the studio: the add row still adds a mode and moves focus to its name.
+// QA-R1's behavior, on the studio: the add row still adds a brand and moves focus to its name.
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'brand');
-    const before = await page.locator('[data-p3="custom-mode-row"]').count();
-    await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-    await page.waitForFunction((n) => document.querySelectorAll('[data-p3="custom-mode-row"]').length === n + 1, before);
+    const before = await page.locator('[data-p3="file-brand"]').count();
+    await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+    await page.waitForFunction((n) => document.querySelectorAll('[data-p3="file-brand"]').length === n + 1, before);
     const foc = await page.evaluate(() => document.activeElement?.getAttribute('data-p3'));
-    ok(foc === 'custom-mode-name', `QA-R1: the add row adds a custom mode and moves focus to its name (${before} → ${before + 1} rows, focus on ${foc})`);
+    ok(foc === 'file-brand-name', `QA-R1: the add row adds a brand and moves focus to its name (${before} → ${before + 1} rows, focus on ${foc})`);
 
     ok(errors.length === 0, `QA-R1: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -12197,25 +12346,18 @@ for (const host of ['web', 'figma']) {
     const b5 = await persisted(page);
     ok(b5?.modeLevers?.dark?.tempo === 'relaxed' && b5?.motionPersonality?.tempo === b4?.motionPersonality?.tempo,
       `Q22: previewing Dark, a tempo edit writes modeLevers.dark.tempo and not the brand value (dark ${JSON.stringify(b5?.modeLevers?.dark ?? null)})`);
-    // A custom mode created from Dark (#1946 O1 B: the source is chosen at creation) holds a copy of Dark's tempo as its
-    // own setting; returned to Auto, it names Light's value, never Dark's override (the engine resolves from the brand).
-    await goPlace(page, 'brand');
-    await hooks.selectOption(page.locator('[data-p3="custom-mode-source"]'), 'dark');
-    await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-    // The added mode is the last row, beside the default theme's Brand B's two modes (#1729, #4472), so it is custom-3. Brand B's rows already
-    // carries a base, so the wait is on the new mode itself.
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.customModes?.some((c) => c.name === 'custom-3'); } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
-    const b6 = await persisted(page);
-    ok(b6?.modeLevers?.['custom-3']?.tempo === 'relaxed', `#1946 O1 B: custom-3, created from Dark, holds a copy of Dark's tempo (custom-3 ${JSON.stringify(b6?.modeLevers?.['custom-3'] ?? null)})`);
-    await openMotion(page);
-    await chooseModeAny(page, 'custom-3');
+    // An added brand's dark (Brand B's) with a tempo of its own; returned to Auto, it names Light's value, never Dark's
+    // override (the engine resolves from the brand).
+    await chooseModeAny(page, 'brand-b-dark');
+    await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['brand-b-dark']?.tempo === 'snappy'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const t0 = await autoOf('tempo');
-    ok(t0.auto === null && t0.reset, `#1946 O1 B: previewing custom-3, its copied tempo is its own setting, with Return to Auto (${JSON.stringify(t0)})`);
+    ok(t0.auto === null && t0.reset, `Q22: previewing brand-b-dark, its tempo is its own setting, with Return to Auto (${JSON.stringify(t0)})`);
     await hooks.click(page.locator('[data-p3="tempo-reset"]'));
-    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['custom-3']?.tempo === undefined; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput')).input.modeLevers?.['brand-b-dark']?.tempo === undefined; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
     const t = await autoOf('tempo');
     const lightTempo = { snappy: 'Snappy', standard: 'Standard', relaxed: 'Relaxed' }[b5?.motionPersonality?.tempo ?? 'standard'];
-    ok(t.auto === `Auto · follows Light (${lightTempo})`, `Q22: previewing custom-3 (created from Dark) on Auto, Auto names Light's value, not its source's override — says ${JSON.stringify(t.auto)}, want "Auto · follows Light (${lightTempo})" (Dark is relaxed)`);
+    ok(t.auto === `Auto · follows Light (${lightTempo})`, `Q22: previewing brand-b-dark on Auto, Auto names Light's value, not Dark's override — says ${JSON.stringify(t.auto)}, want "Auto · follows Light (${lightTempo})" (Dark is relaxed)`);
     // Q59: a derived mode draws the preview and disables every control, on each of the two pages (#4571).
     await chooseModeAny(page, 'hc-light');
     const held = (guide) => page.evaluate((g) => {
@@ -14231,24 +14373,14 @@ for (const host of ['web', 'figma']) {
     await hooks.click(page.locator('[data-p3="radius-scale-reset"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="radius-scale-auto"]'), null, { timeout: 5000 }).catch(() => {});
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(pBase), 'Q22: Return to Auto on both prunes modeLevers: the persisted brand is the one before Dark');
-    // A custom mode created from Dark, with Dark's own density set (#1946 O1 B): it holds a copy of Dark's Compact as its
-    // own; returned to Auto it follows LIGHT, not Dark (scope finding 7).
+    // An added brand's dark, with the file's Dark at Compact: Brand B's has no density of its own, so on Auto it follows
+    // LIGHT, not Dark (scope finding 7).
     await chip('density-choice-compact');
-    await goPlace(page, 'brand');
-    await hooks.selectOption(page.locator('[data-p3="custom-mode-source"]'), 'dark');
-    // The default theme's Brand B (#1729) already draws a custom-mode row, so the wait is on the saved count growing.
-    const cmBefore = (await persisted(page))?.customModes?.length ?? 0;
-    await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-    await page.waitForFunction((n) => { try { return (JSON.parse(localStorage.getItem('prism3:brandInput')).input.customModes?.length ?? 0) > n; } catch { return false; } }, cmBefore, { timeout: 5000 }).catch(() => {});
-    const custom = await page.evaluate(() => [...document.querySelectorAll('[data-p3="custom-mode-name"]')].pop()?.value);
-    await goPlace(page, 'shape');
-    const cm = (await persisted(page))?.customModes?.at(-1)?.name ?? custom;
-    ok((await persisted(page))?.modeLevers?.[cm]?.density === 'compact', `#1946 O1 B: a custom mode created from Dark holds a copy of Dark's Compact (${cm}: ${JSON.stringify((await persisted(page))?.modeLevers?.[cm] ?? null)})`);
+    const cm = 'brand-b-dark';
     await chooseAnyMode(page, cm);
-    await hooks.click(page.locator('[data-p3="density-reset"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="density-auto"]') && !document.querySelector('[data-p3="density-auto"]').hidden, null, { timeout: 5000 }).catch(() => {});
     const ca = await page.evaluate(() => document.querySelector('[data-p3="density-auto"]')?.textContent ?? null);
-    ok(ca === 'Auto · follows Light (Comfortable)', `a custom mode created from Dark, on Auto, says it follows Light, not Dark's Compact (${cm}: "${ca}")`);
+    ok(ca === 'Auto · follows Light (Comfortable)', `an added brand's dark, on Auto, says it follows Light, not Dark's Compact (${cm}: "${ca}")`);
     ok((await previewView(page)).view === view0, `V1 edit: Shape's edits never move the preview's home (${view0})`);
     ok(errors.length === 0, `shape edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -14281,13 +14413,9 @@ for (const host of ['web', 'figma']) {
     await goPlace(page, 'brand');
     // Brand B (#1729) removed first: this case needs five modes, the count at which Type's header fits radios once the
     // fit has run, so the window it holds open is the one #3700 found. Six never fit radios at 1280.
-    // Brand B is two modes since #4472: each carries a swap and a face, so each asks first.
-    for (const m of ['brand-b-light', 'brand-b-dark']) {
-      await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
-      await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-      // Its row, not the preview's list: until the second goes, the brand's missing appearance is generated from the other (#5642).
-      await page.waitForFunction((x) => ![...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), m, { timeout: 5000 });
-    }
+    await hooks.click(page.locator('[data-p3="file-brand-remove"]').first());
+    await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="file-brand"]'), null, { timeout: 5000 });
     // The fifth is wireframe: a custom mode is a brand of its own since #5642, and brings the split control, not a fifth radio.
     await hooks.click(page.locator('[data-p3="mode-on-wireframe"]'));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="wireframe"]'));
@@ -16959,7 +17087,7 @@ const LEVEL_TYPE = {
 const EXPECT_HEADINGS = {
   brand: {
     L1: ['Identity', 'Personality', 'Modes'],
-    L2: ['Brand name', 'Token namespace', 'Personality words', 'Modes on', 'Custom modes'],
+    L2: ['Brand name', 'Token namespace', 'Personality words', 'Modes on', 'Brands in this file'],
   },
   'color-palettes': {
     // #2175 (PN1 B) folded the Pinned neutral section and its Pin a neutral lever into Neutrals' source choice.
@@ -27087,13 +27215,9 @@ if (runs('3553-q1')) {
       // is #4422. Until it lands, the rule is held on the four modes it was decided for, Brand B removed first.
       step = 'remove Brand B';
       await goPlace(page, 'brand');
-      // Brand B is two modes since #4472, each removed (each asks first).
-      for (const m of ['brand-b-light', 'brand-b-dark']) {
-        await hooks.click(page.locator('[data-p3="custom-mode-remove"]').first());
-        await hooks.click(page.locator('[data-p3="custom-mode-confirm-go"]'));
-        // Its row, not the preview's list: until the second goes, the brand's missing appearance is generated from the other (#5642).
-        await page.waitForFunction((x) => ![...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), m, { timeout: 5000 });
-      }
+      await hooks.click(page.locator('[data-p3="file-brand-remove"]').first());
+      await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
+      await page.waitForFunction(() => !document.querySelector('[data-p3="file-brand"]'), null, { timeout: 5000 });
       for (const place of ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'type', 'shape', 'motion', 'layout']) {
         step = place;
         await goPlace(page, place);
@@ -32085,7 +32209,7 @@ for (const w of [1280, 380]) {
 }
 
 if (runs('5828')) {
-console.log(`\n#5828 — the names a custom mode can have in the file go to the plugin with the theme\n${'='.repeat(78)}`);
+console.log(`\n#5828 — the names an added brand's mode can have in the file go to the plugin with the theme\n${'='.repeat(78)}`);
 // Mutations: `earlierModeNames()` dropped from Apply's post → `#5828 applied`; from the recount's → `#5828 counted`; from
 // the kept work's → `#5828 kept`.
 const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -32098,8 +32222,8 @@ try {
   await settle(page);
   await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } }, unpaneled: [], panelLeads: 1 });
   await goPlace(page, 'brand');
-  const field = page.locator('[data-p3="custom-mode-name"]').last();
-  ok(await field.inputValue() === 'promo', '#5828 premise: the file\'s promo is the last custom mode');
+  const field = page.locator('[data-p3="file-brand-name"]').last();
+  ok(await field.inputValue() === 'Promo', '#5828 premise: the file\'s promo is the last brand listed');
   for (const name of ['offer', 'sale']) { await hooks.fill(field, name); await field.press('Enter'); await settle(page); }
   const want = JSON.stringify({ sale: ['promo'] });
   await page.waitForFunction((w) => window.__m.some((m) => m.type === 'due-request' && JSON.stringify(m.modesWere) === w), want, WAIT).catch(() => {});
@@ -33206,6 +33330,39 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
     ok(errors.length === 0, `${where}, one gesture: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (err) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(err)}`);
+  } finally { await ctx.close(); }
+}
+// #4472: A RESET THAT CAN'T PUT A GRADIENT'S COLOR BACK SAYS SO. The gradient is turned off in the panel, and the file's brand, saved
+// meanwhile by another window, has another color under its color's name. EXPECTED is typed here; ACTUAL is the drawn strip.
+{
+  const where = '#4472 Reset, a gradient turned off';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 420 });
+  const strip = async () => { await settle(page); return page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.querySelector('.p3-errstrip-text')?.textContent ?? '' : null; }); };
+  const LINE = 'Reset changed a color to primary in a gradient you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.';
+  let step = 'the brand';
+  try {
+    const colors = (h) => [...(BOOT_INPUT.brandColors ?? []), { name: 'sky', oklch: { l: 0.6, c: 0.1, h } }];
+    const mine = { ...BOOT_INPUT, brandColors: colors(250), gradients: [{ name: 'dawn', stops: [{ palette: 'sky', step: 600, position: 0 }, { palette: 'primary', step: 600, position: 1 }] }] };
+    await postMsg(page, { type: 'restore-input', input: mine });
+    await goPlace(page, 'color-fills');
+    step = 'the switch';
+    await turnSwitch(page, '[data-p3="gradients-switch"]');
+    for (const [saved, says] of [[{ ...mine, gradients: false, radiusScale: 1.5 }, null], [{ ...mine, gradients: false, brandColors: colors(30) }, LINE]]) {
+      step = `Reset, ${says ? 'another color saved' : 'the same color saved'}`;
+      await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT);
+      await postMsg(page, { type: 'saved-input', input: saved });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+      const said = await strip();
+      // MUTATION: `undoLoad?.fell` dropped from `syncErrorBar` → the second, by name.
+      ok(said === says, `${where}: with ${says ? 'another' : 'its'} color saved under its name, the strip says ${says ? 'so' : 'nothing'} (${JSON.stringify(said)})`);
+      await hooks.click(page.locator(says ? '[data-p3="reset-gradients-undo"]' : '[data-p3="undo-reset"]'), WAIT);
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="bar-reset"]'), null, WAIT).catch(() => {});
+    }
+    const after = await strip();
+    ok(after === null, `${where}: Undo reset in the strip undoes it, and the line goes (${JSON.stringify(after)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 5866-reset
@@ -36251,9 +36408,9 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
   let step = 'opening';
   try {
     await goPlace(page, 'brand');
-    await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
-    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="custom-3"], [data-p3="mode-select"] option[value="custom-3"]'));
-    for (const [mode, kind] of [['light', 'the main brand'], ['brand-b-light', 'an added brand'], ['custom-3', 'Add a mode'], ['hc-light', 'high contrast']]) {
+    await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="brand-3-light"], [data-p3="mode-select"] option[value="brand-3-light"]'));
+    for (const [mode, kind] of [['light', 'the main brand'], ['brand-b-light', 'an added brand'], ['brand-3-light', 'Add a brand'], ['hc-light', 'high contrast']]) {
       for (const place of ['color-fills', 'color-interactive']) {
         step = `${kind}, ${place}`;
         await goPlace(page, place);
@@ -36354,7 +36511,7 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     const f1 = await resetItalic('label');
     ok(f1[0] === 'upright' && f1[1] === 'label' && !(await italic('label')).marked, `${where}: #5484 Reset puts it upright, with focus on the choice (${JSON.stringify(f1)})`);
     if (t0) ok(differs(t0, await saved()).length === 0, `${where}: #5484 and the brand is as it was (${differs(t0, await saved())})`);
-    for (const [mode, kind] of [['brand-b-light', 'an added brand'], ['custom-3', 'Add a mode']]) {
+    for (const [mode, kind] of [['brand-b-light', 'an added brand'], ['brand-3-light', 'Add a brand']]) {
       step = `Italic styles, ${kind}`;
       await pickMode(page, mode);
       const a = await italic('label'), t1 = await saved();
@@ -36362,7 +36519,7 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
       await hooks.click(itRow('label').locator('[data-value="only"]'));
       const b = await italic('label'), t2 = await saved();
       ok(b.marked && b.reset === 1, `${where}: #5484 ${kind}: its own choice is marked (${JSON.stringify(b)})`);
-      if (t1) ok(differs(t1, t2).length > 0 && differs(t1, t2).every((k) => k.startsWith(`modeLevers.${mode === 'custom-3' ? 'custom-3' : 'brand-b-'}`)), `${where}: #5484 ${kind}: it writes that brand only (${differs(t1, t2)})`);
+      if (t1) ok(differs(t1, t2).length > 0 && differs(t1, t2).every((k) => k.startsWith(`modeLevers.${mode === 'brand-3-light' ? 'brand-3-' : 'brand-b-'}`)), `${where}: #5484 ${kind}: it writes that brand only (${differs(t1, t2)})`);
       await resetItalic('label');
       ok(!(await italic('label')).marked, `${where}: #5484 ${kind}: Reset takes the mark away`);
       if (t1) ok(differs(t1, await saved()).length === 0, `${where}: #5484 ${kind}: Reset leaves the added brand as it was (${differs(t1, await saved())})`);

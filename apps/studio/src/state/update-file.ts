@@ -162,6 +162,8 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
   /** #5198 slice 2: what Theme would change, from the file's value record against the panel's brand (`theme-record.ts`);
    *  null or absent with no whole record, or with nothing due. */
   readonly themeDetail?: ThemeDetail | null;
+  /** #4472: the added brands the file holds, by slug; absent when it isn't known. */
+  readonly brands?: readonly string[];
   /** #6017: the font families the last Theme run lacked: still missing, or, with `theme` true, here now and why it is due. */
   readonly themeFonts?: readonly string[];
   /** #3137: as `FileSets`' own, from the last full read's census. */

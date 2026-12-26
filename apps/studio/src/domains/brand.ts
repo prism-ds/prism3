@@ -4,7 +4,7 @@
  * WHAT IT DRAWS, in v6's order, from the page's sections in `shell/pages.ts`: the page intro; Identity, with
  * Brand name and Token namespace side by side at every width (v5 answer 4) and the namespace notes spanning
  * both; Personality, the engine's words as chips with what each sets; Modes, Light always on, a check per
- * mode the brand can turn on or off, and the custom modes; Languages, Latin always on and a check for Arabic, whose font
+ * mode the brand can turn on or off, and the brands in this file (#4472, `state/file-brands.ts`); Languages, Latin always on and a check for Arabic, whose font
  * follows (`domains/languages.ts`, #5510). Each schema input homed here draws its `lever-*`
  * block exactly once (`lever-name`, `lever-root`, `lever-personality`, `lever-modes`, `lever-custom-modes`).
  *
@@ -19,7 +19,7 @@
  *
  * HOW IT REPAINTS: by store subscription only (plan §5), as Color › Palettes does. A control writes through
  * `state/brand-input.ts` and calls `rebuild()`; the `brand` topic tells this panel, the preview and the
- * chrome. The panel redraws whole only when its SHAPE changes (a custom mode added, removed or renamed, a
+ * chrome. The panel redraws whole only when its SHAPE changes (a brand added, removed or renamed, a
  * confirm opened or closed); otherwise each control updates in place and a focused field is left alone. It
  * never names a legacy repaint tier and never imports `main.ts` (`test-shell-imports.ts`).
  *
@@ -27,10 +27,11 @@
  */
 import { currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
-  MODE_NAME, MODE_ROWS, PERSONALITY_ORDER_LINE, PERSONALITY_WORDS, ROOT_RE, addCustomMode, currentRoot, customModes, hcDarkLocked, modesOn, namespaceNote,
-  personality, planModeOff, removeCustomMode, renameCustomMode, renameNamespace, setModeOff, setModeOn, setName, setPersonality, shownName, takeIdFromName,
-  traitLevers, modeDrops,
+  MODE_NAME, MODE_ROWS, PERSONALITY_ORDER_LINE, PERSONALITY_WORDS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
+  personality, planModeOff, renameNamespace, setModeOff, setModeOn, setName, setPersonality, shownName, takeIdFromName, traitLevers,
 } from '../state/brand-input';
+import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand } from '../state/file-brands';
+import { customModeLabel } from '../state/mode-label';
 import { baseOf, isDerived, verdictOf } from '../state/verdict';
 import { arabic, landOnLanguages, setLandOnLanguages } from '../state/languages-input';
 import { languagesRow } from './languages';
@@ -39,15 +40,15 @@ import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { DOMAINS, LANGUAGES_TITLE, type PageData, type Section } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
-import { addRowButton, checkRow, inlineConfirm, leverBlock, leverOf, selectField, setText, stateLine, subLine, textField, toggleChip, type LeverBlock, keepFocus } from '../ui/lever-kit';
+import { addRowButton, checkRow, inlineConfirm, leverBlock, leverOf, setText, stateLine, subLine, textField, toggleChip, type LeverBlock, keepFocus } from '../ui/lever-kit';
 
 const PAGE = DOMAINS.find((d) => d.id === 'brand') as PageData;
 const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
 
 type Drawn = { block: LeverBlock; keys: readonly string[]; sync: () => void };
 type Built = { nodes: HTMLElement[]; drawn: Drawn[] };
-/** A confirm open in the panel: the namespace rename, a mode turned off, a custom mode removed, or Arabic turned off. */
-type Confirm = { kind: 'rename' } | { kind: 'modeoff'; mode: (typeof MODE_ROWS)[number]['mode'] } | { kind: 'cmremove'; i: number } | { kind: 'arabicoff' } | null;
+/** A confirm open in the panel: the namespace rename, a mode turned off, a brand removed, or Arabic turned off. */
+type Confirm = { kind: 'rename' } | { kind: 'modeoff'; mode: (typeof MODE_ROWS)[number]['mode'] } | { kind: 'brandremove'; slug: string } | { kind: 'arabicoff' } | null;
 
 /** Mount the Brand levers into `host`. Everything it subscribes to is released through `cleanups`, which
  *  the frame runs when the page goes. */
@@ -62,8 +63,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   let rootDraft: string | null = null;
   let rootSeen = currentRoot();
   let confirm: Confirm = null;
-  /** The source the next custom mode copies (#1946 O1 B): Light until the source select says otherwise. */
-  let addFrom: 'light' | 'dark' = 'light';
+  /** Why a brand's new name was refused, under its field until the next edit to the list. */
+  let nameNote: { slug: string; line: string } | null = null;
 
   /** A lever whose last edit the engine refused before it reached the brand (a Dark off with a custom mode
    *  still based on dark): the brand is untouched, and the lever says it was refused. */
@@ -76,7 +77,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     // A mode turned off may be the one the preview shows: the preview goes back to the first mode.
     if (!(rp.modes as readonly string[]).includes(currentMode)) setCurrentMode(rp.modes[0]);
   };
-  const shape = (): string => JSON.stringify([confirm, customModes().map((c) => [c.name, c.base]), modesOn().includes('dark'), !!arabic(), lend.fonts().hostFonts.length > 0]);
+  const shape = (): string => JSON.stringify([confirm, nameNote, addedBrands(), !!arabic(), lend.fonts().hostFonts.length > 0]);
   const focusHook = (role: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-p3="${role}"]`);
   /** Turn a mode off, atomically (`setModeOff`): taken whole, or refused with the brand left as it was. */
   const turnOff = (mode: (typeof MODE_ROWS)[number]['mode']): void => {
@@ -86,13 +87,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     render();
   };
 
-  /** Remove a custom mode, atomically (`removeCustomMode`, #3697 M1): taken whole, or refused with the brand left as it was. */
-  const removeMode = (i: number): void => {
-    if (removeCustomMode(i) === null) { edit('customModes', () => {}); return; }
-    lastEdited = 'customModes';
-    refusedHere = 'customModes';
-    render();
-  };
+  /** Mark the brand list refused: the engine would not take the change, and nothing moved. */
+  const refuseBrands = (): void => { lastEdited = 'customModes'; refusedHere = 'customModes'; render(); };
 
   // ── Identity: name and namespace side by side, the notes under both ─────────────────────────────
   const identity = (): Built => {
@@ -208,55 +204,51 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     b.ctl.append(list);
     if (confirm?.kind === 'modeoff') b.ctl.append(modeOffConfirm(confirm.mode));
 
-    const cb = leverBlock('customModes', { label: 'Custom modes' });
+    const main = shownName();
+    const cb = leverBlock('customModes', { label: BRANDS_COPY.label, group: true });
     const cl = h('div', 'p3-list');
     const syncs: (() => void)[] = [];
-    customModes().forEach((c, i) => {
-      const row = hook(h('div', 'p3-cmrow'), 'custom-mode-row');
-      const nm = textField(`p3-cm-name-${i}`, 'custom-mode-name', { label: 'Custom mode name', onCommit: (v, f) => {
-        if (!renameCustomMode(i, v)) { f.value = customModes()[i]?.name ?? c.name; return; }
-        edit('customModes', () => {});
-      } });
-      // Where it started, as a record (#1946 O1 B, 2026-11-19): the source is chosen at creation and never set again,
-      // so this is text, not a control. Read from the brand on every sync, so a rename keeps it.
-      const based = hook(h('span', 'p3-cm-based'), 'custom-mode-base');
-      const rm = hook(h('button', 'p3-btn p3-btn-page'), 'custom-mode-remove');
+    // The main brand is named above, in Identity, and never removed: every other brand stands on it.
+    const mainRow = hook(h('div', 'p3-brandrow'), 'file-brand-main');
+    const mainName = h('span', 'p3-brandrow-name');
+    mainRow.append(mainName, h('span', 'p3-sub', BRANDS_COPY.main));
+    cl.append(mainRow);
+    syncs.push(() => setText(mainName, shownName()));
+    const addHint = h('span', 'p3-sub');
+    syncs.push(() => setText(addHint, BRANDS_COPY.addHint(shownName())));
+    addedBrands().forEach((slug, i) => {
+      const name = customModeLabel(slug);
+      const row = hook(h('div', 'p3-brandrow'), 'file-brand');
+      const line = h('div', 'p3-list-row');
+      const noteId = `p3-file-brand-note-${i}`;
+      const nm = textField(`p3-file-brand-${i}`, 'file-brand-name', { label: BRANDS_COPY.nameOf(name), describedBy: noteId, onCommit: (v, f) => rename(slug, v, f) });
+      const rm = hook(h('button', 'p3-btn p3-btn-page'), 'file-brand-remove');
       rm.type = 'button';
-      rm.append(h('span', 'p3-btn-label', `Remove ${c.name}`));
-      rm.onclick = () => {
-        if (modeDrops(c.name).length) { confirm = { kind: 'cmremove', i }; render(); return; }
-        removeMode(i);
-      };
-      row.append(nm.el, based, rm);
+      rm.setAttribute('aria-label', `${BRANDS_COPY.remove} ${name}`);
+      rm.append(h('span', 'p3-btn-label', BRANDS_COPY.remove));
+      rm.onclick = () => { confirm = { kind: 'brandremove', slug }; render(); };
+      line.append(nm.el, rm);
+      const note = nameNote?.slug === slug ? stateLine(nameNote.line, 'warn') : h('span', 'p3-sub', BRANDS_COPY.slug(slug));
+      note.id = noteId;
+      if (nameNote?.slug === slug) note.setAttribute('role', 'alert');
+      row.append(line, hook(note, 'file-brand-note'));
+      if (confirm?.kind === 'brandremove' && confirm.slug === slug) row.append(brandRemoveConfirm(slug, name));
       cl.append(row);
-      if (confirm?.kind === 'cmremove' && confirm.i === i) cl.append(customRemoveConfirm(i));
-      syncs.push(() => {
-        const cur = customModes()[i];
-        if (!cur) return;
-        nm.set(cur.name);
-        based.textContent = `Started from ${MODE_NAME[cur.base] ?? cur.base}`;
-      });
+      syncs.push(() => nm.set(name));
     });
-    // The source a new custom mode copies (#1946 O1 B, 2026-11-19): asked here, before it exists, because afterward it
-    // is only a record. Dark is offered while dark is on: a mode that is off has no settings of its own to copy.
-    const srcRow = h('div', 'p3-cmrow');
-    const source = selectField('p3-cm-source', 'Start the new custom mode from', 'custom-mode-source', (v) => { addFrom = v === 'dark' ? 'dark' : 'light'; });
-    srcRow.append(h('span', 'p3-cm-based', 'Start from'), source.el);
-    cl.append(srcRow);
-    const syncSource = (): void => {
-      const dark = modesOn().includes('dark');
-      if (!dark) addFrom = 'light';
-      source.set([{ v: 'light', l: 'Light' }, { v: 'dark', l: 'Dark', ...(dark ? {} : { off: 'Dark is off, so it has no settings to copy.' }) }], addFrom);
-    };
-    syncSource();
     const addRow = h('div', 'p3-cmadd');
-    // The full-width dashed add row every growing list ends on (the owner's QA-R1): the same write and focus move.
-    const add = addRowButton('custom-mode-add', 'Add custom mode', () => {
-      edit('customModes', () => { addCustomMode(addFrom); });
-      const names = root.querySelectorAll<HTMLInputElement>('[data-p3="custom-mode-name"]');
-      names[names.length - 1]?.focus();
+    // The full-width dashed add row every growing list ends on (the owner's QA-R1).
+    const add = addRowButton('file-brand-add', BRANDS_COPY.add, () => {
+      nameNote = null;
+      const slug = addBrandCopy(main);
+      if (slug === null) { refuseBrands(); return; }
+      edit('customModes', () => {});
+      const names = root.querySelectorAll<HTMLInputElement>('[data-p3="file-brand-name"]');
+      const field = names[names.length - 1];
+      field?.focus();
+      field?.select();
     });
-    addRow.append(add, h('span', 'p3-sub', 'Copies the mode it starts from; later changes to that mode don’t reach it.'));
+    addRow.append(add, addHint);
     cl.append(addRow);
     cb.ctl.append(cl);
 
@@ -269,9 +261,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
             const locked = r.mode === 'hc-dark' && hcDarkLocked();
             c.set(on.includes(r.mode) && !locked, locked ? 'Off while dark is off: it follows dark.' : r.note, locked);
           }
-          syncSource();
         } },
-        { block: cb, keys: ['customModes'], sync: () => { syncs.forEach((f) => f()); syncSource(); } },
+        { block: cb, keys: ['customModes'], sync: () => syncs.forEach((f) => f()) },
       ],
     };
   };
@@ -289,8 +280,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
       for (const d of plan.drops) ul.append(h('li', undefined, d));
       body.push(ul);
     } else body.push(plan.off.length > 1 ? 'No overrides are set in either mode.' : 'No overrides are set in this mode.');
-    // A custom mode based on this one no longer stops the change (#1946): it is a snapshot carrying its own copy of
-    // the mode's per-mode input, so the confirm has nothing to say about it.
+    // An added brand's own mode doesn't stop the change (#1946): it carries its own per-mode input, so the confirm has
+    // nothing to say about it.
     body.push(`Turning ${MODE_NAME[mode]} on again starts from Auto.`);
     return inlineConfirm('mode-off-confirm', {
       // Every item the list names counts: role overrides, per-mode settings, anchors and surfaces.
@@ -303,19 +294,43 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     });
   };
 
-  /** Removing a custom mode that carries overrides: concept v6 lists what goes first. */
-  const customRemoveConfirm = (i: number): HTMLElement => {
-    const c = customModes()[i];
-    const drops = modeDrops(c.name);
+  /** Rename a brand from its field. A refused name says why under the field, which shows the name it keeps. A brand in view
+   *  stays in view: its mode has a new name, so the preview follows it by appearance. */
+  const rename = (slug: string, typed: string, field: HTMLInputElement): void => {
+    const was = theme.customModes?.find((c) => c.name === currentMode);
+    const r = renameBrand(slug, typed, shownName());
+    field.value = customModeLabel(r.slug);
+    const had = nameNote;
+    nameNote = r.line ? { slug: r.slug, line: r.line } : null;
+    if (r.slug === slug) { if (had || nameNote) render(); return; }
+    lastEdited = 'customModes';
+    refusedHere = null;
+    rebuild();
+    const now = was?.brand === slug ? theme.customModes?.find((c) => c.brand === r.slug && c.base === was.base)?.name : undefined;
+    if (now) setCurrentMode(now); else if (!(rp.modes as readonly string[]).includes(currentMode)) setCurrentMode(rp.modes[0]);
+  };
+
+  /** Q-AM1 A: Remove takes the whole brand, so it always asks: what goes, how to get it back, and, for a brand the
+   *  Figma file holds, that the file is untouched until Update file. */
+  const brandRemoveConfirm = (slug: string, name: string): HTMLElement => {
     const ul = h('ul', 'p3-confirm-list');
-    for (const d of drops) ul.append(h('li', undefined, d));
-    return inlineConfirm('custom-mode-confirm', {
-      title: `Remove ${c.name}: drops ${plural(drops.length, 'setting')}`,
-      body: [ul],
-      action: `Remove ${c.name}`,
-      onConfirm: () => { confirm = null; removeMode(i); },
+    for (const l of brandRemovalLines(slug)) ul.append(h('li', undefined, l));
+    let gone = false;
+    return inlineConfirm('file-brand-confirm', {
+      title: BRANDS_COPY.removeTitle(name),
+      body: [ul, BRANDS_COPY.back(name), ...(PRISM3_HOST === 'figma' && lend.fileHolds(slug) ? [BRANDS_IN_FIGMA.inFile(name)] : [])],
+      action: `${BRANDS_COPY.remove} ${name}`,
+      onConfirm: () => {
+        confirm = null;
+        nameNote = null;
+        lastEdited = 'customModes';
+        refusedHere = null;
+        gone = lend.removeBrand(slug, name);
+        if (!gone) { refuseBrands(); return; }
+        if (!(rp.modes as readonly string[]).includes(currentMode)) setCurrentMode(rp.modes[0]);
+      },
       onCancel: () => { confirm = null; render(); },
-      back: () => focusHook('custom-mode-add'),
+      back: () => (gone ? focusHook('file-brand-add') : root.querySelectorAll<HTMLElement>('[data-p3="file-brand-remove"]')[addedBrands().indexOf(slug)] ?? null),
     });
   };
 
@@ -408,6 +423,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   cleanups.push(subscribe('brand', () => { if (shape() !== shapeKey) render(); else sync(); }));
   // The host's font list decides whether the Arabic font is here, and whether its field lists fonts.
   cleanups.push(subscribe('fonts', () => { if (shape() !== shapeKey) render(); else sync(); }));
+  // The brand list names the main brand, whose name is typed above without a rebuild (#1196).
+  cleanups.push(subscribe('identity', sync));
   cleanups.push(subscribe('search', filter));
   // Leaving the page clears its count, so the next page's search starts from its own.
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });

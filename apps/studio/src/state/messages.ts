@@ -83,6 +83,10 @@ export const MESSAGES = { ...FILE, ...list({
   'change-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED },
   /** Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix. */
   'first-breakpoint-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED, actions: [{ label: 'Add a 0px breakpoint', hook: 'error-fix' }] },
+  /** #4472, DRAFT: a Reset put a color of a gradient kept aside on primary, the saved brand having no such color. It shows while Undo reset stands. */
+  'reset-gradients': { type: 'banner', level: 'warning', say: (names: readonly string[]) => ({ title: `Reset changed a color to primary in ${names.length === 1 ? 'a gradient' : `${names.length} gradients`} you turned off.`,
+    body: 'The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.', detail: names.join(', ') }),
+  actions: [{ label: 'Undo reset', hook: 'reset-gradients-undo' }], dismiss: { label: 'Close', hook: 'reset-gradients-close' } },
   /** #6060: site data blocked, or no space left. */
   'not-saving': { type: 'banner', level: 'warning', say: () => ({ title: 'This browser isn’t saving your edits.', body: 'Download design.md to keep them.' }),
     actions: [{ label: SAVE_FIRST.brief, hook: 'saving-download' }] },

@@ -1125,12 +1125,12 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-check-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--p3-space-075); min-width: 0; }
 .p3-check-name { color: var(--p3-text); }
 .p3-check-note { color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
-/* Custom modes: name, base, remove, wrapping at the narrow widths. */
-.p3-cmrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
-.p3-cmrow > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
-.p3-cmrow > .p3-selwrap { flex: 1 1 var(--p3-step-w); }
-.p3-cm-based { color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-/* QA-R1: Add custom mode is the full-width dashed add row; its note sits under it, as Interactive's add form does. */
+/* Brands in this file (#4472): the name and Remove on one line, the name's code form under it. A long name wraps. */
+.p3-brandrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-050); }
+.p3-brandrow + .p3-brandrow { margin-block-start: var(--p3-space-050); }
+.p3-brandrow-name { overflow-wrap: anywhere; }
+.p3-brandrow > .p3-sub { overflow-wrap: anywhere; }
+/* QA-R1: Add a brand is the full-width dashed add row; its note sits under it, as Interactive's add form does. */
 .p3-cmadd { display: grid; gap: var(--p3-space-100); }
 /* A confirm drawn in place (concept v6's confirm dialog): the dialog's edge on the page ground. */
 .p3-confirm {

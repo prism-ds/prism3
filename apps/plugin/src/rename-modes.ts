@@ -14,7 +14,7 @@
  *
  * Compiled under `tsconfig.main.json`.
  */
-import type { BrandInput } from '@prism3/engine';
+import { fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import type { StyleRule } from '@prism3/engine/figma';
 import { pendingModeRenames, type SharedDataPort } from './persist-figma';
 import type { PreflightPlan } from './preflight';
@@ -22,12 +22,18 @@ import type { SgContract } from './style-guide';
 import type { ThemeRecord } from './theme-record';
 import type { VarCollection } from './write-figma';
 
-/** The names each custom mode's Figma mode can have, newest first, as the panel sends them (`modesWere`, `messages.ts`), with
+/** The names each added brand's Figma mode can have, newest first, as the panel sends them (`modesWere`, `messages.ts`), with
  *  a mode moved at load found under its old name too. A mode with no entry is matched by its own name. */
 export type ModeNames = ReadonlyMap<string, readonly string[]>;
+/** The names an added mode goes by in Figma: its brand's, which is its mode in `brand` (#4472), and its own, in a collection
+ *  from before added modes were brands (#5642). */
+export const modeKeysOf = (input: BrandInput): string[] => {
+  const customs = Array.isArray(input.customModes) ? input.customModes : [];
+  return [...new Set([...modesAsBrands(customs, fileBrandSlug(input.id, input.root ?? 'prism')).map((c) => c.brand), ...customs.map((c) => c.name)])];
+};
 export const modeNamesOf = (root: SharedDataPort, input: BrandInput, were?: unknown): ModeNames => {
   const said = were && typeof were === 'object' ? were as Record<string, unknown> : {}, load = pendingModeRenames(root);
-  return new Map((Array.isArray(input.customModes) ? input.customModes : []).flatMap(({ name }): [string, string[]][] => {
+  return new Map(modeKeysOf(input).flatMap((name): [string, string[]][] => {
     const own = Object.prototype.hasOwnProperty.call(said, name) && Array.isArray(said[name]) ? (said[name] as unknown[]).filter((n): n is string => typeof n === 'string') : null;
     if (!own && !load.some((l) => l.to === name)) return [];
     return [[name, (own ?? [name]).flatMap((n) => [n, ...load.filter((l) => l.to === n).map((l) => l.from)])]];
@@ -123,7 +129,7 @@ export const contractAsHeld = (contract: SgContract, renames: readonly ModeRenam
   : contract.filter((m) => !renames.some((r) => r.from === m.mode)).map((m) => ({ ...m, mode: renames.find((r) => r.to === m.mode)?.from ?? m.mode }));
 
 /** The record of what Theme last wrote, its modes and shadow styles under their new names, so a rename lists nothing as
- *  added. A style's print covers its name, so the renamed shadow styles list as changed. `now` is the brand's custom modes. */
+ *  added. A style's print covers its name, so the renamed shadow styles list as changed. `now` is `modeKeysOf` the brand. */
 export const recordAsRenamed = (rec: ThemeRecord, names: ModeNames, now: readonly string[]): ThemeRecord => {
   const renames = names.size ? resolveModes([...new Set(rec.c.flatMap(([, c]) => c.m.flat()))], now, names) : [];
   if (!renames.length) return rec;

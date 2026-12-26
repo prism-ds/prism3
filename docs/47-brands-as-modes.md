@@ -310,8 +310,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    orphans removed and a still-bound twin kept, a component family following the brand, both capacity refusals, and the
    fonts.
    **Not yet:** Add a brand called ready for designers (§4.4: high contrast per brand is built, and its check in Figma is
-   still to run), and removing a whole
-   brand from a file.
+   still to run). A brand is removed in Studio since §4.12.
 7. **Studio.** The brand switcher (§2.8), Add a brand, and contrast per pair.
 8. **Consumers and MCP.** `data-brand` CSS, shadcn and Tailwind per brand, `theme_brand` taking brands, contrast
    failures keyed by brand and appearance.
@@ -362,8 +361,8 @@ The brand-layer rework raised five more (Q-BL1 to Q-BL5, PR #4696 comment 760506
 2026-12-11 (comment 7609774991), each with the recommended option, A.
 
 #5642 raised four more, on how `core` can still gain a second mode (investigation comment 7925145969). The owner answered
-all four on 2026-12-21 (comment 7926329647), each A: §4.6 to §4.9. None was built when they were recorded. No question
-is open.
+all four on 2026-12-21 (comment 7926329647), each A: §4.6 to §4.9. None was built when they were recorded. Q-AM1, what
+Studio's Add custom mode becomes, was answered on 2026-12-23: §4.12.
 
 ### 4.1 Decided (2026-12-11, #4472): the variable paths inside `brand` put appearance first, then mirror the variable they feed
 
@@ -438,7 +437,7 @@ its `[data-theme]` selector do too. What the code does with it:
   them, since they are the file's only copy (`unmovedModesOf`, `apps/plugin/src/prune-figma.ts`). A mode renamed for Q-HC2 is
   still renamed in place, then left beside its brand like the others.
 
-**Not yet:** Studio's Add custom mode still adds a mode by that name, which now shows as a brand of its own.
+**Studio (#5642 PR 6):** Add custom mode is gone, and a brand is added as §4.12 says.
 
 ### 4.7 Decided (2026-12-21, #5642): a font family is a token in the one `core` set
 
@@ -477,6 +476,39 @@ and can't go back to light, and neither theme carries high contrast. The token C
 Q-WB2 A. `theme_brand` and `export_theme` take the added brands as `brands`. A call with one brand returns exactly what it did.
 
 **Built in #6138.**
+
+### 4.12 Decided (2026-12-23, #4472): Studio's custom modes list becomes "Brands in this file", one row per brand
+
+Q-AM1 A (question 7968275930, answer 7982724425). Brand › Modes lists the brands: each has its name and Remove, which removes
+the whole brand. The button is **Add a brand** and starts from a copy of the main brand's Light. "Start from" goes. The new
+brand's dark is generated, and can then be edited, as Brand B's can.
+
+**Built:** `apps/studio/src/state/file-brands.ts`. The choices the decision left open:
+
+- **The main brand** is listed and has no Remove: every other brand stands on it.
+- **A copy takes** its own copy of the main brand's primary and brand colors, named as an import names them (§2.14), and every
+  per-mode setting Light holds. Without its own colors it could not be recolored without recoloring the main brand. It doesn't
+  take Dark's settings, or another added brand's colors. Grays, status colors, type, corners, density, shadow and motion stay
+  the file's until it sets its own.
+- **Its dark is stored** as it is added, with the values the engine would generate, so it can be edited. A brand added while
+  Dark is off gets its dark when Dark is turned on, and so does an imported one that has none.
+- **An older custom mode** gets a row like any other. Its generated appearances stay read-only: nothing rewrites a saved file.
+- **Remove always asks**, and **Undo remove** puts the brand back until the next edit or load, a reload of the web
+  Studio included. It takes the brand's modes,
+  settings and colors, and leaves a color something else in the file uses. Other unsaved edits stay.
+- **A rename** changes the brand's modes, settings and colors, so its names in code change. A name another brand, a mode or a
+  generated mode has is refused, and the field says so. Names are stored as slugs, so a name's own capitals are not kept.
+- **Reset puts a gradient that was turned off back on its own colors**, or on primary, and then says so. It takes a color only
+  where the saved brand has it with the same name and the same value, so an order Studio didn't see (another window's save) can
+  cost a gradient a color, and never gives it another one. The line's words are DRAFT.
+- **In Figma** a rename made in the panel is followed: the brand's mode is renamed in place, so frames set to it stay on it
+  (#5828, owner decision A, 2026-12-24, which supersedes `docs/44` §9.1 for an added mode). A brand removed and another added
+  under its name are two: the old mode steps aside as `‹name›-2`. A rename the panel never saw, in a design.md opened there,
+  still adds a brand and leaves the old mode. Update file's Theme row names each brand it adds or stops writing.
+  With the last added brand gone, frames set to it show the main brand. With another left, they keep
+  their colors and fonts, and lose the weights, corners and motion only that brand differed on. The run log names the mode it
+  left, and Undo remove takes that mode again. Clean up keeps the mode while a layer pins it, and since this change
+  the colors that mode shows. `test-write-brand.ts` arm P holds these against the file.
 
 ---
 

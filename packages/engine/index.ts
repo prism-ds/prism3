@@ -47,7 +47,7 @@ export {
   ACHROMATIC_C, composite, contrast, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
 } from './color';
 export type { RGB } from './color';
-export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
+export { addBrandAsModes, brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
 export { shadowColorIn } from './theme-shadow';
 export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, exactColorSets, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';

@@ -649,7 +649,7 @@ export const switchButton = (id: string, label: string, role: string, onToggle: 
 
 /** The add button a growing list ends on (V7's dashed add row; the owner's QA-I4, 2026-10-02): full width, a
  *  dashed edge, a plus and its label. One helper so every list draws one control: Interactive's Add button set
- *  first, and Brand's Add custom mode and Gradients' Add gradient when they move onto it (QA-R1, QA-B15). */
+ *  first, and Brand's Add a brand and Gradients' Add gradient when they move onto it (QA-R1, QA-B15). */
 export const addRowButton = (role: string, label: string, onClick: () => void): HTMLButtonElement => {
   const el = hook(h('button', 'p3-btn p3-addrow'), role);
   el.type = 'button';

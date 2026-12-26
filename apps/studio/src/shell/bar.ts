@@ -30,6 +30,7 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
+import { BRANDS_COPY } from '../state/file-brands';
 import { glyph, h, hook, isLeaving, leave, pageHead, setBusy, solidGlyph, tile, unleave } from './dom';
 import { LEVELS } from './message-cards';
 import { must } from '../must';
@@ -56,8 +57,8 @@ export type BarView = {
   readonly home: { readonly name: string; readonly badge: string | null } | null;
   /** #1037: Undo load, offered after a load replaced unsaved edits, until the next edit or load. `hint` names the
    *  brand it puts back. Null when there is nothing to undo. #4808: Reset offers the same one step back, `by` saying
-   *  which put the brand there: a load's Undo stands by the brand, a reset's takes Reset's place (#5866). */
-  readonly undo: { readonly hint: string; readonly by: 'load' | 'reset' } | null;
+   *  which put the brand there: a load's Undo, and a removed brand's (#4472), stands by the brand, a reset's takes Reset's place (#5866). */
+  readonly undo: { readonly hint: string; readonly by: 'load' | 'reset' | 'remove' } | null;
   /** #4808: Reset to the last save, offered while the brand differs from it (`state/reset-brand.ts` `canReset`). */
   readonly canReset: boolean;
 };
@@ -271,10 +272,13 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     }
     // #2909 (round 4): the brand, then Update file, the one global action, in the plugin. The shell's nodes are placed, never
     // re-minted, so one that holds focus keeps it.
-    const loaded = v.undo?.by === 'load' ? v.undo : null;
-    if (loaded && undo.title !== loaded.hint) {
+    // #4472: after a brand is removed from the file it is Undo remove, in the same place.
+    const loaded = v.undo && v.undo.by !== 'reset' ? v.undo : null;
+    const word = loaded?.by === 'remove' ? BRANDS_COPY.undo : 'Undo load';
+    if (loaded && (undo.title !== loaded.hint || undo.textContent !== word)) {
       undo.title = loaded.hint;
-      undo.setAttribute('aria-label', `Undo load. ${loaded.hint}`);
+      undo.textContent = word;
+      undo.setAttribute('aria-label', `${word}. ${loaded.hint}`);
     }
     // #5866: Reset stands by Updates where there is one, else by the brand.
     // Q-FR2 A: with no brand chosen yet, none is named here.

@@ -909,6 +909,9 @@ export type MainToUi =
       /** #5198 slice 2: what Theme would change, from the value record Apply Theme last stamped (`theme-record.ts`); null
        *  while `theme` is false and for a file with no whole record. */
       themeDetail?: ThemeDetail | null;
+      /** #4472 (Q-AM1): the added brands in the brand the file holds, by slug, so Update file can name each one Theme adds
+       *  or stops writing. Absent for a file with no brand this build reads. */
+      brands?: string[];
       /** #6017: the fonts the last Theme run lacked, when nothing else makes Theme due. With `theme` false, still
        *  missing here; with it true, here now, and the reason Theme is due. */
       themeFonts?: string[];

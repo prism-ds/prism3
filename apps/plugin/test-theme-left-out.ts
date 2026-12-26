@@ -20,6 +20,7 @@
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
+import { persistInput } from './src/persist-figma';
 import { nearestWeightStyle } from './src/preload-fonts';
 import { themeFontsLine, themeMatchesOf } from '../studio/src/state/update-file';
 
@@ -228,6 +229,18 @@ console.log('\n#5828: a custom mode renamed in the panel, through main.ts');
   ok(!threw && posted.filter((m) => m?.type === 'refused').length === 1, `#5828 main: refused: a build asked for while Theme runs is answered, not dropped (${threw || J(posted.find((m) => m?.type === 'refused') ?? null)})`);
 }
 
+
+console.log('\n4. #4472: the recount names the added brands the file holds');
+{
+  // Update file says which brand it adds or stops writing from this list (`brandChangeLines`), so it is read from the file,
+  // never from the panel's brand. MUTATION: `brands: heldBrands()` dropped from `file-due` → this arm, by name.
+  const heldWith = async (input: BrandInput): Promise<unknown> => {
+    persistInput(shared as any, input);
+    return (await send({ type: 'due-request', input: harbor, seq: ++seq }, 'file-due'))?.brands;
+  };
+  const two = await heldWith(examples.prism3!), one = await heldWith(aurora);
+  ok(J(two) === '["brand-b"]' && J(one) === '[]', `#4472 held brands: the file's own list, Brand B with Prism3 and none with a brand alone (${J([two, one])})`);
+}
 
 console.log(`\nTheme left-out test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

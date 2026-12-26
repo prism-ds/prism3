@@ -28,7 +28,7 @@ import { glyph, h, hook } from './shell/dom';
 import { initTheme } from './shell/theme';
 import { BRANDS, BOOT_BRAND, brandState, firstRun, initSession, lastGoodInput, provenance, rebuild, restoreInput, setPersist, setPath, subscribe } from './state/store';
 import { message, type Message, type MessageAction } from './state/messages';
-import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, lendSaving, messageCardsNow, savingChanged, showMigratedNote, syncLeaving } from './main';
+import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, lendSaving, messageCardsNow, savingChanged, showMigratedNote, syncLeaving, resumeRemoval } from './main';
 // The chrome stylesheet, as TEXT rather than as a separate emitted asset (#769) — see step 4 below for
 // what that buys and what it costs.
 import STYLE from './styles.css';
@@ -101,6 +101,8 @@ syncLeaving();
 if (PRISM3_HOST !== 'figma' && saver) {
   setPersist(saver.save);
   lendSaving(saver);
+  // #4472: a brand removed before the reload is still offered back.
+  resumeRemoval();
   window.addEventListener('storage', (e) => { if ((e.key === BRAND_KEY || e.key === null) && !firstRun()) saver.heard(); });
 }
 // #5068: a migrated brand is saved back at once, so the next reload loads it as it is, with no note. A brand that needed

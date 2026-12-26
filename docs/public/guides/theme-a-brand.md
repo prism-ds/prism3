@@ -50,6 +50,21 @@ Some sections start folded. Open them with the "Show N advanced settings" button
 Picking a word turns its opposite off: soft and sharp, dense and generous, calm and energetic, bold and restrained. Where two words fill the same setting, the first one picked wins. <!-- src: packages/engine/vocabulary.ts@"export const TRAIT_OPPOSITES".."];"#26cbcd4d --> <!-- src: apps/studio/src/state/brand-input.ts@"export const oppositeOf".."else delete authored().personality;\n};"#5e35eb13 -->
 On **Palettes**, your colors are pinned as anchors on their ramps and never shifted. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label" -->
 
+## Add, rename or remove a brand
+
+Under **Brand** › **Modes**, **Brands in this file** lists the main brand, then each brand you added. <!-- src: apps/studio/src/state/file-brands.ts@"label: 'Brands in this file'" -->
+
+- **Add a brand** starts a brand as a copy of the main brand's Light. <!-- src: apps/studio/src/state/file-brands.ts@"add: 'Add a brand'" --> It gets its own copy of the main brand's colors, so recoloring one never changes the other. Its Dark is generated, and you can edit it. Grays, status colors, type, corners and motion are shared until you change them for the new brand. <!-- src: apps/studio/src/state/file-brands.ts@"export const addBrandCopy".."return slug;\n};"#8b6c8cb9 -->
+- Its colors are on **Palettes**, each named for the brand, such as `brand-2-primary`.
+- To start from a `design.md` instead, choose **Add a brand…** in the brand menu.
+- To edit a brand's settings, pick it in the brand menu first.
+- To rename a brand, type over its name. The line under the field is the name Figma and code use, in lowercase with hyphens. A name another brand or mode already has is refused. <!-- src: apps/studio/src/state/file-brands.ts@"export const renameBrand".."BRANDS_COPY.refused(kept));\n};"#3d27258c -->
+- **Remove** asks first, and lists what goes: the brand's settings and its colors. <!-- src: apps/studio/src/state/file-brands.ts@"remove: 'Remove'" --> A color something else in the file uses stays. **Undo remove**, beside the brand switcher, brings the brand back until your next edit. <!-- src: apps/studio/src/state/file-brands.ts@"undo: 'Undo remove'" -->
+
+The main brand can't be removed. To start over with another, choose **New project…** in the brand menu.
+
+Renaming and removing change nothing in a Figma file until Update file. See [When a brand is renamed or removed](update-a-file-safely.md#when-a-brand-is-renamed-or-removed).
+
 ## Add Arabic type
 
 Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files and the CSS hold them too: text under `lang="ar"` takes the Arabic type. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
@@ -64,7 +79,7 @@ Each tab shows its levers on one side and a preview on the other. <!-- src: apps
 
 - The row of mode names in the preview header (Light, Dark, …) switches the preview between the brand's modes. <!-- src: apps/studio/src/shell/preview.ts@"select.setAttribute("#d4f6626b -->
 - The **Palettes** tab always shows Light, and the mode control is off while it is open: "Shown in Light. The shades are the same in every mode." <!-- src: apps/studio/src/preview/palettes.ts@"/** Why the mode control is held on Palettes".."export const PALETTES_LIGHT_NOTE " -->
-- A derived mode, such as a high-contrast one, is shown but not edited. Studio says "is auto-derived and can't be edited here" and names the mode to switch to. A custom mode's Dark is one, when the mode started from Light. <!-- src: apps/studio/src/shell/frame.ts@"export const DERIVED_READONLY_NOTE" -->
+- A derived mode, such as a high-contrast one, is shown but not edited. Studio says "is auto-derived and can't be edited here" and names the mode to switch to. So is the Dark of a brand an earlier version made as a custom mode started from Light. <!-- src: apps/studio/src/shell/frame.ts@"export const DERIVED_READONLY_NOTE" -->
 - **Contrast**, under **Color**, shows each pair against its floor in every mode, and the verdict in the preview header opens it. <!-- src: apps/studio/src/shell/pages.ts@"id: 'color', label: 'Color'".."id: 'contrast', label: 'Contrast'" --> <!-- src: apps/studio/src/shell/preview.ts@"export const VERDICT_NAME" -->
 - **Tokens**, in the rail, lists every token the brand exports, with its value in each mode. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'tokens', label: 'Tokens'" --> <!-- src: apps/studio/src/shell/frame.ts@"export const TOKENS_COPY" -->
 

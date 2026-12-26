@@ -116,7 +116,7 @@ export const isDirty = (current: BrandInput, p: Provenance): boolean =>
   canonical(current) !== canonical(p.baseline);
 
 /** Stable serialization: recursively sort object keys, leave array ORDER alone (it is meaningful — `modes`). */
-const canonical = (v: unknown): string => JSON.stringify(sortKeys(v));
+export const canonical = (v: unknown): string => JSON.stringify(sortKeys(v));
 
 const sortKeys = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(sortKeys);

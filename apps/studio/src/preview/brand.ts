@@ -29,6 +29,10 @@ export type PageLends = {
   readonly styleGuide: (host: HTMLElement, repaint: () => void) => void;
   /** What the host has said about its fonts (S6.2: Type's library and its type-ahead). Empty on the web. */
   readonly fonts: () => HostFonts;
+  /** Remove an added brand, keeping it for Undo remove (#4472). False when the engine refused it. */
+  readonly removeBrand: (slug: string, name: string) => boolean;
+  /** Whether the open Figma file holds an added brand, as its last read said. False on the web, and before a read. */
+  readonly fileHolds: (slug: string) => boolean;
   /** The component-set builds (S8.2): whether a build runs now (the panel's or an agent's), each set's result from
    *  this session (`true` clean, `false` with problems, `undefined` not built), and the build itself, which refuses
    *  while one runs and for a set that can't be built. The Components page reads them here so it never imports

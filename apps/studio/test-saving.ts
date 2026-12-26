@@ -9,7 +9,7 @@
  * `#6060 a full store …`; `restoreSession` reading an unknown version as absence → `#6060 another version …`.
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
-import { BRAND_KEY, ORIGIN_KEY, type LocalStore } from './src/persist-local';
+import { BRAND_KEY, ORIGIN_KEY, REMOVED_KEY, type LocalStore, type Removed } from './src/persist-local';
 import { createSaver, readSaved, savedFile } from './src/saving';
 import { provenanceOf } from './src/provenance';
 
@@ -67,6 +67,31 @@ console.log('#6055 two tabs');
   ok(store.getItem(BRAND_KEY) === null && store.getItem(ORIGIN_KEY) === null, '#6055 Clear removes the brand this tab holds');
   store.map.clear(); same.save(brand('After clear'), prov);
   ok(same.state() === 'on' && nameIn(store) === 'After clear', '#6055 a cleared store holds nothing to replace');
+}
+
+console.log('#4472 the brand a removal took, in two tabs');
+{
+  // Each tab removes a brand, so each has its own copy to offer back; the store has one place for it. Mutations, by name:
+  // `keepUndo` writing whatever another tab saved → `… is left alone …`; `write` without `putUndo` → `… is stored once …`;
+  // `putUndo` removing any entry → `… ends, and the newer tab's copy stays …`.
+  const store = mapStore();
+  createSaver(store, () => {}).save(loaded, prov);
+  const removal = (name: string, after: BrandInput): Removed => ({ input: brand(`Before ${name}`), provenance: prov, lastGood: loaded, after, name, by: 'remove' });
+  const keptName = (): string | undefined => JSON.parse(store.getItem(REMOVED_KEY) ?? '{}').name;
+  const a = createSaver(store, () => {}), b = createSaver(store, () => {});
+  b.save(brand('B now'), prov); b.keepUndo(removal('B gone', brand('B now')));
+  ok(keptName() === 'B gone' && createSaver(store, () => {}).takeUndo()?.input.name === 'Before B gone', '#4472 a removal is kept, and a tab opened later offers it back');
+  a.save(brand('A now'), prov); a.keepUndo(removal('A gone', brand('A now')));
+  ok(keptName() === 'B gone' && nameIn(store) === 'B now', `#4472 the newer tab's copy is left alone by a removal in a tab that isn't saving (stored ${keptName()})`);
+  a.keepMine(brand('A now'), prov);
+  ok(keptName() === 'A gone' && nameIn(store) === 'A now', `#4472 that tab's own copy is stored once its brand is (stored ${keptName()})`);
+  b.keepUndo(null);
+  ok(keptName() === 'A gone', '#4472 an offer that ends in the older tab leaves the copy beside the newer brand');
+  // Opening the newer brand puts this tab's own work on offer in place of its removal, and the newer tab's copy stays.
+  b.takeOther(); b.keepUndo(null);
+  ok(keptName() === 'A gone' && b.state() === 'on', `#4472 this tab's offer ends, and the newer tab's copy stays with the brand it opened (stored ${keptName()})`);
+  a.keepUndo(null);
+  ok(store.getItem(REMOVED_KEY) === null, '#4472 the tab whose copy it is takes it away when the offer ends');
 }
 
 console.log('#6060 storage that fails');
