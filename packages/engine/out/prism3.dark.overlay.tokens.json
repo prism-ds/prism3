@@ -200,19 +200,9 @@
           "$value": "{pds3.core.palette.neutral.450}",
           "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
         },
-        "success": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.success.500}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
-        },
-        "warning": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.warning.500}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
-        },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.500}",
+          "$value": "{pds3.core.palette.danger.400}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "info": {
@@ -657,12 +647,12 @@
       "disabled": {
         "fill": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.700}",
+          "$value": "{pds3.core.palette.neutral.750}",
           "$description": "Disabled control fill — one muted neutral, any intent"
         },
         "on-fill": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.400}",
+          "$value": "{pds3.core.palette.neutral.450}",
           "$description": "Label, icon or mark on a disabled fill — muted but clears 3:1"
         },
         "text": {
@@ -697,15 +687,10 @@
       },
       "field": {
         "border": {
-          "rest": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
-          },
           "hover": {
             "$type": "color",
-            "$value": "{pds3.core.palette.neutral.300}",
-            "$description": "Form field hover border — four ramp steps stronger than rest, gated at 3:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
+            "$value": "{pds3.core.palette.neutral.200}",
+            "$description": "Form field hover border — five ramp steps stronger than rest, gated at 3:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
           }
         },
         "placeholder": {

@@ -6117,9 +6117,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.green.500}",
-                  "aliasOf": "refds.core.palette.green.500",
-                  "contrast": 3.27,
+                  "$value": "{refds.core.palette.green.400}",
+                  "aliasOf": "refds.core.palette.green.400",
+                  "contrast": 4.6,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -6165,9 +6165,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.amber.500}",
-                  "aliasOf": "refds.core.palette.amber.500",
-                  "contrast": 3.55,
+                  "$value": "{refds.core.palette.amber.450}",
+                  "aliasOf": "refds.core.palette.amber.450",
+                  "contrast": 4.22,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -6213,9 +6213,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.500}",
-                  "aliasOf": "refds.core.palette.red.500",
-                  "contrast": 3.48,
+                  "$value": "{refds.core.palette.red.450}",
+                  "aliasOf": "refds.core.palette.red.450",
+                  "contrast": 4.15,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -10977,8 +10977,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.700}",
-                  "aliasOf": "refds.core.palette.neutral.700",
+                  "$value": "{refds.core.palette.neutral.750}",
+                  "aliasOf": "refds.core.palette.neutral.750",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -10989,8 +10989,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{refds.core.palette.neutral.700}",
-                  "aliasOf": "refds.core.palette.neutral.700",
+                  "$value": "{refds.core.palette.neutral.750}",
+                  "aliasOf": "refds.core.palette.neutral.750",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -11020,9 +11020,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.400}",
-                  "aliasOf": "refds.core.palette.neutral.400",
-                  "contrast": 3,
+                  "$value": "{refds.core.palette.neutral.450}",
+                  "aliasOf": "refds.core.palette.neutral.450",
+                  "contrast": 3.07,
                   "against": "disabled.fill",
                   "min": 3
                 },
@@ -11035,9 +11035,9 @@
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{refds.core.palette.neutral.250}",
-                  "aliasOf": "refds.core.palette.neutral.250",
-                  "contrast": 4.72,
+                  "$value": "{refds.core.palette.neutral.300}",
+                  "aliasOf": "refds.core.palette.neutral.300",
+                  "contrast": 4.92,
                   "against": "disabled.fill",
                   "min": 4.5,
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
@@ -11734,9 +11734,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.neutral.500}",
-                    "aliasOf": "refds.core.palette.neutral.500",
-                    "contrast": 3.48,
+                    "$value": "{refds.core.palette.neutral.450}",
+                    "aliasOf": "refds.core.palette.neutral.450",
+                    "contrast": 4.16,
                     "against": "background.secondary",
                     "min": 3
                   },
@@ -11782,11 +11782,12 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.neutral.300}",
-                    "aliasOf": "refds.core.palette.neutral.300",
-                    "contrast": 6.66,
+                    "$value": "{refds.core.palette.neutral.200}",
+                    "aliasOf": "refds.core.palette.neutral.200",
+                    "contrast": 8.84,
                     "against": "background.secondary",
-                    "min": 3
+                    "min": 3,
+                    "description": "Form field hover border — five ramp steps stronger than rest, gated at 3:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
                   },
                   "hc-light": {
                     "$value": "{refds.core.palette.neutral.700}",

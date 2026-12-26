@@ -5330,15 +5330,15 @@ it03: {
   }
   ok(fails.length === 0, 'field(#1341): rest+hover border ≥3:1 on the DARKEST permissible ground (background.secondary), hover stronger than rest, placeholder ≥4.5 as text.secondary\'s own ink on its ground (#3220), every mode' + (fails.length ? ` — ${fails.join(',')}` : ''));
 
-  // ...and the delta is UNIFORM across modes, but for one step more in high contrast dark (below), which is the whole point of an offset over a ratio.
+  // ...and the delta is UNIFORM across modes, but for one step more in dark (below), which is the whole point of an offset over a ratio.
   // Chasing an absolute ratio made the perceptual delta depend on wherever `rest` happened to land:
   // 2 ramp steps in light/dark but 3 in HC, for the same nominal "hover" affordance. FOUR steps (200 units)
-  // since #2926 (owner Q2′ A), typed here rather than read from `modes.ts`. FIVE in high contrast dark since #5792, where rest starts lighter, on steps that
-  // sit closer together: four give 1.82:1 there, under #2926's own 1.89.
+  // since #2926 (owner Q2′ A), typed here rather than read from `modes.ts`. FIVE in high contrast dark since #5792, and in dark since #6283, where rest starts
+  // lighter, on steps that sit closer together: four give 1.82 to 1.86:1 there, under #2926's own 1.89.
   const fbStep = (r: any) => Number(r.path.split('.').pop());
   const fbDeltas = modes.map((m: any) => Math.abs(fbStep(m.roles['field.border.hover']) - fbStep(m.roles['field.border.rest'])));
-  ok(fbDeltas.length === modes.length && modes.every((m: any, i: number) => fbDeltas[i] === (m.mode === 'hc-dark' ? 250 : 200)),
-    `field: hover sits 4 ramp steps from rest in every mode, 5 in hc-dark (deltas ${fbDeltas.join(', ')})`);
+  ok(fbDeltas.length === modes.length && modes.every((m: any, i: number) => fbDeltas[i] === (/dark/.test(m.mode) ? 250 : 200)),
+    `field: hover sits 4 ramp steps from rest in every mode, 5 in dark (deltas ${fbDeltas.join(', ')})`);
 
   // #1342's wash (select's `overlay.hover` → the neutral interactive overlay) was REMOVED by #2926: a field hovers by
   // its border alone. The gates that replace its three asserts are the #2926 block below.
@@ -16880,7 +16880,9 @@ arm: {
           const x = contrast(hexToRgb(r.hex), g);
           if (x < r.min - 1e-9) offB.push(`${id} ${pm.mode} ${k}: ${x.toFixed(2)} < ${r.min} on ${ground}`);
           if (LIGHTEST.includes(k) && !(t as any).overrides?.[pm.mode]?.[k]) {
-            const lighter = steps.filter((s) => { const y = contrast(s, g); return y >= r.min - 1e-9 && y < x - 1e-9; });
+            // In dark the field's edge clears its bar on the two grays as well (#6283).
+            const grays = k === 'field.border.rest' && /dark/.test(pm.mode) ? ['foreground.secondary', 'foreground.tertiary'].map((q) => hexToRgb(P[q].hex)) : [];
+            const lighter = steps.filter((s) => { const y = contrast(s, g); return y >= r.min - 1e-9 && y < x - 1e-9 && grays.every((q) => contrast(s, q) >= 3); });
             if (lighter.length) offB.push(`${id} ${pm.mode} ${k}: ${r.hex} ${x.toFixed(2)} is not the lightest step clearing ${r.min} on ${ground} (${lighter.map(hex).join(', ')})`);
           }
         }
@@ -17502,27 +17504,28 @@ arm: {
     ['ref-legacy', 'light', 'info', '450'], ['ref-legacy', 'dark', 'info', '500'], ['aurora', 'light', 'info', '450'], ['aurora', 'dark', 'info', '500'],
     ['harbor', 'light', 'info', '450'], ['harbor', 'dark', 'info', '500'], ['prism3', 'light', 'info', '450'], ['prism3', 'dark', 'info', '500'],
     ['ref-legacy', 'hc-light', 'info', '550'], ['ref-legacy', 'hc-dark', 'info', '400'], ['harbor', 'hc-light', 'info', '550'], ['prism3', 'hc-dark', 'info', '400'],
-    // (9b) no wash, the field statuses
+    // (9b) no wash, the field statuses; in dark they clear 3:1 on the two grays too (#6283), and danger steps off the focus ring's 450
     ['ref-legacy', 'light', 'success', '450'], ['ref-legacy', 'light', 'warning', '450'], ['ref-legacy', 'light', 'danger', '450'],
-    ['ref-legacy', 'dark', 'success', '500'], ['ref-legacy', 'dark', 'warning', '500'], ['ref-legacy', 'dark', 'danger', '500'],
+    ['ref-legacy', 'dark', 'success', '400'], ['ref-legacy', 'dark', 'warning', '450'], ['ref-legacy', 'dark', 'danger', '450'],
     ['aurora', 'light', 'success', '450'], ['aurora', 'light', 'warning', '450'], ['aurora', 'light', 'danger', '450'],
-    ['aurora', 'dark', 'success', '500'], ['aurora', 'dark', 'warning', '500'], ['aurora', 'dark', 'danger', '500'],
+    ['aurora', 'dark', 'success', '450'], ['aurora', 'dark', 'warning', '450'], ['aurora', 'dark', 'danger', '400'],
     ['harbor', 'light', 'success', '450'], ['harbor', 'light', 'warning', '450'], ['harbor', 'light', 'danger', '450'],
-    ['harbor', 'dark', 'success', '500'], ['harbor', 'dark', 'warning', '500'], ['harbor', 'dark', 'danger', '500'],
+    ['harbor', 'dark', 'success', '450'], ['harbor', 'dark', 'warning', '450'], ['harbor', 'dark', 'danger', '450'],
     ['prism3', 'light', 'success', '450'], ['prism3', 'light', 'warning', '450'], ['prism3', 'light', 'danger', '450'],
-    ['prism3', 'dark', 'success', '500'], ['prism3', 'dark', 'warning', '500'], ['prism3', 'dark', 'danger', '500'],
+    ['prism3', 'dark', 'success', '450'], ['prism3', 'dark', 'warning', '450'], ['prism3', 'dark', 'danger', '400'],
     ['ref-legacy', 'hc-light', 'danger', '550'], ['aurora', 'hc-light', 'danger', '550'], ['aurora', 'hc-dark', 'danger', '400'],
     ['prism3', 'light', 'brand', '500'], ['prism3', 'dark', 'brand', '500'], ['ref-legacy', 'light', 'brand', '500']];
   for (const [b, m, sem, want] of BORDER) {
     const got = key(b, m, `border.${sem}`);
     const why = sem === 'brand' ? ', its anchor'
-      : ['success', 'warning', 'danger'].includes(sem) ? ', the lowest step clearing its bar on the contrast floor, the page and the inset, with no hover wash (#5212)'
+      : ['success', 'warning', 'danger'].includes(sem) ? ', the lowest step clearing its bar on the contrast floor, the page, the inset and dark\'s two grays, with no hover wash (#5212, #6283)'
       : ', the lowest step clearing its bar on the contrast floor and the page (#5212)';
     ok(got === want, `#5185 rule 4: ${b} ${m} border.${sem} is ${want}${why} (got ${got})`);
   }
   // (9c) THE RULE ACROSS THE CORPUS (#5212), from emitted hexes: in light and dark every status border clears the mode's
   //      non-text bar on `background.secondary` (the floor the status inks name in every corpus brand) and on the page,
-  //      and no lighter step of its palette does, except the step `border.focus` holds (#1782 decision 2). The floor is
+  //      and in dark the three a field takes clear it on the second and third gray (#6283). No lighter step of its palette
+  //      does, except the step `border.focus` holds (#1782 decision 2). The floor is
   //      typed here, never read from the role's `against`.
   {
     const off: string[] = []; let cells = 0;
@@ -17533,7 +17536,8 @@ arm: {
         const floor = hexToRgb(roles['background.secondary'].hex), page = hexToRgb(roles['background.primary'].hex), focus = roles['border.focus'].hex;
         for (const sem of ['success', 'warning', 'danger', 'info']) {
           const r = roles[`border.${sem}`]; cells++;
-          const clears = (c: RGB) => contrast(c, floor) >= r.min - 1e-9 && contrast(c, page) >= r.min - 1e-9;
+          const grays = m === 'dark' && sem !== 'info' ? ['foreground.secondary', 'foreground.tertiary'].map((q) => hexToRgb(roles[q].hex)) : [];
+          const clears = (c: RGB) => [floor, page, ...grays].every((g) => contrast(c, g) >= r.min - 1e-9);
           if (!clears(hexToRgb(r.hex))) { off.push(`${b} ${m} border.${sem} ${r.hex}: ${contrast(hexToRgb(r.hex), floor).toFixed(2)} on the floor`); continue; }
           const pal = (th.palettes.find((p: any) => p.palette === th.roleToPalette[sem])!.steps as Array<{ rgb: RGB }>).map((x) => x.rgb);
           const mine = contrast(hexToRgb(r.hex), floor);
@@ -18309,6 +18313,11 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'hc-light', name: 'color/icon/warning-subtle', nb: 'palette/amber/450', engine: 'palette/amber/500' },
   { mode: 'hc-light', name: 'color/icon/danger-subtle', nb: 'palette/red/450', engine: 'palette/red/500' },
   { mode: 'hc-light', name: 'color/icon/info-subtle', nb: 'palette/info/450', engine: 'palette/info/500' },
+  // EIGHTH group (#6283, owner Q6283.1 A, 2026-12-26): in dark the borders a field takes in a status clear 3:1 on the second
+  // and third gray too, where the authored 500s measured 2.4 to 2.6:1. Danger stays off the focus ring's step (#1782).
+  { mode: 'dark', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/400' },
+  { mode: 'dark', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/450' },
+  { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },
   // SEVENTH group (owner Q-TXT1 A, 2026-10-31): the reference brand's secondary ink is fitted on the PAGE,
   // `background.primary`, not on the floor (`secondaryTextGround: 'page'`). It is the lightest step that clears
   // the mode's body bar on the page, so it runs one rung lighter than authored in light (550 → 500, 5.49 → 4.59:1
@@ -60567,7 +60576,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // ── #5792 — THE DARK PAGE, MAIN TEXT AND SUPPORTING TEXT (owner Q5792.1 B, .2 B, .3 B, 2026-12-22) ──────────────────────
 // Every step and bar is a literal typed here from the decision; every ratio is measured from the emitted hexes.
 //   (a) With no page declared, dark is 900 / 850 / 800, cards 850 / 800 / 750, and the gray button and disabled fill are 800
-//       and 700, so neither is the card's own color. MUTATIONS: `DARK_PAGE_STEP` back to 950; `darkGray` back to 850 / 750.
+//       and 750 (#6025), so neither is the card's own color. MUTATIONS: `DARK_PAGE_STEP` back to 950; `darkGray` back to 850 / 750.
 //   (b) Main text and the neutral button's ink are neutral 050. MUTATION: `mainInk` back to `pickMostExtreme`.
 //   (c) Secondary text, placeholders and status words are the FIRST step to reach 6:1 on their ground: they reach it and
 //       the next quieter step does not, except where that step misses the bar on the tint. Their `min` stays 4.5.
@@ -60580,7 +60589,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const darkOf = (t: Theme, mode = 'dark') => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
   const key = (r: { path: string } | undefined) => r?.path.split('.').slice(-1)[0] ?? 'absent';
   const WANT: Record<string, string> = { 'background.primary': '900', 'background.secondary': '850', 'background.tertiary': '800', 'foreground.primary': '850', 'foreground.secondary': '800',
-    'foreground.tertiary': '750', 'foreground.raised': '850', 'disabled.fill': '700', 'text.primary': '050', 'icon.primary': '050', 'field.caret': '050', 'interactive.neutral.text.rest': '050' };
+    'foreground.tertiary': '750', 'foreground.raised': '850', 'disabled.fill': '750', 'text.primary': '050', 'icon.primary': '050', 'field.caret': '050', 'interactive.neutral.text.rest': '050' };
   const off: string[] = [], hcOff: string[] = [], quiet: string[] = [], loud: string[] = [], bars: string[] = [];
   let aimed = 0;
   for (const { id, theme } of brands) {
@@ -60609,7 +60618,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const H = darkOf(theme, 'hc-dark');
     if (H['text.secondary'].against !== `${theme.roleToPalette.neutral}.850` || key(H['foreground.danger-subtle']) !== '850' || key(H['background.primary']) !== 'black') hcOff.push(`${short}: floor ${H['text.secondary'].against}, tint ${key(H['foreground.danger-subtle'])}`);
   }
-  ok(brands.length >= 12 && off.length === 0, `#5792 dark page (a)(b): with no page declared, dark is 900 / 850 / 800, its gray fills 800 and 700 and its main text 050, in ${brands.length} brands (off: ${off.slice(0, 5).join('; ') || 'none'})`);
+  ok(brands.length >= 12 && off.length === 0, `#5792 dark page (a)(b): with no page declared, dark is 900 / 850 / 800, its gray fills 800 and 750 and its main text 050, in ${brands.length} brands (off: ${off.slice(0, 5).join('; ') || 'none'})`);
   ok(aimed >= 100 && quiet.length === 0, `#5792 supporting text (c): secondary text, placeholders and status words reach 6:1 in dark, across ${aimed} (under: ${quiet.slice(0, 5).join('; ') || 'none'})`);
   ok(loud.length === 0, `#5792 supporting text (c): each is the first step to reach it (overshoots: ${loud.slice(0, 5).join('; ') || 'none'})`);
   ok(bars.length === 0, `#5792 supporting text (c): 6:1 is an aim and the bar stays 4.5:1 (moved bars: ${bars.slice(0, 5).join('; ') || 'none'})`);
@@ -60618,7 +60627,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const base = { id: 'own5792p', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const dark = (extra: object) => darkOf(brandTheme({ ...base, ...extra } as unknown as BrandInput));
   const old = dark({ surfaces: { dark: { base: 950 } } }), black = dark({ surfaces: { dark: { base: 'black' } } });
-  ok(['background.primary', 'background.secondary', 'foreground.primary', 'interactive.neutral.fill.rest', 'disabled.fill'].map((k) => key(old[k])).join(' ') === '950 900 900 850 750',
+  ok(['background.primary', 'background.secondary', 'foreground.primary', 'interactive.neutral.fill.rest', 'disabled.fill'].map((k) => key(old[k])).join(' ') === '950 900 900 850 800',
     `#5792 dark page (e): a brand that declares neutral 950 keeps it, with its cards, gray button and disabled fill (got ${['background.primary', 'background.secondary', 'foreground.primary', 'interactive.neutral.fill.rest', 'disabled.fill'].map((k) => key(old[k])).join(' ')})`);
   // (f) Light's gray wash holds when dark's gray gets lighter. The wash is one opacity step for every mode, set by the faintest.
   //     High contrast dark's gray sets it at 50 by itself, so the brand here ships light and dark alone. MUTATION: `grayGuard`
@@ -60628,7 +60637,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const steps = resolveAllModes(two).map((m) => `${m.mode} ${m.roles['interactive.neutral.subtle-fill.hover']?.tint?.opacity}`).join(', ');
     ok(steps === 'light 50, dark 50', `#5792 dark page (f): in a brand with no high contrast, the gray hover wash stays at 50% in light and dark (got ${steps})`);
   }
-  ok(key(black['background.primary']) === 'black' && key(black['interactive.neutral.fill.rest']) === '850' && key(black['disabled.fill']) === '750', `#5792 dark page (e): a black page keeps the gray fills at 850 and 750 (got ${key(black['interactive.neutral.fill.rest'])}, ${key(black['disabled.fill'])})`);
+  ok(key(black['background.primary']) === 'black' && key(black['interactive.neutral.fill.rest']) === '850' && key(black['disabled.fill']) === '800', `#5792 dark page (e): a black page keeps the gray fills at 850 and 800 (got ${key(black['interactive.neutral.fill.rest'])}, ${key(black['disabled.fill'])})`);
   const hcFloor = (surfaces: object) => { const H = darkOf(brandTheme({ ...base, surfaces } as unknown as BrandInput), 'hc-dark'); return `${H['text.secondary'].against} ${key(H['foreground.raised'])} ${key(H['interactive.neutral.fill.rest'])}`; };
   ok(hcFloor({ dark: { base: 950 } }) === 'neutral.850 850 800' && hcFloor({ dark: { base: 800 } }) === 'neutral.750 850 800',
     `#5792 high contrast dark (d): with a brand's own 950 page the floor is still the panel, and with its own 800 page the floor stays at the brand's lighter 750 (got ${hcFloor({ dark: { base: 950 } })}; ${hcFloor({ dark: { base: 800 } })})`);
@@ -60681,7 +60690,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //   (e) The gray button and the tracks drawn on a panel stay off it, 850 and 800 on 900 (owner Q-BL3.6 A, 2026-12-24).
 //       MUTATION: `fg: { … }` dropped from `mk`'s lifted branch → `foreground.secondary 900`.
 //   (g) A field's or switch's edge, status edges included, reaches 3:1 drawn on those two grays, on any neutral (the same
-//       decision). MUTATIONS: `liftedGrays` always empty → `field.border.rest 2.90 on foreground.secondary`; dropped from
+//       decision). #6283 made it every dark page's rule; that block below holds them.
+//       MUTATIONS: `liftedGrays` always empty → `field.border.rest 2.90 on foreground.secondary`; dropped from
 //       `fieldStatusGrounds` only → `border.danger`.
 {
   const base = { primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
@@ -60733,12 +60743,47 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const hov = step(rolesOf(black), 'field.border.hover');
   ok(hov === '300', `#5976 black page (g): a field's hover edge is four steps from its 500 rest edge, not high contrast's five (got ${hov})`);
   const edge = [step(rolesOf({}), 'field.border.rest'), step(rolesOf({ surfaces: { dark: { base: 950 } } }), 'field.border.rest')].join('/');
-  ok(edge === '500/550', `#5976 black page (g): the default dark page and a 950 page keep the field edge they had (got ${edge}, want 500/550)`);
+  ok(edge === '450/500', `#6283: the field edge goes one step lighter on the default dark page and on a 950 page (got ${edge}, want 450/500)`);
   const ownGray = rolesOf({ ...black, overrides: { dark: { 'foreground.secondary': { palette: 'neutral', step: '700' }, 'field.border.rest': { palette: 'neutral', step: '300' } } } });
   ok(step(ownGray, 'foreground.secondary') === '700' && step(ownGray, 'field.border.rest') === '300', `#5976 black page (d): a brand's own gray and its own field edge win (got ${step(ownGray, 'foreground.secondary')}, ${step(ownGray, 'field.border.rest')})`);
   // (f) What the token says of itself. MUTATION: `liftsInDark` always false → named.
   const says = (more: object): string => { const t = brandTheme({ id: 'lift5976', ...base, ...more } as unknown as BrandInput), tree = buildTree(t).tree as any; return `${tree[t.root].color.foreground.raised.$description} ${(buildAiMetadata(t, tree) as any).color['foreground.raised'].when_to_use}`; };
   ok((says(black).match(/in dark it is one step lighter than the card surface/g) ?? []).length === 2 && (says({}).match(/in dark it is always the card surface/g) ?? []).length === 2 && !/one step lighter/.test(says({ ...black, overrides: { dark: { 'foreground.raised': { palette: 'neutral', step: '850' } } } })), `#5976 black page (f): the token and its guidance say the panel is lighter than the card on a black page, and the card elsewhere (got ${JSON.stringify(says(black).slice(0, 260))})`);
+}
+
+// ── #6025 AND #6283 — A DISABLED FILL IS NO GRAY BUTTON STATE, AND EVERY DARK PAGE'S EDGES HOLD 3:1 (owner A on both, 2026-12-26) ──
+// The bars and the steps are typed here from the two answers; every color is read from the emitted hexes.
+//   (a) In every mode of every example brand `disabled.fill` is the color of no state of the gray button, and its label holds the
+//       brand's own disabled minimum on it (4.5 in high contrast). MUTATION: `neutralLow` back to `darkGray(200)` → each brand's dark hover.
+//   (b) On every dark page a brand can set that builds, with either gray button, the same holds.
+//       MUTATION: the `<= 800` arm dropped → `800 … pressed`.
+//   (c) In dark, a field's or switch's resting edge and the three status edges reach 3:1 on both grays and the page's own tiers,
+//       in every example brand and on every one of those pages. MUTATION: `liftedGrays` empty → `border.danger 2.5…`.
+//   (d) The resting edge is the quietest step that does. MUTATION: `cfg.nonTextMin` to 4.5 in `fieldSteps` → each brand.
+{
+  type R6 = Record<string, { hex: string; path: string }>;
+  const rows = [...corpus(), { id: 'prism3', theme: exampleTheme('#6025 prism3', () => brandTheme(readExampleBrand('./examples/prism3.design.md'))) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
+  const PAGES = ['black', 950, 900, 850, 800, 750, 700] as const;
+  const made = PAGES.flatMap((page) => ['subtle', 'strong'].map((neutralEmphasis) => ({ id: `${page} ${neutralEmphasis}`, theme: brandTheme({ id: 'own6025', primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, neutralEmphasis, surfaces: { dark: { base: page } } } as unknown as BrandInput) })));
+  const same: string[] = [], label: string[] = [], faint: string[] = [], loud: string[] = [], seen = new Set<string>();
+  let states = 0, edges = 0;
+  for (const { id, theme } of [...rows, ...made]) for (const m of resolveAllModes(theme)) {
+    const R = m.roles as unknown as R6, at = (k: string) => hexToRgb(R[k]!.hex), name = `${id.replace(/ \(.*/, '')} ${m.mode}`;
+    seen.add(m.mode);
+    for (const s of ['rest', 'hover', 'pressed']) { states++; if (R[`interactive.neutral.fill.${s}`]!.hex === R['disabled.fill']!.hex) same.push(`${name} ${s}`); }
+    const bar = m.mode.includes('hc') || theme.disabledStrategy === 'full' ? 4.5 : theme.disabledMin, on = contrast(at('disabled.on-fill'), at('disabled.fill'));
+    if (!(on >= bar && bar >= 3)) label.push(`${name} ${on.toFixed(2)} (bar ${bar})`);
+    if (!/(^|-)dark$/.test(m.mode) || m.mode.includes('hc')) continue;
+    const grounds = ['foreground.secondary', 'foreground.tertiary', 'background.primary', 'background.secondary'];
+    for (const e of ['field.border.rest', 'border.danger', 'border.warning', 'border.success']) for (const g of grounds) { edges++; const x = contrast(at(e), at(g)); if (!(x >= 3)) faint.push(`${name} ${e} ${x.toFixed(2)} on ${g}`); }
+    const steps = [...theme.palettes.find((p) => p.palette === theme.roleToPalette.neutral)!.steps].sort((a, b) => a.num - b.num);
+    const quieter = steps[steps.findIndex((s) => hex(s.rgb) === R['field.border.rest']!.hex) + 1];
+    if (!quieter || grounds.every((g) => contrast(quieter.rgb, at(g)) >= 3)) loud.push(`${name} ${R['field.border.rest']!.path}`);
+  }
+  ok(rows.length >= 12 && states >= 200 && seen.has('light') && seen.has('hc-dark') && same.length === 0, `#6025: a disabled fill is no state of the gray button, in every mode of ${rows.length} brands and on ${made.length} dark pages, across ${states} (the same: ${same.slice(0, 5).join('; ') || 'none'})`);
+  ok(label.length === 0, `#6025: a disabled label holds its brand's own minimum on that fill (under: ${label.slice(0, 5).join('; ') || 'none'})`);
+  ok(edges >= 400 && faint.length === 0, `#6283: on every dark page a field's or switch's edge, status edges included, reaches 3:1 on the page and both grays, across ${edges} (under: ${faint.slice(0, 5).join('; ') || 'none'})`);
+  ok(loud.length === 0, `#6283: the resting edge is the quietest step that reaches it (a quieter one does: ${loud.slice(0, 5).join('; ') || 'none'})`);
 }
 
 // ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──

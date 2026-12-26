@@ -1502,14 +1502,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // the same thing for free.
   const guardFrom = (ratio: number, surf: RGB, min: number): { surf: RGB; min: number } | undefined =>
     ratio >= min ? { surf, min } : undefined;
-  // DARK'S QUIET GRAY FILLS FOLLOW THE PAGE (#5792). The gray button and the disabled fill sit at 850 and 750 over a 950
-  // or black page, and two and four steps past a lighter one, or on the 900 page the button would be the card's own color.
+  // DARK'S QUIET GRAY FILLS FOLLOW THE PAGE (#5792). The gray button and the disabled fill sit at 850 and 800 over a 950
+  // or black page, and two and three steps past a lighter one, or on the 900 page the button would be the card's own color.
   // High contrast dark steps from its panel, not its black page. Light keeps its literals.
   const darkGray = (past: number): number => Math.min(950 - past, (cfg.baseNum ?? 1000) - past);
   // On a page the brand set at 800 or lighter the button stays at 850: two steps past it is gray enough that the pressed
   // label misses 4.5:1 (about 4.3 on an 800 page, 3.1 on a 700 one).
   const darkGrayButton = (cfg.baseNum ?? 1000) <= 800 ? 850 : darkGray(100);
-  const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : darkGray(200));
+  // The disabled fill is one step past the gray button at rest, so it is no state of that button (#6025, owner Q6025.1 A). On a page of
+  // 800 or lighter, where the button is held at 850, that step would be the button pressed or the page, so it keeps the step after it.
+  const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : darkGray((cfg.baseNum ?? 1000) <= 800 ? 200 : 150));
   const tintStep = cfg.tintNum ?? (cfg.family === 'light' ? 100 : 900);   // subtle semantic SURFACE tint (#5185 rule 2)
   const mutedStep = cfg.family === 'light' ? 450 : 350;      // muted semantic INK
   const quietOpacity = cfg.family === 'light' ? QUIET_STATUS_OPACITY_LIGHT : QUIET_STATUS_OPACITY;
@@ -2698,12 +2700,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Under a 'page' interactive ground (#3339) the field is measured on the page itself, so it says so.
   const fieldGroundName = pageControls ? 'background.primary' : 'background.secondary';
   const fieldGroundRgb = pageControls ? pageGroundRgb() : asGround('background.secondary', cfg.bg.secondary.rgb);
-  // On a black dark page `foreground.secondary` and `.tertiary` step up with the panel, and a field's or switch's edge still
-  // clears its limit drawn on them (#5976, owner Q-BL3.6 A), its status edges included (`fieldStatusGrounds`). The grays are
-  // the derived ones: a brand's own gray moves no border. Empty in every other mode and on every other page.
-  const liftedGrays: RGB[] = cfg.raised && cfg.kind === 'standard' ? [cfg.fg.secondary.rgb, cfg.fg.tertiary.rgb] : [];
-  const fieldGrounds = [panel[0] ?? fieldGroundRgb, ...liftedGrays].sort((a, b) => dir * (luminance(a) - luminance(b)));
-  const fieldRest = rated(pickMinPass(ramp, fieldGrounds[0]!, cfg.nonTextMin), fieldGroundRgb);
+  // On every dark page a field's or switch's edge also clears its limit drawn on `foreground.secondary` and `.tertiary` (#6283, owner
+  // Q6283.1 A; a black page first, #5976, Q-BL3.6 A), its status edges included (`fieldStatusGrounds`). The grays are the derived
+  // ones: a brand's own gray moves no border. Empty in light, and no limit in high contrast dark, whose grays are its black page.
+  // Only a step lighter than those grays counts: over a mid gray, black clears 3:1 as well. With none, the page's own pick stands.
+  const liftedGrays: RGB[] = cfg.family === 'dark' ? [cfg.fg.secondary.rgb, cfg.fg.tertiary.rgb] : [];
+  const fieldGround = panel[0] ?? fieldGroundRgb;
+  const fieldSteps = ramp.filter((c) => liftedGrays.every((g) => luminance(c.rgb) > luminance(g) && contrast(c.rgb, g) >= cfg.nonTextMin));
+  const fieldRest = rated(pickMinPass(fieldSteps[0] ? fieldSteps : ramp, fieldGround, cfg.nonTextMin), fieldGroundRgb);
   put('field.border.rest', fieldRest, `Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at ${cfg.nonTextMin}:1 against \`${fieldGroundName}\`, ${pageControls ? 'the page this brand places its controls on' : 'the page tier it is measured on, not the base page alone'}`, fieldGroundName, cfg.nonTextMin);
   // Hover is a STATE DELTA expressed as a step offset from rest, not a second absolute ratio.
   //
@@ -2722,10 +2726,10 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // 1.9–2.2:1. Rest does not move. One step was never right: a field border is a hairline, and a single
   // step is a far weaker cue on 1px of chrome than on a filled button.
   const FIELD_HOVER_STEPS = 4;
-  // FIVE over high contrast dark's raised panel (#5792): rest starts two steps lighter there, at 400, where the ramp's steps
-  // sit closer together and four give 1.82:1. Five give about 2.1:1.
-  const pageHoverSteps = cfg.raised && cfg.kind === 'hc' ? 5 : FIELD_HOVER_STEPS;
+  // FIVE in dark from a rest lighter than 500 (#5792 in high contrast dark, #6283 on the usual dark page): the ramp's steps sit
+  // closer together there, so four give 1.82 to 1.86:1, under #2926's own 1.89. Five give about 2.1:1.
   const fieldRestNum = neutral.find((s) => `${ns}.${r2p.neutral}.${s.key}` === fieldRest.path)!.num;
+  const pageHoverSteps = dir < 0 && fieldRestNum < 500 ? 5 : FIELD_HOVER_STEPS;
   put('field.border.hover', rated(walk(r2p.neutral, fieldRestNum, pageHoverSteps, dir, guardFrom(contrast(fieldRest.rgb, fieldGroundRgb), fieldGroundRgb, cfg.nonTextMin)), fieldGroundRgb), `Form field hover border — ${pageHoverSteps === 5 ? 'five' : 'four'} ramp steps stronger than rest, gated at ${cfg.nonTextMin}:1 on \`${fieldGroundName}\`. A field draws no hover fill, so this border is its hover cue, with the pointer`, fieldGroundName, cfg.nonTextMin);
   // `secondaryTextGround: 'page'` (owner Q-TXT1 A) fits the page's secondary ink on `background.primary`, the same
   // ground `text.primary` names, so it is the lightest secondary that still clears its bar on the page. Light and

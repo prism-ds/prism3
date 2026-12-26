@@ -4587,13 +4587,13 @@
       "avoid_when": "Do not use for enabled controls (use `interactive.*` fills or `foreground.*`).",
       "mode_overrides": {
         "light": "{pds3.core.palette.neutral.200}",
-        "dark": "{pds3.core.palette.neutral.700}",
+        "dark": "{pds3.core.palette.neutral.750}",
         "hc-light": "{pds3.core.palette.neutral.200}",
-        "hc-dark": "{pds3.core.palette.neutral.700}",
+        "hc-dark": "{pds3.core.palette.neutral.750}",
         "brand-b-light": "{pds3.core.palette.neutral.200}",
-        "brand-b-dark": "{pds3.core.palette.neutral.700}",
+        "brand-b-dark": "{pds3.core.palette.neutral.750}",
         "brand-b-hc-light": "{pds3.core.palette.neutral.200}",
-        "brand-b-hc-dark": "{pds3.core.palette.neutral.700}"
+        "brand-b-hc-dark": "{pds3.core.palette.neutral.750}"
       },
       "carries": [
         "disabled.on-fill"
@@ -4606,13 +4606,13 @@
       "avoid_when": "Do not use on an enabled fill (use `interactive.*` on-fill inks) or on the page (use `disabled.text`).",
       "mode_overrides": {
         "light": "{pds3.core.palette.neutral.550}",
-        "dark": "{pds3.core.palette.neutral.400}",
+        "dark": "{pds3.core.palette.neutral.450}",
         "hc-light": "{pds3.core.palette.neutral.700}",
-        "hc-dark": "{pds3.core.palette.neutral.250}",
+        "hc-dark": "{pds3.core.palette.neutral.300}",
         "brand-b-light": "{pds3.core.palette.neutral.550}",
-        "brand-b-dark": "{pds3.core.palette.neutral.400}",
+        "brand-b-dark": "{pds3.core.palette.neutral.450}",
         "brand-b-hc-light": "{pds3.core.palette.neutral.700}",
-        "brand-b-hc-dark": "{pds3.core.palette.neutral.250}"
+        "brand-b-hc-dark": "{pds3.core.palette.neutral.300}"
       },
       "sits_on": [
         "disabled.fill"
@@ -4874,11 +4874,11 @@
       "avoid_when": "Do not use for the focus ring (use `border.focus`) or a validation state (use an intent border such as `border.danger`).",
       "mode_overrides": {
         "light": "{pds3.core.palette.neutral.450}",
-        "dark": "{pds3.core.palette.neutral.500}",
+        "dark": "{pds3.core.palette.neutral.450}",
         "hc-light": "{pds3.core.palette.neutral.500}",
         "hc-dark": "{pds3.core.palette.neutral.400}",
         "brand-b-light": "{pds3.core.palette.neutral.450}",
-        "brand-b-dark": "{pds3.core.palette.neutral.500}",
+        "brand-b-dark": "{pds3.core.palette.neutral.450}",
         "brand-b-hc-light": "{pds3.core.palette.neutral.500}",
         "brand-b-hc-dark": "{pds3.core.palette.neutral.400}"
       },
@@ -4908,11 +4908,11 @@
       "avoid_when": "Do not use as the resting border (use `field.border.rest`), the focus ring (use `border.focus`), or a validation state (use an intent border such as `border.danger`).",
       "mode_overrides": {
         "light": "{pds3.core.palette.neutral.650}",
-        "dark": "{pds3.core.palette.neutral.300}",
+        "dark": "{pds3.core.palette.neutral.200}",
         "hc-light": "{pds3.core.palette.neutral.700}",
         "hc-dark": "{pds3.core.palette.neutral.150}",
         "brand-b-light": "{pds3.core.palette.neutral.650}",
-        "brand-b-dark": "{pds3.core.palette.neutral.300}",
+        "brand-b-dark": "{pds3.core.palette.neutral.200}",
         "brand-b-hc-light": "{pds3.core.palette.neutral.700}",
         "brand-b-hc-dark": "{pds3.core.palette.neutral.150}"
       },
@@ -7443,11 +7443,11 @@
       "avoid_when": "Do not use as success ink or fill — use `text.success` or `foreground.success`.",
       "mode_overrides": {
         "light": "{pds3.core.palette.success.450}",
-        "dark": "{pds3.core.palette.success.500}",
+        "dark": "{pds3.core.palette.success.450}",
         "hc-light": "{pds3.core.palette.success.550}",
         "hc-dark": "{pds3.core.palette.success.400}",
         "brand-b-light": "{pds3.core.palette.success.450}",
-        "brand-b-dark": "{pds3.core.palette.success.500}",
+        "brand-b-dark": "{pds3.core.palette.success.450}",
         "brand-b-hc-light": "{pds3.core.palette.success.550}",
         "brand-b-hc-dark": "{pds3.core.palette.success.400}"
       },
@@ -7467,11 +7467,11 @@
       "avoid_when": "Do not use as warning ink or fill — use `text.warning` or `foreground.warning`.",
       "mode_overrides": {
         "light": "{pds3.core.palette.warning.450}",
-        "dark": "{pds3.core.palette.warning.500}",
+        "dark": "{pds3.core.palette.warning.450}",
         "hc-light": "{pds3.core.palette.warning.550}",
         "hc-dark": "{pds3.core.palette.warning.400}",
         "brand-b-light": "{pds3.core.palette.warning.450}",
-        "brand-b-dark": "{pds3.core.palette.warning.500}",
+        "brand-b-dark": "{pds3.core.palette.warning.450}",
         "brand-b-hc-light": "{pds3.core.palette.warning.550}",
         "brand-b-hc-dark": "{pds3.core.palette.warning.400}"
       },
@@ -7491,11 +7491,11 @@
       "avoid_when": "Do not use as danger ink or fill — use `text.danger` or `foreground.danger`.",
       "mode_overrides": {
         "light": "{pds3.core.palette.danger.450}",
-        "dark": "{pds3.core.palette.danger.500}",
+        "dark": "{pds3.core.palette.danger.400}",
         "hc-light": "{pds3.core.palette.danger.550}",
         "hc-dark": "{pds3.core.palette.danger.400}",
         "brand-b-light": "{pds3.core.palette.danger.450}",
-        "brand-b-dark": "{pds3.core.palette.danger.500}",
+        "brand-b-dark": "{pds3.core.palette.danger.400}",
         "brand-b-hc-light": "{pds3.core.palette.danger.550}",
         "brand-b-hc-dark": "{pds3.core.palette.danger.400}"
       },
@@ -12729,6 +12729,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.disabled.fill",
+        "color.field.border.hover",
         "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.indicator.pressed",
@@ -12754,7 +12755,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.secondary",
-        "color.disabled.on-fill",
         "color.field.placeholder",
         "color.icon.secondary",
         "color.interactive.neutral.fill.hover",
@@ -12770,7 +12770,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.field.border.hover",
+        "color.disabled.on-fill",
         "color.field.placeholder",
         "color.icon.secondary",
         "color.inverse.field.border.hover",
@@ -12802,7 +12802,6 @@
       "aliased_by": [
         "color.disabled.border",
         "color.disabled.icon",
-        "color.disabled.on-fill",
         "color.disabled.text",
         "color.field.border.rest",
         "color.icon.tertiary",
@@ -12820,6 +12819,7 @@
         "color.border.tertiary",
         "color.disabled.border",
         "color.disabled.icon",
+        "color.disabled.on-fill",
         "color.disabled.text",
         "color.field.border.rest",
         "color.icon.tertiary",
@@ -12925,7 +12925,6 @@
       "aliased_by": [
         "color.border.primary",
         "color.border.secondary",
-        "color.disabled.fill",
         "color.disabled.on-fill",
         "color.field.border.hover",
         "color.field.placeholder",
@@ -12945,6 +12944,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.disabled.fill",
         "color.foreground.selected",
         "color.foreground.tertiary",
         "color.interactive.neutral.border.pressed",
@@ -13889,7 +13889,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.success",
         "color.foreground.success",
         "color.inverse.border.success",
         "color.inverse.foreground.success"
@@ -14088,7 +14087,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.warning",
         "color.foreground.warning",
         "color.inverse.border.warning",
         "color.inverse.foreground.warning"
@@ -14539,7 +14537,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.danger",
         "color.foreground.danger",
         "color.interactive.destructive.fill.focused",
         "color.interactive.destructive.fill.rest",
