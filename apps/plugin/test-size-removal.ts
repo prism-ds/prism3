@@ -673,7 +673,7 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   const btn = componentDefs.find((d) => d.id === 'button')!;
   const bp = figmaAnatomySet(materializerFor(b)(btn), { swapTarget: SWAP_TARGET });
   const left = await sizesLeftOut(btn, sizePlanFor(b), bp);
-  ok(left?.off.size === 96 && j(left.keptFor) === j({ small: ['Banner', 'PasswordField', 'Toast'] }), `words/nested: Button small off leaves out 96 variants and names who keeps the rest (${left?.off.size}, ${j(left?.keptFor)})`);
+  ok(left?.off.size === 168 && j(left.keptFor) === j({ small: ['Banner', 'PasswordField', 'Toast'] }), `words/nested: Button small off leaves out 168 variants and names who keeps the rest (${left?.off.size}, ${j(left?.keptFor)})`);
   ok(await sizesLeftOut(btn, sizePlanFor(withSizes()), bp) === null, 'words/no setting: a brand that turns nothing off leaves nothing out');
   keep(['small', 'medium'], ['tag', 'tag-group']);
   w.shim.publish(set('tag'), 'CURRENT');

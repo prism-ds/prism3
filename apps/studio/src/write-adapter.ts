@@ -91,6 +91,8 @@ export type HostMessage =
   | { kind: 'layer-scan-progress'; pages: number; page: number; layers: number }
   | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[]; targets: MatchTargets | null }
   | { kind: 'layer-scan-error'; message: string }
+  | { kind: 'layer-scan-changed' }
+  | { kind: 'remap-left'; file: string; session: string; sets: readonly unknown[] }
   | { kind: 'remap-progress'; done: number; total: number; version: string }
   | { kind: 'remap-saved'; saved: RemapSaved }
   | { kind: 'remap-result'; ok: boolean; headline: string; summary: string; causes: readonly Cause[] | null; result: RemapShown | null }
@@ -290,8 +292,10 @@ export interface HostCommit {
   scanLayers(scope: ScopeRead | { from: 'ids'; ids: string[] }, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
   /** #5563: write Remap's matches (Figma only). Answered by `remap-progress`, then `remap-result`, or `refused`. */
   applyRemap(run: Omit<Extract<UiToMain, { type: 'remap-apply' }>, 'type'>): void;
-  /** #5563: read the file's saved matches (Figma only). Answered by `remap-saved`. */
+  /** #5563: read the file's saved matches (Figma only). Answered by `remap-saved`, and once by `remap-left`. */
   readSaved(): void;
+  /** #5563 (R5 A): keep the matches not applied yet on this computer (Figma only). */
+  keepRemap(own: Readonly<Record<string, unknown>>, gone: readonly string[]): void;
   /** #5563: stop the running Remap after the layer in hand (Figma only). */
   stopRemap(): void;
   /** #5563: stop the running scan; its result is what was read by then (Figma only). */
@@ -786,6 +790,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
       ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str), targets: targetsOf(m.targets) } : null;
   } : null,
   'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
+  'layer-scan-changed': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? () => ({ kind: 'layer-scan-changed' }) : null,
+  'remap-left': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => (str(m.session) && Array.isArray(m.sets) ? { kind: 'remap-left', file: str(m.file) ? m.file : '', session: m.session, sets: m.sets as unknown[] } : null) : null,
   'remap-progress': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
     const [done, total] = [count(m.done), count(m.total)];
     return done !== null && total !== null ? { kind: 'remap-progress', done, total, version: str(m.version) ? m.version : '' } : null;
@@ -1055,6 +1061,9 @@ const figmaCommit = (): HostCommit => ({
   readSaved() {
     post({ type: 'remap-saved-read' });
   },
+  keepRemap(own, gone) {
+    post({ type: 'remap-keep', own, gone });
+  },
   stopRemap() {
     post({ type: 'remap-stop' });
   },
@@ -1171,6 +1180,7 @@ const webCommit = (): HostCommit => ({
   selectLayers() {/* no canvas on web (#5563) */},
   applyRemap() {/* no canvas on web (#5563) */},
   readSaved() {/* no file on web (#5563) */},
+  keepRemap() {/* no Remap on web (#5563) */},
   stopRemap() {/* no canvas on web (#5563) */},
   stopScan() {/* no file on web (#5563) */},
   watchScope() {/* no file on web (#5563) */},

@@ -130,8 +130,12 @@ export type UiToMain =
   | { type: 'remap-apply'; name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[]; /** What to keep in the file when it has changed something. */ keep: SavedMatch[] }
   /** #5563: stop the running Remap after the layer in hand. What has changed stays. */
   | { type: 'remap-stop' }
-  /** #5563: read the file's saved matches; answered with `remap-saved`. A READ, never refused by the run guard. */
+  /** #5563: read the file's saved matches; answered with `remap-saved`, and the first time in a session with `remap-left` too. A
+   *  READ, never refused by the run guard. */
   | { type: 'remap-saved-read' }
+  /** #5563 (R5 A): matches made and not applied, kept on this computer for this file, as `keep-edits` keeps the panel's unsaved
+   *  work: this session's own, by key, and the offers that have been answered. Nothing in the file is written. */
+  | { type: 'remap-keep'; own: Readonly<Record<string, unknown>>; gone: readonly string[] }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
    *  to stop. */
   | { type: 'scan-stop' }
@@ -664,6 +668,10 @@ export type MainToUi =
    *  matched to (`match-targets.ts`), or null when no brand was named. */
   | { type: 'layer-scan-result'; scan: LayerScan; own: string[]; targets: MatchTargets | null }
   | { type: 'layer-scan-error'; message: string }
+  /** #5563: what the last layer scan read has changed since (`scan-changed.ts`). Said once a scan. */
+  | { type: 'layer-scan-changed' }
+  /** #5563 (R5 A): what other sessions left unapplied here (`KeptOffer`), and the key this session's own start with. */
+  | { type: 'remap-left'; file: string; session: string; sets: readonly unknown[] }
   /** #5563: how far a Remap run is, in layers, and the version it saved first. Non-terminal. */
   | { type: 'remap-progress'; done: number; total: number; version: string }
   /** #5563: the matches kept in the file (`remap-saved.ts`): asked for, and sent again before each scan's result and after a run. */

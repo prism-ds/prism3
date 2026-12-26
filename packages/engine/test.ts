@@ -55900,6 +55900,14 @@ import { resolveHexAnchors } from './hex-anchors';
       `#2075 review: the confirmed draft validates, compiles, resolves and holds every contrast contract (got ${JSON.stringify({ ...chk, failures: chk.failures.slice(0, 3) })})`);
     const bad = checkDraft({ ...input, density: 'roomy' } as unknown as BrandInput);
     ok(!bad.ok && !!bad.refused, `#2075 review: a draft the engine refuses is reported, not thrown (got ${JSON.stringify(bad.refused)})`);
+    // #6220: a draft short only on a role's second pair names it. The pair and its floor are typed here, from the CLI's line for
+    // this brand. BY-NAME MUTATION: `failures` built from `mr.roles` and `mr.tierChecks` again → this arm.
+    const second = checkDraft({ id: 'second-pair', name: 'Second pair', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 },
+      overrides: { light: { 'inverse.foreground.tertiary': { palette: 'neutral', step: '450' } } } } as unknown as BrandInput);
+    const why = second.failures[0];
+    ok(!second.ok && second.failures.length === second.modeChecks - second.modePass && second.failures.length === 1 && why?.mode === 'light'
+      && why.role === 'inverse.foreground.tertiary' && why.against === 'inverse.text.primary' && why.min === 4.5 && why.ratio < 4.5,
+      `#6220 review: a draft short on a role's second pair is refused with that pair named (got ${JSON.stringify(second)})`);
 
     // The sidecar (spike §3.2): every value with an evidence entry or the defaulted class, and the empty conflict lists.
     const side = reviewSidecar(r);
@@ -59928,9 +59936,27 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(plan.kept['flush-icon-button']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
     'componentSizes: Flush icon button keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -3030, `componentSizes: every size that can go off, off, removes 3,030 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -3102, `componentSizes: every size that can go off, off, removes 3,102 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
-  ok(figmaVariantCount(btn) === 192 + 96, `componentSizes: Button with small off keeps 192 medium + 96 nested small text members — got ${figmaVariantCount(btn)}`);
+  ok(figmaVariantCount(btn) === 192 + 24, `componentSizes: Button with small off keeps 192 medium + 24 nested small text members — got ${figmaVariantCount(btn)}`);
+  // #5701: the 24 are the ones Banner, Toast and Password field nest: text, no icon on either side, both surfaces, both
+  // insets, the six states. Typed here. Each host's own nest is then looked up among them, so a trim that took one a host
+  // needs fails too.
+  {
+    const names = figmaAnatomySet(btn).map(planComponentName);
+    const small = names.filter((n) => n.includes('size=small'));
+    const want = ['default', 'inverse'].flatMap((surface) => ['default', 'flush'].flatMap((inset) => ['rest', 'hover', 'pressed', 'focus-visible', 'disabled', 'pending'].map((state) => ({ appearance: 'text', surface, inset, size: 'small', state, 'leading icon': 'false', 'trailing icon': 'false' }))));
+    const holds = (n: string, at: Record<string, string>): boolean => { const c = Object.fromEntries(n.split(', ').map((x) => x.split('='))); return Object.entries(at).every(([k, v]) => c[k] === v); };
+    const unmet = want.filter((at) => small.filter((n) => holds(n, at)).length !== 1);
+    ok(small.length === 24 && unmet.length === 0, `#5701 Button small, kept only for what nests it, is text with no icon, 24 members (got ${small.length}; missing: ${unmet.map((x) => JSON.stringify(x)).slice(0, 2).join(' | ') || 'none'})`);
+    ok(names.length === 216 && names.filter((n) => n.includes('leading icon=true')).length === 96, `#5701 medium keeps its icons (${names.length} members, ${names.filter((n) => n.includes('leading icon=true')).length} with a leading icon)`);
+    const nested = allOffDefs.flatMap((d) => Object.values(d.anatomy?.parts ?? {}).flatMap((p) => (p.nests === 'button' && (p.nesting?.kind === 'nest-fixed' || p.nesting?.kind === 'nest-exposed') && p.nesting.variant?.size === 'small' ? [{ id: d.id, at: p.nesting.variant as Record<string, string> }] : [])));
+    const lost = nested.filter(({ at }) => !small.some((n) => holds(n, at)));
+    ok(nested.length >= 3 && lost.length === 0, `#5701 every component that nests a small Button still finds it (${nested.map((x) => x.id).join(', ')}; lost: ${lost.map((x) => x.id).join(', ') || 'none'})`);
+    ok(variantNameErrors(btn, [...names.slice(1), names.find((n) => n.includes('size=small'))!.replace('leading icon=false', 'leading icon=true')]).some((x) => /excludeCoordinates removes/.test(x)), '#5701 a small member with an icon is named as one the set does not have');
+    const bogus = (axis: string, v: string): string[] => figmaPropertyErrors({ ...btn, figmaProperties: { ...btn.figmaProperties!, excludeCoordinates: [{ size: ['small'], [axis]: [v] }] } });
+    ok(bogus('leading', 'yes').some((x) => /names 'yes', which is not a value of 'leading'/.test(x)) && bogus('sideways', 'true').some((x) => /names axis 'sideways'/.test(x)), '#5701 an icon axis is narrowed by its own two values, and nothing else');
+  }
   const bad = allOffDefs.flatMap((d) => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].map((e) => `${d.id}: ${e}`));
   ok(bad.length === 0, `componentSizes: every narrowed def still validates${bad.length ? ` — ${bad.slice(0, 3).join(' · ')}` : ''}`);
   // A follow nest: a row keeps every size its group keeps, so turning large off on the control alone keeps it, for the row.
