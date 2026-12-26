@@ -36573,7 +36573,8 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
 }
 // A page on another palette (#5976) names that palette, on the main brand and an added one, with the mark, the count and
 // Reset. The Harbor example ships its page on `sand`; added to Prism3, its page is on `harbor-sand`. Typed here.
-// MUTATIONS → by name: the base row's shade read on the grays (`shadeName`, color-fills.ts) → `the page is named by its own palette`.
+// MUTATIONS → by name: the base row's shade read on the grays (`shadeName`, color-fills.ts) → `the page is named by its own palette`;
+// `setSurfaceTier` called without the palette (color-fills.ts) → `a Secondary step on that palette`.
 for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 'harbor-light', 'Harbor-sand 025']]) {
   const where = `5484-changed web light 1280, ${brand === 'harbor' ? 'Harbor' : 'Harbor added'}`;
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, brand });
@@ -36608,6 +36609,15 @@ for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 
     await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="025"]'));
     const back = await row();
     ok(back.text === shade && back.dot && back.changed === a.changed, `${where}: #5976 a pick on that palette is named by it again (${JSON.stringify(back)})`);
+    // A tier's pick on a palette that isn't the grays is saved with its palette (the row's write hands it to `setSurfaceTier`).
+    at = 'a Secondary step on that palette';
+    const other = shade.split(' ')[0].toLowerCase(), tier = page.locator('[data-p3="surface-secondary-pick"]');
+    await hooks.click(tier);
+    await hooks.selectOption(page.locator('[data-p3="step-picker-palette"]'), other);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="100"]'));
+    const second = await tier.evaluate((b) => b.querySelector('.p3-btn-label').textContent);
+    const held = (await persisted(page))?.surfaces?.[mode]?.secondary ?? null;
+    ok(second === `${shade.split(' ')[0]} 100` && JSON.stringify(held) === JSON.stringify({ palette: other, step: 100 }), `${where}: #5976 a Secondary step on that palette is saved and named by it (${JSON.stringify([second, held])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
