@@ -30441,7 +30441,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(JSON.stringify(sent) === '[["provider-logo"]]' && is(r2, []) && r2.n === 72, `${where}: a run that ends updates Provider logo alone, and leaves every other row unticked (${JSON.stringify(sent)}; ${say(r2)})`);
 
     step = 'folded to the rail';
-    // MUTATION: `show` clearing `picks` whether or not the rail was up → this arm, by name.
+    // MUTATION: `collapse` clearing `picks` → this arm, by name.
     await press('avatar');
     await page.evaluate(() => window.__h.post({ type: 'agent-started', id: 'b1', cmd: 'update-file', apply: true, busy: true }));
     await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
@@ -30452,6 +30452,16 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await pRest(page);
     const x1 = await pRead(page);
     ok(is(x1, ['avatar']), `${where}: folded to the rail during an agent's write and expanded: Avatar alone is still in (${say(x1)})`);
+    // The same, opened from the button once the write is over and its rail has gone.
+    // MUTATION: `show` clearing `picks` when no rail is up → this arm, by name.
+    await page.evaluate(() => window.__h.post({ type: 'agent-started', id: 'b3', cmd: 'update-file', apply: true, busy: true }));
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await page.evaluate(() => window.__h.post({ type: 'agent-finished', id: 'b3', cmd: 'update-file' }));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-rail"]'), null, WAIT);
+    await openIt();
+    const x2 = await pRead(page);
+    ok(is(x2, ['avatar']), `${where}: folded during an agent's write and opened after it ended: Avatar alone is still in (${say(x2)})`);
 
     step = 'not recorded yet';
     // MUTATION: `due` without the sets a check found → this arm, by name.

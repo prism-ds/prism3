@@ -494,7 +494,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  while it held a result nobody had seen: the History tab carries a mark for that instead (`tabMark`). */
   const show = (): void => {
     if (open) { tab = 'queue'; paint(); focusTab(); return; }
-    if (!railed) { picks = NO_PICKS; found.clear(); }
     railed = false;
     endLinger();
     toast.hide();
@@ -520,8 +519,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #5823: closed during a run, the drawer leaves the rail, which does not say again the row the drawer said.
     railed = railJobOf(lend.read()) !== null;
     if (railed) railSaid = said;
-    // #6631: the person's choices go with the opening, unless the drawer folds to the rail, which Expand opens again.
-    else { picks = NO_PICKS; found.clear(); }
+    // #6631: the person's choices go with the opening, during a run too. Folded to the rail (`collapse`), they stay.
+    picks = NO_PICKS;
+    found.clear();
     // #4992 S4: a receipt seen goes with the close; the next opening shows the Queue.
     if (receipt?.seen) receipt = null;
     paint();

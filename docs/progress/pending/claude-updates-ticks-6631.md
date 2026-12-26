@@ -21,8 +21,8 @@ three partial memories: `heldAdd`, `seen` and `guidesOwn`.
 | A set held for Theme | Keeps its tick, and joins when Theme does |
 | A run that ends or is stopped | What it wrote is used up. Every untick stays, and so does the tick of a row it didn't reach |
 | Another brand counted while the drawer is open | Kept |
-| The drawer folded to the rail and expanded | Kept |
-| The drawer closed and opened again | Starts from the defaults, as before |
+| The drawer folded to the rail, then opened | Kept, however long after |
+| The drawer closed, during a run too, then opened | Starts from the defaults, as before |
 
 **For whoever re-verifies.** Section 4992-S2 expected a due Theme, unticked by hand, to tick itself again after the run. That was
 this fault in another place, so the arm now expects one read, not two. The second read still happens when nobody pressed Theme,
