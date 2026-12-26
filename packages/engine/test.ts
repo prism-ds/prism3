@@ -33,7 +33,7 @@ import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
-import { componentDescription, standaloneComponentDescription } from './figma-description';
+import { componentDescription, figmaPaletteDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
 import { idFromName, parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
@@ -51,7 +51,7 @@ import { applyBrandLayer } from './emit-figma-brand';
 import type { FigmaCollectionFile } from './emit-figma';
 import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-animation-styles';
 import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
-import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
+import { judgeBelowFloor, KNOWN, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
 import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles, scriptOverlayFiles, scriptWebFiles } from './emit-dtcg-overlay';
 import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories, MOTION_FEELS, feelOf, feelOwnsMove, withFeel } from './motion-editor';
@@ -105,7 +105,7 @@ import { fmtRatio as stepPickerRatio } from '../../apps/studio/src/ui/step-picke
 import { FileShim } from '../../apps/plugin/file-shim';
 import { PENDING_STAMP, readStamps, auditStamps, onlyFilledStamps, onlyMovedNumber } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
-import { readerSummary } from './release-notes';
+import { diffSnapshots, readerSummary, type Snapshot } from './release-notes';
 import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
 import type { AnatomyPlan, ButtonLayout } from './anatomy-figma';
 import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES } from './anatomy-paste';
@@ -1552,16 +1552,12 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   try { generateRamp({ hue: 285, chroma: 0.18, anchor: { oklch: { l: 0.985, c: 0.1, h: 285 }, stepNum: 50 } }); } catch { m2 = true; }
   ok(m2, 'M-02: an anchor L that inverts the light→dark order throws (not a silent broken ramp)');
 
-  // M-03: an out-of-gamut anchor can't render exactly; the independent-channel clamp silently
-  // shifts L AND hue. The rendered colour genuinely drifts (the old anchor-ΔE gate compared two
-  // identically-clipped values → tautologically ~0, blind to this), and brandTheme now SURFACES
-  // it in the decisions log instead of shipping a quietly-shifted brand colour.
+  // M-03, then #6106: an anchor sRGB can't show was clipped channel by channel, which moved its lightness and hue. It is
+  // now toned down at its own lightness and hue, and the note says from what to what. The arm for the rule is `#6106`.
   const oog = { l: 0.55, c: 0.32, h: 145 };
-  const rendered = rgbToOklch(generateRamp({ hue: 145, chroma: 0.2, anchor: { oklch: oog, stepNum: 500 } }).find((s) => s.num === 500)!.rgb);
-  ok(Math.abs(rendered.h - oog.h) > 1 || Math.abs(rendered.l - oog.l) > 0.02, 'M-03: an out-of-gamut anchor genuinely drifts in hue/L (the old anchor ΔE gate compared two identically-clipped values — tautological)');
   const mkTheme = (o: { l: number; c: number; h: number }) => brandTheme({ id: 't', primary: { l: 0.6, c: 0.03, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, brandColors: [{ name: 'x', oklch: o }] });
-  // A literal, not a fragment: the note is approved copy (#1883), so a change to it shows up here as a diff.
-  ok(mkTheme(oog).notes.includes("anchor 'x' (oklch 0.55 0.32 145) is outside the sRGB gamut — sRGB shows at most 0.173 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.173 ships exactly."), 'M-03: brandTheme surfaces an out-of-gamut anchor in the decisions log (not silent)');
+  // A literal, not a fragment, so a change to the copy shows up here as a diff.
+  ok(mkTheme(oog).notes.includes("anchor 'x' (oklch 0.55 0.32 145) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.32 to 0.1747, and its lightness and hue are kept. It ships as #008a22."), 'M-03: brandTheme says an out-of-gamut anchor was toned down, from what to what');
   ok(!mkTheme({ l: 0.5, c: 0.04, h: 200 }).notes.some((n) => n.includes('outside the sRGB gamut')), 'M-03: an all-in-gamut brand produces no gamut warning');
 }
 {
@@ -2747,10 +2743,13 @@ it03: {
   // that this brand's ramp genuinely violates it, so the assertions below can't pass vacuously
   // (if a future ramp change made the ramp monotonic again, this brand stops being a test case —
   // fail loudly rather than keep asserting something the input no longer exercises).
+  // #6106: no brand input builds such a ramp now, since a color sRGB can't show is toned down and not clipped. So its step
+  // 500 is set by hand to the clipped color the engine used to ship there.
   const theme = brandTheme({ id: 't-nonmono', primary: { l: 0.55, c: 0.30, h: 180 }, neutral: { hue: 180, chroma: 0.01 } });
   const steps = theme.palettes.find((p) => p.palette === theme.roleToPalette.action)!.steps;
+  Object.assign(steps.find((s) => s.num === 500)!, { rgb: hexToRgb('#009f78'), hex: '#009f78' });
   const y = (n: number) => luminance(steps.find((s) => s.num === n)!.rgb);
-  ok(y(500) > y(450), `L-02: the fixture's ramp really is non-monotonic in luminance — step 500 (Y ${y(500).toFixed(4)}) is LIGHTER than 450 (Y ${y(450).toFixed(4)}) despite being nominally darker, because exact-anchor preservation keeps 500 at full chroma. Without this the walk assertions below prove nothing.`);
+  ok(y(500) > y(450), `L-02: the fixture's ramp really is non-monotonic in luminance — step 500 (Y ${y(500).toFixed(4)}) is LIGHTER than 450 (Y ${y(450).toFixed(4)}) despite being nominally darker, as a clipped anchor was. Without this the walk assertions below prove nothing.`);
   ok(steps.every((s, i) => i === 0 || s.oklch.l <= steps[i - 1].oklch.l + 1e-9), 'L-02: …while that SAME ramp is monotonic in OKLCH lightness — which is why ramp.ts M-02 passes it. Lightness order is what the pickers need; luminance order is what the walk needs, and only one was ever checked.');
 
   const light = resolveAllModes(theme).find((m) => m.mode === 'light')!;
@@ -5330,15 +5329,15 @@ it03: {
   }
   ok(fails.length === 0, 'field(#1341): rest+hover border ≥3:1 on the DARKEST permissible ground (background.secondary), hover stronger than rest, placeholder ≥4.5 as text.secondary\'s own ink on its ground (#3220), every mode' + (fails.length ? ` — ${fails.join(',')}` : ''));
 
-  // ...and the delta is UNIFORM across modes, but for one step more in high contrast dark (below), which is the whole point of an offset over a ratio.
+  // ...and the delta is UNIFORM across modes, but for one step more in dark (below), which is the whole point of an offset over a ratio.
   // Chasing an absolute ratio made the perceptual delta depend on wherever `rest` happened to land:
   // 2 ramp steps in light/dark but 3 in HC, for the same nominal "hover" affordance. FOUR steps (200 units)
-  // since #2926 (owner Q2′ A), typed here rather than read from `modes.ts`. FIVE in high contrast dark since #5792, where rest starts lighter, on steps that
-  // sit closer together: four give 1.82:1 there, under #2926's own 1.89.
+  // since #2926 (owner Q2′ A), typed here rather than read from `modes.ts`. FIVE in high contrast dark since #5792, and in dark since #6283, where rest starts
+  // lighter, on steps that sit closer together: four give 1.82 to 1.86:1 there, under #2926's own 1.89.
   const fbStep = (r: any) => Number(r.path.split('.').pop());
   const fbDeltas = modes.map((m: any) => Math.abs(fbStep(m.roles['field.border.hover']) - fbStep(m.roles['field.border.rest'])));
-  ok(fbDeltas.length === modes.length && modes.every((m: any, i: number) => fbDeltas[i] === (m.mode === 'hc-dark' ? 250 : 200)),
-    `field: hover sits 4 ramp steps from rest in every mode, 5 in hc-dark (deltas ${fbDeltas.join(', ')})`);
+  ok(fbDeltas.length === modes.length && modes.every((m: any, i: number) => fbDeltas[i] === (/dark/.test(m.mode) ? 250 : 200)),
+    `field: hover sits 4 ramp steps from rest in every mode, 5 in dark (deltas ${fbDeltas.join(', ')})`);
 
   // #1342's wash (select's `overlay.hover` → the neutral interactive overlay) was REMOVED by #2926: a field hovers by
   // its border alone. The gates that replace its three asserts are the #2926 block below.
@@ -13793,12 +13792,12 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const B = { primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
   const acc = [{ name: 'accent', oklch: { l: 0.6, c: 0.1, h: 200 } }];
   const notesOf = (id: string, over: Record<string, unknown>) => brandTheme({ id, ...B, ...over } as unknown as BrandInput).notes;
-  // Row 9: the printed limit is rounded, so the remedy cannot be "set it to the limit" (0.081 re-warns).
+  // Row 9: the printed chroma is rounded down, so writing it in the brand clears the note (#6106).
   const gamut = notesOf('rv-gamut', { primary: { l: 0.2, c: 0.37, h: 14 }, neutral: { hue: 14, chroma: 0.01 } });
-  ok(gamut.includes("anchor 'primary' (oklch 0.2 0.37 14) is outside the sRGB gamut — sRGB shows at most 0.081 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.081 ships exactly."),
-    '#1883 review row 9: the gamut note names the rounded limit and a remedy that clears it');
-  ok(notesOf('rv-gamut-ok', { primary: { l: 0.2, c: 0.0805, h: 14 }, neutral: { hue: 14, chroma: 0.01 } }).every((n) => !n.startsWith("anchor 'primary'")),
-    "#1883 review row 9: following the gamut note's remedy (0.081 − 0.0005) clears the warning");
+  ok(gamut.includes("anchor 'primary' (oklch 0.2 0.37 14) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.37 to 0.0808, and its lightness and hue are kept. It ships as #32000a."),
+    '#1883 review row 9: the gamut note names the chroma written and the chroma shipped');
+  ok(notesOf('rv-gamut-ok', { primary: { l: 0.2, c: 0.0808, h: 14 }, neutral: { hue: 14, chroma: 0.01 } }).every((n) => !n.startsWith("anchor 'primary'")),
+    '#1883 review row 9: writing the shipped chroma the note names clears the note');
   // Row 15: the default-action note claims only what the branch knows — links and roleColors.action may differ.
   // #3845 (owner-decided Q-BK1 A, option A): a `roleColors.action` rebase is no longer the default branch — the
   // line names the rebased palette — so the default line is held on a brand that rebases links only, and the
@@ -16880,7 +16879,9 @@ arm: {
           const x = contrast(hexToRgb(r.hex), g);
           if (x < r.min - 1e-9) offB.push(`${id} ${pm.mode} ${k}: ${x.toFixed(2)} < ${r.min} on ${ground}`);
           if (LIGHTEST.includes(k) && !(t as any).overrides?.[pm.mode]?.[k]) {
-            const lighter = steps.filter((s) => { const y = contrast(s, g); return y >= r.min - 1e-9 && y < x - 1e-9; });
+            // In dark the field's edge clears its bar on the two grays as well (#6283).
+            const grays = k === 'field.border.rest' && /dark/.test(pm.mode) ? ['foreground.secondary', 'foreground.tertiary'].map((q) => hexToRgb(P[q].hex)) : [];
+            const lighter = steps.filter((s) => { const y = contrast(s, g); return y >= r.min - 1e-9 && y < x - 1e-9 && grays.every((q) => contrast(s, q) >= 3); });
             if (lighter.length) offB.push(`${id} ${pm.mode} ${k}: ${r.hex} ${x.toFixed(2)} is not the lightest step clearing ${r.min} on ${ground} (${lighter.map(hex).join(', ')})`);
           }
         }
@@ -17502,27 +17503,28 @@ arm: {
     ['ref-legacy', 'light', 'info', '450'], ['ref-legacy', 'dark', 'info', '500'], ['aurora', 'light', 'info', '450'], ['aurora', 'dark', 'info', '500'],
     ['harbor', 'light', 'info', '450'], ['harbor', 'dark', 'info', '500'], ['prism3', 'light', 'info', '450'], ['prism3', 'dark', 'info', '500'],
     ['ref-legacy', 'hc-light', 'info', '550'], ['ref-legacy', 'hc-dark', 'info', '400'], ['harbor', 'hc-light', 'info', '550'], ['prism3', 'hc-dark', 'info', '400'],
-    // (9b) no wash, the field statuses
+    // (9b) no wash, the field statuses; in dark they clear 3:1 on the two grays too (#6283), and danger steps off the focus ring's 450
     ['ref-legacy', 'light', 'success', '450'], ['ref-legacy', 'light', 'warning', '450'], ['ref-legacy', 'light', 'danger', '450'],
-    ['ref-legacy', 'dark', 'success', '500'], ['ref-legacy', 'dark', 'warning', '500'], ['ref-legacy', 'dark', 'danger', '500'],
+    ['ref-legacy', 'dark', 'success', '400'], ['ref-legacy', 'dark', 'warning', '450'], ['ref-legacy', 'dark', 'danger', '450'],
     ['aurora', 'light', 'success', '450'], ['aurora', 'light', 'warning', '450'], ['aurora', 'light', 'danger', '450'],
-    ['aurora', 'dark', 'success', '500'], ['aurora', 'dark', 'warning', '500'], ['aurora', 'dark', 'danger', '500'],
+    ['aurora', 'dark', 'success', '450'], ['aurora', 'dark', 'warning', '450'], ['aurora', 'dark', 'danger', '400'],
     ['harbor', 'light', 'success', '450'], ['harbor', 'light', 'warning', '450'], ['harbor', 'light', 'danger', '450'],
-    ['harbor', 'dark', 'success', '500'], ['harbor', 'dark', 'warning', '500'], ['harbor', 'dark', 'danger', '500'],
+    ['harbor', 'dark', 'success', '450'], ['harbor', 'dark', 'warning', '450'], ['harbor', 'dark', 'danger', '450'],
     ['prism3', 'light', 'success', '450'], ['prism3', 'light', 'warning', '450'], ['prism3', 'light', 'danger', '450'],
-    ['prism3', 'dark', 'success', '500'], ['prism3', 'dark', 'warning', '500'], ['prism3', 'dark', 'danger', '500'],
+    ['prism3', 'dark', 'success', '450'], ['prism3', 'dark', 'warning', '450'], ['prism3', 'dark', 'danger', '400'],
     ['ref-legacy', 'hc-light', 'danger', '550'], ['aurora', 'hc-light', 'danger', '550'], ['aurora', 'hc-dark', 'danger', '400'],
     ['prism3', 'light', 'brand', '500'], ['prism3', 'dark', 'brand', '500'], ['ref-legacy', 'light', 'brand', '500']];
   for (const [b, m, sem, want] of BORDER) {
     const got = key(b, m, `border.${sem}`);
     const why = sem === 'brand' ? ', its anchor'
-      : ['success', 'warning', 'danger'].includes(sem) ? ', the lowest step clearing its bar on the contrast floor, the page and the inset, with no hover wash (#5212)'
+      : ['success', 'warning', 'danger'].includes(sem) ? ', the lowest step clearing its bar on the contrast floor, the page, the inset and dark\'s two grays, with no hover wash (#5212, #6283)'
       : ', the lowest step clearing its bar on the contrast floor and the page (#5212)';
     ok(got === want, `#5185 rule 4: ${b} ${m} border.${sem} is ${want}${why} (got ${got})`);
   }
   // (9c) THE RULE ACROSS THE CORPUS (#5212), from emitted hexes: in light and dark every status border clears the mode's
   //      non-text bar on `background.secondary` (the floor the status inks name in every corpus brand) and on the page,
-  //      and no lighter step of its palette does, except the step `border.focus` holds (#1782 decision 2). The floor is
+  //      and in dark the three a field takes clear it on the second and third gray (#6283). No lighter step of its palette
+  //      does, except the step `border.focus` holds (#1782 decision 2). The floor is
   //      typed here, never read from the role's `against`.
   {
     const off: string[] = []; let cells = 0;
@@ -17533,7 +17535,8 @@ arm: {
         const floor = hexToRgb(roles['background.secondary'].hex), page = hexToRgb(roles['background.primary'].hex), focus = roles['border.focus'].hex;
         for (const sem of ['success', 'warning', 'danger', 'info']) {
           const r = roles[`border.${sem}`]; cells++;
-          const clears = (c: RGB) => contrast(c, floor) >= r.min - 1e-9 && contrast(c, page) >= r.min - 1e-9;
+          const grays = m === 'dark' && sem !== 'info' ? ['foreground.secondary', 'foreground.tertiary'].map((q) => hexToRgb(roles[q].hex)) : [];
+          const clears = (c: RGB) => [floor, page, ...grays].every((g) => contrast(c, g) >= r.min - 1e-9);
           if (!clears(hexToRgb(r.hex))) { off.push(`${b} ${m} border.${sem} ${r.hex}: ${contrast(hexToRgb(r.hex), floor).toFixed(2)} on the floor`); continue; }
           const pal = (th.palettes.find((p: any) => p.palette === th.roleToPalette[sem])!.steps as Array<{ rgb: RGB }>).map((x) => x.rgb);
           const mine = contrast(hexToRgb(r.hex), floor);
@@ -18309,6 +18312,11 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'hc-light', name: 'color/icon/warning-subtle', nb: 'palette/amber/450', engine: 'palette/amber/500' },
   { mode: 'hc-light', name: 'color/icon/danger-subtle', nb: 'palette/red/450', engine: 'palette/red/500' },
   { mode: 'hc-light', name: 'color/icon/info-subtle', nb: 'palette/info/450', engine: 'palette/info/500' },
+  // EIGHTH group (#6283, owner Q6283.1 A, 2026-12-26): in dark the borders a field takes in a status clear 3:1 on the second
+  // and third gray too, where the authored 500s measured 2.4 to 2.6:1. Danger stays off the focus ring's step (#1782).
+  { mode: 'dark', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/400' },
+  { mode: 'dark', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/450' },
+  { mode: 'dark', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },
   // SEVENTH group (owner Q-TXT1 A, 2026-10-31): the reference brand's secondary ink is fitted on the PAGE,
   // `background.primary`, not on the floor (`secondaryTextGround: 'page'`). It is the lightest step that clears
   // the mode's body bar on the page, so it runs one rung lighter than authored in light (550 → 500, 5.49 → 4.59:1
@@ -23302,12 +23310,16 @@ arm: {
           // The walk: the label row is max(its floor, the line box, the check); centered inside it; the content row ends
           // on its block-end padding at the frame's end edge; the frame is max(its floor, each child).
           const lcH = Math.max(pxVar(lc?.bound?.minHeight), lineBox, check ? pxVar(check.bound?.height) : 0);
-          const inset = r.counterAxisAlignItems === 'MAX' ? pxVar(content?.bound?.paddingBottom) : NaN;
+          // What the frame itself lays out above and below its row (#5906): a border in layout, or the literal
+          // reserve a heavier line holds instead. Code's inset shadow takes neither, so both read 0.
+          const line = r.strokeInLayout ? pxVar(r.bound?.strokeBottomWeight) : 0;
+          const reserveTop = r.paddingPx?.paddingTop ?? 0, reserveBottom = r.paddingPx?.paddingBottom ?? 0;
+          const inset = r.counterAxisAlignItems === 'MAX' ? pxVar(content?.bound?.paddingBottom) + line + reserveBottom : NaN;
           const labelBottom = inset + (lcH - lineBox) / 2;
           // The × slot hugs too (#2945): its glyph plus its own block paddings, unless it binds a height.
           const slotGlyph = slot ? find(slot, 'closeGlyph') : undefined;
           const slotH = !slot ? 0 : slot.bound?.height ? pxVar(slot.bound.height) : pxVar(slotGlyph?.bound?.height) + pxVar(slot.bound?.paddingTop) + pxVar(slot.bound?.paddingBottom);
-          const frameH = Math.max(pxVar(r.bound?.minHeight), pxVar(r.bound?.height), lcH + pxVar(content?.bound?.paddingTop) + pxVar(content?.bound?.paddingBottom), slotH);
+          const frameH = Math.max(pxVar(r.bound?.minHeight), pxVar(r.bound?.height), Math.max(lcH + pxVar(content?.bound?.paddingTop) + pxVar(content?.bound?.paddingBottom), slotH) + line + reserveTop + reserveBottom);
           const checkBottom = check ? inset + (lcH - pxVar(check.bound?.height)) / 2 : undefined;
           const want = INSET_PX[size] + Math.max(0, icon - lineBox) / 2;
           measured++;
@@ -23332,6 +23344,19 @@ arm: {
       }
       ok(exampleThemes.length === 5 && measured === 5 * 9 && gap.length === 0,
         `#2887 underline label sits on its inset: in every example brand at every size, the label's line box ends inset + (glyph − line box) ÷ 2, or the inset where the line is the taller, above the frame's bottom, the tag hugs at 20 / 24 / 29px (30 in one brand; #2945, Q585 A; #4017) with no width floor and no inline inset, the × slot 16 / 18 / 20px wide and icon → label and label → × 6 / 8 / 8px on a dismissible tag (Q592 A, Q592.1 A, Q592.2 A), and the check clears a 2px line by ≥ 2px (${exampleThemes.length} brands, ${measured} members; ${gap.slice(0, 3).join('; ') || 'ok'})`);
+
+      // #5906: the line takes no layout at any member, rest or not, selected or not, so Figma's tag is as tall as code's,
+      // whose line is an inset shadow. The px walk above reads rest members only; this reads the whole set.
+      {
+        const members = figmaAnatomySet(uDef);
+        const laid = members.filter((m) => m.root.strokeInLayout || m.root.paddingPx?.paddingTop || m.root.paddingPx?.paddingBottom).map((m) => m.name);
+        const lined = members.filter((m) => !!m.root.bound.strokeBottomWeight).length;
+        const uncleared = members.filter((m) => m.root.paddingPx?.paddingBottom !== 0).length;
+        ok(members.length > 0 && uncleared === 0,
+          `#5906 tag underline: every member states a 0 bottom padding, which is what clears the 1px an older file holds (${uncleared} of ${members.length} do not)`);
+        ok(members.length > 0 && lined === members.length && laid.length === 0,
+          `#5906 tag underline: every member draws its line outside the layout, with no border in layout and no padding held for it (${lined} of ${members.length} members lined; ${laid.slice(0, 3).join('; ') || 'none laid'})`);
+      }
 
       // CONTRAST (SC 1.4.11): the line is the tag's only boundary, so every line that marks a state clears 3:1 against the
       // page in every mode of every example brand, plus the focus ring. Recomputed from the roles' own colors.
@@ -47522,6 +47547,64 @@ arm: {
   ok(threw.startsWith('a-note: '), `#2875 reader summary: the fold refuses a line it cannot read, naming the note, rather than dropping it (${threw || 'accepted'})`);
 }
 
+// ---- #6620 RELEASE NOTES: a rename reads as a rename, and what breaks with no name gone is breaking -----
+// Two made-up versions and the lines they owe, as literals. `lint-release-notes.ts` checks the real pages against git, and
+// a version with none of these changes gives it nothing to check, so the rules are held here too.
+{
+  const set = (axes: Record<string, string[]>) => ({ axes, members: 1 });
+  const prop = (name: string, more: { required?: boolean; default?: unknown; values?: string[] } = {}) => ({ name, type: 'x', ...more });
+  const before: Snapshot = {
+    axes: { 'old-a': set({ size: ['small'], look: ['a'] }), pair: set({ size: ['small'] }), 'pair-calm': set({ size: ['small'] }), gone: set({}) },
+    surface: { 'old-a': { members: 1, sha256: '1' }, pair: { members: 1, sha256: '1' } },
+    components: {
+      'old-a': { name: 'OldA', props: [prop('size', { default: 'small' })] }, pair: { name: 'Pair', props: [] }, 'pair-calm': { name: 'Pair.Calm', props: [] },
+      item: { name: 'PairItem', props: [prop('max', { default: '99' }), prop('open', { default: false }), prop('href', { required: false }), prop('id', { required: true })] },
+    },
+    contract: { guaranteed: { 's.xs': 'dimension', 's.sm': 'dimension' }, deprecations: [], reassigned: [] },
+    files: ['out/a/kept.json', 'out/a/dropped.json'],
+    ledger: [],
+  };
+  const after: Snapshot = {
+    axes: { 'new-a': set({ size: ['small'], state: ['rest'] }), pair: set({ size: ['small'], tone: ['calm', 'loud'] }) },
+    surface: { 'new-a': { members: 1, sha256: '2' }, pair: { members: 1, sha256: '1' } },
+    components: {
+      'new-a': { name: 'NewA', props: [prop('size', { default: 'small' }), prop('src'), prop('alt', { required: true })] }, pair: { name: 'Pair', props: [prop('tone', { default: 'calm', values: ['calm', 'loud'] })] },
+      item: { name: 'Pair.Item', props: [prop('max', { default: 99 }), prop('open', { default: true }), prop('href', { required: true }), prop('id', { required: true })] },
+    },
+    contract: { guaranteed: { 's.xs': 'dimension', 's.sm': 'dimension', 's.2xs': 'dimension' }, deprecations: [], reassigned: [{ path: 's.xs', replacedBy: 's.2xs', was: 16, now: 18 }] },
+    files: ['out/a/kept.json', 'out/a/added.json'],
+    ledger: [
+      { def: 'old-a', kind: 'def', to: 'mid-a' }, { def: 'mid-a', kind: 'def', to: 'new-a' },
+      { def: 'pair-calm', kind: 'def', to: 'pair' }, { def: 'pair', kind: 'combine', axis: 'tone', own: 'loud' },
+    ],
+  };
+  const lines = diffSnapshots(before, after, new Map([['new-a', 'Its corners are square.']])).map((i) => `${i.class} ${i.area}: ${i.text}`);
+  const owed = [
+    'breaking figma: `gone` no longer builds. A set already in a file stays as it is.',
+    'breaking figma: `new-a`: the `look` property is gone.',
+    'breaking figma: `old-a` is now called `new-a`.',
+    'breaking figma: `pair-calm` is now called `pair`.',
+    'breaking code: `dropped.json` is no longer written.',
+    'breaking code: `Pair.Item`: `open` now defaults to `true`, not `false`.',
+    'breaking code: `PairItem` is now called `Pair.Item`.',
+    'breaking code: `OldA` is now called `NewA`.',
+    'breaking code: `Pair.Calm` is now called `Pair`.',
+    'breaking code: `NewA` now needs `alt`.',
+    'breaking code: `Pair.Item` now needs `href`.',
+    'breaking code: `Pair` with no `tone` is now `calm`, not `loud`.',
+    'breaking tokens: `s.xs` is now 18px, not 16px. The 16px step is `s.2xs`.',
+    'new figma: `new-a` has a new property, `state`, with the values `rest`.',
+    'new figma: `pair` has a new property, `tone`, with the values `calm` and `loud`.',
+    'new code: `NewA` has a new prop, `src`.',
+    'new code: `Pair` has a new prop, `tone`.',
+    'new tokens: `s.2xs` is a new dimension token.',
+    'fix figma: `new-a`: Its corners are square.',
+  ];
+  for (const l of owed) ok(lines.filter((x) => x === l).length === 1, `#6620 release notes: lists once: ${l}`);
+  const extra = lines.filter((l) => !owed.includes(l));
+  ok(extra.length === 0, `#6620 release notes: and nothing else, so a renamed set is neither removed nor new, a prop a component needs isn\'t also a new one, and a default respelled is no change (${extra.join(' / ') || 'none'})`);
+}
+
 // ---- #1816 RENAME STAMPS: the fold fills a rename rule's `since`, and the gate checks it did ----------
 //
 // Two subjects, one block. `fillStamps` (`fold-stamps.ts`) is what `fold.ts` runs over the three stamp
@@ -58131,7 +58214,15 @@ import { resolveHexAnchors } from './hex-anchors';
     `#2997 the fixture's pair below its accepted 3.77 fails by name (got ${fell.verdict}${fell.note})`);
   ok(judgeBelowFloor('ref-legacy light: muted-foreground on card', 3.9).verdict === 'failing', '#2997 a pair with no entry fails');
   const k = judgeBelowFloor('ref-legacy dark: muted-foreground on input/30 over background', 1.19);
-  ok(k.verdict === 'failing' && k.note.includes('BELOW ACCEPTED 4.48'), `#2997 a KNOWN pair below its accepted floor fails by name (got ${k.verdict}${k.note})`);
+  ok(k.verdict === 'failing' && k.note.includes('BELOW ACCEPTED 4.22'), `#2997 a KNOWN pair below its accepted floor fails by name (got ${k.verdict}${k.note})`);
+  // #6283 (owner decision 2026-12-26, Q6283.2 A): 4.22 for this one pair, typed here from the decision. The gate alone only
+  // warns on a floor under 4.22 while the base still holds 4.48, because `lowered.from` matches it.
+  // BY-NAME MUTATION: set that floor to 4, or add another entry to `KNOWN` → this fails.
+  const only = Object.entries(KNOWN).map(([pair, a]) => `${pair} ${a.floor} from ${a.lowered?.from}`).join('; ');
+  ok(only === 'ref-legacy dark: muted-foreground on input/30 over background 4.22 from 4.48' && /2026-12-26 Q6283\.2 A/.test(Object.values(KNOWN)[0]?.lowered?.decision ?? ''),
+    `#6283 the owner accepted 4.22 for one shadcn pair and no other (got ${only})`);
+  const justUnder = judgeBelowFloor('ref-legacy dark: muted-foreground on input/30 over background', 4.219);
+  ok(justUnder.verdict === 'failing' && justUnder.note.includes('BELOW ACCEPTED 4.22'), `#6283 that pair just under 4.22 fails by name (got ${justUnder.verdict}${justUnder.note})`);
 }
 
 // #4587 (owner decision 2026-11-27): an accepted floor is compared with the same entry's floor at the base. Edited down,
@@ -60612,7 +60703,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // ── #5792 — THE DARK PAGE, MAIN TEXT AND SUPPORTING TEXT (owner Q5792.1 B, .2 B, .3 B, 2026-12-22) ──────────────────────
 // Every step and bar is a literal typed here from the decision; every ratio is measured from the emitted hexes.
 //   (a) With no page declared, dark is 900 / 850 / 800, cards 850 / 800 / 750, and the gray button and disabled fill are 800
-//       and 700, so neither is the card's own color. MUTATIONS: `DARK_PAGE_STEP` back to 950; `darkGray` back to 850 / 750.
+//       and 750 (#6025), so neither is the card's own color. MUTATIONS: `DARK_PAGE_STEP` back to 950; `darkGray` back to 850 / 750.
 //   (b) Main text and the neutral button's ink are neutral 050. MUTATION: `mainInk` back to `pickMostExtreme`.
 //   (c) Secondary text, placeholders and status words are the FIRST step to reach 6:1 on their ground: they reach it and
 //       the next quieter step does not, except where that step misses the bar on the tint. Their `min` stays 4.5.
@@ -60625,7 +60716,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const darkOf = (t: Theme, mode = 'dark') => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
   const key = (r: { path: string } | undefined) => r?.path.split('.').slice(-1)[0] ?? 'absent';
   const WANT: Record<string, string> = { 'background.primary': '900', 'background.secondary': '850', 'background.tertiary': '800', 'foreground.primary': '850', 'foreground.secondary': '800',
-    'foreground.tertiary': '750', 'foreground.raised': '850', 'disabled.fill': '700', 'text.primary': '050', 'icon.primary': '050', 'field.caret': '050', 'interactive.neutral.text.rest': '050' };
+    'foreground.tertiary': '750', 'foreground.raised': '850', 'disabled.fill': '750', 'text.primary': '050', 'icon.primary': '050', 'field.caret': '050', 'interactive.neutral.text.rest': '050' };
   const off: string[] = [], hcOff: string[] = [], quiet: string[] = [], loud: string[] = [], bars: string[] = [];
   let aimed = 0;
   for (const { id, theme } of brands) {
@@ -60654,7 +60745,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const H = darkOf(theme, 'hc-dark');
     if (H['text.secondary'].against !== `${theme.roleToPalette.neutral}.850` || key(H['foreground.danger-subtle']) !== '850' || key(H['background.primary']) !== 'black') hcOff.push(`${short}: floor ${H['text.secondary'].against}, tint ${key(H['foreground.danger-subtle'])}`);
   }
-  ok(brands.length >= 12 && off.length === 0, `#5792 dark page (a)(b): with no page declared, dark is 900 / 850 / 800, its gray fills 800 and 700 and its main text 050, in ${brands.length} brands (off: ${off.slice(0, 5).join('; ') || 'none'})`);
+  ok(brands.length >= 12 && off.length === 0, `#5792 dark page (a)(b): with no page declared, dark is 900 / 850 / 800, its gray fills 800 and 750 and its main text 050, in ${brands.length} brands (off: ${off.slice(0, 5).join('; ') || 'none'})`);
   ok(aimed >= 100 && quiet.length === 0, `#5792 supporting text (c): secondary text, placeholders and status words reach 6:1 in dark, across ${aimed} (under: ${quiet.slice(0, 5).join('; ') || 'none'})`);
   ok(loud.length === 0, `#5792 supporting text (c): each is the first step to reach it (overshoots: ${loud.slice(0, 5).join('; ') || 'none'})`);
   ok(bars.length === 0, `#5792 supporting text (c): 6:1 is an aim and the bar stays 4.5:1 (moved bars: ${bars.slice(0, 5).join('; ') || 'none'})`);
@@ -60663,7 +60754,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const base = { id: 'own5792p', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const dark = (extra: object) => darkOf(brandTheme({ ...base, ...extra } as unknown as BrandInput));
   const old = dark({ surfaces: { dark: { base: 950 } } }), black = dark({ surfaces: { dark: { base: 'black' } } });
-  ok(['background.primary', 'background.secondary', 'foreground.primary', 'interactive.neutral.fill.rest', 'disabled.fill'].map((k) => key(old[k])).join(' ') === '950 900 900 850 750',
+  ok(['background.primary', 'background.secondary', 'foreground.primary', 'interactive.neutral.fill.rest', 'disabled.fill'].map((k) => key(old[k])).join(' ') === '950 900 900 850 800',
     `#5792 dark page (e): a brand that declares neutral 950 keeps it, with its cards, gray button and disabled fill (got ${['background.primary', 'background.secondary', 'foreground.primary', 'interactive.neutral.fill.rest', 'disabled.fill'].map((k) => key(old[k])).join(' ')})`);
   // (f) Light's gray wash holds when dark's gray gets lighter. The wash is one opacity step for every mode, set by the faintest.
   //     High contrast dark's gray sets it at 50 by itself, so the brand here ships light and dark alone. MUTATION: `grayGuard`
@@ -60673,7 +60764,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const steps = resolveAllModes(two).map((m) => `${m.mode} ${m.roles['interactive.neutral.subtle-fill.hover']?.tint?.opacity}`).join(', ');
     ok(steps === 'light 50, dark 50', `#5792 dark page (f): in a brand with no high contrast, the gray hover wash stays at 50% in light and dark (got ${steps})`);
   }
-  ok(key(black['background.primary']) === 'black' && key(black['interactive.neutral.fill.rest']) === '850' && key(black['disabled.fill']) === '750', `#5792 dark page (e): a black page keeps the gray fills at 850 and 750 (got ${key(black['interactive.neutral.fill.rest'])}, ${key(black['disabled.fill'])})`);
+  ok(key(black['background.primary']) === 'black' && key(black['interactive.neutral.fill.rest']) === '850' && key(black['disabled.fill']) === '800', `#5792 dark page (e): a black page keeps the gray fills at 850 and 800 (got ${key(black['interactive.neutral.fill.rest'])}, ${key(black['disabled.fill'])})`);
   const hcFloor = (surfaces: object) => { const H = darkOf(brandTheme({ ...base, surfaces } as unknown as BrandInput), 'hc-dark'); return `${H['text.secondary'].against} ${key(H['foreground.raised'])} ${key(H['interactive.neutral.fill.rest'])}`; };
   ok(hcFloor({ dark: { base: 950 } }) === 'neutral.850 850 800' && hcFloor({ dark: { base: 800 } }) === 'neutral.750 850 800',
     `#5792 high contrast dark (d): with a brand's own 950 page the floor is still the panel, and with its own 800 page the floor stays at the brand's lighter 750 (got ${hcFloor({ dark: { base: 950 } })}; ${hcFloor({ dark: { base: 800 } })})`);
@@ -60726,7 +60817,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //   (e) The gray button and the tracks drawn on a panel stay off it, 850 and 800 on 900 (owner Q-BL3.6 A, 2026-12-24).
 //       MUTATION: `fg: { … }` dropped from `mk`'s lifted branch → `foreground.secondary 900`.
 //   (g) A field's or switch's edge, status edges included, reaches 3:1 drawn on those two grays, on any neutral (the same
-//       decision). MUTATIONS: `liftedGrays` always empty → `field.border.rest 2.90 on foreground.secondary`; dropped from
+//       decision). #6283 made it every dark page's rule; that block below holds them.
+//       MUTATIONS: `liftedGrays` always empty → `field.border.rest 2.90 on foreground.secondary`; dropped from
 //       `fieldStatusGrounds` only → `border.danger`.
 {
   const base = { primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
@@ -60778,12 +60870,47 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const hov = step(rolesOf(black), 'field.border.hover');
   ok(hov === '300', `#5976 black page (g): a field's hover edge is four steps from its 500 rest edge, not high contrast's five (got ${hov})`);
   const edge = [step(rolesOf({}), 'field.border.rest'), step(rolesOf({ surfaces: { dark: { base: 950 } } }), 'field.border.rest')].join('/');
-  ok(edge === '500/550', `#5976 black page (g): the default dark page and a 950 page keep the field edge they had (got ${edge}, want 500/550)`);
+  ok(edge === '450/500', `#6283: the field edge goes one step lighter on the default dark page and on a 950 page (got ${edge}, want 450/500)`);
   const ownGray = rolesOf({ ...black, overrides: { dark: { 'foreground.secondary': { palette: 'neutral', step: '700' }, 'field.border.rest': { palette: 'neutral', step: '300' } } } });
   ok(step(ownGray, 'foreground.secondary') === '700' && step(ownGray, 'field.border.rest') === '300', `#5976 black page (d): a brand's own gray and its own field edge win (got ${step(ownGray, 'foreground.secondary')}, ${step(ownGray, 'field.border.rest')})`);
   // (f) What the token says of itself. MUTATION: `liftsInDark` always false → named.
   const says = (more: object): string => { const t = brandTheme({ id: 'lift5976', ...base, ...more } as unknown as BrandInput), tree = buildTree(t).tree as any; return `${tree[t.root].color.foreground.raised.$description} ${(buildAiMetadata(t, tree) as any).color['foreground.raised'].when_to_use}`; };
   ok((says(black).match(/in dark it is one step lighter than the card surface/g) ?? []).length === 2 && (says({}).match(/in dark it is always the card surface/g) ?? []).length === 2 && !/one step lighter/.test(says({ ...black, overrides: { dark: { 'foreground.raised': { palette: 'neutral', step: '850' } } } })), `#5976 black page (f): the token and its guidance say the panel is lighter than the card on a black page, and the card elsewhere (got ${JSON.stringify(says(black).slice(0, 260))})`);
+}
+
+// ── #6025 AND #6283 — A DISABLED FILL IS NO GRAY BUTTON STATE, AND EVERY DARK PAGE'S EDGES HOLD 3:1 (owner A on both, 2026-12-26) ──
+// The bars and the steps are typed here from the two answers; every color is read from the emitted hexes.
+//   (a) In every mode of every example brand `disabled.fill` is the color of no state of the gray button, and its label holds the
+//       brand's own disabled minimum on it (4.5 in high contrast). MUTATION: `neutralLow` back to `darkGray(200)` → each brand's dark hover.
+//   (b) On every dark page a brand can set that builds, with either gray button, the same holds.
+//       MUTATION: the `<= 800` arm dropped → `800 … pressed`.
+//   (c) In dark, a field's or switch's resting edge and the three status edges reach 3:1 on both grays and the page's own tiers,
+//       in every example brand and on every one of those pages. MUTATION: `liftedGrays` empty → `border.danger 2.5…`.
+//   (d) The resting edge is the quietest step that does. MUTATION: `cfg.nonTextMin` to 4.5 in `fieldSteps` → each brand.
+{
+  type R6 = Record<string, { hex: string; path: string }>;
+  const rows = [...corpus(), { id: 'prism3', theme: exampleTheme('#6025 prism3', () => brandTheme(readExampleBrand('./examples/prism3.design.md'))) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
+  const PAGES = ['black', 950, 900, 850, 800, 750, 700] as const;
+  const made = PAGES.flatMap((page) => ['subtle', 'strong'].map((neutralEmphasis) => ({ id: `${page} ${neutralEmphasis}`, theme: brandTheme({ id: 'own6025', primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, neutralEmphasis, surfaces: { dark: { base: page } } } as unknown as BrandInput) })));
+  const same: string[] = [], label: string[] = [], faint: string[] = [], loud: string[] = [], seen = new Set<string>();
+  let states = 0, edges = 0;
+  for (const { id, theme } of [...rows, ...made]) for (const m of resolveAllModes(theme)) {
+    const R = m.roles as unknown as R6, at = (k: string) => hexToRgb(R[k]!.hex), name = `${id.replace(/ \(.*/, '')} ${m.mode}`;
+    seen.add(m.mode);
+    for (const s of ['rest', 'hover', 'pressed']) { states++; if (R[`interactive.neutral.fill.${s}`]!.hex === R['disabled.fill']!.hex) same.push(`${name} ${s}`); }
+    const bar = m.mode.includes('hc') || theme.disabledStrategy === 'full' ? 4.5 : theme.disabledMin, on = contrast(at('disabled.on-fill'), at('disabled.fill'));
+    if (!(on >= bar && bar >= 3)) label.push(`${name} ${on.toFixed(2)} (bar ${bar})`);
+    if (!/(^|-)dark$/.test(m.mode) || m.mode.includes('hc')) continue;
+    const grounds = ['foreground.secondary', 'foreground.tertiary', 'background.primary', 'background.secondary'];
+    for (const e of ['field.border.rest', 'border.danger', 'border.warning', 'border.success']) for (const g of grounds) { edges++; const x = contrast(at(e), at(g)); if (!(x >= 3)) faint.push(`${name} ${e} ${x.toFixed(2)} on ${g}`); }
+    const steps = [...theme.palettes.find((p) => p.palette === theme.roleToPalette.neutral)!.steps].sort((a, b) => a.num - b.num);
+    const quieter = steps[steps.findIndex((s) => hex(s.rgb) === R['field.border.rest']!.hex) + 1];
+    if (!quieter || grounds.every((g) => contrast(quieter.rgb, at(g)) >= 3)) loud.push(`${name} ${R['field.border.rest']!.path}`);
+  }
+  ok(rows.length >= 12 && states >= 200 && seen.has('light') && seen.has('hc-dark') && same.length === 0, `#6025: a disabled fill is no state of the gray button, in every mode of ${rows.length} brands and on ${made.length} dark pages, across ${states} (the same: ${same.slice(0, 5).join('; ') || 'none'})`);
+  ok(label.length === 0, `#6025: a disabled label holds its brand's own minimum on that fill (under: ${label.slice(0, 5).join('; ') || 'none'})`);
+  ok(edges >= 400 && faint.length === 0, `#6283: on every dark page a field's or switch's edge, status edges included, reaches 3:1 on the page and both grays, across ${edges} (under: ${faint.slice(0, 5).join('; ') || 'none'})`);
+  ok(loud.length === 0, `#6283: the resting edge is the quietest step that reaches it (a quieter one does: ${loud.slice(0, 5).join('; ') || 'none'})`);
 }
 
 // ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──
@@ -60817,7 +60944,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
   const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
   const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.02, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
-    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
+    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.61, c: 0.25, h: 350 })];
   // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button was the one with a black label in
   //     light; it takes a white one now (#5976, Q-R10.9 B).
   const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
@@ -60929,7 +61056,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const R = resolveAllModes(theme).find((m) => m.mode === 'hc-dark')!.roles, at = (k: string) => R[k].path.split('.').slice(-1)[0];
     const short0 = id.split(' ')[0];
     // On the 800 page the brand's own floor, 750, is lighter than the panel, so its quiet tints step from that: (b) alone reads it.
-    if (id !== 'harbor-800-page') for (const [k, want] of [['background.primary', 'black'], ['background.secondary', 'black'], ['foreground.primary', 'black'], ['foreground.secondary', 'black'], ['foreground.raised', '850'], ['disabled.fill', '700'], ['foreground.danger-subtle', '850'], ['foreground.success-subtle', '850']])
+    if (id !== 'harbor-800-page') for (const [k, want] of [['background.primary', 'black'], ['background.secondary', 'black'], ['foreground.primary', 'black'], ['foreground.secondary', 'black'], ['foreground.raised', '850'], ['disabled.fill', '750'], ['foreground.danger-subtle', '850'], ['foreground.success-subtle', '850']])
       if (at(k) !== want) wrong.push(`${short0} ${k} ${at(k)} (want ${want})`);
     if (theme.neutralEmphasis !== 'strong' && at('interactive.neutral.fill.rest') !== '800') wrong.push(`${short0} gray button ${at('interactive.neutral.fill.rest')}`);
     const panel = hexToRgb(R['foreground.raised'].hex);
@@ -60940,7 +61067,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       [/^foreground\.(brand|success|warning|danger|info)$/, 7], [/^interactive\.(primary|destructive)\.fill\.rest$/, 7], [/^disabled\.(text|icon|border)$/, 4.5]];
     for (const [k, r] of Object.entries(R)) for (const [re, bar] of BARS) if (re.test(k)) { pairs++; const x = contrast(hexToRgb(r.hex), panel); if (x < bar) short.push(`${short0} ${k} ${x.toFixed(2)} (bar ${bar})`); }
   }
-  ok(brands.length >= 12 && hard.length === 8 && wrong.length === 0, `#5792 raised in high contrast dark (a): the panel is neutral 850 over a black page and card, with its gray fills 800 and 700 and its quiet tints 850, in ${brands.length + hard.length - 1} brands (off: ${wrong.slice(0, 5).join('; ') || 'none'})`);
+  ok(brands.length >= 12 && hard.length === 8 && wrong.length === 0, `#5792 raised in high contrast dark (a): the panel is neutral 850 over a black page and card, with its gray fills 800 and 750 and its quiet tints 850, in ${brands.length + hard.length - 1} brands (off: ${wrong.slice(0, 5).join('; ') || 'none'})`);
   ok(pairs >= 600 && short.length === 0, `#5792 raised in high contrast dark (b): every color drawn on the page clears its limit on the panel too, across ${pairs} (under: ${short.slice(0, 6).join('; ') || 'none'})`);
 
   const rgba = (v: string): { rgb: string; a: number } => {
@@ -61192,9 +61319,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       classic: '#faf5f6 #efe7e8 #e4d9da #dacbcc #d0bdbe #c7aeb0 #bda0a3 #b49296 #ab8588 #a2777b #98696e #8d585f #82474f #763640 #6a2432 #5e1024 #4d0c1c #3c0815 #2d060e #1e0308',
       held: '' },
     // A neon's darker steps are already the strongest color sRGB shows at that lightness: nothing to hold, nothing moves.
-    { name: 'neon yellow', primary: { l: 0.95, c: 0.2, h: 106 }, anchorHex: '#fff516',
-      classic: '#f7f7f0 #fff516 #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00',
-      held: '#f7f7f0 #fff516 #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00' },
+    { name: 'neon yellow', primary: { l: 0.95, c: 0.2, h: 106 }, anchorHex: '#fff53f',   // #6106: toned down; it was clipped to #fff516
+     
+      classic: '#f7f7f0 #fff53f #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00',
+      held: '#f7f7f0 #fff53f #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00' },
   ];
   // Step 500 of the held ramp, by brand: what the owner was shown, and what the build emits.
   const SHOWN_500: Record<string, string> = { navy: '#5175ba', 'pastel rose': '#ad5e6b', chocolate: '#9e6a4c', wine: '#c24f63', 'neon yellow': '#7f7800' };
@@ -61296,7 +61424,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // the red's ramp goes out of order (its steps 450 and 500 are one color) and `brandTheme` throws; the second arm names it.
   const green = (rs?: string) => { try { return hexesOf(brandTheme(mk('green', { l: 0.6, c: 0.2, h: 145 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
   const red = (rs?: string) => { try { return hexesOf(brandTheme(mk('red', { l: 0.58, c: 0.22, h: 27 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
-  ok(green() === '#f3f9f3 #e1ede1 #cae3cb #abdcab #86d588 #63cc6a #3fc24e #1eb739 #00aa2c #009d1e #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301',
+  ok(green() === '#f3f9f3 #e1ede1 #cae3cb #abdcab #86d588 #63cc6a #3fc24e #1eb739 #00aa2c #009b27 #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301',
     `#5976 an unraised step is the arc's: a strong green's held ramp (got ${green()})`);
   const sameFrom = (a: string, b: string, from: number) => a.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ') === b.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ');
   ok(sameFrom(green(), green('classic'), 450) && red().split(' ').length === 20 && red().split(' ')[i500] === '#df2225' && red('classic').split(' ')[i500] === '#df2225',
@@ -61436,7 +61564,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   type R = ReturnType<typeof light>;
   const seq = (r: R, c = 'primary') => ['rest', 'hover', 'pressed'].map((st) => r[`interactive.${c}.fill.${st}`]!.path.split('.').pop()).join();
   const on = (r: R, c = 'primary') => ['rest', 'hover', 'pressed'].map((st) => contrast(hexToRgb(r[`interactive.${c}.on-fill`]!.hex), hexToRgb(r[`interactive.${c}.fill.${st}`]!.hex)));
-  const GREEN = { l: 0.55, c: 0.17, h: 150 }, CYAN = { l: 0.55, c: 0.15, h: 195 }, PINK = { l: 0.62, c: 0.27, h: 350 };
+  // #6106: these fit sRGB, so they ship as written. The three before them were too strong for it. Toned down, that green and cyan
+  // take a white label with no step darker, and that hot pink is dark enough to be the button, where white misses 4.5:1 one step
+  // darker too (4.39:1). So it keeps its dark label and gets lighter (Q5792.13 A), in (c).
+  const GREEN = { l: 0.56, c: 0.15, h: 150 }, CYAN = { l: 0.56, c: 0.09, h: 195 }, PINK = { l: 0.61, c: 0.25, h: 350 };
   const TYPED: Array<[string, object, string]> = [['green', GREEN, '550,650,750'], ['cyan', CYAN, '550,650,750'], ['hot pink', PINK, '500,600,700']];
   const off = TYPED.map(([id, hero, want]) => { const r = light(hero); return [id, `${seq(r)} ${r['interactive.primary.on-fill']!.hex}`, `${want} #ffffff`]; }).filter(([, got, want]) => got !== want);
   ok(TYPED.length === 3 && off.length === 0, `#5976 light label (a): a green, a cyan and a hot pink button rest one shade darker with a white label (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
@@ -61459,10 +61590,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   ok(buttons === 432 && dark < buttons / 20 && faint.length === 0, `#5976 light label (b): an unpinned light button keeps a dark label only where one shade darker does not fit white, and every label clears 4.5:1 in each state, ${buttons} buttons, ${dark} with a dark label (off: ${faint.slice(0, 3).join('; ') || 'none'})`);
 
-  const PINNED: Array<[string, object, object, string]> = [['green pinned', GREEN, { actionAnchorStep: 500 }, '500,450,400'], ['pastel pinned', GREEN, { actionAnchorStep: 50 }, '050,150,250'], ['held to the page', { l: 0.89, c: 0.16, h: 334 }, { interactiveGround: 'page' }, '400,350,300'],
+  const PINNED: Array<[string, object, object, string]> = [['green pinned', GREEN, { actionAnchorStep: 500 }, '500,450,350'], ['hot pink toned down', { l: 0.62, c: 0.27, h: 350 }, {}, '400,350,300'], ['pastel pinned', GREEN, { actionAnchorStep: 50 }, '050,150,250'], ['held to the page', { l: 0.89, c: 0.16, h: 334 }, { interactiveGround: 'page' }, '400,350,300'],
     ['little room', { l: 0.75, c: 0.05, h: 0 }, { interactiveGround: 'page' }, '400,300,250']];
   const pins = PINNED.flatMap(([id, hero, extra, want]) => { const r = light(hero, extra), x = on(r); return [...(seq(r) === want ? [] : [`${id} ${seq(r)} (want ${want})`]), ...(Math.min(...x) >= 4.5 && r['interactive.primary.on-fill']!.hex !== '#ffffff' && (id === 'pastel pinned' || r['interactive.primary.fill.pressed']!.ratio >= 2) ? [] : [`${id} label ${x.map((v) => v.toFixed(2)).join('/')}`])]; });
-  ok(PINNED.length === 4 && pins.length === 0, `#5976 light label (c): under a dark label the fill gets lighter on hover and press, and a pastel keeps its darker states, and the label clears 4.5:1 (off: ${pins.join('; ') || 'none'})`);
+  ok(PINNED.length === 5 && pins.length === 0, `#5976 light label (c): under a dark label the fill gets lighter on hover and press, and a pastel keeps its darker states, and the label clears 4.5:1 (off: ${pins.join('; ') || 'none'})`);
 
   const BC = [{ name: 'teal', oklch: { l: 0.55, c: 0.14, h: 190 } }, { name: 'plum', oklch: { l: 0.4, c: 0.14, h: 320 } }];
   const at = (extra: object, k = 'interactive.primary.fill.rest') => light(GREEN, { brandColors: BC, ...extra })[k]!.path.split('.').slice(-2).join('.');
@@ -61477,6 +61608,52 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ];
   const lost = OWN.filter(([, got, want]) => got !== want);
   ok(OWN.length === 9 && lost.length === 0, `#5976 light label (d): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+}
+
+{
+  // #6106 (Q6106.1, owner decision A, 2026-12-24): a brand color too strong for sRGB keeps its lightness and hue, and only
+  // its chroma comes down. Every hex and chroma below is typed by hand; the clip it replaces is named beside each.
+  // Mutations, each failing by name:
+  //   `fitSrgb` returns `o`                                  → `#6106 fit`, `#6106 order`, `#6106 note`
+  //   `SHOWN_EXACT` set to 0                                 → `#6106 hex kept`
+  //   the step at the base's own lightness takes `cFor` again → `#6106 order`, naming the violet
+  //   `tonedFrom` left off the step                          → `#6106 says so`
+  type O = { l: number; c: number; h: number };
+  const ramp = (o: O, hold = false) => generateRamp({ hue: o.h, chroma: o.c, anchor: { oklch: o, stepNum: autoPlaceStep(o.l) }, hold });
+  const CASES: Array<[string, O, string, string, number]> = [
+    ['the reported navy, 800 (was #1d00a7)', { l: 0.277, c: 0.2633, h: 268.87 }, '800', '#100080', 0.1845],
+    ['the pale red, 050 (was #ffc6b4)', { l: 0.95, c: 0.15, h: 29 }, '050', '#ffe8e5', 0.026],
+    ['the paler red, 025 (was #ffdccf)', { l: 0.97, c: 0.1, h: 29 }, '025', '#fff1ef', 0.0158],
+    ['a violet whose 500 has its lightness', { l: 0.5898, c: 0.2719, h: 295.4 }, '450', '#8f46ff', 0.2549],
+  ];
+  for (const [name, o, key, want, c] of CASES) {
+    const s = ramp(o).find((x) => x.key === key)!;
+    ok(s.hex === want && s.oklch.c === c && s.oklch.l === o.l && s.oklch.h === o.h && s.tonedFrom === o.c, `#6106 fit: ${name} ships ${want} at chroma ${c} (${s.hex}, ${s.oklch.c}, from ${s.tonedFrom})`);
+    for (const hold of [false, true]) {
+      const r = ramp(o, hold), up = r.filter((x, i) => i > 0 && luminance(x.rgb) > luminance(r[i - 1]!.rgb));
+      ok(r.length === 20 && up.length === 0, `#6106 order: ${name}, ${hold ? 'held' : 'classic'}: no step is lighter than the one before it (${up.map((x) => `${x.key} ${x.hex}`).join(', ')})`);
+    }
+  }
+  // A hex a brand file holds as rounded OKLCH lands just outside sRGB. It is that hex, so it ships as it is, with no note.
+  // Lowering chroma until it strictly fits would turn #0003ff into #002fe8.
+  const blue = { l: 0.453, c: 0.3126, h: 264.07 }, b = ramp(blue).find((x) => x.key === '600')!;
+  ok(b.hex === '#0003ff' && b.tonedFrom === undefined, `#6106 hex kept: #0003ff written as rounded OKLCH ships as #0003ff (${b.hex}, ${b.tonedFrom})`);
+  // A chroma or hue that isn't a number is still refused by the ramp (#5805), never toned down to gray. MUTATION: the finite check
+  // dropped from `fitSrgb` → the endless chroma builds, and its row is named.
+  for (const [name, o] of [['an endless chroma', { l: 0.5, c: Infinity, h: 30 }], ['no hue', { l: 0.5, c: 0.3, h: NaN }]] as const) {
+    let said = 'it built'; try { ramp(o); } catch (e) { said = (e as Error).message; }
+    ok(/^ramp: step \d+ is not a color/.test(said), `#6106 not a color: ${name} is refused by name (${said})`);
+  }
+  const built = (primary: O) => brandTheme({ id: 't', primary, neutral: { hue: primary.h, chroma: 0.01 } });
+  ok(built(blue).notes.every((n) => !n.includes('sRGB gamut')), '#6106 hex kept: and the build has no note about it');
+  const navy = built({ l: 0.277, c: 0.2633, h: 268.87 });
+  ok(navy.notes.includes("anchor 'primary' (oklch 0.277 0.2633 268.87) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.2633 to 0.1845, and its lightness and hue are kept. It ships as #100080."), '#6106 note: the build says the color was toned down, from what to what');
+  // The step's own description, in the tokens and in Figma: a color toned down is never called exact.
+  const leafOf = (t: ReturnType<typeof brandTheme>, key: string) => (buildTree(t).tree as any).prism.core.palette.primary[key].$description as string;
+  ok(leafOf(navy, '800').endsWith('— brand anchor (pinned, toned down to fit sRGB: chroma 0.2633 to 0.1845)'), `#6106 says so: the token's description (${leafOf(navy, '800')})`);
+  ok(leafOf(built(blue), '600').endsWith('— brand anchor (exact, pinned)'), '#6106 says so: a color sRGB shows is still called exact');
+  const fig = { label: 'primary', key: '800', band: 'ThreeQuarter', bandKeys: ['650', '900'], anchor: true };
+  ok(figmaPaletteDescription({ ...fig, toned: true }) === 'Primary 800 — the brand color, toned down to fit sRGB' && figmaPaletteDescription(fig) === 'Primary 800 — the brand color, exact', '#6106 says so: the Figma description');
 }
 
 // ── #5976 — A RED BRAND'S SAVE AND DELETE READ APART (owner Q-R10.5 B, Q-R10.6 B, 2026-12-23) ──
@@ -61576,14 +61753,14 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const seq = (ms: ReturnType<typeof made>, mode: string, family: string, states: string[]): string => { const R = ms.find((x) => x.mode === mode)!.roles; return states.map((s) => R[`${family}.${s}`]!.path.split('.').pop()).join(); };
   const LINK = ['default', 'hover', 'pressed', 'visited'];
   const NAVY = { l: 0.2, c: 0.1, h: 270 }, BLUSH = { l: 0.84, c: 0.02, h: 15 }, BLUE = { l: 0.5, c: 0.15, h: 250 };
-  const VIOLET = { l: 0.2, c: 0.18, h: 280 }, LILAC = { l: 0.88, c: 0.18, h: 280 }, PLUM = { l: 0.24, c: 0.18, h: 320 };
+  const VIOLET = { l: 0.2, c: 0.18, h: 280 }, LILAC = { l: 0.9, c: 0.05, h: 300 }, OLIVE = { l: 0.267, c: 0.058, h: 127 };   // both fit sRGB (#6106)
   const TYPED: Array<[string, object, string, string, string]> = [
     ['navy', NAVY, 'light', 'text.link', '900,800,700,600'], ['navy', NAVY, 'light', 'icon.link', '900,800,700,600'], ['navy', NAVY, 'dark', 'inverse.text.link', '900,800,700,600'],
     ['navy', NAVY, 'hc-light', 'text.link', '900,800,750,700'], ['blush', BLUSH, 'light', 'inverse.text.link', '150,250,350,450'],
     // The step beside the resting link is almost its color, so the first steps would hide hover.
     ['violet', VIOLET, 'hc-light', 'text.link', '900,800,750,700'],
     // Two steps on one side only: hover and pressed take them, and visited goes to the other.
-    ['pale', { l: 0.9, c: 0.02, h: 0 }, 'dark', 'text.link', '100,050,025,200'], ['lilac', LILAC, 'dark', 'text.link', '100,050,025,250'], ['plum', PLUM, 'light', 'text.link', '850,900,950,700'],
+    ['pale', { l: 0.9, c: 0.02, h: 0 }, 'dark', 'text.link', '100,050,025,200'], ['lilac', LILAC, 'dark', 'text.link', '100,050,025,250'], ['olive', OLIVE, 'light', 'text.link', '850,900,950,700'],
     // A mid blue, with room both ways, keeps its spacing (#1486).
     ['blue', BLUE, 'light', 'text.link', '550,650,750,850'], ['blue', BLUE, 'dark', 'text.link', '350,250,150,050']];
   const off = TYPED.map(([n, p, mode, f, want]) => [`${n} ${mode} ${f}`, seq(made(p), mode, f, LINK), want]).filter(([, got, want]) => got !== want);

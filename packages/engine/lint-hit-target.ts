@@ -1157,7 +1157,7 @@ const UNDERLINE_CODE_SIDE: Record<'tag' | 'slot', { sizes: string[]; rule: RegEx
   // Large joined with #4017: the × is 20px there, where it was 24.
   slot: { sizes: ['small', 'medium', 'large'], rule: [/hit-target expansion, Underline/, /× slot is only as wide as its glyph/, /reaches 24px on both axes/] },
 };
-type PlanBox = { name: string; type?: string; layoutMode?: string; textStyle?: string; bound?: Record<string, string>; children?: PlanBox[] };
+type PlanBox = { name: string; type?: string; layoutMode?: string; textStyle?: string; strokeInLayout?: boolean; paddingPx?: Record<string, number>; bound?: Record<string, string>; children?: PlanBox[] };
 /** The height a plan node draws, in px: a bound height, else the hug of its children on its own layout axis plus its
  *  block padding and floor. A TEXT node is its text style's line box. Pure over a px lookup, so the self-check can drive it. */
 const drawnHeight = (n: PlanBox, px: (name: string) => number): number => {
@@ -1168,7 +1168,10 @@ const drawnHeight = (n: PlanBox, px: (name: string) => number): number => {
   const along = n.layoutMode === 'VERTICAL'
     ? kids.reduce((a, h) => a + h, 0) + (b.itemSpacing ? px(b.itemSpacing) : 0) * Math.max(kids.length - 1, 0)
     : Math.max(0, ...kids);
-  const pad = (b.paddingTop ? px(b.paddingTop) : 0) + (b.paddingBottom ? px(b.paddingBottom) : 0);
+  // As Figma lays it out (#5906): a literal padding stands for the bound one, and a border in layout adds its weight.
+  const side = (p: 'paddingTop' | 'paddingBottom') => n.paddingPx?.[p] ?? (b[p] ? px(b[p]!) : 0);
+  const edge = (w: 'strokeTopWeight' | 'strokeBottomWeight') => { const v = b[w] ?? b.strokeWeight; return n.strokeInLayout && v ? px(v) : 0; };
+  const pad = side('paddingTop') + side('paddingBottom') + edge('strokeTopWeight') + edge('strokeBottomWeight');
   return Math.max(along + pad, b.minHeight ? px(b.minHeight) : 0);
 };
 {
@@ -1176,6 +1179,8 @@ const drawnHeight = (n: PlanBox, px: (name: string) => number): number => {
     { why: 'a bound height wins', node: { name: 'a', bound: { height: 'h/20' }, children: [{ name: 'b', bound: { height: 'h/40' } }] }, want: 20 },
     { why: 'a horizontal row hugs its tallest child plus its block padding', node: { name: 'a', layoutMode: 'HORIZONTAL', bound: { paddingBottom: 'h/4' }, children: [{ name: 'b', bound: { height: 'h/16' } }, { name: 't', type: 'TEXT', textStyle: 'label/sm/x' }] }, want: 22 },
     { why: 'a floor above the content wins', node: { name: 'a', layoutMode: 'HORIZONTAL', bound: { minHeight: 'h/30' }, children: [{ name: 'b', bound: { height: 'h/16' } }] }, want: 30 },
+    { why: 'a border in layout adds its weight, and a literal padding stands', node: { name: 'a', layoutMode: 'HORIZONTAL', strokeInLayout: true, paddingPx: { paddingTop: 3 }, bound: { strokeBottomWeight: 'h/1' }, children: [{ name: 'b', bound: { height: 'h/16' } }] }, want: 20 },
+    { why: 'a stroke out of layout adds nothing', node: { name: 'a', layoutMode: 'HORIZONTAL', bound: { strokeBottomWeight: 'h/2' }, children: [{ name: 'b', bound: { height: 'h/16' } }] }, want: 16 },
   ];
   const fake = (name: string): number => (name === 'type/label/sm/line-box' ? 18 : Number(name.split('/').pop()));
   for (const c of SELF) if (drawnHeight(c.node, fake) !== c.want) failures.push(`drawnHeight self-check, ${c.why}: got ${drawnHeight(c.node, fake)}, want ${c.want}.`);

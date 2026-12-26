@@ -738,12 +738,12 @@
       "disabled": {
         "fill": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.700}",
+          "$value": "{hds.core.palette.neutral.750}",
           "$description": "Disabled control fill — one muted neutral, any intent"
         },
         "on-fill": {
           "$type": "color",
-          "$value": "{hds.core.palette.neutral.250}",
+          "$value": "{hds.core.palette.neutral.300}",
           "$description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
         },
         "text": {

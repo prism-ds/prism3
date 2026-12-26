@@ -43,7 +43,7 @@ const OUT = { l: 0.7, c: 0.37, h: 145 };
 const planted: BrandInput = { ...base, primary: OUT, brandColors: [{ name: 'glow', oklch: { l: 0.65, c: 0.33, h: 300 } }], status: undefined, roleColors: undefined, gradients: undefined, interactivePalettes: undefined, overrides: undefined } as BrandInput;
 const built = brandTheme(planted), notes = built.notes;
 // Each hex is typed here, and held to the ramp the engine built: the line names the color that ships.
-const SHIPS = { primary: '#00CF00', glow: '#B526FF' };
+const SHIPS = { primary: '#00BF33', glow: '#A764FF' };
 const ships = (palette: string, hex: string): boolean => built.palettes.find((p) => p.palette === palette)!.steps.some((s) => s.hex.toUpperCase() === hex);
 
 const g = gamutWarning(notes, 'primary', SHIPS.primary);
