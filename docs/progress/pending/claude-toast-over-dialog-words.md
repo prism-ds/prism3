@@ -8,3 +8,5 @@ Progress, Skeleton and Spinner send announcements to the app's one shared status
 silent and dead. `anatomy.codeOnly` text was left alone: no component page shows it, and it is in the plan digest, so
 editing it would mark built sets out of date with nothing drawn changed. Some of those entries still describe one page
 region, or a component's own.
+A usage panel quotes the first sentence of each accessibility line, so changing that sentence offers every file with the
+panel an update: add to such a line after its first sentence.
