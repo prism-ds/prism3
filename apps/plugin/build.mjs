@@ -243,11 +243,15 @@ const mainOpts = (id) => ({
   define: { PRISM3_BUILD: JSON.stringify(id), PRISM3_BUILD_AT: String(sourceTime(git, { rollback })), PRISM3_RELEASE: String(marked), PRISM3_DEV: String(!release), PRISM3_NETWORK: String(!offline) },
   // The release build folds `if (false)` away (#2530). Without minification esbuild keeps a dead branch's TEXT, and
   // a branch's text keeps its imports alive, so the dev code would ship unreachable instead of absent.
-  // Whitespace too since #4232: about a fifth of the bytes Figma parses on every launch. Still no renaming, so a
-  // release stack trace names the same functions as the dev build's; its line and column no longer match `dist/`.
+  // Whitespace too since #4232: about a fifth of the bytes Figma parses on every launch. A release stack trace names the
+  // same functions as the dev build's (`keepNames`, below); its line and column don't match `dist/`.
   // `test-size-budget.ts` holds the release files to their ceilings.
   minifySyntax: release,
   minifyWhitespace: release,
+  // #4869: internal names are shortened, about 300 KB, and each function keeps its own name beside it (`keepNames`), which is
+  // what an error's trace prints. Never one without the other: a released plugin's error has to say where it happened.
+  minifyIdentifiers: release,
+  keepNames: release,
   // #1623 sign-off — a component def's `notes` and `codeOnly` prose are maintainer-only and stay out of
   // `dist/`; see `strip-maintainer-prose.mjs`, and `lint-bundle-prose.ts` for the check.
   // #5565: the bundled release index keeps only what `library-about.ts` and `release-summary.ts` read.
@@ -357,7 +361,10 @@ const buildMain = async (id) => {
   // same file, deliberately NOT narrowed to import syntax: a check that parsed imports would miss a
   // builtin reached any other way, and the false positives it admits are one dash to fix.
   const mainJs = await readFile(resolve(out, 'main.js'), 'utf8');
-  const hits = mainJs.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => l.includes('node:'));
+  // A release shortens names, so an object written `{ node }` becomes `{node:a}`: there, and only there, a `node:` that opens a
+  // property is not a hit. A builtin is a quoted `"node:…"`, which still is.
+  const BUILTIN = release ? /(?<![{,])node:/ : /node:/;
+  const hits = mainJs.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => BUILTIN.test(l));
   if (hits.length) {
     throw new Error(
       `apps/plugin/${outName}/main.js references a node: builtin on ${hits.length} line(s) — the main thread ` +
