@@ -2862,6 +2862,7 @@ const SHEET_PLAN_MS = 60_000;
 const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
   const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
   const no = (why: string): void => postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: why, lines: [why], causes: [{ ...runCause('✗ no sheet drawn', ''), reasons: [why] }] }, sink);
+  let left = false;
   try {
     const page = figma.currentPage, picked = page.selection;
     if (picked.length !== 1) return no(picked.length ? 'Select one component, then draw its sheet.' : 'Select a component, or a copy of one, then draw its sheet.');
@@ -2888,7 +2889,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     const want = target.target as { type: string; children?: readonly SceneNode[] }, same = (a: Record<string, string>, b: Record<string, string>): boolean => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
     const o = await drawSheet(figma as unknown as SheetApi, page as never, parts.page as never, answer.plan, {
       member: (name) => (want.type === 'COMPONENT' ? want : want.children?.find((c) => same(coordinate(c.name), coordinate(name)))) as never,
-      variable: async (v) => (await figma.variables.getVariableByIdAsync(v)) as never, pause,
+      variable: async (v) => (await figma.variables.getVariableByIdAsync(v)) as never, pause, left: () => { left = true; },
     });
     if (o.sheet) { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); }
     // A file with no brand lacks every color and style the parts bind: one fact, said once.
@@ -2903,8 +2904,8 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     const said = o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
     postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
   } catch (e) {
-    const why = failureDetail(e);
-    postVerdict({ type: 'component-update-result', ok: false, headline: '✗ sheet failed', summary: why, lines: [why], causes: [runCause('✗ sheet failed', why)] }, sink);
+    const why = failureDetail(e), lines = [why, ...(left ? ['Somebody changed the unfinished sheet, so it stays on the page.'] : [])];
+    postVerdict({ type: 'component-update-result', ok: false, headline: '✗ sheet failed', summary: lines.join(' '), lines, causes: [runCause('✗ sheet failed', why)] }, sink);
   }
 };
 

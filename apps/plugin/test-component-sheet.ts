@@ -32,7 +32,7 @@ import { boundPaint, foreignChip, foreignHost, node, solid, varOf, type N } from
 import { buildSet, plansFor } from './sheet-harness';
 import { readFacts } from './src/component-facts';
 import { readRecords } from './src/component-records';
-import { AUTHOR_KEY, SHEET_KEY, breakName, drawSheet, writtenFor, type SheetResult } from './src/component-sheet';
+import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, breakName, drawSheet, writtenFor, type SheetResult } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
 import { CELL_LIMIT } from './src/component-sheet-plan';
 import { outOfDate, fingerprintOf, STATUS_WORDS } from './src/component-status';
@@ -112,9 +112,9 @@ is(breakName('color/inverse/interactive/primary/fill/rest', 177), 'color/inverse
 
 console.log('\ndrawing it, in a file with no component in it\n');
 const text = (n: Any): string[] => [...(n.type === 'TEXT' && n.visible !== false ? [String(n.characters)] : []), ...(n.visible === false ? [] : n.type === 'TEXT' ? [] : n.children.flatMap(text))];
-const file = (): { host: DocsHost; specs: Any; parts: Any; draw: (p?: SheetPlan, pause?: () => Promise<void>) => Promise<SheetResult> } => {
+const file = (): { host: DocsHost; specs: Any; parts: Any; draw: (p?: SheetPlan, pause?: () => Promise<void>, left?: () => void) => Promise<SheetResult> } => {
   const host = new DocsHost(), specs = host.page('Specs'), parts = host.page('↳ File Components');
-  return { host, specs, parts, draw: (p = theirs, pause = async () => undefined) => drawSheet(host.api, specs, parts, p, { member: () => { const c = host.node('COMPONENT'); c.name = 'x'; return c; }, variable: async () => null, pause }) };
+  return { host, specs, parts, draw: (p = theirs, pause = async () => undefined, left = () => undefined) => drawSheet(host.api, specs, parts, p, { member: () => { const c = host.node('COMPONENT'); c.name = 'x'; return c; }, variable: async () => null, pause, left }) };
 };
 const f = file(), note = f.host.node('FRAME');
 note.name = "a designer's note"; note.x = 100; note.y = 40; note.resize(500, 300); f.specs.appendChild(note);
@@ -224,14 +224,14 @@ console.log('\nwhat people do to it while it is still being drawn\n');
   {
     const g = file(), typed = during(g, type(g, 'purpose', 'Typed before it failed.')); let said = '';
     const stop = async (): Promise<void> => { await typed(); if (text(g.specs).includes('Typed before it failed.')) throw new TypeError('Figma stopped.'); };
-    await g.draw(theirs, stop).catch((e: Error) => { said = `${e.name}: ${e.message}`; });
-    ok(g.specs.children.length === 1 && text(g.specs).includes('Typed before it failed.') && said === 'TypeError: Figma stopped. Somebody changed the unfinished sheet, so it stays on the page.', `while/a draw that fails leaves a sheet somebody wrote in, and says so (${said})`);
+    let left = 0; await g.draw(theirs, stop, () => { left++; }).catch((e: Error) => { said = `${e.name}: ${e.message}`; });
+    ok(g.specs.children.length === 1 && text(g.specs).includes('Typed before it failed.') && left === 1 && said === 'TypeError: Figma stopped.', `while/a draw that fails leaves a sheet somebody wrote in, and tells its caller (${said})`);
     const b = await g.draw();
     ok(b.kept === 1 && b.written === 1 && text(frameOf(b.sheet, 'purpose'))[0] === 'Typed before it failed.', 'while/and the next draw carries those words');
   }
   {
-    const g = file(); let n = 0; await g.draw(theirs, async () => { if (++n === 5) throw new Error('Figma stopped.'); }).catch(() => undefined);
-    is([n, g.specs.children.length], [5, 0], 'while/a draw that fails part way with nobody at it leaves nothing');
+    const g = file(); let n = 0, left = 0; await g.draw(theirs, async () => { if (++n === 5) throw new Error('Figma stopped.'); }, () => { left++; }).catch(() => undefined);
+    is([n, left, g.specs.children.length], [5, 0, 0], 'while/a draw that fails part way with nobody at it leaves nothing');
   }
 }
 
@@ -273,6 +273,22 @@ console.log('\nfrom the selection, through main.ts\n');
   ok(posts.find((p) => p.type === 'sheet-facts')?.leaveOut === true, 'main/a save of another Docs setting leaves the option as it was');
   sel = [page.children[0], page.children[1]];
   ok((await run())?.summary === 'Select one component, then draw its sheet.', 'main/two things selected is refused');
+}
+{
+  // Somebody writes in the new sheet, and Figma then refuses a layer: through main.ts, the run says why and what it left.
+  const h = (globalThis as Any).figma, was = h.createText, page = h.currentPage, had = new Set(page.children.map((n: Any) => n.id)), said: Any[] = [], post = h.ui.postMessage;
+  h.ui.postMessage = (m: Any) => { said.push(m); post(m); };
+  h.createText = () => {
+    const s = page.children.find((n: Any) => n.type === 'FRAME' && !had.has(n.id)), at = s && s.findAll((n: Any) => n.getSharedPluginData('prism3', AUTHOR_KEY) === 'accessibility' && n.getSharedPluginData('prism3', AUTHOR_PRINT))[0];
+    if (at) { at.children[0].characters = 'Typed as it failed.'; throw new TypeError('in createText: refused'); }
+    return was();
+  };
+  h.ui.onmessage({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: null, sheetLeaveOut: false } });
+  page.selection = [page.children.find((n: Any) => n.type === 'COMPONENT_SET')];
+  h.ui.onmessage({ type: 'draw-sheet' });
+  for (let i = 0; i < 4000 && !said.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
+  h.createText = was; h.ui.postMessage = post;
+  is([said.find((p) => p.type === 'component-update-result')?.lines, text(page).includes('Typed as it failed.')], [['TypeError: in createText: refused', 'Somebody changed the unfinished sheet, so it stays on the page.'], true], 'main/a draw that fails after somebody wrote in the sheet says it left it there');
 }
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);

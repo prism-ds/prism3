@@ -99,9 +99,10 @@ export const breakName = (name: string, width: number): string => {
 };
 
 /** `member`: the variant the measurements are drawn over, and `variable`: one by its id, a library's too. `pause` is offered
- *  after each row and before the measurements, when the host has laid the sheet out. */
+ *  after each row and before the measurements, when the host has laid the sheet out. `left` is told, before the failure is
+ *  thrown, where a failed draw leaves a sheet somebody changed. */
 export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPartsPage, plan: SheetPlan, on: {
-  member: (name: string) => PartNode | undefined; variable: (id: string) => Promise<PanelVariable | null>; pause: () => Promise<void>;
+  member: (name: string) => PartNode | undefined; variable: (id: string) => Promise<PanelVariable | null>; pause: () => Promise<void>; left?: () => void;
 }): Promise<SheetResult> => {
   const out: SheetResult = { drawn: false, replaced: false, kept: 0, misses: [], undrawn: 0, written: 0, built: [] };
   const miss = (m: string): void => { if (!out.misses.includes(m)) out.misses.push(m); };
@@ -285,10 +286,8 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     for (const x of made as unknown as PNode[]) try { if (!x.removed && !(keep && within(x))) x.remove?.(); } catch { /* gone with the layer that held it */ }
     if (!keep) throw e;
     if (n.x === start.x && n.y === start.y) placeClear(page, [sheet]);
-    // On the same error, whose class is how a report knows to leave the host's own words out (#3702). DRAFT wording.
-    const err = e instanceof Error ? e : new Error(String(e));
-    err.message += ' Somebody changed the unfinished sheet, so it stays on the page.';
-    throw err;
+    on.left?.();
+    throw e;
   }
   // The sheet as drawn. Where somebody changed it, it gets no print, so the next draw keeps it as an edited one.
   if (!touched) n.setSharedPluginData?.(SHEET_NS, SHEET_PRINT, await panelPrint(apartFromWriting(n)));
