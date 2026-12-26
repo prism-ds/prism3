@@ -161,11 +161,12 @@ export const withPick = (p: Picks, ids: readonly string[], on: boolean | null): 
  *  tick of a row the run never reached or that failed. */
 export const picksAfter = (p: Picks, done: readonly string[]): Picks =>
   ({ ...p, own: new Map([...p.own].filter(([k, on]) => !on || !done.includes(k))), kept: new Map([...p.kept].filter(([k]) => !done.includes(k))) });
-/** The ticks a reading of the file draws: its defaults (`defaultTicks`) under the person's choices, over the sets it lists. */
+/** The ticks a reading of the file draws: its defaults (`defaultTicks`) under the person's choices, over the sets it lists. A set
+ *  it doesn't list with a checkbox is one a hand-edit choice alone puts in (a Kept edits row), so one the person took out has none. */
 export const ticksWith = (d: Ticks, p: Picks, sets: readonly string[]): Ticks => {
   const item = (k: 'setup' | 'theme' | 'guides' | 'panels' | 'specs' | 'cover'): boolean => pickedOf(p, `item=${k}`, d[k]);
   return { ...d, setup: item('setup'), theme: item('theme'), guides: item('guides'), panels: item('panels'), specs: item('specs'), cover: item('cover'),
-    update: new Set(sets.filter((id) => pickedOf(p, id))), kept: p.kept };
+    update: new Set(sets.filter((id) => pickedOf(p, id))), kept: new Map([...p.kept].filter(([id]) => sets.includes(id) || pickedOf(p, id))) };
 };
 /** #2956: the quiet reason line under an Updates off set: only when it turned off by itself (`auto`), else null. */
 export const offReasonOf = (d: SetDueView | undefined): string | null => (d?.state === 'off' && d.by === 'auto' ? UPDATE_COPY.offReason : null);

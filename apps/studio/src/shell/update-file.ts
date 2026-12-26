@@ -336,8 +336,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #6631: the person's own ticks and unticks, kept through every reading of the file while the drawer is open, or folded to
    *  the rail. A new opening starts from the defaults. */
   let picks: Picks = NO_PICKS;
-  /** #6631: a Queue checkbox was just pressed: the next draw reads whether that press left the list clear. */
-  let pressed = false;
+  /** #6631: the Queue checkbox just pressed, by key: the next draw reads whether that press left the list clear. */
+  let pressed: string | null = null;
   /** #4100: the icon offer ticked in this opening (`retireKey`), or null: off until ticked, every time the drawer opens. */
   let retireFor: string | null = null;
   /** #5556: the size removal ticked in this opening (`sizesKey`), or null, as `retireFor` is. */
@@ -607,7 +607,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     bx.setAttribute('aria-hidden', 'true');
     bx.append(glyph('check'));
     b.append(bx);
-    b.onclick = () => { refocus = to; touched = true; pressed = tab === 'queue'; onToggle(); paint(); };
+    b.onclick = () => { refocus = to; touched = true; pressed = tab === 'queue' ? key : null; onToggle(); paint(); };
     return b;
   };
   /** A list's master checkbox (#5198 slice 1): checked while every row is in, mixed while some are, clear while none is,
@@ -1126,7 +1126,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const handBadge = (): HTMLElement => hook(h('span', 'p3-upd-handbadge', UPDATE_COPY.word.hand), 'update-hand-badge');
     /** A set's own Keep / Overwrite / Accept as baseline select (#3421, #5200), kept in `ticks.kept` by def and named by
      *  its old label, "Hand edits on <set>" (`keptChoice`). `onPick` runs after the choice is stored. */
-    const handChoice = (role: string, key: string, id: string, onPick: () => void): HTMLElement => {
+    const handChoice = (role: string, key: string, id: string, onPick: (c: HandEditChoice) => void): HTMLElement => {
       const sel = hook(h('select', 'p3-select'), role);
       sel.id = `p3-upd-${key.replace('=', '-')}`;
       sel.dataset.key = key;
@@ -1138,12 +1138,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       }
       sel.value = t.kept.get(id) ?? 'keep';
       sel.onchange = () => {
-        const next = new Map(t.kept);
-        next.set(id, sel.value as HandEditChoice);
+        const c = sel.value as HandEditChoice;
         touched = true;
-        picks = { ...picks, kept: next };
-        ticks = { ...t, kept: next };
-        onPick();
+        picks = { ...picks, kept: new Map(picks.kept).set(id, c) };
+        ticks = { ...t, kept: new Map(t.kept).set(id, c) };
+        onPick(c);
         paint();
       };
       const sw = h('div', 'p3-selwrap p3-upd-keptsel');
@@ -1388,9 +1387,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     for (const id of keptSets) {
       const d = f.due[id];
       // The scoped check reads a Kept edits set only once it is to run, so a choice asks it again over the new scope.
-      const sw = handChoice('update-kept-choice', `kept=${id}`, id, () => { checkedFor = null; });
+      const sw = handChoice('update-kept-choice', `kept=${id}`, id, (c) => { own(id, c !== 'keep'); checkedFor = null; });
       // #5198 slice 1: a Kept edits row has no checkbox; its choice is its in or out. Overwrite or Accept as baseline runs
       // it, so it counts for the master and the foot, as the tab counts it (`keptRun`); Keep leaves it as it is, uncounted.
+      // #6631: so the choice is kept as its tick or untick too, for when Theme makes it a row with a checkbox.
       if ((t.kept.get(id) ?? 'keep') !== 'keep') counted.push(true);
       const shownK = (t.kept.get(id) ?? 'keep') !== 'keep' ? lineOf(id) : undefined;
       // The owner (2026-12-09, #5200): "Hand-edited" is a quiet badge right after the name; the choice stands alone in the
@@ -1556,10 +1556,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // one is in, mixed while some are, and a press puts every one in, or, all in, holds every one.
     const k = counted.filter(Boolean).length;
     const n = counted.length;
-    // #6631: the last tick unticked by hand clears the list, as the master does. A set that waits for Theme with its tick kept
-    // is still to come, so unticking Theme over it is no clear.
-    if (pressed && n > 0 && k === 0 && !queue.some((id) => waits(id) && pickedOf(picks, id))) picks = { ...picks, cleared: true };
-    pressed = false;
+    // #6631: the last tick unticked by hand clears the list, as the master does. A set that waits for Theme keeps its own tick
+    // through that, and unticking Theme itself over one is no clear, since the set is still to come.
+    const coming = queue.filter((id) => waits(id) && pickedOf(picks, id));
+    if (pressed && n > 0 && k === 0 && !(coming.length && pressed.endsWith('item=theme'))) picks = { ...withPick(picks, coming, true), cleared: true };
+    pressed = null;
     if (n > 0) {
       const state = masterOf(k, n);
       // The owner (2026-12-09, #5200): the master is its own row above every group, ruled off from them, so it reads as
@@ -1570,10 +1571,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const on = state !== 'on';
         const themeChanges = fresh || themeDueOf(liveAtOpen);
         const theme = on ? t.theme || !!themeChanges : false;
-        // Holding every row puts each Kept edits set back on Keep, its own way out of this update; checking every row
+        // Holding every row puts every set back on Keep, a Kept edits row's own way out of this update; checking every row
         // leaves their choices as they are (a Kept row on Keep is not counted, so the master still reads all in).
         const next: Ticks = { ...t, setup: setupOfferedOf(f) ? on : t.setup, update: on ? new Set([...t.update, ...updating]) : new Set(), panels: on && (panelRun.length > 0 || t.panels), guides: on && (guidesTickedOf(guides) || t.guides), specs: on && (specRun.length > 0 || t.specs), cover: on && (!!f.cover || t.cover), theme,
-          kept: on ? t.kept : new Map([...t.kept].filter(([id]) => !keptSets.includes(id))) };
+          kept: on ? t.kept : new Map() };
         // #6631: every row in, or every row out, a row that arrives later included. Set up file and Theme can be ticked by hand
         // while their defaults are off, so those two are kept as pressed.
         picks = { cleared: !on, kept: next.kept, own: new Map([...(on && next.setup ? [['item=setup', true] as const] : []), ...(theme ? [['item=theme', true] as const] : [])]) };

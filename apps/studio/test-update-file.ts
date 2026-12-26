@@ -746,6 +746,10 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   ok(same([t.setup, t.theme, t.panels, t.guides, t.specs, t.cover], [false, true, false, false, false, false]), '#6631 rows: cleared, then Theme ticked: Theme alone of the rows that are not sets');
   const ran = picksAfter(withPick({ ...clear, kept: new Map([['icon', 'overwrite'], ['tag', 'accept']]) }, ['tag'], false), ['item=theme', 'tag', 'icon']);
   ok(ran.cleared && same([...ran.own], [['button', true], ['tag', false]]) && same([...ran.kept], []), `#6631 after a run: what ran is used up, the untick and the tick it never reached stay (${JSON.stringify([...ran.own])})`);
+  // MUTATION: `ticksWith` keeping every choice (`kept: p.kept`) → this arm, by name.
+  const hand = { ...some, kept: new Map([['tag', 'overwrite'], ['badge', 'accept']] as const) };
+  ok(same([...ticksWith(D, hand, []).kept], [['badge', 'accept']]) && same([...ticksWith(D, hand, ['tag']).kept], [['tag', 'overwrite'], ['badge', 'accept']]) && same([...ticksWith(D, { ...hand, cleared: true }, []).kept], []),
+    `#6631 hand edits: a set taken out has no choice left where the choice alone would put it in (${JSON.stringify([...ticksWith(D, hand, []).kept])})`);
   ok(same([...withPick(some, ['tag'], null).own], []), '#6631 a set taken out of the queue is forgotten');
 }
 

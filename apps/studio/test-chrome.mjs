@@ -30279,21 +30279,22 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
 // expected rows are typed here. Each arm's line names the way the file was read again. Mutations, each failing by name, are
 // beside the arm they fail.
 /** The host's side, in the page: what the file holds, and an answer to each read the panel asks for. `hold` keeps the
- *  scoped check's answer back until `free`. */
+ *  scoped check's answer back until `free`. It answers by brand, as the plugin does: a read asked with the panel's brand has
+ *  `due`, and one asked without it, against the file's own brand, has `stored` over it. `hands`: the sets with hand edits. */
 const pHost = (page, due) => page.evaluate((ids) => {
-  const H = window.__h = { due: Object.fromEntries(ids.map((id) => [id, { state: 'due', reason: 'definition' }])), queued: [], theme: true, extra: {}, hold: false, held: [], reads: 0, brand: false, checks: 0, writes: [], seq: 0, count: true };
+  const H = window.__h = { due: Object.fromEntries(ids.map((id) => [id, { state: 'due', reason: 'definition' }])), stored: {}, hands: [], queued: [], theme: true, extra: {}, hold: false, held: [], reads: 0, brand: false, checks: 0, writes: [], seq: 0, count: true };
   const post = (m) => window.postMessage({ pluginMessage: m }, '*');
-  const file = () => ({ present: Object.keys(H.due), due: { ...H.due }, queued: [...H.queued], ...H.extra });
+  const file = (own = false) => ({ present: Object.keys(H.due), due: { ...H.due, ...(own ? H.stored : {}) }, queued: [...H.queued], ...H.extra });
   H.post = post;
   H.counted = () => { H.count = true; post({ type: 'file-due', seq: H.seq, theme: H.theme, ...file() }); };
   H.free = () => { H.hold = false; for (const m of H.held.splice(0)) post(m); };
   window.addEventListener('message', (e) => {
     const m = e.data?.pluginMessage;
-    if (m?.type === 'file-sets-request') { H.reads++; H.brand = !!m.input; post({ type: 'file-sets', seq: m.seq, setUp: true, ...file() }); }
+    if (m?.type === 'file-sets-request') { H.reads++; H.brand = !!m.input; post({ type: 'file-sets', seq: m.seq, setUp: true, ...file(!m.input) }); }
     else if (m?.type === 'due-request') { H.seq = m.seq; if (H.count) post({ type: 'file-due', seq: m.seq, theme: H.theme, ...file() }); }
     else if (m?.type === 'update-check-request') {
       H.checks++;
-      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) };
+      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: H.hands.includes(def) ? 1 : 0, noBaseline: 0, blocked: false, upToDate: false })) };
       if (H.hold) H.held.push(a); else post(a);
     } else if (m?.type === 'updates-off' && !m.ok) { H.due[m.def] = m.off ? { state: 'off', by: 'designer' } : { state: 'due', reason: 'definition' }; post({ ...m, ok: true }); }
     else if (['update-sets', 'apply-theme', 'update-stop'].includes(m?.type)) H.writes.push(m);
@@ -30586,7 +30587,6 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     ok(is(b1, ['badge', 'button']) && held(b1w) && is(b2, ['theme', 'badge', 'button']), `${where}: a set unticked by hand stays out when Theme joins (${say(b1)}, ${JSON.stringify(b1w)}, ${say(b2)})`);
 
     step = 'Theme and the set alone';
-    // MUTATION: the last untick read as a clear while a ticked set waits for Theme → this arm, by name.
     const c0 = await start({}, [TF], NONE);
     const c1 = await again(() => press('theme'));
     const c1w = await waitsRow(TF);
@@ -30597,6 +30597,26 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await setHost((h) => { h.queued.push('badge'); });
     const c3 = await again(() => agent('r2'));
     ok(is(c3, []) && c3.n === 3, `${where}: with the set unticked too, the list is clear, and a new row arrives unticked (${say(c3)})`);
+
+    // MUTATION: Theme's own untick read as a clear while a ticked set waits for it → this arm, by name.
+    await start({}, [TF], NONE);
+    await again(() => press('theme'));
+    await setHost((h) => { h.queued.push('badge'); });
+    const c4 = await again(() => agent('r8'));
+    ok(is(c4, ['badge']) && c4.n === 3, `${where}: Theme unticked over a waiting set is no clear: a new row arrives ticked (${say(c4)})`);
+
+    step = 'unticked by hand while a set waits';
+    // The person unticked every row they could, so the list is clear; the set that waits keeps its own tick.
+    // MUTATION: a waiting set stopping any last untick from clearing, not Theme's alone → this arm, by name.
+    await start({ button: DUE }, [TF, 'badge'], NONE);
+    await again(() => press('theme'));
+    await press('badge'); await press('button');
+    await setHost((h) => { h.due.tag = { state: 'due', reason: 'definition' }; });
+    const g1 = await again(() => agent('r7'));
+    ok(is(g1, []) && g1.n === 5 && !g1.go && held(await waitsRow(TF)), `${where}: every row but a waiting one unticked by hand: the list is clear, and a new row arrives unticked (${say(g1)})`);
+    // MUTATION: the waiting set's own tick not kept by that clear → this arm, by name.
+    const g2 = await again(() => press('theme'));
+    ok(is(g2, ['theme', TF]), `${where}: and the waiting set still joins with Theme (${say(g2)})`);
 
     step = 'cleared by hand';
     // MUTATION: the master leaving `cleared` as it was → this arm, by name.
@@ -30646,6 +30666,110 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 6631-rtl
+// #6631, the review's finding 1: a set whose hand edits an earlier update kept has two readings. With Theme in it's due, on a row
+// with a checkbox and its own Keep / Overwrite / Accept; with Theme out it's a Kept edits row, where that choice is what puts it in.
+// So a choice may never put back a set the person took out. Each case reads what the panel sends. The host answers by brand.
+if (runs('6631-hand')) {
+console.log(`\n#6631 — a set taken out isn't written by its hand-edit choice\n${'='.repeat(78)}`);
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6631 hand edits ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'open';
+  const DUE = { state: 'due', reason: 'definition' }, KEPT = { state: 'kept', held: { members: 1, changes: ['padding-x → space/3'] } };
+  const again = async (act) => { const k = await page.evaluate(() => window.__h.reads); await act(); await page.waitForFunction((x) => window.__h.reads > x, k, WAIT); await pRest(page); return tag(); };
+  const press = async (id) => { await hooks.click(pBox(page, id), WAIT); await settle(page); };
+  const master = async () => { await hooks.click(page.locator('[data-p3="update-master"]'), WAIT); await settle(page); };
+  const choose = async (v) => { await hooks.selectOption(page.locator('[data-key="hand=tag"], [data-key="kept=tag"]'), v); await pRest(page); };
+  const setHost = (fn, arg) => page.evaluate(`(${fn})(window.__h, ${JSON.stringify(arg ?? null)})`);
+  /** The ticked rows, Tag's row and choice, and whether Update file can be pressed. */
+  const tag = async () => {
+    const r = await pRead(page);
+    const [row, choice] = await page.evaluate(() => { const x = document.querySelector('[data-p3="update-drawer"] .p3-upd-pick[data-id="tag"]'); return [x?.dataset.p3 ?? null, x?.querySelector('select')?.value ?? null]; });
+    return { on: r.on, row, choice, go: r.go };
+  };
+  const start = async (due = ['button', 'tag']) => {
+    if (await page.locator('[data-p3="update-drawer"]').count()) { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT); }
+    await setHost((h, x) => { h.due = x.due; h.stored = { tag: x.KEPT }; h.hands = ['tag']; h.writes.length = 0; }, { due: Object.fromEntries(due.map((id) => [id, DUE])), KEPT });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-key="hand=tag"]', WAIT);
+    await pRest(page);
+  };
+  /** Press Update file, read what it sends, and end the run. */
+  const sends = async () => {
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'update-sets'), null, WAIT);
+    const m = await page.evaluate(() => window.__h.writes.find((x) => x.type === 'update-sets'));
+    await setHost((h, defs) => h.post({ type: 'component-update-result', ok: true, completed: true, headline: '✓ updated', summary: 's', lines: ['done'], sets: defs.length, results: defs.map((def) => ({ def, did: 'updated' })) }), m.defs);
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    await pRest(page);
+    return JSON.stringify([m.defs, m.sets ?? {}]);
+  };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const OUT = (on, go) => ({ on, row: 'update-kept-row', choice: 'keep', go });
+  try {
+    await pHost(page, ['button', 'tag']);
+    await setHost((h) => h.post({ type: 'file-sets', present: Object.keys(h.due), setUp: true, due: h.due, queued: [] }));
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+
+    for (const v of ['overwrite', 'accept']) {
+      step = `${v}, then unticked`;
+      // MUTATION: `ticksWith` keeping every choice (`kept: p.kept`), the defect as found → the arms down to "cleared by hand", by name.
+      await start();
+      await choose(v);
+      await press('tag');
+      const a = await again(() => press('theme'));
+      const sent = a.go ? await sends() : null;
+      ok(same(a, OUT(['button'], true)) && sent === '[["button"],{}]', `${where}: Tag on ${v}, then unticked: with Theme out it stays out, on Keep, and Button alone is sent (${JSON.stringify(a)}; ${sent})`);
+    }
+
+    step = 'unticked, then chosen';
+    await start();
+    await press('tag');
+    await choose('overwrite');
+    const b = await again(() => press('theme'));
+    const bSent = b.go ? await sends() : null;
+    ok(same(b, OUT(['button'], true)) && bSent === '[["button"],{}]', `${where}: Tag unticked, then set to Overwrite on its unticked row: with Theme out it stays out (${JSON.stringify(b)}; ${bSent})`);
+
+    step = 'cleared with the whole list';
+    // MUTATION: the master keeping the choices of rows that aren't Kept edits now, with `ticksWith` keeping every choice → this arm, by name.
+    await start();
+    await choose('overwrite');
+    const c = await again(master);
+    ok(same(c, OUT([], false)), `${where}: Tag on Overwrite, then the list cleared: nothing is in, and Update file is off (${JSON.stringify(c)})`);
+    // MUTATION: the master clearing no choice → this arm, by name.
+    await again(() => press('theme'));
+    await press('tag');
+    const c2 = await tag();
+    ok(same(c2, { on: ['theme', 'tag'], row: 'update-due-row', choice: 'keep', go: true }), `${where}: and Tag ticked again starts from Keep (${JSON.stringify(c2)})`);
+
+    step = 'cleared by hand';
+    await start();
+    await choose('overwrite');
+    await press('tag');
+    await press('button');
+    const d = await again(() => press('theme'));
+    ok(same(d, OUT([], false)), `${where}: Tag on Overwrite, then every row unticked by hand: nothing is in (${JSON.stringify(d)})`);
+
+    step = 'put back in';
+    // MUTATION: a choice on a Kept edits row not kept as the person's own (`own(id, …)` dropped) → this arm, by name.
+    await choose('overwrite');
+    const e1 = await again(() => page.evaluate(async () => { window.__h.post({ type: 'agent-started', id: 'h1', cmd: 'update-file', apply: true, busy: true }); await new Promise((r) => setTimeout(r, 60)); window.__h.post({ type: 'agent-finished', id: 'h1', cmd: 'update-file' }); }));
+    const eSent = e1.go ? await sends() : null;
+    ok(same(e1, { on: [], row: 'update-kept-row', choice: 'overwrite', go: true }) && eSent === '[["tag"],{"tag":"overwrite"}]', `${where}: and set to Overwrite on its Kept edits row, it's in again, through a re-check, and sent with that choice (${JSON.stringify(e1)}; ${eSent})`);
+
+    step = 'left in';
+    await start();
+    await choose('overwrite');
+    const f1 = await again(() => press('theme'));
+    await choose('keep');
+    const f2 = await again(() => press('theme'));
+    ok(same(f1, { on: ['button'], row: 'update-kept-row', choice: 'overwrite', go: true }) && same(f2, { on: ['theme', 'button'], row: 'update-left-row', choice: 'keep', go: true }), `${where}: never unticked, Tag keeps its Overwrite with Theme out; set to Keep there, it's out when Theme joins too (${JSON.stringify(f1)}; ${JSON.stringify(f2)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6631-hand
 
 // =============================================================================================
 // #4100 — THE OPT-IN ICON DELETE IN THE QUEUE (owner decisions #3076 Q4 A, #5052 Q6 A)
