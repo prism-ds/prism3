@@ -11,6 +11,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isEntry } from '@prism3/engine/harness';
 import { envelope, readSnippet, sendSnippet } from './agent-snippets';
 import { STARTER_SET } from '../studio/src/state/starter-set';
 
@@ -51,7 +52,7 @@ export const filled = (md: string): string => Object.entries(BLOCKS).reduce((pag
   return page.replace(at, (_all, open: string, close: string) => `${open}${body()}\n${close}`);
 }, md);
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntry(import.meta.url)) {
   const now = readFileSync(PAGE, 'utf8'), want = filled(now);
   if (!process.argv.includes('--check')) { writeFileSync(PAGE, want); console.log('wrote docs/public/agent-connect.md'); }
   else if (now !== want) { console.error('✗ docs/public/agent-connect.md is behind the code. Run: npx tsx apps/plugin/agent-connect.ts'); process.exit(1); }
