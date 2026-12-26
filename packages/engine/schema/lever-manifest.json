@@ -40,7 +40,7 @@
       "control": "color",
       "required": true,
       "tip": "The brand’s exact color, never shifted. Its shades are built around it.",
-      "description": "The exact brand anchor. Pinned, never shifted; the engine places it on the ramp by its lightness."
+      "description": "The brand anchor, pinned. Its lightness and hue never shift; a color too strong for sRGB is toned down. The engine places it on the ramp by its lightness."
     },
     {
       "key": "primaryPins",
@@ -185,7 +185,7 @@
       "control": "object",
       "advanced": true,
       "tip": "Page and inverse backgrounds per mode. Contrast is checked on the second one.",
-      "description": "Non-default page and inverse surfaces per mode. The contrast floor follows the second tier."
+      "description": "Non-default page and inverse surfaces per mode. A light page and the inverse section can use any palette the brand has but a status one. The contrast floor follows the second tier."
     },
     {
       "key": "raisedSurface",
@@ -513,7 +513,7 @@
       "control": "list",
       "itemLabel": "component id",
       "tip": "The components that also get a right-to-left version in Figma.",
-      "description": "The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions. The plugin doesn’t build these versions yet."
+      "description": "The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions."
     },
     {
       "key": "radioDot",
@@ -1099,7 +1099,7 @@
         }
       ],
       "tip": "How outline and text controls show hover: a neutral wash, a tinted wash, a fill, or none.",
-      "description": "How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control's own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit."
+      "description": "How outline/text controls express hover/pressed/selected. Overlay = translucent neutral wash (composites over any surface); solid-tint = the control's own fill at 20% opacity (30% pressed), stepped down the opacity scale where the label needs more contrast and up where the hover would not show, so a destructive outline hovers red-tinted rather than gray, while neutral controls keep the neutral wash at 10% (20% pressed), so their hover shows on every surface; opaque-fill = a solid palette step you pick (Outline hover fill), with the label and icon kept legible on it, on buttons and icon buttons only, while tags, segmented controls and pagination keep the wash; none = omit."
     },
     {
       "key": "interactiveBorder",

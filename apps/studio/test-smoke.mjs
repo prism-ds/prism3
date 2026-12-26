@@ -1799,7 +1799,7 @@ const EXPECT_STRIPS = {
   // prism3 adds Brand B's two ramps (#1729), the palettes its custom mode swaps in.
   prism3: strips2(['primary', 'accent', 'brand-b-primary', 'brand-b-accent', 'neutral', 'success', 'warning', 'danger', 'info']),
   aurora: strips2(['primary', 'accent', 'neutral', 'success', 'warning', 'danger', 'info']),
-  harbor: strips2(['primary', 'neutral', 'success', 'warning', 'danger', 'info']),
+  harbor: strips2(['primary', 'neutral', 'sand', 'success', 'warning', 'danger', 'info']),
 };
 /** A brand's emitted ramps, step → hex, from its committed emission (the oracle). */
 const emittedRamps = async (brand) => {
@@ -2903,6 +2903,8 @@ s4cArm: for (const brand of BRANDS) {
         const at = `S4c ${brand}: previewing ${m}, the ${k} picker`;
         if (!await bounded(page, `${at} opens`, () => hooks.click(page.locator(SURF(k)), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
         if (!await drawn(page, '[data-p3="levers-pane"] [data-p3="step-picker"]', `${at} draws its steps`)) continue;
+        // Harbor's light page is on its sand palette (#5976), so the picker opens there: these edits are to the grays.
+        if (!await bounded(page, `${at} shows the grays`, () => hooks.selectOption(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-palette"]'), 'neutral', { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
         const keys = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"]').evaluateAll((ns) => ns.map((n) => n.dataset.step));
         v = await notAutoStep(page, keys[Math.min(pick, keys.length - 1)]);
         if (!await bounded(page, `${at} takes its ${v} step`, () => hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${v}"]`), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
@@ -3003,7 +3005,7 @@ s4cArm: for (const brand of BRANDS) {
 //     the step the COMMITTED EMISSION aliases for background.secondary in light; after it, the literal step picked
 //     (neutral 200), in the floor's Auto label and as text.secondary's ground; the persisted brand carries
 //     `surfaces.light.secondary: 200` and the overrides it carried before; Return to Auto removes the key. Then
-//     (the review): the page tiers' pickers offer neutral only and the inverse tiers the Inverse fill's palettes,
+//     (the review): the page tiers' and the inverse tiers' pickers offer the Inverse fill's palettes (#5976),
 //     and at a ladder-end Page in Light and in Dark the floor's Auto label names the engine's floor alone.
 console.log(`\nColor › Surfaces & fills — a Secondary pick carries the contrast floor (S4e)\n${'='.repeat(78)}`);
 s4eArm: for (const brand of BRANDS) {
@@ -3015,7 +3017,9 @@ s4eArm: for (const brand of BRANDS) {
   const emission = JSON.parse(await readFile(join(OUT_DIR, `${brand.toLowerCase()}.tokens.json`), 'utf8'));
   const root = Object.keys(emission)[0];
   const wasAlias = emission[root]?.color?.background?.secondary?.$value ?? '';
-  const wasStep = (/\.neutral\.([0-9]+)\}$/.exec(wasAlias) ?? [])[1] ?? null;
+  // Harbor's page is on its sand palette (#5976), so its second tier is a sand step; the others' is a neutral step.
+  const wasPal = brand.toLowerCase() === 'harbor' ? 'sand' : 'neutral';
+  const wasStep = (new RegExp(`\\.${wasPal}\\.([0-9]+)\\}$`).exec(wasAlias) ?? [])[1] ?? null;
   // The floor's Auto label, in full: since FL1 A (#2197) the floor's picker button shows "Auto · ‹step›" and carries the
   // full sentence, the tier it follows included, as its tooltip (each read below is with the floor on Auto, as the brand loads).
   // #4804: read on Color › Contrast, the floor's page, then back to Surfaces & fills, where the arm edits.
@@ -3040,6 +3044,7 @@ s4eArm: for (const brand of BRANDS) {
   const pickStep = async (at, k, step) => {
     const raw = await brandRaw();
     if (!await bounded(page, `${at}: the ${k} picker opens`, () => hooks.click(page.locator(SURF(k)), { timeout: INPUT_MS }))) return false;
+    if (!await bounded(page, `${at}: the ${k} picker shows the grays`, () => hooks.selectOption(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-palette"]'), 'neutral', { timeout: INPUT_MS }))) return false;
     if (!await bounded(page, `${at}: the ${k} picker takes its ${step} step`, () => hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${step}"]`), { timeout: INPUT_MS }))) return false;
     await page.waitForFunction((was) => { try { return localStorage.getItem('prism3:brandInput') !== was; } catch { return false; } }, raw, { timeout: 5000 }).catch(() => {});
     return bounded(page, `${at}: Escape closes the ${k} picker`, () => page.keyboard.press('Escape'));
@@ -3048,8 +3053,15 @@ s4eArm: for (const brand of BRANDS) {
   const before = await inputAt(page);
   const autoBefore = await floorAuto(), groundBefore = await groundOf(`S4e ${brand}: before the pick`);
   if (deadPages.has(page)) continue s4eArm;
-  ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (neutral ${wasStep})` && groundBefore === `neutral.${wasStep}`,
-    `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's neutral ${wasStep}, and text.secondary is measured on neutral.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
+  ok(wasStep !== null && wasStep !== '200' && autoBefore === `Auto · follows background.secondary (${wasPal} ${wasStep})` && groundBefore === `${wasPal}.${wasStep}`,
+    `S4e ${brand}: before, the floor's Auto follows background.secondary at the emission's ${wasPal} ${wasStep}, and text.secondary is measured on ${wasPal}.${wasStep} — read ${JSON.stringify(autoBefore)}, ${JSON.stringify(groundBefore)}`);
+  // #5976: on Color › Contrast, every row of All pairs draws the color behind its sample.
+  await surfPage(page, 'floor');
+  await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
+  await hooks.need(page, '[data-p3="contrast-role-row"]');
+  const bare = await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-p3="contrast-role-row"]')]; return { rows: rows.length, bare: rows.filter((r) => !r.querySelector('.cv-rowsw')?.style.background).map((r) => r.dataset.key) }; });
+  ok(bare.rows > 100 && bare.bare.length === 0, `#5976 ${brand}: every contrast row draws its background color (${bare.rows} rows, ${bare.bare.length} without: ${bare.bare.slice(0, 3).join(', ') || 'none'})`);
+  await surfPage(page, 'base');
   if (!await pickStep(`S4e ${brand}: the Secondary pick`, 'secondary', '200') && deadPages.has(page)) continue s4eArm;
   const after = await inputAt(page);
   ok(after?.surfaces?.light?.secondary === 200 && JSON.stringify(after?.overrides) === JSON.stringify(before?.overrides) && JSON.stringify(after?.surfaces?.dark) === JSON.stringify(before?.surfaces?.dark),
@@ -3076,10 +3088,10 @@ s4eArm: for (const brand of BRANDS) {
     `S4e ${brand}: Return to Auto clears surfaces.light.secondary, the surfaces as loaded — persisted ${JSON.stringify(cleared?.surfaces)} (loaded ${JSON.stringify(before?.surfaces)})`);
   const autoBack = await floorAuto();
   ok(autoBack === autoBefore, `S4e ${brand}: and the floor's Auto label is back to ${JSON.stringify(autoBefore)} — read ${JSON.stringify(autoBack)}`);
-  // The page tiers draw on the neutral palette only (S4e review): their pickers' palette select offers neutral and
-  // nothing else, the palette the committed emission aliases background.secondary to. The inverse tiers keep every
+  // A light page's tiers draw on any palette the brand has but a status one (#5976), so their pickers offer the Inverse
+  // fill's palettes, neutral first. The committed emission says which one is drawn on now. The inverse tiers keep every
   // palette the Inverse fill can draw on (owner, 2026-10-03: the picker's palette select stays), read off the
-  // Inverse fill's own palette select. EXPECTED: literal 'neutral', and the emission's alias.
+  // Inverse fill's own palette select. EXPECTED: literal 'neutral' and 'primary', no status palette, and the emission's alias.
   const wasPalette = (/\.palette\.([a-z0-9-]+)\.[0-9]+\}$/.exec(wasAlias) ?? [])[1] ?? null;
   const pickerPalettes = async (k) => {
     const at = `S4e ${brand}: the ${k} picker's palettes`;
@@ -3093,8 +3105,8 @@ s4eArm: for (const brand of BRANDS) {
   for (const k of ['secondary', 'tertiary']) {
     const pals = await pickerPalettes(k);
     if (deadPages.has(page)) continue s4eArm;
-    ok(wasPalette === 'neutral' && JSON.stringify(pals) === JSON.stringify(['neutral']),
-      `S4e ${brand}: the ${k} picker offers the neutral palette only (the emission draws background.secondary on ${wasPalette}) — read ${JSON.stringify(pals)}`);
+    ok(wasPalette === wasPal && pals?.[0] === 'neutral' && pals.includes('primary') && !pals.some((p) => /^(success|warning|danger|info)$/.test(p)) && JSON.stringify(pals) === JSON.stringify(bandPals),
+      `S4e ${brand}: the ${k} picker offers the brand's palettes and no status one (the emission draws background.secondary on ${wasPalette}) — read ${JSON.stringify(pals)}`);
   }
   for (const k of ['inverse-secondary', 'inverse-tertiary']) {
     const pals = await pickerPalettes(k);
@@ -3805,10 +3817,11 @@ const OVERLAY_STEPS = (() => {
   if (!/\['selected', wash\.pressed\]/.test(modesSrc)) throw new Error('OVERLAY_ALPHA in packages/engine/modes.ts no longer gives selected the pressed step — the oracle needs restating');
   return { hover: m[1], pressed: m[2], selected: m[2] };
 })();
-/** The start-screen brands that emit no OVERLAY wash, typed from the owner's decisions: the default theme, which was
+/** The start-screen brands that draw the OVERLAY wash on Neutral alone, typed from the owner's decisions: the default theme, which was
  *  Hover fill None from #4604 entry 2 and is the solid-tint wash since #5185 slice E (owner, 2026-12-08), whose fill is
- *  `subtle-fill`, not `overlay`. The overlay-row arm holds them to drawing no overlay row rather than judging one. */
-const NO_WASH_BRANDS = new Set(['Prism3']);
+ *  `subtle-fill`, not `overlay`, but for Neutral, which keeps the plain wash (#5483, owner 2 A). The overlay-row arm holds
+ *  them to that one row and judges it as every other brand's. */
+const NEUTRAL_WASH_BRANDS = new Set(['Prism3']);
 /** The start-screen brands whose Hover fill is None, so the style guide's Outline cell paints no wash at all (#1629).
  *  Empty since #5185 slice E: the default theme's solid-tint wash is judged like every other brand's. */
 const HOVER_NONE_BRANDS = new Set([]);
@@ -3885,7 +3898,7 @@ const READ_OUTLINE = (name) => {
 /** A row's picker button, its swatch and its label, by role. */
 const readIRow = (page, role) => page.evaluate((r) => {
   const row = document.querySelector(`[data-p3="levers-pane"] .p3-fillrow[data-role="${r}"]`);
-  return row ? { label: row.querySelector('[data-p3="int-pick"] .p3-btn-label')?.textContent?.trim() ?? null, swatch: getComputedStyle(row.querySelector('.p3-fill-sw')).backgroundColor } : null;
+  return row ? { label: row.querySelector('[data-p3="int-pick"] .p3-btn-label')?.textContent?.trim() ?? null, title: row.querySelector('[data-p3="int-pick"]')?.title ?? null, swatch: getComputedStyle(row.querySelector('.p3-fill-sw')).backgroundColor } : null;
 }, role);
 /** Open `role`'s step picker, run `act` on it, and close it again with Escape. `at` names the arm and brand
  *  (`S5a <brand>`), so a failure here says which. Every input bounded (#2550), and `act` gives its own clicks
@@ -3913,7 +3926,7 @@ s5aArm: for (const brand of BRANDS) {
   // #330's repro: pick a step, then Auto again. The defect was that the Auto baseline came from the LIVE
   // resolved role — which already reflects the override — so Auto named the user's own pick and then landed
   // on a different value when chosen. On Color › Interactive (UI redesign S5.2) a row names its Auto only
-  // while it is on Auto (an override reads "Override · …"), so the claim is the round trip: Auto names a
+  // while it is on Auto (an override reads the shade it holds), so the claim is the round trip: Auto names a
   // step, a pick moves the color and says Override, and Return to Auto lands on exactly the color and the
   // words the row showed before.
   //
@@ -3922,7 +3935,7 @@ s5aArm: for (const brand of BRANDS) {
   const ROLE = 'interactive.primary.text.rest';
   const before = await readIRow(page, ROLE);
   ok(before !== null, `${brand}: the ${ROLE} row is present`);
-  ok(/^Auto · \S+ \S+/.test(before?.label ?? ''), `${brand}: the row starts on Auto and names its step ("${before?.label}")`);
+  ok(before?.label === 'Automatic' && /^Automatic, \S+ \S+/.test(before?.title ?? ''), `${brand}: the row starts on Automatic and names its step ("${before?.title}")`);
   // The step to pick has to be one that MOVES the resolved color — an override that happens to land on the
   // baseline would leave every reading below identical and pass this whole section on a defect.
   const stepsOffered = await (async () => {
@@ -3938,7 +3951,7 @@ s5aArm: for (const brand of BRANDS) {
     if (during?.swatch !== before?.swatch) { pick = step; break; }
   }
   ok(pick !== null, `${brand}: some step in the picker moves the resolved color (picked '${pick}')`);
-  ok(new RegExp(`^Override · \\S+ ${pick}\\b`).test(during?.label ?? ''), `${brand}: picking '${pick}' sets the override and says so ("${during?.label}")`);
+  ok(new RegExp(`^\\S+ ${pick}, changed by you$`).test(during?.title ?? ''), `${brand}: picking '${pick}' sets the override and says so ("${during?.title}")`);
   // THE #330 ASSERTION: Auto produces the value its own words promised.
   await withPicker(page, `S5a ${brand}`, ROLE, (pk) => hooks.click(pk.locator('[data-p3="step-picker-auto"]'), { timeout: INPUT_MS })); if (deadPages.has(page)) continue s5aArm;
   const after = await readIRow(page, ROLE);
@@ -3969,9 +3982,10 @@ s5aArm: for (const brand of BRANDS) {
     const expectPal = dark ? OVERLAY_PAL.dark : OVERLAY_PAL.light;
     const ground = washEmission?.role('background.primary', mode)?.hex;
     const rows = await page.evaluate(READ_OVERLAY_ROWS);
-    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: a brand with no overlay wash draws no overlay-wash row (${rows.length})`); continue; }
+    const neutralOnly = NEUTRAL_WASH_BRANDS.has(brand);
+    if (neutralOnly) ok(rows.map((r) => r.role).join() === 'interactive.neutral.overlay.hover', `${brand} / ${mode}: a tinted-wash brand draws the overlay wash on Neutral alone (${rows.map((r) => r.role).join(', ') || 'none'}) (#5483)`);
     // Named, not counted: three built-in action palettes each carry an overlay row under `overlay-neutral`.
-    ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
+    if (!neutralOnly) ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
     for (const row of rows) {
       const where = `${brand} / ${mode} / ${row.role}`;
       const readSeen = { seen: row.text !== null, state: "this row's read-out" };
@@ -6382,7 +6396,7 @@ s5bArm: for (const brand of BRANDS) {
       const r = await readEdgeRow(page, ROLE);
       ok(r !== null, `${where}: the ${ROLE} row is present — the border is authorable (#576)`);
       if (!r) continue;
-      ok(/^Auto · /.test(r.label ?? ''), `${where}: its row starts on Auto ("${r.label}")`);
+      ok(r.label === 'Automatic', `${where}: its row starts on Automatic ("${r.label}")`);
       ok(r.states.length === 2 && r.states[0].name === 'Hover' && r.states[1].name === 'Pressed' && r.states.every((s) => s.pick),
         `${where}: Hover and Pressed each get their own row under it, each with its picker (${r.states.map((s) => `${s.name}:${s.pick}`).join(', ') || 'none'})`);
       const walks = r.states.every((s) => s.swatch !== r.swatch);
@@ -6737,6 +6751,7 @@ await hooks.arm('smoke arm 38 of 42', async () => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
   // #4221: the setting is a radio group named by its label, so its option is found by its row and its own word.
+  await hooks.click(page.locator('[data-p3="export-options-toggle"]'));
   await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: 'Include build metadata' }) })
     .locator('[data-p3="export-setting"]').filter({ hasText: /^On$/ }));
   let emitted = null;
@@ -6869,9 +6884,9 @@ await hooks.arm('smoke arm 39 of 42', async () => {
 // MUTATIONS, each failing here by name:
 //   · `bootBrand` back to `brandTheme(restored)` alone → `#1989 <case>: the page boots with no uncaught error`
 //     and `… boots to a usable studio` for the two override cases (and the notice arms, since nothing renders).
-//   · the notice not mounted → `#1989 <case>: the notice says the saved brand didn't open …` and the button arms.
+//   · the notice not mounted → `#1989 <case>: the card says the saved brand couldn't be opened …` and the button arms.
 //   · the notice left mounted after a brand loads → `#1989 <case>: choosing an example removes the notice …`.
-//   · Clear not clearing storage → `#1989 <case>: Clear saved brand removes it from storage …`.
+//   · Clear not clearing storage → `#1989 <case>: Clear it removes it from storage …`.
 console.log(`\nA refused saved brand (#1989)\n${'='.repeat(78)}`);
 const REFUSED_CASES = [
   { label: 'background.secondary', mention: "'background.secondary'", edit: { overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } },
@@ -6889,7 +6904,7 @@ const REFUSED_CASES = [
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {
-  const n = document.querySelector('[data-p3="refused-brand"]');
+  const n = document.querySelector('[data-message="saved-brand-refused"]');
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
 await hooks.arm('smoke arm 40 of 42', async () => {
@@ -6948,8 +6963,8 @@ for (const c of REFUSED_CASES) {
   ok(!!seededRaw && atBoot === seededRaw,
     `#1989 ${c.label}: right after boot, before any click, the saved brand is still in storage, unchanged — ${atBoot === seededRaw ? 'same blob' : `now ${JSON.stringify(atBoot)?.slice(0, 60)}`}`);
   const notice = await readNotice(page);
-  ok((notice.text ?? '').includes("The saved brand didn't open") && (notice.text ?? '').includes(c.mention),
-    `#1989 ${c.label}: the notice says the saved brand didn't open, with the engine's reason naming ${c.mention} — read ${JSON.stringify((notice.text ?? '').slice(0, 140))}`);
+  ok((notice.text ?? '').includes("Your saved brand couldn't be opened") && (notice.text ?? '').includes(c.mention),
+    `#1989 ${c.label}: the card says the saved brand couldn't be opened, with the engine's reason naming ${c.mention} — read ${JSON.stringify((notice.text ?? '').slice(0, 140))}`);
 
   // ── Export: a design.md that still carries what was refused, so the designer keeps their brand ──
   const [dl] = await Promise.all([
@@ -6974,16 +6989,16 @@ for (const c of REFUSED_CASES) {
   // ── path 2: the save put back, then Clear ──
   await page.evaluate((raw) => localStorage.setItem('prism3:brandInput', raw), seededRaw ?? '');
   await page.reload({ waitUntil: 'networkidle' });
-  await hooks.need(page, '[data-p3="refused-brand"]', { timeout: 5000 }).catch(() => {});
+  await hooks.need(page, '[data-message="saved-brand-refused"]', { timeout: 5000 }).catch(() => {});
   await hooks.click(page.locator('[data-p3="refused-brand-clear"]'), { timeout: 4000 }).catch(() => {});
   const after = await page.evaluate(() => ({
     stored: (() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } })(),
-    notice: !!document.querySelector('[data-p3="refused-brand"]'),
+    notice: !!document.querySelector('[data-message="saved-brand-refused"]'),
   }));
   ok(after.stored === null && !after.notice,
-    `#1989 ${c.label}: Clear saved brand removes it from storage and dismisses the notice — stored ${JSON.stringify(after.stored)?.slice(0, 40)}, notice ${after.notice}`);
+    `#1989 ${c.label}: Clear it removes it from storage and dismisses the notice — stored ${JSON.stringify(after.stored)?.slice(0, 40)}, notice ${after.notice}`);
   await page.reload({ waitUntil: 'networkidle' });
-  const again = await page.evaluate(() => !!document.querySelector('[data-p3="refused-brand"]'));
+  const again = await page.evaluate(() => !!document.querySelector('[data-message="saved-brand-refused"]'));
   hooks.absent(ok, { seen: notice.inDom, state: 'the refused-brand notice at boot' }, !again,
     `#1989 ${c.label}: after Clear, a reload shows no notice`);
   // Caught, not awaited bare: on a blank page this click is what fails, and a throw here would end the run
@@ -7403,8 +7418,8 @@ for (const [how, breakIt] of [
   await watchStalls(page);
   await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), old);
   await page.reload({ waitUntil: 'networkidle' });
-  await hooks.need(page, '[data-p3="refused-brand"]');
-  const card = await page.locator('[data-p3="refused-brand"]').textContent();
+  await hooks.need(page, '[data-message="saved-brand-refused"]');
+  const card = await page.locator('[data-message="saved-brand-refused"]').textContent();
   const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="refused-brand-export"]'))]);
   const got = file ? await readFile(await file.path(), 'utf8') : '';
   ok(/another version of Studio saved it/.test(card) && got === old, `#6060 a saved brand of another version is said on Start and exports as its own text ("${card.slice(0, 140)}", ${got})`);

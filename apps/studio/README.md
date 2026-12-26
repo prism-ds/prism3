@@ -126,6 +126,8 @@ Two smaller traps worth inheriting rather than rediscovering:
   separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429). Start's
   review (`dist/start-review.js`) and Theme's Motion page (`dist/motion.js`) are fetched once the page is idle (#4869):
   `on-demand.mjs` says how a page leaves `main.js`.
+  The token files' settings start closed under **Options** on their row, which is marked while one isn't at its default
+  (#5484 Q-EX6 A).
   While a file is being made the button reads "Preparing…", and one that can't be made says so on its row, with
   Try again (`src/state/export-run.ts`, #5913).
   Token files are the consumer set, since #2552: `<brand>.base.tokens.json` plus one

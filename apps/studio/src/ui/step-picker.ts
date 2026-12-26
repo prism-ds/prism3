@@ -20,6 +20,7 @@
 import { contrast, formatRatio, hexToRgb } from '@prism3/engine';
 import { glyph, h, hook } from '../shell/dom';
 import { tokenLine } from './token-line';
+import { RESET_AUTOMATIC } from './changed';
 
 export type PickerStep = { readonly key: string; readonly hex: string };
 export type PickerPalette = { readonly palette: string; readonly steps: readonly PickerStep[] };
@@ -44,6 +45,8 @@ export type StepPickerOpts = {
   readonly overridden: boolean;
   /** False for a control with no Auto to return to (the page surface, Q21 and Q45): no Return to Auto. */
   readonly auto?: boolean;
+  /** The shade the role has when nothing is picked, by its plain name, where the page knows it (#5484). */
+  readonly autoShade?: string;
   readonly onPick: (palette: string, step: string) => void;
   readonly onAuto: () => void;
   readonly onClose: () => void;
@@ -90,7 +93,7 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
   selWrap.append(sw);
   const auto = hook(h('button', 'p3-btn p3-btn-page'), 'step-picker-auto');
   auto.type = 'button';
-  auto.textContent = 'Return to Auto';
+  auto.textContent = RESET_AUTOMATIC;
   auto.disabled = !o.overridden;
   auto.onclick = () => o.onAuto();
   tools.append(selWrap, h('span', 'p3-spacer'));
@@ -160,6 +163,7 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
   });
 
   drawSteps();
+  if (o.autoShade) hint.prepend(o.overridden ? `Changed by you. Automatic is ${o.autoShade}. ` : `${o.autoShade}, set for you. `);   // DRAFT (#5484)
   el.append(head, hint, tools, grid, ...(o.token ? [tokenLine(o.token)] : []));
   return {
     el,

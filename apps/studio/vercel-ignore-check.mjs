@@ -40,7 +40,8 @@ import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
 import { webEntryPoints, webOnly, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
 import { SOURCE_ROOTS as GLYPH_SOURCE_ROOTS } from './chrome/glyphs.mjs';
-import { DOCS_DIR, engineDocs } from './docs-route.mjs';
+import { DOCS_DIR, docsFonts, engineDocs } from './docs-route.mjs';
+import { PICTURE_BRAND, pictureBundle } from './docs-pictures.mjs';
 import { HOSTED, registrySource } from './registry-hosted.mjs';
 import { skillFiles } from './skills-hosted.mjs';
 import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, copyFileSync, realpathSync } from 'node:fs';
@@ -303,10 +304,12 @@ const siteCode = await build({
   entryPoints: [resolve(root, 'build-site.mjs')], bundle: true, platform: 'node', format: 'esm', packages: 'external',
   write: false, metafile: true, logLevel: 'silent', outfile: 'site-build.js', absWorkingDir: root,
 });
-const buildCode = Object.keys(siteCode.metafile.inputs).map((p) => repoRel(resolve(root, p)));
+// The component pictures (#5983) are drawn by engine code the build bundles as it runs, so its files are read off that bundle.
+const pictures = await build({ ...pictureBundle, write: false, metafile: true, absWorkingDir: root });
+const buildCode = [...Object.keys(siteCode.metafile.inputs), ...Object.keys(pictures.metafile.inputs)].map((p) => repoRel(resolve(root, p)));
 const docsTree = readdirSync(DOCS_DIR, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile()).map((e) => repoRel(join(e.parentPath, e.name)));
-const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`), ...engineDocs().map((e) => repoRel(e.file)), 'packages/engine/out/components/components.ai.json', ...['prism3', 'aurora', 'harbor'].flatMap((b) => [`packages/engine/out/${b}.tokens.json`, `packages/engine/out/${b}.ai.json`])];
+const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`), ...[...engineDocs(), ...docsFonts()].map((e) => repoRel(e.file)), 'packages/engine/out/components/components.ai.json', repoRel(PICTURE_BRAND), ...['prism3', 'aurora', 'harbor'].flatMap((b) => [`packages/engine/out/${b}.tokens.json`, `packages/engine/out/${b}.ai.json`])];
 // WHAT CONFIGURES THE BUILD WITHOUT BEING IMPORTED (#4925 review). No metafile lists these, yet each can change the
 // site: the command Vercel runs, the workspace and dependency resolution, and the compiler options esbuild applies.
 // Two independent sources, neither read from the skip list (docs/34). CONFIG is typed by hand from what the build
@@ -465,6 +468,11 @@ try {
   touch('docs/progress/pending/x.md', 'a\n'); git('add', '-A'); git('commit', '-qm', 'fragment');
   expect('a docs-only newest commit BUILDS when an earlier commit since the last deployment changed the app (#1953)', decide({ VERCEL_ENV: 'preview', VERCEL_GIT_PREVIOUS_SHA: deployed }), 1);
   expect('a docs-only push on top of the deployed commit is SKIPPED', decide(step('docs/progress/pending/y.md', 'fragment 2')), 0);
+  // #1959: the newest commit is docs only, and there is history behind it. The first case above runs on the root commit, where
+  // `HEAD^` doesn't exist, so a script falling back to it passed. Mutation: `${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}` → this case.
+  expect('no previous deployment BUILDS when only the newest commit is docs (#1959)', decide({}), 1);
+  // As the script does today. Whether Vercel runs it on a dashboard Redeploy, which would then be skipped, isn't known.
+  expect('the deployed commit itself is SKIPPED (#1959)', decide({ VERCEL_GIT_PREVIOUS_SHA: git('rev-parse', 'HEAD') }), 0);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

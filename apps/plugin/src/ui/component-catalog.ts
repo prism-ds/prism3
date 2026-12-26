@@ -13,8 +13,12 @@
  * Imported from this entry, which only the plugin build reads, they cannot reach the web bundle at all.
  */
 import { componentDefs } from '@prism3/engine/components';
-import { provideCatalog } from '../../../studio/src/state/component-catalog';
+import { provideCatalog, provideRtlCatalog } from '../../../studio/src/state/component-catalog';
 import { COMPONENT_CATALOG_DATA } from '../../../studio/src/state/component-catalog-data';
+import { RTL_CATALOG_DATA } from '../../../studio/src/state/rtl-catalog-data';
+import { sourceIdOf } from '../build-deps';
 
 const tiles = new Map(componentDefs.map((d) => [d.id, d.tileGlyph ?? null]));
 provideCatalog(COMPONENT_CATALOG_DATA.map((e) => ({ ...e, glyph: tiles.get(e.id) ?? null })));
+// A right-to-left set wears its component's tile (#5510).
+provideRtlCatalog(RTL_CATALOG_DATA.map((e) => ({ ...e, glyph: tiles.get(sourceIdOf(e.id)) ?? null })));

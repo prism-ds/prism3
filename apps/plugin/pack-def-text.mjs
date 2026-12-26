@@ -29,7 +29,7 @@ const DEFS = resolve(dirname(fileURLToPath(import.meta.url)), '../../packages/en
 const PHRASES_MODULE = 'p3:def-phrases';
 const LONG = 40;
 /** The files whose definitions launch reads whole, because each is made from another. Packing them would unpack them there. */
-const READ_AT_LAUNCH = new Set(['text-field.ts', 'password-field.ts', 'search-field.ts', 'card-number-field.ts']);
+const READ_AT_LAUNCH = new Set(['text-field.ts', 'password-field.ts', 'search-field.ts', 'card-number-field.ts', 'number-input.ts']);
 /** The second character of a code. Not what a string literal escapes, not `/`, which could spell a path or a URL, and not
  *  `n`, so no code can spell `node:`, which `build.mjs` refuses. */
 const SECOND = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)).filter((c) => !'"\'`\\$/n'.includes(c));

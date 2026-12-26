@@ -37,7 +37,7 @@ const inputs = readdirSync(join(engine, 'examples')).filter((f) => f.endsWith('.
     return [f.replace('.design.md', ''), isStandardDesignMd(parseStandardDesignMd(md)) ? standardToBrandInput(parseStandardDesignMd(md)).input : parseDesignMd(md).input];
   });
 ok(inputs.length === 5, `DRAWS: five example brands were read (${inputs.length})`);
-ok(componentDefs.length === 76, `DRAWS: the catalog holds 76 sets (${componentDefs.length}); update this number with the catalog`);
+ok(componentDefs.length === 77, `DRAWS: the catalog holds 77 sets (${componentDefs.length}); update this number with the catalog`);
 
 /** Every member's coordinate, by the names the set shows. */
 const product = (axes: Record<string, readonly string[]>): PictureCoord[] =>
@@ -117,8 +117,8 @@ const by = new Map(inputs);
 const aurora = by.get('aurora')!, auroraTheme = brandTheme(aurora), tree = buildTree(auroraTheme).tree;
 const pictures = pictureSource(brandMaterializer(aurora, auroraTheme));
 const light = pictureVars(tree), dark = pictureVars(tree, 'dark');
-// Typed from `out/aurora.base.tokens.json` and its Dark overlay, 2026-12-24.
-ok(light['--pv-color-interactive-primary-fill-hover'] === '#006188' && dark['--pv-color-interactive-primary-fill-hover'] === '#006e99', 'MODE: Aurora hovers in #006188, and in #006e99 in Dark');
+// Typed from `out/aurora.base.tokens.json` and its Dark overlay, 2026-12-26.
+ok(light['--pv-color-interactive-primary-fill-hover'] === '#006194' && dark['--pv-color-interactive-primary-fill-hover'] === '#006ea7', 'MODE: Aurora hovers in #006194, and in #006ea7 in Dark');
 ok(light['--pv-type-label-md-emphasis']!.startsWith('500 14px/') && light['--pv-size-md-height'] === '44px', 'VALUES: Aurora\'s button label is 500 at 14px, in a 44px button');
 let refused = ''; try { pictureVars(tree, 'sepia'); } catch (e) { refused = (e as Error).message; }
 ok(/no 'sepia' mode/.test(refused), 'MODE: a mode the brand does not have is refused by name');
@@ -148,6 +148,11 @@ ok(tag !== lined && tag.includes('--pv-radius-round') && !lined.includes('--pv-r
 let bad = ''; try { pictures.member('button', { size: 'huge' }); } catch (e) { bad = (e as Error).message; }
 ok(/'button' has no size=huge/.test(bad), 'MEMBER: a value the set does not have is refused by name');
 ok(pictures.member('pagination-item', { selection: 'selected', state: 'hover' }) === null, 'MEMBER: a member the set leaves out answers null');
+// #4421. Mutation: `switches` not read in `expand` → `MEMBER: … three steps, two lines`.
+for (const orientation of ['horizontal', 'vertical']) {
+  const drawn = JSON.stringify(pictures.member('steps', { orientation })).match(/"name":"connector[HV]"/g)?.length;
+  ok(drawn === 2, `MEMBER: Steps, ${orientation}, draws three steps, two lines, none after the last (${drawn})`);
+}
 ok(JSON.stringify(pictures.member('switch-row')).includes('control/size/md/thumb'), 'MEMBER: a nested set is drawn into its host');
 
 console.log(`\n${executed - failed}/${executed} plan-picture assertions passed.`);

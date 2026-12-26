@@ -1989,6 +1989,63 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     ]
   },
   {
+    "id": "number-input",
+    "name": "NumberInput",
+    "category": "form",
+    "summary": "Number field: a typed number, with minus and plus buttons at its end to nudge it.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "size.medium.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.small.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.large.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.medium.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.small.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.large.pad-x",
+        "ref": "space.200"
+      },
+      {
+        "key": "size.medium.pad-y",
+        "ref": "space.075"
+      },
+      {
+        "key": "size.small.pad-y",
+        "ref": "space.050"
+      },
+      {
+        "key": "size.large.pad-y",
+        "ref": "space.100"
+      }
+    ],
+    "page": "Number input",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 84,
+    "nests": [
+      "field-label",
+      "icon",
+      "flush-icon-button",
+      "field-message"
+    ]
+  },
+  {
     "id": "banner",
     "name": "Banner",
     "category": "feedback",

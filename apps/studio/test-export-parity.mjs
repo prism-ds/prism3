@@ -230,7 +230,7 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
       .locator('[data-p3="export-setting"]').filter({ hasText: new RegExp(`^${word}$`) });
     const off = metaOpt('Off');
     const metadataDefault = (await off.count()) === 1 ? await off.getAttribute('aria-checked') : 'absent';
-    if (metadataOn) await hooks.click(metaOpt('On'));
+    if (metadataOn) { await hooks.click(page.locator('[data-p3="export-options-toggle"]')); await hooks.click(metaOpt('On')); }
     const note = await page.evaluate(() => [...document.querySelectorAll('[data-p3="export-light-only-note"]')].map((n) => n.textContent).join(' / ') || null);   // #5978
     // A list, not a map by name, so a second download of the same file is seen too (#5889 review).
     const got = [];
@@ -434,6 +434,7 @@ for (const theme of Object.keys(WEB_THEMES)) {
     await hooks.need(page, '[data-p3="frame"]');
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
+    await hooks.click(page.locator('[data-p3="export-options-toggle"]'));
     await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: /^Files$/ }) })
       .locator('[data-p3="export-setting"]').filter({ hasText: /^One per group$/ }));
     const listed = (await page.locator('[data-p3="export-list"]').getAttribute('title')).split('\n');

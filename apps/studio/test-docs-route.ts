@@ -50,7 +50,8 @@
  * the landing card pointed back at `releases/index.md` → `no page links markdown, JSON or text without saying so`;
  * `releases` dropped from `SECTIONS` → `GET /docs/releases/<version>.html answers 200 text/html`; the `-1` suffix dropped →
  * `releases/<version>.html repeats no id and leaves no slot unfilled`; the `<details>` branch removed → `releases/<version>.html has no
- * markdown left in its text`; a link to a page that isn't there → `every link in the built docs resolves`.
+ * markdown left in its text`; a link to a page that isn't there → `every link in the built docs resolves`. `*` taken back out of the list pattern → `the
+ * leftover-markdown pattern finds an undrawn`.
  *
  * AGENT ENTRY POINTS (#5171). `/llms.txt` and `/llms-full.txt` are drawn from `docs/public/llms.txt` and the pages it
  * links. The oracle is those files, read here: every relative link in `docs/public/llms.txt` is looked for under `/docs/`
@@ -66,6 +67,7 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
+import { partsOf, renderMarkdown } from './docs-markdown.mjs';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from '../plugin/src/agent-protocol';
 import { comparePageNames } from '../plugin/src/file-setup';
 
@@ -151,6 +153,23 @@ try {
     const escape = await get(path);
     ok(escape.status === 404, `GET ${path} is refused`, `got ${escape.status}`);
   }
+  // ── A star that is a star (#6609) ─────────────────────────────────────────────────────────────────
+  // Written out by hand, so no page has to hold the case: a name that ends or starts in `*`, and the marks that look like it.
+  // Mutations: the italic rule's `.` taken out of the signs it won't open after → `a * inside a name stays a *`; the signs it
+  // won't open before taken out → `a * that starts a name stays a *` and `a * in brackets stays a *`; both, as #6609 had it →
+  // `a * that ends a name stays a *`.
+  for (const [what, md, html] of [
+    ['a * that ends a name stays a *', 'Both read control.size.*, which moves; icon.size.* would not', 'Both read control.size.*, which moves; icon.size.* would not'],
+    ['a * inside a name stays a *', 'Reads size.*/width, and icon.size.*/width too', 'Reads size.*/width, and icon.size.*/width too'],
+    ['a * that starts a name stays a *', 'Peers are *.Row and *.Item.', 'Peers are *.Row and *.Item.'],
+    ['a * after a letter stays a *', 'its CIE L* (the targets: L* 97.5)', 'its CIE L* (the targets: L* 97.5)'],
+    ['a * in brackets stays a *', 'the marker (*), then the marker (*)', 'the marker (*), then the marker (*)'],
+    ['*italic* is still italic', '*Name* runs (*once*), so **Build *Name***, *a line.*', '<em>Name</em> runs (<em>once</em>), so <strong>Build <em>Name</em></strong>, <em>a line.</em>'],
+  ]) {
+    const { lede } = renderMarkdown(md, partsOf(join(REPO, 'docs/public')));
+    ok(lede === html, what, `drew "${lede}"`);
+  }
+
   // ── Guide pages (#3176) ──────────────────────────────────────────────────────────────────────────
   const GUIDES = join(REPO, 'docs/public/guides');
   const names = readdirSync(GUIDES).filter((f) => f.endsWith('.md') && !f.startsWith('_')).map((f) => f.slice(0, -3)).sort();
@@ -161,7 +180,9 @@ try {
   ok(order.length >= 8 && unlisted.length === 0, `index.md's numbered list holds every guide (${order.length}, floor 8)`, `not listed: ${unlisted.join(', ')}`);
   const text = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<(\/?)(p|li|h\d|td|th|tr|figcaption|blockquote|div)\b[^>]*>/g, '\n').replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-  const MARKDOWN = /\*\*|`|\]\(|^\s*#{1,6} |\|\s*:?-{3}|^\s*\|.*\|\s*$|^\s*> |\*\[|^\s*- |<!--/m;
+  const MARKDOWN = /\*\*|`|\]\(|^\s*#{1,6} |\|\s*:?-{3}|^\s*\|.*\|\s*$|^\s*> |\*\[|^\s*[-*] |<!--/m;
+  // The renderer draws `- ` lists only, so either mark left at the start of a line is a list it didn't draw.
+  ok(['text\n- an item', 'text\n* an item'].every((s) => MARKDOWN.test(s)), 'the leftover-markdown pattern finds an undrawn `-` list and an undrawn `*` list');
   const pages = new Map<string, string>();
   /** The path line above a page, as read. */
   const pathOf = (html: string): string => text(/<nav class="path"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '').replace(/\s+/g, ' ').trim();
@@ -267,9 +288,10 @@ try {
       const got = text(/<h1>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? '');
       ok(h1.length > 0 && got === h1, `${at}.html's heading is the .md's "# ${h1}"`, `got "${got}"`);
       const main = articleOf(html);
-      // A star before a dot is a name pattern the report writes, `*.Row`, not markdown.
+      // A mark left over is a pair, so its first star is there: at the start of a word, with no letter before it. A star
+      // that ends a name (`icon.size.*`, `CIE L*`), starts one (`*.Row`) or stands alone in brackets is the writer's own.
       const prose = text(main.replace(/<code>[\s\S]*?<\/code>/g, ''));
-      const left = MARKDOWN.exec(prose) ?? /\*(?!\.)|<\/?(?:details|summary)>|\{\{/.exec(prose);
+      const left = MARKDOWN.exec(prose) ?? /(?<![\w.*])\*(?![\s.,;:)*])|<\/?(?:details|summary)>|\{\{/.exec(prose);
       ok(main.length > 0 && !left, `${at}.html has no markdown left in its text`, left ? `found "${left[0].trim()}" in …${prose.slice(Math.max(0, left.index - 60), left.index + 60).replace(/\s+/g, ' ')}…` : 'no <main>');
       ok(pathOf(html) === (n === 'index' ? `Prism3 docs / ${crumbName}` : `Prism3 docs / ${crumbName} / ${h1}`), `${at}.html's path line names the page`, `got "${pathOf(html)}"`);
       const turns = ['index.html', ...listed], i = turns.indexOf(`${n}.html`);
@@ -288,22 +310,32 @@ try {
   }
 
   // Each release page, against the record its fold wrote: the date, the version before and the three counts, and every item's
-  // sentence under the class it is. Mutations: two counts swapped in `_page.html` → `states its own date, version before and
+  // sentence under the class it is. Sets that share an author's sentence share a line, `a, b: sentence` (`summaryLines` in
+  // `release-notes.ts`), so there the item is looked for as a set the line names and the sentence it ends in. Mutations: a set
+  // left off a shared line → `says each of its N changes under its own class`; two counts swapped in `_page.html` → `states its own date, version before and
   // counts`; `sections` cut to the first → `says each of its N changes under its own class`; the lede taken from the date line →
   // `opens with where its notes come from`.
   const records = readdirSync(join(REPO, 'docs/public/releases')).filter((f) => /^\d+\.\d+\.\d+\.json$/.test(f));
   ok(records.length >= 7, `docs/public/releases holds ${records.length} release records (floor 7)`);
   const flat = (html: string): string => text(html).replace(/\s+/g, ' ').trim();
   for (const f of records) {
-    const r = JSON.parse(readFileSync(join(REPO, 'docs/public/releases', f), 'utf8')) as { version: string; from: string; date: string; items: { class: string; text: string }[] };
+    const r = JSON.parse(readFileSync(join(REPO, 'docs/public/releases', f), 'utf8')) as { version: string; from: string; date: string; items: { class: string; kind: string; component?: string; text: string }[] };
     const html = (await get(`/docs/releases/${r.version}.html`)).body.toString('utf8');
     const n = (c: string): number => r.items.filter((i) => i.class === c).length;
     const facts = flat(/<ul class="facts">[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '');
     ok(facts === `Date ${r.date} From ${r.from} Breaking ${n('breaking')} New ${n('new')} Fixes ${n('fix')}`, `releases/${r.version}.html states its own date, version before and counts`, `got "${facts}"`);
     ok(flat(/<p class="lede">[\s\S]*?<\/p>/.exec(html)?.[0] ?? '').startsWith(`These notes are generated from the engine's own records at ${r.from} and at ${r.version}`), `releases/${r.version}.html opens with where its notes come from`);
-    const under = (id: string): string => flat(new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '');
+    const section = (id: string): string => new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '';
+    const under = (id: string): string => flat(section(id));
+    const fixes = [...section('fixes').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => flat(m[1]));
     const at: Record<string, string> = { breaking: under('breaking-changes'), new: under('new'), fix: under('fixes') };
-    const gone = r.items.filter((i) => !at[i.class]?.includes(i.text.replace(/`/g, '').replace(/\s+/g, ' ').trim()));
+    const said = (i: (typeof r.items)[number]): boolean => {
+      const words = i.text.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+      if (i.kind !== 'set-summary') return !!at[i.class]?.includes(words);
+      const sentence = words.slice(`${i.component}: `.length);
+      return i.class === 'fix' && fixes.some((l) => l.endsWith(`: ${sentence}`) && l.slice(0, -sentence.length - 2).split(', ').includes(i.component!));
+    };
+    const gone = r.items.filter((i) => !said(i));
     ok(gone.length === 0, `releases/${r.version}.html says each of its ${r.items.length} changes under its own class`, gone.slice(0, 3).map((i) => `${i.class}: ${i.text}`).join('; '));
   }
 
@@ -398,8 +430,8 @@ try {
   ok(!/\{\{/.test(filled) && filled !== content, `the home page counts the ${counted} components and names release ${release.version}`);
   ok(home.status === 200 && home.type.startsWith('text/html') && content.length > 0 && landing.includes(filled), 'GET /docs/ is the page around docs/public/index.html, which it holds whole', `got ${home.status} ${home.type}`);
   ok((await get('/docs/index.html')).body.equals(home.body), 'GET /docs/index.html answers the same page');
-  // The three doors and what is behind each, typed from the approved drawing (Q-DS9); "Working with AI" joins the third with its page.
-  const DOORS: [string, string[]][] = [['Design a brand in Figma', ['guides/start-here.html', 'guides/theme-a-brand.html', 'guides/update-a-file-safely.html']], ["Use a brand's tokens in an app", ['guides/use-tokens-in-an-app.html', 'guides/export-tokens.html', 'foundations/color.html']], ['Work with an AI agent', ['guides/agent-link.html', 'llms.txt']]];
+  // The three doors and what is behind each, typed from the approved drawing (Q-DS9).
+  const DOORS: [string, string[]][] = [['Design a brand in Figma', ['guides/start-here.html', 'guides/theme-a-brand.html', 'guides/update-a-file-safely.html']], ["Use a brand's tokens in an app", ['guides/use-tokens-in-an-app.html', 'guides/export-tokens.html', 'foundations/color.html']], ['Work with an AI agent', ['guides/working-with-ai.html', 'guides/agent-link.html', 'llms.txt']]];
   const doors = [...(/<div class="doors">([\s\S]*?)<\/div>/.exec(landing)?.[1] ?? '').matchAll(/<section[^>]*>([\s\S]*?)<\/section>/g)].map((m) => [/<h2[^>]*>([^<]*)</.exec(m[1])?.[1], [...m[1].matchAll(/href="([^"]+)"/g)].map((l) => l[1])]);
   ok(JSON.stringify(doors) === JSON.stringify(DOORS), 'the home page opens on its three doors', JSON.stringify(doors));
   ok(content.includes('href="guides/index.html"'), 'the home page links the list of every guide');
@@ -468,6 +500,18 @@ try {
   const apart: string[] = [];
   for (const f of componentFiles) { const at = join(HERE, 'public/docs/components', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/components/${f}`)).body)) apart.push(f); }
   ok(componentFiles.length > 1 && apart.length === 0, `the site build writes the components' ${componentFiles.length} files, byte for byte what the dev server answers`, apart.slice(0, 8).join(', '));
+  // For search engines: the sitemap lists Studio and every page the build wrote, at the address the README gives, once.
+  const at = /<(https:\/\/[^/>]+)\/>/.exec(readFileSync(join(REPO, 'README.md'), 'utf8'))?.[1] ?? 'no address in README.md';
+  const map = existsSync(join(HERE, 'public/sitemap.xml')) ? readFileSync(join(HERE, 'public/sitemap.xml'), 'utf8') : '';
+  const locs = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+  const written = readdirSync(join(HERE, 'public/docs'), { recursive: true }).map((f) => String(f).split(sep).join('/')).filter((f) => f.endsWith('.html')).map((f) => `${at}/docs/${f === 'index.html' ? '' : f.replace(/\/index\.html$/, '/')}`);
+  ok(written.length >= 190 && JSON.stringify(locs) === JSON.stringify([`${at}/`, ...written].sort()), `the sitemap lists every page the site build writes, once (${locs.length}, floor 190)`, `missing: ${written.filter((w) => !locs.includes(w)).slice(0, 3).join(', ')}; extra: ${locs.filter((l) => l !== `${at}/` && !written.includes(l)).slice(0, 3).join(', ')}`);
+  ok(existsSync(join(HERE, 'public/robots.txt')) && readFileSync(join(HERE, 'public/robots.txt'), 'utf8').includes(`\nSitemap: ${at}/sitemap.xml\n`), 'robots.txt names the sitemap');
+  // The fonts (Q-DS11 A): each file docs.css asks for is served and built, a real woff2, with its license beside it.
+  const asked = [...readFileSync(join(REPO, 'docs/public/docs.css'), 'utf8').matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
+  const faces = await Promise.all(asked.map(async (f) => { const r = await get(`/docs/${f}`), at = join(HERE, 'public/docs', f); return r.status === 200 && r.type === 'font/woff2' && r.body.subarray(0, 4).toString('latin1') === 'wOF2' && existsSync(at) && readFileSync(at).equals(r.body); }));
+  ok(asked.length === 2 && faces.every(Boolean), 'the two fonts docs.css asks for are served, and built', asked.filter((_, i) => !faces[i]).join(', '));
+  ok(['OFL-Inter.txt', 'OFL-JetBrains-Mono.txt'].every((f) => existsSync(join(HERE, 'public/docs/fonts', f))), "each font's license is served beside it");
   const foundations = ['color', 'type', 'space', 'shape', 'motion'].flatMap((p) => ['', '-aurora', '-harbor'].map((b) => `foundations/${p}${b}.html`));
   const off: string[] = [];
   for (const f of foundations) { const at = join(HERE, 'public/docs', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/${f}`)).body)) off.push(f); }

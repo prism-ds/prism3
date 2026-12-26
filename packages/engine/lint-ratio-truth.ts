@@ -190,6 +190,7 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
     { label: `surfaces.light.inverseBase=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: n } } } as BrandInput },
     { label: `surfaces.light.base=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { base: n } } } as BrandInput },
   ]),
+  { label: 'surfaces.light.base on a palette', input: { ...MINIMAL_BRAND, brandColors: [{ name: 'sand', oklch: { l: 0.6, c: 0.03, h: 65 } }], surfaces: { light: { base: { palette: 'sand', step: 25 } } } } as BrandInput },
   // A bright brand whose button keeps its color as entered (#5976): the edge carries the fill's bar.
   { label: 'exactBrandColor, bright primary', input: { ...MINIMAL_BRAND, primary: { l: 0.95, c: 0.19, h: 108 }, exactBrandColor: true } as BrandInput },
   { label: 'surfaces.dark.inverseBase=25', input: { ...MINIMAL_BRAND, surfaces: { dark: { inverseBase: 25 } } } as BrandInput },
@@ -290,7 +291,7 @@ const FLOORS: readonly Floor[] = [
 const EDGED_FILL = /^(interactive\.\w+)\.fill\.(rest|hover|pressed|focused)$/, FILL_EDGE = /^(?:inverse\.)?interactive\.\w+\.fill-edge$/;
 /** ARM H: the roles that carry no minimum of their own, and why. One that gains a minimum moves to `FLOORS`. */
 const NO_FLOOR: ReadonlyArray<{ roles: RegExp; why: string }> = [
-  { roles: /^(inverse\.)?background\.\w+$|^foreground\.(primary|secondary|tertiary|raised)$|^inverse\.foreground\.(primary|secondary)$/, why: 'a surface: the inks on it carry the minimum' },
+  { roles: /^(inverse\.)?background\.\w+$|^foreground\.(primary|secondary|tertiary|raised|selected)$|^inverse\.foreground\.(primary|secondary)$/, why: 'a surface: the inks on it carry the minimum' },
   { roles: /^(inverse\.)?(foreground\.\w+-subtle|disabled\.fill|field\.fill)$/, why: 'a quiet fill: the ink or the edge on it carries the minimum' },
   { roles: /^interactive\.neutral\.fill\.\w+$/, why: 'the quiet neutral fill: `interactive.neutral.on-fill` carries the minimum' },
   { roles: /^(inverse\.)?interactive\.\w+\.hover-fill\.\w+$/, why: 'a quiet fill: the ink on it carries the pair, held by HELD_PAIRS' },
@@ -448,7 +449,9 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
       const at = /^(inverse\.)?(interactive\.[\w-]+)\.(text|icon)\.pressed$/.exec(key);
       if (!at) continue;
       const column = `${at[1] ?? ''}${at[2]}`, page = roles[`${at[1] ?? ''}background.primary`];
-      for (const washKey of [`${column}.overlay.pressed`, `${column}.subtle-fill.pressed`]) {
+      // Where the neutral column has the plain wash, its own tint is drawn under no label (#5483, owner 2 A).
+      const tintUnused = /(^|\.)interactive\.neutral$/.test(column) && roles[`${column}.overlay.pressed`] !== undefined;
+      for (const washKey of [`${column}.overlay.pressed`, ...(tintUnused ? [] : [`${column}.subtle-fill.pressed`])]) {
         const wash = roles[washKey];
         if (!wash) continue;
         pressedOnWash++;

@@ -169,7 +169,7 @@ const firstListOf = (def: ComponentDef, id: string): RelatedKey | undefined => R
 /** THE AXES NO PROP SETS (#4529), typed here: a field's one-value `style` is the brand's Field style setting, Image's
  *  `status` follows the file's loading, and Page nav and Menu group have one value each. */
 const UNDRIVEN_AXES: readonly string[] = ['text-field.style', 'textarea.style', 'select.style', 'password-field.style', 'search-field.style',
-  'card-number-field.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type',
+  'card-number-field.style', 'number-input.style', 'code-input-cell.style', 'image.status', 'page-nav.orientation', 'menu-group.type',
   // #3102: the group owns both, and the tile derives them (Q3102.3 A).
   'choice-tile.selection', 'choice-tile.indicator'];
 
@@ -961,8 +961,8 @@ if (unbuiltChecked < 5) note(`NOT BUILT YET floor: only ${unbuiltChecked} "…, 
 // from `composition.planned`, so a def cannot drop its own check; one that ships fails below and leaves the list. Only the
 // forms that send a reader somewhere are read: "(a combobox)", "use a combobox", "that is a combobox", "(Select, or a combobox)".
 // A name used as a setting ("the slides of a carousel") sends nobody anywhere and is not read. A later sentence that says
-// "The combobox and number field are not built yet." marks both. Counter's "a number input" joins when its prose is marked (#4530).
-const UNBUILT = ['combobox', 'number field', 'date picker', 'rich-text editor', 'code editor', 'tree', 'meter', 'table'];
+// "The combobox and date picker are not built yet." marks both. Number input shipped (#2606), so it left the list.
+const UNBUILT = ['combobox', 'date picker', 'rich-text editor', 'code editor', 'tree', 'meter', 'table'];
 let alternativesRead = 0;
 for (const u of UNBUILT) if (builtPhrases.has(u)) note(`UNBUILT LIST: \`${builtPhrases.get(u)}\` is registered, so "${u}" leaves UNBUILT and the prose names the component`);
 for (const [id, e] of Object.entries<any>(entries)) walkStrings(e, '', (text, path) => {

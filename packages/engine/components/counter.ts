@@ -87,7 +87,7 @@ export const counter: ComponentDef = {
   tileGlyph: TILE_GLYPHS['counter'],
   summary: 'A whole-number quantity between a minus and a plus button, such as an item count in a bag.',
   description:
-    'A small whole-number quantity shown between a minus and a plus button, such as the item count on a product card or a bag line. The buttons change the value by one; the value itself is shown, not typed. Min and max are settable, with min 0 by default, and at a limit the matching button is inactive. Outline draws the field\'s edge around the row, with the glyphs inside it. Ghost draws no box, and each button is a light circle. For typed numeric entry in a form, use a number input.',
+    'A small whole-number quantity shown between a minus and a plus button, such as the item count on a product card or a bag line. The buttons change the value by one; the value itself is shown, not typed. Min and max are settable, with min 0 by default, and at a limit the matching button is inactive. Outline draws the field\'s edge around the row, with the glyphs inside it. Ghost draws no box, and each button is a light circle. For typed numeric entry in a form, use NumberInput.',
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'What is counted, such as "Quantity". The accessible name of the value, always present in code; shown above the counter unless hideLabel is set.' },
@@ -381,7 +381,7 @@ export const counter: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.',
+    usage: 'Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use NumberInput.',
     do: [
       'Set max when stock or a per-order limit exists, and state the limit in the message',
       'Name the buttons for the item in a list of line items ("Increase quantity, Trail runner")',
@@ -394,7 +394,7 @@ export const counter: ComponentDef = {
     ],
     dont: [
       'Turn on the label\'s required marker; a counter always holds a value, so it can\'t be left empty',
-      'Use it for a large or precise number, such as a price or a measurement; use a number input',
+      'Use it for a large or precise number, such as a price or a measurement; use NumberInput',
       'Use it for a count shown on another element, such as unread messages; use Badge',
       'Put the minus and plus buttons in the Tab order; the arrow keys already step the value',
       'Hide the minus and plus buttons with `aria-hidden`; they stay in the accessibility tree for pointer and touch users of assistive technology',
@@ -406,7 +406,7 @@ export const counter: ComponentDef = {
   ai: {
     primaryPurpose: 'Set a small whole-number quantity with a minus and a plus button around the displayed value.',
     whenToUse: 'An item count on a product card or a bag line, a number of guests or tickets: a small count, usually changed by one, with a known minimum and often a maximum.',
-    avoidWhen: 'The number is typed, large, precise or decimal, such as a price or a measurement (use a number input). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).',
+    avoidWhen: 'The number is typed, large, precise or decimal, such as a price or a measurement (use NumberInput). The count is shown on another element rather than set by the user, such as unread messages (use Badge). The options are a short fixed list to compare (use Select or SegmentedControl).',
     commonPartners: ['flush-icon-button', 'field-label', 'field-message', 'button'],
     triggerKeywords: ['counter', 'quantity', 'quantity stepper', 'quantity selector', 'plus minus', 'item count', 'add to bag quantity'],
     generationPriority: 2,
@@ -414,8 +414,7 @@ export const counter: ComponentDef = {
 
   composition: {
     composesWith: ['field-label', 'flush-icon-button', 'focus-ring', 'field-message'],
-    alternativeTo: ['select', 'segmented-control', 'text-field'],
-    planned: ['number-field'],
+    alternativeTo: ['select', 'segmented-control', 'text-field', 'number-input'],
     replacesPatterns: ['an `<input type="number">` for an item count', 'a select of 1 to 10 for a bag quantity', 'two IconButtons around a `<span>` with no spinbutton semantics'],
   },
 

@@ -293,7 +293,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     return {
       el,
       // The curve changes under the dot without starting it over, so a drag shows one run becoming another.
-      follow: (b) => { if (anim) anim.effect?.updateTiming({ easing: `cubic-bezier(${b.join(', ')})` }); else start(b, Infinity); },
+      // A drag that starts while the run after an edit is still playing takes over from it: only a run that repeats lasts a drag.
+      follow: (b) => { if (anim?.effect?.getTiming().iterations === Infinity) anim.effect.updateTiming({ easing: `cubic-bezier(${b.join(', ')})` }); else start(b, Infinity); },
       once: (b) => start(b, 1),
       end: () => { anim?.cancel(); anim = null; },
     };
@@ -373,9 +374,14 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
           const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m);
           tryMove(i, pt.x / 100, (100 - pt.y) / 100);
         };
-        const up = (): void => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); run.end(); commit(); };
+        const was = [...b];
+        const stop = (): void => { c.removeEventListener('pointermove', move); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', cancel); run.end(); };
+        const up = (): void => { stop(); commit(); };
+        // A drag the browser takes away (a touch it turns into a gesture) writes nothing: the handle goes back to where it was.
+        const cancel = (): void => { stop(); b = was; say(null); draw(); };
         c.addEventListener('pointermove', move);
         c.addEventListener('pointerup', up);
+        c.addEventListener('pointercancel', cancel);
       };
       c.addEventListener('pointerdown', press);
       hits[i]!.addEventListener('pointerdown', press);
@@ -712,7 +718,13 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   };
 
   const render = (): void => {
-    const { key: focusKey, again } = keepFocus(root);
+    const { had, key: focusKey, again } = keepFocus(root);
+    // A track's question and its Reset go once they are used, so focus stays in that track: the same control, else its preset.
+    const track = focusKey ? had?.closest<HTMLElement>('[data-p3="motion-track-panel"]')?.dataset.motionTrack : undefined;
+    const inTrack = (): HTMLElement | null => {
+      const p = root.querySelector(`[data-p3="motion-track-panel"][data-motion-track="${track}"]`);
+      return p?.querySelector<HTMLElement>(`[data-p3="${focusKey}"]`) ?? p?.querySelector<HTMLElement>('[data-p3="motion-track-preset"]') ?? null;
+    };
     const scrollTop = host.scrollTop;
     shapeKey = shape();
     items = [];
@@ -725,7 +737,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
     filter();
     if (focusPick && pickFocus) { focusPick = false; (pickFocus as () => void)(); }
-    else if (focusKey) again()?.focus({ preventScroll: true });
+    else if (focusKey) (track ? inTrack() : again())?.focus({ preventScroll: true });
     if (host.scrollTop !== scrollTop) host.scrollTop = scrollTop;
   };
 

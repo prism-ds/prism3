@@ -85,8 +85,8 @@ Read the output — it is the contract:
 - **`aliases: N/N resolve | mode contracts: M/M pass`** — every reference resolved and
   every per-mode contrast contract held. This is the pass bar.
 - **`notes`** — confirmed choices and warnings: `action: the primary palette, by default — actionPalette is not set.`, a pinned
-  anchor that fell **out of gamut** (the engine clamps + flags it — nudge the anchor's
-  chroma down if you meant it to be exact), the tinted-surface floor, etc. Read every
+  anchor that fell **out of gamut** (the engine keeps its lightness and hue, lowers
+  its chroma until sRGB can show it, and names both chromas), the tinted-surface floor, etc. Read every
   note; each is a decision to confirm or fix.
 - **Exit 0** = clean. **Exit 1** = a schema violation, a broken alias, or a **failed
   contrast contract** — the message names it. Fix the *input* and re-run. A failed contrast

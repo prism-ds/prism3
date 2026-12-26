@@ -75,7 +75,7 @@ Use inside another component where the icon is itself the control: the minus and
 
 - **Enter:** none (present on mount)
 - **Exit:** none
-- **Reduced motion:** The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast.
+- **Reduced motion:** The glyph color change, and the round shape's fill, run on the motion.preset.state preset. A press runs its color change on the motion.preset.press preset, and the release runs on motion.preset.state. Under prefers-reduced-motion the color change stays, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise.
 
 ## Content guidelines
 
@@ -87,7 +87,7 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `icon-button-neutral`, `icon-button`
-- **Often used with:** `icon`, `counter`, `dialog`, `toast`, `breadcrumb-item`, `banner`, `popover`
+- **Often used with:** `icon`, `counter`, `number-input`, `dialog`, `toast`, `breadcrumb-item`, `banner`, `popover`
 - **Replaces:**
   - an `<svg>` with a click handler and no button
   - an IconButton with its padding overridden to zero

@@ -52,6 +52,10 @@
           "$type": "color",
           "$value": "{pds3.core.palette.white}"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.025}"
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.450}"
@@ -643,6 +647,20 @@
                   "hex": "#0d0d0e"
                 }
               }
+            }
+          },
+          "overlay": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.black-alpha.10}"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.black-alpha.20}"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.black-alpha.20}"
             }
           },
           "subtle-fill": {
@@ -1299,6 +1317,20 @@
               "pressed": {
                 "$type": "color",
                 "$value": "{pds3.core.palette.neutral.200}"
+              }
+            },
+            "overlay": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.10}"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.20}"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.20}"
               }
             },
             "subtle-fill": {

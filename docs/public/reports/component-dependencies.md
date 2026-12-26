@@ -22,10 +22,10 @@ Generated from the component definitions and the emission by `packages/engine/em
 | choice-tile | choice-tile-group | choice-tile-group |
 | code-input-cell | code-input | code-input |
 | divider | accordion, dialog | accordion, dialog |
-| field-label | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea |
-| field-message | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, password-field, progress, radio-group, search-field, select, slider, text-field, textarea |
-| flush-icon-button | banner, breadcrumb-item, counter, dialog, popover, toast | banner, breadcrumb-item, breadcrumbs, counter, dialog, popover, toast |
-| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, choice-tile, counter, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, dialog, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
+| field-label | card-number-field, checkbox-group, choice-tile-group, code-input, counter, number-input, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, number-input, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea |
+| field-message | card-number-field, checkbox-group, choice-tile-group, code-input, counter, number-input, password-field, progress, radio-group, search-field, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, number-input, password-field, progress, radio-group, search-field, select, slider, text-field, textarea |
+| flush-icon-button | banner, breadcrumb-item, counter, dialog, number-input, popover, toast | banner, breadcrumb-item, breadcrumbs, counter, dialog, number-input, popover, toast |
+| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, choice-tile, counter, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, dialog, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, number-input, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
 | link | banner, breadcrumb-item, breadcrumbs, step-item | banner, breadcrumb-item, breadcrumbs, step-item, steps |
 | list-item | list | list |
 | menu-item | menu, menu-group | menu, menu-group |
@@ -89,6 +89,7 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | menu-group | 2 | menu-item | focus-ring, menu-item |
 | menu-item | 1 | focus-ring | focus-ring |
 | nav-item | 1 | badge, focus-ring | badge, focus-ring |
+| number-input | 2 | field-label, field-message, flush-icon-button | field-label, field-message, flush-icon-button, focus-ring |
 | page-nav | 2 | nav-item | badge, focus-ring, nav-item |
 | pagination | 2 | pagination-item | focus-ring, pagination-item |
 | pagination-item | 1 | focus-ring | focus-ring |
@@ -222,6 +223,10 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | menu-item | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | nav-item | count | nest | badge | nest-fixed | type=count, style=contained, size=medium, emphasis=bold, tone=neutral | — | — |
 | nav-item | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
+| number-input | decrement | nest | flush-icon-button | nest-exposed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | size | state |
+| number-input | increment | nest | flush-icon-button | nest-exposed | shape=flush, size=medium, surface=default, tone=neutral, state=rest | size | state |
+| number-input | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | size | emphasis, weight |
+| number-input | message | nest | field-message | nest-fixed | status=default | status | — |
 | page-nav | item1 | nest | nav-item | nest-fixed | orientation=horizontal, selection=selected, expansion=none, state=rest | — | — |
 | page-nav | item2 | nest | nav-item | nest-fixed | orientation=horizontal, selection=unselected, expansion=none, state=rest | — | — |
 | page-nav | item3 | nest | nav-item | nest-fixed | orientation=horizontal, selection=unselected, expansion=none, state=rest | — | — |

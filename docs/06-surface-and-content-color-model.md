@@ -86,7 +86,7 @@ a marker inside each family, so the inverse form of any role is `inverse.` + its
 | `foreground.tertiary` | ~neutral.100 | neutral.750 | a third surface step |
 | `inverse.foreground.primary…tertiary` | neutral.900…700 | … | dark surfaces in light mode (the strong/bold neutral fill; ex-`foreground.primary=950` lands here) |
 | `foreground.{brand,success,warning,danger,info}` | semantic.600 | … | **bold** solid semantic fills (filled badge / banner / button) |
-| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a gray one lighter than 400 (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
+| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a tinted one lighter than neutral 400 (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
 
 Tonal **in both modes** — surfaces step in tone; **shadow is additive** for things
 that genuinely float (a dialog = a foreground surface + `shadow.lg`), not the sole
@@ -300,9 +300,13 @@ Owner decisions Q5792.1 B, .2 B and .3 B, after a review of nine published syste
 - **The page.** With no page declared, dark starts at `neutral.900`, not 950, and every tier above it moves one
   step. Seven of the nine systems start lighter than 950, and it left cards and shadows little room to show. A
   brand that declares `surfaces.dark.base` keeps its page.
-- **The gray fills follow it.** The gray button and the disabled fill sit two and four steps past the page (800 and
-  700), or they would be the card's own color. Over a 950 or black page they stay at 850 and 750.
+- **The gray fills follow it.** The gray button and the disabled fill sit two and three steps past the page (800 and
+  750), or they would be the card's own color. Over a 950 or black page they sit at 850 and 800.
   On a page a brand sets at 800 or lighter, the button stays at 850, or its pressed label would miss 4.5:1.
+  The disabled fill was one step lighter, the color of a hovered gray button, until #6025 (owner Q6025.1 A, 2026-12-26).
+- **Field and switch edges reach 3:1 on the grays too.** In dark, `field.border.rest` and the danger, warning and
+  success borders clear 3:1 on `foreground.secondary` and `foreground.tertiary` as well as on the page (#6283, owner
+  Q6283.1 A, 2026-12-26; a black page did first, #5976).
 - **Main text.** `text.primary`, `icon.primary` and the neutral button's ink are `neutral.050`, 14.8:1 on the page.
   The softened white of the inverse band and of labels on fills stays `neutral.025`.
 - **Supporting text** aims for 6:1 (above).
@@ -341,6 +345,29 @@ step, 950, where no shadow shows on the page.
   other dark page keeps its panel on the card.
 - **A brand's own colors win.** An override of `foreground.raised` stays, and one of the card still carries the panel.
   Either one turns the lift off in that mode, grays and edges included, so the brand keeps every color it had.
+
+#### Decided (2026-12-24, #5976): a light page can use any palette the brand has, with white cards above it
+
+The owner's decision of 2026-12-24, in place of an `off-white` option (Q-P4.7 to .10, withdrawn before it shipped). The gray
+steps lose their tint toward white and start far apart, so a page at 050 was a mid gray with a darker card on it.
+
+- **The page.** `surfaces.light.base` takes `{ palette, step }`, as the inverse section does: any palette but a status one. A brand that
+  wants an exact page adds a palette from its own grays, pins the lightest ones, and names a step. No new color names.
+- **How light.** The step is 90% light or more. There every contrast check holds, whatever the palette's hue and strength;
+  under it the slider's track is the first to miss. A darker step is refused, and the message names the darkest that works.
+- **Its two quieter tiers** are the next steps down that palette that a person can tell apart. A brand's pinned grays can sit
+  close together, so a step that looks like the one before is passed over. Either tier can be set, on any palette.
+- **Above it.** Cards are white, and so are dialogs and menus by default. The second and
+  third surfaces are both the page's third tier, so a skeleton and the tracks of progress, a segmented control and a switch show on
+  the page and on a card. Harbor's page is 1.06:1 from its card, so the card's border and
+  shadow carry it. The divider never falls under its 1.4:1 target here.
+- **High contrast light** is what a white page gives, floor included.
+- **A brand's own colors win:** its tiers, card, dialog, divider and status colors, as on any page.
+- **Dark stays on the grays.** A dark page's cards, panel and gray buttons are steps of the gray ramp, so naming another palette
+  there needs its own design. It is refused in words.
+- **A gray page by number keeps its gray cards.** `base: 50` is unchanged, and so is the neutral palette by name.
+- **An added brand** brings the palette its page or inverse section is on, though the file has none by that name.
+- **Harbor**, whose brief asks for a warm off-white, has a warm gray palette, `sand`, for its page.
 
 #### Decided (2026-12-23, #5976): on a gray light page, quiet status backgrounds are the status color at 10%
 

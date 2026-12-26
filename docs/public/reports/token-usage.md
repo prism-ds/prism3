@@ -1,6 +1,6 @@
 # Token usage
 
-Where each token is bound: by which component, on which part, and at which variants and states. 312 of 944 emitted tokens are bound by at least one component.
+Where each token is bound: by which component, on which part, and at which variants and states. 313 of 951 emitted tokens are bound by at least one component.
 
 Two sources feed each entry. **Keys** are the binding keys in the component definition. **Parts** are where the design-file projection draws the token; "where" lists the axis values a part is bound at, leaves out any axis bound at every value, and counts the members. A key marked "not drawn" names the token but no member draws it; another key on the row does.
 
@@ -16,7 +16,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### `border-width.hairline`
 
-Type: dimension. Bound by 31 component(s).
+Type: dimension. Bound by 32 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -41,6 +41,9 @@ Type: dimension. Bound by 31 component(s).
 | icon-button-destructive | `border-width` | container | every member (216 of 216) |
 | icon-button-neutral | `border-width` | container | every member (216 of 216) |
 | menu | `border-width` | panel | every member (1 of 1) |
+| number-input | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest`, `caret-width` | caret | state: focus-visible (12 of 84) |
+|  |  | caretEnd | state: focus-visible-filled (12 of 84) |
+|  |  | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | pagination-item | `border-width` | container | every member (87 of 87) |
 | password-field | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest`, `caret-width` | caret | state: focus-visible (12 of 84) |
 |  |  | caretEnd | state: focus-visible-filled (12 of 84) |
@@ -149,7 +152,7 @@ Type: color. Bound by 1 component(s).
 
 ### `color.border.danger`
 
-Type: color. Bound by 13 component(s).
+Type: color. Bound by 14 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -159,6 +162,7 @@ Type: color. Bound by 13 component(s).
 | checkbox-control | `error.checked.border.focus-visible`, `error.checked.border.hover`, `error.checked.border.pressed`, `error.checked.border.rest`, `error.indeterminate.border.focus-visible`, `error.indeterminate.border.hover`, `error.indeterminate.border.pressed`, `error.indeterminate.border.rest`, `error.unchecked.border.focus-visible`, `error.unchecked.border.hover`, `error.unchecked.border.pressed`, `error.unchecked.border.rest` | control | state: focus-visible, hover, pressed, rest · status: error (36 of 90) |
 | choice-tile | `error.checked.border.focus-visible`, `error.checked.border.hover`, `error.checked.border.pressed`, `error.checked.border.rest`, `error.unchecked.border.focus-visible`, `error.unchecked.border.hover`, `error.unchecked.border.pressed`, `error.unchecked.border.rest` | container | state: focus-visible, hover, pressed, rest · status: error (48 of 120) |
 | code-input-cell | `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.rest` | container | state: filled, focus-visible, focus-visible-filled, hover, rest · status: error (20 of 48) |
+| number-input | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (18 of 84) |
 | password-field | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (18 of 84) |
 | radio-control | `error.checked.border.focus-visible`, `error.checked.border.hover`, `error.checked.border.pressed`, `error.checked.border.rest`, `error.unchecked.border.focus-visible`, `error.unchecked.border.hover`, `error.unchecked.border.pressed`, `error.unchecked.border.rest` | control | state: focus-visible, hover, pressed, rest · status: error (24 of 60) |
 | search-field | `error.border.empty` (not drawn), `error.border.filled`, `error.border.focus-visible`, `error.border.focus-visible-filled`, `error.border.hover`, `error.border.read-only`, `error.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: error (18 of 84) |
@@ -169,7 +173,7 @@ Type: color. Bound by 13 component(s).
 
 ### `color.border.focus`
 
-Type: color. Bound by 9 component(s).
+Type: color. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -177,6 +181,7 @@ Type: color. Bound by 9 component(s).
 | code-input-cell | `border.focus-visible`, `border.focus-visible-filled` | container | state: focus-visible, focus-visible-filled · status: default (8 of 48) |
 | counter | `outline.border.focus-visible` | control | appearance: outline · state: focus-visible (3 of 18) |
 | focus-ring | `border` | ring | surface: default (1 of 2) |
+| number-input | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
 | password-field | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
 | search-field | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
 | select | `border.focus-visible`, `border.focus-visible-filled` | control | state: focus-visible, focus-visible-filled · status: default (6 of 84) |
@@ -221,13 +226,14 @@ Type: color. Bound by 6 component(s).
 
 ### `color.border.success`
 
-Type: color. Bound by 8 component(s).
+Type: color. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `success.status.contained.subtle.border` | surface | emphasis: subtle · style: contained · tone: success · type: status (2 of 50) |
 | banner | `success.border` | container | tone: success (2 of 10) |
 | card-number-field | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
+| number-input | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
 | password-field | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
 | search-field | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
 | select | `success.border.empty` (not drawn), `success.border.filled`, `success.border.focus-visible`, `success.border.focus-visible-filled`, `success.border.hover`, `success.border.read-only`, `success.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: success (18 of 84) |
@@ -274,13 +280,14 @@ Type: color. Bound by 18 component(s).
 
 ### `color.border.warning`
 
-Type: color. Bound by 8 component(s).
+Type: color. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `warning.status.contained.subtle.border` | surface | emphasis: subtle · style: contained · tone: warning · type: status (2 of 50) |
 | banner | `warning.border` | container | tone: warning (2 of 10) |
 | card-number-field | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
+| number-input | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
 | password-field | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
 | search-field | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
 | select | `warning.border.empty` (not drawn), `warning.border.filled`, `warning.border.focus-visible`, `warning.border.focus-visible-filled`, `warning.border.hover`, `warning.border.read-only`, `warning.border.rest` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest · status: warning (18 of 84) |
@@ -289,7 +296,7 @@ Type: color. Bound by 8 component(s).
 
 ### `color.disabled.border`
 
-Type: color. Bound by 23 component(s).
+Type: color. Bound by 24 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -305,6 +312,7 @@ Type: color. Bound by 23 component(s).
 | icon-button | `disabled.border` | container | appearance: outline · state: disabled · surface: default (6 of 216) |
 | icon-button-destructive | `disabled.border` | container | appearance: outline · state: disabled · surface: default (6 of 216) |
 | icon-button-neutral | `disabled.border` | container | appearance: outline · state: disabled · surface: default (6 of 216) |
+| number-input | `disabled.border` | control | state: disabled (12 of 84) |
 | password-field | `disabled.border` | control | state: disabled (12 of 84) |
 | radio-control | `disabled.border` | control | state: disabled (12 of 60) |
 | search-field | `disabled.border` | control | state: disabled (12 of 84) |
@@ -319,7 +327,7 @@ Type: color. Bound by 23 component(s).
 
 ### `color.disabled.fill`
 
-Type: color. Bound by 17 component(s).
+Type: color. Bound by 18 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -333,6 +341,7 @@ Type: color. Bound by 17 component(s).
 | icon-button | `disabled.fill` | container | appearance: filled · state: disabled · surface: default (6 of 216) |
 | icon-button-destructive | `disabled.fill` | container | appearance: filled · state: disabled · surface: default (6 of 216) |
 | icon-button-neutral | `disabled.fill` | container | appearance: filled · state: disabled · surface: default (6 of 216) |
+| number-input | `disabled.fill` | control | state: disabled (12 of 84) |
 | password-field | `disabled.fill` | control | state: disabled (12 of 84) |
 | search-field | `disabled.fill` | control | state: disabled (12 of 84) |
 | select | `disabled.fill` | control | state: disabled (12 of 84) |
@@ -363,7 +372,7 @@ Type: color. Bound by 15 component(s).
 |  |  | leadingVisual | state: disabled (3 of 15) |
 | pagination-item | `disabled.icon` | nextGlyph | selection: unselected · state: disabled · style: border · type: next (6 of 87) |
 |  |  | previousGlyph | selection: unselected · state: disabled · style: border · type: previous (6 of 87) |
-| segmented-control-segment | `disabled.icon` | leadingVisual | state: disabled (6 of 30) |
+| segmented-control-segment | `disabled.icon` | leadingVisual | selection: unselected · state: disabled (3 of 30) |
 | tab-item | `disabled.icon` | leadingVisual | state: disabled (6 of 30) |
 | tag | `disabled.icon` | checkGlyph | selection: selected · state: disabled · type: select (3 of 45) |
 |  |  | closeGlyph | selection: unselected · state: disabled · type: dismissible (3 of 45) |
@@ -373,7 +382,7 @@ Type: color. Bound by 15 component(s).
 
 ### `color.disabled.on-fill`
 
-Type: color. Bound by 18 component(s).
+Type: color. Bound by 20 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -396,12 +405,21 @@ Type: color. Bound by 18 component(s).
 | icon-button | `disabled.icon.on-fill` | icon | appearance: filled · state: disabled · surface: default (6 of 216) |
 | icon-button-destructive | `disabled.icon.on-fill` | icon | appearance: filled · state: disabled · surface: default (6 of 216) |
 | icon-button-neutral | `disabled.icon.on-fill` | icon | appearance: filled · state: disabled · surface: default (6 of 216) |
+| number-input | `disabled.icon.on-fill`, `disabled.indicator.on-fill`, `disabled.label.on-fill` | decrement | state: disabled (12 of 84) |
+|  |  | increment | state: disabled (12 of 84) |
+|  |  | leadingVisual | state: disabled (12 of 84) |
+|  |  | placeholder | state: disabled (12 of 84) |
+|  |  | prefix | state: disabled (12 of 84) |
+|  |  | suffix | state: disabled (12 of 84) |
 | password-field | `disabled.icon.on-fill`, `disabled.label.on-fill` | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
 | radio-control | `disabled.indicator` | dot | selection: checked · state: disabled (6 of 60) |
 | search-field | `disabled.icon.on-fill`, `disabled.label.on-fill` | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
 |  |  | trailingVisual | state: disabled (12 of 84) |
+| segmented-control-segment | `disabled.icon.on-fill`, `disabled.label.on-fill` | label | selection: selected · state: disabled (3 of 30) |
+|  |  | labelReserve | selection: selected · state: disabled (3 of 30) |
+|  |  | leadingVisual | selection: selected · state: disabled (3 of 30) |
 | select | `disabled.icon.on-fill`, `disabled.label.on-fill` | chevronGlyph | state: disabled (12 of 84) |
 |  |  | leadingVisual | state: disabled (12 of 84) |
 |  |  | placeholder | state: disabled (12 of 84) |
@@ -434,8 +452,8 @@ Type: color. Bound by 17 component(s).
 | pagination-item | `disabled.label` | nextText | labeled: true · selection: unselected · state: disabled · style: border · type: next (3 of 87) |
 |  |  | previousText | labeled: true · selection: unselected · state: disabled · style: border · type: previous (3 of 87) |
 | radio-row | `disabled.indicator`, `disabled.label` | (not drawn) | — |
-| segmented-control-segment | `disabled.label` | label | state: disabled (6 of 30) |
-|  |  | labelReserve | state: disabled (6 of 30) |
+| segmented-control-segment | `disabled.label` | label | selection: unselected · state: disabled (3 of 30) |
+|  |  | labelReserve | selection: unselected · state: disabled (3 of 30) |
 | slider | `disabled.body`, `disabled.label` | maxLabel | state: disabled (24 of 120) |
 |  |  | milestone | state: disabled (24 of 120) |
 |  |  | minLabel | state: disabled (24 of 120) |
@@ -450,13 +468,14 @@ Type: color. Bound by 17 component(s).
 
 ### `color.field.border.hover`
 
-Type: color. Bound by 10 component(s).
+Type: color. Bound by 11 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `border.hover` | control | state: hover · status: default (3 of 84) |
 | checkbox-control | `unchecked.border.hover` | control | selection: unchecked · state: hover · status: default (3 of 90) |
 | code-input-cell | `border.hover` | container | state: hover · status: default (4 of 48) |
+| number-input | `border.hover` | control | state: hover · status: default (3 of 84) |
 | password-field | `border.hover` | control | state: hover · status: default (3 of 84) |
 | radio-control | `unchecked.border.hover` | control | selection: unchecked · state: hover · status: default (3 of 60) |
 | search-field | `border.hover` | control | state: hover · status: default (3 of 84) |
@@ -467,7 +486,7 @@ Type: color. Bound by 10 component(s).
 
 ### `color.field.border.rest`
 
-Type: color. Bound by 11 component(s).
+Type: color. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -475,6 +494,7 @@ Type: color. Bound by 11 component(s).
 | checkbox-control | `unchecked.border` | control | selection: unchecked · state: focus-visible, pressed, rest · status: default (9 of 90) |
 | code-input-cell | `border` | container | state: filled, rest · status: default (8 of 48) |
 | counter | `outline.border` | control | appearance: outline · state: rest (3 of 18) |
+| number-input | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | password-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
 | radio-control | `unchecked.border` | control | selection: unchecked · state: focus-visible, pressed, rest · status: default (9 of 60) |
 | search-field | `border`, `border.read-only` | control | state: filled, read-only, rest · status: default (9 of 84) |
@@ -485,13 +505,15 @@ Type: color. Bound by 11 component(s).
 
 ### `color.field.caret`
 
-Type: color. Bound by 6 component(s).
+Type: color. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `caret`, `caret-end` | caret | state: focus-visible (12 of 84) |
 |  |  | caretEnd | state: focus-visible-filled (12 of 84) |
 | code-input-cell | `caret` | caret | state: focus-visible (8 of 48) |
+| number-input | `caret`, `caret-end` | caret | state: focus-visible (12 of 84) |
+|  |  | caretEnd | state: focus-visible-filled (12 of 84) |
 | password-field | `caret`, `caret-end` | caret | state: focus-visible (12 of 84) |
 |  |  | caretEnd | state: focus-visible-filled (12 of 84) |
 | search-field | `caret`, `caret-end` | caret | state: focus-visible (12 of 84) |
@@ -502,13 +524,14 @@ Type: color. Bound by 6 component(s).
 
 ### `color.field.fill`
 
-Type: color. Bound by 8 component(s).
+Type: color. Bound by 9 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | code-input-cell | `fill` | container | state: filled, focus-visible, focus-visible-filled, hover, rest (40 of 48) |
 | counter | `outline.fill` | control | appearance: outline · state: focus-visible, rest (6 of 18) |
+| number-input | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | password-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | search-field | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | select | `fill` | control | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
@@ -561,12 +584,11 @@ Type: color. Bound by 2 component(s).
 
 ### `color.foreground.primary`
 
-Type: color. Bound by 2 component(s).
+Type: color. Bound by 1 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | banner | `neutral.fill` | container | tone: neutral (2 of 10) |
-| segmented-control-segment | `disabled.fill`, `selected.fill` | indicator | selection: selected (15 of 30) |
 
 ### `color.foreground.raised`
 
@@ -589,6 +611,14 @@ Type: color. Bound by 4 component(s).
 |  |  | track | shape: linear · size: medium (4 of 12) |
 | segmented-control | `fill` | track | every member (3 of 3) |
 | switch-control | `off.fill` | track | selection: off · state: focus-visible, hover, pressed, rest (16 of 40) |
+
+### `color.foreground.selected`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| segmented-control-segment | `disabled.fill`, `selected.fill` | indicator | selection: selected (15 of 30) |
 
 ### `color.foreground.success`
 
@@ -716,7 +746,7 @@ Type: color. Bound by 1 component(s).
 
 ### `color.icon.primary`
 
-Type: color. Bound by 10 component(s).
+Type: color. Bound by 11 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -726,6 +756,7 @@ Type: color. Bound by 10 component(s).
 | icon | `icon`, `tone.primary` (not drawn) | glyph | every member (63 of 63) |
 | list-item | `icon`, `indicator` | bullet | type: unordered (4 of 12) |
 |  |  | icon | type: icon (4 of 12) |
+| number-input | `icon` | leadingVisual | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | pagination-item | `unselected.ellipsis.icon` | gapGlyph | labeled: false · selection: unselected · state: rest · style: border · type: ellipsis (3 of 87) |
 | password-field | `icon` | leadingVisual | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | search-field | `icon` | leadingVisual | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
@@ -844,8 +875,8 @@ Type: color. Bound by 3 component(s).
 | button-destructive | `outline.icon.hover`, `text.icon.hover` | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: default · trailing: true (18 of 576) |
 | icon-button-destructive | `ghost.icon.hover`, `outline.icon.hover` | icon | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
-| menu-item | `destructive.icon.hover` | checkGlyph | intent: destructive · state: hover · type: action (1 of 15) |
-|  |  | leadingVisual | intent: destructive · state: hover · type: action (1 of 15) |
+| menu-item | `destructive.icon.focus-visible`, `destructive.icon.hover` | checkGlyph | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
+|  |  | leadingVisual | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
 
 ### `color.interactive.destructive.icon.pressed`
 
@@ -870,8 +901,8 @@ Type: color. Bound by 3 component(s).
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: default · trailing: true (45 of 576) |
 | icon-button-destructive | `ghost.icon`, `outline.icon` | icon | appearance: ghost, outline · state: focus-visible, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: default (12 of 216) |
-| menu-item | `destructive.icon` | checkGlyph | intent: destructive · state: focus-visible, rest · type: action (2 of 15) |
-|  |  | leadingVisual | intent: destructive · state: focus-visible, rest · type: action (2 of 15) |
+| menu-item | `destructive.icon` | checkGlyph | intent: destructive · state: rest · type: action (1 of 15) |
+|  |  | leadingVisual | intent: destructive · state: rest · type: action (1 of 15) |
 
 ### `color.interactive.destructive.on-fill`
 
@@ -911,7 +942,9 @@ Type: color. Bound by 2 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.label.hover`, `text.label.hover` | label | appearance: outline, text · state: hover · surface: default (36 of 576) |
-| menu-item | `destructive.label.hover` | label | intent: destructive · state: hover · type: action (1 of 15) |
+| menu-item | `destructive.indicator.focus-visible`, `destructive.indicator.hover`, `destructive.label.focus-visible`, `destructive.label.hover` | description | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
+|  |  | label | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
+|  |  | shortcut | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
 
 ### `color.interactive.destructive.text.pressed`
 
@@ -920,7 +953,9 @@ Type: color. Bound by 2 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.label.pressed`, `text.label.pressed` | label | appearance: outline, text · state: pressed · surface: default (36 of 576) |
-| menu-item | `destructive.label.pressed` | label | intent: destructive · state: pressed · type: action (1 of 15) |
+| menu-item | `destructive.indicator.pressed`, `destructive.label.pressed` | description | intent: destructive · state: pressed · type: action (1 of 15) |
+|  |  | label | intent: destructive · state: pressed · type: action (1 of 15) |
+|  |  | shortcut | intent: destructive · state: pressed · type: action (1 of 15) |
 
 ### `color.interactive.destructive.text.rest`
 
@@ -929,7 +964,7 @@ Type: color. Bound by 2 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.label`, `text.label` | label | appearance: outline, text · state: focus-visible, pending, rest · surface: default (108 of 576) |
-| menu-item | `destructive.label` | label | intent: destructive · state: focus-visible, rest · type: action (2 of 15) |
+| menu-item | `destructive.label` | label | intent: destructive · state: rest · type: action (1 of 15) |
 
 ### `color.interactive.neutral.border.hover`
 
@@ -1145,7 +1180,7 @@ Type: color. Bound by 2 component(s).
 | icon-button-neutral | `filled.icon` | icon | appearance: filled · state: focus-visible, hover, pressed, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: filled · state: pending · surface: default (6 of 216) |
 
-### `color.interactive.neutral.subtle-fill.hover`
+### `color.interactive.neutral.overlay.hover`
 
 Type: color. Bound by 10 component(s).
 
@@ -1162,7 +1197,7 @@ Type: color. Bound by 10 component(s).
 | toggle-button | `unselected.outline.overlay.hover` | container | appearance: outline · selection: unselected · state: hover (6 of 120) |
 | toggle-icon-button | `unselected.ghost.overlay.hover`, `unselected.outline.overlay.hover` | container | selection: unselected · state: hover (6 of 60) |
 
-### `color.interactive.neutral.subtle-fill.pressed`
+### `color.interactive.neutral.overlay.pressed`
 
 Type: color. Bound by 10 component(s).
 
@@ -1189,7 +1224,9 @@ Type: color. Bound by 10 component(s).
 | choice-tile | `checked.indicator.hover`, `checked.label.hover`, `unchecked.indicator.hover`, `unchecked.label.hover` | description | state: hover (24 of 120) |
 |  |  | label | state: hover (24 of 120) |
 | link | `neutral.label.hover` | label | state: hover · surface: default · tone: neutral (16 of 256) |
-| menu-item | `default.label.hover` | label | intent: default · state: hover (2 of 15) |
+| menu-item | `default.indicator.hover`, `default.label.hover` | description | intent: default · state: hover (2 of 15) |
+|  |  | label | intent: default · state: hover (2 of 15) |
+|  |  | shortcut | intent: default · state: hover (2 of 15) |
 | nav-item | `label.hover` | label | state: hover (12 of 48) |
 |  |  | labelReserve | state: hover (12 of 48) |
 | pagination-item | `unselected.next.label.hover`, `unselected.page.label.hover`, `unselected.previous.label.hover` | label | labeled: false · selection: unselected · state: hover · style: border · type: page (3 of 87) |
@@ -1213,7 +1250,9 @@ Type: color. Bound by 10 component(s).
 | choice-tile | `checked.indicator.pressed`, `checked.label.pressed`, `unchecked.indicator.pressed`, `unchecked.label.pressed` | description | state: pressed (24 of 120) |
 |  |  | label | state: pressed (24 of 120) |
 | link | `neutral.label.pressed` | label | state: pressed · surface: default · tone: neutral (16 of 256) |
-| menu-item | `default.label.pressed` | label | intent: default · state: pressed (2 of 15) |
+| menu-item | `default.indicator.pressed`, `default.label.pressed` | description | intent: default · state: pressed (2 of 15) |
+|  |  | label | intent: default · state: pressed (2 of 15) |
+|  |  | shortcut | intent: default · state: pressed (2 of 15) |
 | nav-item | `label.pressed` | label | state: pressed (12 of 48) |
 |  |  | labelReserve | state: pressed (12 of 48) |
 | pagination-item | `unselected.next.label.pressed`, `unselected.page.label.pressed`, `unselected.previous.label.pressed` | label | labeled: false · selection: unselected · state: pressed · style: border · type: page (3 of 87) |
@@ -1238,7 +1277,9 @@ Type: color. Bound by 11 component(s).
 | choice-tile | `checked.indicator`, `checked.label`, `unchecked.label` | description | selection: checked · state: focus-visible, rest (24 of 120) |
 |  |  | label | state: focus-visible, rest (48 of 120) |
 | link | `neutral.label` | label | state: focus-visible, rest · surface: default · tone: neutral (32 of 256) |
-| menu-item | `default.label` | label | intent: default · state: focus-visible, rest (4 of 15) |
+| menu-item | `default.indicator.focus-visible`, `default.label` | description | intent: default · state: focus-visible (2 of 15) |
+|  |  | label | intent: default · state: focus-visible, rest (4 of 15) |
+|  |  | shortcut | intent: default · state: focus-visible (2 of 15) |
 | nav-item | `label` | label | state: focus-visible, rest (24 of 48) |
 |  |  | labelReserve | state: focus-visible, rest (24 of 48) |
 | pagination-item | `selected.page.label`, `unselected.next.label`, `unselected.page.label`, `unselected.previous.label` | label | labeled: false · state: focus-visible, rest · type: page (18 of 87) |
@@ -1878,7 +1919,7 @@ Type: color. Bound by 2 component(s).
 | icon-button-neutral | (projection only) | icon | appearance: filled · state: focus-visible, hover, pressed, rest · surface: inverse (24 of 216) |
 |  |  | spinner | appearance: filled · state: pending · surface: inverse (6 of 216) |
 
-### `color.inverse.interactive.neutral.subtle-fill.hover`
+### `color.inverse.interactive.neutral.overlay.hover`
 
 Type: color. Bound by 3 component(s).
 
@@ -1888,7 +1929,7 @@ Type: color. Bound by 3 component(s).
 | flush-icon-button | (projection only) | container | shape: round · state: hover · surface: inverse · tone: neutral (3 of 120) |
 | icon-button-neutral | (projection only) | container | appearance: ghost, outline · state: hover · surface: inverse (12 of 216) |
 
-### `color.inverse.interactive.neutral.subtle-fill.pressed`
+### `color.inverse.interactive.neutral.overlay.pressed`
 
 Type: color. Bound by 3 component(s).
 
@@ -2218,7 +2259,7 @@ Type: color. Bound by 1 component(s).
 
 ### `color.text.primary`
 
-Type: color. Bound by 25 component(s).
+Type: color. Bound by 26 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2240,6 +2281,7 @@ Type: color. Bound by 25 component(s).
 |  |  | label | emphasis: primary · state: rest (6 of 24) |
 | list-item | `label` | label | every member (12 of 12) |
 |  |  | number | type: ordered (4 of 12) |
+| number-input | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
 | pagination | `label` | status | style: border · type: compact (3 of 12) |
 | password-field | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
 | popover | `body`, `label` | placeholder | every member (1 of 1) |
@@ -2258,7 +2300,7 @@ Type: color. Bound by 25 component(s).
 
 ### `color.text.secondary`
 
-Type: color. Bound by 21 component(s).
+Type: color. Bound by 22 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2272,8 +2314,11 @@ Type: color. Bound by 21 component(s).
 |  |  | label | emphasis: secondary · state: rest (6 of 24) |
 | field-message | `default.label` | label | status: default (1 of 4) |
 | menu-group | `label` | heading | every member (1 of 1) |
-| menu-item | `indicator` | description | state: focus-visible, hover, pressed, rest (12 of 15) |
-|  |  | shortcut | state: focus-visible, hover, pressed, rest (12 of 15) |
+| menu-item | `indicator` | description | state: rest (3 of 15) |
+|  |  | shortcut | state: rest (3 of 15) |
+| number-input | `indicator`, `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
+|  |  | prefix | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
+|  |  | suffix | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 | password-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
 | progress | `body` | ringValue | shape: circular · status: active, error · type: determinate (4 of 12) |
 |  |  | ringValueComplete | shape: circular · status: complete · type: determinate (2 of 12) |
@@ -2436,13 +2481,15 @@ Type: dimension. Bound by 2 component(s).
 
 ### `control.size.lg.line-box`
 
-Type: dimension. Bound by 6 component(s).
+Type: dimension. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: large · state: focus-visible-filled (4 of 84) |
 | list-item | `size.large.line-box` | markerBox | size: large · type: ordered, unordered (2 of 12) |
+| number-input | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
+|  |  | caretEnd | size: large · state: focus-visible-filled (4 of 84) |
 | password-field | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: large · state: focus-visible-filled (4 of 84) |
 | search-field | `size.large.caret-height` | caret | size: large · state: focus-visible (4 of 84) |
@@ -2510,13 +2557,15 @@ Type: dimension. Bound by 2 component(s).
 
 ### `control.size.md.line-box`
 
-Type: dimension. Bound by 6 component(s).
+Type: dimension. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: medium · state: focus-visible-filled (4 of 84) |
 | list-item | `size.medium.line-box` | markerBox | size: medium · type: ordered, unordered (2 of 12) |
+| number-input | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
+|  |  | caretEnd | size: medium · state: focus-visible-filled (4 of 84) |
 | password-field | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: medium · state: focus-visible-filled (4 of 84) |
 | search-field | `size.medium.caret-height` | caret | size: medium · state: focus-visible (4 of 84) |
@@ -2602,13 +2651,15 @@ Type: dimension. Bound by 2 component(s).
 
 ### `control.size.sm.line-box`
 
-Type: dimension. Bound by 6 component(s).
+Type: dimension. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: small · state: focus-visible-filled (4 of 84) |
 | list-item | `size.small.line-box` | markerBox | size: small · type: ordered, unordered (2 of 12) |
+| number-input | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
+|  |  | caretEnd | size: small · state: focus-visible-filled (4 of 84) |
 | password-field | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
 |  |  | caretEnd | size: small · state: focus-visible-filled (4 of 84) |
 | search-field | `size.small.caret-height` | caret | size: small · state: focus-visible (4 of 84) |
@@ -2703,7 +2754,7 @@ Type: strokeStyle. Bound by 1 component(s).
 
 ### `focus.ring.width`
 
-Type: dimension. Bound by 29 component(s).
+Type: dimension. Bound by 30 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2723,6 +2774,7 @@ Type: dimension. Bound by 29 component(s).
 | icon-button-destructive | `ring-width` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-neutral | `ring-width` | focusRing | state: focus-visible (36 of 216) |
 | link | `ring-width` | focusRing | state: focus-visible (64 of 256) |
+| number-input | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
 | pagination-item | `ring-width` | focusRing | state: focus-visible · type: next, page, previous (21 of 87) |
 | password-field | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
 | radio-control | `ring-width` | focusRing | state: focus-visible (12 of 60) |
@@ -2749,7 +2801,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `icon.size.2xs`
 
-Type: dimension. Bound by 27 component(s).
+Type: dimension. Bound by 28 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2785,6 +2837,10 @@ Type: dimension. Bound by 27 component(s).
 | nav-item | `orientation.horizontal.arrow-size`, `orientation.horizontal.icon-size` | collapsedGlyph | expansion: collapsed · orientation: horizontal (8 of 48) |
 |  |  | expandedGlyph | expansion: expanded · orientation: horizontal (8 of 48) |
 |  |  | leadingVisual | orientation: horizontal (24 of 48) |
+| number-input | `size.small.icon` | decrementCell | size: small · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | decrementSpan | size: small · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | incrementCell | size: small · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | leadingVisual | size: small (28 of 84) |
 | pagination-item | `size.small.icon` | gapGlyph | labeled: false · selection: unselected · size: small · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: small · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: small · style: border · type: previous (10 of 87) |
@@ -2872,7 +2928,7 @@ Type: dimension. Bound by 18 component(s).
 
 ### `icon.size.sm`
 
-Type: dimension. Bound by 34 component(s).
+Type: dimension. Bound by 35 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2916,6 +2972,10 @@ Type: dimension. Bound by 34 component(s).
 | nav-item | `orientation.vertical.arrow-size`, `orientation.vertical.icon-size` | collapsedGlyph | expansion: collapsed · orientation: vertical (8 of 48) |
 |  |  | expandedGlyph | expansion: expanded · orientation: vertical (8 of 48) |
 |  |  | leadingVisual | orientation: vertical (24 of 48) |
+| number-input | `size.large.icon` | decrementCell | size: large · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | decrementSpan | size: large · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | incrementCell | size: large · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | leadingVisual | size: large (28 of 84) |
 | pagination-item | `size.large.icon` | gapGlyph | labeled: false · selection: unselected · size: large · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: large · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: large · style: border · type: previous (10 of 87) |
@@ -2962,7 +3022,7 @@ Type: dimension. Bound by 3 component(s).
 
 ### `icon.size.xs`
 
-Type: dimension. Bound by 18 component(s).
+Type: dimension. Bound by 19 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2986,6 +3046,10 @@ Type: dimension. Bound by 18 component(s).
 |  |  | chevronGlyph | intent: default · type: submenu (5 of 15) |
 |  |  | indicatorCell | every member (15 of 15) |
 |  |  | leadingVisual | every member (15 of 15) |
+| number-input | `size.medium.icon` | decrementCell | size: medium · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | decrementSpan | size: medium · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | incrementCell | size: medium · state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (24 of 84) |
+|  |  | leadingVisual | size: medium (28 of 84) |
 | pagination-item | `size.medium.icon` | gapGlyph | labeled: false · selection: unselected · size: medium · state: rest · style: border · type: ellipsis (1 of 87) |
 |  |  | nextGlyph | selection: unselected · size: medium · style: border · type: next (10 of 87) |
 |  |  | previousGlyph | selection: unselected · size: medium · style: border · type: previous (10 of 87) |
@@ -3092,13 +3156,14 @@ Type: cubicBezier. Bound by 1 component(s).
 
 ### `motion.preset.press.duration`
 
-Type: duration. Bound by 9 component(s).
+Type: duration. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.press` | (not drawn) | — |
 | button-destructive | `motion.press` | (not drawn) | — |
 | button-neutral | `motion.press` | (not drawn) | — |
+| flush-icon-button | `motion.press` | (not drawn) | — |
 | icon-button | `motion.press` | (not drawn) | — |
 | icon-button-destructive | `motion.press` | (not drawn) | — |
 | icon-button-neutral | `motion.press` | (not drawn) | — |
@@ -3108,13 +3173,14 @@ Type: duration. Bound by 9 component(s).
 
 ### `motion.preset.press.duration-reduced`
 
-Type: duration. Bound by 9 component(s).
+Type: duration. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.press-reduced` | (not drawn) | — |
 | button-destructive | `motion.press-reduced` | (not drawn) | — |
 | button-neutral | `motion.press-reduced` | (not drawn) | — |
+| flush-icon-button | `motion.press-reduced` | (not drawn) | — |
 | icon-button | `motion.press-reduced` | (not drawn) | — |
 | icon-button-destructive | `motion.press-reduced` | (not drawn) | — |
 | icon-button-neutral | `motion.press-reduced` | (not drawn) | — |
@@ -3124,13 +3190,14 @@ Type: duration. Bound by 9 component(s).
 
 ### `motion.preset.press.easing`
 
-Type: cubicBezier. Bound by 9 component(s).
+Type: cubicBezier. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.press-easing` | (not drawn) | — |
 | button-destructive | `motion.press-easing` | (not drawn) | — |
 | button-neutral | `motion.press-easing` | (not drawn) | — |
+| flush-icon-button | `motion.press-easing` | (not drawn) | — |
 | icon-button | `motion.press-easing` | (not drawn) | — |
 | icon-button-destructive | `motion.press-easing` | (not drawn) | — |
 | icon-button-neutral | `motion.press-easing` | (not drawn) | — |
@@ -3140,13 +3207,14 @@ Type: cubicBezier. Bound by 9 component(s).
 
 ### `motion.preset.state.duration`
 
-Type: duration. Bound by 9 component(s).
+Type: duration. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.state` | (not drawn) | — |
 | button-destructive | `motion.state` | (not drawn) | — |
 | button-neutral | `motion.state` | (not drawn) | — |
+| flush-icon-button | `motion.state` | (not drawn) | — |
 | icon-button | `motion.state` | (not drawn) | — |
 | icon-button-destructive | `motion.state` | (not drawn) | — |
 | icon-button-neutral | `motion.state` | (not drawn) | — |
@@ -3156,13 +3224,14 @@ Type: duration. Bound by 9 component(s).
 
 ### `motion.preset.state.duration-reduced`
 
-Type: duration. Bound by 9 component(s).
+Type: duration. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.state-reduced` | (not drawn) | — |
 | button-destructive | `motion.state-reduced` | (not drawn) | — |
 | button-neutral | `motion.state-reduced` | (not drawn) | — |
+| flush-icon-button | `motion.state-reduced` | (not drawn) | — |
 | icon-button | `motion.state-reduced` | (not drawn) | — |
 | icon-button-destructive | `motion.state-reduced` | (not drawn) | — |
 | icon-button-neutral | `motion.state-reduced` | (not drawn) | — |
@@ -3172,13 +3241,14 @@ Type: duration. Bound by 9 component(s).
 
 ### `motion.preset.state.easing`
 
-Type: cubicBezier. Bound by 9 component(s).
+Type: cubicBezier. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button | `motion.state-easing` | (not drawn) | — |
 | button-destructive | `motion.state-easing` | (not drawn) | — |
 | button-neutral | `motion.state-easing` | (not drawn) | — |
+| flush-icon-button | `motion.state-easing` | (not drawn) | — |
 | icon-button | `motion.state-easing` | (not drawn) | — |
 | icon-button-destructive | `motion.state-easing` | (not drawn) | — |
 | icon-button-neutral | `motion.state-easing` | (not drawn) | — |
@@ -3215,7 +3285,7 @@ Type: dimension. Bound by 3 component(s).
 
 ### `radius.md`
 
-Type: dimension. Bound by 26 component(s).
+Type: dimension. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3232,6 +3302,7 @@ Type: dimension. Bound by 26 component(s).
 | icon-button-destructive | `radius.square` | container | shape: square (108 of 216) |
 | icon-button-neutral | `radius.square` | container | shape: square (108 of 216) |
 | menu-item | `radius` | row | every member (15 of 15) |
+| number-input | `radius` | control | every member (84 of 84) |
 | pagination-item | `radius` | container | every member (87 of 87) |
 | password-field | `radius` | control | every member (84 of 84) |
 | search-field | `radius` | control | every member (84 of 84) |
@@ -3330,7 +3401,7 @@ Type: shadow. Bound by 1 component(s).
 
 ### `size.lg.height`
 
-Type: dimension. Bound by 25 component(s).
+Type: dimension. Bound by 26 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3346,6 +3417,7 @@ Type: dimension. Bound by 25 component(s).
 | icon-button | `size.large.side` | container | size: large (72 of 216) |
 | icon-button-destructive | `size.large.side` | container | size: large (72 of 216) |
 | icon-button-neutral | `size.large.side` | container | size: large (72 of 216) |
+| number-input | `size.large.height` | control | size: large (28 of 84) |
 | pagination-item | `size.large.height` | container | size: large (29 of 87) |
 | password-field | `size.large.height` | control | size: large (28 of 84) |
 | radio-row | `size.large.min-height` | row | size: large (2 of 6) |
@@ -3364,7 +3436,7 @@ Type: dimension. Bound by 25 component(s).
 
 ### `size.md.height`
 
-Type: dimension. Bound by 27 component(s).
+Type: dimension. Bound by 28 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3380,6 +3452,7 @@ Type: dimension. Bound by 27 component(s).
 | icon-button | `size.medium.side` | container | size: medium (72 of 216) |
 | icon-button-destructive | `size.medium.side` | container | size: medium (72 of 216) |
 | icon-button-neutral | `size.medium.side` | container | size: medium (72 of 216) |
+| number-input | `size.medium.height` | control | size: medium (28 of 84) |
 | pagination-item | `size.medium.height` | container | size: medium (29 of 87) |
 | password-field | `size.medium.height` | control | size: medium (28 of 84) |
 | radio-row | `size.medium.min-height` | row | size: medium (2 of 6) |
@@ -3412,7 +3485,7 @@ Type: dimension. Bound by 5 component(s).
 
 ### `size.sm.height`
 
-Type: dimension. Bound by 25 component(s).
+Type: dimension. Bound by 26 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3427,6 +3500,7 @@ Type: dimension. Bound by 25 component(s).
 | icon-button | `size.small.side` | container | size: small (72 of 216) |
 | icon-button-destructive | `size.small.side` | container | size: small (72 of 216) |
 | icon-button-neutral | `size.small.side` | container | size: small (72 of 216) |
+| number-input | `size.small.height` | control | size: small (28 of 84) |
 | pagination-item | `size.small.height` | container | size: small (29 of 87) |
 | password-field | `size.small.height` | control | size: small (28 of 84) |
 | radio-row | `size.small.min-height` | row | size: small (2 of 6) |
@@ -3454,7 +3528,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `space.0`
 
-Type: dimension. Bound by 31 component(s).
+Type: dimension. Bound by 32 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3483,6 +3557,7 @@ Type: dimension. Bound by 31 component(s).
 | menu-group | `zero` | (not drawn) | — |
 | menu-item | `zero` | (not drawn) | — |
 | nav-item | `reserve-height` | reserve | every member (48 of 48) |
+| number-input | `stepper-pad-none` | steppers | state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (72 of 84) |
 | page-nav | `gap` | items | every member (1 of 1) |
 | pagination-item | `balance-width`, `pad-y`, `reserve-height` | balance | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 |  |  | container | every member (87 of 87) |
@@ -3523,7 +3598,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 31 component(s).
+Type: dimension. Bound by 32 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3546,6 +3621,7 @@ Type: dimension. Bound by 31 component(s).
 |  |  | items | size: x-small (3 of 12) |
 | menu | `pad` | panel | every member (1 of 1) |
 | menu-group | `heading-bottom` | headingCell | every member (1 of 1) |
+| number-input | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | pagination | `gap` | items | type: numbered (6 of 12) |
 |  |  | row | type: compact, numbered (9 of 12) |
 |  |  | simpleRow | style: border · type: simple (3 of 12) |
@@ -3570,7 +3646,7 @@ Type: dimension. Bound by 31 component(s).
 
 ### `space.075`
 
-Type: dimension. Bound by 24 component(s).
+Type: dimension. Bound by 25 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3583,6 +3659,8 @@ Type: dimension. Bound by 24 component(s).
 | choice-tile | `icon-gap` | textStack | every member (120 of 120) |
 | field-message | `gap` | message | every member (4 of 4) |
 | list-item | `size.small.bullet`, `size.x-small.bullet` | bullet | size: small, x-small · type: unordered (2 of 12) |
+| number-input | `size.medium.pad-y`, `stepper-pad` | control | size: medium · state: disabled, filled, hover, read-only, rest (20 of 84) |
+|  |  | steppers | state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (72 of 84) |
 | password-field | `size.medium.pad-y` | control | size: medium · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | progress | `gap` | container | every member (12 of 12) |
 | radio-row | `size.small.pad-y` | row | size: small (2 of 6) |
@@ -3602,7 +3680,7 @@ Type: dimension. Bound by 24 component(s).
 
 ### `space.100`
 
-Type: dimension. Bound by 44 component(s).
+Type: dimension. Bound by 45 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3639,6 +3717,9 @@ Type: dimension. Bound by 44 component(s).
 |  |  | row | every member (15 of 15) |
 | nav-item | `gap` | container | every member (48 of 48) |
 |  |  | content | every member (48 of 48) |
+| number-input | `root-gap`, `size.large.gap`, `size.large.pad-y`, `size.medium.gap`, `size.small.gap` | container | every member (84 of 84) |
+|  |  | content | every member (84 of 84) |
+|  |  | control | every member (84 of 84) |
 | pagination-item | `padding-x` | container | every member (87 of 87) |
 | password-field | `root-gap`, `size.large.gap`, `size.large.pad-y`, `size.medium.gap`, `size.small.gap` | container | every member (84 of 84) |
 |  |  | content | every member (84 of 84) |
@@ -3721,7 +3802,7 @@ Type: dimension. Bound by 27 component(s).
 
 ### `space.200`
 
-Type: dimension. Bound by 25 component(s).
+Type: dimension. Bound by 26 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3744,6 +3825,7 @@ Type: dimension. Bound by 25 component(s).
 |  |  | items | size: medium (3 of 12) |
 | list-item | `size.x-small.ordered.marker-column`, `size.x-small.unordered.marker-column` | markerBox | size: x-small · type: ordered, unordered (2 of 12) |
 | nav-item | `orientation.horizontal.padding-y`, `padding-x` | container | every member (48 of 48) |
+| number-input | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | password-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | popover | `pad` | panel | every member (1 of 1) |
 | search-field | `size.large.pad-x`, `size.medium.pad-x`, `size.small.pad-x` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
@@ -3811,7 +3893,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `space.550`
 
-Type: dimension. Bound by 6 component(s).
+Type: dimension. Bound by 7 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3819,6 +3901,7 @@ Type: dimension. Bound by 6 component(s).
 | button | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 | button-destructive | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 | button-neutral | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
+| number-input | `stepper-pitch` | decrementSpan | state: disabled, filled, focus-visible, focus-visible-filled, hover, rest (72 of 84) |
 | toast | `action-hit-target` | (not drawn) | — |
 | toggle-button | `size.large.hit-target`, `size.medium.hit-target` | (not drawn) | — |
 
@@ -3834,7 +3917,7 @@ Type: dimension. Bound by 2 component(s).
 
 ### `type.body.lg.default`
 
-Type: typography. Bound by 11 component(s).
+Type: typography. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3845,6 +3928,10 @@ Type: typography. Bound by 11 component(s).
 | link | `size.large.type.default.standalone.rest` | label | size: large · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.large.text` | label | size: large (3 of 12) |
 |  |  | number | size: large · type: ordered (1 of 12) |
+| number-input | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
+|  |  | prefix | size: large (28 of 84) |
+|  |  | suffix | size: large (28 of 84) |
+|  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
 | password-field | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
 | search-field | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
@@ -3884,7 +3971,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.md.default`
 
-Type: typography. Bound by 21 component(s).
+Type: typography. Bound by 22 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3906,6 +3993,10 @@ Type: typography. Bound by 21 component(s).
 | link | `size.medium.type.default.standalone.rest` | label | size: medium · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.medium.text` | label | size: medium (3 of 12) |
 |  |  | number | size: medium · type: ordered (1 of 12) |
+| number-input | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
+|  |  | prefix | size: medium (28 of 84) |
+|  |  | suffix | size: medium (28 of 84) |
+|  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
 | password-field | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: medium · state: filled, focus-visible-filled, read-only (12 of 84) |
 | radio-row | `size.large.text` | label | size: large (2 of 6) |
@@ -3965,7 +4056,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.default`
 
-Type: typography. Bound by 26 component(s).
+Type: typography. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3986,6 +4077,10 @@ Type: typography. Bound by 26 component(s).
 |  |  | number | size: small · type: ordered (1 of 12) |
 | menu-item | `secondary-type` | description | every member (15 of 15) |
 |  |  | shortcut | every member (15 of 15) |
+| number-input | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
+|  |  | prefix | size: small (28 of 84) |
+|  |  | suffix | size: small (28 of 84) |
+|  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
 | password-field | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
 | popover | `body-type` | placeholder | every member (1 of 1) |
@@ -4433,11 +4528,11 @@ Drawn, not declared: `color.border.transparent`, `color.inverse.disabled.border`
 
 70 token(s); 576 design-file member(s).
 
-`border-width.hairline`, `color.border.transparent`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.on-fill`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.fill.hover`, `color.interactive.neutral.fill.pressed`, `color.interactive.neutral.fill.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.on-fill`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.icon`, `color.inverse.disabled.on-fill`, `color.inverse.disabled.text`, `color.inverse.interactive.neutral.border.hover`, `color.inverse.interactive.neutral.border.pressed`, `color.inverse.interactive.neutral.border.rest`, `color.inverse.interactive.neutral.fill.hover`, `color.inverse.interactive.neutral.fill.pressed`, `color.inverse.interactive.neutral.fill.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.on-fill`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `space.550`, `type.label.lg.emphasis`, `type.label.lg.emphasis-link`, `type.label.md.emphasis`, `type.label.md.emphasis-link`, `type.label.sm.emphasis`, `type.label.sm.emphasis-link`
+`border-width.hairline`, `color.border.transparent`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.on-fill`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.fill.hover`, `color.interactive.neutral.fill.pressed`, `color.interactive.neutral.fill.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.on-fill`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.icon`, `color.inverse.disabled.on-fill`, `color.inverse.disabled.text`, `color.inverse.interactive.neutral.border.hover`, `color.inverse.interactive.neutral.border.pressed`, `color.inverse.interactive.neutral.border.rest`, `color.inverse.interactive.neutral.fill.hover`, `color.inverse.interactive.neutral.fill.pressed`, `color.inverse.interactive.neutral.fill.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.on-fill`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `space.550`, `type.label.lg.emphasis`, `type.label.lg.emphasis-link`, `type.label.md.emphasis`, `type.label.md.emphasis-link`, `type.label.sm.emphasis`, `type.label.sm.emphasis-link`
 
 Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `space.550`
 
-Drawn, not declared: `color.border.transparent`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.icon`, `color.inverse.disabled.on-fill`, `color.inverse.disabled.text`, `color.inverse.interactive.neutral.border.hover`, `color.inverse.interactive.neutral.border.pressed`, `color.inverse.interactive.neutral.border.rest`, `color.inverse.interactive.neutral.fill.hover`, `color.inverse.interactive.neutral.fill.pressed`, `color.inverse.interactive.neutral.fill.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.on-fill`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`
+Drawn, not declared: `color.border.transparent`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.icon`, `color.inverse.disabled.on-fill`, `color.inverse.disabled.text`, `color.inverse.interactive.neutral.border.hover`, `color.inverse.interactive.neutral.border.pressed`, `color.inverse.interactive.neutral.border.rest`, `color.inverse.interactive.neutral.fill.hover`, `color.inverse.interactive.neutral.fill.pressed`, `color.inverse.interactive.neutral.fill.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.on-fill`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`
 
 ### card-number-field
 
@@ -4471,7 +4566,7 @@ Declared, not drawn: `color.disabled.text`
 
 46 token(s); 120 design-file member(s).
 
-`border-width.hairline`, `border-width.thick`, `color.border.danger`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `color.text.secondary`, `control.size.lg.height`, `control.size.md.height`, `control.size.sm.height`, `focus.ring.offset`, `focus.ring.width`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `radius.md`, `size.lg.height`, `size.md.min-height`, `size.sm.height`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.body.md.default`, `type.body.md.line-box`, `type.body.sm.default`, `type.body.sm.line-box`, `type.body.xs.default`, `type.body.xs.line-box`
+`border-width.hairline`, `border-width.thick`, `color.border.danger`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `color.text.secondary`, `control.size.lg.height`, `control.size.md.height`, `control.size.sm.height`, `focus.ring.offset`, `focus.ring.width`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `radius.md`, `size.lg.height`, `size.md.min-height`, `size.sm.height`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.body.md.default`, `type.body.md.line-box`, `type.body.sm.default`, `type.body.sm.line-box`, `type.body.xs.default`, `type.body.xs.line-box`
 
 ### choice-tile-group
 
@@ -4529,11 +4624,13 @@ Declared, not drawn: `color.icon.secondary`
 
 ### flush-icon-button
 
-37 token(s); 120 design-file member(s).
+43 token(s); 120 design-file member(s).
 
-`border-width.hairline`, `color.border.secondary`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.subtle-fill.hover`, `color.interactive.primary.subtle-fill.pressed`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `radius.none`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
+`border-width.hairline`, `color.border.secondary`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.subtle-fill.hover`, `color.interactive.primary.subtle-fill.pressed`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.md`, `icon.size.sm`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.none`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
 
-Drawn, not declared: `color.border.transparent`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`
+Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`
+
+Drawn, not declared: `color.border.transparent`, `color.inverse.border.secondary`, `color.inverse.disabled.border`, `color.inverse.disabled.icon`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `color.inverse.interactive.primary.icon.hover`, `color.inverse.interactive.primary.icon.pressed`, `color.inverse.interactive.primary.icon.rest`, `color.inverse.interactive.primary.subtle-fill.hover`, `color.inverse.interactive.primary.subtle-fill.pressed`
 
 ### focus-ring
 
@@ -4577,11 +4674,11 @@ Drawn, not declared: `color.border.transparent`, `color.inverse.disabled.border`
 
 50 token(s); 216 design-file member(s).
 
-`border-width.hairline`, `color.border.transparent`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.on-fill`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.fill.hover`, `color.interactive.neutral.fill.pressed`, `color.interactive.neutral.fill.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.on-fill`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.icon`, `color.inverse.disabled.on-fill`, `color.inverse.interactive.neutral.border.hover`, `color.inverse.interactive.neutral.border.pressed`, `color.inverse.interactive.neutral.border.rest`, `color.inverse.interactive.neutral.fill.hover`, `color.inverse.interactive.neutral.fill.pressed`, `color.inverse.interactive.neutral.fill.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.on-fill`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
+`border-width.hairline`, `color.border.transparent`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.icon`, `color.disabled.on-fill`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.fill.hover`, `color.interactive.neutral.fill.pressed`, `color.interactive.neutral.fill.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.on-fill`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.icon`, `color.inverse.disabled.on-fill`, `color.inverse.interactive.neutral.border.hover`, `color.inverse.interactive.neutral.border.pressed`, `color.inverse.interactive.neutral.border.rest`, `color.inverse.interactive.neutral.fill.hover`, `color.inverse.interactive.neutral.fill.pressed`, `color.inverse.interactive.neutral.fill.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.on-fill`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`
 
 Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`
 
-Drawn, not declared: `color.border.transparent`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.icon`, `color.inverse.disabled.on-fill`, `color.inverse.interactive.neutral.border.hover`, `color.inverse.interactive.neutral.border.pressed`, `color.inverse.interactive.neutral.border.rest`, `color.inverse.interactive.neutral.fill.hover`, `color.inverse.interactive.neutral.fill.pressed`, `color.inverse.interactive.neutral.fill.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.on-fill`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`
+Drawn, not declared: `color.border.transparent`, `color.inverse.disabled.border`, `color.inverse.disabled.fill`, `color.inverse.disabled.icon`, `color.inverse.disabled.on-fill`, `color.inverse.interactive.neutral.border.hover`, `color.inverse.interactive.neutral.border.pressed`, `color.inverse.interactive.neutral.border.rest`, `color.inverse.interactive.neutral.fill.hover`, `color.inverse.interactive.neutral.fill.pressed`, `color.inverse.interactive.neutral.fill.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.on-fill`, `color.inverse.interactive.neutral.overlay.hover`, `color.inverse.interactive.neutral.overlay.pressed`
 
 ### image
 
@@ -4629,7 +4726,7 @@ Declared, not drawn: `space.0`
 
 27 token(s); 15 design-file member(s).
 
-`color.disabled.icon`, `color.disabled.text`, `color.interactive.destructive.icon.hover`, `color.interactive.destructive.icon.pressed`, `color.interactive.destructive.icon.rest`, `color.interactive.destructive.text.hover`, `color.interactive.destructive.text.pressed`, `color.interactive.destructive.text.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.text.secondary`, `focus.ring.offset-field`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.label.md.default`
+`color.disabled.icon`, `color.disabled.text`, `color.interactive.destructive.icon.hover`, `color.interactive.destructive.icon.pressed`, `color.interactive.destructive.icon.rest`, `color.interactive.destructive.text.hover`, `color.interactive.destructive.text.pressed`, `color.interactive.destructive.text.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.text.secondary`, `focus.ring.offset-field`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.label.md.default`
 
 Declared, not drawn: `space.0`
 
@@ -4640,6 +4737,12 @@ Declared, not drawn: `space.0`
 `border-width.none`, `border-width.thick`, `color.border.transparent`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset-field`, `icon.size.2xs`, `icon.size.sm`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `space.200`, `type.label.md.default`, `type.label.md.emphasis`
 
 Drawn, not declared: `color.border.transparent`
+
+### number-input
+
+35 token(s); 84 design-file member(s).
+
+`border-width.hairline`, `color.border.danger`, `color.border.focus`, `color.border.success`, `color.border.warning`, `color.disabled.border`, `color.disabled.fill`, `color.disabled.on-fill`, `color.field.border.hover`, `color.field.border.rest`, `color.field.caret`, `color.field.fill`, `color.icon.primary`, `color.text.primary`, `color.text.secondary`, `control.size.lg.line-box`, `control.size.md.line-box`, `control.size.sm.line-box`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.200`, `space.550`, `type.body.lg.default`, `type.body.md.default`, `type.body.sm.default`
 
 ### page-nav
 
@@ -4657,7 +4760,7 @@ Drawn, not declared: `color.border.transparent`
 
 34 token(s); 87 design-file member(s).
 
-`border-width.hairline`, `border-width.thick`, `color.border.secondary`, `color.border.transparent`, `color.disabled.icon`, `color.disabled.text`, `color.icon.primary`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.indicator.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+`border-width.hairline`, `border-width.thick`, `color.border.secondary`, `color.border.transparent`, `color.disabled.icon`, `color.disabled.text`, `color.icon.primary`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.indicator.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.100`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 Drawn, not declared: `color.border.transparent`
 
@@ -4727,9 +4830,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### segmented-control-segment
 
-33 token(s); 30 design-file member(s).
+34 token(s); 30 design-file member(s).
 
-`color.disabled.icon`, `color.disabled.text`, `color.foreground.primary`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+`color.disabled.icon`, `color.disabled.on-fill`, `color.disabled.text`, `color.foreground.selected`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 ### select
 
@@ -4815,7 +4918,7 @@ Declared, not drawn: `color.disabled.text`
 
 39 token(s); 45 design-file member(s).
 
-`border-width.hairline`, `border-width.thick`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.025`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`border-width.hairline`, `border-width.thick`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.round`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.025`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
 
 ### tag-group
 
@@ -4855,7 +4958,7 @@ Declared, not drawn: `space.550`
 
 45 token(s); 120 design-file member(s).
 
-`border-width.hairline`, `border-width.thick`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `space.550`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`border-width.hairline`, `border-width.thick`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `space.550`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
 
 Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `space.550`
 
@@ -4865,7 +4968,7 @@ Drawn, not declared: `color.border.transparent`
 
 32 token(s); 60 design-file member(s).
 
-`border-width.hairline`, `border-width.thick`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`
+`border-width.hairline`, `border-width.thick`, `color.border.transparent`, `color.disabled.border`, `color.disabled.icon`, `color.interactive.neutral.border.hover`, `color.interactive.neutral.border.pressed`, `color.interactive.neutral.border.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.subtle-fill.selected`, `focus.ring.offset`, `focus.ring.width`, `icon.size.lg`, `icon.size.md`, `icon.size.sm`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`
 
 Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`
 
@@ -4893,7 +4996,7 @@ Drawn, not declared: `color.border.transparent`
 
 ## Tokens no component binds
 
-310 semantic token(s) and 322 primitive(s). Primitives (`core.*`) are listed apart — components bind semantic roles, which alias the primitives, so an unbound primitive is expected.
+316 semantic token(s) and 322 primitive(s). Primitives (`core.*`) are listed apart — components bind semantic roles, which alias the primitives, so an unbound primitive is expected.
 
 ### Semantic
 
@@ -4905,8 +5008,8 @@ Drawn, not declared: `color.border.transparent`
 - **color.foreground** — `color.foreground.brand-subtle`
 - **color.glass** — `color.glass.surface`
 - **color.icon** — `color.icon.link.visited`, `color.icon.on-danger`, `color.icon.on-info`, `color.icon.on-success`, `color.icon.on-warning`
-- **color.interactive** — `color.interactive.destructive.fill.focused`, `color.interactive.destructive.fill.selected`, `color.interactive.destructive.indicator.hover`, `color.interactive.destructive.indicator.pressed`, `color.interactive.destructive.indicator.rest`, `color.interactive.destructive.subtle-fill.selected`, `color.interactive.neutral.fill.focused`, `color.interactive.neutral.fill.selected`, `color.interactive.neutral.subtle-fill.selected`, `color.interactive.primary.fill.focused`
-- **color.inverse** — `color.inverse.background.secondary`, `color.inverse.background.tertiary`, `color.inverse.border.brand`, `color.inverse.border.danger`, `color.inverse.border.info`, `color.inverse.border.primary`, `color.inverse.border.success`, `color.inverse.border.tertiary`, `color.inverse.border.warning`, `color.inverse.field.border.hover`, `color.inverse.field.border.rest`, `color.inverse.field.caret`, `color.inverse.field.fill`, `color.inverse.field.placeholder`, `color.inverse.foreground.brand`, `color.inverse.foreground.brand-subtle`, `color.inverse.foreground.danger`, `color.inverse.foreground.danger-subtle`, `color.inverse.foreground.info`, `color.inverse.foreground.info-subtle`, `color.inverse.foreground.primary`, `color.inverse.foreground.secondary`, `color.inverse.foreground.success`, `color.inverse.foreground.success-subtle`, `color.inverse.foreground.warning`, `color.inverse.foreground.warning-subtle`, `color.inverse.icon.brand`, `color.inverse.icon.danger`, `color.inverse.icon.info`, `color.inverse.icon.link.visited`, `color.inverse.icon.primary`, `color.inverse.icon.secondary`, `color.inverse.icon.tertiary`, `color.inverse.icon.warning`, `color.inverse.interactive.destructive.fill.focused`, `color.inverse.interactive.destructive.fill.selected`, `color.inverse.interactive.destructive.indicator.hover`, `color.inverse.interactive.destructive.indicator.pressed`, `color.inverse.interactive.destructive.indicator.rest`, `color.inverse.interactive.destructive.subtle-fill.selected`, `color.inverse.interactive.neutral.fill.focused`, `color.inverse.interactive.neutral.fill.selected`, `color.inverse.interactive.neutral.indicator.hover`, `color.inverse.interactive.neutral.indicator.pressed`, `color.inverse.interactive.neutral.indicator.rest`, `color.inverse.interactive.neutral.subtle-fill.selected`, `color.inverse.interactive.primary.fill.focused`, `color.inverse.interactive.primary.fill.selected`, `color.inverse.interactive.primary.indicator.hover`, `color.inverse.interactive.primary.indicator.pressed`, `color.inverse.interactive.primary.indicator.rest`, `color.inverse.interactive.primary.subtle-fill.selected`, `color.inverse.text.brand`, `color.inverse.text.danger`, `color.inverse.text.info`, `color.inverse.text.link.visited`, `color.inverse.text.secondary`, `color.inverse.text.success`, `color.inverse.text.tertiary`, `color.inverse.text.warning`
+- **color.interactive** — `color.interactive.destructive.fill.focused`, `color.interactive.destructive.fill.selected`, `color.interactive.destructive.indicator.hover`, `color.interactive.destructive.indicator.pressed`, `color.interactive.destructive.indicator.rest`, `color.interactive.destructive.subtle-fill.selected`, `color.interactive.neutral.fill.focused`, `color.interactive.neutral.fill.selected`, `color.interactive.neutral.overlay.selected`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.subtle-fill.selected`, `color.interactive.primary.fill.focused`
+- **color.inverse** — `color.inverse.background.secondary`, `color.inverse.background.tertiary`, `color.inverse.border.brand`, `color.inverse.border.danger`, `color.inverse.border.info`, `color.inverse.border.primary`, `color.inverse.border.success`, `color.inverse.border.tertiary`, `color.inverse.border.warning`, `color.inverse.field.border.hover`, `color.inverse.field.border.rest`, `color.inverse.field.caret`, `color.inverse.field.fill`, `color.inverse.field.placeholder`, `color.inverse.foreground.brand`, `color.inverse.foreground.brand-subtle`, `color.inverse.foreground.danger`, `color.inverse.foreground.danger-subtle`, `color.inverse.foreground.info`, `color.inverse.foreground.info-subtle`, `color.inverse.foreground.primary`, `color.inverse.foreground.secondary`, `color.inverse.foreground.success`, `color.inverse.foreground.success-subtle`, `color.inverse.foreground.warning`, `color.inverse.foreground.warning-subtle`, `color.inverse.icon.brand`, `color.inverse.icon.danger`, `color.inverse.icon.info`, `color.inverse.icon.link.visited`, `color.inverse.icon.primary`, `color.inverse.icon.secondary`, `color.inverse.icon.tertiary`, `color.inverse.icon.warning`, `color.inverse.interactive.destructive.fill.focused`, `color.inverse.interactive.destructive.fill.selected`, `color.inverse.interactive.destructive.indicator.hover`, `color.inverse.interactive.destructive.indicator.pressed`, `color.inverse.interactive.destructive.indicator.rest`, `color.inverse.interactive.destructive.subtle-fill.selected`, `color.inverse.interactive.neutral.fill.focused`, `color.inverse.interactive.neutral.fill.selected`, `color.inverse.interactive.neutral.indicator.hover`, `color.inverse.interactive.neutral.indicator.pressed`, `color.inverse.interactive.neutral.indicator.rest`, `color.inverse.interactive.neutral.overlay.selected`, `color.inverse.interactive.neutral.subtle-fill.hover`, `color.inverse.interactive.neutral.subtle-fill.pressed`, `color.inverse.interactive.neutral.subtle-fill.selected`, `color.inverse.interactive.primary.fill.focused`, `color.inverse.interactive.primary.fill.selected`, `color.inverse.interactive.primary.indicator.hover`, `color.inverse.interactive.primary.indicator.pressed`, `color.inverse.interactive.primary.indicator.rest`, `color.inverse.interactive.primary.subtle-fill.selected`, `color.inverse.text.brand`, `color.inverse.text.danger`, `color.inverse.text.info`, `color.inverse.text.link.visited`, `color.inverse.text.secondary`, `color.inverse.text.success`, `color.inverse.text.tertiary`, `color.inverse.text.warning`
 - **color.text** — `color.text.brand`, `color.text.link.visited`, `color.text.tertiary`
 - **container** — `container.max`
 - **control** — `control.size.lg.inset`, `control.size.lg.track`, `control.size.lg.width`

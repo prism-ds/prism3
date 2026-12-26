@@ -97,6 +97,7 @@ import { banner } from './banner';
 import { passwordField } from './password-field';
 import { searchField } from './search-field';
 import { cardNumberField } from './card-number-field';
+import { numberInput } from './number-input';
 import { toast } from './toast';
 import { tooltip } from './tooltip';
 import { title } from './title';
@@ -116,7 +117,7 @@ import { menuItem, menuGroup, menu } from './menu';
  *  be a worse call site, not a better one — a lookup that can return `undefined` standing in for a
  *  binding that cannot. The set is for iteration; these are for the assertions that are ABOUT one
  *  component. */
-export { button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, toggleButton, toggleIconButton, icon, providerLogo, focusRing, fieldLabel, fieldMessage, textField, textarea, checkboxControl, checkboxRow, checkboxGroup, radioControl, radioRow, radioGroup, choiceTile, choiceTileGroup, switchControl, switchRow, select, veil, scrim, image, spinner, badge, tag, tagGroup, tab, tabs, divider, accordionIndicator, accordion, listItem, list, segmentedControlSegment, segmentedControl, link, buttonGroup, dialog, passwordField, counter, searchField, cardNumberField, breadcrumbSeparator, breadcrumbItem, breadcrumbs, progress, banner, paginationItem, pagination, codeInputCell, codeInput, sliderThumb, slider, walletButton, signInButton, navItem, pageNav, avatar, skeleton, popover, stepItem, steps, menuItem, menuGroup, menu, tooltip, title };
+export { button, buttonDestructive, buttonNeutral, iconButton, iconButtonDestructive, iconButtonNeutral, flushIconButton, toggleButton, toggleIconButton, icon, providerLogo, focusRing, fieldLabel, fieldMessage, textField, textarea, checkboxControl, checkboxRow, checkboxGroup, radioControl, radioRow, radioGroup, choiceTile, choiceTileGroup, switchControl, switchRow, select, veil, scrim, image, spinner, badge, tag, tagGroup, tab, tabs, divider, accordionIndicator, accordion, listItem, list, segmentedControlSegment, segmentedControl, link, buttonGroup, dialog, passwordField, counter, searchField, cardNumberField, numberInput, breadcrumbSeparator, breadcrumbItem, breadcrumbs, progress, banner, paginationItem, pagination, codeInputCell, codeInput, sliderThumb, slider, walletButton, signInButton, navItem, pageNav, avatar, skeleton, popover, stepItem, steps, menuItem, menuGroup, menu, tooltip, title };
 
 /** Every component def the engine defines. The one thing a projection should iterate. */
 export const componentDefs: readonly ComponentDef[] = [
@@ -288,6 +289,9 @@ export const componentDefs: readonly ComponentDef[] = [
   // `field-label`, `field-message` and `focus-ring`, all above, and starts its tile slot at the generic payment tile,
   // a `provider-logo` member built before it.
   cardNumberField,
+  // `number-input` (#2606) — a typed number, from the shared field factory. Nests `field-label`, `field-message` and the
+  // flush neutral icon button (its minus and plus), all above.
+  numberInput,
   // `banner` (#2579, owner Q327) — a persistent message in the page flow. Nests the neutral Button (actions) and the
   // flush neutral icon button (dismiss), so it comes after both.
   banner,

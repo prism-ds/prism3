@@ -296,6 +296,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `nestTexts` | the older way to set a nested instance's text. A new def uses `overrides` |
 | `nestPaddingBlock` | the nested instance's own block padding, overridden in Figma only (Password field's Show) |
 | `hostInk` | a nested glyph that takes the host's icon ink, because the host lays a ground under it |
+| `hostInkStates` | the states `hostInk` is pushed at, for a host that also keys `icon` at rest (Number input: `disabled`) |
 | `fixedPaint` | content that keeps its own colors, such as a provider's logo |
 | `aspectLock` | a slot or nest whose width follows its content's proportion (a payment tile) |
 | `swapDefault` | the icon a slot's swap starts at |

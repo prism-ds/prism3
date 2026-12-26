@@ -116,6 +116,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'tertiary') return inv ? 'Inverse surface, third tier' : 'Third surface step';
       // #3049: the raised panel. It has no inverse twin: a dialog never renders inside an inverse band.
       if (k === 'raised' && !inv) return 'Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary';
+      // #5483: the selected segment's pill. No inverse twin: a segmented control has no inverse variant.
+      if (k === 'selected' && !inv) return 'Selected option on a recessed track — one step lighter than foreground/secondary';
       if (k.endsWith('-subtle')) return `Subtle ${k.slice(0, -'-subtle'.length)} tint — banners, badges, selected rows`;
       return `Bold ${k} fill — ${claim}`;
     }
@@ -243,9 +245,9 @@ export const bandPhrase = (band: string, keys: string[]): string => {
  * hue the engine generated for a status the brand supplies none of (#1623 FG/F-14), which is the one fact
  * about such a ramp a designer needs, so it replaces the band.
  */
-export const figmaPaletteDescription = (p: { label: string; key: string; band: string; bandKeys: string[]; anchor: boolean; generated?: string }): string => {
+export const figmaPaletteDescription = (p: { label: string; key: string; band: string; bandKeys: string[]; anchor: boolean; toned?: boolean; generated?: string }): string => {
   if (p.generated) return `${cap(p.label)} ${p.key} — generated ${p.generated} (the brand supplies none).`;
-  return `${cap(p.label)} ${p.key} — ${p.anchor ? 'the brand color, exact' : bandPhrase(p.band, p.bandKeys)}`;
+  return `${cap(p.label)} ${p.key} — ${p.anchor ? (p.toned ? 'the brand color, toned down to fit sRGB' : 'the brand color, exact') : bandPhrase(p.band, p.bandKeys)}`;
 };
 export const figmaAlphaDescription = (tone: string, pct: number): string => `${cap(tone)} at ${pct}% — composites over any surface`;
 /** A palette color's alpha step (#3073), minted only for a brand glass role: `neutral-050-alpha/70` → `Neutral 050 at 70% — a brand glass fill`. */

@@ -250,6 +250,14 @@ export const setAddedBrandItalic = (mode: string, g: string, only: boolean): voi
   const now = addedBrandItalics(mode) ?? new Set<string>();
   if (now.has(g) !== only) setModeLever(mode, 'italicDefault', toggled(g, only, now));
 };
+/** Reset `g` to the main brand's choice (#5484). Once that leaves the brand's list the same as the main brand's, the
+ *  list is dropped, so the brand follows the main one again, as it did before its first choice. */
+export const resetAddedBrandItalic = (mode: string, g: string): void => {
+  const main = (brandState.typography?.italicDefault ?? []) as string[];
+  setAddedBrandItalic(mode, g, main.includes(g));
+  const now = addedBrandItalics(mode);
+  if (now && now.size === main.length && main.every((x) => now.has(x))) setModeLever(mode, 'italicDefault', undefined);
+};
 
 // ── line height and letter spacing (legacy `renderLeadingTracking`, `renderRepoints`, the nudges) ────
 

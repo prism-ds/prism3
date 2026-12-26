@@ -493,7 +493,8 @@
       "usedBy": [
         "_accordion-indicator",
         "checkbox-control",
-        "counter"
+        "counter",
+        "number-input"
       ]
     },
     "more-horizontal": {
@@ -602,6 +603,7 @@
         "link",
         "menu-item",
         "nav-item",
+        "number-input",
         "password-field",
         "segmented-control-segment",
         "select",
@@ -637,7 +639,8 @@
       "mirror": false,
       "usedBy": [
         "_accordion-indicator",
-        "counter"
+        "counter",
+        "number-input"
       ]
     },
     "rating": {
@@ -1282,6 +1285,27 @@
     },
     "nav-item.leadingVisual": {
       "component": "nav-item",
+      "part": "leadingVisual",
+      "mirror": "per-glyph",
+      "kind": "slot",
+      "default": "placeholder"
+    },
+    "number-input.decrement": {
+      "component": "number-input",
+      "part": "decrement",
+      "kind": "nested",
+      "glyph": "minus",
+      "nests": "flush-icon-button"
+    },
+    "number-input.increment": {
+      "component": "number-input",
+      "part": "increment",
+      "kind": "nested",
+      "glyph": "plus",
+      "nests": "flush-icon-button"
+    },
+    "number-input.leadingVisual": {
+      "component": "number-input",
       "part": "leadingVisual",
       "mirror": "per-glyph",
       "kind": "slot",

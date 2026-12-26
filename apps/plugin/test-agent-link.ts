@@ -2587,7 +2587,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // THE FIXTURE: aurora with one stored override on a palette that is NOT the role's family (accent), the shape #3391's
   // bug mislabeled. Every expected number below is a literal, typed from an independent WCAG calculation (relative
   // luminance, sRGB, in Python) of the palette hexes, never read off `resolveAllModes`: neutral 600 #5c5c61 on white
-  // 6.65, neutral 400 #8e8e92 3.26, neutral 300 #a7a7aa 2.40, accent 600 #006188 6.85; on the link floor neutral 050
+  // 6.65, neutral 400 #8e8e92 3.26, neutral 300 #a7a7aa 2.40, accent 600 #006194 6.69; on the link floor neutral 050
   // #e9e9ea, neutral 500 #75767a 3.74 and neutral 550 #68686d 4.57, so a 4.5:1 link clamps to 550.
   // Those are the `data` ratios, rounded to two places; a line prints the floored form (#3697 L3): 6.6487 reads 6.64:1,
   // 2.3997 reads 2.39:1.

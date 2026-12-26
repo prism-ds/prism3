@@ -336,6 +336,7 @@
           "progress",
           "search-field",
           "card-number-field",
+          "number-input",
           "banner",
           "toast",
           "_breadcrumb-separator",

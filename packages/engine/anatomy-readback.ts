@@ -803,7 +803,7 @@ export const FIELDS: Record<string, FieldCheck> = {
   },
   // #2645 — HOST-TRUTH for a per-instance override. Read off the instance's OWN `componentProperties`, the values
   // Figma holds for it, never off the plan: the one key whose name before `#` is the plan's property and whose type
-  // matches, and its value. A TEXT reads as the text; an INSTANCE_SWAP reads as a component id, named through the
+  // matches, and its value. A TEXT reads as the text and a BOOLEAN as on or off (#4421); an INSTANCE_SWAP reads as a component id, named through the
   // host's own catalog (`componentById`), so an override that was never written reads back the nested default and
   // fails here by name.
   nestOverrides: {
@@ -817,7 +817,7 @@ export const FIELDS: Record<string, FieldCheck> = {
         const [hit] = hits;
         if (hits.length !== 1 || !hit) { bad.push(`${o.property}: ${hits.length} ${o.type} properties of that name`); continue; }
         const v = hit[1].value;
-        if (o.type === 'TEXT') { if (v !== o.value) bad.push(`${o.property}=${str(v)}`); continue; }
+        if (o.type !== 'INSTANCE_SWAP') { if (v !== o.value) bad.push(`${o.property}=${str(v)}`); continue; }
         if (!ports.componentById) { bad.push(`${o.property}: unreadable (no component-by-id port)`); continue; }
         const name = ports.componentById(String(v));
         if (name !== o.value) bad.push(`${o.property}=${name ?? `id ${str(v)}, which names no component`}`);
