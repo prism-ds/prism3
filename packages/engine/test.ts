@@ -55900,6 +55900,14 @@ import { resolveHexAnchors } from './hex-anchors';
       `#2075 review: the confirmed draft validates, compiles, resolves and holds every contrast contract (got ${JSON.stringify({ ...chk, failures: chk.failures.slice(0, 3) })})`);
     const bad = checkDraft({ ...input, density: 'roomy' } as unknown as BrandInput);
     ok(!bad.ok && !!bad.refused, `#2075 review: a draft the engine refuses is reported, not thrown (got ${JSON.stringify(bad.refused)})`);
+    // #6220: a draft short only on a role's second pair names it. The pair and its floor are typed here, from the CLI's line for
+    // this brand. BY-NAME MUTATION: `failures` built from `mr.roles` and `mr.tierChecks` again → this arm.
+    const second = checkDraft({ id: 'second-pair', name: 'Second pair', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 },
+      overrides: { light: { 'inverse.foreground.tertiary': { palette: 'neutral', step: '450' } } } } as unknown as BrandInput);
+    const why = second.failures[0];
+    ok(!second.ok && second.failures.length === second.modeChecks - second.modePass && second.failures.length === 1 && why?.mode === 'light'
+      && why.role === 'inverse.foreground.tertiary' && why.against === 'inverse.text.primary' && why.min === 4.5 && why.ratio < 4.5,
+      `#6220 review: a draft short on a role's second pair is refused with that pair named (got ${JSON.stringify(second)})`);
 
     // The sidecar (spike §3.2): every value with an evidence entry or the defaulted class, and the empty conflict lists.
     const side = reviewSidecar(r);
