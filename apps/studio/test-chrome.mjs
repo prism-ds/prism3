@@ -4831,6 +4831,11 @@ for (const host of ['web', 'figma']) {
           ['theme', true, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' }],
         ]) {
           await openUpdate({ present: [], setUp });
+          // #6631: Theme, unticked by hand above, is still out, so the run that starts with it ticks it, and the file is read again.
+          if (step === 'theme' && (await itemState(page, 'theme')) === 'false') {
+            await hooks.click(itemToggle(page, 'theme'), WAIT);
+            await postMsg(page, { type: 'file-sets', present: [], setUp });
+          }
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
