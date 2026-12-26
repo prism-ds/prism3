@@ -6,6 +6,7 @@
  * redraw, the open confirm and the refusal mark. Every write goes through `state/languages-input.ts`.
  */
 import { ARABIC_FONT, arabic, arabicOwn, rtlListed, setArabicFont, setArabicOff, setArabicOn } from '../state/languages-input';
+import { arabicLabelWarning } from '../state/engine-warnings';
 import { glyph, h, hook } from '../shell/dom';
 import { checkRow, inlineConfirm, leverBlock, setText, stateLine, subLine, textField, type LeverBlock } from '../ui/lever-kit';
 import { fontCombo } from '../ui/font-combo';
@@ -47,6 +48,8 @@ export const rtlWords = (): string => rtlListed().map((id) => `${id[0].toUpperCa
 
 export type LanguagesHost = {
   readonly fonts: () => HostFonts;
+  /** The engine's notes on the brand as built. */
+  readonly notes: () => readonly string[];
   /** Run a write that returns the engine's refusal or null: the page rebuilds, or marks the lever `key` refused. */
   readonly commit: (key: string, write: () => string | null) => void;
   /** Whether the confirm for turning Arabic off is open, and opening or closing it. */
@@ -105,7 +108,7 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
     const at = document.getElementById('p3-arabic-font') as HTMLInputElement | null;
     if (at) at.value = arabic()?.font ?? '';
   };
-  const field = textField('p3-arabic-font', 'language-font', { describedBy: 'p3-arabic-font-missing p3-arabic-font-sizes', onCommit: commit });
+  const field = textField('p3-arabic-font', 'language-font', { describedBy: 'p3-arabic-font-missing p3-arabic-font-sizes p3-arabic-label-least', onCommit: commit });
   const combo = fontCombo(field.el, o.fonts().hostFonts, { id: 'p3-arabic-font', list: 'language-font-list', option: 'language-font-option', picked: commit });
   field.el.addEventListener('keydown', (e) => { if (combo.key(e)) e.preventDefault(); });
   const missing = hook(stateLine('', 'warn'), 'language-font-missing');
@@ -115,7 +118,10 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
   // Both lines are announced when they change, the warning above all: focus stays in the field as it appears.
   const said = h('div', 'p3-lever-ctl');
   said.setAttribute('aria-live', 'polite');
-  said.append(missing, sizes);
+  // #5730: a medium label the brand sets under 14px, which the engine builds at 14, in the engine-warning module's words.
+  const raised = hook(stateLine('', 'warn'), 'language-label-least');
+  raised.id = 'p3-arabic-label-least';
+  said.append(missing, sizes, raised);
   f.ctl.append(combo.el, said);
   nodes.push(f.el);
   drawn.push({ block: f, keys: [key], sync: () => {
@@ -127,6 +133,9 @@ export const languagesRow = (o: LanguagesHost): { nodes: HTMLElement[]; drawn: D
     missing.hidden = ok;
     // Empty while the font is here: the field's `aria-describedby` reads a hidden line's text too.
     setText(missing.lastElementChild!, ok ? '' : figma ? C.missingFigma(font) : C.missingWeb(font));
+    const low = arabicLabelWarning(o.notes());
+    raised.hidden = !low;
+    setText(raised.lastElementChild!, low ?? '');
     setText(sizes, ownWords() ? `${C.own(ownWords())}. ${C.ownRest}` : C.sizes);
   } });
   return { nodes, drawn };

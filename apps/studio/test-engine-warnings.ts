@@ -15,7 +15,7 @@
  */
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { dangerSubstitution, gamutWarning } from './src/state/engine-warnings';
+import { arabicLabelWarning, dangerSubstitution, gamutWarning } from './src/state/engine-warnings';
 import { addBrandColor, hexOf } from './src/state/palette-input';
 import * as store from './src/state/store';
 
@@ -54,6 +54,11 @@ ok(ships('primary', SHIPS.primary) && ships('glow', SHIPS.glow), `gamut: the hex
 ok(gamutWarning(notes, 'neutral', '#777777') === null, 'gamut: an anchor the brand did not pin gets no line');
 const inside = brandTheme({ ...planted, primary: { l: 0.55, c: 0.12, h: 250 }, brandColors: [] }).notes;
 ok(gamutWarning(inside, 'primary', '#000000') === null, 'gamut: an anchor inside the gamut gets no line');
+// #5730: a medium Arabic label under 14px. The sizes are planted, the sentence typed. MUTATION: the engine's lead reworded, or
+// the matcher's → this arm.
+const arabicAt = (md?: number): string | null => arabicLabelWarning(brandTheme({ ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic', ...(md ? { sizes: { label: { md } } } : {}) } } } } as BrandInput).notes);
+ok(arabicAt(12) === 'Medium Arabic labels are 14px, not 12px. Medium buttons, tabs and sign-in buttons use this size, and 14px is the smallest it can be.' && [arabicAt(14), arabicAt(16), arabicAt()].every((x) => x === null),
+  `arabic label: a medium label set under 14px says what it is built at and why, and one at 14, over it or unset says nothing (${arabicAt(12)}; ${arabicAt(14)})`);
 // #6408: the color Add brand color starts on. MUTATION: its chroma back to 0.15 (palette-input.ts) → this arm.
 store.initSession(structuredClone(planted), { kind: 'example', id: 'planted' });
 const added = addBrandColor();
