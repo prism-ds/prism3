@@ -33,6 +33,7 @@ import { leaveGuard, type LeaveTarget } from './src/state/leave-guard';
 import * as D from './src/state/depth-motion-input';
 import * as S from './src/state/shape-input';
 import * as T from './src/state/type-input';
+import { addCustomMode } from './src/state/brand-input';
 import { setSurfaceBase, setRoleOverride } from './src/state/fills-input';
 
 let failed = 0;
@@ -765,6 +766,28 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
     ok(same(list(), [null, null]), `#5761 a chip already on writes nothing: with no list of its own, Brand B keeps following (${JSON.stringify(list())})`);
     T.setAddedBrandItalic(L, 'display', false); store.rebuild();
     ok(same(list(), [[], []]) && takes() && same(store.brandState.typography!.italicDefault, ['display']), `#5761 upright where the main brand is italic: an empty list of its own (${JSON.stringify(list())})`);
+    boot();
+  }
+  // A custom mode with no `brand` record is a brand of its own too (#5642): Add a mode writes none, nor did an older file.
+  // MUTATION: `addedBrandItalics` asking for `m.brand !== undefined` → both arms of each.
+  {
+    const older = structuredClone(shipped) as BrandInput;
+    older.customModes = [...(older.customModes ?? []), { name: 'promo', base: 'light' }];
+    older.modeLevers = { ...older.modeLevers, promo: { italicDefault: ['display'] } };
+    const CASES: [string, () => string, string[]][] = [
+      ['a brand made with Add a mode', () => { boot(); const n = addCustomMode()!; store.rebuild(); return n; }, []],
+      ['an older file’s custom mode', () => { store.initSession(structuredClone(older), { kind: 'example', id: 'prism3' }); return 'promo'; }, ['display']],
+    ];
+    for (const [what, start, had] of CASES) {
+      const m = start(), main = JSON.stringify(store.brandState.typography ?? null), b = JSON.stringify([levers(L), levers(K)]);
+      const shown = [...(T.addedBrandItalics(m) ?? [])];
+      ok(store.brandState.customModes!.find((c) => c.name === m)!.brand === undefined && T.addedBrandItalics(m) !== null && same(shown, had),
+        `#5761 ${what}, with no brand record, reads its own italics (${JSON.stringify(T.addedBrandItalics(m) && shown)})`);
+      T.setAddedBrandItalic(m, 'label', true); store.rebuild();
+      const got = (levers(m) as { italicDefault?: string[] } | undefined)?.italicDefault ?? null;
+      ok(same(got, [...had, 'label']) && JSON.stringify(store.brandState.typography ?? null) === main && JSON.stringify([levers(L), levers(K)]) === b && takes(),
+        `#5761 ${what}: Italic only on Label is that brand’s alone (${JSON.stringify(got)})`);
+    }
     boot();
   }
   const SETTINGS: [string, Record<string, unknown>, (m: string, on: boolean) => void][] = [

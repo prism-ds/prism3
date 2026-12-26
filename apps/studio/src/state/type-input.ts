@@ -237,9 +237,11 @@ export const setItalicStyle = (g: string, to: ItalicStyle, italicG: ReadonlySet<
   if (to === 'only') setItalicDefault(g, true, italicDefG);
 };
 /** #5761 (owner, 2026-12-24: A): an added brand's own italic-only text types, in `mode`, one of its modes: its list, else the
- *  main brand's, which it follows until it has one. Null in any other mode, where the setting is the main brand's. */
+ *  main brand's, which it follows until it has one. Null in any other mode, where the setting is the main brand's.
+ *  Every custom mode the input holds is a brand's, with a `brand` record or without one (Add a mode writes none, and the
+ *  engine treats it as a brand of its own, #5642). A generated mode is not in the input. */
 export const addedBrandItalics = (mode: string): ReadonlySet<string> | null =>
-  (brandState.customModes ?? []).some((m) => m.name === mode && m.brand !== undefined)
+  (brandState.customModes ?? []).some((m) => m.name === mode)
     ? new Set((getModeLever(mode, 'italicDefault') ?? brandState.typography?.italicDefault ?? []) as string[]) : null;
 /** Set `g` italic only, or upright, in every mode of the added brand `mode` belongs to. Once chosen, the list is the brand's
  *  own, even where it matches the main brand's: dropped, a later edit to the main brand would change this one. A chip
