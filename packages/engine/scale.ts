@@ -63,9 +63,6 @@ export const MIN_TARGET_PX = 24;
  *  Held by the ladder's arithmetic, exactly like `MIN_TARGET_PX`, which is the reason to assert it:
  *  a future retune of the rungs would drop the default back under 44 with nothing to say so. */
 export const AAA_TARGET_PX = 44;
-/** The least height of a small sign-in button, at every density (#5730, owner decision 2026-12-22): the small Button's height at
- *  the default density, which clears the 30px Apple publishes. The value `size.sm.min-height` is raised to. */
-export const SIGN_IN_MIN_PX = 36;
 
 export type Density = 'comfortable' | 'compact' | 'spacious';
 /** The `controlShape` FORM lever (#1163, #1371): the corner shape a pill-able control takes. Each value

@@ -4849,7 +4849,7 @@ it03: {
       const built = buildTree(th).tree as any;
       const size = built[Object.keys(built)[0]].size;
       for (const rung of Object.keys(size)) {
-        const want = rung === 'md' || rung === 'sm' ? 'height,min-height' : 'height';   // `sm`: the sign-in button's floor (#5730)
+        const want = rung === 'md' ? 'height,min-height' : 'height';
         const got = Object.keys(size[rung]).filter((k) => !k.startsWith('$')).sort().join(',');
         if (got !== want) extra.push(`${id} size.${rung}: {${got}}`);
       }
@@ -15270,7 +15270,6 @@ arm: {
     'focus.ring.offset': [['a button', 'button', 'ring-offset'], ['a checkbox', 'checkbox-control', 'ring-offset'], ['a link', 'link', 'ring-offset'], ['An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`', 'accordion', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`', 'menu-item', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`', 'nav-item', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`', 'tab-item', 'ring-offset', 'focus.ring.offset-field']],
     'focus.ring.offset-field': [['an accordion header', 'accordion', 'ring-offset'], ['a menu item', 'menu-item', 'ring-offset'], ['a navigation item', 'nav-item', 'ring-offset'], ['a tab', 'tab-item', 'ring-offset'], ['A button uses `focus.ring.offset`', 'button', 'ring-offset', 'focus.ring.offset']],
     'focus.ring.style': [['The line style of the focus ring', 'focus-ring', 'style']],
-    'size.sm.min-height': [['a small sign-in button', 'sign-in-button', 'size.small.height'], ['A small button or field takes `size.sm.height`', 'button', 'size.small.height', 'size.sm.height'], ['A small button or field takes `size.sm.height`', 'text-field', 'size.small.height', 'size.sm.height']],
     'size.md.min-height': [['A menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button and a field take the height of their own step, such as `size.md.height`', 'button', 'size.medium.height', 'size.md.height'], ['A button and a field take the height of their own step, such as `size.md.height`', 'text-field', 'size.medium.height', 'size.md.height'], ['a medium field keeps a tap area this tall', 'text-field', 'size.medium.height', 'size.md.height']],
     // #5837: who takes each height. `xs` and `xl` are the two ends no control takes.
     'size.xs.height': [['a small button', 'button', 'size.small.height', 'size.sm.height']],
@@ -23590,32 +23589,27 @@ arm: {
         ok(checked > 0 && bad.length === 0,
           `#1758 one-line button height: ${def.id} hugs above a bound minHeight, and one line fits under it at every size, brand and density (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
       }
-      // #5730 (owner, 2026-12-22): a small sign-in button is at least 36px high at every density, for every provider, and the
-      // accessibility line says so. 36 is typed here. The heights are the emitted `size` tier's, read at the brand's own density
-      // and in a mode denser or looser than its brand, where the floor moves with the mode.
-      // Mutations: `size.small.height` back to `size.sm.height`, `SIGN_IN_MIN_PX` to 28, or the floor left out of the modes →
-      // `#5730 sign-in small height`; the line back to "28px at compact density" → `#5730 sign-in target size`.
+      // #5730 (owner, 2026-12-22 and 2026-12-26): a small sign-in button is never built under 36px, for any provider. 36 is typed
+      // here. A compact brand's small button takes it as a fixed number, with no variable; everywhere else the height is the
+      // size's own token. In code the rule is the larger of the two, and the page and the code guidance say so.
+      // Mutations: `leastHeight` off the def, `SMALL_LEAST` to 28, or `applySpacingDensity` not settling it → `#5730 sign-in small
+      // height`; the line back to "28px at compact density" → `#5730 sign-in target size`.
       {
         const LEAST = 36, si = componentDefs.find((d) => d.id === 'sign-in-button')!;
-        const DENSITIES = ['compact', 'comfortable', 'spacious'] as const, want = { compact: 36, comfortable: 36, spacious: 44 };
+        const TOKEN: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
         const bad: string[] = [];
         let read = 0;
-        const base = exampleBrands()['prism3'] as BrandInput;
-        for (const own of DENSITIES) {
-          const tree = buildTree(brandTheme({ id: 'floor5730', primary: base.primary, neutral: base.neutral, density: own, customModes: DENSITIES.map((d) => ({ name: `in-${d}`, base: 'light' })), modeLevers: Object.fromEntries(DENSITIES.map((d) => [`in-${d}`, { density: d }])) } as BrandInput)).tree as any;
-          const root = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!];
-          const px = (node: any): number => { let n = node; while (typeof n.$value === 'string' && n.$value.startsWith('{')) n = n.$value.slice(1, -1).split('.').reduce((x: any, k: string) => x[k], tree); return parseFloat(String(n.$value?.value ?? n.$value)); };
-          for (const p of figmaAnatomySet(applySpacingDensity(si, own), {}).filter((q) => q.size === 'small')) {
-            const leaf = String(p.root.bound.minHeight).split('/').reduce((x: any, k: string) => x?.[k], root);
-            for (const d of DENSITIES) {
-              const over = leaf.$extensions?.prism3?.modes?.[`in-${d}`], got = px(over ?? leaf); read++;
-              if (got !== want[d] || got < LEAST) bad.push(`${own} brand, ${d} mode, ${planComponentName(p)}: ${got}px`);
-            }
-          }
+        for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(si, density), {})) {
+          const fixed = density === 'compact' && p.size === 'small'; read++;
+          if (p.root.minHeight !== (fixed ? LEAST : undefined) || p.root.bound.minHeight !== (fixed ? undefined : TOKEN[p.size!]) || !fixed && FLOOR_PX[density]![p.size!]! < LEAST)
+            bad.push(`${density} ${planComponentName(p)}: ${p.root.minHeight ?? p.root.bound.minHeight}`);
         }
-        ok(read === 3 * 32 * 3 && bad.length === 0, `#5730 sign-in small height: every small member's minimum is 36px at compact and the default density and 44px at spacious, as the brand's own density and as a mode's (${read} read; ${bad.slice(0, 3).join('; ') || 'all right'})`);
+        const wide = si.anatomy!.parts.container, refused = (least: Record<string, number>): boolean => validateComponentDef({ ...si, anatomy: { ...si.anatomy!, parts: { ...si.anatomy!.parts, container: { ...wide, leastHeight: least } as PartDef } } }).errors.some((e) => /'leastHeight'/.test(e));
+        const inCode = codeOnlyText(si.anatomy?.codeOnly)?.find((c) => c.startsWith('the height — ')) ?? '';
+        ok(read === 3 * 96 && bad.length === 0 && refused({ tiny: 36 }) && refused({ small: 0 }) && inCode.includes(`the larger of \`size.sm.height\` and ${LEAST}px`),
+          `#5730 sign-in small height: a compact brand's small button is a fixed 36px, every other member follows its size's height token, a least height for no size or of no px is refused, and the code guidance takes the larger of the two (${read} read; ${bad.slice(0, 3).join('; ') || 'all right'}; code: '${inCode.slice(0, 160)}')`);
         const line = (si.accessibility.wcag ?? []).find((w) => w.startsWith('2.5.8')) ?? '';
-        const said = /every size is at least (\d+)px tall at every density, and at least (\d+)px wide/.exec(line);
+        const said = /in code every size is at least (\d+)px tall at every density, and at least (\d+)px wide/.exec(line);
         const floors = [...new Set(figmaAnatomySet(si, { swapTarget: 'placeholder' }).map((p) => p.root.minWidth))];
         ok(Number(said?.[1]) === LEAST && floors.length === 1 && Number(said?.[2]) === floors[0],
           `#5730 sign-in target size: the accessibility line states the least height at every density and the width floor (the line: '${line}'; the floor: ${floors.join('/')}px)`);
@@ -23651,7 +23645,7 @@ arm: {
           `#5730 sign-in words: Apple's, Google's and Facebook's are 14, 14 and 18px in every example brand, and one size as each other in Arabic, at the engine's sizes and at a brand's own (${read} read; ${bad.slice(0, 3).join('; ') || 'all match'}; Google's published pair ${[...new Set(line)].join(', ')})`);
       }
       // SIGNINBUTTON, the same rule on its own terms (#1758, Q2 A): its edge is the hairline whatever the brand's button border,
-      // and Google's line is 20/14 of the label's size where Apple's and Facebook's read the brand's. Small's floor is 36px at every density
+      // and Google's line is 20/14 of the label's size where Apple's and Facebook's read the brand's. Small is never built under 36px
       // (#5730), typed here. Over every brand's committed
       // tokens, so the brand's own files are the source. The second arm doubles the label, which is both a second line and
       // 200% text: the frame hugs it, so nothing overflows, and it stands taller than the floor except where the doubled
@@ -23661,7 +23655,6 @@ arm: {
       {
         const sb = componentDefs.find((d) => d.id === 'sign-in-button')!;
         const LINE: Record<string, number> = { small: 20, medium: 20, large: 18 * 20 / 14 }, EDGE = 1;
-        const FLOOR: Record<string, string> = { small: 'size/sm/min-height', medium: 'size/md/height', large: 'size/lg/height' };
         const STILL_FITS = ['spacious large apple', 'spacious large facebook'];
         const files = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
         const bad: string[] = [], still = new Set<string>(), short: string[] = [];
@@ -23671,7 +23664,7 @@ arm: {
           const label = tr[Object.keys(tr).find((k) => !k.startsWith('$'))!].type.label;
           for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
             const r = p.root, size = p.size!, provider = String(p.coord.provider), at = `${f} ${density} ${planComponentName(p)}`, floor = Math.max(FLOOR_PX[density]![size]!, 36);
-            if (r.bound.height !== undefined || r.bound.minHeight !== FLOOR[size] || r.counterAxisSizingMode !== 'AUTO') {
+            if (r.bound.height !== undefined || (r.minHeight ? r.minHeight !== floor || r.bound.minHeight !== undefined : r.bound.minHeight !== `size/${RUNG[size]}/height`) || r.counterAxisSizingMode !== 'AUTO') {
               bad.push(`${at}: height ${r.bound.height}, minHeight ${r.bound.minHeight}, ${r.counterAxisSizingMode}`);
               short.push(`${at}: does not hug`);
               continue;
@@ -23688,6 +23681,21 @@ arm: {
         }
         ok(checked === 96 * 3 * files.length && bad.length === 0,
           `#1758 one-line sign-in button height: every provider hugs above the same bound minHeight, and one line fits under it at every size and density in every committed brand (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
+        // #5730 — A STACK IS LEVEL IN ARABIC TOO. Its lines are taller and Google's keeps its own proportion, so each provider's one
+        // line is worked out from the emitted Arabic size and line height. MUTATION: Apple's and Facebook's small `padding-y` back to
+        // Button's `space.075` → this row, at the default density, 37px against Google's 36.
+        const arabicFiles = figmaArtifacts(brandTheme({ ...(exampleBrands()['prism3'] as BrandInput), typography: { ...(exampleBrands()['prism3'] as BrandInput).typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput)).artifacts.map((a) => JSON.parse(a.content as string));
+        const arabic = new Map<string, number>(arabicFiles.find((f) => f.$collection === 'script' && f.$mode === 'arabic').variables.map((v: any) => [v.name.split('/').slice(1).join('/'), v.value]));
+        const tall = new Map<string, Set<string>>();
+        for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
+          const text = p.root.children.find((c) => c.type === 'TEXT')!, style = (text.textStyle ?? text.literalFont!.sizeStyle)!.split('/').slice(0, 2).join('/');
+          const line = text.literalFont ? arabic.get(`script/font/size/${style}`)! * 20 / 14 : arabic.get(`script/font/line-height/${style}`)!;
+          const high = Math.max(Math.max(FLOOR_PX[density]![p.size!]!, 36), 2 * EDGE + spacePx.get(p.root.bound.paddingTop!)! + spacePx.get(p.root.bound.paddingBottom!)! + line);
+          const at = `${density} ${p.size}`;
+          tall.set(at, (tall.get(at) ?? new Set()).add(high.toFixed(2)));
+        }
+        const uneven = [...tall].filter(([, h]) => h.size !== 1 || h.has('NaN')).map(([at, h]) => `${at}: ${[...h].join(' and ')}px`);
+        ok(tall.size === 9 && uneven.length === 0, `#5730 sign-in stack in Arabic: the three providers are one height at every size and density (${uneven.join('; ') || [...tall].map(([at, h]) => `${at} ${parseFloat([...h][0]!)}`).join(', ')})`);
         ok(checked > 0 && short.length === 0 && JSON.stringify([...still].sort()) === JSON.stringify(STILL_FITS),
           `#1758 sign-in button growth: a second line or 200% text makes the button taller at every size and density, except where it still fits under the floor (fits: ${[...still].sort().join(', ') || 'none'}; ${short.slice(0, 3).join('; ') || 'all hug'})`);
       }
@@ -26985,8 +26993,6 @@ arm: {
       'size.small.height': 'size.sm.height', 'size.medium.height': 'size.md.height', 'size.large.height': 'size.lg.height',
       radius: 'radius.md', 'ring-width': 'focus.ring.width', 'ring-offset': 'focus.ring.offset',
     };
-    // The one owner exception: a small sign-in button keeps 36px at every density (#5730), so it has its own floor.
-    const OWN_TOKENS: Record<string, Record<string, string>> = { 'sign-in-button': { 'size.small.height': 'size.sm.min-height' } };
     const bad = BRANDED.flatMap((id) => {
       const d = componentDefs.find((x) => x.id === id);
       if (!d) return [`${id}: not registered`];
@@ -26995,7 +27001,7 @@ arm: {
       const mark = parts.mark ?? {};
       const why: string[] = [];
       if (JSON.stringify(ring) !== JSON.stringify(RING)) why.push(`focusRing ${JSON.stringify(ring)}`);
-      for (const [k, v] of Object.entries({ ...SHARED_TOKENS, ...OWN_TOKENS[id] })) if (d.tokens[k] !== v) why.push(`tokens.${k} = ${d.tokens[k]}, not ${v}`);
+      for (const [k, v] of Object.entries(SHARED_TOKENS)) if (d.tokens[k] !== v) why.push(`tokens.${k} = ${d.tokens[k]}, not ${v}`);
       if (!(mark.kind === 'nest' && mark.nests === 'provider-logo' && mark.aspectLock === true && mark.fixedPaint === true
         && (mark.nesting as { kind?: string } | undefined)?.kind === 'nest-fixed' && typeof mark.height === 'string' && !('width' in mark) && !('size' in mark)))
         why.push(`mark ${JSON.stringify({ kind: mark.kind, nests: mark.nests, aspectLock: mark.aspectLock, fixedPaint: mark.fixedPaint })}`);

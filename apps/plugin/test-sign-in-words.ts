@@ -3,9 +3,9 @@
  * 2026-12-26), and what a person changed by hand is kept or named.
  *
  *   · `words/file`       the file holds the set as `main` drew it: Google's words at a fixed 14px on 20px at every size, small's
- *                        words at 12px for the other two, and small bound to `size/sm/height`.
+ *                        words at 12px for the other two.
  *   · `words/written`    Update writes every member in place: Google's words take the label style's size, bound to the variable
- *                        that style binds, at 20/14 of it; small takes the 14px style and the 36px floor. Mutations: the binding
+ *                        that style binds, at 20/14 of it; small takes the 14px style. Mutations: the binding
  *                        not written, or taken off again by the pass that clears leftover bindings → this row.
  *   · `words/ids kept`   no set, member or layer is made again.
  *   · `words/placed`     a placed button whose words and width were changed by hand keeps both.
@@ -13,16 +13,19 @@
  *   · `words/current`    a second check finds nothing to update.
  *   · `words/read back`  a label holding the right number with no binding, or the old fixed line, reads as different. Mutation:
  *                        the read-back's `followed` returning nothing → this row.
+ *   · `small/compact`   a compact brand's small button moves from its 28px variable to a fixed 36px, the variable taken off, and
+ *                        reads back as planned through the update's own ports. Mutations: the number not written, or written before
+ *                        the leftover binding is cleared → `small/compact`; `hostPorts`' `styleSize` answering nothing → `words/ports`.
  *   · `words/no style`   a file without the text style says so by name, and still draws the words.
  *
  * SUBJECT: the real executor and the real update. ORACLE: the stand-in's own nodes, against the decision's numbers, typed here.
  */
-import { componentDefs, diffAnatomy, type HostNode, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, type AnatomyPlan } from '@prism3/engine/components';
+import { componentDefs, applySpacingDensity, diffAnatomy, type HostNode, figmaAnatomySet, planComponentName, planBoundVars, planEffectStyles, planPaintVars, type AnatomyPlan } from '@prism3/engine/components';
 import { makeShim, type Node, type Page } from './component-shim';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { applyUpdate, previewHashOf } from './src/update-apply';
-import { previewUpdate } from './src/update-plan';
+import { hostPorts, previewUpdate } from './src/update-plan';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -39,19 +42,19 @@ const labelOf = (p: AnatomyPlan) => p.root.children.find((c) => c.type === 'TEXT
 const old = plans.map((p) => {
   const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan, l = labelOf(q);
   if (l.literalFont) delete l.literalFont.sizeStyle;
-  if (q.size === 'small') { q.root.bound.minHeight = 'size/sm/height'; if (l.textStyle) l.textStyle = 'label/sm/emphasis'; }
+  if (q.size === 'small' && l.textStyle) l.textStyle = 'label/sm/emphasis';
   return q;
 });
 
 type PlanNode = AnatomyPlan['root'];
 const planComps = (n: PlanNode): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...n.children.flatMap(planComps)];
 const uniq = (x: string[]): string[] => [...new Set(x)];
-const world = async (built: AnatomyPlan[], styles = Object.keys(STYLE_PX)) => {
+const world = async (built: AnatomyPlan[], styles = Object.keys(STYLE_PX), small = 36) => {
   const page: Page = { children: [] };
   const api = makeShim({
     page, liveRoot: true, identities: true, scaleConstrained: true, instanceLayers: /^sign-in-button$/,
     vars: uniq([...[...plans, ...built].flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...Object.values(STYLE_PX).map((px) => `core/font/size/${px}`)]),
-    varPx: { 'size/sm/height': 28, 'size/sm/min-height': 36, 'size/md/height': 44, 'size/lg/height': 56 },
+    varPx: { 'size/sm/height': small, 'size/md/height': 44, 'size/lg/height': 56 },
     styles, effects: uniq(plans.flatMap((p) => planEffectStyles(p.root))),
     comps: uniq([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root))]),
     styleMetrics: Object.fromEntries(Object.entries(STYLE_PX).map(([k, px]) => [k, { fontSize: px, lineHeight: { unit: 'PERCENT' as const, value: 115 } }])),
@@ -74,7 +77,6 @@ const lineOf = (l: Node): number => { const lh = l.lineHeight as { unit: string;
 /** What is wrong with one member's words and small height, or nothing. */
 const offOf = (m: Node): string => {
   const l = named(m, 'label'), z = sizeOf(m), px = PX[z]!;
-  if (z === 'small' && bindingOf(m, 'minHeight') !== 'size/sm/min-height') return `minimum ${bindingOf(m, 'minHeight')}`;
   if (l.fontSize !== px) return `words ${String(l.fontSize)}px`;
   if (!isGoogle(m)) return '';
   const fn = l.fontName as { family: string };
@@ -92,7 +94,7 @@ console.log('sign-in words — the three providers\' words match in a file that 
   const w = await world(old);
   const members = kids(w.set());
   const fixed = members.filter((m) => isGoogle(m) && named(m, 'label').fontSize === 14 && !bindingOf(named(m, 'label'), 'fontSize') && lineOf(named(m, 'label')) === 20).length;
-  const twelve = members.filter((m) => !isGoogle(m) && sizeOf(m) === 'small' && named(m, 'label').fontSize === 12 && bindingOf(m, 'minHeight') === 'size/sm/height').length;
+  const twelve = members.filter((m) => !isGoogle(m) && sizeOf(m) === 'small' && named(m, 'label').fontSize === 12).length;
   ok(members.length === 96 && fixed === 36 && twelve === 20 && !real(w.misses).length, `words/file: 96 members as main drew them, 36 with Google's words fixed at 14 on 20 and 20 small ones at 12px (${members.length}, ${fixed}, ${twelve}; ${real(w.misses)[0] ?? 'no miss'})`);
 
   const find = (name: string): Node => members.find((m) => String(m.name) === name)!;
@@ -112,14 +114,30 @@ console.log('sign-in words — the three providers\' words match in a file that 
   ok(!pre.blockers.length && pre.counts.add === 0 && pre.counts.drop === 0 && !pre.replacements.length && !real(out.misses).length,
     `words/check: nothing is added, dropped, replaced or refused, and nothing fails to write (${JSON.stringify(pre.counts)}; ${real(out.misses)[0] ?? 'no miss'})`);
   const wrong = off(w.set(), edited);
-  ok(wrong.length === 0, `words/written: Apple's, Google's and Facebook's words are 14, 14 and 18px, Google's follow the label style's own size at 20/14 of it, and small's floor is size/sm/min-height (${wrong.length} wrong: ${wrong.slice(0, 2).join('; ') || 'none'})`);
+  ok(wrong.length === 0, `words/written: Apple's, Google's and Facebook's words are 14, 14 and 18px, Google's follow the label style's own size at 20/14 of it (${wrong.length} wrong: ${wrong.slice(0, 2).join('; ') || 'none'})`);
   ok([String(w.set().id), ...kids(w.set()).flatMap(ids)].join() === before, 'words/ids kept: the set, its members and every layer are the ones the file had');
   ok(named(placed, 'label') === words && words.characters === WORDS && placed.width === 320 && String((placed.mainComponent as Node).id) === String(find('provider=google, style=light, size=large, state=rest').id),
     `words/placed: the placed button keeps the words and the width a person gave it, on the same variant (${String(words.characters)}, ${String(placed.width)})`);
   ok(typed.characters === 'Google' && typed.fontSize === 15 && pre.handEdits.length === 1 && pre.handEdits[0]!.member === edited.name && pre.handEdits[0]!.path === 'label' && out.kept.length === 1,
     `words/hand edit: words and a size typed on the set's own button are kept, and the check names that button (${String(typed.characters)}, ${String(typed.fontSize)}; ${JSON.stringify(pre.handEdits.map((h) => `${h.member}/${h.path}`))})`);
+  const typeOff = diffAnatomy(plans, kids(w.set()) as unknown as HostNode[], planComponentName, await hostPorts(w.host)).filter((d) => d.field === 'literalFont');
+  ok(typeOff.length === 1 && typeOff[0]!.member === edited.name, `words/ports: read through the update's own ports, every Google label but the one typed on is as planned (${typeOff.length}: ${typeOff.slice(0, 2).map((d) => `${d.member} ${d.actual}`).join('; ')})`);
   const post = (await previewUpdate(w.host, targets)).sets[0]!;
   ok(post.counts.current === 95 && post.handEdits.length === 1, `words/current: a second check reads the other 95 as up to date and still names the edited one (${JSON.stringify(post.counts)})`);
+}
+{
+  // A COMPACT BRAND'S FILE, as `main` built it: small bound to its 28px variable. The set is materialized as the plugin does.
+  const compact = figmaAnatomySet(applySpacingDensity(componentDefs.find((d) => d.id === ID)!, 'compact'), { swapTarget: SWAP_TARGET });
+  const was = compact.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; if (q.root.minHeight) { delete q.root.minHeight; q.root.bound.minHeight = 'size/sm/height'; } return q; });
+  const w = await world(was, undefined, 28), smalls = (): Node[] => kids(w.set()).filter((m) => sizeOf(m) === 'small');
+  const before = smalls().filter((m) => bindingOf(m, 'minHeight') === 'size/sm/height').length, id = kids(w.set()).flatMap(ids).join();
+  const at = [{ def: ID, plans: compact }], pre = await previewUpdate(w.host, at);
+  const o = (await applyUpdate(w.host, w.api, at, previewHashOf(pre))).outcomes[0]!;
+  const bad = smalls().filter((m) => m.minHeight !== 36 || bindingOf(m, 'minHeight'));
+  const others = kids(w.set()).filter((m) => sizeOf(m) !== 'small' && !/^size\/(md|lg)\/height$/.test(bindingOf(m, 'minHeight') ?? ''));
+  const post = (await previewUpdate(w.host, at)).sets[0]!;
+  ok(before === 32 && bad.length === 0 && others.length === 0 && !real(o.misses).length && post.counts.current === 96 && kids(w.set()).flatMap(ids).join() === id,
+    `small/compact: 32 small buttons leave their 28px variable for a fixed 36px in place, the rest keep theirs, and a second check finds nothing (${before}; ${bad.length} wrong${bad[0] ? `: ${String(bad[0].minHeight)}, bound to ${bindingOf(bad[0], 'minHeight') ?? 'nothing'}` : ''}; ${real(o.misses)[0] ?? 'no miss'}; ${JSON.stringify(post.counts)})`);
 }
 {
   // The read-back sees each half of a follow that did not happen: the binding, then the line.

@@ -7257,18 +7257,17 @@ section('sign-in height — a file built with the fixed height hugs above the mi
   const { minHeight: _m, ...container } = now.anatomy!.parts.container;
   const old = {
     ...now,
-    tokens: { ...now.tokens, 'size.small.google.padding-y': 'space.075', 'size.small.height': 'size.sm.height' },
+    tokens: { ...now.tokens, 'size.small.google.padding-y': 'space.075' },
     anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, container: { ...container, height: 'size.{size}.height', layout: { ...container.layout!, sizing: { x: 'hug', y: 'fixed' } } } } },
   } as ComponentDef;
   const HEIGHT: Record<string, number> = { small: 36, medium: 44, large: 56 };
-  // Small's floor is its own token since #5730, 36px at every density.
-  const FLOOR: Record<string, string> = { small: 'size/sm/min-height', medium: 'size/md/height', large: 'size/lg/height' };
+  const FLOOR: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const plans = plansOf(id);
   // The provider logo is a stand-in with no size here, so its aspect lock is the build's one miss (as in `tint` below).
   const allowMisses: string[] = [];
   const w = await world(id, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
     allowMisses, extraVars: plans.flatMap((q) => planBoundVars(q.root)),
-    varPx: { 'size/sm/height': 36, 'size/sm/min-height': 36, 'size/md/height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 },
+    varPx: { 'size/sm/height': 36, 'size/md/height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/sm': 20, 'icon/size/md': 24 },
   });
   const boundOf = (m: Node, k: string) => (m.boundVariables as Record<string, { id: string } | undefined>)[k]?.id;
   const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1];

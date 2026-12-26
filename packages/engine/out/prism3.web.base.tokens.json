@@ -8181,11 +8181,6 @@
           "$type": "dimension",
           "$value": "{pds3.core.dimension.36}",
           "$description": "`size.sm` control height — 36px (density: comfortable)"
-        },
-        "min-height": {
-          "$type": "dimension",
-          "$value": "{pds3.core.dimension.36}",
-          "$description": "`size.sm.min-height` — the smallest height of a sign-in button: max(`size.sm.height` 36, 36) = 36px"
         }
       },
       "md": {

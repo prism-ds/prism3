@@ -205,6 +205,7 @@ const nodesOf = (n: FigmaNodePlan, path = ''): [string, FigmaNodePlan][] => {
 /** Which redline property a literal plan field is, and its provenance. */
 const literalGeometry = (n: FigmaNodePlan, isRoot: boolean, def: ComponentDef, authored: ComponentDef): [SpecProperty, SpecValue][] => {
   const out: [SpecProperty, SpecValue][] = [];
+  if (n.minHeight !== undefined) out.push(['minHeight', { px: n.minHeight, source: 'literal' }]);
   if (n.minWidth !== undefined) {
     const ratio = authored.anatomy?.parts[n.name]?.minWidthRatio;
     // The rounding is part of the rule (#3555 C10): Tag's 44px × 1.5 is 66, and the row shows 64 because `ratioMinWidth`

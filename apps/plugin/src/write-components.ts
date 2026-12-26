@@ -2733,6 +2733,12 @@ const writeComponentSet = async (
           catch (err) { misses.push(`${n.name}.${prop} -> not cleared (${failureDetail(err)}); it keeps ${String(node[prop])} from an earlier build`); }
         }
       }
+      // A FIXED MINIMUM HEIGHT (#5730): after the pass above, which leaves the number an unbound floor last held.
+      if (n.minHeight !== undefined) {
+        try { node.minHeight = n.minHeight; }
+        catch (err) { misses.push(`${n.name}.minHeight -> ${n.minHeight} REFUSED (${failureDetail(err)})`); }
+        if (node.minHeight !== n.minHeight) misses.push(`${n.name}.minHeight -> DISCARDED (set ${n.minHeight}, reads ${String(node.minHeight)})`);
+      }
 
       // PAINTS — a fourth API shape, and the returned paint must be assigned BACK into the array.
       const paint = (varName: string, where: string): unknown => {

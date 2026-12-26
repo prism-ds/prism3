@@ -875,8 +875,6 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
   if (s[0] === 'blur') return { tier: 'layout', meaning: `Background-blur radius — ${last}`, when: 'The background blur behind a glass band over a photograph (`backdrop-filter: blur()` in code). Its fill is `color.glass.surface`.' };
   if (s[0] === 'border-width') return { tier: 'layout', meaning: `Border-width role — ${last}`, when: BORDER_WIDTH_USE[last] ?? `The ${last} border width.` };
   if (s[0] === 'focus' && s[1] === 'ring') return { tier: 'layout', meaning: `Focus-ring geometry — ${tail(2)}`, when: FOCUS_RING_USE[tail(2)] ?? `The ${tail(2)} of the focus ring.` };
-  // #5730: the small step's floor is the sign-in button's own, 36px at every density.
-  if (path === 'size.sm.min-height') return { tier: 'layout', meaning: 'Control size step sm — min-height', when: 'The smallest height of a small sign-in button, 36px or more at every density. A small button or field takes `size.sm.height`, which is 28px at compact.' };
   // #689, #5742: `min-height` is the touch-target floor, not a step's own height. Fields draw at their own step since #5976.
   if (s[0] === 'size' && last === 'min-height') return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: 'The smallest height of a touch target, 44px or more at every density. A menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a field take the height of their own step, such as `size.md.height`, and in code a medium field keeps a tap area this tall.' };
   if (s[0] === 'size' && s.length === 3) return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: sizeWhen(s[1], s[2]) };

@@ -117,7 +117,7 @@ const sizeOf = (n: PictureNode, root: boolean): Css => {
     width: upTo(w, n.placementWidth, n.bound.width, '--pv-width'),
     height: upTo(h, n.placementHeight, n.bound.height, '--pv-height'),
     'min-width': n.bound.minWidth ? v(n.bound.minWidth) : n.minWidth ? `${n.minWidth}px` : undefined,
-    'min-height': n.bound.minHeight ? v(n.bound.minHeight) : undefined,
+    'min-height': n.bound.minHeight ? v(n.bound.minHeight) : n.minHeight ? `${n.minHeight}px` : undefined,
     'aspect-ratio': n.aspectRatio ? String(n.aspectRatio) : undefined,
     'border-radius': CORNERS.some((c) => n.bound[c]) ? four(CORNERS.map((c) => (n.bound[c] ? v(n.bound[c]!) : '0'))) : undefined,
     overflow: n.clipsContent ? 'hidden' : undefined,

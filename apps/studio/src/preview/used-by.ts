@@ -341,6 +341,7 @@ export const USED_BY = {
     "size.sm.height": [
       "Button",
       "WalletButton",
+      "SignInButton",
       "IconButton",
       "FlushIconButton",
       "ToggleButton",

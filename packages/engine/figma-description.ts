@@ -325,10 +325,10 @@ export const figmaPresetDescription = (preset: string, slot: 'duration' | 'easin
 };
 
 /** `size/<rung>/<prop>` — dimensions only; a component's padding and gaps bind `space/*` (the spacing model). */
-export const figmaSizeDescription = (prop: string, px: number, rung?: string): string => {
+export const figmaSizeDescription = (prop: string, px: number): string => {
   switch (prop) {
     case 'height': return `Control row height — ${px}px`;
-    case 'min-height': return rung === 'sm' ? `Smallest height of a sign-in button — ${px}px` : `Minimum target size — ${px}px (WCAG 2.2 SC 2.5.5)`;
+    case 'min-height': return `Minimum target size — ${px}px (WCAG 2.2 SC 2.5.5)`;
     default: throw new Error(`figma-description: no Figma description for size field '${prop}'`);
   }
 };

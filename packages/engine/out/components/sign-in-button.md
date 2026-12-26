@@ -68,7 +68,7 @@ Offer the sign-in providers the product supports as a stack of buttons, each the
 - 1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)
 - 2.4.7 Focus Visible (the focus ring outside the provider's fill)
 - 2.5.3 Label in Name (the visible wording is the accessible name)
-- 2.5.8 Target Size (Minimum) (24×24 — every size is at least 36px tall at every density, and at least 140px wide)
+- 2.5.8 Target Size (Minimum) (24×24 — in code every size is at least 36px tall at every density, and at least 140px wide)
 - 4.1.2 Name, Role, Value (a native button)
 
 ### Motion
@@ -142,7 +142,7 @@ Keyed by `size`, `provider`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.min-height`; radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.050` / `space.200` / `space.050` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=apple**
@@ -163,7 +163,7 @@ Keyed by `size`, `provider`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.050` / `space.150` / `space.050` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.min-height`; radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.050` / `space.150` / `space.050` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=google**
@@ -184,7 +184,7 @@ Keyed by `size`, `provider`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.min-height`; radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.050` / `space.200` / `space.050` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=facebook**

@@ -847,7 +847,7 @@ ${PLACEMENT_SLOT}
     // minimum width only on an auto-layout frame (the schema refuses \`minWidth\` on a layout-less box for
     // the same reason). Written only when the plan carries it, so every other frame is untouched. A floor
     // is never 0 (the schema refuses a non-positive one), so truthiness is the presence test.
-    if(n.minWidth)node.minWidth=n.minWidth;
+    if(n.minWidth)node.minWidth=n.minWidth;if(n.minHeight)node.minHeight=n.minHeight;
     // #1667 reserve beside a pinned icon (\`paddingPx\`), before the children; \`claimDefaults\` keeps it.
     Object.assign(node,n.paddingPx);
   }

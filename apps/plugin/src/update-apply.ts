@@ -662,7 +662,7 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   instanceSizing: ['size', () => 'fixed'], layoutPositioning: ['position', () => 'in auto layout'],
   pin: ['position', (to) => to.replace(/^ABSOLUTE, constraints (MIN|MAX), (.*) from that edge$/, (_, e, px) => `absolute, ${px} from the ${HOST_WORD[e]}`)],
   absoluteInset: ABSOLUTE, absoluteCenter: ABSOLUTE, absoluteScale: ABSOLUTE, cornerInset: ABSOLUTE, cornerEdge: ABSOLUTE, footPin: ABSOLUTE, atNextStart: ABSOLUTE,
-  minWidth: ['min width'], maxWidth: ['max width'], placementWidth: ['width'], placementHeight: ['height'],
+  minWidth: ['min width'], minHeight: ['min height'], maxWidth: ['max width'], placementWidth: ['width'], placementHeight: ['height'],
   minLines: ['min height', (to) => to.replace('minHeight = ', '')], paddingPx: ['padding', (to) => list(parsed(to))],
   aspectRatio: ['aspect ratio', (to) => String(Math.round(Number(said(to)) * 100) / 100)], aspectLock: ['aspect ratio'],
   glyphPx: ['icon size'], glyphInset: ['icon size', (to) => to.replace(/ of the parent's box.*$/, ' of its frame')], glyphSvg: ['icon drawing', () => "Prism3's"], glyph: ['icon drawing'],

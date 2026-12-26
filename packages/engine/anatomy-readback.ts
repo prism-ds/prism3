@@ -400,6 +400,10 @@ export const FIELDS: Record<string, FieldCheck> = {
   // ── auto-layout width floor (#1343a, #1345) ────────────────────────────────────────────────────
   // A literal min-width the executor sets on an auto-layout frame; the host echoes it back on the same
   // property, so this compares directly. Only `select`'s control carries it today.
+  minHeight: {
+    show: (p) => `minHeight ${String(p)}`,
+    check: (p, n) => { const b = (n.boundVariables as Record<string, unknown> | undefined)?.minHeight; return b ? 'bound to a variable, where a fixed number is planned' : n.minHeight === p ? null : str(n.minHeight); },
+  },
   minWidth: {
     show: (p) => `minWidth ${String(p)}`,
     check: (p, n) => (n.minWidth === p ? null : str(n.minWidth)),

@@ -25,7 +25,7 @@
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
 import { axisKindOf, weightGroupsOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
-import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
+import { buttonMinWidth, componentSizes, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
 // weight INTENT against a brand's available roles. Value + type imports from `theme.ts`, which imports
 // nothing back from here (no cycle); `theme.ts` already bundles into the plugin alongside this file.
@@ -526,6 +526,9 @@ export type FigmaNodePlan = {
    *  `layoutMode` branch, where Figma accepts a minimum width. See `PartDef.minWidth` for why a `select`
    *  gets a min-width and not a bound `width`. */
   minWidth?: number;
+  /** For a `box`: a literal minimum HEIGHT in px, in place of the bound `minHeight` (#5730, `PartDef.minHeightPx`): the
+   *  third party's floor where the brand's own height falls under it. Never beside `bound.minHeight`. */
+  minHeight?: number;
   /** For a ROOT `box` whose `fill` has no placement inside its own def (#1757): the literal px width the
    *  component is BUILT at. The root's x mode projects FIXED beside it, and each executor RESIZES the frame
    *  to it inside the \`layoutMode\` branch, before the layout is written — Figma switches a resized axis to
@@ -1944,6 +1947,8 @@ export const figmaAnatomyPlan = (
     if (px === undefined) throw new Error(`${def.id}: part '${part}' has a per-size ${what} with no entry for size '${size}'`);
     return px;
   };
+  /** The literal minimum height at this plan's size (#5730), where the brand's own height falls under a third party's. */
+  const leastPx = (p: PartDef): number | undefined => (size === undefined ? undefined : p.minHeightPx?.[size]);
   const parentOf = parentsOf(def);
   // IS THIS BOX FLUSH at this coordinate (#2350): its `flush.axis` holds `flush.value`. A coordinate that does not
   // give the axis is the box as authored, the conservative reading `positionOf` takes.
@@ -2055,7 +2060,7 @@ export const figmaAnatomyPlan = (
       if (p.rowGap) bound.counterAxisSpacing = varOf(p.rowGap);
       if (p.height) bound.height = varOf(p.height);
       // A token-bound height FLOOR: the row still hugs, and measures max(floor, tallest child).
-      if (p.minHeight) bound.minHeight = varOf(p.minHeight);
+      if (p.minHeight && !leastPx(p)) bound.minHeight = varOf(p.minHeight);
       // A token-bound width FLOOR (`minWidthKey`): the row still hugs, and measures max(floor, content).
       if (p.minWidthKey) bound.minWidth = varOf(p.minWidthKey);
       // A SQUARE box binds one key to both axes (IconButton's control). The same two-axes-one-variable
@@ -2523,6 +2528,7 @@ export const figmaAnatomyPlan = (
       // A FLUSH box (#2350) has none: it hugs its content, so a floor wider than the label never leaves slack
       // between the label and the edge it aligns to. Its height, and so its hit target, is unchanged.
       ...(p.kind === 'box' && p.minWidth !== undefined && !isFlush(p) ? { minWidth: minWidthAt(name, p.minWidth) } : {}),
+      ...(leastPx(p) !== undefined ? { minHeight: leastPx(p) } : {}),
       // THE RESERVED SIDES (#1667), computed with the padding above — see `paddingPx`.
       ...(Object.keys(paddingPx).length ? { paddingPx } : {}),
       // THE BORDER IN LAYOUT (#4599), computed above — see the field.
@@ -3381,6 +3387,21 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
 // projector stays a pure function of its def. It replaces the density window padding used to ride on as
 // `size.<rung>.padding-*`; heights keep that window.
 
+/** `PartDef.leastHeight` against the heights a brand has at `density` (#5730). Returns the same object where nothing is under. */
+const applyLeastHeight = (def: ComponentDef, density: Density): ComponentDef => {
+  const heights = new Map<string, number>(componentSizes(density).map((z) => [`size.${z.name}.height`, z.height] as const));
+  let parts = def.anatomy?.parts;
+  for (const [name, p] of Object.entries(def.anatomy?.parts ?? {})) {
+    if (!p.leastHeight) continue;
+    const under = Object.entries(p.leastHeight).filter(([size, least]) => {
+      const ref = def.tokens[p.minHeight!.replace('{size}', size)];
+      return least > must(heights.get(String(ref)), `${def.id}: '${name}' has a least height at ${size} over '${ref}', which is no control height`);
+    });
+    if (under.length) parts = { ...parts, [name]: { ...p, minHeightPx: Object.fromEntries(under) } as PartDef };
+  }
+  return parts === def.anatomy?.parts ? def : { ...def, anatomy: { ...def.anatomy!, parts: parts! } };
+};
+
 /**
  * Materialize a def's spacing for a brand's density. Identity at `comfortable` and for a def that names no
  * `densitySpacing` (it returns the same object, so every comfortable plan is byte-identical). At `compact`
@@ -3393,8 +3414,12 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
  * Per-mode density (`modeLevers.<mode>.density`) does NOT reach this: a Figma component binds one `space/*`
  * variable per side, and the space collection is density-free, so a mode that runs a different density
  * moves its heights (`size.*.height` carries the per-mode value) and keeps the brand's baseline spacing.
+ *
+ * It also settles `leastHeight` (#5730), at every density: where a size's height token is lower than the least it names, the
+ * least is written as the built number (`minHeightPx`).
  */
 export const applySpacingDensity = (def: ComponentDef, density: Density): ComponentDef => {
+  def = applyLeastHeight(def, density);
   if (density === 'comfortable' || !def.densitySpacing?.length) return def;
   const tokens = { ...def.tokens };
   for (const k of densitySpacingKeys(def)) {
