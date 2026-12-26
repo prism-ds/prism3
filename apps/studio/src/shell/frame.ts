@@ -49,8 +49,8 @@
  * the owner's A) does the same. See `fitBar`.
  */
 import { redrawKept, setText } from '../ui/lever-kit';
-import { currentMode, firstRun, page, rp, searchHits, searchQuery, searchSets, setCurrentMode, setPage, setSearch, subscribe, theme as builtTheme } from '../state/store';
-import { appearanceSegments, modeGroups } from '../state/mode-label';
+import { brandState, currentMode, firstRun, page, rp, searchHits, searchQuery, searchSets, setCurrentMode, setPage, setSearch, subscribe, theme as builtTheme } from '../state/store';
+import { appearanceSegments, customModeLabel, modeGroups } from '../state/mode-label';
 import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
@@ -95,9 +95,10 @@ import { afterFrame } from '../ui/next-task';
 /** #5484 (Q-CT8 A): the line that says which mode the settings edit. Every string is DRAFT for the owner. */
 export const MODE_LINE_COPY = {
   lead: (m: string): string => `You’re editing ${m}.`,
-  colors: (m: string): string => `Colors you pick apply to ${m} only.`,
+  colors: (m: string): string => `Most color picks apply to ${m} only. Gradients, glass, link colors and the action palette apply to every mode.`,
   contrast: (m: string): string => `The background contrast is measured on applies to ${m} only.`,
-  type: (m: string): string => `Fonts, desktop sizes and weight numbers you set apply to ${m} only.`,
+  // In an added brand these three are the brand's, written to every mode of it (#5734, `setModeLever`), so the line names it.
+  type: (m: string, brand: string | null): string => `Fonts, desktop sizes and weight numbers you set apply to ${brand === null ? `${m} only` : `every mode of ${brand}`}.`,
   same: 'The same in every mode.',
   sameWhy: 'These colors are set once, and every mode draws from them.',
   back: 'Back to Light',
@@ -122,9 +123,9 @@ const NEW_PAGES: Record<NewPageKey, {
   readonly pinsLight?: { readonly why: string };
   /** #4869: the page the web fetches on its own, by the name it is told by while it is on its way (`openLater`). */
   readonly later?: { readonly slot: Pick<Slot<unknown>, 'get' | 'load'>; readonly name: string };
-  /** #5484 (Q-CT8 A): what a change here applies to while the previewed mode isn't Light, after the mode's name. The line at
-   *  the top of the settings says it (`syncModeLine` below). Color and Type only. */
-  readonly perMode?: (mode: string) => string;
+  /** #5484 (Q-CT8 A): what a change here applies to while the previewed mode isn't Light, from the mode's name and the added
+   *  brand it belongs to (null for none). The line at the top of the settings says it (`syncModeLine` below). Color and Type only. */
+  readonly perMode?: (mode: string, brand: string | null) => string;
 }> = {
   brand: { levers: mountBrandLevers, preview: mountBrandPreview },
   palettes: { levers: mountPalettesLevers, preview: mountPalettesPreview, pinsLight: { why: PALETTES_LIGHT_NOTE_ID } },
@@ -724,7 +725,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   };
   function syncModeLine(): void {
     const pageNow = mounted !== null ? NEW_PAGES[mounted] : null;
-    const why = pageNow?.perMode && !isDerived(currentMode) && currentMode !== lightOf(currentMode) ? pageNow.perMode(modeLabel(currentMode)) : null;
+    // The brand as the INPUT holds it, which is what `setModeLever` writes by: a mode made with Add a mode names none there.
+    const brand = brandState.customModes?.find((m) => m.name === currentMode)?.brand;
+    const why = pageNow?.perMode && !isDerived(currentMode) && currentMode !== lightOf(currentMode)
+      ? pageNow.perMode(modeLabel(currentMode), brand === undefined ? null : customModeLabel(brand)) : null;
     const same = mounted === 'palettes' && keptMode !== null;
     if (why === null && !same) { modeLine.remove(); return; }
     setText(modeLineLead, why !== null ? MODE_LINE_COPY.lead(modeLabel(currentMode)) : MODE_LINE_COPY.same);

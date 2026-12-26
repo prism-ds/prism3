@@ -36724,8 +36724,9 @@ console.log(`\n#5484 — a line says which mode the settings edit, with the way 
 // Dark goes back to its own Light, not the file's.
 // MUTATIONS → by name: `perMode` left off Contrast (frame.ts) → `Contrast says`; `lightOf` returning 'light' → `goes back to its
 // own Light`; the line drawn in Light too → `says nothing in Light`; `same` dropped → `Palettes says`.
+const picks = (m) => `You’re editing ${m}. Most color picks apply to ${m} only. Gradients, glass, link colors and the action palette apply to every mode.`;
 const LINES = {
-  'color-fills': 'You’re editing Dark. Colors you pick apply to Dark only.', 'color-interactive': 'You’re editing Dark. Colors you pick apply to Dark only.',
+  'color-fills': picks('Dark'), 'color-interactive': picks('Dark'),
   'color-contrast': 'You’re editing Dark. The background contrast is measured on applies to Dark only.',
   type: 'You’re editing Dark. Fonts, desktop sizes and weight numbers you set apply to Dark only.',
 };
@@ -36772,6 +36773,22 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       await hooks.click(page.locator('[data-p3="mode-line-back"]'));
       const at = await page.evaluate(() => document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null);
       ok(bl.text === null && bd.text?.startsWith('You’re editing Brand B Dark.') && at === 'brand-b-light', `${where}: #5484 a second brand's Dark goes back to its own Light (${JSON.stringify([bl.text, bd.text, at])})`);
+      // The second brand's own sentences: the mode's name on the color pages, and the brand's on Type, whose three settings the
+      // brand holds in every mode. A mode made with Add a mode holds its own, so its Type line names the mode.
+      step = 'a second brand’s sentences';
+      await to('brand-b-dark');
+      ok((await look()).text === picks('Brand B Dark'), `${where}: #5484 a second brand's color line names its mode (${JSON.stringify(await look())})`);
+      await goPlace(page, 'type');
+      const bt = await look();
+      ok(bt.text === 'You’re editing Brand B Dark. Fonts, desktop sizes and weight numbers you set apply to every mode of Brand B.' && !bt.overhang, `${where}: #5484 a second brand's Type line names every mode of the brand (${JSON.stringify(bt)})`);
+      step = 'a mode made with Add a mode';
+      await goPlace(page, 'brand');
+      await hooks.selectOption(page.locator('[data-p3="custom-mode-source"]'), 'dark');
+      await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
+      await goPlace(page, 'type');
+      await to('custom-3');
+      const at3 = await look();
+      ok(at3.text === 'You’re editing Custom 3. Fonts, desktop sizes and weight numbers you set apply to Custom 3 only.', `${where}: #5484 a mode made with Add a mode keeps its own name on Type (${JSON.stringify(at3)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -36779,6 +36796,172 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   } finally { await ctx.close(); }
 }
 } // 5484-mode
+
+if (runs('5484-scope')) {
+console.log(`\n#5484 — which modes each setting is saved for, on the four pages whose line says so\n${'='.repeat(78)}`);
+// The line (`MODE_LINE_COPY`, frame.ts; DRAFT) tells a person which modes a change applies to. This reads what the SAVED brand
+// holds after one change of each setting, in Dark, in an added brand's Dark and in a mode made with Add a mode. It never reads
+// the sentence. EXPECTED is typed here: `mode` (under the previewed mode alone), `brand` (under every mode of its brand: both
+// of the added brand's, and the one mode elsewhere), or `every` (under no mode: the brand-wide input). A setting that starts or
+// stops applying to every mode fails under its own name. Palettes pins Light, so it has nothing to change from here.
+// NOT CLAIMED: which modes' OUTPUT moves. A mode generated from the one in view follows it, and a wash's opacity is one value
+// for every mode, so the engine can move it in Light from a Dark pick; both are questions on the PR, not arms.
+// MUTATIONS → by name: `setRoleOverride` writing Light (fills-input.ts) → every `fill-pick` and `int-pick` row; `setModeLever`
+// writing one mode of a brand (store.ts) → `brand-b-dark: Font family`; `setLinkRung` writing an override (interactive-input.ts)
+// → `Hover link step`.
+const flat = (o, at = '', out = {}) => { if (o && typeof o === 'object' && Object.keys(o).length) for (const [k, v] of Object.entries(o)) flat(v, at ? `${at}.${k}` : k, out); else out[at] = JSON.stringify(o); return out; };
+const moved = (a, b) => { const x = flat(a), y = flat(b); return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => x[k] !== y[k]).sort(); };
+const PER_MODE = /^(?:overrides|surfaces|modeLevers|modeAnchors)\.([^.]+)\./;
+for (const mode of ['dark', 'brand-b-dark', 'custom-3']) {
+  const where = `5484-scope ${mode}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const at = (sel) => page.locator(sel);
+  const press = (sel) => async () => { await hooks.click(at(sel).first()); };
+  const select = (sel) => async () => {
+    const el = at(sel).first();
+    await hooks.selectOption(el, await el.evaluate((n) => [...n.options].find((o) => !o.disabled && o.value !== '' && o.value !== n.value).value));
+  };
+  const type = (sel, value) => async () => { const el = at(sel).first(); await hooks.fill(el, value); await el.press('Enter'); await el.evaluate((n) => n.blur()); };
+  // A row's picker: open it, take a value other than the one it holds, close it.
+  const pick = (sel) => async () => {
+    const was = await persisted(page);
+    await hooks.click(at(sel).first());
+    const choices = at('[data-p3="step-picker-step"]:not([disabled]):not([aria-disabled="true"]), [data-p3="value-picker-value"]:not([disabled]):not([aria-disabled="true"])');
+    await choices.first().waitFor();
+    const n = await choices.count();
+    // From the middle out, so a value the engine refuses, or the one the row already holds, gives way to the next.
+    for (let k = 0; k < n; k++) {
+      const i = Math.floor(n / 2) + (k % 2 ? (k + 1) / 2 : -k / 2);
+      if (i < 0 || i >= n) continue;
+      if (!(await choices.count())) await hooks.click(at(sel).first());
+      await hooks.click(choices.nth(i));
+      if (moved(was, await persisted(page)).length) break;
+    }
+    const close = at('[data-p3="step-picker-close"], [data-p3="value-picker-close"]');
+    if (await close.count()) await hooks.click(close.first());
+  };
+  const italicScope = mode === 'dark' ? 'every' : 'brand';
+  // The link colors go first, on the brand as loaded: the changes below can leave a text link with no step it may take.
+  const CASES = [
+    ['color-interactive', [
+      // The line says link colors apply to every mode. These four are link colors, and are saved for the one mode (a question on the PR).
+      ['Text link color', 'mode', pick('[data-p3="int-pick"][data-role="text.link.default"]')],
+      ['Inverse text link color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.text.link.default"]')],
+      ['Icon link color', 'mode', pick('[data-p3="int-pick"][data-role="icon.link.default"]')],
+      ['Inverse icon link color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.icon.link.default"]')],
+    ]],
+    ['color-contrast', [
+      ['Contrast background', 'mode', pick('[data-p3="surface-floor-pick"]')],
+      ['Strict interactive contrast', 'every', press('[data-p3="strict-contrast-switch"]')],
+      ['Subtle text and icons', 'every', press('[data-p3="subtle-inks-switch"]')],
+      ['Disabled contrast', 'every', press('[data-p3="disabled-min-chips-4"]')],
+      ['Full contrast', 'every', press('[data-p3="disabled-full-switch"]')],
+    ]],
+    ['color-fills', [
+      ['Page background', 'mode', pick('[data-p3="surface-base-pick"]')],
+      ['Secondary background', 'mode', pick('[data-p3="surface-secondary-pick"]')],
+      ['Tertiary background', 'mode', pick('[data-p3="surface-tertiary-pick"]')],
+      ['Inverse fill palette', 'mode', select('[data-p3="surface-band-palette"]')],
+      ['Inverse fill step', 'mode', pick('[data-p3="surface-band-step-pick"]')],
+      ['Inverse secondary', 'mode', pick('[data-p3="surface-inverse-secondary-pick"]')],
+      ['Inverse tertiary', 'mode', pick('[data-p3="surface-inverse-tertiary-pick"]')],
+      ['Foreground', 'mode', pick('[data-p3="fill-pick"][data-role="foreground.primary"]')],
+      ['Foreground fill', 'mode', pick('[data-p3="fill-pick"][data-role="foreground.brand-subtle"]')],
+      ['Text on a fill', 'mode', pick('[data-p3="fill-pick"][data-role="text.on-brand"]')],
+      ['Text color', 'mode', pick('[data-p3="fill-pick"][data-role="text.secondary"]')],
+      ['Border color', 'mode', pick('[data-p3="fill-pick"][data-role="border.primary"]')],
+      ['Field color', 'mode', pick('[data-p3="fill-pick"][data-role="field.border.rest"]')],
+      ['Controls sit on', 'every', press('[data-p3="interactive-ground-choice-page"]')],
+      ['Scrim strength', 'every', press('[data-p3="scrim-strength-choice-strong"]')],
+      ['Unpair icons from text', 'every', press('[data-p3="icons-unpair"]')],
+      ['Icon color', 'mode', pick('[data-p3="fill-pick"][data-role="icon.primary"]')],
+      ['Add glass fill', 'every', async () => { await hooks.click(at('[data-p3="glass-role-add"]')); await hooks.fill(at('[data-p3="glass-name-input"]'), 'card'); await hooks.click(at('[data-p3="glass-name-add"]')); }],
+      ['Glass color', 'every', select('[data-p3="glass-role-source"]')],
+      ['Glass opacity', 'every', type('[data-p3="glass-role-alpha"]', '40')],
+      ['Gradient name', 'every', type('[data-p3="gradient-name"]', 'hero')],
+      ['Gradient kind', 'every', select('[data-p3="gradient-kind"]')],
+      ['Gradient shape', 'every', select('[data-p3="gradient-shape"]')],
+      ['Gradient center', 'every', type('[data-p3="gradient-center-x"]', '30')],
+      ['Gradient blending', 'every', select('[data-p3="gradient-interpolation"]')],
+      ['Gradient stop palette', 'every', select('[data-p3="gradient-stop-palette"]')],
+      ['Gradient stop step', 'every', select('[data-p3="gradient-stop-step"]')],
+      ['Gradient stop position', 'every', type('[data-p3="gradient-stop-position"]', '10')],
+      ['Add gradient stop', 'every', press('[data-p3="gradient-stop-add"]')],
+      ['Add gradient', 'every', press('[data-p3="gradient-add"]')],
+      ['Gradients switch', 'every', async () => { await turnSwitch(page, '[data-p3="gradients-switch"]'); }],
+    ]],
+    ['color-interactive', [
+      ['Wash color', 'every', press('[data-p3="outline-wash-color-chips-neutral"]')],
+      ['Wash opacity', 'every', select('[data-p3="outline-wash-hover-select"]')],
+      ['Hover fill', 'every', press('[data-p3="outline-method-chips-solid"]')],
+      ['Text button hover', 'every', press('[data-p3="button-text-hover-chips-fill"]')],
+      ['Outline edge', 'every', press('[data-p3="interactive-border-chips-subtle"]')],
+      ['Fill color', 'mode', pick('[data-p3="int-pick"][data-role="interactive.primary.fill.rest"]')],
+      ['Button text color', 'mode', pick('[data-p3="int-pick"][data-role="interactive.destructive.text.rest"]')],
+      ['Button edge color', 'mode', pick('[data-p3="int-pick"][data-role="interactive.neutral.border.rest"]')],
+      ['Label on fill', 'mode', pick('[data-p3="int-pick"][data-role="interactive.primary.on-fill"]')],
+      ['Inverse fill color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.interactive.primary.fill.rest"]')],
+      ['Neutral emphasis', 'every', press('[data-p3="neutral-emphasis-chips-strong"]')],
+      ['Action palette', 'every', select('[data-p3="action-palette-select"]')],
+      ['Add button set', 'every', async () => { await hooks.click(at('[data-p3="column-add-open"]')); await hooks.click(at('[data-p3="column-promote"]')); }],
+      ['Link palette', 'every', select('[data-p3="link-palette-select"]')],
+      ['Hover link step', 'every', select('[data-p3="link-rung-hover"]')],
+      ['Pressed link step', 'every', select('[data-p3="link-rung-pressed"]')],
+      ['Visited link step', 'every', select('[data-p3="link-rung-visited"]')],
+      ['Disabled color', 'mode', pick('[data-p3="int-pick"][data-role="disabled.text"]')],
+    ]],
+    ['type', [
+      ['Weight number', 'brand', pick('[data-p3="weight-pick"][data-role="subtle"]')],
+      ['Desktop size', 'brand', pick('[data-p3="type-size-desktop"][data-group="title"][data-variant="2xl"]')],
+      ['Add font family', 'every', async () => { await hooks.fill(at('[data-p3="face-add-input"]'), 'Lora'); await hooks.click(at('[data-p3="face-add"]')); }],
+      ['Type scale', 'every', press('[data-p3="type-scale-expressive"]')],
+      ['Minimum viewport', 'every', type('[data-p3="type-min-viewport"]', '380')],
+      ['Font family', 'brand', select('[data-p3="family-select"][data-group="body"]')],
+      ['Line height swap', 'brand', select('[data-p3="lh-swap"]')],
+      ['Letter spacing swap', 'brand', select('[data-p3="ls-swap"]')],
+      ['Italic styles', italicScope, press('[data-p3="italic-row"][data-group="label"] [data-value="only"]')],
+      ['Mobile size', 'every', pick('[data-p3="type-size-mobile"][data-group="title"][data-variant="lg"]')],
+      ['Caption size', 'every', pick('[data-p3="caption-size"][data-variant="lg"]')],
+      ['Added title size', 'every', press('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]')],
+      ['Line height value', 'every', pick('[data-p3="lh-pick"]')],
+      ['Letter spacing value', 'every', pick('[data-p3="ls-pick"]')],
+      ['Line height of a text type', 'every', pick('[data-p3="type-lh"][data-group="body"]')],
+      ['Letter spacing of a text type', 'every', pick('[data-p3="type-ls"][data-group="body"]')],
+      ['Weights a text type ships', 'every', press('[data-p3="weight-cell"][data-role="max"]:not([disabled]):not([aria-disabled="true"])')],
+      ['Underlined link styles', 'every', press('[data-p3="link-cell"][data-group="display"]')],
+      ['Custom underline', 'every', press('[data-p3="type-underline-switch"]')],
+      ['Font style for a weight', 'every', type('[data-p3="pin-cut-input"]', 'Book')],
+    ]],
+  ];
+  let step = 'opening';
+  try {
+    // Added from Dark: one added from Light is that mode's own brand's Light, so it shows no line at all.
+    if (mode === 'custom-3') { await goPlace(page, 'brand'); await hooks.selectOption(at('[data-p3="custom-mode-source"]'), 'dark'); await hooks.click(at('[data-p3="custom-mode-add"]')); }
+    await goPlace(page, 'color-fills');
+    await chooseModeAny(page, mode);
+    for (const [place, cases] of CASES) {
+      await goPlace(page, place);
+      if (place === 'type') await hooks.click(at('[data-p3="type-advanced"]'));
+      for (const [name, want, act] of cases) {
+        step = name;
+        const before = await persisted(page);
+        await act();
+        // A typed number commits a task after its `change`, so the store is read until it moves, for two seconds.
+        let keys = moved(before, await persisted(page));
+        for (let i = 0; !keys.length && i < 40; i++) { await page.evaluate(() => new Promise((r) => setTimeout(r, 50))); keys = moved(before, await persisted(page)); }
+        const under = keys.map((k) => PER_MODE.exec(k)?.[1] ?? null);
+        const modes = [...new Set(under)].sort();
+        const expected = want === 'every' ? [null] : want === 'brand' && mode === 'brand-b-dark' ? ['brand-b-dark', 'brand-b-light'] : [mode];
+        const says = { mode: `for ${mode} only`, brand: mode === 'brand-b-dark' ? 'for every mode of Brand B' : `for ${mode} only`, every: 'for every mode' }[want];
+        ok(keys.length > 0 && JSON.stringify(modes) === JSON.stringify(expected), `${where}: #5484 ${name} is saved ${says} (${JSON.stringify(keys.slice(0, 4))})`);
+      }
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-scope
 
 if (runs('5484-bar')) {
 console.log(`\n#5484 — the scan's bar: a color for each category, the same in its dot, and visible in forced colors\n${'='.repeat(78)}`);
