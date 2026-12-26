@@ -43,6 +43,7 @@
  */
 import { markAnchor } from './set-moved';
 import { failureDetail } from './apply-summary';
+import { currentDefId } from '@prism3/engine';
 import { componentDefs, planSetLayout, CANVAS_FURNITURE, type AnatomyPlan } from '@prism3/engine/components';
 import { isTemplateSet } from './file-components';
 import { setNameOf, sourceIdOf } from './build-deps';
@@ -799,8 +800,9 @@ export const seatNewSet = (set: XNode, defId: string, panelReach = 0): number =>
 };
 
 /** Whether a name is a right-to-left set's of a component Prism3 has: `rtl/text-field`, `_rtl/icon/resize-grip`. Read off
- *  the name, so a set the brand no longer lists still counts, and a designer's own `rtl/…` doesn't. */
-export const isRtlName = (name: string): boolean => { const id = setNameOf(name), from = sourceIdOf(id); return from !== id && componentDefs.some((d) => d.id === from); };
+ *  the name, so a set the brand no longer lists still counts, and a designer's own `rtl/…` doesn't. A set still
+ *  under its component's earlier name counts too (#6529): an update finds it there and renames it. */
+export const isRtlName = (name: string): boolean => { const id = setNameOf(name), from = sourceIdOf(id); return from !== id && componentDefs.some((d) => d.id === currentDefId(from)); };
 /** The value of the header tag (`HEADER_FOR_KEY`) on the header over a page's right-to-left sets. */
 export const RTL_HEADER = 'rtl';
 /** Whether Prism3 built a component, or any variant of a set: by stamp and record (`builtByPrism3`), never by name. */

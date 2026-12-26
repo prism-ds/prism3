@@ -1035,6 +1035,7 @@ const NOTE_SWEEP: [string, Record<string, unknown>][] = [
   ['grid margins off the spacing scale (#3052; md was 44 until space.550, #3408)', { layout: { marginOverrides: { md: 36, lg: 45 } } }],
   ['an override on a breakpoint the brand does not have (#4542)', { layout: { breakpoints: [0, 768], columnOverrides: { xl: 8 } } }],
   ['caption sizes and letter spacing pins (#3077)', { typography: { sizes: { caption: { md: 10 } }, tracking: { display: 'open', label: 'open' } } }],
+  ['a medium Arabic label under 14px (#5730)', { typography: { scripts: { arabic: { font: 'Noto Sans Arabic', sizes: { label: { md: 12 } } } } } }],
   ['line height pins (#3079)', { typography: { leading: { title: 'cozy', body: 'relaxed' } } }],
   // #5224: a derived weight the face lacks moves to the nearest it has: re-pointed, a literal, and in a mode.
   ['a derived weight the face lacks, re-pointed (#5224)', { typography: { families: { display: 'Instrument Serif' } } }],
@@ -1114,6 +1115,7 @@ const PRODUCERS: Producer[] = [
   { id: 'typography: thin body text', re: /^typography: body text is weight \d+(?: in .+)?, under 300\./, kind: 'site' },
   { id: 'typography: sizeFloor 8', re: /^typography: sizeFloor 8 /, kind: 'site' },
   { id: 'typography: caption sizes', re: /^typography: caption sizes set by the brand: /, kind: 'site' },
+  { id: 'typography: Arabic label least', re: /^typography: Arabic label\.md is \d+px, not the \d+px the brand sets\./, kind: 'site' },
   { id: 'typography: tracking pins', re: /^typography: letter spacing pinned per text type: /, kind: 'site' },
   { id: 'typography: leading pins', re: /^typography: line height pinned per text type: /, kind: 'site' },
   { id: 'typography: weight moved', re: /^typography: .+ has no \d+ weight, so \w+ '\w+' uses \d+, the nearest weight it has/, kind: 'site' },
@@ -1167,13 +1169,13 @@ const NOTES_UNREACHABLE = ['typography: empty display tier (the "below the usual
 // theme-brand.ts (`brandTheme`, in theme.ts until #3698 R5 split it per axis): 45 note pushes (#3052 added the grid-link notes' spread) + the one that copies vocabulary.ts's notes in. vocabulary.ts: 2.
 // #3284 added a pinned-action note (52). #4133 added the one that copies hex-anchors.ts's notes in (53), and hex-anchors.ts's own push.
 // #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57). #6105 added the weight between two names' (63).
-const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 64, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
+const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 65, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
 // The rules a NOTE must also pass, beyond §2 and `normative`. Each is a thing an engine note has carried.
 // `DM`: the first word of a face name, DM Sans, which the type summary note names (Prism3's heading face since #5384).
 const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC', 'DM']);
 const NOTE_RULES: { rule: string; re: RegExp }[] = [
   // `\b` after the digits (#4133): a hex color the hex-anchor note names ("#2f6b4f") runs into letters, an issue number does not.
-  { rule: 'issue-number', re: /#\d+\b/g },                               // "(#898)", "issue #101"
+  { rule: 'issue-number', re: /#\d{1,5}\b/g },                          // "(#898)", "issue #101"; six digits is a hex color
   { rule: 'all-caps', re: /\b[A-Z]{2,}\b/g },                             // "CONFIRM", "NOT", "ON", "ESCAPE HATCH"
   { rule: 'date', re: /\b\d{4}-\d{2}-\d{2}\b/g },                         // "destructive 2026-09-24"
   { rule: 'internal-id', re: /\b[A-Z]{1,2}-?\d+[a-z]?\b/g },              // "B4a", "M-05"
@@ -1189,6 +1191,8 @@ const noteHits = (txt: string): RawHit[] => [
 const NOTE_SELF_CHECK: { sample: string; want: string | null }[] = [
   { sample: 'action color defaults to the PRIMARY brand palette — CONFIRM this hue', want: 'all-caps' },
   { sample: 'any that miss its floor are flagged (#898)', want: 'issue-number' },
+  { sample: 'any that miss its floor are flagged (#12898)', want: 'issue-number' },
+  { sample: 'its lightness and hue are kept. It ships as #006566.', want: null },
   { sample: 'primary: the hex #2f6b4f, converted to OKLCH { l: 0.4794, c: 0.078, h: 161.08 }.', want: null },
   { sample: 'AA-clean in every state (#1389/B4a, destructive 2026-09-24)', want: 'date' },
   { sample: 'AA-clean in every state (B4a)', want: 'internal-id' },

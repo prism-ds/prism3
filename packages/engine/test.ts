@@ -33,7 +33,7 @@ import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
-import { componentDescription, standaloneComponentDescription } from './figma-description';
+import { componentDescription, figmaPaletteDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
 import { idFromName, parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
@@ -105,7 +105,7 @@ import { fmtRatio as stepPickerRatio } from '../../apps/studio/src/ui/step-picke
 import { FileShim } from '../../apps/plugin/file-shim';
 import { PENDING_STAMP, readStamps, auditStamps, onlyFilledStamps, onlyMovedNumber } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
-import { readerSummary } from './release-notes';
+import { diffSnapshots, readerSummary, type Snapshot } from './release-notes';
 import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
 import type { AnatomyPlan, ButtonLayout } from './anatomy-figma';
 import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES } from './anatomy-paste';
@@ -1552,16 +1552,12 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   try { generateRamp({ hue: 285, chroma: 0.18, anchor: { oklch: { l: 0.985, c: 0.1, h: 285 }, stepNum: 50 } }); } catch { m2 = true; }
   ok(m2, 'M-02: an anchor L that inverts the light→dark order throws (not a silent broken ramp)');
 
-  // M-03: an out-of-gamut anchor can't render exactly; the independent-channel clamp silently
-  // shifts L AND hue. The rendered colour genuinely drifts (the old anchor-ΔE gate compared two
-  // identically-clipped values → tautologically ~0, blind to this), and brandTheme now SURFACES
-  // it in the decisions log instead of shipping a quietly-shifted brand colour.
+  // M-03, then #6106: an anchor sRGB can't show was clipped channel by channel, which moved its lightness and hue. It is
+  // now toned down at its own lightness and hue, and the note says from what to what. The arm for the rule is `#6106`.
   const oog = { l: 0.55, c: 0.32, h: 145 };
-  const rendered = rgbToOklch(generateRamp({ hue: 145, chroma: 0.2, anchor: { oklch: oog, stepNum: 500 } }).find((s) => s.num === 500)!.rgb);
-  ok(Math.abs(rendered.h - oog.h) > 1 || Math.abs(rendered.l - oog.l) > 0.02, 'M-03: an out-of-gamut anchor genuinely drifts in hue/L (the old anchor ΔE gate compared two identically-clipped values — tautological)');
   const mkTheme = (o: { l: number; c: number; h: number }) => brandTheme({ id: 't', primary: { l: 0.6, c: 0.03, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, brandColors: [{ name: 'x', oklch: o }] });
-  // A literal, not a fragment: the note is approved copy (#1883), so a change to it shows up here as a diff.
-  ok(mkTheme(oog).notes.includes("anchor 'x' (oklch 0.55 0.32 145) is outside the sRGB gamut — sRGB shows at most 0.173 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.173 ships exactly."), 'M-03: brandTheme surfaces an out-of-gamut anchor in the decisions log (not silent)');
+  // A literal, not a fragment, so a change to the copy shows up here as a diff.
+  ok(mkTheme(oog).notes.includes("anchor 'x' (oklch 0.55 0.32 145) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.32 to 0.1747, and its lightness and hue are kept. It ships as #008a22."), 'M-03: brandTheme says an out-of-gamut anchor was toned down, from what to what');
   ok(!mkTheme({ l: 0.5, c: 0.04, h: 200 }).notes.some((n) => n.includes('outside the sRGB gamut')), 'M-03: an all-in-gamut brand produces no gamut warning');
 }
 {
@@ -2747,10 +2743,13 @@ it03: {
   // that this brand's ramp genuinely violates it, so the assertions below can't pass vacuously
   // (if a future ramp change made the ramp monotonic again, this brand stops being a test case —
   // fail loudly rather than keep asserting something the input no longer exercises).
+  // #6106: no brand input builds such a ramp now, since a color sRGB can't show is toned down and not clipped. So its step
+  // 500 is set by hand to the clipped color the engine used to ship there.
   const theme = brandTheme({ id: 't-nonmono', primary: { l: 0.55, c: 0.30, h: 180 }, neutral: { hue: 180, chroma: 0.01 } });
   const steps = theme.palettes.find((p) => p.palette === theme.roleToPalette.action)!.steps;
+  Object.assign(steps.find((s) => s.num === 500)!, { rgb: hexToRgb('#009f78'), hex: '#009f78' });
   const y = (n: number) => luminance(steps.find((s) => s.num === n)!.rgb);
-  ok(y(500) > y(450), `L-02: the fixture's ramp really is non-monotonic in luminance — step 500 (Y ${y(500).toFixed(4)}) is LIGHTER than 450 (Y ${y(450).toFixed(4)}) despite being nominally darker, because exact-anchor preservation keeps 500 at full chroma. Without this the walk assertions below prove nothing.`);
+  ok(y(500) > y(450), `L-02: the fixture's ramp really is non-monotonic in luminance — step 500 (Y ${y(500).toFixed(4)}) is LIGHTER than 450 (Y ${y(450).toFixed(4)}) despite being nominally darker, as a clipped anchor was. Without this the walk assertions below prove nothing.`);
   ok(steps.every((s, i) => i === 0 || s.oklch.l <= steps[i - 1].oklch.l + 1e-9), 'L-02: …while that SAME ramp is monotonic in OKLCH lightness — which is why ramp.ts M-02 passes it. Lightness order is what the pickers need; luminance order is what the walk needs, and only one was ever checked.');
 
   const light = resolveAllModes(theme).find((m) => m.mode === 'light')!;
@@ -13793,12 +13792,12 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const B = { primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
   const acc = [{ name: 'accent', oklch: { l: 0.6, c: 0.1, h: 200 } }];
   const notesOf = (id: string, over: Record<string, unknown>) => brandTheme({ id, ...B, ...over } as unknown as BrandInput).notes;
-  // Row 9: the printed limit is rounded, so the remedy cannot be "set it to the limit" (0.081 re-warns).
+  // Row 9: the printed chroma is rounded down, so writing it in the brand clears the note (#6106).
   const gamut = notesOf('rv-gamut', { primary: { l: 0.2, c: 0.37, h: 14 }, neutral: { hue: 14, chroma: 0.01 } });
-  ok(gamut.includes("anchor 'primary' (oklch 0.2 0.37 14) is outside the sRGB gamut — sRGB shows at most 0.081 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.081 ships exactly."),
-    '#1883 review row 9: the gamut note names the rounded limit and a remedy that clears it');
-  ok(notesOf('rv-gamut-ok', { primary: { l: 0.2, c: 0.0805, h: 14 }, neutral: { hue: 14, chroma: 0.01 } }).every((n) => !n.startsWith("anchor 'primary'")),
-    "#1883 review row 9: following the gamut note's remedy (0.081 − 0.0005) clears the warning");
+  ok(gamut.includes("anchor 'primary' (oklch 0.2 0.37 14) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.37 to 0.0808, and its lightness and hue are kept. It ships as #32000a."),
+    '#1883 review row 9: the gamut note names the chroma written and the chroma shipped');
+  ok(notesOf('rv-gamut-ok', { primary: { l: 0.2, c: 0.0808, h: 14 }, neutral: { hue: 14, chroma: 0.01 } }).every((n) => !n.startsWith("anchor 'primary'")),
+    '#1883 review row 9: writing the shipped chroma the note names clears the note');
   // Row 15: the default-action note claims only what the branch knows — links and roleColors.action may differ.
   // #3845 (owner-decided Q-BK1 A, option A): a `roleColors.action` rebase is no longer the default branch — the
   // line names the rebased palette — so the default line is held on a brand that rebases links only, and the
@@ -29340,7 +29339,7 @@ arm: {
     const stepsDef = componentDefs.find((d) => d.id === 'steps');
     ok(!!itemDef && !!stepsDef, '#3055 steps: Steps and StepItem are registered');
     if (itemDef && stepsDef) {
-      type SN = { name: string; type: string; layoutMode?: string; nestTarget?: string; nestVariant?: Record<string, string>; nestExpose?: string[]; descendantFills?: string; textStyle?: string; characters?: string; paints?: { fills?: string; strokes?: string }; bound?: Record<string, string>; slotSettings?: Record<string, unknown>; slotPreferred?: string[]; children: SN[] };
+      type SN = { name: string; type: string; layoutMode?: string; nestTarget?: string; nestOverrides?: { property: string; type: string; value: unknown }[]; nestVariant?: Record<string, string>; nestExpose?: string[]; descendantFills?: string; textStyle?: string; characters?: string; paints?: { fills?: string; strokes?: string }; bound?: Record<string, string>; slotSettings?: Record<string, unknown>; slotPreferred?: string[]; children: SN[] };
       const all = (n: SN): SN[] => [n, ...n.children.flatMap(all)];
       const find = (n: SN, name: string): SN | undefined => all(n).find((x) => x.name === name);
       const co = (p: { coord: unknown }, k: string) => String((p.coord as Record<string, string>)[k]);
@@ -29413,9 +29412,10 @@ arm: {
           && JSON.stringify(s.slotSettings) === '{"minChildren":2,"allowPreferredValuesOnly":true}' && JSON.stringify(s.slotPreferred) === '["step-item"]'
           && JSON.stringify(s.children.map((c) => [c.nestTarget, c.nestVariant?.status, c.nestVariant?.orientation, c.nestVariant?.size])) === JSON.stringify(['complete', 'current', 'upcoming'].map((st) => ['step-item', st, p.orient, p.size]))
           // The discs read 2 and 3 (the complete step shows a check): StepItem's own default is "1" (#3055 review).
-          && JSON.stringify(s.children.map((c) => c.nestTexts?.number ?? null)) === JSON.stringify([null, '2', '3']));
+          // The last one's line is off (#4421): no step follows it.
+          && JSON.stringify(s.children.map((c) => (c.nestOverrides ?? []).map((o) => `${o.type} ${o.property}=${String(o.value)}`))) === JSON.stringify([[], ['TEXT number=2'], ['TEXT number=3', 'BOOLEAN connector=false']]));
       });
-      ok(slotOff.length === 0, `#3055 steps/slot: Steps holds a native items slot, at least 2, StepItem only, defaulting to complete, current, upcoming at its own orientation and size, the discs numbered 2 and 3 after the check, a row across and a column down${slotOff.length ? ` — OFF: ${slotOff.map((p) => `${p.orient}/${p.size}`).join(', ')}` : ''}`);
+      ok(slotOff.length === 0, `#3055 steps/slot: Steps holds a native items slot, at least 2, StepItem only, defaulting to complete, current, upcoming at its own orientation and size, the discs numbered 2 and 3 after the check and the last line off, a row across and a column down${slotOff.length ? ` — OFF: ${slotOff.map((p) => `${p.orient}/${p.size}`).join(', ')}` : ''}`);
 
       // IDENTITY AND WORDING (decisions 1, 8): the names and aliases, a navigation landmark around a list, aria-current
       // "step", and the four hidden status words (DRAFT copy, typed here so a rewording fails by name).
@@ -34528,6 +34528,9 @@ arm: {
           ['on a box part', withPart('container', { overrides: { texts: { value: '2.' } } }), /'container' declares 'overrides' but is kind 'box'/],
           ['an empty map', withPart('item1', { overrides: { texts: {} } }), /'item1' declares 'overrides' with an empty map/],
           ['an empty value', withPart('item1', { overrides: { texts: { value: ' ' } } }), /'item1' overrides 'value' with an empty value/],
+          // #4421. Mutations: the boolean loop dropped → `a switch given as text`; `booleans` left out of `maps` → `an empty switch map`.
+          ['an empty switch map', withPart('item1', { overrides: { texts: { number: '1.' }, booleans: {} } }), /'item1' declares 'overrides' with an empty map/],
+          ['a switch given as text', withPart('item1', { overrides: { booleans: { icon: 'false' } } }), /'item1' overrides boolean 'icon' with "false"/],
         ] as [string, ComponentDef, RegExp][]) { const r = refusedBy(d, re); ok(r === '', `#2645 validator: an override ${what} is refused ${r}`); }
         const lg = figmaAnatomySet(listDef, { swapTarget: 'placeholder' });
         // The items sit inside List's `items` slot (#2649), so a plan node is found at any depth.
@@ -34542,6 +34545,7 @@ arm: {
         for (const [what, patch, re] of [
           ['an unknown text key', { overrides: { texts: { nope: 'x' } } }, /overrides text 'nope', which 'list-item' does not declare/],
           ['an unknown swap key', { overrides: { swaps: { nope: 'check' } } }, /overrides swap 'nope', which 'list-item' does not declare/],
+          ['an unknown switch key (#4421)', { overrides: { booleans: { nope: false } } }, /overrides boolean 'nope', which 'list-item' does not declare/],
           ['a glyph the icon set does not draw', { overrides: { swaps: { icon: 'no-such-glyph' } } }, /swaps 'icon' to 'no-such-glyph', which is no glyph the icon set draws/],
         ] as [string, Record<string, unknown>, RegExp][]) { const r = throwsOn(withPart('item1', patch), re); ok(r === '', `#2645 projection: ${what} is refused, naming it ${r}`); }
         const swapDef = withPart('item1', { overrides: { swaps: { icon: 'check' } } });
@@ -34626,6 +34630,21 @@ arm: {
         const swaps = sMembers.map((m) => (find(m, 'item1')?.componentProperties as Record<string, { value: unknown }> | undefined)?.[SWAP]?.value);
         ok(sMembers.length === 12 && swaps.every((v) => v === '73:38') && !sRun.misses.some((m) => /nestOverrides/.test(m)),
           `#2645 paste: a swap override sets List.Item's swap to icon/check's id, 73:38 (${JSON.stringify([...new Set(swaps)])}${sRun.misses.length ? `; misses ${JSON.stringify(sRun.misses.filter((m) => /nestOverrides/.test(m)).slice(0, 2))}` : ''})`);
+        // #4421: A SWITCH, from the shipped def: Steps' last step has its line off, on the paste path as in the plugin
+        // (`apps/plugin/test-nested-switch.ts`). Mutation: `nestOverridesOf` not emitting booleans → `#4421 paste`.
+        {
+          const LINE = 'connector#7:3';
+          const steps = figmaAnatomySet(componentDefs.find((d) => d.id === 'steps')!, { swapTarget: 'placeholder' });
+          const page = { children: [] as Record<string, unknown>[] };
+          const run = await runPayload(planSetToPluginJs(steps), {
+            ...lOpts(true, ['step-item']), page, vars: [...new Set(steps.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+            componentProps: { 'step-item': { [NUM]: { type: 'TEXT', defaultValue: '1' }, [LINE]: { type: 'BOOLEAN', defaultValue: true } } },
+          });
+          const members = ((page.children.find((c) => c.type === 'COMPONENT_SET') as Record<string, unknown> | undefined)?.children as Record<string, unknown>[] | undefined) ?? [];
+          const shown = members.map((m) => ['step1', 'step2', 'step3'].map((s) => (find(m, s)?.componentProperties as Record<string, { value: unknown }> | undefined)?.[LINE]?.value).join(' '));
+          ok(members.length === 4 && shown.every((x) => x === 'true true false') && !run.misses.some((m) => /nestOverrides/.test(m)),
+            `#4421 paste: the payload turns the last step's line off on all 4 Steps variants and leaves the others on (${shown.join(' | ')}; ${JSON.stringify(run.misses.slice(0, 2))})`);
+        }
         // TWO SAME-NAMED KEYS: an instance whose main declares two TEXT properties both named `number` is a named miss,
         // and NEITHER is written — picking one would be creation order deciding (#656). A hand-built instance, so the
         // expected answer is known in advance (docs/34); the writer is the one both executors call.
@@ -38455,6 +38474,23 @@ arm: {
   const got = [ar('size/body/md').alias.name, ar('line-height/body/md').value, ar('line-height/body/lg').value, ar('style/body/strong').value, ar('style/label/emphasis').value,
     rowIn('type-sets.desktop.json', 'script-fluid/arabic/size/title/xl').value, rowIn('type-sets.mobile.json', 'script-fluid/arabic/size/title/xl').value];
   ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/size/20', 32, 32, 'Bold', 'Medium', 48, 40]), `#5510(c) a brand's own Arabic size, line height and weight replace the engine's (${JSON.stringify(got)})`);
+  // #5730 (owner decision, 2026-12-26): a medium Arabic label a brand sets under 14px is built at 14, in the token files and in
+  // Figma, and one note says so. 14 is typed here. NOTHING ELSE MOVES: every other size is read back at the number the brand set,
+  // 10px included, Latin keeps its files, and a brand at 14, over it or silent gets no note. No example brand sets Arabic.
+  // Mutations: the clamp out of `checkScripts`, or put on every label → `#5730 Arabic label`; the note not pushed, or pushed for
+  // any set size → `#5730 Arabic label note`.
+  {
+    const label = (sizes: unknown): BrandInput => withScripts({ arabic: { font: 'Noto Sans Arabic', ...(sizes ? { sizes } : {}) } });
+    const SET = { label: { sm: 10, md: 12, lg: 12 }, body: { md: 12 }, caption: { md: 10 } }, WANT: Record<string, number> = { 'label/sm': 10, 'label/md': 14, 'label/lg': 12, 'body/md': 12, 'caption/md': 10 };
+    const figma = files(label(SET)), vars: any[] = JSON.parse(figma.get('script.arabic.json')!).variables;
+    const inFigma = Object.fromEntries(Object.keys(WANT).map((k) => [k, vars.find((v) => v.name === `pds3/script/font/size/${k}`)?.value]));
+    const treeOf = (b: BrandInput): string => JSON.stringify(buildTree(brandTheme(b)).tree, (k, v) => (k === 'decisions' ? undefined : v));
+    const inTree = treeOf(label(SET)) === treeOf(label({ ...SET, label: { ...SET.label, md: 14 } })) && treeOf(label(SET)) !== treeOf(label({ ...SET, label: { ...SET.label, md: 16 } }));
+    ok(JSON.stringify(inFigma) === JSON.stringify(WANT) && inTree, `#5730 Arabic label: a medium label set at 12px is built at 14 in Figma and in the token files, and no other size a brand sets moves (${JSON.stringify(inFigma)}; token files as at 14: ${inTree})`);
+    const said = (md?: number): string[] => brandTheme(label(md ? { label: { md } } : undefined)).notes.filter((n) => /Arabic label/.test(n));
+    ok(said(12).length === 1 && said(12)[0]!.startsWith('typography: Arabic label.md is 14px, not the 12px the brand sets.') && said(10)[0]!.includes('not the 10px') && [said(14), said(16), said()].every((n) => !n.length),
+      `#5730 Arabic label note: a brand that sets it lower is told what it is built at and why, once, and no other brand is (${said(12).join(' | ') || 'nothing said'}; at 14: ${said(14).length})`);
+  }
   // (d) THE FONT IS A TYPEFACE TOKEN, one spelling with any other place that names it, whatever modes the brand has.
   const spelled = brandTheme(withScripts({ arabic: { font: 'noto sans arabic' } }, { typefaceLibrary: ['Noto Sans Arabic'] }));
   const faces = (buildTree(spelled).tree as any).pds3.core.font.typeface;
@@ -47546,6 +47582,64 @@ arm: {
   let threw = '';
   try { readerSummary({ slug: 'a-note', level: 'minor', prose: 'x\n\nReader summary:\n- tag: Bolder.' }); } catch (e) { threw = (e as Error).message; }
   ok(threw.startsWith('a-note: '), `#2875 reader summary: the fold refuses a line it cannot read, naming the note, rather than dropping it (${threw || 'accepted'})`);
+}
+
+// ---- #6620 RELEASE NOTES: a rename reads as a rename, and what breaks with no name gone is breaking -----
+// Two made-up versions and the lines they owe, as literals. `lint-release-notes.ts` checks the real pages against git, and
+// a version with none of these changes gives it nothing to check, so the rules are held here too.
+{
+  const set = (axes: Record<string, string[]>) => ({ axes, members: 1 });
+  const prop = (name: string, more: { required?: boolean; default?: unknown; values?: string[] } = {}) => ({ name, type: 'x', ...more });
+  const before: Snapshot = {
+    axes: { 'old-a': set({ size: ['small'], look: ['a'] }), pair: set({ size: ['small'] }), 'pair-calm': set({ size: ['small'] }), gone: set({}) },
+    surface: { 'old-a': { members: 1, sha256: '1' }, pair: { members: 1, sha256: '1' } },
+    components: {
+      'old-a': { name: 'OldA', props: [prop('size', { default: 'small' })] }, pair: { name: 'Pair', props: [] }, 'pair-calm': { name: 'Pair.Calm', props: [] },
+      item: { name: 'PairItem', props: [prop('max', { default: '99' }), prop('open', { default: false }), prop('href', { required: false }), prop('id', { required: true })] },
+    },
+    contract: { guaranteed: { 's.xs': 'dimension', 's.sm': 'dimension' }, deprecations: [], reassigned: [] },
+    files: ['out/a/kept.json', 'out/a/dropped.json'],
+    ledger: [],
+  };
+  const after: Snapshot = {
+    axes: { 'new-a': set({ size: ['small'], state: ['rest'] }), pair: set({ size: ['small'], tone: ['calm', 'loud'] }) },
+    surface: { 'new-a': { members: 1, sha256: '2' }, pair: { members: 1, sha256: '1' } },
+    components: {
+      'new-a': { name: 'NewA', props: [prop('size', { default: 'small' }), prop('src'), prop('alt', { required: true })] }, pair: { name: 'Pair', props: [prop('tone', { default: 'calm', values: ['calm', 'loud'] })] },
+      item: { name: 'Pair.Item', props: [prop('max', { default: 99 }), prop('open', { default: true }), prop('href', { required: true }), prop('id', { required: true })] },
+    },
+    contract: { guaranteed: { 's.xs': 'dimension', 's.sm': 'dimension', 's.2xs': 'dimension' }, deprecations: [], reassigned: [{ path: 's.xs', replacedBy: 's.2xs', was: 16, now: 18 }] },
+    files: ['out/a/kept.json', 'out/a/added.json'],
+    ledger: [
+      { def: 'old-a', kind: 'def', to: 'mid-a' }, { def: 'mid-a', kind: 'def', to: 'new-a' },
+      { def: 'pair-calm', kind: 'def', to: 'pair' }, { def: 'pair', kind: 'combine', axis: 'tone', own: 'loud' },
+    ],
+  };
+  const lines = diffSnapshots(before, after, new Map([['new-a', 'Its corners are square.']])).map((i) => `${i.class} ${i.area}: ${i.text}`);
+  const owed = [
+    'breaking figma: `gone` no longer builds. A set already in a file stays as it is.',
+    'breaking figma: `new-a`: the `look` property is gone.',
+    'breaking figma: `old-a` is now called `new-a`.',
+    'breaking figma: `pair-calm` is now called `pair`.',
+    'breaking code: `dropped.json` is no longer written.',
+    'breaking code: `Pair.Item`: `open` now defaults to `true`, not `false`.',
+    'breaking code: `PairItem` is now called `Pair.Item`.',
+    'breaking code: `OldA` is now called `NewA`.',
+    'breaking code: `Pair.Calm` is now called `Pair`.',
+    'breaking code: `NewA` now needs `alt`.',
+    'breaking code: `Pair.Item` now needs `href`.',
+    'breaking code: `Pair` with no `tone` is now `calm`, not `loud`.',
+    'breaking tokens: `s.xs` is now 18px, not 16px. The 16px step is `s.2xs`.',
+    'new figma: `new-a` has a new property, `state`, with the values `rest`.',
+    'new figma: `pair` has a new property, `tone`, with the values `calm` and `loud`.',
+    'new code: `NewA` has a new prop, `src`.',
+    'new code: `Pair` has a new prop, `tone`.',
+    'new tokens: `s.2xs` is a new dimension token.',
+    'fix figma: `new-a`: Its corners are square.',
+  ];
+  for (const l of owed) ok(lines.filter((x) => x === l).length === 1, `#6620 release notes: lists once: ${l}`);
+  const extra = lines.filter((l) => !owed.includes(l));
+  ok(extra.length === 0, `#6620 release notes: and nothing else, so a renamed set is neither removed nor new, a prop a component needs isn\'t also a new one, and a default respelled is no change (${extra.join(' / ') || 'none'})`);
 }
 
 // ---- #1816 RENAME STAMPS: the fold fills a rename rule's `since`, and the gate checks it did ----------
@@ -60917,7 +61011,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
   const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
   const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.02, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
-    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
+    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.61, c: 0.25, h: 350 })];
   // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button was the one with a black label in
   //     light; it takes a white one now (#5976, Q-R10.9 B).
   const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
@@ -61292,9 +61386,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       classic: '#faf5f6 #efe7e8 #e4d9da #dacbcc #d0bdbe #c7aeb0 #bda0a3 #b49296 #ab8588 #a2777b #98696e #8d585f #82474f #763640 #6a2432 #5e1024 #4d0c1c #3c0815 #2d060e #1e0308',
       held: '' },
     // A neon's darker steps are already the strongest color sRGB shows at that lightness: nothing to hold, nothing moves.
-    { name: 'neon yellow', primary: { l: 0.95, c: 0.2, h: 106 }, anchorHex: '#fff516',
-      classic: '#f7f7f0 #fff516 #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00',
-      held: '#f7f7f0 #fff516 #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00' },
+    { name: 'neon yellow', primary: { l: 0.95, c: 0.2, h: 106 }, anchorHex: '#fff53f',   // #6106: toned down; it was clipped to #fff516
+     
+      classic: '#f7f7f0 #fff53f #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00',
+      held: '#f7f7f0 #fff53f #f2e700 #e3d800 #d4ca00 #c5bc00 #b7ae00 #a8a000 #9a9300 #8c8500 #7f7800 #716b00 #635e00 #565100 #494500 #3d3900 #312e00 #252300 #1a1800 #0f0e00' },
   ];
   // Step 500 of the held ramp, by brand: what the owner was shown, and what the build emits.
   const SHOWN_500: Record<string, string> = { navy: '#5175ba', 'pastel rose': '#ad5e6b', chocolate: '#9e6a4c', wine: '#c24f63', 'neon yellow': '#7f7800' };
@@ -61396,7 +61491,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // the red's ramp goes out of order (its steps 450 and 500 are one color) and `brandTheme` throws; the second arm names it.
   const green = (rs?: string) => { try { return hexesOf(brandTheme(mk('green', { l: 0.6, c: 0.2, h: 145 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
   const red = (rs?: string) => { try { return hexesOf(brandTheme(mk('red', { l: 0.58, c: 0.22, h: 27 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
-  ok(green() === '#f3f9f3 #e1ede1 #cae3cb #abdcab #86d588 #63cc6a #3fc24e #1eb739 #00aa2c #009d1e #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301',
+  ok(green() === '#f3f9f3 #e1ede1 #cae3cb #abdcab #86d588 #63cc6a #3fc24e #1eb739 #00aa2c #009b27 #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301',
     `#5976 an unraised step is the arc's: a strong green's held ramp (got ${green()})`);
   const sameFrom = (a: string, b: string, from: number) => a.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ') === b.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ');
   ok(sameFrom(green(), green('classic'), 450) && red().split(' ').length === 20 && red().split(' ')[i500] === '#df2225' && red('classic').split(' ')[i500] === '#df2225',
@@ -61536,7 +61631,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   type R = ReturnType<typeof light>;
   const seq = (r: R, c = 'primary') => ['rest', 'hover', 'pressed'].map((st) => r[`interactive.${c}.fill.${st}`]!.path.split('.').pop()).join();
   const on = (r: R, c = 'primary') => ['rest', 'hover', 'pressed'].map((st) => contrast(hexToRgb(r[`interactive.${c}.on-fill`]!.hex), hexToRgb(r[`interactive.${c}.fill.${st}`]!.hex)));
-  const GREEN = { l: 0.55, c: 0.17, h: 150 }, CYAN = { l: 0.55, c: 0.15, h: 195 }, PINK = { l: 0.62, c: 0.27, h: 350 };
+  // #6106: these fit sRGB, so they ship as written. The three before them were too strong for it. Toned down, that green and cyan
+  // take a white label with no step darker, and that hot pink is dark enough to be the button, where white misses 4.5:1 one step
+  // darker too (4.39:1). So it keeps its dark label and gets lighter (Q5792.13 A), in (c).
+  const GREEN = { l: 0.56, c: 0.15, h: 150 }, CYAN = { l: 0.56, c: 0.09, h: 195 }, PINK = { l: 0.61, c: 0.25, h: 350 };
   const TYPED: Array<[string, object, string]> = [['green', GREEN, '550,650,750'], ['cyan', CYAN, '550,650,750'], ['hot pink', PINK, '500,600,700']];
   const off = TYPED.map(([id, hero, want]) => { const r = light(hero); return [id, `${seq(r)} ${r['interactive.primary.on-fill']!.hex}`, `${want} #ffffff`]; }).filter(([, got, want]) => got !== want);
   ok(TYPED.length === 3 && off.length === 0, `#5976 light label (a): a green, a cyan and a hot pink button rest one shade darker with a white label (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
@@ -61559,10 +61657,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   ok(buttons === 432 && dark < buttons / 20 && faint.length === 0, `#5976 light label (b): an unpinned light button keeps a dark label only where one shade darker does not fit white, and every label clears 4.5:1 in each state, ${buttons} buttons, ${dark} with a dark label (off: ${faint.slice(0, 3).join('; ') || 'none'})`);
 
-  const PINNED: Array<[string, object, object, string]> = [['green pinned', GREEN, { actionAnchorStep: 500 }, '500,450,400'], ['pastel pinned', GREEN, { actionAnchorStep: 50 }, '050,150,250'], ['held to the page', { l: 0.89, c: 0.16, h: 334 }, { interactiveGround: 'page' }, '400,350,300'],
+  const PINNED: Array<[string, object, object, string]> = [['green pinned', GREEN, { actionAnchorStep: 500 }, '500,450,350'], ['hot pink toned down', { l: 0.62, c: 0.27, h: 350 }, {}, '400,350,300'], ['pastel pinned', GREEN, { actionAnchorStep: 50 }, '050,150,250'], ['held to the page', { l: 0.89, c: 0.16, h: 334 }, { interactiveGround: 'page' }, '400,350,300'],
     ['little room', { l: 0.75, c: 0.05, h: 0 }, { interactiveGround: 'page' }, '400,300,250']];
   const pins = PINNED.flatMap(([id, hero, extra, want]) => { const r = light(hero, extra), x = on(r); return [...(seq(r) === want ? [] : [`${id} ${seq(r)} (want ${want})`]), ...(Math.min(...x) >= 4.5 && r['interactive.primary.on-fill']!.hex !== '#ffffff' && (id === 'pastel pinned' || r['interactive.primary.fill.pressed']!.ratio >= 2) ? [] : [`${id} label ${x.map((v) => v.toFixed(2)).join('/')}`])]; });
-  ok(PINNED.length === 4 && pins.length === 0, `#5976 light label (c): under a dark label the fill gets lighter on hover and press, and a pastel keeps its darker states, and the label clears 4.5:1 (off: ${pins.join('; ') || 'none'})`);
+  ok(PINNED.length === 5 && pins.length === 0, `#5976 light label (c): under a dark label the fill gets lighter on hover and press, and a pastel keeps its darker states, and the label clears 4.5:1 (off: ${pins.join('; ') || 'none'})`);
 
   const BC = [{ name: 'teal', oklch: { l: 0.55, c: 0.14, h: 190 } }, { name: 'plum', oklch: { l: 0.4, c: 0.14, h: 320 } }];
   const at = (extra: object, k = 'interactive.primary.fill.rest') => light(GREEN, { brandColors: BC, ...extra })[k]!.path.split('.').slice(-2).join('.');
@@ -61577,6 +61675,52 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ];
   const lost = OWN.filter(([, got, want]) => got !== want);
   ok(OWN.length === 9 && lost.length === 0, `#5976 light label (d): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+}
+
+{
+  // #6106 (Q6106.1, owner decision A, 2026-12-24): a brand color too strong for sRGB keeps its lightness and hue, and only
+  // its chroma comes down. Every hex and chroma below is typed by hand; the clip it replaces is named beside each.
+  // Mutations, each failing by name:
+  //   `fitSrgb` returns `o`                                  → `#6106 fit`, `#6106 order`, `#6106 note`
+  //   `SHOWN_EXACT` set to 0                                 → `#6106 hex kept`
+  //   the step at the base's own lightness takes `cFor` again → `#6106 order`, naming the violet
+  //   `tonedFrom` left off the step                          → `#6106 says so`
+  type O = { l: number; c: number; h: number };
+  const ramp = (o: O, hold = false) => generateRamp({ hue: o.h, chroma: o.c, anchor: { oklch: o, stepNum: autoPlaceStep(o.l) }, hold });
+  const CASES: Array<[string, O, string, string, number]> = [
+    ['the reported navy, 800 (was #1d00a7)', { l: 0.277, c: 0.2633, h: 268.87 }, '800', '#100080', 0.1845],
+    ['the pale red, 050 (was #ffc6b4)', { l: 0.95, c: 0.15, h: 29 }, '050', '#ffe8e5', 0.026],
+    ['the paler red, 025 (was #ffdccf)', { l: 0.97, c: 0.1, h: 29 }, '025', '#fff1ef', 0.0158],
+    ['a violet whose 500 has its lightness', { l: 0.5898, c: 0.2719, h: 295.4 }, '450', '#8f46ff', 0.2549],
+  ];
+  for (const [name, o, key, want, c] of CASES) {
+    const s = ramp(o).find((x) => x.key === key)!;
+    ok(s.hex === want && s.oklch.c === c && s.oklch.l === o.l && s.oklch.h === o.h && s.tonedFrom === o.c, `#6106 fit: ${name} ships ${want} at chroma ${c} (${s.hex}, ${s.oklch.c}, from ${s.tonedFrom})`);
+    for (const hold of [false, true]) {
+      const r = ramp(o, hold), up = r.filter((x, i) => i > 0 && luminance(x.rgb) > luminance(r[i - 1]!.rgb));
+      ok(r.length === 20 && up.length === 0, `#6106 order: ${name}, ${hold ? 'held' : 'classic'}: no step is lighter than the one before it (${up.map((x) => `${x.key} ${x.hex}`).join(', ')})`);
+    }
+  }
+  // A hex a brand file holds as rounded OKLCH lands just outside sRGB. It is that hex, so it ships as it is, with no note.
+  // Lowering chroma until it strictly fits would turn #0003ff into #002fe8.
+  const blue = { l: 0.453, c: 0.3126, h: 264.07 }, b = ramp(blue).find((x) => x.key === '600')!;
+  ok(b.hex === '#0003ff' && b.tonedFrom === undefined, `#6106 hex kept: #0003ff written as rounded OKLCH ships as #0003ff (${b.hex}, ${b.tonedFrom})`);
+  // A chroma or hue that isn't a number is still refused by the ramp (#5805), never toned down to gray. MUTATION: the finite check
+  // dropped from `fitSrgb` → the endless chroma builds, and its row is named.
+  for (const [name, o] of [['an endless chroma', { l: 0.5, c: Infinity, h: 30 }], ['no hue', { l: 0.5, c: 0.3, h: NaN }]] as const) {
+    let said = 'it built'; try { ramp(o); } catch (e) { said = (e as Error).message; }
+    ok(/^ramp: step \d+ is not a color/.test(said), `#6106 not a color: ${name} is refused by name (${said})`);
+  }
+  const built = (primary: O) => brandTheme({ id: 't', primary, neutral: { hue: primary.h, chroma: 0.01 } });
+  ok(built(blue).notes.every((n) => !n.includes('sRGB gamut')), '#6106 hex kept: and the build has no note about it');
+  const navy = built({ l: 0.277, c: 0.2633, h: 268.87 });
+  ok(navy.notes.includes("anchor 'primary' (oklch 0.277 0.2633 268.87) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.2633 to 0.1845, and its lightness and hue are kept. It ships as #100080."), '#6106 note: the build says the color was toned down, from what to what');
+  // The step's own description, in the tokens and in Figma: a color toned down is never called exact.
+  const leafOf = (t: ReturnType<typeof brandTheme>, key: string) => (buildTree(t).tree as any).prism.core.palette.primary[key].$description as string;
+  ok(leafOf(navy, '800').endsWith('— brand anchor (pinned, toned down to fit sRGB: chroma 0.2633 to 0.1845)'), `#6106 says so: the token's description (${leafOf(navy, '800')})`);
+  ok(leafOf(built(blue), '600').endsWith('— brand anchor (exact, pinned)'), '#6106 says so: a color sRGB shows is still called exact');
+  const fig = { label: 'primary', key: '800', band: 'ThreeQuarter', bandKeys: ['650', '900'], anchor: true };
+  ok(figmaPaletteDescription({ ...fig, toned: true }) === 'Primary 800 — the brand color, toned down to fit sRGB' && figmaPaletteDescription(fig) === 'Primary 800 — the brand color, exact', '#6106 says so: the Figma description');
 }
 
 // ── #5976 — A RED BRAND'S SAVE AND DELETE READ APART (owner Q-R10.5 B, Q-R10.6 B, 2026-12-23) ──
@@ -61676,14 +61820,14 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const seq = (ms: ReturnType<typeof made>, mode: string, family: string, states: string[]): string => { const R = ms.find((x) => x.mode === mode)!.roles; return states.map((s) => R[`${family}.${s}`]!.path.split('.').pop()).join(); };
   const LINK = ['default', 'hover', 'pressed', 'visited'];
   const NAVY = { l: 0.2, c: 0.1, h: 270 }, BLUSH = { l: 0.84, c: 0.02, h: 15 }, BLUE = { l: 0.5, c: 0.15, h: 250 };
-  const VIOLET = { l: 0.2, c: 0.18, h: 280 }, LILAC = { l: 0.88, c: 0.18, h: 280 }, PLUM = { l: 0.24, c: 0.18, h: 320 };
+  const VIOLET = { l: 0.2, c: 0.18, h: 280 }, LILAC = { l: 0.9, c: 0.05, h: 300 }, OLIVE = { l: 0.267, c: 0.058, h: 127 };   // both fit sRGB (#6106)
   const TYPED: Array<[string, object, string, string, string]> = [
     ['navy', NAVY, 'light', 'text.link', '900,800,700,600'], ['navy', NAVY, 'light', 'icon.link', '900,800,700,600'], ['navy', NAVY, 'dark', 'inverse.text.link', '900,800,700,600'],
     ['navy', NAVY, 'hc-light', 'text.link', '900,800,750,700'], ['blush', BLUSH, 'light', 'inverse.text.link', '150,250,350,450'],
     // The step beside the resting link is almost its color, so the first steps would hide hover.
     ['violet', VIOLET, 'hc-light', 'text.link', '900,800,750,700'],
     // Two steps on one side only: hover and pressed take them, and visited goes to the other.
-    ['pale', { l: 0.9, c: 0.02, h: 0 }, 'dark', 'text.link', '100,050,025,200'], ['lilac', LILAC, 'dark', 'text.link', '100,050,025,250'], ['plum', PLUM, 'light', 'text.link', '850,900,950,700'],
+    ['pale', { l: 0.9, c: 0.02, h: 0 }, 'dark', 'text.link', '100,050,025,200'], ['lilac', LILAC, 'dark', 'text.link', '100,050,025,250'], ['olive', OLIVE, 'light', 'text.link', '850,900,950,700'],
     // A mid blue, with room both ways, keeps its spacing (#1486).
     ['blue', BLUE, 'light', 'text.link', '550,650,750,850'], ['blue', BLUE, 'dark', 'text.link', '350,250,150,050']];
   const off = TYPED.map(([n, p, mode, f, want]) => [`${n} ${mode} ${f}`, seq(made(p), mode, f, LINK), want]).filter(([, got, want]) => got !== want);
