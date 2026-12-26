@@ -50,7 +50,8 @@
  * the landing card pointed back at `releases/index.md` → `no page links markdown, JSON or text without saying so`;
  * `releases` dropped from `SECTIONS` → `GET /docs/releases/<version>.html answers 200 text/html`; the `-1` suffix dropped →
  * `releases/<version>.html repeats no id and leaves no slot unfilled`; the `<details>` branch removed → `releases/<version>.html has no
- * markdown left in its text`; a link to a page that isn't there → `every link in the built docs resolves`.
+ * markdown left in its text`; a link to a page that isn't there → `every link in the built docs resolves`. `*` taken back out of the list pattern → `the
+ * leftover-markdown pattern finds an undrawn`.
  *
  * AGENT ENTRY POINTS (#5171). `/llms.txt` and `/llms-full.txt` are drawn from `docs/public/llms.txt` and the pages it
  * links. The oracle is those files, read here: every relative link in `docs/public/llms.txt` is looked for under `/docs/`
@@ -179,7 +180,9 @@ try {
   ok(order.length >= 8 && unlisted.length === 0, `index.md's numbered list holds every guide (${order.length}, floor 8)`, `not listed: ${unlisted.join(', ')}`);
   const text = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<(\/?)(p|li|h\d|td|th|tr|figcaption|blockquote|div)\b[^>]*>/g, '\n').replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-  const MARKDOWN = /\*\*|`|\]\(|^\s*#{1,6} |\|\s*:?-{3}|^\s*\|.*\|\s*$|^\s*> |\*\[|^\s*- |<!--/m;
+  const MARKDOWN = /\*\*|`|\]\(|^\s*#{1,6} |\|\s*:?-{3}|^\s*\|.*\|\s*$|^\s*> |\*\[|^\s*[-*] |<!--/m;
+  // The renderer draws `- ` lists only, so either mark left at the start of a line is a list it didn't draw.
+  ok(['text\n- an item', 'text\n* an item'].every((s) => MARKDOWN.test(s)), 'the leftover-markdown pattern finds an undrawn `-` list and an undrawn `*` list');
   const pages = new Map<string, string>();
   /** The path line above a page, as read. */
   const pathOf = (html: string): string => text(/<nav class="path"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '').replace(/\s+/g, ' ').trim();
