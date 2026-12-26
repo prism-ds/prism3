@@ -48,6 +48,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { DIALOG_MESSAGE_REGION } from '../shared-rules';
 
 export const spinner: ComponentDef = {
   id: 'spinner',
@@ -198,7 +199,7 @@ export const spinner: ComponentDef = {
       '4.1.3 Status Messages (the polite "Loading" status when it stands alone; the host\'s own announcement when the host hides it)',
     ],
     focus: 'None. The spinner takes no focus. A pending host control keeps its own: it takes aria-disabled="true", not native disabled, which takes the control out of the focus order and sends focus to the page body (USWDS), and it suppresses the repeat click in script — see Button\'s isPending.',
-    aria: 'Standalone, the default: a role="status" region with aria-live="polite", the app\'s one shared region, is present and empty before the spinner shows, and the label ("Loading" unless a more specific label is given) is written into it when the spinner shows; the drawing is aria-hidden. The label is the region\'s content, not its accessible name. Inside a host that already announces its busy state — a Button or IconButton isPending, which set aria-busy and announce it politely — the host sets aria-hidden="true" on the spinner, so the state is announced once rather than twice. Never aria-valuenow and never role="progressbar": a spinner is not a progressbar.',
+    aria: `Standalone, the default: a role="status" region with aria-live="polite", the app's one shared region, is present and empty before the spinner shows, and the label ("Loading" unless a more specific label is given) is written into it when the spinner shows; the drawing is aria-hidden. ${DIALOG_MESSAGE_REGION}. Clear the message when the spinner goes. The label is the region's content, not its accessible name. Inside a host that already announces its busy state — a Button or IconButton isPending, which set aria-busy and announce it politely — the host sets aria-hidden="true" on the spinner, so the state is announced once rather than twice. Never aria-valuenow and never role="progressbar": a spinner is not a progressbar.`,
   },
 
   // Brief §7, owner-approved 2026-09-27 for the optional label.

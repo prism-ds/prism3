@@ -55,6 +55,7 @@
 import { ComponentDef } from '../component-schema';
 import { fieldEdgeWidths, FOCUS_EDGE_DEFAULT_NOTE } from './text-field';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { DIALOG_MESSAGE_REGION } from '../shared-rules';
 
 /** The two stepper buttons: one nest, two cells. Each nests FlushIconButton (neutral) with `state` exposed (Q283.7). */
 const stepper = {
@@ -368,7 +369,7 @@ export const counter: ComponentDef = {
     ],
     keyboard: 'The counter is one Tab stop: focus lands on the value. Up and Down Arrow change it by one step, Page Up and Page Down by ten steps, Home and End go to min and max. The minus and plus buttons are for pointer and touch and are outside the Tab order (`tabindex="-1"`).',
     focus: 'While the value has keyboard focus, outline draws the 2px focus edge in place of its edge, in the focus color, from the outer edge at the row\'s radius, with no ring and no gap, and the row keeps its size; ghost draws the shared focus ring 2px outside the buttons. The buttons never take focus from the keyboard, so they draw no ring of their own.',
-    aria: 'The value has role="spinbutton", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted ("3 items"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object ("Increase quantity"); in a list of line items, the value\'s name, each button\'s name and the announcement include the item ("Quantity, Trail runner"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left.',
+    aria: `The value has role="spinbutton", aria-valuenow, aria-valuemin, aria-valuemax when a max is set, aria-valuetext where the number is shown formatted ("3 items"), and the label as its name, shown or not. Each button has aria-controls pointing at the value and its own name, a verb with the object ("Increase quantity"); in a list of line items, the value's name, each button's name and the announcement include the item ("Quantity, Trail runner"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are not aria-hidden: they keep their names for pointer and touch users of assistive technology, as the ARIA Authoring Practices spin button example does. Every name is translatable, and the row mirrors right to left. A button press writes the new value to the app's one shared polite live region. ${DIALOG_MESSAGE_REGION}. Clear the message when it no longer applies.`,
   },
 
   content: {
