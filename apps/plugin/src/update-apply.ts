@@ -60,6 +60,7 @@ import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { unplacedMiss } from './style-guide';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
+import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
 import { withDocBlock } from './doc-block';
@@ -1293,6 +1294,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       ...(pageFor(t, live) ? { targetPage: pageFor(t, live) } : {}),
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
+      ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
       update: { members: work.members, retained: new Set(retained), // With no member to write and none to add, there is nothing a person's edit could meet.
         ...(work.members.size || p.adds.length || edits.told() ? { during: { edits, adds: new Set(p.adds), ...(t.single ? {} : { set: live }) } } : {}) },
       made: madeBefore,
@@ -1491,6 +1493,9 @@ const liveSets = async (host: ApplyHost, targets: readonly UpdateTarget[], previ
   const draws = new Set(preview.roomFor ?? []);
   return [...live, ...pageRiders(live, new Set(live.filter((l) => draws.has(l.name)).map((l) => l.set))) as typeof live];
 };
+/** The pages those sets are on. */
+const livePages = async (...of: Parameters<typeof liveSets>): Promise<{ id?: string; children: readonly unknown[] }[]> =>
+  [...new Set((await liveSets(...of)).map((l) => l.set.parent as { id?: string; children: readonly unknown[] } | null))].filter((p) => !!p);
 const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { choices?: UpdateChoices; ledger?: readonly ComponentRename[] }, before?: (names: string[]) => Promise<boolean>, snug?: ReadonlySet<string>): Promise<string[]> => {
   const live = await liveSets(host, targets, preview, res, opts);
   const moves = pageSetMoves(live as never, snug, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
@@ -1538,7 +1543,7 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
  * is saved before the first move; refused or unavailable, the sets stay where they are, and the next dry run lists
  * the moves.
  */
-const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { furnish?: Furnish; choices?: UpdateChoices; ledger?: readonly ComponentRename[]; nameOf?: (def: string) => string | undefined; reread?: Reread }): Promise<void> => {
+const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { stood?: ReadonlyMap<string, Stood>; furnish?: Furnish; choices?: UpdateChoices; ledger?: readonly ComponentRename[]; nameOf?: (def: string) => string | undefined; reread?: Reread }): Promise<void> => {
   // #4954: with no draw, nothing due is drawn.
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
@@ -1562,6 +1567,13 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
       return true;
     } catch { return false; }
   }, snug);
+  // #5510: then the right-to-left sets below, where a set this run drew now reaches them. Something was written, so the
+  // version is saved.
+  const pages = res.version ? await livePages(host, targets, preview, res, opts) : [];
+  for (const p of pages) for (const name of settleRtlAfterUpdate(p, opts.stood?.get(String(p.id)))) {
+    const o = res.outcomes.find((x) => x.set === name);
+    if (o) { o.setMoved = true; delete o.asPreviewed; } else res.rode = [...new Set([...(res.rode ?? []), name])];
+  }
 };
 
 /** The sets a run changed, for the publish description: any member write, a merge included (#4091 review nit). */
@@ -1642,7 +1654,8 @@ export const applyUpdate = async (
     await rereadAfter(host.root, nodes, all);
     if ((api as { root?: unknown }).root !== host.root) await rereadAfter((api as { root?: unknown }).root, nodes, all);
   };
-  const opts = { ...options, reread };
+  const stood = new Map<string, Stood>();
+  const opts = { ...options, reread, stood };
   const views = new Map<SetPreview, HostSetView>();
   const preview = await previewUpdate(host, targets, opts.breathe, opts.ledger, undefined, undefined, undefined, (p, view) => views.set(p, { ...view, definitions: view.definitions && JSON.parse(JSON.stringify(view.definitions)) }));
   const res: ApplyResult = { outcomes: [], missing: preview.missing, refused: preview.refused };
@@ -1652,6 +1665,8 @@ export const applyUpdate = async (
   }
   // #5415: a held Cover row: the check still lists the cover, so the hash above holds, and this run leaves it.
   if (opts.choices?.holdCover) delete preview.cover;
+  // #5510: what lies over each page's right-to-left row before anything is written, which the row isn't moved off.
+  for (const p of await livePages(host, targets, preview, res, opts)) stood.set(String(p.id), stoodOver(p));
   // PREFLIGHT EVERY SET, before anything is written anywhere.
   const ordered = nestedFirst(targets);
   const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];
