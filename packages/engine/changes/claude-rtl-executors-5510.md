@@ -1,4 +1,0 @@
----
-engine: minor
----
-Both executors draw a right-to-left set (#5510): `rtlSets`' plans, all twelve sets of them. Text is right-aligned, Textarea's resize grip sits in the bottom left corner, and the panel lists a set's properties in the left-to-right order. A value that is measured once, Textarea's reserved lines and the message icon's offset, is measured in the script the caller names: `scriptMode` on the plugin's `applyComponentPlan`, and the third argument of `planSetChunks`. The finished set is left in that script; a placed instance takes the page's. `textAlignHorizontal`, `cornerEdge` and `propertyOrder` are now fields of the shared plan types. No left-to-right plan carries them, so every left-to-right set and paste payload is byte-identical. The plugin offers no right-to-left set yet.

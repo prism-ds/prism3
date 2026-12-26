@@ -1,9 +1,0 @@
-## (2026-12-21) — Gate: the conventions reference lists every authored property (#5577 N2)
-
-`emit-figma-conventions.ts --check` compares the committed `figma-conventions.json` with the emitter's own output, so a slip in the emitter is on both sides. That is how the file dropped the icon swap in 21 sets with the check green, and how #5578's first fix nominated a hand-copied swap target that had drifted from the shell's. The new gate, `lint-conventions-properties.ts`, reads the committed file and holds it to sources the emitter never reads.
-
-- **Authored.** Every property a def authors in `figmaProperties` (each `texts`, `booleans` and `swaps` entry's `figmaName`, or its key) is in that def's `properties`, with the type its family makes.
-- **Order.** The file's list passes `orderFailures` from `lint-property-order.ts`, with each property's parent read off the def's `anatomy.parts` tree. `lint-property-order` holds the projector's list; this arm holds what the emitter wrote.
-- **Swap target.** A swap whose part names no `swapDefault` carries `SWAP_TARGET` from `apps/plugin/src/build-deps.ts`, the literal `main.ts` projects with; the emitter reads `ICON_PLACEHOLDER` from `anatomy-figma.ts`. A part with its own `swapDefault` must end in `/<swapDefault>`. `test-as-built-ledger.ts` §9 already catches a target spelled like `placeholder`; this arm also catches one renamed to any other name.
-
-The gate imports neither the emitter nor `planSetProperties`. Mutations that fail it by name: dropping Button's `↳ swap leading icon` from the file, pointing its `swapTarget` at `placeholder`, swapping two rows of Banner's list, and the pre-#5578 emitter (no swap target) regenerated, which fails 26 lines. On that last one `emit-figma-conventions --check` passes, since the file and the emitter agree. Floor: at least 40 defs author properties (50 today) and at least one swap is held to `SWAP_TARGET` (25 today). No engine change note: no emission changes.

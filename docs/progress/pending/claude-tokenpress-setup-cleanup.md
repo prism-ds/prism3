@@ -1,5 +1,0 @@
-## (2026-12-23) — TokenPress's guide matches its build, its lint passes and runs in CI, and its dead files are gone (#6047)
-
-**What changed.** The rules for working on TokenPress are in its README, corrected: the build is `build.mjs`, `?.` and `??` are fine in the TypeScript because the build lowers them, and object spread is not. `agents.md` keeps only the history. `npm run lint` reports 0 errors and is a CI gate. `format:check` and `format` are gone, because 13 files don't match the Prettier config and restyling the package is the owner's call (#5454). `tests/sd/build/` is ignored. Three source files nothing imports are deleted. The built plugin is byte-identical.
-
-**Why / what a diff cannot show.** `.handoff-prompt.md` stays, though the issue proposes deleting it: `tools/forward-claim-check/measure.ts` registers two of its lines by their text and reports a problem when the file is missing. Only the home folder paths came out of it. `code.ts`'s message handler keeps its promise, against the linter's advice, because the tests await it.

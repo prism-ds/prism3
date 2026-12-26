@@ -1,4 +1,0 @@
----
-engine: patch
----
-In the plugin, Update file keeps a component property a designer added to a Prism3 set, with its values on every instance (#5895). Each build and update now records which properties Prism3 made, and an update removes only those. On a set with no record yet, it also removes the ones on Prism3's own list of renames and removals. The check and the result name each property kept and each one removed. A set built before the record keeps any property Prism3 can't place. A set that has a property under a name Prism3 needs, of another type and not known to be Prism3's, is refused with that name rather than losing it, and so is a set with a record that holds a second property under one of Prism3's names. A Prism3 property someone renamed is kept under its new name and named. No emitted artifact changes.

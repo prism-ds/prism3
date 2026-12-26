@@ -1,4 +1,0 @@
----
-engine: minor
----
-Plugin: the agent link's node writes are one operation, "Layer edits" (#5329, owner decision Q5316.1 A). `set-properties`, and each node write that joins it later, now takes the file-wide write hold: while it runs, a panel write is refused naming Layer edits, and while any other write runs, `set-properties` is answered `busy` before it starts and writes nothing. It is announced on the canvas like the other writes, and each run gets a row of its own in History and in the `activity` command, titled "Layer edits", with one line per property changed, layer refused or layer not run. The agent's result is unchanged: still no verdict, the facts in `data`. The executor is unchanged, and no emitted token or projected component surface moves. `commands.json`'s `set-properties` description says it holds the file.

@@ -1,5 +1,0 @@
-## (2026-12-19) — Studio removes the plugin's minimal "No brand in this file" home (#5562)
-
-**What changed.** The start dialog's X (removed by step 1b, #5553) was the only thing that opened the minimal home, so nothing built a `{ kind: 'none' }` `HomeView` any more. This removes that kind from `shell/home.ts`, its four strings (`HOME_COPY.noneTitle`, `noneLine`, `noneStart`, `noneBar`) and its paint branch, plus the bar's "No brand" name in `main.ts`'s `homeBar`. The library home and "Reading this file" stay (Q5345.7 A). Comments that described the minimal home now describe only the two homes that remain. No other file read the strings, and no test pinned them.
-
-**Gate.** `apps/studio/test-voice-copy.ts` retires the four strings (a shipped literal that brings one back fails `#5562 the minimal home's copy … is in no shipped string`). It also reads the homes' source: `#5562 the homes have no minimal (none) kind` (`shell/home.ts`) and `#5562 the bar names no minimal home` (`homeBar`). Putting main's `home.ts` and `main.ts` back fails all three by name. The suite floor goes from 32 to 35.

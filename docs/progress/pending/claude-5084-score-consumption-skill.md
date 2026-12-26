@@ -1,9 +1,0 @@
-## (2026-12-13) — prism3-build-ui says score_consumption takes CSS custom properties and returns suggestions (#5084)
-
-**What changed.** #4129 (#5075) taught `score_consumption` to read a CSS custom property (`--<root>-…`, the shipped `--pds3-…`, either inside `var()`) and to return `canonical` and `suggestions`, and #5088 did the same for a pair's `fg` and `bg`. The skill's "If you have the MCP surface" section still described scoring as a list of token paths, so an agent writing CSS could translate each `var(--…)` back to a dotted path by hand before it scored, the step #4129 removed. The section now says to score each name as the code writes it, what `canonical` gives, and how to use `suggestions`: check that the suggestion is the role meant, swap it in, score again; a name with no suggestion has no close match, so look the role up.
-
-**Read from the code, not memory.** The sentence was written against `scoreConsumption` and `scoreContractCompliance` in `packages/engine/eval.ts` and the tool's schema in `mcp.ts`, and checked by calling `callTool('score_consumption', …)` on the harbor example: `var(--pds3-color-text-primary)` resolved, `canonical` mapped it to `color.text.primary`, and `--pds3-color-text-primery` came back invented with `--pds3-color-text-primary` in `suggestions`, in the spelling written. A CSS pair scored in every mode.
-
-**The gate.** `lint-skills.ts` check 8d holds the new rule as a rule phrase, `#5226 build-ui: score CSS custom properties as written, and read suggestions`, in the section it gives force to. The phrases are literals in the gate; the subject is the skill text. Dropping the paragraph fails by that id.
-
-**What it does not do.** `prism3-build-screens` mentions `score_consumption` only for the brand it takes, so it is unchanged. The new sentences are DRAFT, the owner's call (listed in the PR body; a marker would ship inside the skill, so none sits in the file).

@@ -1,4 +1,0 @@
----
-engine: minor
----
-A schema refusal names what the field takes and an example, never a regex (#4200): the 27 schema patterns with no `title` (a palette step, a motion preset, a mode name, an icon name and the rest) read, for example, `outlineHoverFill.light.hover is "Neutral 5"; it takes a palette color: a ramp and a step joined by a dot, such as "neutral.050"`, where they quoted `/^[a-z][a-z0-9-]*\.[0-9]+$/`. The CLI heads a schema failure with the MCP tools' phrase and the next step: `<file>: the brand input fails the schema (schema/theme-schema.json). Fix each field below, then run the CLI again:`. `file-facts-cli.ts` stops in one line on JSON of the wrong shape, on an entry the scan can't read and on a report it can't write, each naming the shape a snapshot takes or the next step, where it printed a raw TypeError stack. No emitted artifact changes, and `CONTRACT_VERSION` is unchanged.

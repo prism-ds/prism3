@@ -1,5 +1,0 @@
-## (2026-12-17) — The segmented control's view behavior marks the selected option with aria-pressed (#4004)
-
-**What changed.** In the view behavior the selected button carries `aria-pressed="true"` and the others `aria-pressed="false"`, in both the control and its option def. The "some screen readers do not announce aria-current" caveat is gone. The form behavior (a radio group) is unchanged.
-
-**Why / what a diff cannot show.** Owner decision Q-4004 A (2026-12-17). `aria-current` names the current item in a set (a page, a step), and the def itself admitted that some screen readers do not announce it on a button, so a non-sighted user could not tell which option was selected. `aria-pressed` is announced reliably and matches Tag.Group (#3949, Q-TG1 B). The keyboard model is untouched: each option stays a Tab stop and Enter or Space selects, so arrowing never changes the view by accident (Q269). The arm in `test.ts` holds literals from the decision (no `aria-current` anywhere in the two defs, `aria-pressed` true and false in the role line), not a read of the def. No Figma change.

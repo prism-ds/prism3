@@ -1,4 +1,0 @@
----
-engine: minor
----
-Adding a brand as modes carries each type category's weight by place, not by role name (#5518). A mode holds a number per weight role, and the file's roles stand, so a category whose roles differ between the two brands used to draw at the file's role, valued at the second brand's number for that role. Now, where a category ships as many roles in both brands, the file's role at each place takes the second brand's number for its role at that place: a second brand's `display: [strong]` at 700, added to a file whose headings ship `max`, gives its modes `max: 700`, where it used to give that brand's own `max`, 900. A role whose categories ask for two different numbers keeps the second brand's number for the role itself, as before, and `dropped` now names it as `typography.weights.<role>`. Two brands that ship the same roles in every category see no change.

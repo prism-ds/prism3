@@ -1,4 +1,0 @@
----
-engine: minor
----
-Plugin: an as-built record from before #3474 is upgraded wherever its node is proven unedited (#5389). Such a record holds whole hashes only, and nothing ever upgraded it, so a theme that moved a bound wash's opacity, or a nested set rewritten under a member, read as a hand edit on every check. A path proven as recorded (the check's own comparison passes, or the whole hash is reproduced with only its bound paints' opacities changed) now takes the current format, and any other path keeps its record and stays flagged. The check reads the upgrade and writes nothing. Update stores it before its first write, and restamp and capture-baseline store it too. An update that keeps a hand edit now keeps that node's field digest, so the next check names the field. The executor revision rises to 82 and reaches no set, and no emitted token or projected component surface moves.

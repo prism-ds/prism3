@@ -1,5 +1,0 @@
-## (2026-12-22) — Read-back names an alias whose target was deleted (#5686)
-
-**What changed.** The plugin's reader hands over `null` for an alias whose target the file no longer holds, and the color, float and typography checks (`packages/engine/read-back.ts`) all skipped a `null`. Each check now lists it by variable and mode, a tinted wash's opacity alias included. In a two-brand file, a brand's own font and float rows are read for it too; only its colors were.
-
-**What a diff cannot show.** The old tests passed because they gave the missing target a name, which the reader never can. The new cases apply a brand, delete one variable and read the file back through `readFigmaVariables`. "Not in this file" is deliberate: the reader knows only the file's own variables, so an alias to another library's variable reads the same way. The null pass sits apart from the named-target loops so it merges cleanly with #5679, which edits the typography one. The motion collection is still not read back at all.

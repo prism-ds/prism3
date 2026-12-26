@@ -1,7 +1,0 @@
-## (2026-12-23) — Theme knows Book and Roman, says what a missing font left out, and refuses a brand it can't store (#6018, #6017, #6020)
-
-**What changed.** `NORMAL_NAMES` (`write-text-styles.ts`) is the one list of names for the 400 weight, Roman before Book, read by both the name match and the nearest-weight rule. `theme-left-out.ts` works out what a run left out: a refusal or a miss stamps no print, so Theme stays due; missing faces are kept on the file beside the print. `brand-size.ts` refuses a brand over 100 kB ahead of the pre-flight.
-
-**What a diff cannot show.** A missing font can itself make Figma refuse a value ("unloaded font"). Counted as a refusal, that would keep Theme due on a file whose font is never installed, which is what recommendation B rules out, so those count as missing fonts. A weight filled by the nearest one is recorded too, but the row stays quiet about it: the family may never have that weight. The host's font list is read in the recount only when the file's last run lacked a font.
-
-**Traps.** `brand-size.ts` is its own file because the component executor reaches `persist-figma.ts`; putting the check there pulled the ledger into the executor's reach and asked for a revision. The limit is read as 100,000 bytes, as the component manifest reads it. A theme pasted by an agent doesn't record what it left out (#6077), so `test-mcp-paste.ts` leaves that one key out of its comparison.
