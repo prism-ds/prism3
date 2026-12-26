@@ -17258,7 +17258,9 @@ arm: {
   // approved ones first; every bar is typed here too. Ratios are measured from the resolved hexes, a see-through background on the
   // blend it shows. MUTATIONS, each failing here by name: the card taken from the ramp → (a); the divider's floor dropped → (b); high
   // contrast light reading the page's own floor → (c); a declared tier ignored → (d); the dark, status or lightness refusal dropped
-  // → (e); the tiers taken as the next two steps whatever they look like → (f); an added brand's page color left behind → (g).
+  // → (e); the tiers taken as the next two steps whatever they look like → (f); an added brand's page color left behind → (g); the brand's
+  // own color not claimed on a later add → (k) and (m); one of another value claimed → (l) and (m); one claimed before the brand is in
+  // the file → (l).
   {
     const pin = (h: string) => rgbToOklch(hexToRgb(h)), hue = (h: string) => ({ ...pin(h), h: pin(h).h ?? 0 });
     const of = (light: object | undefined, more: object = {}) => brandTheme({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, ...(light ? { surfaces: { light } } : {}), ...more } as unknown as BrandInput);
@@ -17331,6 +17333,30 @@ arm: {
       && (band.surfaces as Record<string, { inverseBase?: { palette?: string } }>)['aurora-light']?.inverseBase?.palette === 'aurora-ink' && rolesOf(brandTheme(band), 'aurora-light')['inverse.background.primary']!.path.includes('aurora-ink')
       && rolesOf(custom)['background.primary']!.hex === '#ffffff' && rolesOf(custom, 'promo')['background.primary']!.path.endsWith('sand.025'),
       `#5976 page palette (g): an added brand's page and inverse section keep their color, on a second import too, and a custom mode has a page of its own (${built ? rolesOf(both, 'harbor-light')['background.primary']!.path : 'the joined brand is refused'}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
+
+    // (k) Added again once nothing names its page's color: the page was changed in the file, or a version without one was added
+    // between. Both were refused, the brand's own color taken for a stranger's. A color of another value under that name may be a person's, so it is refused still.
+    const addedAgain = (f: BrandInput): BrandInput | string => { try { return addBrandAsModes(f, ex.harbor!).input; } catch (e) { return (e as Error).message; } };
+    const whitePage = { ...structuredClone(joined.input), surfaces: { ...joined.input.surfaces, 'harbor-light': { base: 'white' } } } as BrandInput;
+    const noPage = structuredClone(ex.harbor!); delete noPage.brandColors; delete noPage.surfaces;
+    const between = addBrandAsModes(joined.input, noPage), saved = parseDesignMd(toDesignMd(whitePage)).input;
+    const wrongAgain = ([['its page changed', whitePage], ['its page changed, then saved and opened', saved], ['a version with no page between', between.input]] as [string, BrandInput][])
+      .filter(([, f]) => { const r = addedAgain(f); return typeof r === 'string' || rolesOf(brandTheme(r), 'harbor-light')['background.primary']!.hex !== '#fbf7f4' || r.brandColors!.filter((c) => c.name === 'harbor-sand').length !== 1; }).map(([n]) => n);
+    ok(wrongAgain.length === 0 && JSON.stringify(addedAgain(whitePage)) === JSON.stringify(joined.input) && between.stalePalettes.join() === 'harbor-sand',
+      `#5976 page palette (k): an added brand is added again after its page is changed, or after a version with no page, and gets its page back (refused or wrong: ${wrongAgain.join('; ') || 'none'})`);
+    const byHand = { name: 'harbor-sand', oklch: { l: 0.6, c: 0.1, h: 20 } }, IN_WORDS = /^the file already has a color named 'harbor-sand'.*so harbor is not added\. Rename or remove that color/;
+    const HAND: [string, BrandInput][] = [
+      ['made before the brand was added', { ...structuredClone(ex.prism3!), brandColors: [...(ex.prism3!.brandColors ?? []), byHand] }],
+      ['the brand\'s exact color, made before it was added', { ...structuredClone(ex.prism3!), brandColors: [...(ex.prism3!.brandColors ?? []), joined.input.brandColors!.find((c) => c.name === 'harbor-sand')!] }],
+      ['made beside a version with no page', (() => { const f = addBrandAsModes(ex.prism3!, noPage).input; return { ...f, brandColors: [...f.brandColors!, byHand] }; })()],
+      ['only its pins differ', { ...whitePage, brandColors: whitePage.brandColors!.map((c) => (c.name === 'harbor-sand' ? { name: c.name, oklch: c.oklch } : c)) }]];
+    const takenOver = HAND.filter(([, f]) => { const r = addedAgain(f); return typeof r !== 'string' || !IN_WORDS.test(r); }).map(([n]) => n);
+    ok(takenOver.length === 0, `#5976 page palette (l): a color made by hand under the name the brand's page color takes is refused in words, never overwritten (taken over: ${takenOver.join('; ') || 'none'})`);
+    // The MCP's route: the file as `brand`, the brand to add in `brands`.
+    const viaMcp = (f: BrandInput): { isError?: boolean; errors?: string[] } => { const r = callTool('theme_brand', { brand: f, brands: [ex.harbor!], include: [] }); return { isError: !!r.isError, ...JSON.parse(r.content[0]!.text) }; };
+    const mcpHeld = [whitePage, between.input].map(viaMcp), mcpHand = viaMcp(HAND[2]![1]);
+    ok(mcpHeld.every((r) => !r.isError) && mcpHand.isError === true && /^brands\[0\]: the file already has a color named 'harbor-sand'/.test(mcpHand.errors?.[0] ?? ''),
+      `#5976 page palette (m): theme_brand adds the brand again on both routes, and refuses over a color made by hand (${JSON.stringify([...mcpHeld.map((r) => r.errors ?? 'added'), mcpHand.errors])})`);
 
     const back = parseDesignMd(toDesignMd({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, ...sand(), surfaces: { light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } } } as unknown as BrandInput)).input;
     ok(JSON.stringify(back.surfaces) === JSON.stringify({ light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } }), `#5976 page palette (h): design.md writes the page's palette and step and reads them back (${JSON.stringify(back.surfaces)})`);

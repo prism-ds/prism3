@@ -259,7 +259,8 @@ const PER_MODE_MAPS = ['modePalettes', 'surfaces', 'modeLevers', 'overrides', 'm
  * brand, or when a mode or palette name it takes is already in the file and isn't this brand's own (owner E A, §2.15).
  *
  * A RE-IMPORT of the same brand updates it in place (owner E B, §2.15). The brand is recognized by its record: the
- * file's custom modes whose `brand` is this brand's slug, and the palettes their `modePalettes` swap in. The result is
+ * file's custom modes whose `brand` is this brand's slug, and the palettes their `modePalettes` swap in or their `surfaces`
+ * name. A color neither names any more is the brand's only while it is exactly the color the brand brings. The result is
  * exactly a fresh import into the file without them, except that each of the brand's modes and palettes keeps its name
  * and its place. A palette the earlier import took and this one doesn't stays as it was, named in `stalePalettes`.
  */
@@ -359,7 +360,10 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     if (s) { swap[k] = brandPaletteName(brand, k); added.push({ name: swap[k]!, oklch: { l: s.l, c: s.chroma, h: s.h }, ramp: k }); }
     else drop(`status.${k}`, keptOf(host.status?.[k]));
   }
-  for (const a of added) if (hostColorNames.has(a.name)) throw new Error(`the file already has a color named '${a.name}', the name one of ${incoming.id}'s colors takes, so ${incoming.id} is not added. Rename or remove that color, then add ${incoming.id} again.`);
+  // A name the file already has is refused, but for a color an earlier import left with nothing naming it: its page was changed, or a
+  // version without it was added since. The file keeps no record of who made it, so it counts as the brand's only when the brand is
+  // already here and the color is exactly the one it brings, which writes no new value. Any other may be a person's own.
+  for (const a of added) if (hostColorNames.has(a.name)) if (own.length && same(a, hostColors.find((c) => c.name === a.name))) ownPalettes.add(a.name); else throw new Error(`the file already has a color named '${a.name}', the name one of ${incoming.id}'s colors takes, so ${incoming.id} is not added. Rename or remove that color, then add ${incoming.id} again.`);
 
   // The roles each brand points at a palette. The mode holds a choice only when the swap already carries it.
   const swapped = (p: string): string => swap[p] ?? p;
