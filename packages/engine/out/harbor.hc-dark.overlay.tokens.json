@@ -234,11 +234,6 @@
           "$type": "color",
           "$value": "{hds.core.palette.primary.250}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
-        },
-        "selected": {
-          "$type": "color",
-          "$value": "{hds.core.palette.neutral.025}",
-          "$description": "Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears 4.5:1"
         }
       },
       "icon": {

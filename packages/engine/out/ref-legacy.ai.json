@@ -366,7 +366,7 @@
     "foreground.selected": {
       "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark",
       "meaning": "Which option is selected on a track",
-      "when_to_use": "The selected option on a recessed track in `foreground.secondary`, such as a segmented control. It is one step lighter than the track in light and dark, so it reads as raised. In high contrast it is the track's own color, so draw `border.selected` around it.",
+      "when_to_use": "The selected option on a recessed track in `foreground.secondary`, such as a segmented control. It is one step lighter than the track in light and dark, so it reads as raised. In high contrast it is the track's own color.",
       "avoid_when": "Do not use for a card (use `foreground.primary`), a dialog or menu (use `foreground.raised`), or a selected row or tag (use `interactive.primary.subtle-fill.selected`).",
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.025}",
@@ -376,9 +376,6 @@
       },
       "carries": [
         "text.primary"
-      ],
-      "tracks": [
-        "border.selected"
       ]
     },
     "inverse.foreground.primary": {
@@ -7662,21 +7659,6 @@
         "hc-dark": "{refds.core.palette.transparent}"
       }
     },
-    "border.selected": {
-      "$description": "Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn",
-      "meaning": "Separation / structure",
-      "when_to_use": "The 1px edge of the selected option on a track, around `foreground.selected`. It is drawn in the high contrast modes, in `border.tertiary`'s color, and is transparent in light and dark.",
-      "avoid_when": "Do not use where an edge has to show in every mode (use `border.tertiary`) or as the outline of a selected card or tag (use `interactive.primary.indicator.rest`).",
-      "mode_overrides": {
-        "light": "{refds.core.palette.transparent}",
-        "dark": "{refds.core.palette.transparent}",
-        "hc-light": "{refds.core.palette.neutral.950}",
-        "hc-dark": "{refds.core.palette.neutral.025}"
-      },
-      "tracks": [
-        "foreground.selected"
-      ]
-    },
     "border.brand": {
       "$description": "brand border — SC 1.4.11 non-text contrast, 3:1",
       "meaning": "Brand identity",
@@ -11579,7 +11561,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.selected",
         "color.border.transparent",
         "color.field.fill",
         "color.inverse.field.fill",
@@ -12973,7 +12954,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.selected",
         "color.border.tertiary",
         "color.field.caret",
         "color.icon.primary",
@@ -13002,7 +12982,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.selected",
         "color.border.tertiary",
         "color.foreground.primary",
         "color.foreground.selected",

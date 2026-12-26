@@ -844,12 +844,12 @@ export function withRaisedTwin(ov: ModeOverrides | undefined, followsCard: boole
 export const selectedFillFrom = (family: 'light' | 'dark', hc: boolean): 'foreground.primary' | 'foreground.tertiary' =>
   family === 'dark' && !hc ? 'foreground.tertiary' : 'foreground.primary';
 
-/** THE SELECTED FILL AND EDGE FOLLOW THEIR SOURCES' OVERRIDES (#5483), as the raised surface follows the card: an override
- *  on the source is carried, unless the selected role carries its own. */
-export function withSelectedTwins(ov: ModeOverrides | undefined, family: 'light' | 'dark', hc: boolean): ModeOverrides | undefined {
+/** THE SELECTED FILL FOLLOWS ITS SOURCE'S OVERRIDE (#5483), as the raised surface follows the card: an override on the
+ *  source is carried, unless the selected fill carries its own. */
+export function withSelectedTwin(ov: ModeOverrides | undefined, family: 'light' | 'dark', hc: boolean): ModeOverrides | undefined {
   if (!ov) return ov;
-  const fill = ov[selectedFillFrom(family, hc)], edge = hc ? ov['border.tertiary'] : undefined;
-  return { ...(fill ? { 'foreground.selected': fill } : {}), ...(edge ? { 'border.selected': edge } : {}), ...ov };
+  const fill = ov[selectedFillFrom(family, hc)];
+  return { ...(fill ? { 'foreground.selected': fill } : {}), ...ov };
 }
 
 /**
@@ -1762,7 +1762,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       : `Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark it is ${liftsInDark(theme) ? 'one step lighter than the card surface' : 'always the card surface'}`);
   // THE SELECTED FILL (#5483, owner 1 A, 2026-12-23): a selected segment's pill, over a track in `foreground.secondary`. In
   // light the card is a step lighter than the track; in dark the card is darker, so the pill takes the step past the track
-  // and reads as raised there too. High contrast has one surface color, so the pill takes `border.selected` as its edge.
+  // and reads as raised there too. High contrast has one surface color, so the pill is the card there.
   const selectedAs = selectedFillFrom(cfg.family, cfg.kind === 'hc');
   putSurf('foreground.selected', { path: roleAt(selectedAs).path, rgb: rgbByRole.get(selectedAs)! }, 'Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark');
   putSurf('inverse.foreground.primary', cfg.fgInverse.primary, 'Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)');
@@ -3088,11 +3088,6 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // aliases the alpha-0 primitive `field.fill` does. No inverse twin (`inverse-coverage.ts`), and no override: every
   // palette step is opaque, so an override would draw a border on each box this token leaves without one.
   putSurf('border.transparent', cand(`${ns}.transparent`, BLACK), 'Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode');
-  // THE SELECTED EDGE (#5483, from #6032 row 3 A): in high contrast every surface is one color, so a selected segment is
-  // told by this edge, `border.tertiary`'s color. Light and dark tell it by its fill, so there it is fully transparent and
-  // the segment's size is the same in every mode.
-  if (cfg.kind === 'hc') put('border.selected', borderTertiary, `Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
-  else putSurf('border.selected', cand(`${ns}.transparent`, BLACK), 'Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn');
   // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUND. `text-field`, `textarea` and
   // `select` swap their border to `border.danger` / `border.warning` / `border.success` for a non-default
   // status, so the border is drawn against `background.secondary` (the darkest permissible field ground,
@@ -3237,7 +3232,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // because a ref naming a role absent in this mode is skipped, so the input and what applied are not
   // the same set.
   const overridden = new Set<string>();
-  const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withSelectedTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), cfg.family, cfg.kind === 'hc'), roles, theme.iconContrast), roles, subtleEdge)));
+  const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withSelectedTwin(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), cfg.family, cfg.kind === 'hc'), roles, theme.iconContrast), roles, subtleEdge)));
   // A brand glass role (#3073) is put after this layer, from its source's final color, so an override aimed at one
   // would be skipped as "absent in this mode" without a word. Refused instead, pointing at the source.
   for (const key of Object.keys(ov ?? {})) {

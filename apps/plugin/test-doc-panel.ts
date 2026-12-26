@@ -3953,7 +3953,6 @@ section('specs/transparent border — the border a box keeps where it draws none
     ...Object.fromEntries(['button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
       'flush-icon-button', 'toggle-button', 'toggle-icon-button', 'pagination-item', 'nav-item'].map((id) => [id, 'Container stroke'])),
     'checkbox-control': 'Control stroke', counter: 'Control stroke', 'switch-control': 'Track stroke', '_slider-thumb': 'Hover halo stroke', 'step-item': 'Marker stroke',
-    'segmented-control-segment': 'Indicator stroke',   // its unselected segments (#6032)
   };
   const got: Record<string, string[]> = {}, listed: string[] = [], untrue: string[] = [];
   let boxes = 0;
@@ -3970,7 +3969,7 @@ section('specs/transparent border — the border a box keeps where it draws none
     for (const [path, n] of nodes) if (held.has(path)) { boxes++; if (!n.paints?.strokes && !n.literalPaints?.strokes) untrue.push(`${d.id} ${path}`); }
   }
   const off = [...new Set([...Object.keys(BOX), ...Object.keys(got)])].filter((id) => JSON.stringify(got[id]) !== JSON.stringify(BOX[id] ? [`${BOX[id]} | ${SAYS}`] : undefined));
-  ok(Object.keys(BOX).length === 19 && !off.length, `specs/transparent border sets: 19 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
+  ok(Object.keys(BOX).length === 18 && !off.length, `specs/transparent border sets: 18 sets name the box that keeps one, once, and say why, and no other set does${off.length ? ` — off: ${off.map((id) => `${id} (${(got[id] ?? ['no line']).join(' / ')})`).slice(0, 3).join('; ')}` : ''}`);
   ok(boxes > 2171 && !untrue.length, `specs/transparent border true: on all ${boxes} built boxes there is this border or a visible one (${untrue.slice(0, 3).join(', ') || 'none without'})`);
   const LOST = ['checkbox-control, Selection checked, status error, disabled: Control stroke', 'checkbox-control, Selection indeterminate, status error, disabled: Control stroke', 'switch-control, Selection on, status error, disabled: Track stroke'];
   const missing = LOST.filter((l) => !listed.includes(l)), extra = listed.filter((l) => !LOST.includes(l));

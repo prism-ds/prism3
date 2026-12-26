@@ -209,10 +209,6 @@
         "focus": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.450}"
-        },
-        "selected": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.transparent}"
         }
       },
       "icon": {

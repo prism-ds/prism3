@@ -282,8 +282,6 @@ const FLOORS: readonly Floor[] = [
   { what: 'field edges', roles: /^(inverse\.)?field\.border\.\w+$/, standard: 3, hc: 4.5 },
   { what: 'placeholder text', roles: /^(inverse\.)?field\.placeholder$/, standard: 4.5, hc: 7 },
   { what: 'a meaningful edge', roles: /^(border\.tertiary|(inverse\.)?border\.(brand|success|warning|danger|info|focus))$/, standard: 3, hc: 4.5 },
-  // Drawn in high contrast alone (#6032): transparent in light and dark, where the fill tells the option apart.
-  { what: 'the selected segment\'s edge', roles: /^border\.selected$/, standard: 0, hc: 4.5 },
   { what: 'the raised inverse surface', roles: /^inverse\.foreground\.tertiary$/, standard: 3, hc: 4.5 },
   { what: 'the track under a value mark', roles: /^track\.fill$/, standard: 3, hc: 3 },
 ];
@@ -342,7 +340,7 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
       const lifted = !!st && mode === 'light' && hexAt(`${st[1]}.on-fill`) < hexAt(`${st[1]}.fill.rest`) && hexAt(key) > hexAt(`${st[1]}.fill.rest`);
       const want = lifted ? 2 : least(floors[0]);
       if (!((r.min ?? 0) >= want)) out.push(`FLOOR: '${key}' carries a minimum of ${r.min ?? 'nothing'}, and ${floors[0].what} needs ${want}:1: without it no arm checks this role's contrast (#1063)`);
-      else if (want > 0 && (!r.against || r.against === 'self' || r.ratio == null)) out.push(`FLOOR: '${key}' has a ${r.min}:1 minimum and ${r.ratio == null ? 'no recorded ratio' : `is measured against ${r.against ? "'self'" : 'nothing'}`}, so arm A skips it: name the ground it sits on (#1063)`);
+      else if (!r.against || r.against === 'self' || r.ratio == null) out.push(`FLOOR: '${key}' has a ${r.min}:1 minimum and ${r.ratio == null ? 'no recorded ratio' : `is measured against ${r.against ? "'self'" : 'nothing'}`}, so arm A skips it: name the ground it sits on (#1063)`);
     }
     for (const h of HELD_PAIRS) if (h.roles.test(key)) {
       const partner = h.partner && key.replace(h.roles, h.partner);

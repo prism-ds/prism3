@@ -966,27 +966,6 @@
       }
     },
     {
-      "name": "rsds/color/border/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "STROKE_COLOR"
-      ],
-      "description": "Selected border — ",
-      "value": {
-        "r": 0.9686274528503418,
-        "g": 0.9686274528503418,
-        "b": 0.9686274528503418,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/neutral/025"
-      },
-      "codeSyntax": {
-        "WEB": "var(--rsds-color-border-selected)"
-      }
-    },
-    {
       "name": "rsds/color/border/transparent",
       "resolvedType": "COLOR",
       "scopes": [

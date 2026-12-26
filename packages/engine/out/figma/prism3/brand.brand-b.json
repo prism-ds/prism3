@@ -768,23 +768,6 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/light/color/border/selected",
-      "resolvedType": "COLOR",
-      "scopes": [],
-      "description": "Each brand's value for color/border/selected in light",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/transparent"
-      },
-      "hiddenFromPublishing": true
-    },
-    {
       "name": "pds3/brand/light/color/border/transparent",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -5116,23 +5099,6 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/brand-b-primary/400"
-      },
-      "hiddenFromPublishing": true
-    },
-    {
-      "name": "pds3/brand/dark/color/border/selected",
-      "resolvedType": "COLOR",
-      "scopes": [],
-      "description": "Each brand's value for color/border/selected in dark",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/transparent"
       },
       "hiddenFromPublishing": true
     },
@@ -9557,23 +9523,6 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-light/color/border/selected",
-      "resolvedType": "COLOR",
-      "scopes": [],
-      "description": "Each brand's value for color/border/selected in hc-light",
-      "value": {
-        "r": 0.05098039284348488,
-        "g": 0.05098039284348488,
-        "b": 0.054901961237192154,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/950"
-      },
-      "hiddenFromPublishing": true
-    },
-    {
       "name": "pds3/brand/hc-light/color/border/transparent",
       "resolvedType": "COLOR",
       "scopes": [],
@@ -13990,23 +13939,6 @@
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/core/palette/brand-b-primary/250"
-      },
-      "hiddenFromPublishing": true
-    },
-    {
-      "name": "pds3/brand/hc-dark/color/border/selected",
-      "resolvedType": "COLOR",
-      "scopes": [],
-      "description": "Each brand's value for color/border/selected in hc-dark",
-      "value": {
-        "r": 0.9686274528503418,
-        "g": 0.9686274528503418,
-        "b": 0.9686274528503418,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/core/palette/neutral/025"
       },
       "hiddenFromPublishing": true
     },

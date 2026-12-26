@@ -11136,7 +11136,7 @@
       "category": "form",
       "status": "draft",
       "summary": "One option of a segmented control. Selected, it shows a flat pill and an emphasis-weight label.",
-      "description": "One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill inside the cell, one step lighter than the track in light and dark and outlined in high contrast, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.",
+      "description": "One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill inside the cell, one step lighter than the track in light and dark, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.",
       "props": [
         {
           "name": "label",

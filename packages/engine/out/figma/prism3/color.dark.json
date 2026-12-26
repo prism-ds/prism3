@@ -986,27 +986,6 @@
       }
     },
     {
-      "name": "pds3/color/border/selected",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "STROKE_COLOR"
-      ],
-      "description": "Selected border — ",
-      "value": {
-        "r": 0,
-        "g": 0,
-        "b": 0,
-        "a": 0
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/dark/color/border/selected"
-      },
-      "codeSyntax": {
-        "WEB": "var(--pds3-color-border-selected)"
-      }
-    },
-    {
       "name": "pds3/color/border/transparent",
       "resolvedType": "COLOR",
       "scopes": [

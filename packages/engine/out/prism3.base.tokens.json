@@ -3739,11 +3739,6 @@
           "$value": "{pds3.core.palette.primary.450}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
         },
-        "selected": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.transparent}",
-          "$description": "Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn"
-        },
         "transparent": {
           "$type": "color",
           "$value": "{pds3.core.palette.transparent}",

@@ -6478,52 +6478,6 @@
             }
           }
         },
-        "selected": {
-          "$type": "color",
-          "$value": "{hds.core.palette.transparent}",
-          "$description": "Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn",
-          "$extensions": {
-            "prism3": {
-              "role": "semantic",
-              "aliasOf": "hds.core.palette.transparent",
-              "contrast": 1,
-              "against": "self",
-              "modes": {
-                "dark": {
-                  "$value": "{hds.core.palette.transparent}",
-                  "aliasOf": "hds.core.palette.transparent",
-                  "contrast": 1,
-                  "against": "self"
-                },
-                "hc-light": {
-                  "$value": "{hds.core.palette.neutral.950}",
-                  "aliasOf": "hds.core.palette.neutral.950",
-                  "contrast": 19.41,
-                  "against": "background.primary",
-                  "min": 4.5,
-                  "description": "Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears 4.5:1"
-                },
-                "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.025}",
-                  "aliasOf": "hds.core.palette.neutral.025",
-                  "contrast": 19.58,
-                  "against": "background.primary",
-                  "min": 4.5,
-                  "description": "Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears 4.5:1"
-                }
-              },
-              "figma": {
-                "collection": "color",
-                "modes": [
-                  "light",
-                  "dark",
-                  "hc-light",
-                  "hc-dark"
-                ]
-              }
-            }
-          }
-        },
         "transparent": {
           "$type": "color",
           "$value": "{hds.core.palette.transparent}",

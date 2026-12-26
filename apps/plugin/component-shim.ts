@@ -870,7 +870,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
     // The transparent edge (#5637) is at 0, as every brand emits it.
     const veil = /\/veil\/(dark|light)\/(subtle|medium|strong|clear)$/.exec(name);
     const VEIL: Record<string, number> = { 'dark/subtle': 0.5, 'dark/medium': 0.6, 'dark/strong': 0.7, 'light/subtle': 0.4, 'light/medium': 0.5, 'light/strong': 0.6 };
-    const a = veil ? VEIL[`${veil[1]}/${veil[2]}`] ?? 0 : /\/overlay\//.test(name) ? 0.1 : name === 'color/border/transparent' || name === 'color/border/selected' ? 0 : 1;   // the second is drawn in high contrast only (#6032)
+    const a = veil ? VEIL[`${veil[1]}/${veil[2]}`] ?? 0 : /\/overlay\//.test(name) ? 0.1 : name === 'color/border/transparent' ? 0 : 1;
     return { r: ((h & 0xff) + 16) / 300, g: (((h >> 8) & 0xff) + 16) / 300, b: (((h >> 16) & 0xff) + 16) / 300, a };
   };
   /** #5890, `pinsFollow` — where Figma stands a pinned layer: where it was put, or on a whole pixel once its parent has moved it. */

@@ -3475,11 +3475,6 @@
           "$value": "{rsds.core.palette.info.550}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 3:1 on `background.primary`"
         },
-        "selected": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.transparent}",
-          "$description": "Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn"
-        },
         "transparent": {
           "$type": "color",
           "$value": "{rsds.core.palette.transparent}",

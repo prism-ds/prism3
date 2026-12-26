@@ -291,7 +291,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.500 | 4.59 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | red.500 | 4.58 | 3 | ✅ |
 | border.success | green.450 | 3.38 | 3 | ✅ |
 | border.warning | amber.450 | 3.11 | 3 | ✅ |
@@ -605,7 +604,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.450 | 4.67 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | red.500 | 3.91 | 3 | ✅ |
 | border.success | green.500 | 3.27 | 3 | ✅ |
 | border.warning | amber.500 | 3.55 | 3 | ✅ |
@@ -919,7 +917,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.44 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.950 | 19.44 | 4.5 | ✅ |
 | border.brand | red.500 | 4.58 | 4.5 | ✅ |
 | border.success | green.550 | 5.88 | 4.5 | ✅ |
 | border.warning | amber.600 | 6.63 | 4.5 | ✅ |
@@ -1233,7 +1230,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.56 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.025 | 19.56 | 4.5 | ✅ |
 | border.brand | red.400 | 6.45 | 4.5 | ✅ |
 | border.success | green.400 | 6.04 | 4.5 | ✅ |
 | border.warning | amber.400 | 6.48 | 4.5 | ✅ |
@@ -1601,7 +1597,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.500 | 4.56 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | primary.500 | 4.56 | 3 | ✅ |
 | border.success | success.450 | 3.15 | 3 | ✅ |
 | border.warning | warning.450 | 3.20 | 3 | ✅ |
@@ -1887,7 +1882,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.450 | 4.64 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | primary.500 | 3.92 | 3 | ✅ |
 | border.success | success.500 | 3.47 | 3 | ✅ |
 | border.warning | warning.500 | 3.47 | 3 | ✅ |
@@ -2173,7 +2167,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.42 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.950 | 19.42 | 4.5 | ✅ |
 | border.brand | primary.500 | 4.56 | 4.5 | ✅ |
 | border.success | success.550 | 5.47 | 4.5 | ✅ |
 | border.warning | warning.550 | 5.54 | 4.5 | ✅ |
@@ -2459,7 +2452,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.60 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.025 | 19.60 | 4.5 | ✅ |
 | border.brand | primary.350 | 6.78 | 4.5 | ✅ |
 | border.success | success.400 | 6.51 | 4.5 | ✅ |
 | border.warning | warning.400 | 6.37 | 4.5 | ✅ |
@@ -2745,7 +2737,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.500 | 4.56 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | brand-b-primary.500 | 4.57 | 3 | ✅ |
 | border.success | success.450 | 3.15 | 3 | ✅ |
 | border.warning | warning.450 | 3.20 | 3 | ✅ |
@@ -3031,7 +3022,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.450 | 4.64 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | brand-b-primary.500 | 3.91 | 3 | ✅ |
 | border.success | success.500 | 3.47 | 3 | ✅ |
 | border.warning | warning.500 | 3.47 | 3 | ✅ |
@@ -3317,7 +3307,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.42 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.950 | 19.42 | 4.5 | ✅ |
 | border.brand | brand-b-primary.500 | 4.57 | 4.5 | ✅ |
 | border.success | success.550 | 5.47 | 4.5 | ✅ |
 | border.warning | warning.550 | 5.54 | 4.5 | ✅ |
@@ -3603,7 +3592,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.60 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.025 | 19.60 | 4.5 | ✅ |
 | border.brand | brand-b-primary.400 | 6.42 | 4.5 | ✅ |
 | border.success | success.400 | 6.51 | 4.5 | ✅ |
 | border.warning | warning.400 | 6.37 | 4.5 | ✅ |
@@ -3981,7 +3969,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.500 | 4.53 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | primary.500 | 4.57 | 3 | ✅ |
 | border.success | success.450 | 3.15 | 3 | ✅ |
 | border.warning | warning.450 | 3.20 | 3 | ✅ |
@@ -4262,7 +4249,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.450 | 4.66 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | primary.500 | 3.91 | 3 | ✅ |
 | border.success | success.500 | 3.49 | 3 | ✅ |
 | border.warning | warning.500 | 3.50 | 3 | ✅ |
@@ -4543,7 +4529,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.42 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.950 | 19.42 | 4.5 | ✅ |
 | border.brand | primary.500 | 4.57 | 4.5 | ✅ |
 | border.success | success.550 | 5.47 | 4.5 | ✅ |
 | border.warning | warning.550 | 5.54 | 4.5 | ✅ |
@@ -4824,7 +4809,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.60 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.025 | 19.60 | 4.5 | ✅ |
 | border.brand | primary.400 | 6.42 | 4.5 | ✅ |
 | border.success | success.400 | 6.51 | 4.5 | ✅ |
 | border.warning | warning.400 | 6.37 | 4.5 | ✅ |
@@ -5183,7 +5167,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | border.secondary | neutral.300 | — | — | · |
 | border.tertiary | neutral.550 | 4.55 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | primary.500 | 3.77 | 3 | ✅ |
 | border.success | success.500 | 3.33 | 3 | ✅ |
 | border.warning | warning.500 | 3.33 | 3 | ✅ |
@@ -5464,7 +5447,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | border.secondary | neutral.650 | — | — | · |
 | border.tertiary | neutral.450 | 4.60 | 3 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | transparent | — | — | · |
 | border.brand | primary.500 | 3.90 | 3 | ✅ |
 | border.success | success.500 | 3.48 | 3 | ✅ |
 | border.warning | warning.500 | 3.48 | 3 | ✅ |
@@ -5745,7 +5727,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | border.secondary | neutral.700 | — | — | · |
 | border.tertiary | neutral.950 | 19.41 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.950 | 19.41 | 4.5 | ✅ |
 | border.brand | primary.500 | 4.58 | 4.5 | ✅ |
 | border.success | success.600 | 6.69 | 4.5 | ✅ |
 | border.warning | warning.600 | 6.71 | 4.5 | ✅ |
@@ -6026,7 +6007,6 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | border.secondary | neutral.250 | — | — | · |
 | border.tertiary | neutral.025 | 19.58 | 4.5 | ✅ |
 | border.transparent | transparent | — | — | · |
-| border.selected | neutral.025 | 19.58 | 4.5 | ✅ |
 | border.brand | primary.400 | 6.44 | 4.5 | ✅ |
 | border.success | success.400 | 6.50 | 4.5 | ✅ |
 | border.warning | warning.400 | 6.34 | 4.5 | ✅ |

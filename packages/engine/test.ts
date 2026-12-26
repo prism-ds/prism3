@@ -15145,7 +15145,7 @@ arm: {
     track: ['fill'],
     text: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     icon: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.pressed', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success', 'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
-    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'selected', 'success', 'tertiary', 'transparent', 'warning'],
+    border: ['brand', 'danger', 'focus', 'info', 'primary', 'secondary', 'success', 'tertiary', 'transparent', 'warning'],
   };
   const INTERACTIVE_COLORS = ['destructive', 'neutral', 'primary'];
   // slot → its states ('' is a slot with none)
@@ -18540,9 +18540,8 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     const ENGINE_ADDED_VARS = [
       // #3049 — the panel over the scrim, Dialog's own surface. An exact name in `foreground`, a family Ref Legacy exports.
       'color/foreground/raised',
-      // #5483 — the selected segment's fill and its high contrast edge: exact names for the same reason.
+      // #5483 — the selected segment's fill: an exact name for the same reason.
       'color/foreground/selected',
-      'color/border/selected',
       // #3073 — the reference brand's card glass: alpha steps of its card ground (light neutral.025 since #5185 rule 1, dark
       // neutral.900). Exact names, not a `palette/` prefix: Ref Legacy exports that family, and only the steps a glass role reads are minted.
       'palette/neutral-025-alpha/70', 'palette/neutral-850-alpha/70',
@@ -25684,11 +25683,11 @@ arm: {
         const m = memberOf(selection, size, state);
         const ind = m && findIn(m.root, 'indicator');
         const got = { cell: m?.root.bound?.minHeight, inset: m?.root.bound?.paddingLeft, cellPaint: Object.keys(m?.root.paints ?? {}).length, fill: ind?.paints?.fills, edge: ind?.paints?.strokes, weight: ind?.bound?.strokeWeight, effect: ind?.effectStyle, radius: ind?.bound?.topLeftRadius };
-        const want = { cell: `size/${RUNG[size]}/height`, inset: 'space/050', cellPaint: 0, fill: FILL[selection][state], edge: selection === 'selected' ? 'color/border/selected' : 'color/border/transparent', weight: 'border-width/hairline', effect: undefined, radius: 'radius/sm' };
+        const want = { cell: `size/${RUNG[size]}/height`, inset: 'space/050', cellPaint: 0, fill: FILL[selection][state], edge: undefined, weight: undefined, effect: undefined, radius: 'radius/sm' };
         if (JSON.stringify(got) !== JSON.stringify(want)) indOff.push(`${selection}/${size}/${state}: ${JSON.stringify(got)} (want ${JSON.stringify(want)})`);
       }
       ok(segMembers.length === 30 && indOff.length === 0,
-        `#2724 Q336/Q342 segment indicator: 30 members; the cell on size/{sm,md,lg}/height paints nothing and insets the indicator 4px; the indicator (radius/sm) is a flat ${PILL} pill when selected, at every state, with a 1px color/border/selected edge (seen in high contrast only) and no shadow, and only the neutral overlay wash at hover and pressed when unselected (${segMembers.length} members, ${indOff.length} off — ${indOff.slice(0, 2).join('; ') || 'none'})`);
+        `#2724 Q336/Q342 segment indicator: 30 members; the cell on size/{sm,md,lg}/height paints nothing and insets the indicator 4px; the indicator (radius/sm) is a flat ${PILL} pill when selected, at every state, with no stroke and no shadow, and only the neutral overlay wash at hover and pressed when unselected (${segMembers.length} members, ${indOff.length} off — ${indOff.slice(0, 2).join('; ') || 'none'})`);
 
       // (2) THE CONTRAST THE BUILD MUST PROVE (#2724, the owner's approval comment): the label 4.5:1 and the icon 3:1 on
       // the pill and on the track at rest, hover and pressed, and the focus ring 3:1 against the track and the page.
@@ -60104,14 +60103,14 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5637 guidance: the sidecar says what it is for and that it is not a general invisible border (${ai?.avoid_when?.slice(0, 80) ?? 'no entry'})`);
 }
 
-// ── #5483 (owner 1 A and 2 A, 2026-12-23) and #6032 row 3 A: the selected segment, and the hover of neutral controls ─────────
+// ── #5483 (owner 1 A and 2 A, 2026-12-23): the selected segment, and the hover of neutral controls ───────────────────────────
 // Measured here from the resolved colors, against literals. MUTATIONS: `selectedFillFrom` always the card → `#5483 pill`;
-// `border.selected` drawn in light → `#6032 edge`; the emitter's `tinted ? ['neutral']` emptied, or its steps 5 and 10 →
+// the emitter's `tinted ? ['neutral']` emptied, or its steps 5 and 10 →
 // `#5483 wash`; the `solid-tint` neutral case dropped from `outlineFillRole` → `#5483 binding`; the on-fill keys dropped
 // from the segment → `#5483 disabled`.
 {
-  const pillOff: string[] = [], edgeOff: string[] = [], washOff: string[] = [], disOff: string[] = [];
-  let cells = 0, washes = 0, lowPill = 99, lowEdge = 99, lowWash = 99, lowDis = 99;
+  const pillOff: string[] = [], hcOff: string[] = [], washOff: string[] = [], disOff: string[] = [];
+  let cells = 0, washes = 0, lowPill = 99, lowWash = 99, lowDis = 99;
   const themes = [...corpus(), ...Object.keys(exampleBrands()).map((id) => ({ id, theme: exampleTheme(`#5483 ${id}`, () => brandTheme(exampleBrands()[id] as BrandInput)) }))];
   const tintInput = readExampleBrand('./examples/prism3.design.md');
   themes.push({ id: 'prism3 with its own wash opacity', theme: exampleTheme('#5483 own opacity', () => brandTheme({ ...tintInput, outlineWash: { hover: 30, pressed: 40 } })) });
@@ -60124,13 +60123,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       if (m.mode === 'wireframe') continue;
       cells++;
       const cell = `${id}/${m.mode}`, hc = m.mode.includes('hc');
-      const pill = at(m, 'foreground.selected'), track = at(m, 'foreground.secondary'), edge = m.roles['border.selected']!;
-      const step = contrast(pill, track), seen = edge.path.endsWith('.transparent') ? 0 : contrast(hexToRgb(edge.hex), pill);
-      if (m.roles['inverse.foreground.selected'] || m.roles['inverse.border.selected']) pillOff.push(`${cell}: an inverse twin`);
-      if (hc) { lowEdge = Math.min(lowEdge, seen); if (seen < 15) edgeOff.push(`${cell}: ${seen.toFixed(2)}:1`); }
+      const pill = at(m, 'foreground.selected'), track = at(m, 'foreground.secondary');
+      const step = contrast(pill, track);
+      if (m.roles['inverse.foreground.selected']) pillOff.push(`${cell}: an inverse twin`);
+      if (hc) { if (m.roles['foreground.selected']!.path !== m.roles['foreground.primary']!.path) hcOff.push(`${cell}: ${m.roles['foreground.selected']!.path}`); }
       else {
         lowPill = Math.min(lowPill, step);
-        if (seen !== 0) edgeOff.push(`${cell}: an edge at ${seen.toFixed(2)}:1`);
         if (!(luminance(pill) > luminance(track)) || step < 1.08) pillOff.push(`${cell}: ${step.toFixed(2)}:1, ${luminance(pill) > luminance(track) ? 'lighter' : 'not lighter'} than the track`);
       }
       const dis = contrast(at(m, 'disabled.on-fill'), pill);
@@ -60153,7 +60151,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     }
   }
   ok(cells >= 40 && pillOff.length === 0, `#5483 pill: a selected segment is lighter than its track in light and dark, in every brand (${cells} cells, least ${lowPill.toFixed(2)}:1${pillOff.length ? ` — ${pillOff.slice(0, 4).join('; ')}` : ''})`);
-  ok(edgeOff.length === 0 && lowEdge < 99, `#6032 edge: the selected segment's edge clears 15:1 on it in high contrast, and is transparent in light and dark (least ${lowEdge.toFixed(2)}:1${edgeOff.length ? ` — ${edgeOff.slice(0, 4).join('; ')}` : ''})`);
+  ok(hcOff.length === 0, `#5483 high contrast: the selected segment is the card's color, as before it had a role of its own (owner, 2026-12-25: high contrast adds nothing)${hcOff.length ? ` — ${hcOff.slice(0, 4).join('; ')}` : ''}`);
   ok(disOff.length === 0, `#5483 disabled: \`disabled.on-fill\` clears 3:1 on the selected segment in every brand and mode (least ${lowDis.toFixed(2)}:1${disOff.length ? ` — ${disOff.slice(0, 4).join('; ')}` : ''})`);
   ok(washes >= 24 && washOff.length === 0, `#5483 wash: under the tinted wash a neutral control keeps the plain 10% and 20% wash, whatever opacity the brand set, seen on the page, a track and a menu, and a brand with no hover fill has none (${washes} read, least ${lowWash.toFixed(2)}:1${washOff.length ? ` — ${washOff.slice(0, 4).join('; ')}` : ''})`);
   // What each component binds under the tinted wash.

@@ -1,6 +1,6 @@
 # Token usage
 
-Where each token is bound: by which component, on which part, and at which variants and states. 314 of 952 emitted tokens are bound by at least one component.
+Where each token is bound: by which component, on which part, and at which variants and states. 313 of 951 emitted tokens are bound by at least one component.
 
 Two sources feed each entry. **Keys** are the binding keys in the component definition. **Parts** are where the design-file projection draws the token; "where" lists the axis values a part is bound at, leaves out any axis bound at every value, and counts the members. A key marked "not drawn" names the token but no member draws it; another key on the row does.
 
@@ -16,7 +16,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 ### `border-width.hairline`
 
-Type: dimension. Bound by 32 component(s).
+Type: dimension. Bound by 31 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -50,7 +50,6 @@ Type: dimension. Bound by 32 component(s).
 | search-field | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest`, `caret-width` | caret | state: focus-visible (12 of 84) |
 |  |  | caretEnd | state: focus-visible-filled (12 of 84) |
 |  |  | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
-| segmented-control-segment | `border-width` | indicator | every member (30 of 30) |
 | select | `border-width.disabled`, `border-width.empty` (not drawn), `border-width.filled`, `border-width.hover`, `border-width.pending` (not drawn), `border-width.read-only`, `border-width.rest` | control | state: disabled, filled, hover, read-only, rest (60 of 84) |
 | sign-in-button | `border-width` | container | every member (96 of 96) |
 | step-item | `connector-thickness`, `marker-stroke` | connectorH | orientation: horizontal (8 of 16) |
@@ -220,14 +219,6 @@ Type: color. Bound by 6 component(s).
 | popover | `border` | panel | every member (1 of 1) |
 | tab-item | `unselected.border.hover`, `unselected.border.pressed` | indicator | selection: unselected · state: hover, pressed (6 of 30) |
 
-### `color.border.selected`
-
-Type: color. Bound by 1 component(s).
-
-| Component | Keys | Part | Where |
-|---|---|---|---|
-| segmented-control-segment | `disabled.border`, `selected.border` | indicator | selection: selected (15 of 30) |
-
 ### `color.border.success`
 
 Type: color. Bound by 8 component(s).
@@ -258,7 +249,7 @@ Type: color. Bound by 4 component(s).
 
 ### `color.border.transparent`
 
-Type: color. Bound by 19 component(s).
+Type: color. Bound by 18 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -274,7 +265,6 @@ Type: color. Bound by 19 component(s).
 | icon-button-neutral | (projection only) | container | appearance: filled, ghost (144 of 216) |
 | nav-item | (projection only) | container | every member (36 of 48) |
 | pagination-item | (projection only) | container | every member (81 of 87) |
-| segmented-control-segment | (projection only) | indicator | selection: unselected (15 of 30) |
 | sign-in-button | (projection only) | container | style: black, blue, neutral, white (60 of 96) |
 | step-item | (projection only) | marker | status: complete, current, error (12 of 16) |
 | switch-control | (projection only) | track | selection: on (12 of 40) |
@@ -4747,11 +4737,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### segmented-control-segment
 
-37 token(s); 30 design-file member(s).
+34 token(s); 30 design-file member(s).
 
-`border-width.hairline`, `color.border.selected`, `color.border.transparent`, `color.disabled.icon`, `color.disabled.on-fill`, `color.disabled.text`, `color.foreground.selected`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
-
-Drawn, not declared: `color.border.transparent`
+`color.disabled.icon`, `color.disabled.on-fill`, `color.disabled.text`, `color.foreground.selected`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.overlay.hover`, `color.interactive.neutral.overlay.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `radius.sm`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 ### select
 
