@@ -313,13 +313,16 @@ const openReceipt = (page, op = null) => page.evaluate((k) => {
   return !!head;
 }, op);
 
+/** The brand a case's file holds: the one the panel boots on, so what is drawn is what it was before the answer. */
+const FILE_BRAND = JSON.parse(await readFile(new URL('../../packages/engine/schema/example-brands.json', import.meta.url), 'utf8')).prism3;
 /** A panel on the Components area, one fresh context per scenario.
  *
  *  A shared context would carry the previous scenario's `componentState` — and its localStorage brand —
  *  into the next, so a verdict left over from scenario 1 could satisfy scenario 2's assertion. Every build message the
  *  panel posts is caught on this window (the UI's `parent.postMessage` lands here), so a scenario can say which set
- *  was asked for. */
-const openPanel = async ({ figma } = {}) => {
+ *  was asked for. The file holds a brand, as the host says at boot (#6646: until it answers, Updates lists nothing);
+ *  `brand: false`, for a case that answers that itself. */
+const openPanel = async ({ figma, brand = true } = {}) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await watchMarks(page, (line) => ok(false, `#5827: the panel drew a warning, success or failure character, where Studio's icon belongs — ${line}`));
   await hooks.watch(page);
@@ -340,6 +343,7 @@ const openPanel = async ({ figma } = {}) => {
       if (m && m.type === 'file-sets-request') window.__sets++;
     });
   });
+  if (brand) await post(page, { type: 'restore-input', input: FILE_BRAND });
   await gotoComponents(page);
   return { page, errors };
 };
@@ -1531,7 +1535,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 
   // A restore refusal with no read-back yet: nothing was checked.
   {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     await post(page, { type: 'restore-input-error', message: REFUSAL });
     await until(page, 'readback', 'Not restored');
     const nr = await readOp(page, 'readback');
@@ -1617,7 +1621,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     };
     // The refusal first, then the read-back. The refusal alone is "Not restored", a bad row, and opens the drawer.
     {
-      const { page, errors } = await openPanel();
+      const { page, errors } = await openPanel({ brand: false });
       await post(page, { type: 'restore-input-error', message: REFUSAL });
       await until(page, 'Not restored');
       await closeDrawer(page);
@@ -1630,7 +1634,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     }
     // The read-back first, then the refusal.
     {
-      const { page, errors } = await openPanel();
+      const { page, errors } = await openPanel({ brand: false });
       await post(page, msg);
       await until(page, want);
       await closeDrawer(page);
@@ -1645,7 +1649,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   // Controls: a failing check, and a read-back that threw, after the same refusal are still bad rows,
   // counted, and open the drawer.
   for (const [want, msg, what] of [['1 mismatch', { ...CLEAN, ok: false, failed: 1 }, 'a failing check'], ['Failed', { type: 'seed-info', ok: false, present: false, summary: 'read-back failed: host threw', failed: 0 }, 'a read-back that threw']]) {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     await post(page, { type: 'restore-input-error', message: REFUSAL });
     await until(page, 'Not restored');
     await closeDrawer(page);
@@ -1661,7 +1665,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   // Control: a refusal on its own, with no read-back after it, is "Not restored": a bad row, counted, and
   // it opens the drawer.
   {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     await closeDrawer(page);
     await post(page, { type: 'restore-input-error', message: REFUSAL });
     await until(page, 'Not restored');
@@ -1887,7 +1891,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   const base = { root: 'rf', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } };
   const REFUSED = { ...base, id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } };
   const GOOD = { ...base, id: 'good-brand' };
-  const { page, errors } = await openPanel();
+  const { page, errors } = await openPanel({ brand: false });
   await page.evaluate(() => {
     window.__writes = [];
     window.addEventListener('message', (e) => {
@@ -1974,7 +1978,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     customModes: [{ name: 'custom-1', base: 'light' }],
     overrides: { 'custom-1': { 'background.secondary': { palette: 'neutral', step: '200' } } },
   };
-  const { page, errors } = await openPanel();
+  const { page, errors } = await openPanel({ brand: false });
   await post(page, { type: 'restore-input', input: REFUSED });
   await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   await gotoTheme(page, '[data-p3="tab-brand"]');
@@ -2139,7 +2143,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 
   // 1. A brand refused in resolution (#1989's case), turned back on by an EXAMPLE CHOICE, menu Prune included.
   {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } });
     await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
@@ -2174,7 +2178,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     { label: 'rejected (a mode that is no object)', edit: { customModes: [7] }, says: 'customModes[0]: 7', kept: 'customModes' },
   ];
   for (const c of REJECTED) {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', ...c.edit } });
     await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
@@ -2221,7 +2225,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 
   // 3. A blob the host cannot read (#480).
   {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input-error', message: 'saved with a newer Prism3 (v9); this plugin reads up to v3.' });
     await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
@@ -2248,7 +2252,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   //    failure must survive it: the start screen keeps the error bar saying why. Export is not on the start
   //    screen, and every way off it loads a brand, which is what then ends the failure (checked last).
   {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
     await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
@@ -2285,7 +2289,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   //    Mutation: `loadReplacing` keeping `restoreFailure` in place of the reason it kept (`undoFailure`) → `#6159 …`: the
   //    writes would stay on, and Update file would put the demo brand over the file's.
   {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
     const refused = () => page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
@@ -2316,7 +2320,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   // 4. The guard: once a designer has chosen a brand, a late unreadable restore is not a reason to turn
   //    the writes off. They post the chosen brand, not the demo.
   {
-    const { page, errors } = await openPanel();
+    const { page, errors } = await openPanel({ brand: false });
     const example = await chooseExample(page);
     await post(page, { type: 'restore-input-error', message: 'saved with a newer Prism3 (v9); this plugin reads up to v3.' });
     await page.waitForTimeout(500);

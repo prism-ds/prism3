@@ -43,7 +43,6 @@ Use Steps for a fixed sequence a person moves through in order, such as a checko
 - Mark exactly one step as current
 - Keep step names short, so the row fits
 - Link complete steps only when going back keeps the person's work
-- Turn the line off on the last step
 - Leave the step a person is on as current even when it has an error, and show the error on the page
 
 ### Don't

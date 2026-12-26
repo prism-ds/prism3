@@ -44,7 +44,7 @@ export type {
   RaisedSurface, ResolvedGradient, ScrimStrength, InteractiveGround, InteractiveBorder, Theme, TypeComposite, TypographyInput,
 } from './theme';
 export {
-  ACHROMATIC_C, composite, contrast, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
+  ACHROMATIC_C, composite, contrast, fitSrgb, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
 } from './color';
 export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
@@ -112,7 +112,7 @@ export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
   combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
-  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
+  slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue, sourceIdOf,
 } from './component-renames';
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.

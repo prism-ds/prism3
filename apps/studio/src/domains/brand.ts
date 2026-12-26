@@ -322,6 +322,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   // ── Languages (#5510): `domains/languages.ts` draws them ──────────────────────────────────────────
   const languages = (): Built => languagesRow({
     fonts: lend.fonts,
+    notes: () => theme.notes,
     commit: (key, write) => {
       if (write() === null) { edit(key, () => {}); return; }
       lastEdited = key;

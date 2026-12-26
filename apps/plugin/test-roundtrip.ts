@@ -692,6 +692,14 @@ ok(LAID_RECORDED.length > 0 && !laidOff.length && (EXERCISED.pin ?? 0) > 0 && (E
   ok(one({ 'number#1:1': { type: 'TEXT', value: '1.' } }) === 'number=1.', `#2645 read-back: an item at its default "1." where the plan says "2." fails as nestOverrides (${one({ 'number#1:1': { type: 'TEXT', value: '1.' } })})`);
   ok(one({ 'number#1:1': { type: 'TEXT', value: '2.' } }) === null, '#2645 read-back: the same item at "2." passes');
   ok(/holds no component properties/.test(one(undefined) ?? ''), `#2645 read-back: an instance with no properties fails (${one(undefined)})`);
+  // #4421: a switch, read as on or off. Steps' third step holds its line off. Mutation: the BOOLEAN compare dropped → this.
+  const line = (value: boolean): string | null => {
+    const want = [{ property: 'number', type: 'TEXT', value: '3' }, { property: 'connector', type: 'BOOLEAN', value: false }];
+    const props = { 'number#1:1': { type: 'TEXT', value: '3' }, 'connector#1:2': { type: 'BOOLEAN', value } };
+    return diffAnatomy([{ ...plan, root: { name: 'item2', type: 'NESTED_INSTANCE', bound: {}, children: [], nestOverrides: want } as never }], [item(props)], () => 'item2', { varName: () => null, styleName: () => null })
+      .find((x) => x.field === 'nestOverrides')?.actual ?? null;
+  };
+  ok(line(true) === 'connector=true' && line(false) === null, `#4421 read-back: a step whose line is on where the plan turns it off fails as nestOverrides, and one with it off passes (${line(true)}; ${line(false)})`);
 }
 
 ok((EXERCISED.slotSettings ?? 0) > 0 && (EXERCISED.slotPreferred ?? 0) > 0,

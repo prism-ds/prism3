@@ -6097,7 +6097,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       ok((await persisted(page))?.typography?.scripts === undefined, `${where}: and nothing of it is kept`);
       // A brand whose design.md sets its own Arabic values.
       const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8')
-        .replace(/^typography:$/m, 'rtlComponents: [text-field, checkbox-group]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic, sizes: { body: { md: 18 } }, lineHeights: { body: 1.55 } } }');
+        .replace(/^typography:$/m, 'rtlComponents: [text-field, checkbox-group]\ntypography:\n  scripts: { arabic: { font: Noto Sans Arabic, sizes: { body: { md: 18 }, label: { md: 12 } }, lineHeights: { body: 1.55 } } }');
       await hooks.click(q('rail-start'));
       await openPaste(hooks, page);
       await hooks.fill(q('start-paste'), src);
@@ -6105,15 +6105,18 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       await page.waitForTimeout(150);
       if (await q('start-guard-discard').count()) await hooks.click(q('start-guard-discard'));
       await goPlace(page, 'brand');
-      ok(await text('language-sizes') === 'Set in design.md: 1 size, 1 line height. The rest come from Prism3.', `${where}: what design.md sets is counted (${await text('language-sizes')})`);
+      ok(await text('language-sizes') === 'Set in design.md: 2 sizes, 1 line height. The rest come from Prism3.', `${where}: what design.md sets is counted (${await text('language-sizes')})`);
+      // #5730. DRAFT wording. Mutation: the line left hidden, or `notes` not lent to the section → this arm.
+      const RAISED = 'Medium Arabic labels are 14px, not 12px. Medium buttons, tabs and sign-in buttons use this size, and 14px is the smallest it can be.';
+      ok(await text('language-label-least') === RAISED, `${where}: a medium label under 14px says it is built at 14 (${await text('language-label-least')})`);
       await hooks.fill(q('language-font'), 'Absent Arabic');
       await page.keyboard.press('Tab');
       await page.waitForTimeout(100);
-      ok(JSON.stringify((await persisted(page))?.typography?.scripts?.arabic) === '{"font":"Absent Arabic","sizes":{"body":{"md":18}},"lineHeights":{"body":1.55}}', `${where}: changing the font keeps what design.md sets`);
+      ok(JSON.stringify((await persisted(page))?.typography?.scripts?.arabic) === '{"font":"Absent Arabic","sizes":{"body":{"md":18},"label":{"md":12}},"lineHeights":{"body":1.55}}', `${where}: changing the font keeps what design.md sets`);
       await hooks.click(q('language-arabic'));
       ok(await q('language-off-confirm').count() === 1 && await focus() === 'language-off-confirm-go', `${where}: turning Arabic off asks first when design.md's settings go too`);
       const drops = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="language-off-drops"] li')].map((n) => n.textContent));
-      ok(JSON.stringify(await drops()) === '["Arabic font: Absent Arabic","Set in design.md: 1 size, 1 line height","Right-to-left components: Text field, Checkbox group"]',
+      ok(JSON.stringify(await drops()) === '["Arabic font: Absent Arabic","Set in design.md: 2 sizes, 1 line height","Right-to-left components: Text field, Checkbox group"]',
         `${where}: the question lists the font, what design.md sets and the components (${JSON.stringify(await drops())})`);
       ok((await q('language-off-confirm').textContent()).includes('Turning Arabic on again starts from Noto Sans Arabic, with no components.'), `${where}: and says it comes back with no components`);
       await hooks.fill(q('language-font'), 'Other Arabic');
@@ -28797,8 +28800,8 @@ for (const host of ['web', 'figma']) {
 if (runs('4889')) {
 console.log(`\n#4889: a check row draws no hover; only its box answers the pointer\n${'='.repeat(78)}`);
 const CR_NONE = 'rgba(0, 0, 0, 0)';   // the row's edge and fill, at rest and under the pointer
-// #808284 → #4e5052 light, #67696b → #999a9c dark: the field's rest and hover edges, read off the build once (2026-12-04).
-const CR_BOX = { light: { rest: 'rgb(128, 130, 132)', hover: 'rgb(78, 80, 82)' }, dark: { rest: 'rgb(116, 118, 120)', hover: 'rgb(166, 167, 169)' } };
+// #808284 → #4e5052 light, #808284 → #c0c1c2 dark: the field's rest and hover edges, read off the build once (2026-12-04; dark 2026-12-26, #6283).
+const CR_BOX = { light: { rest: 'rgb(128, 130, 132)', hover: 'rgb(78, 80, 82)' }, dark: { rest: 'rgb(128, 130, 132)', hover: 'rgb(192, 193, 194)' } };
 /** The row's four edges, fill and shadow, its box's edge and fill, and whether it is ticked. */
 const crRead = (loc) => loc.evaluate((n) => {
   const cs = getComputedStyle(n), b = n.querySelector('.p3-check-box'), bs = b && getComputedStyle(b);
@@ -37782,6 +37785,132 @@ const judge = (rows, setting) => rows.flatMap((r) => r.text.map((t, i) => {
   } finally { await ctx.close(); }
 }
 } // 5480
+
+// =============================================================================================
+// #6646 — WITH NO BRAND CHOSEN, UPDATES LISTS NOTHING AND RUNS NOTHING
+// =============================================================================================
+// The plugin in a file with no brand, at 1280 and 380, light and dark. The panel holds a placeholder brand until one is chosen,
+// so an `apply-theme` posted here writes a brand nobody picked. Every message the panel posts is recorded from boot on. The
+// words are the owner's, typed here (2026-12-26). A file with sets due and a queue left from before is the case that lists most.
+if (runs('6646')) {
+console.log(`\n#6646 — with no brand chosen, Updates lists nothing and runs nothing\n${'='.repeat(78)}`);
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dark', 380]]) {
+  const where = `6646 figma ${theme} ${w}`;
+  const ctx = await browser.newContext({ viewport: { width: w, height: w === 380 ? 760 : 900 }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1 });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  let step = 'boot';
+  const WORDS = 'Choose a brand on Start first. Then this lists what Prism3 will add to the file.';
+  const WRITES = ['apply-theme', 'file-setup', 'update-sets', 'build-components', 'style-guide', 'draw-specs'];
+  const post = (m) => postMsg(page, m);
+  const FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: false, due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } }, queued: ['badge', 'title'] };
+  const state = async () => { await settle(page); return page.evaluate(() => {
+    const d = document.querySelector('[data-p3="update-drawer"]');
+    return { words: d?.querySelector('[data-p3="update-choose-brand"]')?.textContent ?? null, button: d?.querySelector('[data-p3="update-go-start"]')?.textContent ?? null, checking: !!d?.querySelector('[data-p3="update-checking"]'),
+      rows: d?.querySelectorAll('.p3-upd-pick').length ?? -1, boxes: d?.querySelectorAll('[role="checkbox"]').length ?? -1, go: !!d?.querySelector('[data-p3="update-go"]'),
+      tab: d?.querySelector('[role="tab"][aria-selected="true"]')?.dataset.key ?? null };
+  }); };
+  const sent = (types = WRITES) => page.evaluate((t) => window.__sent.filter((m) => t.includes(m.type)).map((m) => m.type), types);
+  const press = async (sel) => { await hooks.click(page.locator(sel), WAIT); await settle(page); };
+  const openIt = async () => { await press('[data-p3="update-file"]'); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); };
+  const closed = () => page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT);
+  const none = (x) => x.words === WORDS && x.button === 'Go to Start' && x.rows === 0 && x.boxes === 0 && !x.go;
+  try {
+    await page.addInitScript((file) => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; window.__sent.push(m);
+      // The host's side: each read the panel asks for is answered, so a Queue that asks draws its rows.
+      const back = (x) => window.postMessage({ pluginMessage: x }, '*');
+      if (m.type === 'file-sets-request') back({ ...file, seq: m.seq });
+      else if (m.type === 'update-check-request') back({ type: 'update-check', previewHash: 'N-1', missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) }); }); }, FILE);
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await hooks.need(page, '[data-p3="update-file"]', WAIT);
+
+    step = 'before the host says';
+    // MUTATION: `noBrand` without `reading` → this arm, by name.
+    await post(FILE);
+    await openIt();
+    const a = await state();
+    ok(a.checking && a.words === null && a.rows === 0 && !a.go, `${where}: until the host says whether the file has a brand, the Queue is checking and lists nothing (${JSON.stringify(a)})`);
+
+    step = 'no brand';
+    await post({ type: 'restore-input-empty' });
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-choose-brand"], [data-p3="update-go"]'), null, WAIT);
+    const b = await state();
+    // MUTATION: the Queue drawn as with a brand (`if (r.noBrand)` dropped) → this arm, by name.
+    ok(none(b), `${where}: on Start with no brand, the Queue says to choose one first, over a file with sets due and a queue left from before: no row, no checkbox, no Update file (${JSON.stringify(b)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6646-after-${theme}-${w}.png`) });
+
+    step = 'the issue\'s own steps';
+    // Update file, if there is one, pressed, and its first step answered, so the next is posted. With none, the keys that could
+    // press one. (With one, a second key would press the run's Stop.)
+    // MUTATION: the Queue drawn as with a brand, and `run` and `runApply` without their guards → this arm, by name.
+    const go = page.locator('[data-p3="update-go"]:not([disabled])');
+    if (await go.count()) { await go.focus(); await page.keyboard.press('Enter'); }
+    else for (const k of ['Enter', 'Space', 'Control+Enter', 'Meta+Enter']) await page.keyboard.press(k);
+    await settle(page);
+    if ((await sent()).length) { await post({ type: 'file-setup-result', ok: true, completed: true, headline: '✓ set up', summary: 's', lines: ['done'] }); await settle(page); }
+    const p0 = await sent();
+    ok(p0.length === 0, `${where}: with no brand chosen, no apply-theme is posted, and nothing else that writes (${JSON.stringify(p0)})`);
+
+    step = 'the other tabs';
+    await press('[data-p3="update-tab-clean"]');
+    const c1 = await state();
+    await press('[data-p3="update-tab-history"]');
+    const c2 = await state();
+    await press('[data-p3="update-tab-queue"]');
+    ok(c1.tab === 'tab=clean' && c1.words === null && c2.tab === 'tab=history' && c2.words === null && none(await state()), `${where}: Clean up and History open (${c1.tab}, ${c2.tab})`);
+
+    step = 'Go to Start';
+    await press('[data-p3="update-go-start"]');
+    await closed();
+    const focus = () => page.evaluate(() => { const x = document.activeElement; return [x?.dataset.p3 ?? x?.tagName, !!x?.getClientRects().length]; });
+    const d1 = await focus();
+    // By keyboard: from the tab, Tab walks to the button, and Enter presses it.
+    await page.locator('[data-p3="update-file"]').focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="update-choose-brand"]', WAIT);
+    const walked = [];
+    for (let i = 0; i < 8 && walked.at(-1) !== 'update-go-start'; i++) { await page.keyboard.press('Tab'); walked.push(await page.evaluate(() => document.activeElement?.dataset.p3 ?? null)); }
+    await page.keyboard.press('Enter');
+    await closed();
+    const d2 = await focus();
+    const onStart = await page.evaluate(() => !!document.querySelector('[data-p3="review-page"]') && !document.querySelector('[inert] [data-p3="review-page"]'));
+    ok(d1[0] === 'rail-start' && d1[1] && d2[0] === 'rail-start' && walked.at(-1) === 'update-go-start' && onStart, `${where}: Go to Start, pressed or with Enter, closes Updates and leaves focus on Start (${JSON.stringify([d1, walked, d2])})`);
+
+    step = 'an agent with its own brand';
+    await openIt();
+    await post({ type: 'agent-started', id: 'n1', cmd: 'update-file', apply: true, busy: true });
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    const e = await state();
+    ok(none(e), `${where}: an agent's run shows in Updates, over the same words (${JSON.stringify(e)})`);
+    await post({ type: 'agent-finished', id: 'n1', cmd: 'update-file' });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-agent-row"]'), null, WAIT);
+
+    step = 'nothing written';
+    // Every way in that this section pressed.
+    const f = await sent();
+    ok(f.length === 0, `${where}: through every one of those steps, nothing that writes is posted (${JSON.stringify(f)})`);
+
+    step = 'a brand arrives';
+    // The brand an agent wrote, or a person's: the open Queue reads the file against it and lists its rows.
+    // MUTATION: no read as a brand loads beside the open drawer (`brandless`) → this arm, by name.
+    if (await page.locator('[data-p3="update-drawer"]').count() === 0) await openIt();
+    const reads0 = (await sent(['file-sets-request'])).length;
+    await post({ type: 'restore-input', input: BOOT_INPUT });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-row-theme"]'), null, WAIT).catch(() => {});
+    const g = await state();
+    const reads1 = (await sent(['file-sets-request'])).length;
+    ok(reads1 > reads0 && g.words === null && g.go && g.rows >= 6, `${where}: once a brand is there, the open Queue reads the file and lists its rows (reads: ${reads0}, then ${reads1}; ${JSON.stringify(g)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6646
 
 // =============================================================================================
 // 5827. The panel shows Studio's drawn icon for a warning, a success or a failure, never `⚠`, `✓` or `✗` (owner decision,
