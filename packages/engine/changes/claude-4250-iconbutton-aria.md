@@ -1,4 +1,0 @@
----
-engine: minor
----
-An icon-only button's accessible name is now a required choice (#4250, owner decision Q4250.1 A): `aria-label`, or `aria-labelledby` pointing at a Tooltip in label mode, never both, so the name is announced once. IconButton, FlushIconButton and ToggleIconButton, with their Destructive and Neutral siblings, gain `aria-labelledby`, and `aria-label` is no longer required alone. Their `aria`, label pattern and content guidance now say so, where they used to require `aria-label` even when a label-mode Tooltip named the button. A prop can now state `requiredOneOf`, the required choice it belongs to, so the requirement survives into the published definitions: component schema `prism3-component-defs/1.10`, component docs `prism3-component-docs/1.5`, component contract 5.7.0. A consumer who sets `aria-label` still meets the requirement. `CONTRACT_VERSION` is unchanged.

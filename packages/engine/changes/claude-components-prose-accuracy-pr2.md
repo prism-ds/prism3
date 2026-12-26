@@ -1,4 +1,0 @@
----
-engine: minor
----
-Component prose says what it means in four places (#4530, #4533, #4534, #4535). An alternative that is not built yet is marked the same way each time: the Text field's "when not" line and Progress's "a meter" say "not built yet", the List item names Select instead of a listbox, and the Textarea's `submitOnEnter` row names a message composer in general instead of two components that do not exist. The three private parts, Slider.Thumb, Accordion.Indicator and BreadcrumbSeparator, say they are left out of the published library and cannot be placed from it. The Counter, the round flush icon button, the sign-in button and the wallet button give their heights "at the default density". The Switch row drops "easily confused" and a project-internal phrase, and the Field label's reduced-motion note drops a citation of a source brief.

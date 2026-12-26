@@ -1,8 +1,0 @@
-## (2026-12-16) — The reference brand is scored and resolved with no brief (#4637)
-
-**What changed.** The owner's decision B on #4637 (2026-12-16): `score_consumption` and the brand-resolved component specs run for the reference brand from its committed tokens alone, with no brief. Both MCP tools now take `brand: "ref-legacy"` where a BrandInput goes, and `cli.ts ref-legacy --component-specs` writes its three component-spec files. Each builds the reference brand from its committed measurement (`refLegacyTheme`), the same theme `regen` emits `out/ref-legacy.tokens.json` from. Its specs take the settings its theme carries (opaque-fill outline interaction, a 70% radio dot, white raised surfaces, its density, weights and sizes), and the defaults for the levers only a BrandInput sets, which it sets none of. `prism3-build-screens` step 1 says how to score the reference brand.
-
-**Decisions inside the lane.**
-- A string, not a new argument: `brand` already names the brand, so the reference brand's id goes where a BrandInput goes. Only this one id is accepted. Any other string gets the missing-brand refusal, which now names both shapes. The CLI takes the id where a brief path goes, and only when no file of that name exists.
-- Only the two tools and the one CLI output the decision names. `theme_brand`, `export_theme`, `validate_brand` and `cli.ts`'s other outputs still need a BrandInput or a brief.
-- The MCP test's oracle is the committed emission, `out/ref-legacy.tokens.json`, read off disk and walked by `mcp-test.ts`'s own alias resolution, not the theme the server builds. The CLI arm checks each setting against the theme and against the brand-neutral default, so the neutral export can't pass it.

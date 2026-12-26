@@ -1,5 +1,0 @@
-## (2026-12-24) — TokenPress: run-together easing names keep linear and ease, and copy that quotes a curve keeps its text (#6137)
-
-**What changed.** `motion/easelinear`, `motion/easeinquad`, `motion/standardeasing` holding `linear` and `motion/easeinback` holding `ease` export as curves again. A text variable that quotes a curve, such as "Uses cubic-bezier(0.2, 0, 0, 1) now", exports as its text: the curve has to be the whole value.
-
-**Why / what a diff cannot show.** `linear` and `ease` can be copy, so the name decides. The words the issue tried (`easein…`, `easeout…`, `easelinear`, `easing…`, anything with `bezier`) start no English word, so they count anywhere. `standardeasing` can't join them, since `increasing` and `pleasing` end the same way; under a `motion` segment it isn't copy, so there any easing word will do. The whole-value check sits where the type is chosen, not in `parseCubicBezier`: the transition fold reads a curve out of a longer text such as `200ms cubic-bezier(…)`, and would have fallen back to a straight line. Losing quoted text is older than #5959. No version change: `package.json` moves with a release.

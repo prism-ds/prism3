@@ -1,4 +1,0 @@
----
-engine: minor
----
-Token descriptions and the `.ai.json` guidance match what the components bind (#5801, #5743, #5741, #5837). Descriptions and the sidecar's JSON Schema say page, surface and inverse band. Each `breakpoint.*` and `container.*` entry is marked consumable and says what the width is for. Each `icon.size.*` step says which control or avatar takes it, in the same words in DTCG, Figma and the sidecar. Each `size.*.height` entry names the controls that take that height, or says none does. `focus.ring.offset-field` names an accordion header and a navigation item, not form fields, and FocusRing's documentation says the same. Prose only: no token name, value or field moves, and `CONTRACT_VERSION` is unchanged. In Figma, the descriptions of the changed variables come due at the next Update file.

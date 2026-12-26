@@ -1,5 +1,0 @@
-## (2026-12-23) — TokenPress's per-mode Style Dictionary harness builds against the committed export again (#5780)
-
-**What changed.** The harness has one config for each mode the committed export has, `desktop` and `mobile`, in place of `dark`, `light` and `wireframe`. `build:all` exits 0, and the README's figures are measured again. A new test in TokenPress's suite, `sd-per-mode-harness.test.ts`, fails when the modes and the configs differ, when a config leaves out a file a reference needs, or when a mode's files define a token twice.
-
-**Why / what a diff cannot show.** The ten `Reference doesn't exist` errors were the ten fluid font sizes, which are in the `desktop` and `mobile` folders. The drop from 1712 real collisions to 50 is the export, not Style Dictionary: that one has ten tokens with more than one mode, and Style Dictionary warns five times for each. The builds stay out of CI, because `tests/sd` has its own lockfile and install, so the test reads the same sources with no Style Dictionary.

@@ -1,5 +1,0 @@
-## (2026-12-16) — Update file words a stale pinned layer as "Prism3 expects AUTO" (#5443)
-
-**What changed.** #5419 made the anatomy readback (`packages/engine/anatomy-readback.ts`) fail a child its plan leaves in the flow that the host holds `ABSOLUTE`, and its expected value listed the six plan fields that lift a child, inside nested brackets. The Update file report showed designers those internal names. The owner chose the wording (2026-12-15, on #5443): the line reads `…leadingVisual.layoutPositioning: ABSOLUTE (Prism3 expects AUTO)`, the `field: value (Prism3 expects value)` shape of every other line. The readback's expected value is now `AUTO`, and the six names (`pin`, `atNextStart`, `absoluteInset`, `absoluteCenter`, `cornerInset`, `footPin`) live in the comment beside `LIFTS`.
-
-**Tests.** No test asserted the old text. `apps/plugin/test-update-unpin.ts` gains `readback/wording`, which holds the stale pin's expected value to the literal `AUTO` (floor 10 → 11). Mutation: the old expected text restored → `readback/wording`.

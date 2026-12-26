@@ -73,7 +73,7 @@
  * The code. Bumps on any behaviour change — including one that only moves values. Its history is
  * `CHANGELOG.md` next door, which only `fold.ts` writes (#1807, Q319.3).
  */
-export const ENGINE_VERSION = '0.240.0';
+export const ENGINE_VERSION = '0.241.0';
 
 /**
  * The guaranteed token-NAME surface. Starts at 1.0 while the engine is still 0.x, and that
@@ -809,7 +809,7 @@ export const ENGINE_VERSION = '0.240.0';
  * MINOR to a comparison of names, but a consumer holding `icon.size.xs` gets a larger icon with no error. So the move
  * is recorded in `REASSIGNED_PATHS` below, and a new entry there classifies MAJOR. The migration is `xs` → `2xs`.
  */
-export const CONTRACT_VERSION = '19.0.0';
+export const CONTRACT_VERSION = '19.1.0';
 
 /**
  * THE COMPONENT VERSIONS (#1325 Option 3, #1326 decision 3, owner decision Q-CC1 A, 2026-11-18). Two more numbers,
@@ -921,7 +921,7 @@ export const CONTRACT_VERSION = '19.0.0';
  *   (#3917). A def with no `hit-target` token has no key.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.12.0';
-export const COMPONENT_CONTRACT_VERSION = '8.2.0';
+export const COMPONENT_CONTRACT_VERSION = '9.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

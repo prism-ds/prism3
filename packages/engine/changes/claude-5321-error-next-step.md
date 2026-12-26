@@ -1,4 +1,0 @@
----
-engine: minor
----
-Two kinds of refusal now say what to do next (#5321, #5322). A design.md front-matter line whose indentation fits no block reads `line <n>: "<line>" is indented <k> spaces, which fits no block above it; align it with its siblings.`, and every front-matter refusal that names a line carries it as data (`DesignMdError.frontmatterLine`), which the Studio's import reads instead of parsing the message. A filesystem error in the CLI and in the MCP `export_theme` tool reads as one line naming the path and the next step (a directory passed as the brief, `--out` or `outDir` at a file, a path under a file, a directory where a file goes, no permission, a read-only volume, a full disk) in place of Node's errno text, and the CLI's last unguarded writes now fail in one line with no stack. No committed artifact moves.

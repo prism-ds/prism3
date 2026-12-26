@@ -1,7 +1,0 @@
-## (2026-12-25) — Three misreads in Update file's check, on older or changed files (#6143, #5903, #5968)
-
-**What changed.** The `madeProperties` record names its set, so a set whose every property was replaced isn't read as a copy (#6143). `fileBlockers` treats a name in `REASSIGNED_PATHS` as missing while its variable holds the old size (#5903). An older entry's words are compared over the whole family, and a member updated alone marks its lead (#5968).
-
-**Why / what a diff cannot show.** #6143's record is one more string in the same array, which an older Prism3 passes over, so no format moved. With none of Prism3's properties left, the record keeps their keys: an empty one can't tell theirs from ours at the second update. #5903 uses the test `renameVariables` uses to decide which variable moves, so the check and Theme can't disagree on which one a file holds. #5968's suggested fix covered the check. The member updated alone was the way it was still lost: the run recorded the member's new def, and the lead had nothing left to differ from.
-
-**Left out: untouched variants called edited after a nested rename (#6339).** The first version of this branch read a recorded name back through the rename ledger. `main` now records an edit made during a run by keeping the old hashes where they differ (#5890), and that reading took such an edit for no edit, which a later update could write over. An edit must never read as no edit, so #6339 stays open until its fix combines with #5890.

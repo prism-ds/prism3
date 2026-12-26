@@ -1,4 +1,0 @@
----
-engine: minor
----
-`generateRamp` takes up to three pinned colors beside a palette's base color (#5534). Each extra color snaps to the step nearest its CIE L* (the Univers targets: L* 97.5 is step 025, L* 5 is step 950) and is pinned there exactly; the ramp bends through it. The base keeps its current placement. `placePins` checks a pin list before anything is built and refuses, rather than nudges, a list it cannot place, with one code per reason: `cap` (more than three), `hue` (more than ΔE00 10 from the palette's own color at the pin's lightness), `same-step`, `order`, `role-500` (a pin on 500 outside the dual 4.5:1 pivot), `no-step` (closest to white or black) and `gamut`. `generateRamp` throws `PinRefusalError` for a refused list. The messages are drafts until they are seen on screen. No input field reaches this yet, so every brand builds exactly as before and no emitted artifact changes.

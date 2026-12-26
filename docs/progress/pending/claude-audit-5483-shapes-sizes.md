@@ -1,5 +1,0 @@
-## (2026-12-23) — Fields and Counter take the buttons' corner, and Badge, the choice groups, Textarea and Image match their neighbors (#5483)
-
-**What changed.** Owner decisions 5, 8, 3 and 10 on #5483, and the large Textarea. Every field and Counter bind `radius.md`. A medium Badge is 22px. Checkbox and Radio groups bind no block padding. A large Textarea has 12px above and below. A loading Image shows no notches in its corners.
-
-**Why / what a diff cannot show.** Image's corners are closed by color, not by shape: the frame takes Skeleton's own fill at `loading`, behind the nested rounded rect. Squaring the nested instance itself needs a new instance override, which is component executor code, and `EXECUTOR_REVISION` isn't this PR's to move. In code the skeleton takes the frame's radius and the frame keeps its own fill, or the pulse wouldn't show. The groups keep `pad-y` bound to `space.0` instead of dropping the key, so an update writes the 0 over the old 8px. Counter still ignores Control shape (Q-CS4 B). Checkbox's corner is clamped from `radius.sm` and doesn't move. The component contract records no geometry, so its number stays.

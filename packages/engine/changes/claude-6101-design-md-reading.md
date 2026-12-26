@@ -1,4 +1,0 @@
----
-engine: minor
----
-A slip inside `{ }` in a `design.md` no longer changes the brand with nothing said (#6101). An apostrophe inside a plain value is a letter, so `{ display: Tom's Serif, body: Georgia }` sets both fonts, and a comment after such a name is a comment. A brace or bracket that closes too early or never, a quote that never closes, a missing comma and a key written twice are each refused, naming the line and what to change. A standard `design.md` now says what it carries and doesn't use (#6109). The CLI counts the colors it used and names each one it didn't, with `danger` pointed to `error`. The CLI, the MCP and the fidelity report name each top-level key nothing reads, such as `density` outside `x-prism3`. A color this format reads that is given in two cases, such as `primary` and `Primary`, is refused instead of the later one winning. No example brand's output moves.

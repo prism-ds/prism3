@@ -1,4 +1,0 @@
----
-engine: patch
----
-Plugin: the agent's `update-file` reports the Usage panels group when its panels wait on the template (#5006, owner decision 2026-12-17). The case: usage panels are added, the file has no `_Doc-block` and lacks some of the sets it is made from, and the group has sets to draw. The panel's Update file builds those sets first. `update-file` now leaves the group out of its update and still lists it. Its data names the sets, what `_Doc-block` lacks and `build-components` (`panelsLeftOut`), and its verdict says the same in one line. Before, it ran the update with no template to draw from. The panel's behavior is unchanged: `panelsFirstOf` reads the same rule, now `panelsWaitOf` in `update-scope.ts`. No token, emitted artifact or component surface moves, and `CONTRACT_VERSION` is unchanged.

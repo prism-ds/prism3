@@ -1,5 +1,0 @@
-## (2026-12-19) — prism3-build-ui: read icon names through the brand's icon map (#4102)
-
-**What changed.** `skills/prism3-build-ui/SKILL.md` gains one paragraph: an agent resolves each icon name a component doc gives through the `map` of the brand's `<brand>.ai.json` `icons` block, reads `names` for the set the brand ships, and reads `coverage` for which icons carry the brand's own art. The wording is DRAFT until the owner sees it.
-
-**Why / what a diff cannot show.** Owner decision Q4 B (#5052): ship the skill wording now and fold the per-brand art module and aliases into #5123 S1b under #3408. The keys are named in prose without a dotted path on purpose: `lint-skills` reads every dotted backtick as a token path and fails a real sidecar key (`icons.map`) as a dead one. The cost is a gap: no gate knows the sidecar's keys, so a wrong bare key (`mapping`) passes every gate, and only a dotted wrong key fails, for the wrong reason. Closing it is a gate on sidecar keys named in skills, which is its own issue.
