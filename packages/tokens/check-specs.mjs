@@ -8,7 +8,7 @@
  *
  * INDEPENDENCE (docs/34). Nothing here imports the engine. The schema is the npm package, pinned exact in this
  * package's `package.json` and by integrity in the lockfile; the validator is stock Ajv (draft-07, the dialect the
- * schema declares). The engine writes `out/components/component-defs.specs.json` from `component-defs.json`. Neither
+ * schema declares). The engine writes `out/components/component-defs.specs.json` from the same document as `component-contracts.json`. Neither
  * is committed since #3698 R3, so this file GENERATES both first, into a temp dir, by running the engine's own emitter
  * as a process (`emit-component-docs.ts --uncommitted --out`), the step regen runs. It still imports nothing from the
  * engine. This file holds the first to the published schema and to the second,
@@ -72,7 +72,7 @@ for (const f of readdirSync(schemaDir).filter((n) => n.endsWith('.json'))) {
 }
 const validateSet = ajv.getSchema('components.schema.json');
 const specs = JSON.parse(readFileSync(resolve(OUT, 'component-defs.specs.json'), 'utf8'));
-const prism = JSON.parse(readFileSync(resolve(OUT, 'component-defs.json'), 'utf8'));
+const prism = JSON.parse(readFileSync(resolve(OUT, 'component-contracts.json'), 'utf8'));
 const specIds = Object.keys(specs.components ?? {});
 let invalid = 0;
 for (const id of specIds) {
@@ -86,8 +86,8 @@ else pass('[VALID]', `${specIds.length} components validate against components.s
 // ---- [REPRESENTED] -----------------------------------------------------------------------------
 const exportIds = Object.keys(prism.components ?? {});
 if (exportIds.length < 40) fail('[REPRESENTED]', `the export holds ${exportIds.length} components — fewer than the 40 a catalogue this size must; is it empty?`);
-for (const id of exportIds) if (!specs.components[id]) fail('[REPRESENTED]', `${id}: in component-defs.json, missing from the Specs projection`);
-for (const id of specIds) if (!prism.components[id]) fail('[REPRESENTED]', `${id}: in the Specs projection, not in component-defs.json`);
+for (const id of exportIds) if (!specs.components[id]) fail('[REPRESENTED]', `${id}: in component-contracts.json, missing from the Specs projection`);
+for (const id of specIds) if (!prism.components[id]) fail('[REPRESENTED]', `${id}: in the Specs projection, not in component-contracts.json`);
 
 /** Every `$token` under a node, as written. */
 /** The value the default member has on axis `a`: the code prop's own default, read from the export's definition and never

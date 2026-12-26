@@ -4048,21 +4048,20 @@ s5aArm: for (const brand of BRANDS) {
     const off = await page.locator('[data-p3="export-go"][data-export="component-specs"]').isDisabled();
     ok(!off, `#3429 ${brand}: on the web, Download component specs is on`);
     const beforeClick = chunkHits.length;
-    const specs = await downloadSet(page, brand, 3, 'component-specs');
+    const specs = await downloadSet(page, brand, 2, 'component-specs');
     page.off('request', onReq);
     ok(beforeClick === 0 && chunkHits.length === 1, `#3429 ${brand}: the component specs chunk is requested on the click, not before (before ${beforeClick}, after ${chunkHits.length})`);
-    // #1325: the contract-named file, its compatibility copy under the old name (same bytes), and the Specs projection.
+    // #1325: the contract-named file and the Specs projection. The old name, `component-defs.json`, is gone (#5484 Q-EX14).
     const names = Object.keys(specs).sort();
     const contractsName = names.find((n) => n.endsWith('.component-contracts.json'));
-    const defsName = names.find((n) => n.endsWith('.component-defs.json'));
     const specsName = names.find((n) => n.endsWith('.component-defs.specs.json'));
     const stem = (n) => n?.slice(0, n.indexOf('.component-'));
-    ok(names.length === 3 && !!contractsName && !!defsName && !!specsName && stem(contractsName) === stem(defsName) && stem(defsName) === stem(specsName),
-      `#3429 ${brand}: the specs download is three files, the contracts, their compatibility copy and the Specs projection (got ${JSON.stringify(names)})`);
+    ok(names.length === 2 && !!contractsName && !!specsName && stem(contractsName) === stem(specsName),
+      `#3429 ${brand}: the specs download is two files, the contracts and the Specs projection (got ${JSON.stringify(names)})`);
     const ids = Object.keys(specs[contractsName]?.components ?? {}).sort();
-    ok(ids.includes('button') && ids.includes('list-item') && JSON.stringify(specs[defsName]) === JSON.stringify(specs[contractsName])
+    ok(ids.includes('button') && ids.includes('list-item')
       && JSON.stringify(Object.keys(specs[specsName]?.components ?? {}).sort()) === JSON.stringify(ids),
-      `#3429 ${brand}: the contracts hold the component definitions (Button and List item among ${ids.length}), the copy is the same, and the Specs projection holds the same ones`);
+      `#3429 ${brand}: the contracts hold the component definitions (Button and List item among ${ids.length}), and the Specs projection holds the same ones`);
     // #6158 A10: the specs are the loaded brand's, not the catalog default (`brand: null`). The ids and roots are typed from
     // the three briefs. BY-NAME MUTATION: `{ brand: input }` dropped in `component-specs-chunk.ts`.
     const SPEC_BRANDS = { Prism3: ['prism3', 'pds3'], Aurora: ['aurora', 'ads'], Harbor: ['harbor', 'hds'] };

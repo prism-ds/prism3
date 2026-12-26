@@ -34,7 +34,7 @@
  * the placed specimen), and per-mode values (a token name follows the mode).
  *
  * WHAT THE PLAN CANNOT CARRY, READ FROM THE DEF (#3506, owner Q142 A on #3408): a code generator reads this file and
- * `component-defs.json` only, so two bindings the design file does not hold come from the materialized def: `focusRing`
+ * `component-contracts.json` only, so two bindings the design file does not hold come from the materialized def: `focusRing`
  * (each part nesting the shared ring: the host's offset token and the ring's own width and style), and `motion` (each
  * `tokens` binding to a `motion.*` token). #3917 adds `hitTarget` the same way (each `tokens` binding that sizes the
  * area a press reaches, which the design file draws only as the visible box). The corner (`radius`) and stroke (`strokeWidth`) are redlines, from the plan.
