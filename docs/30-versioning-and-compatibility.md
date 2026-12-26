@@ -676,7 +676,8 @@ The classification widens the table above from tokens to every name a reader can
 |---|---|---|
 | a set, variant property or value; a coded component, prop or prop value; a guaranteed token is **removed**, **renamed** or **retyped** | breaking | a reference to the old name stops resolving |
 | a prop's **default** moves, a component means something else when a prop is **left out**, a token's name is **given to another step**, or a file is **no longer written** (#6620) | breaking | nothing says so: the old reference still resolves, to something else, or the file isn't there |
-| one of those names is **added** | new | nothing that already resolves changes |
+| a prop is **added as required**, or stays and **becomes required** (#6620) | breaking | code that was right without it no longer is |
+| one of those names is **added**, and nothing has to use it | new | nothing that already resolves changes |
 | a set **builds differently** under names that all stay | fix | the names hold; how it is drawn moves |
 
 A set or a coded component renamed whole (`kind: 'def'` in `COMPONENT_RENAMES`) is one line, "is now called", and its new

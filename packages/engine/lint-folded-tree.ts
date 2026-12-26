@@ -29,7 +29,7 @@
  * same; `lint-push-base.ts`'s `without` note put back in `parent` → `lint-push-base.ts fails on the folded tree`;
  * `lint-progress-order.ts`'s contract baselines taken out → `lint-progress-order.ts fails on the folded tree`; the fold not
  * run → `the fold left N pending file(s)`; `release-notes.ts`'s renamed sets not read → `lint-release-notes.ts fails on the
- * folded tree`, naming each (#6620; the rest are M20 to M27 in that gate's header).
+ * folded tree`, naming each (#6620; the rest are M20 to M29 in that gate's header).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';

@@ -5,8 +5,8 @@
   "date": "2026-11-15",
   "base": "be03a0dce9e79f8fdae2f80abfee3c43dccaabef",
   "counts": {
-    "breaking": 28,
-    "new": 145,
+    "breaking": 34,
+    "new": 139,
     "fix": 20
   },
   "items": [
@@ -44,6 +44,14 @@
     {
       "class": "breaking",
       "area": "code",
+      "kind": "prop-required",
+      "component": "checkbox-group",
+      "property": "items",
+      "text": "`Checkbox.Group` now needs `items`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
       "kind": "prop-default",
       "component": "field-label",
       "property": "emphasis",
@@ -58,6 +66,30 @@
       "component": "list",
       "property": "children",
       "text": "`List` no longer has the `children` prop."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
+      "kind": "prop-required",
+      "component": "list",
+      "property": "items",
+      "text": "`List` now needs `items`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
+      "kind": "prop-required",
+      "component": "radio-group",
+      "property": "items",
+      "text": "`Radio.Group` now needs `items`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
+      "kind": "prop-required",
+      "component": "segmented-control",
+      "property": "items",
+      "text": "`SegmentedControl` now needs `items`."
     },
     {
       "class": "breaking",
@@ -81,12 +113,28 @@
     {
       "class": "breaking",
       "area": "code",
+      "kind": "prop-required",
+      "component": "tabs",
+      "property": "items",
+      "text": "`Tabs` now needs `items`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
       "kind": "prop-default",
       "component": "text-field",
       "property": "showMessage",
       "from": "true",
       "to": "false",
       "text": "`TextField`: `showMessage` now defaults to `false`, not `true`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
+      "kind": "prop-required",
+      "component": "textarea",
+      "property": "label",
+      "text": "`Textarea` now needs `label`."
     },
     {
       "class": "breaking",
@@ -701,14 +749,6 @@
       "area": "code",
       "kind": "prop-added",
       "component": "checkbox-group",
-      "property": "items",
-      "text": "`Checkbox.Group` has a new prop, `items`."
-    },
-    {
-      "class": "new",
-      "area": "code",
-      "kind": "prop-added",
-      "component": "checkbox-group",
       "property": "validation",
       "text": "`Checkbox.Group` has a new prop, `validation`."
     },
@@ -822,14 +862,6 @@
     {
       "class": "new",
       "area": "code",
-      "kind": "prop-added",
-      "component": "list",
-      "property": "items",
-      "text": "`List` has a new prop, `items`."
-    },
-    {
-      "class": "new",
-      "area": "code",
       "kind": "prop-value-added",
       "component": "list",
       "property": "size",
@@ -911,14 +943,6 @@
       "area": "code",
       "kind": "prop-added",
       "component": "radio-group",
-      "property": "items",
-      "text": "`Radio.Group` has a new prop, `items`."
-    },
-    {
-      "class": "new",
-      "area": "code",
-      "kind": "prop-added",
-      "component": "radio-group",
       "property": "validation",
       "text": "`Radio.Group` has a new prop, `validation`."
     },
@@ -960,14 +984,6 @@
       "kind": "component-added",
       "component": "search-field",
       "text": "`SearchField` is a new component."
-    },
-    {
-      "class": "new",
-      "area": "code",
-      "kind": "prop-added",
-      "component": "segmented-control",
-      "property": "items",
-      "text": "`SegmentedControl` has a new prop, `items`."
     },
     {
       "class": "new",
@@ -1027,14 +1043,6 @@
       "class": "new",
       "area": "code",
       "kind": "prop-added",
-      "component": "tabs",
-      "property": "items",
-      "text": "`Tabs` has a new prop, `items`."
-    },
-    {
-      "class": "new",
-      "area": "code",
-      "kind": "prop-added",
       "component": "textarea",
       "property": "disabled",
       "text": "`Textarea` has a new prop, `disabled`."
@@ -1062,14 +1070,6 @@
       "component": "textarea",
       "property": "isPending",
       "text": "`Textarea` has a new prop, `isPending`."
-    },
-    {
-      "class": "new",
-      "area": "code",
-      "kind": "prop-added",
-      "component": "textarea",
-      "property": "label",
-      "text": "`Textarea` has a new prop, `label`."
     },
     {
       "class": "new",

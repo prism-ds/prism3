@@ -47527,13 +47527,13 @@ arm: {
 // a version with none of these changes gives it nothing to check, so the rules are held here too.
 {
   const set = (axes: Record<string, string[]>) => ({ axes, members: 1 });
-  const prop = (name: string, more: { default?: unknown; values?: string[] } = {}) => ({ name, type: 'x', ...more });
+  const prop = (name: string, more: { required?: boolean; default?: unknown; values?: string[] } = {}) => ({ name, type: 'x', ...more });
   const before: Snapshot = {
     axes: { 'old-a': set({ size: ['small'], look: ['a'] }), pair: set({ size: ['small'] }), 'pair-calm': set({ size: ['small'] }), gone: set({}) },
     surface: { 'old-a': { members: 1, sha256: '1' }, pair: { members: 1, sha256: '1' } },
     components: {
       'old-a': { name: 'OldA', props: [prop('size', { default: 'small' })] }, pair: { name: 'Pair', props: [] }, 'pair-calm': { name: 'Pair.Calm', props: [] },
-      item: { name: 'PairItem', props: [prop('max', { default: '99' }), prop('open', { default: false })] },
+      item: { name: 'PairItem', props: [prop('max', { default: '99' }), prop('open', { default: false }), prop('href', { required: false }), prop('id', { required: true })] },
     },
     contract: { guaranteed: { 's.xs': 'dimension', 's.sm': 'dimension' }, deprecations: [], reassigned: [] },
     files: ['out/a/kept.json', 'out/a/dropped.json'],
@@ -47543,8 +47543,8 @@ arm: {
     axes: { 'new-a': set({ size: ['small'], state: ['rest'] }), pair: set({ size: ['small'], tone: ['calm', 'loud'] }) },
     surface: { 'new-a': { members: 1, sha256: '2' }, pair: { members: 1, sha256: '1' } },
     components: {
-      'new-a': { name: 'NewA', props: [prop('size', { default: 'small' }), prop('src')] }, pair: { name: 'Pair', props: [prop('tone', { default: 'calm', values: ['calm', 'loud'] })] },
-      item: { name: 'Pair.Item', props: [prop('max', { default: 99 }), prop('open', { default: true })] },
+      'new-a': { name: 'NewA', props: [prop('size', { default: 'small' }), prop('src'), prop('alt', { required: true })] }, pair: { name: 'Pair', props: [prop('tone', { default: 'calm', values: ['calm', 'loud'] })] },
+      item: { name: 'Pair.Item', props: [prop('max', { default: 99 }), prop('open', { default: true }), prop('href', { required: true }), prop('id', { required: true })] },
     },
     contract: { guaranteed: { 's.xs': 'dimension', 's.sm': 'dimension', 's.2xs': 'dimension' }, deprecations: [], reassigned: [{ path: 's.xs', replacedBy: 's.2xs', was: 16, now: 18 }] },
     files: ['out/a/kept.json', 'out/a/added.json'],
@@ -47564,6 +47564,8 @@ arm: {
     'breaking code: `PairItem` is now called `Pair.Item`.',
     'breaking code: `OldA` is now called `NewA`.',
     'breaking code: `Pair.Calm` is now called `Pair`.',
+    'breaking code: `NewA` now needs `alt`.',
+    'breaking code: `Pair.Item` now needs `href`.',
     'breaking code: `Pair` with no `tone` is now `calm`, not `loud`.',
     'breaking tokens: `s.xs` is now 18px, not 16px. The 16px step is `s.2xs`.',
     'new figma: `new-a` has a new property, `state`, with the values `rest`.',
@@ -47575,7 +47577,7 @@ arm: {
   ];
   for (const l of owed) ok(lines.filter((x) => x === l).length === 1, `#6620 release notes: lists once: ${l}`);
   const extra = lines.filter((l) => !owed.includes(l));
-  ok(extra.length === 0, `#6620 release notes: and nothing else, so a renamed set is neither removed nor new, and a default respelled is no change (${extra.join(' / ') || 'none'})`);
+  ok(extra.length === 0, `#6620 release notes: and nothing else, so a renamed set is neither removed nor new, a prop a component needs isn\'t also a new one, and a default respelled is no change (${extra.join(' / ') || 'none'})`);
 }
 
 // ---- #1816 RENAME STAMPS: the fold fills a rename rule's `since`, and the gate checks it did ----------

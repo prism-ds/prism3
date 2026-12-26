@@ -50,7 +50,8 @@
  *
  *   change                                 the generator reads                 this file reads
  *   a set or component renamed whole       the ledger, old name to new         the ledger, new name back to its old ones
- *   a coded component's name, a default    `components.ai.json`                `component-contract.json`, once both sides have it
+ *   a coded component's name, a default,   `components.ai.json`                `component-contract.json`, once both sides have it
+ *   a prop that is required
  *   a prop left out means something else   the ledger's `combine` entry        the ids: `<id>-<value>` became `<id>`
  *   a token name given to another step     the contract's `reassigned` list    the emitted values: every brand's old value
  *                                                                              under the name now sits under a new sibling
@@ -106,6 +107,9 @@
  *   M25 the files not compared → BREAKING CHANGE MISSING, `file-removed`.
  *   M26 a component's name not compared → BREAKING CHANGE MISSING, `component-renamed`.
  *   M27 a rename's sentence with its two names swapped → TEXT.
+ *   M28 a new prop that is required listed as any new prop → BREAKING CHANGE MISSING, `prop-required`, and CLAIMED,
+ *       `prop-added`, here and on the committed 0.238.0.
+ *   M29 a prop that stays and becomes required not read, in a fold where one does → BREAKING CHANGE MISSING, `prop-required`.
  *
  * Run by `test.ts`'s #2875 arms, over a fold replayed in a clone:
  *
@@ -160,7 +164,7 @@ const CLASS_OF: Record<string, 'breaking' | 'new' | 'fix'> = {
   'component-removed': 'breaking', 'prop-removed': 'breaking', 'prop-value-removed': 'breaking', 'prop-retyped': 'breaking',
   'token-removed': 'breaking', 'token-retyped': 'breaking',
   // #6620: a whole rename, and what moves or stops arriving under a name that stays.
-  'set-renamed': 'breaking', 'component-renamed': 'breaking', 'prop-default': 'breaking', 'prop-unset': 'breaking', 'token-reassigned': 'breaking', 'file-removed': 'breaking',
+  'set-renamed': 'breaking', 'component-renamed': 'breaking', 'prop-default': 'breaking', 'prop-unset': 'breaking', 'token-reassigned': 'breaking', 'file-removed': 'breaking', 'prop-required': 'breaking',
   'set-added': 'new', 'axis-added': 'new', 'value-added': 'new', 'component-added': 'new', 'prop-added': 'new', 'prop-value-added': 'new', 'token-added': 'new',
   'set-rebuilt': 'fix', 'set-summary': 'fix',
 };
@@ -177,14 +181,14 @@ const SAYS: Record<string, RegExp> = {
   'prop-value-added': /takes (a new value,|new values:)/, 'prop-value-removed': /no longer takes/, 'prop-default': /now defaults to/,
   'token-added': /is a new .*token/, 'token-removed': /is gone/, 'token-retyped': /changes type, from/,
   'set-renamed': /^ +is now called/, 'component-renamed': /^ +is now called/, 'prop-unset': /with no +is now +, not/,
-  'token-reassigned': /is now \d+px, not \d+px\. The \d+px step is/, 'file-removed': /is no longer written/,
+  'token-reassigned': /is now \d+px, not \d+px\. The \d+px step is/, 'file-removed': /is no longer written/, 'prop-required': /^ +now needs +\.$/,
 };
 /** A phrase that belongs to another class: a new or fix sentence that says something went away, or a
  *  breaking one that says something arrived. */
 const NOT_IN: Record<string, RegExp> = {
   breaking: /\bnew\b|builds differently/,
-  new: /no longer|is gone|is now called|changes type|lost|removed/,
-  fix: /no longer|is gone|is now called|changes type|lost|removed|\bnew\b/,
+  new: /no longer|is gone|is now called|now needs|changes type|lost|removed/,
+  fix: /no longer|is gone|is now called|now needs|changes type|lost|removed|\bnew\b/,
 };
 const prose = (t: string): string => t.replace(/`[^`]*`/g, '');
 
@@ -196,11 +200,12 @@ const identity = (i: Item): string =>
 type Recs = {
   axes: Record<string, { axes: Record<string, string[]>; members: number }>;
   surface: Record<string, unknown>;
-  comps: Record<string, { name: string; props?: { name: string; type?: string; default?: unknown; values?: string[] }[] }>;
+  comps: Record<string, { name: string; props?: { name: string; type?: string; required?: boolean; default?: unknown; values?: string[] }[] }>;
   guaranteed: Record<string, string>;
   deprecated: Map<string, string>;
-  /** Each component's name and defaults as `component-contract.json` holds them; null before that file existed. */
-  contract: Record<string, { name: string; props: Record<string, { default?: unknown }> }> | null;
+  /** Each component's name, and its props' defaults and which are required, as `component-contract.json` holds them; null
+   *  before that file existed. */
+  contract: Record<string, { name: string; props: Record<string, { required?: boolean; default?: unknown }> }> | null;
   /** The files the engine writes for a consumer, `{brand}` and `{mode}` standing for theirs. */
   files: Set<string>;
   /** Each emitted brand's tokens, by path without the root, their values as text without the root. */
@@ -356,7 +361,10 @@ const changes = (b: Recs, h: Recs, summaries: ReadonlyMap<string, string>): Item
     const p0 = new Map((was.props ?? []).map((p) => [p.name, p])), p1 = new Map((now.props ?? []).map((p) => [p.name, p]));
     for (const name of new Set([...p0.keys(), ...p1.keys()])) {
       const p = p0.get(name), q = p1.get(name);
-      if (!p) { add({ area: 'code', kind: 'prop-added', component: id, property: name }); continue; }
+      // Calls that were valid without the prop, and no longer are.
+      const optional = !(contracts ? contracts.b[old]?.props[name] : p)?.required, needed = !!(contracts ? contracts.h[id]?.props[name] : q)?.required;
+      if (optional && needed) add({ area: 'code', kind: 'prop-required', component: id, property: name });
+      if (!p) { if (!needed) add({ area: 'code', kind: 'prop-added', component: id, property: name }); continue; }
       if (!q) { add({ area: 'code', kind: 'prop-removed', component: id, property: name }); continue; }
       const out = (p.values ?? []).filter((v) => !(q.values ?? []).includes(v));
       const inn = (q.values ?? []).filter((v) => !(p.values ?? []).includes(v));

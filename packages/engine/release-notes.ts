@@ -39,8 +39,8 @@
  *             not move with it. A token with a deprecation keeps its MAJOR (docs/30 "Deprecations").
  *             Also (#6620) what changes under a name that stays, or stops arriving, with no error to say so: a prop's
  *             default, what a component is when a prop is left out, a token name given to another step, and a file
- *             that is no longer written.
- *   new       a name is added. Nothing that already resolves changes.
+ *             that is no longer written. And a prop a component now needs, new or not: code without it is wrong.
+ *   new       a name is added, and nothing has to use it. Nothing that already resolves changes.
  *   fix       a set that builds differently (its surface digest moved) with no name added or removed on it, or
  *             any set that builds differently and has a reader summary.
  *
@@ -191,7 +191,7 @@ export const foldCommits = (): Map<string, string> => {
 
 type Axes = Record<string, { axes: Record<string, string[]>; members: number }>;
 type Surface = Record<string, { members: number; sha256: string } | null>;
-type Prop = { name: string; type?: string; default?: unknown; values?: string[] };
+type Prop = { name: string; type?: string; required?: boolean; default?: unknown; values?: string[] };
 type Components = Record<string, { name: string; props: Prop[] }>;
 type Reassigned = { path: string; replacedBy: string; was: number; now: number };
 type Contract = { guaranteed: Record<string, string>; deprecations: { path: string; replacedBy: string }[]; reassigned: Reassigned[] };
@@ -364,7 +364,10 @@ const codeItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
     if (was.name !== now.name) out.push({ class: 'breaking', area: 'code', kind: 'component-renamed', component: id, from: was.name, to: now.name, text: `${code(was.name)} is now called ${N}.` });
     const before = new Map(was.props.map((p) => [p.name, p]));
     const after = new Map(now.props.map((p) => [p.name, p]));
-    for (const [name] of after) if (!before.has(name))
+    // Code that was right until now has to pass it: a prop that arrives required, or one that stays and becomes so.
+    for (const [name, q] of after) if (q.required && !before.get(name)?.required)
+      out.push({ class: 'breaking', area: 'code', kind: 'prop-required', component: id, property: name, text: `${N} now needs ${code(name)}.` });
+    for (const [name, q] of after) if (!before.has(name) && !q.required)
       out.push({ class: 'new', area: 'code', kind: 'prop-added', component: id, property: name, text: `${N} has a new prop, ${code(name)}.` });
     for (const [name, p] of before) {
       const q = after.get(name);
@@ -466,7 +469,7 @@ export const releaseMarkdown = (r: Release): string => {
     '',
     `These notes are generated from the engine's own records at ${r.from} and at ${r.version}: the Figma component sets, the coded components and the token names. Every item is checked against those records.`,
     '',
-    '- **Breaking:** a name is renamed, removed or retyped, a name that stays now stands for something else, such as a new default, or a file is no longer written. Check anything that uses it.',
+    '- **Breaking:** a name is renamed, removed or retyped, a name that stays now stands for something else, such as a new default, a component needs a prop it didn\'t before, or a file is no longer written. Check anything that uses it.',
     '- **New:** a name is added. Nothing that already works changes.',
     '- **Fix:** how a set is built changes, under a name that stays.',
     '',
