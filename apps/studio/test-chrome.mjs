@@ -22787,6 +22787,18 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
       await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+      // #6631: Theme, unticked by hand before the run, is still out after it. It is ticked here, so the press under test unticks it.
+      // MUTATION: `picks = NO_PICKS` as a run ends → this arm, by name.
+      const themeAt = await page.evaluate(() => !!document.querySelector('[data-key="add-item=theme"]'));
+      await page.evaluate(() => { window.__ia2.length = 0; });
+      await hooks.click(itemToggle(page, 'theme'));
+      await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
+      const withTheme = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'file-sets-request').map((m) => 'input' in m));
+      await postMsg(page, FILE);
+      await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
+      await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+      ok(themeAt && JSON.stringify(withTheme) === '[true]', `${where}: #6631: Theme, unticked by hand, is still out after the run, and ticking it reads the file against the panel's brand (${JSON.stringify([themeAt, withTheme])})`);
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(itemToggle(page, 'theme'));
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
