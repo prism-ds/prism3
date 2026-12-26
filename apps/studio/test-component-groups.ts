@@ -13,6 +13,7 @@
  *   · Icon listed under its own section again (`kindOf` keying on 'Subcomponents' only) → `call 11: Icon lists under Subcomponents`.
  *   · rows in catalog order (the sort dropped) → `notes 2, 3: the Components rows…`.
  *   · a family's sets in catalog order → `note 2: a family's sets are alphabetical…`.
+ *   · Icon button's sets alphabetical again (`PAGE_ORDERED` emptied) → `Q-PIC4 A: the Icon button family lists…`.
  *   · a box queuing a set that can't be built (`buildableOf` bypassed) → `G4 under call 8…`.
  *   · #3129: `addableOf` keeping the sets the file holds → `Q3129.6 A: a box acts on the sets the file could add …`; a
  *     mixed box re-queuing its queued sets (`toggleSets` without its filter) → `a mixed box queues the rest, and only the rest …`.
@@ -60,7 +61,7 @@ import { readFileSync } from 'node:fs';
 import { COMPONENT_CATALOG_DATA as catalog } from './src/state/component-catalog-data';
 import type { Catalog, CatalogEntry } from './src/state/component-catalog';
 import { addableOf, alsoBuilds, boxOfSets, costOf, deselectAllOf, displayNameOf, familiesToOpen, groupsOf, heldBy, inFileOf, neededOf, rootsOf, splitsOf, inListOrder, rowMatches, rowOfFocus, selectAllOf, sentenceCase, setFocusKey, tiersOf, toggleSets, GROUPS_COPY, SECTION_BLOCKS } from './src/state/component-groups';
-import { TAXONOMY } from '../plugin/src/file-taxonomy';
+import { leafForDef, TAXONOMY } from '../plugin/src/file-taxonomy';
 import { componentDefs, type ComponentDef } from '@prism3/engine/components';
 // The defs each setting reaches, read off the defs' own `levers` (#3698 R5 moved them there from tables keyed by def
 // id in the engine's projector). The names are the old tables', so each check below reads as it did.
@@ -108,9 +109,9 @@ const WIRE_COMPONENTS: [string, string[]][] = [
   ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']],
   // #3102: Choice tile and its group, on their own page.
   ['Choice tile', ['ChoiceTile', 'ChoiceTile.Group']], ['Counter', ['Counter']], ['Divider', ['Divider']],
-  // #5391 (owner decision 2026-12-14): the flush icon button's set joins Icon button's page and row, alphabetical
-  // by component name as every family's sets are (note 2).
-  ['Icon button', ['FlushIconButton', 'IconButton', 'IconButton.Destructive', 'IconButton.Neutral']], ['List', ['List', 'List.Item']],
+  // #5391 (owner decision 2026-12-14): the flush icon button's set joins Icon button's page and row. Its sets are in the
+  // Figma page's order, Icon button first (Q-PIC4 A, 2026-12-26), where other families' are alphabetical (note 2).
+  ['Icon button', ['IconButton', 'IconButton.Destructive', 'IconButton.Neutral', 'FlushIconButton']], ['List', ['List', 'List.Item']],
   // Pagination (#2665) joins after the wireframe: its own page, the row and its item, a family.
   // #4007: Menu, its own page, its group and item beside it.
   ['Menu', ['Menu', 'Menu.Group', 'Menu.Item']],
@@ -212,7 +213,12 @@ ok(JSON.stringify(drawn('components').map((r) => r[0])) === JSON.stringify(WIRE_
 ok(JSON.stringify(drawn('subcomponents').map((r) => r[0])) === JSON.stringify(WIRE_SUBS.map((r) => r[0])),
   `note 4: the Subcomponents rows are the wireframe's 7, Skeleton's (#4109) and Title's (#2456), Icon's now shared with Provider logo on Icons & assets (#3148), alphabetical (Breadcrumb item and Code cell left for their consumers' pages, #2989; Flush icon button for Icon button's, #5391) (${drawn('subcomponents').map((r) => r[0]).join(', ')})`);
 ok(JSON.stringify(drawn('components')) === JSON.stringify(WIRE_COMPONENTS) && JSON.stringify(drawn('subcomponents')) === JSON.stringify(WIRE_SUBS),
-  `note 2: a family's sets are alphabetical by component name, and call 12: a part set stays in its family (${JSON.stringify(drawn('components').filter((r) => r[1].length > 1).map((r) => r[1].join('/')))})`);
+  `note 2, Q-PIC4 A: a family's sets are alphabetical by component name, Icon button's in its Figma page's order, and call 12: a part set stays in its family (${JSON.stringify(drawn('components').filter((r) => r[1].length > 1).map((r) => r[1].join('/')))})`);
+// Q-PIC4 A: the oracle is the plugin's taxonomy, the order the Figma page is built in.
+const figmaIcons = leafForDef('icon-button')?.leaf.defs ?? [];
+const listedIcons = groups.flatMap((s) => s.rows).find((r) => r.page === 'Icon button')?.ids ?? [];
+ok(figmaIcons.length === 4 && figmaIcons[0] === 'icon-button' && JSON.stringify(listedIcons) === JSON.stringify(figmaIcons),
+  `Q-PIC4 A: the Icon button family lists in its Figma page's order, Icon button first (${listedIcons.join(', ')})`);
 ok(groups.find((g) => g.kind === 'subcomponents')?.rows.some((r) => r.ids.includes('icon') && r.page === 'Icons & assets') === true,
   'call 11: Icon lists under Subcomponents, and still lands on ↳ Icons & assets');
 // EVERY SET, BY ID, NOT A COUNT (#4510). This held `catalog.length === <n>`, a number every new def raised by hand, so two
@@ -291,7 +297,7 @@ console.log('\n2b. A box per set, needed sets (#3306, Q3306.1–6 A)');
 const WIRE_SPLITS: [string, string[]][] = [
   ['Buttons', ['button-destructive', 'button-group', 'button-neutral']],
   // #5391: the flush icon button's root shares Icon button's row now, one family of four roots.
-  ['Icon button', ['flush-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']],
+  ['Icon button', ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button']],
   // #4007: Menu.Group is a root of its own, placed in a Menu's slot rather than nested by default.
   ['Menu', ['menu', 'menu-group']],
   // #4112: the toggle pair, two roots on one page.

@@ -2735,9 +2735,9 @@ console.log('\n13. a component\'s details show its picture');
 }
 
 // ── §13b — a component's states, its family's sets and the brand's modes (#5484 round two, PR C; Q-CP10 A) ───────────
-// The words, the order and which set leads are typed from the approved drawings, but for Icon button, which opens as it
-// did (Q-PIC4). The colors are typed from `out/aurora.tokens.json`: the checked box is #007cbb, hovered #006194 in light
-// and #006ea7 in Dark.
+// The words, the order and which set leads are typed from the approved drawings; Icon button's lead and order are the
+// Figma page's (Q-PIC4 A). The colors are typed from `out/aurora.tokens.json`: the checked box is #007cbb, hovered #006194
+// in light and #006ea7 in Dark.
 console.log('\n13b. a component\'s states, sets and modes');
 {
   const brands = JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8'));
@@ -2808,7 +2808,7 @@ console.log('\n13b. a component\'s states, sets and modes');
   ok(s?.set === 'tag' && s.states.length === 5, `details: Tag opens on Tag, not the group that nests it — ${s && [s.set, s.states.length]}`);
   await open(page, 'Icon button');
   s = await seen(page);
-  ok(s?.set === 'flush-icon-button' && s.sets.length === 4, `details: Icon button opens on the flush icon button, as before (Q-PIC4) — ${s && [s.set, s.sets.length]}`);
+  ok(s?.set === 'icon-button' && s.sets.join(', ') === 'Icon button*, Icon button destructive, Icon button neutral, Flush icon button', `details: Icon button opens on Icon button, its four sets in the Figma page's order (Q-PIC4) — ${s && [s.set, s.sets.join(', ')]}`);
   await open(page, 'Text field');
   s = await seen(page);
   ok(s?.sets.length === 0 && s.words.join(', ') === 'Rest, Hover, Focus, Disabled', `details: Text field, a set on its own, has no set switch and only the states it has — ${s?.words.join(', ')}`);
