@@ -36060,9 +36060,9 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       await hooks.click(page.locator('[data-p3="step-picker-close"]'));
       await page.mouse.move(0, 0);
       states.focus = await dotOn(page, lab);
-      await btn.blur();
+      await page.evaluate(() => document.activeElement?.blur());
       states.rest = await dotOn(page, lab);
-      await btn.hover();
+      await hooks.hover(btn);
       states.hover = await dotOn(page, lab);
       ok(Object.values(states).every((d) => d.drawn && d.color === CHANGED_BLUE[theme] && d.ratio >= 3 && d.faded === 1), `${where}: #5484 the dot is the rail's blue, at least 3:1, at rest, hover, focus and open (${JSON.stringify(states)})`);
       await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
