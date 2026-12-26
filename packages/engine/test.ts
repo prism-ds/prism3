@@ -60927,7 +60927,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     const R = resolveAllModes(theme).find((m) => m.mode === 'hc-dark')!.roles, at = (k: string) => R[k].path.split('.').slice(-1)[0];
     const short0 = id.split(' ')[0];
     // On the 800 page the brand's own floor, 750, is lighter than the panel, so its quiet tints step from that: (b) alone reads it.
-    if (id !== 'harbor-800-page') for (const [k, want] of [['background.primary', 'black'], ['background.secondary', 'black'], ['foreground.primary', 'black'], ['foreground.secondary', 'black'], ['foreground.raised', '850'], ['disabled.fill', '700'], ['foreground.danger-subtle', '850'], ['foreground.success-subtle', '850']])
+    if (id !== 'harbor-800-page') for (const [k, want] of [['background.primary', 'black'], ['background.secondary', 'black'], ['foreground.primary', 'black'], ['foreground.secondary', 'black'], ['foreground.raised', '850'], ['disabled.fill', '750'], ['foreground.danger-subtle', '850'], ['foreground.success-subtle', '850']])
       if (at(k) !== want) wrong.push(`${short0} ${k} ${at(k)} (want ${want})`);
     if (theme.neutralEmphasis !== 'strong' && at('interactive.neutral.fill.rest') !== '800') wrong.push(`${short0} gray button ${at('interactive.neutral.fill.rest')}`);
     const panel = hexToRgb(R['foreground.raised'].hex);
@@ -60938,7 +60938,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       [/^foreground\.(brand|success|warning|danger|info)$/, 7], [/^interactive\.(primary|destructive)\.fill\.rest$/, 7], [/^disabled\.(text|icon|border)$/, 4.5]];
     for (const [k, r] of Object.entries(R)) for (const [re, bar] of BARS) if (re.test(k)) { pairs++; const x = contrast(hexToRgb(r.hex), panel); if (x < bar) short.push(`${short0} ${k} ${x.toFixed(2)} (bar ${bar})`); }
   }
-  ok(brands.length >= 12 && hard.length === 8 && wrong.length === 0, `#5792 raised in high contrast dark (a): the panel is neutral 850 over a black page and card, with its gray fills 800 and 700 and its quiet tints 850, in ${brands.length + hard.length - 1} brands (off: ${wrong.slice(0, 5).join('; ') || 'none'})`);
+  ok(brands.length >= 12 && hard.length === 8 && wrong.length === 0, `#5792 raised in high contrast dark (a): the panel is neutral 850 over a black page and card, with its gray fills 800 and 750 and its quiet tints 850, in ${brands.length + hard.length - 1} brands (off: ${wrong.slice(0, 5).join('; ') || 'none'})`);
   ok(pairs >= 600 && short.length === 0, `#5792 raised in high contrast dark (b): every color drawn on the page clears its limit on the panel too, across ${pairs} (under: ${short.slice(0, 6).join('; ') || 'none'})`);
 
   const rgba = (v: string): { rgb: string; a: number } => {
