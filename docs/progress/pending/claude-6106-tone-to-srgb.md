@@ -17,3 +17,7 @@
 **Not changed.** An extra pin sRGB can't show is still refused (#5534).
 
 **A lint read a hex as an issue number.** The note names the shipped hex, and `#006566` is all digits. `lint-voice.ts` now takes one to five digits as an issue number, with a sample for each side.
+
+**Two example brands' accent is written a touch lighter, and that is a question for the owner (Q6106.2).** As written, at lightness 0.55, Aurora's toned accent is just too dark for the dark button, so the button would move a step, take a dark label and get lighter on hover, against the table approved in #5792. At 0.556 it keeps both. Nothing about it serves a high contrast mode.
+
+**Checked again on `main` after the exact brand color, the tinted light page and the dark mode fix.** 1,614 random brands written as a hex, or as the same hex in rounded OKLCH, with and without `exactBrandColor`, resolve to the same colors as `main` in every mode. 807 brands too strong for sRGB build, and no checked pair is under its floor.
