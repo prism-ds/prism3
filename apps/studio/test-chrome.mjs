@@ -30280,14 +30280,6 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
 // panel's reads as `main.ts` does, so a re-check is a real one: the panel asks, and the ticks are read after the answer. The
 // expected rows are typed here. Each arm's line names the way the file was read again. Mutations, each failing by name, are
 // beside the arm they fail.
-if (runs('6631')) {
-console.log(`\n#6631 — a person's ticks and unticks are kept through every re-check\n${'='.repeat(78)}`);
-const P_DUE = ['icon', 'provider-logo', 'focus-ring', 'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
-  'flush-icon-button', 'toggle-button', 'toggle-icon-button', 'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row',
-  'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row', 'select', 'veil', 'scrim', 'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider',
-  'accordion', 'list-item', 'list', 'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'password-field', 'toast', 'breadcrumb-item', 'breadcrumbs', 'counter',
-  'pagination-item', 'pagination', 'progress', 'search-field', 'card-number-field', 'number-input', 'banner', 'slider', 'code-input-cell', 'code-input', 'nav-item', 'page-nav', 'skeleton', 'popover',
-  'step-item', 'steps', 'menu-item'];
 /** The host's side, in the page: what the file holds, and an answer to each read the panel asks for. `hold` keeps the
  *  scoped check's answer back until `free`. */
 const pHost = (page, due) => page.evaluate((ids) => {
@@ -30320,6 +30312,14 @@ const pRest = async (page) => {
   await settle(page);
 };
 const pBox = (page, id) => page.locator(`[data-p3="update-drawer"] .p3-upd-pick[data-id="${id}"] [role="checkbox"]`);
+if (runs('6631')) {
+console.log(`\n#6631 — a person's ticks and unticks are kept through every re-check\n${'='.repeat(78)}`);
+const P_DUE = ['icon', 'provider-logo', 'focus-ring', 'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
+  'flush-icon-button', 'toggle-button', 'toggle-icon-button', 'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row',
+  'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row', 'select', 'veil', 'scrim', 'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider',
+  'accordion', 'list-item', 'list', 'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'password-field', 'toast', 'breadcrumb-item', 'breadcrumbs', 'counter',
+  'pagination-item', 'pagination', 'progress', 'search-field', 'card-number-field', 'number-input', 'banner', 'slider', 'code-input-cell', 'code-input', 'nav-item', 'page-nav', 'skeleton', 'popover',
+  'step-item', 'steps', 'menu-item'];
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dark', 380]]) {
   const where = `6631 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
@@ -30525,8 +30525,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+} // 6631
 // #5510 with #6631: a brand's right-to-left rows, which wait for Theme while the file has no Arabic type or its saved brand
 // doesn't list them, under the same ticks. The rows and the waiting line are typed here.
+if (runs('6631-rtl')) {
+console.log(`\n#6631 — a brand's right-to-left rows under the same ticks\n${'='.repeat(78)}`);
 for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
   const where = `6631 right to left ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
@@ -30617,7 +30620,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     // MUTATION: the ticks not drawn again when the brand's list changes (`shownCat` unread) → this arm, by name.
     const f0 = await start({ button: DUE, [TF]: DUE }, [], { rtlSets: [TF] });
     await press(TF); await press(TF);
+    // The drawer draws again as the new brand's count answers; the sets aren't read again, since the person has pressed a row.
+    const seq = await page.evaluate(() => window.__h.seq);
     await brand(['checkbox-group']);
+    await page.waitForFunction((x) => window.__h.seq > x, seq, WAIT);
     await settle(page);
     await pRest(page);
     const f1 = await pRead(page);
@@ -30632,7 +30638,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-} // 6631
+} // 6631-rtl
 
 // =============================================================================================
 // #4100 — THE OPT-IN ICON DELETE IN THE QUEUE (owner decisions #3076 Q4 A, #5052 Q6 A)
