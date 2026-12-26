@@ -13298,6 +13298,39 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
     if (reduced) ok(still === null && during === null && after === null, `${where}: under reduced motion the dot never moves, on a drag or after it (${JSON.stringify([still, during, after])})`);
     else ok(still === null && JSON.stringify(during) === '["running",1300,"cubic-bezier(0.5, 0.1, 0, 1)","again and again"]' && JSON.stringify(after) === '["running",1300,"cubic-bezier(0.5, 0.1, 0, 1)",1]',
       `${where}: the dot crosses on the curve in hand while it is dragged, and once more when it is let go (${JSON.stringify([still, during, after])})`);
+    if (!reduced) {
+      // From the review of #6468: a drag the browser cancels writes nothing, puts the handle back and stops the dot.
+      const at = () => page.evaluate(() => ({ x: document.querySelector('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').getAttribute('aria-valuenow'), loops: [...document.querySelectorAll('[data-p3="curve-run"][data-curve="brisk"] > i')].flatMap((n) => n.getAnimations()).filter((a) => a.effect.getTiming().iterations === Infinity).length, nums: [...document.querySelectorAll('[data-p3="curve-row"][data-curve="brisk"] [data-p3="curve-num"]')].map((n) => n.value) }));
+      const c0 = await at();
+      const h2 = await page.locator('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').boundingBox();
+      await page.mouse.move(h2.x + h2.width / 2, h2.y + h2.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(h2.x + h2.width / 2 - 30, h2.y + h2.height / 2, { steps: 4 });
+      const c1 = await at();
+      await page.evaluate(() => document.querySelector('[data-p3="curve-handle"][data-curve="brisk"][data-handle="1"]').dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })));
+      const c2 = await at();
+      await page.mouse.up();
+      await page.waitForTimeout(100);
+      const c3 = await at();
+      ok(c1.x !== c0.x && c1.loops === 1 && JSON.stringify([c2, c3]) === JSON.stringify([c0, c0]), `${where}: a drag the browser cancels stops the dot, puts the handle back and writes nothing (${JSON.stringify([c0, c1, c2, c3])})`);
+      // And focus stays in the track whose question or Reset was just used, not on another track's and not on the page.
+      const inPanel = () => page.evaluate(() => { const a = document.activeElement; return [a?.dataset.p3 ?? a?.tagName, a?.closest('[data-p3="motion-track-panel"]')?.dataset.motionTrack ?? null]; });
+      await openTrack(page);
+      const ctl = (track, role) => page.locator(`[data-p3="motion-track-panel"][data-motion-track="${track}"] [data-p3="${role}"]`);
+      const kept = [];
+      for (const track of ['toast.opacity', 'toast.transform']) {
+        await hooks.selectOption(ctl(track, 'motion-track-preset'), 'pop');
+        await ctl(track, 'motion-track-only').focus();
+        await page.keyboard.press('Enter');
+        await hooks.need(page, `[data-p3="motion-track-panel"][data-motion-track="${track}"] [data-p3="motion-track-reset"]`);
+        kept.push(await inPanel());
+      }
+      await ctl('toast.opacity', 'motion-track-reset').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !document.querySelector('[data-p3="motion-track-panel"][data-motion-track="toast.opacity"] [data-p3="motion-track-reset"]'), null, { timeout: 5000 }).catch(() => {});
+      kept.push(await inPanel());
+      ok(JSON.stringify(kept) === '[["motion-track-preset","toast.opacity"],["motion-track-preset","toast.transform"],["motion-track-preset","toast.opacity"]]', `${where}: after "only" and after Reset, focus stays on that track's preset (${JSON.stringify(kept)})`);
+    }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
