@@ -2152,6 +2152,8 @@ export const meanwhileLines = (set: string, m: Meanwhile, due = false): string[]
   ];
 };
 
+/** #5922: how many instances left to the component that holds them the result names; the rest are counted. */
+const FOLLOWS_NAMED = 3;
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
 const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.combined && !o.sizesRemoved && !o.sizesKept && !o.moved && !o.setMoved;
 
@@ -2226,6 +2228,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // #5892, #5893 (DRAFT wording): each placed instance Figma refused, and each left alone because it changed since. Said
     // for a stopped set too: a changed instance's saved copy is gone once this run ends.
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
+    // #5922 (DRAFT wording): the instances this set left to the component that holds them, which the check had named alone.
+    for (const c of [o.carried, o.carriedText]) if (c?.follows.length) lines.push(...c.follows.slice(0, FOLLOWS_NAMED), ...(c.follows.length > FOLLOWS_NAMED ? [`${o.set}: ${n(c.follows.length - FOLLOWS_NAMED, 'more instance')} inside other instances, not changed here.`] : []));
     if (o.stopped) {
       causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped]));
       if (o.meanwhile) lines.push(...meanwhileLines(o.set, o.meanwhile));
