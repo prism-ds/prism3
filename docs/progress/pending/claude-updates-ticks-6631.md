@@ -17,11 +17,12 @@ three partial memories: `heldAdd`, `seen` and `guidesOwn`.
 |---|---|
 | A row new since the last check | Ticked, or unticked once the list has been cleared |
 | A row that goes and comes back, its updates turned off and on included | As it was left |
-| The box over the whole list | Every row in, or every row out, later ones too. Unticking the last row by hand clears it as well |
+| The box over the whole list | Every row in, or every row out, later ones too. Unticking the last row by hand clears it as well, a set that waits for Theme aside: that one keeps its tick |
+| An Overwrite or Accept choice on a set taken out | Doesn't put the set back in |
 | A set held for Theme | Keeps its tick, and joins when Theme does |
 | A run that ends or is stopped | What it wrote is used up. Every untick stays, and so does the tick of a row it didn't reach |
 | Another brand counted while the drawer is open | Kept |
-| The drawer folded to the rail, then opened | Kept, however long after |
+| The drawer folded to the rail, then opened | Kept, however long after. The two opt-in deletes, old icons and turned-off sizes, start unticked again |
 | The drawer closed, during a run too, then opened | Starts from the defaults, as before |
 
 **For whoever re-verifies.** Section 4992-S2 expected a due Theme, unticked by hand, to tick itself again after the run. That was
@@ -36,3 +37,11 @@ with the two together, and section 6631-rtl holds each:
 - Unticking Theme where a ticked set waits for it left no row in, which read as clearing the list, so the set never came back.
 - A set a check found stayed ticked, and listed, once its updates were off or it was off the file's list.
 - A set taken off the brand's list while the drawer was open kept its row until the file was read again.
+
+**A hand-edit choice is a tick too (review).** A set whose hand edits an earlier update kept has two readings. With Theme in it's
+due, with a checkbox. With Theme out it's a Kept edits row, where Overwrite or Accept is what puts it in. The choice was held apart
+from the tick, so a set unticked, or cleared with the list, came back in once Theme went out, and its hand edits were written
+over. `ticksWith` now drops the choice of a set the person took out wherever the choice alone would put it in. Dropping it as the
+row is unticked wasn't enough: the unticked row still has its select, so choosing after unticking wrote the set too. On a Kept
+edits row the choice is now recorded as the row's own tick, or untick for Keep. Section 6631-hand holds it, with a host that
+answers by brand; the one in 6631 gave the same answer whichever brand it was asked about.
