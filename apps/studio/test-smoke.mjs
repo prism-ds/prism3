@@ -6748,6 +6748,7 @@ await hooks.arm('smoke arm 38 of 42', async () => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
   // #4221: the setting is a radio group named by its label, so its option is found by its row and its own word.
+  await hooks.click(page.locator('[data-p3="export-options-toggle"]'));
   await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: 'Include build metadata' }) })
     .locator('[data-p3="export-setting"]').filter({ hasText: /^On$/ }));
   let emitted = null;

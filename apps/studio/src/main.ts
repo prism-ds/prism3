@@ -94,7 +94,7 @@ import {
   type Origin,
 } from './provenance';
 import {
-  ARTIFACTS, METADATA_OPTION, exportGroups, defaultSettings, visibleSettings, exportDtcg, exportFileNames, exportPreview, filesCap,
+  ARTIFACTS, DTCG_SETTINGS, METADATA_OPTION, exportGroups, defaultSettings, visibleSettings, exportDtcg, exportFileNames, exportPreview, filesCap,
   type ArtifactId, type SettingsState, type ExportSource,
 } from './export-settings';
 // The BrandInput session — the working input, the resolved theme, the last-good rule, the viewed mode
@@ -1718,6 +1718,7 @@ const tokenOptions = (): NonNullable<ExportRow['options']> => {
       { key: METADATA_OPTION.key, label: METADATA_OPTION.label, desc: METADATA_OPTION.desc,
         options: METADATA_OPTION.options.map((o) => ({ value: o.value, label: o.label, on: (o.value === 'on') === exportMetadata })) },
     ],
+    changed: exportMetadata || DTCG_SETTINGS.some((s) => exportSettings[s.key] !== s.def),
     cap: filesCap(files.length),   // #4190 V5 A: the system's voice
     files,
     sampleCap: 'A few tokens, shaped by these settings',

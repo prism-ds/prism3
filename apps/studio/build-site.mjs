@@ -21,7 +21,7 @@ import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
 import { webEntryPoints, webOnly, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
 import { PART_FILES } from './on-demand.mjs';
-import { DOCS_DIR, REQUIRED_DOCS, agentEntryPoints, docsFiles, docsFonts, drawnPages, engineDocs, missingPage, searchFile } from './docs-route.mjs';
+import { DOCS_DIR, REQUIRED_DOCS, agentEntryPoints, crawlFiles, docsFiles, docsFonts, drawnPages, engineDocs, missingPage, searchFile } from './docs-route.mjs';
 import { HOSTED, REGISTRY_SRC_DIR, REGISTRY_SUFFIX, registryPath, registrySource } from './registry-hosted.mjs';
 import { SKILLS_DIR, SKILLS_PATH, skillFiles, skillsIndex } from './skills-hosted.mjs';
 import { existsSync } from 'node:fs';
@@ -89,6 +89,9 @@ for (const p of DRAWN) await writeFile(resolve(pub, 'docs', p.path), p.html);
 for (const e of ENGINE_DOCS) await cp(e.file, resolve(pub, 'docs', e.path));
 // What search looks in (#5983), fetched when a reader opens it.
 await writeFile(resolve(pub, 'docs/search.json'), searchFile());
+// For search engines (#5983): the sitemap, and the robots.txt that names it.
+const CRAWL = crawlFiles();
+for (const c of CRAWL) await writeFile(resolve(pub, c.path), c.text);
 // The 404 (#5983), at the root, where Vercel looks for the page to serve when nothing is at an address.
 await writeFile(resolve(pub, '404.html'), missingPage());
 // The agent entry points (#5171): `llms.txt` at the site root, where the convention looks for it, and `llms-full.txt`, every
@@ -135,7 +138,7 @@ await writeFile(resolve(pub, 'build.json'), `${JSON.stringify({ commit: process.
 // all. `build:site` is NOT in ci.yml (it runs on Vercel's preview deploy), so run it by hand.
 // The docs are listed from `docs/public/` itself, so this checks the copy landed whole, not which docs exist.
 // The component specs chunk (#3429) is the one other script: `main.js` loads it on Download, never index.html. So is each on-demand part (#4869), which `main.js` loads when a page needs it.
-const EXPECTED = ['404.html', 'docs/search.json', 'build.json', 'dist/main.js', 'dist/main.js.map', `dist/${SPECS_CHUNK_FILE}`, `dist/${SPECS_CHUNK_FILE}.map`, ...PART_FILES.flatMap((f) => [`dist/${f}`, `dist/${f}.map`]), 'index.html', ...DOCS.map((f) => `docs/${f}`), ...DRAWN.map((p) => `docs/${p.path}`).filter((p) => p !== 'docs/index.html'), ...ENGINE_DOCS.map((e) => `docs/${e.path}`), ...ENTRY_POINTS.map((e) => e.path), ...REGISTRY.map((item) => item.path), `${SKILLS_PATH}/index.json`, ...SKILLS.map((f) => `${SKILLS_PATH}/${f}`)];
+const EXPECTED = ['404.html', 'docs/search.json', 'build.json', 'dist/main.js', 'dist/main.js.map', `dist/${SPECS_CHUNK_FILE}`, `dist/${SPECS_CHUNK_FILE}.map`, ...PART_FILES.flatMap((f) => [`dist/${f}`, `dist/${f}.map`]), 'index.html', ...DOCS.map((f) => `docs/${f}`), ...DRAWN.map((p) => `docs/${p.path}`).filter((p) => p !== 'docs/index.html'), ...ENGINE_DOCS.map((e) => `docs/${e.path}`), ...ENTRY_POINTS.map((e) => e.path), ...CRAWL.map((c) => c.path), ...REGISTRY.map((item) => item.path), `${SKILLS_PATH}/index.json`, ...SKILLS.map((f) => `${SKILLS_PATH}/${f}`)];
 const found = (await readdir(pub, { recursive: true, withFileTypes: true }))
   .filter((e) => e.isFile())
   .map((e) => relative(pub, resolve(e.parentPath, e.name)).split('\\').join('/'))
