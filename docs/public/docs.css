@@ -14,6 +14,8 @@
   --stage: #f7f7f7;
   --raised: #ffffff;
   --edge: #b3b4b5;
+  --inverse: #0d0d0e;
+  --on-inverse: #808284;
   --scrim: #00000066;
   --focus: #026dfd;
   --ok: #f4f8f4;
@@ -30,6 +32,8 @@
     --stage: #212223;
     --raised: #212223;
     --edge: #4e5052;
+    --inverse: #f7f7f7;
+    --on-inverse: #67696b;
     --scrim: #00000099;
     --focus: #2f80fe;
     --ok: #43834733;
@@ -46,6 +50,8 @@
     --stage: #212223;
     --raised: #212223;
     --edge: #4e5052;
+    --inverse: #f7f7f7;
+    --on-inverse: #67696b;
     --scrim: #00000099;
     --focus: #2f80fe;
     --ok: #43834733;
@@ -61,8 +67,14 @@
    carries at fonts/, with their licenses. They hold Latin; a letter or sign a file lacks takes the next face. */
 @font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+/* While Inter is on its way, text is set in Arial or Liberation Sans, sized to Inter's measurements, so a page doesn't
+   shift when Inter arrives (#5983, Q5983-F1 A). Regular and bold each have a face, since their widths differ: size-adjust
+   fits the width, and the overrides divide Inter's ascent (96.875%) and descent (24.12%) by it. The range keeps every
+   other sign on the face it had. A device with neither font falls to the next one. */
+@font-face { font-family: "Inter stand-in"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"); font-weight: 100 500; size-adjust: 107.12%; ascent-override: 90.44%; descent-override: 22.52%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter stand-in"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"); font-weight: 600 900; size-adjust: 102.4%; ascent-override: 94.6%; descent-override: 23.55%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
-  --face: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --face: "Inter", "Inter stand-in", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --face-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 /* The text roles, weight size/line face. The title steps down with the window, at each breakpoint below. */
@@ -197,6 +209,22 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .rows a { font-weight: 500; text-decoration: none; }
 .rows a:hover { text-decoration: underline; }
 .rows span { font: var(--small); line-height: 26px; color: var(--quiet); }
+
+/* A stage: examples side by side on the pale ground, each with its value under it, and on the inverse one. */
+.sec-b .stage { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 32px 48px; padding: 48px 32px; overflow-x: auto; border-radius: 4px; background: var(--stage); list-style: none; font: var(--note); }
+.sec-b .stage li { display: grid; justify-items: center; gap: 12px; max-width: 100%; margin: 0; }
+.stage li > :last-child { color: var(--quiet); }
+.sec-b .stage.inverse { margin-top: 8px; background: var(--inverse); color: var(--on-inverse); }
+.stage.inverse li > :last-child { color: inherit; }
+.stage.many { gap: 24px; align-items: flex-start; }
+.stage.many .pic { display: grid; place-items: center; min-height: 40px; }
+.sec-b .stage.many li > :last-child { text-align: center; }
+/* A set built to cover a page is drawn as a piece of one, and on a phone every set gives way to the window. */
+.stage.small { --pv-width: 160px; --pv-height: 160px; }
+.stage.photo { --pv-width: 320px; }
+.sec-b .stage.many li { width: 88px; }
+.pic { display: block; max-width: 100%; }
+.sec-b .note { font: var(--small); color: var(--quiet); }
 
 /* A component's parts, numbered as its drawing numbers them. */
 .sec-b .parts { padding: 0; list-style: none; counter-reset: part; }
@@ -357,6 +385,8 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .sec-b pre { margin-left: -16px; margin-right: -16px; padding: 16px; border-radius: 0; }
   .sec-b .rows li, .sec-b .names li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .do-dont, .side, .doors { grid-template-columns: minmax(0, 1fr); }
+  .sec-b .stage { gap: 24px; padding: 32px 16px; }
+  .stage:not(.small) { --pv-width: 296px; }
   .sec-b .ramp { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .sec-b .cols { grid-template-columns: minmax(0, 1fr); }
   /* A table restacks: one block a row, each value beside its header's words. */

@@ -3378,7 +3378,7 @@
       "motion": {
         "enter": "none (present on mount)",
         "exit": "none",
-        "reduceMotion": "The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast."
+        "reduceMotion": "The glyph color change, and the round shape's fill, run on the motion.preset.state preset. A press runs its color change on the motion.preset.press preset, and the release runs on motion.preset.state. Under prefers-reduced-motion the color change stays, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise."
       },
       "composition": {
         "composesWith": [
@@ -18878,7 +18878,7 @@
       "accessibility": {
         "role": "`role=\"menuitem\"`, `role=\"menuitemcheckbox\"` or `role=\"menuitemradio\"`, inside a `role=\"menu\"`.",
         "wcag": [
-          "1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel; on the highlight a destructive label, the description and the shortcut can fall below it)",
+          "1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel and on the highlight)",
           "1.4.11 Non-text Contrast (the check, icon and chevron clear 3:1; the keyboard-focused item adds the focus ring, because the highlight alone does not)",
           "2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter or Space)",
           "2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)",
