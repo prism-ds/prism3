@@ -1282,9 +1282,10 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       else if (e) for (const l of [f.edits.changed, f.edits.added]) for (const path of l) e.keep.add(path);
     }
   };
-  // #4421: filled as the pass goes, so a run stopped part-way still says what it kept on placed copies.
+  // #4421: filled as the pass goes, so a run stopped part-way still says what it kept on placed copies and what it couldn't.
+  // The next run finds the set already switched and has nothing to say. #5577's own misses, from above, go with them.
   const nested = { kept: [] as KeptDefault[], misses: [] as string[], drawn: (n: unknown): boolean => isLivePanel(n as PNode) || isLiveSpecPanel(n) };
-  const nestedKept = (): void => { if (nested.kept.length) (out.keptDefaults ??= []).push(...nested.kept); out.content.push(...nested.misses); };
+  const nestedKept = (): void => { if (nested.kept.length) (out.keptDefaults ??= []).push(...nested.kept); out.content.push(...nested.misses, ...keepMisses); };
   let r: ComponentApplyResult;
   try {
     r = await applyComponentPlan(t.plans, api, {
@@ -1328,7 +1329,6 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   if (r.refsRelinked) await recordLateLinks(t.def, live, t.plans);
   out.updated = r.updatedInPlace ?? [];
   nestedKept();
-  out.content.push(...keepMisses);
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a
   // miss that names one (#2477): the build's footprint check comparing a designer's own member, which the update left
@@ -2177,6 +2177,10 @@ export const setResults = (r: ApplyResult): SetResult[] => r.refusedAll ? [] : [
   ...r.refused.map((x): SetResult => ({ def: x.def, did: 'failed' })),
 ];
 
+/** The fields a set's update left different, as its line says them after the set's name. None where there are none. */
+const contentClause = (o: SetOutcome): string[] => o.content.length
+  ? [`${n(o.content.length, 'field')} still ${o.content.length === 1 ? 'differs' : 'differ'} from what Prism3 expects — ${o.content.slice(0, 3).join('; ')}${o.content.length > 3 ? '; …' : ''}.`] : [];
+
 /** #3711 (Q-UF3 A): `completed` is true when the run went through every set it was given: none stopped, none refused or
  *  left not updated, and no stop asked for. A run that wrote every set and left some to check is `completed` and not
  *  `ok`: Update file's run goes on past it as a warning, as a To add step with problems does (#3308). */
@@ -2232,9 +2236,12 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // for a stopped set too: a changed instance's saved copy is gone once this run ends.
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
     if (o.stopped) {
-      causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped]));
+      causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped, ...contentClause(o)]));
       if (o.meanwhile) lines.push(...meanwhileLines(o.set, o.meanwhile));
       lines.push(`${o.set}: stopped (${o.stopped}). ${n(o.updated.length, 'variant')} updated; the rest are unchanged and still read as out of date. Run Update file again to finish, or undo once to revert it.`);
+      // #4421: said now or never, as the next run finds the set already moved.
+      for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
+      lines.push(...contentClause(o).map((c) => `${o.set}: ${c}`));
       continue;
     }
     const parts = [
@@ -2311,7 +2318,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
     const at = lines.length;
     if (o.identity.length) lines.push(`${o.set}: component IDs changed — ${o.identity.slice(0, 3).join('; ')}${o.identity.length > 3 ? '; …' : ''}.`);
-    if (o.content.length) lines.push(`${o.set}: ${n(o.content.length, 'field')} still ${o.content.length === 1 ? 'differs' : 'differ'} from what Prism3 expects — ${o.content.slice(0, 3).join('; ')}${o.content.length > 3 ? '; …' : ''}.`);
+    lines.push(...contentClause(o).map((c) => `${o.set}: ${c}`));
     // DRAFT wording for the owner (#2477, the issue's option A): a member written but not finished, by name.
     const { members, others } = unfinishedOf(o);
     if (members.length) {

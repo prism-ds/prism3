@@ -2369,14 +2369,15 @@ const writeComponentSet = async (
       if (node && firstVisit && pre && pre.miss !== undefined) misses.push(`${n.name}.nestPrefer -> ${n.nestPrefer} (in this file, but it did not resolve: ${pre.miss.slice(1)}; made from ${n.nestTarget} instead)`);
       // #4421: a switch about to move is read on the placed copies first, and written back onto them in the same turn as
       // the set's own write below, with no wait between, so a run stopped anywhere leaves each as it looked.
-      const moving: { prop: string; key: string; was: boolean; list: KeepNode[] }[] = [];
+      const moving: { prop: string; key: string; was: boolean; list: Map<KeepNode, KeepNode>; unread: string[] }[] = [];
       const nestedKeep = opts.update?.nested;
       if (node && ex && firstVisit && nestedKeep && !kept)
         for (const o of n.nestOverrides ?? []) {
           if (o.type !== 'BOOLEAN') continue;
           const key = Object.keys(node.componentProperties ?? {}).find((k) => k.split('#')[0] === o.property);
           if (!key || node.componentProperties![key].value !== !o.value) continue;
-          moving.push({ prop: o.property, key, was: !o.value, list: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (why) => nestedKeep.misses.push(notKept(component, '', `${n.name} ${o.property}`, !o.value, why)))) });
+          const unread: string[] = [];
+          moving.push({ prop: o.property, key, was: !o.value, unread, list: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (who, why) => unread.push(notKept(component, who, `${n.name} ${o.property}`, !o.value, why)))) });
           if (changed()) break;
         }
       if (node && firstVisit && n.nestOverrides && !kept)
@@ -2384,9 +2385,11 @@ const writeComponentSet = async (
         // components hold named in the shared AMBIGUOUS words, never picked by document order.
         for (const m of applyNestOverrides(node as Parameters<typeof applyNestOverrides>[0], n.nestOverrides, (name) => { const c = oneComp(name); return c?.id ? String(c.id) : null; }, (name) => (twice(name) ? nestMissAdvice('AMBIGUOUS', name) : null)))
           misses.push(`${n.name}${m}`);
-      if (!kept) for (const { prop, key, was, list } of moving) {
-        if (!list.length || node.componentProperties?.[key]?.value === was) continue;
-        const r = keepShown(component, `${n.name} ${prop}`, key, was, list);
+      if (!kept) for (const { prop, key, was, list, unread } of moving) {
+        if (node.componentProperties?.[key]?.value === was) continue;   // the set didn't move, so no copy did
+        nestedKeep!.misses.push(...unread);
+        if (!list.size) continue;
+        const r = keepShown(component, `${n.name} ${prop}`, key, was, [...list.keys()], (i) => list.get(i)!);
         const same = nestedKeep!.kept.find((k) => k.property === r.kept.property && k.value === was);
         if (same) same.instances += r.kept.instances; else if (r.kept.instances) nestedKeep!.kept.push(r.kept);
         nestedKeep!.misses.push(...r.misses);

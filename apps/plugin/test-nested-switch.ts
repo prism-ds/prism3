@@ -20,7 +20,13 @@
  *   · an `await` between the set's write and the copies' → `stopped/every pause`;
  *   · `drawn` not asked → `placed/panel`;
  *   · the misses not passed on → `placed/refused`;
- *   · a copy that can't be read skipped with no word → `placed/unread`.
+ *   · a copy that can't be read skipped with no word → `placed/unread`;
+ *   · its switch read through `valueOf`, which swallows the error → `placed/unread switch`;
+ *   · a miss naming the step and not the copy → `placed/refused`, `placed/unread`;
+ *   · the copies not put in order → `placed/follows`;
+ *   · a stopped set's misses not printed → `stopped/refused`, `stopped/list refused`; its kept lines not printed → `stopped/refused`;
+ *   · `if (changed()) break;` dropped after the copies are read → `set/typed while read`;
+ *   · an unread copy named though its set never moved → `set/typed while read`.
  */
 import { makeShim, type Node, type Page } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
@@ -116,6 +122,13 @@ const KEPT = (n: number): string => `steps: ${n} placed ${n === 1 ? 'instance ke
 
 console.log('a set switches a part of a component it nests (#4421)');
 
+/** Make a copy's last step refuse to say what its switches are; the return value undoes it. */
+const shutSwitch = (c: Kid): (() => void) => {
+  const s = under(c, 'step3')!, was = Object.getOwnPropertyDescriptor(s, 'componentProperties')!;
+  Object.defineProperty(s, 'componentProperties', { configurable: true, get: () => { throw new Error('in get_componentProperties: not loaded'); } });
+  return () => { Object.defineProperty(s, 'componentProperties', was); };
+};
+
 /* ── new, and an older file ─────────────────────────────────────────────────────────────────────────────── */
 {
   const w = await world(NOW);
@@ -155,6 +168,18 @@ console.log('a set switches a part of a component it nests (#4421)');
     `#4421 set/turned back on: a last line turned on and a first line turned off by hand are both kept by the next update (${JSON.stringify(k.pre.counts)}; ${v.members().map(v.lines).join(' | ')})`);
   ok(['step1', 'step3'].every((s) => k.pre.handEdits.some((h) => h.member === m.name && h.path.endsWith(s))) && k.said.some((l) => /hand edit/.test(l)),
     `set/named: the check names both steps and the result says they were kept (${k.said.join(' | ').slice(0, 200)})`);
+  // Somebody types on the set's last step while its placed copies are being read: the variant is theirs, and is left whole.
+  const t = await world(BEFORE);
+  const mid = t.members()[2];
+  const [seen, unseen] = [t.place(mid), t.place(mid)];
+  const again = shutSwitch(unseen);
+  const h = mid as unknown as { getInstancesAsync: () => Promise<Kid[]> }, list = h.getInstancesAsync;
+  h.getInstancesAsync = async () => { put(under(mid, 'step3')!, 'number', '7'); return list(); };
+  const e = await t.update(NOW);
+  again();
+  ok(t.numbers(mid) === '1,2,7' && [mid, seen, unseen].every((c) => t.lines(c) === 'on,on,on') && e.said.some((l) => /changed while the update was running/.test(l) && l.includes(String(mid.name))) && !e.said.some((l) => /could not be kept/.test(l)),
+    `#4421 set/typed while read: a number typed on the set while its copies are read is kept, the variant is named, and no copy is said to have lost its line (${t.numbers(mid)}; ${t.lines(mid)}; ${e.said.join(' | ').slice(0, 300)})`);
+
   await v.update(NOW, { handEdits: 'overwrite' });
   ok(v.lines(m).endsWith('on,off'), `set/overwrite: Overwrite puts the last line back off (${v.lines(m)})`);
 }
@@ -165,8 +190,11 @@ console.log('a set switches a part of a component it nests (#4421)');
   const m = w.members()[0];
   const panel = { type: 'FRAME', name: 'Usage', id: '7:1', getSharedPluginData: (_: string, k: string) => (k === DOC_PANEL_KEY ? JSON.stringify({ v: 1, def: 'steps', set: 'x', state: 'live', id: '7:1' }) : '') };
   const [untouched, off, inPanel] = [w.place(m), w.place(m), w.place(m, { parent: panel })];
-  // The same layer seen in a placed instance of a designer's component that holds `untouched`. Listed after it here.
+  // The same layer seen in a placed instance of a designer's component that holds `untouched`. Listed before it here, so
+  // only the order they are written in puts the one it follows ahead.
   const follower = w.place(m, { follows: untouched, parent: { type: 'INSTANCE', name: 'page', parent: null } });
+  const listed = (m as unknown as { copies: Kid[] }).copies;
+  listed.unshift(listed.splice(listed.indexOf(follower), 1)[0]);
   // A copy whose slot somebody filled again: its steps are its own, with ids that name no layer of the set.
   const refilled = w.place(w.members()[1]);
   for (const s of under(refilled, 'items')!.children!) (s as { id: string }).id = `99:${String(s.name)}`;
@@ -185,8 +213,8 @@ console.log('a set switches a part of a component it nests (#4421)');
   const n = await world(BEFORE);
   const no = n.place(n.members()[0], { refuse: true }), yes = n.place(n.members()[0]);
   const s = await n.update(NOW);
-  ok(n.lines(no) === 'on,on,off' && n.lines(yes) === 'on,on,on' && !applyVerdict(s.res).ok && s.said.some((l) => l.includes('step3 connector could not be kept on')),
-    `#4421 placed/refused: a copy Figma won't write is named in the result, and the next copy is still kept (${s.said.join(' | ').slice(0, 300)})`);
+  ok(n.lines(no) === 'on,on,off' && n.lines(yes) === 'on,on,on' && !applyVerdict(s.res).ok && s.said.some((l) => l.includes('steps instance "Checkout 1": step3 connector could not be kept on')),
+    `#4421 placed/refused: a copy Figma won't write is named in the result by its own name, and the next copy is still kept (${s.said.join(' | ').slice(0, 300)})`);
 
   // One deleted before it is read has nothing to keep; one that can't be read for another reason is named.
   const u = await world(BEFORE);
@@ -194,8 +222,17 @@ console.log('a set switches a part of a component it nests (#4421)');
   for (const c of [gone, shut]) Object.defineProperty(c, 'children', { get: () => { throw new Error('in get_children: not loaded'); } });
   Object.defineProperty(gone, 'removed', { value: true });
   const t = await u.update(NOW);
-  ok(u.lines(open) === 'on,on,on' && !applyVerdict(t.res).ok && t.said.some((l) => /1 field still differs/.test(l) && l.includes('step3 connector could not be kept on (Error: in get_children: not loaded)')),
+  ok(u.lines(open) === 'on,on,on' && !applyVerdict(t.res).ok && t.said.some((l) => /1 field still differs/.test(l) && l.includes('steps instance "Checkout 2": step3 connector could not be kept on (Error: in get_children: not loaded)')),
     `#4421 placed/unread: a copy that can't be read is named, one deleted isn't, and the next is kept (${t.said.join(' | ').slice(0, 300)})`);
+
+  // The copy opens but its step's switch won't read. One in a panel Prism3 draws has nothing to keep, read or not.
+  const x = await world(BEFORE);
+  const [blind, next, drawn] = [x.place(x.members()[0]), x.place(x.members()[0]), x.place(x.members()[0], { parent: panel })];
+  const back = [blind, drawn].map(shutSwitch);
+  const y = await x.update(NOW);
+  back.forEach((b) => b());
+  ok(x.lines(blind) === 'on,on,off' && x.lines(next) === 'on,on,on' && !applyVerdict(y.res).ok && y.said.some((l) => /1 field still differs/.test(l) && l.includes('steps instance "Checkout 1": step3 connector could not be kept on (Error: in get_componentProperties: not loaded)')) && y.said.includes(KEPT(1)),
+    `#4421 placed/unread switch: a copy whose switch can't be read is named, and the next is kept (${y.said.join(' | ').slice(0, 300)})`);
 
   const p = await world(BEFORE);
   const free = p.place(p.members()[0]);
@@ -241,6 +278,37 @@ console.log('a set switches a part of a component it nests (#4421)');
     if (w.lines(mine) !== 'on,on,off' || w.lines(other) !== 'on,on,on') bad.push(`pause ${at}: ${w.lines(mine)}; ${w.lines(other)}`);
   }
   ok(paused >= 4 && !bad.length, `#4421 stopped/switched meanwhile: a placed copy's last line turned off at each of the ${paused} pauses stays off, and the other copy keeps its line (${bad[0] ?? 'none switched back'})`);
+}
+
+/* ── a copy Figma refuses, in a run that stops ─────────────────────────────────────────────────────────── */
+{
+  // Only the run that moved the set can say it: the next one finds the set already switched.
+  const NAMED = 'steps instance "Checkout 1": step3 connector could not be kept on (Error: in setProperties: refused)';
+  const silent: string[] = [];
+  let stops = 0;
+  for (let at = 1; at <= 80; at++) {
+    const w = await world(BEFORE);
+    const m = w.members()[0];
+    const no = w.place(m, { refuse: true });
+    w.place(m);
+    let n = 0;
+    const r = await w.update(NOW, { yieldTo: async () => { if (++n >= at) throw new Error('stopped'); } });
+    if (n < at) break;
+    stops++;
+    const moved = w.lines(no) === 'on,on,off';
+    const v = applyVerdict(r.res);
+    if (!r.said.some((l) => /stopped \(/.test(l)) || moved !== r.said.some((l) => l.includes(NAMED)) || moved !== v.causes.some((c) => c.reasons.some((x) => x.includes(NAMED))) || moved !== r.said.includes(KEPT(1))) silent.push(`stop ${at}: ${w.lines(no)}; ${r.said.join(' | ').slice(0, 300)}`);
+    if (!moved) silent.push(`stop ${at}: the variant was not reached`);
+  }
+  ok(stops >= 4 && !silent.length, `#4421 stopped/refused: at each of ${stops} pauses the stopped run names the copy Figma refused and says what it kept (${silent[0] ?? 'none silent'})`);
+
+  const w = await world(BEFORE);
+  const [first, second] = w.members();
+  w.place(first, { refuse: true });
+  (second as unknown as { getInstancesAsync: () => Promise<Kid[]> }).getInstancesAsync = async () => { throw new Error('in getInstancesAsync: refused'); };
+  const r = await w.update(NOW);
+  ok(w.lines(second) === 'on,on,on' && r.said.some((l) => /stopped \(.*getInstancesAsync/.test(l)) && r.said.some((l) => l.includes(NAMED)),
+    `#4421 stopped/list refused: Figma refusing the next variant's copies stops the run, which still names the one it refused before (${r.said.join(' | ').slice(0, 400)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
