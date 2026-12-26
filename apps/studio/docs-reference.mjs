@@ -4,6 +4,7 @@
  * shown as the file has it; a page's own words are in `_page.html`.
  *
  *   · `commands`: every command an agent can call. A tool's input schema stays in the JSON, which the page links.
+ *   · `figma-conventions`: how a Prism3 Figma file is laid out and named.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,5 +49,34 @@ const commands = page('commands', ({ mcp, agentLink, cli }, word, heads) => {
   };
 });
 
+const conventions = page('figma-conventions', ({ pages, components, icons, nativeSlots, variables, canvasFurniture }, word, heads) => {
+  const names = (list) => list.map(code).join(', ');
+  const rules = (...of) => of.map((x) => para(prose(x.rule)));
+  /** A section's pages as the file has them: an alphabetical section is sorted as `comparePageNames`
+   *  (apps/plugin/src/file-setup.ts) sorts it, whatever order the taxonomy lists them in. */
+  const key = (p) => p.name.replace(pages.prefix, '').toLowerCase();
+  const inOrder = (s) => (s.order === 'alphabetical' ? [...s.pages].sort((a, b) => (key(a) < key(b) ? -1 : 1)) : s.pages);
+  const pageCell = (p) => prose(p.name) + (p.usagePanelLead ? ` ${code(`usagePanelLead: ${p.usagePanelLead}`)}` : '');
+  /** What a component's rules speak of beside its variant properties, under the keys the file gives them. */
+  const variants = (c) => [
+    ...c.variantProperties.map((v) => `${code(v.name)} ${prose(v.values.join(', '))}`),
+    ...Object.entries({ values: c.values, 'codeOnly.axes': c.codeOnly?.axes, 'codeOnly.states': c.codeOnly?.states })
+      .filter(([, list]) => list).map(([k, list]) => `${code(k)} ${prose(list.join(', '))}`),
+  ].join('<br>');
+  /** A slot's settings, one to a line, as the file names them. */
+  const settings = (s) => Object.entries(s ?? {}).map(([k, v]) => code(`${k}: ${v}`)).join('<br>');
+  return {
+    facts: { sets: components.list.length, glyphs: icons.glyphs.length, collections: variables.collections.length },
+    sections: [
+      ['pages', [...rules(pages), table(heads(['section', 'pages']), pages.sections.map((s) => [prose(s.header), inOrder(s).map(pageCell).join('<br>')]))]],
+      ['sets', [...rules(components, components.privatePrefix, components.placement, components.codeOnly), table(heads(['set', 'page', 'variants']), components.list.map((c) => [code(c.figmaName), prose(c.page), variants(c)]))]],
+      ['icons', [...rules(icons), `<ul class="cols">${icons.glyphs.map((g) => `<li>${code(`${icons.namespace}/${g}`)}</li>`).join('')}</ul>`]],
+      ['slots', [...rules(nativeSlots), table(heads(['set', 'property', 'settings', 'preferred']), nativeSlots.slots.map((s) => [code(s.component), code(s.property), settings(s.settings), names(s.preferred ?? [])]))]],
+      ['variables', [...rules(variables), table(heads(['collection', 'modes']), variables.collections.map((c) => [code(c.name), names(c.modes ?? [])]))]],
+      ['furniture', [...rules(canvasFurniture, canvasFurniture.aboutFrame, canvasFurniture.coverFrame, canvasFurniture.usagePanel, canvasFurniture.fileTemplates), para(names(canvasFurniture.fileTemplates.names))]],
+    ],
+  };
+});
+
 /** Every reference page, by its address below `/docs/`. */
-export const REFERENCE_PAGES = { 'reference/commands.html': commands };
+export const REFERENCE_PAGES = { 'reference/commands.html': commands, 'reference/figma-conventions.html': conventions };
