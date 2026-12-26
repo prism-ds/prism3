@@ -17,13 +17,12 @@
  *
  * SUBJECT: the real executor and the real update. ORACLE: the stand-in's own nodes, against the decision's numbers, typed here.
  */
-import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, type AnatomyPlan } from '@prism3/engine/components';
+import { componentDefs, diffAnatomy, type HostNode, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, type AnatomyPlan } from '@prism3/engine/components';
 import { makeShim, type Node, type Page } from './component-shim';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { applyUpdate, previewHashOf } from './src/update-apply';
 import { previewUpdate } from './src/update-plan';
-import { FIELDS } from '@prism3/engine/anatomy-readback';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -127,7 +126,9 @@ console.log('sign-in words — the three providers\' words match in a file that 
   const plan = labelOf(plans.find((p) => p.coord.provider === 'google' && p.size === 'large')!);
   const ports = { varName: (id: string) => id, styleName: () => null, styleSize: (n: string) => (STYLE_PX[n] ? { size: STYLE_PX[n]!, variable: `V:${STYLE_PX[n]}` } : null) };
   const good = { fontName: { family: 'Google Sans', style: 'Medium' }, fontSize: 18, lineHeight: { unit: 'PERCENT', value: 142.85714721679688 }, boundVariables: { fontSize: [{ id: 'V:18' }] } };
-  const read = (n: object, p: object = ports): string | null => FIELDS.literalFont!.check!(plan.literalFont, n as never, p as never);
+  const big = plans.find((p) => labelOf(p) === plan)!;
+  const read = (n: object, p: object = ports): string | null =>
+    diffAnatomy([{ ...big, root: plan }], [{ name: 'label', type: 'TEXT', children: [], ...n } as unknown as HostNode], () => 'label', p as never).find((d) => d.field === 'literalFont')?.actual ?? null;
   const says = [read({ ...good, boundVariables: {} }), read({ ...good, lineHeight: { unit: 'PIXELS', value: 20 } }), read({ ...good, boundVariables: { fontSize: [{ id: 'V:14' }] } }), read(good, { ...ports, styleSize: undefined })];
   ok(read(good) === null && says.every((x) => !!x), `words/read back: a label bound as the style is reads right, and one with no binding, another size's, the old fixed line or no way to read the style does not (${says.join(' | ')}; right: ${read(good)})`);
 }
