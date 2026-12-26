@@ -2851,14 +2851,14 @@
       ],
       "description": "Disabled control fill — one muted neutral, any intent",
       "value": {
-        "r": 0.2705882489681244,
-        "g": 0.26274511218070984,
-        "b": 0.2549019753932953,
+        "r": 0.2235294133424759,
+        "g": 0.21568627655506134,
+        "b": 0.2078431397676468,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/700"
+        "name": "hds/core/palette/neutral/750"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-disabled-fill)"
@@ -2874,14 +2874,14 @@
       ],
       "description": "Label, icon or mark on a disabled fill — muted, 3:1",
       "value": {
-        "r": 0.7098039388656616,
-        "g": 0.7019608020782471,
-        "b": 0.6980392336845398,
+        "r": 0.658823549747467,
+        "g": 0.6509804129600525,
+        "b": 0.6470588445663452,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/250"
+        "name": "hds/core/palette/neutral/300"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-disabled-on-fill)"
