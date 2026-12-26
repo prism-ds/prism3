@@ -285,7 +285,7 @@ export type FigmaNodePlan = {
    *  axes is affordable rather than a budget the payload has to fight. */
   nestExpose?: readonly string[];
   /** For a `NESTED_INSTANCE`: PER-INSTANCE OVERRIDES (#2645), from `PartDef.overrides`, in the def's order (texts,
-   *  then swaps). Present ONLY on a part that declares them, so every other plan is byte-identical.
+   *  then swaps, then booleans). Present ONLY on a part that declares them, so every other plan is byte-identical.
    *
    *  `property` is the Figma property NAME the nested set declares, WITHOUT its `#id` suffix: the suffix is the
    *  file's, minted by `addComponentProperty`, so the plan cannot know it. Each executor finds the one key on the
@@ -1065,12 +1065,12 @@ export const ICON_INSET_CHILD = 'glyph';
 export type NestItemPrefer = { item: string; prefer: string; variant: Record<string, string> };
 
 /** One per-instance override on a nested instance (#2645) — see `FigmaNodePlan.nestOverrides`. */
-export type NestOverride = { property: string; type: 'TEXT' | 'INSTANCE_SWAP'; value: string };
+export type NestOverride = { property: string; type: 'TEXT' | 'INSTANCE_SWAP'; value: string } | { property: string; type: 'BOOLEAN'; value: boolean };
 
 /**
  * A PART'S OVERRIDES, RESOLVED against the nested def (#2645): each `texts` key to the Figma name of the nested def's
  * TEXT property, each `swaps` key to the Figma name of its INSTANCE_SWAP property with the glyph resolved to the icon
- * set's component. THROWS on a key the nested def does not declare and on a glyph the icon set does not draw, so a
+ * set's component, each `booleans` key to the Figma name of its switch (#4421). THROWS on a key the nested def does not declare and on a glyph the icon set does not draw, so a
  * misspelled override fails the projection rather than building an instance that silently keeps its default.
  */
 export const nestOverridesOf = (defId: string, partName: string, p: PartDef, brand?: ComponentDef['brandGlyphs']): NestOverride[] | undefined => {
@@ -1089,6 +1089,11 @@ export const nestOverridesOf = (defId: string, partName: string, p: PartDef, bra
     if (!v) throw new Error(`${defId}: anatomy part '${partName}' overrides swap '${key}', which '${nested.id}' does not declare — its swaps are [${Object.keys(fp.swaps ?? {}).join(', ') || 'none'}] (#2645)`);
     if (!(ICON_NAMES as readonly string[]).includes(glyph) && !brand?.[glyph]) throw new Error(`${defId}: anatomy part '${partName}' swaps '${key}' to '${glyph}', which is no glyph the icon set draws${iconSuccessor(glyph) ? `; use '${iconSuccessor(glyph)}', the name that replaced it` : ''} (#2645)`);
     out.push({ property: swapFigmaName(key, v), type: 'INSTANCE_SWAP', value: iconComponentName(glyph) });
+  }
+  for (const [key, value] of Object.entries(p.overrides.booleans ?? {})) {
+    const b = fp.booleans?.[key];
+    if (!b) throw new Error(`${defId}: anatomy part '${partName}' overrides boolean '${key}', which '${nested.id}' does not declare — its booleans are [${Object.keys(fp.booleans ?? {}).join(', ') || 'none'}] (#4421)`);
+    out.push({ property: booleanFigmaName(key, b), type: 'BOOLEAN', value });
   }
   return out;
 };
@@ -4502,7 +4507,7 @@ export const resolveNestMemberSrc = (): string => resolveNestMember.toString();
  * WRITE A NESTED INSTANCE'S OVERRIDES, AND READ EACH ONE BACK (#2645). Both executors call this on the instance
  * they just created or, on Update, kept in place, so the two cannot drift in what they write or how they say it.
  *
- * THE KEY IS THE FILE'S. Figma suffixes a TEXT or INSTANCE_SWAP property with `#` and an id `addComponentProperty`
+ * THE KEY IS THE FILE'S. Figma suffixes a TEXT, INSTANCE_SWAP or BOOLEAN property with `#` and an id `addComponentProperty`
  * minted (`number#12:3`), and `setProperties` takes only that full key. So each override finds, on the instance's own
  * `componentProperties`, the ONE key whose name before `#` is the plan's `property` and whose type is the plan's
  * `type`. None, or more than one, is a miss and nothing is written: guessing between two same-named properties is
@@ -4520,7 +4525,7 @@ export const resolveNestMemberSrc = (): string => resolveNestMember.toString();
  */
 // #1182: `props[k]!`: `k` is one of `Object.keys(props)`; `keys[0]!`: read only when `keys.length === 1`. Type-only, so the source this ships as is unchanged, and no helper is called: it closes over nothing.
 export const applyNestOverrides = (
-  inst: { componentProperties?: unknown; setProperties?: (props: Record<string, string>) => void },
+  inst: { componentProperties?: unknown; setProperties?: (props: Record<string, string | boolean>) => void },
   overrides: readonly NestOverride[],
   idOf: (component: string) => string | null,
   /** #3828: the words for a swap value two or more plain components hold, so neither is picked by document order (the
@@ -4539,7 +4544,7 @@ export const applyNestOverrides = (
       out.push(head + '(' + (keys.length ? keys.length + ' ' + o.type + ' properties' : 'no ' + o.type + ' property') + ' of that name on the nested instance; it keeps its default)');
       continue;
     }
-    let want = o.value;
+    let want: string | boolean = o.value;
     if (o.type === 'INSTANCE_SWAP') {
       const amb = ambiguous ? ambiguous(o.value) : null;
       if (amb) { out.push(head + '(' + o.value + ': ' + amb + '; the nested instance keeps its default)'); continue; }
@@ -4548,9 +4553,9 @@ export const applyNestOverrides = (
       want = id;
     }
     if (props[keys[0]!]!.value === want) continue;
-    const w: Record<string, string> = {};
+    const w: Record<string, string | boolean> = {};
     w[keys[0]!] = want;
-    try { (inst.setProperties as (props: Record<string, string>) => void)(w); } catch (e) {
+    try { (inst.setProperties as (props: Record<string, string | boolean>) => void)(w); } catch (e) {
       out.push(head + 'REFUSED (' + (e && (e as Error).message ? (e as Error).message : String(e)) + ')');
       continue;
     }

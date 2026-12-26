@@ -64,7 +64,7 @@ import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
 import { withDocBlock } from './doc-block';
-import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
+import { docPanelReaches, isLivePanel, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
@@ -1282,6 +1282,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       else if (e) for (const l of [f.edits.changed, f.edits.added]) for (const path of l) e.keep.add(path);
     }
   };
+  // #4421: filled as the pass goes, so a run stopped part-way still says what it kept on placed copies.
+  const nested = { kept: [] as KeptDefault[], misses: [] as string[], drawn: (n: unknown): boolean => isLivePanel(n as PNode) || isLiveSpecPanel(n) };
+  const nestedKept = (): void => { if (nested.kept.length) (out.keptDefaults ??= []).push(...nested.kept); out.content.push(...nested.misses); };
   let r: ComponentApplyResult;
   try {
     r = await applyComponentPlan(t.plans, api, {
@@ -1295,7 +1298,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
       ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
-      update: { members: work.members, retained: new Set(retained), // With no member to write and none to add, there is nothing a person's edit could meet.
+      update: { members: work.members, retained: new Set(retained), nested, // With no member to write and none to add, there is nothing a person's edit could meet.
         ...(work.members.size || p.adds.length || edits.told() ? { during: { edits, adds: new Set(p.adds), ...(t.single ? {} : { set: live }) } } : {}) },
       made: madeBefore,
     });
@@ -1304,6 +1307,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   } catch (err) {
     recordMade(live, t.plans, defsBefore, leftover);
     leftOut();
+    nestedKept();
     out.stopped = failureDetail(err);
     try { await recordAgain(); } catch { /* the stop is the failure to report */ }
     // A STOPPED SET COUNTS THE MEMBERS IT FINISHED (#3449). The pass returned nothing, so they are read off the host: a
@@ -1323,6 +1327,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // #5984: the pass adds a missing link on every member, and records only the ones it updated.
   if (r.refsRelinked) await recordLateLinks(t.def, live, t.plans);
   out.updated = r.updatedInPlace ?? [];
+  nestedKept();
   out.content.push(...keepMisses);
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a

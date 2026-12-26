@@ -60,6 +60,7 @@ import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
+import { keepShown, notKept, showingNested, type KeepNode, type KeptDefault } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
@@ -228,7 +229,7 @@ export interface CompNode {
    *  plan's `nestTexts` names, then written through `setProperties`, the one way the host takes an instance's
    *  property override. */
   readonly componentProperties?: Record<string, { type?: string; value?: unknown }>;
-  setProperties?(properties: Record<string, string>): void;
+  setProperties?(properties: Record<string, string | boolean>): void;
   /** THE #865 SURFACE — properties this executor writes only to state Figma's default EXPLICITLY, so
    *  that nothing a built node carries is a default nobody decided. None of these existed on the port
    *  before, and their absence is why the defect was invisible from inside the type: a port that cannot
@@ -704,6 +705,9 @@ export type ComponentUpdate = {
   /** Members the plan no longer has, kept in the set and marked deprecated (Q2). The layout pass leaves them
    *  where they are, as it leaves any child it has no cell for, and does not report them as strays. */
   retained?: ReadonlySet<string>;
+  /** #4421: where a nested part's switch the update moved is kept on placed copies (`showingNested`). The caller's own
+   *  lists, so a run that stops part-way still says what it kept and what it couldn't. `drawn`: what Prism3 draws itself. */
+  nested?: { kept: KeptDefault[]; misses: string[]; drawn: (n: unknown) => boolean };
   /** #5890: what a person changes while the pass runs (`run-edits.ts`), holding how each member read as the pass started, and
    *  the members it may add. A member it doesn't hold is never written, and a missing one it may not add was deleted since. */
   during?: { edits: RunEdits; adds: ReadonlySet<string>; /** The set itself, wherever it is now: looked for on its page, one moved meanwhile reads as missing and is built again. */ set?: unknown };
@@ -2363,11 +2367,30 @@ const writeComponentSet = async (
       if (node) instanceValuesWritten.add(node);
       // The preference that did not resolve (#2661), named once per instance: `toSlots` visits a slot's items twice.
       if (node && firstVisit && pre && pre.miss !== undefined) misses.push(`${n.name}.nestPrefer -> ${n.nestPrefer} (in this file, but it did not resolve: ${pre.miss.slice(1)}; made from ${n.nestTarget} instead)`);
+      // #4421: a switch about to move is read on the placed copies first, and written back onto them in the same turn as
+      // the set's own write below, with no wait between, so a run stopped anywhere leaves each as it looked.
+      const moving: { prop: string; key: string; was: boolean; list: KeepNode[] }[] = [];
+      const nestedKeep = opts.update?.nested;
+      if (node && ex && firstVisit && nestedKeep && !kept)
+        for (const o of n.nestOverrides ?? []) {
+          if (o.type !== 'BOOLEAN') continue;
+          const key = Object.keys(node.componentProperties ?? {}).find((k) => k.split('#')[0] === o.property);
+          if (!key || node.componentProperties![key].value !== !o.value) continue;
+          moving.push({ prop: o.property, key, was: !o.value, list: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (why) => nestedKeep.misses.push(notKept(component, '', `${n.name} ${o.property}`, !o.value, why)))) });
+          if (changed()) break;
+        }
       if (node && firstVisit && n.nestOverrides && !kept)
         // #3828: the swap value read through `oneComp`, as the nest and swap targets are (#1796), and a name two plain
         // components hold named in the shared AMBIGUOUS words, never picked by document order.
         for (const m of applyNestOverrides(node as Parameters<typeof applyNestOverrides>[0], n.nestOverrides, (name) => { const c = oneComp(name); return c?.id ? String(c.id) : null; }, (name) => (twice(name) ? nestMissAdvice('AMBIGUOUS', name) : null)))
           misses.push(`${n.name}${m}`);
+      if (!kept) for (const { prop, key, was, list } of moving) {
+        if (!list.length || node.componentProperties?.[key]?.value === was) continue;
+        const r = keepShown(component, `${n.name} ${prop}`, key, was, list);
+        const same = nestedKeep!.kept.find((k) => k.property === r.kept.property && k.value === was);
+        if (same) same.instances += r.kept.instances; else if (r.kept.instances) nestedKeep!.kept.push(r.kept);
+        nestedKeep!.misses.push(...r.misses);
+      }
       // THE HOST'S PREFERENCE FOR THE NESTED COMPONENT'S DEFAULT ITEMS (#2661, owner decision Q418): Dialog's group has its
       // Cancel swapped to Button.Neutral when the file has it. Once per instance like the overrides, and not onto an
       // instance a designer changed by hand (`kept`). `applyNestItemPrefers` is shared with the paste payload, decision and wording.

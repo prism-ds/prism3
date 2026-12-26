@@ -801,7 +801,7 @@ export const slider: ComponentDef = {
     ],
     unverified: [
       'Figma draws three milestone labels (the ends and one between) spaced evenly, so a middle value sits exactly only at the halfway point; code places one label under each value in milestones (Q550 d). A file that needs more labels between the ends has none to turn on.',
-      'The nested inputs in Figma show TextField\'s own label ("Label") and its message: a host can set a nested instance\'s text and swap properties, not a boolean or a property two levels down (#2781); in code the inputs are labeled "Minimum" and "Maximum" and carry no message.',
+      'The nested inputs in Figma show TextField\'s own label ("Label"): a host cannot set a property two levels down (#2781); in code the inputs are labeled "Minimum" and "Maximum".',
     ],
     evolution: [
       '2026-12-22 (#5577, owner decision): the label is hidden by default, so `hideLabel` defaults to true and the `header` axis leads with `value`. It led with `both`.',

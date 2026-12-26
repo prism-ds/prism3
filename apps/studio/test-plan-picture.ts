@@ -148,6 +148,11 @@ ok(tag !== lined && tag.includes('--pv-radius-round') && !lined.includes('--pv-r
 let bad = ''; try { pictures.member('button', { size: 'huge' }); } catch (e) { bad = (e as Error).message; }
 ok(/'button' has no size=huge/.test(bad), 'MEMBER: a value the set does not have is refused by name');
 ok(pictures.member('pagination-item', { selection: 'selected', state: 'hover' }) === null, 'MEMBER: a member the set leaves out answers null');
+// #4421. Mutation: `switches` not read in `expand` → `MEMBER: … three steps, two lines`.
+for (const orientation of ['horizontal', 'vertical']) {
+  const drawn = JSON.stringify(pictures.member('steps', { orientation })).match(/"name":"connector[HV]"/g)?.length;
+  ok(drawn === 2, `MEMBER: Steps, ${orientation}, draws three steps, two lines, none after the last (${drawn})`);
+}
 ok(JSON.stringify(pictures.member('switch-row')).includes('control/size/md/thumb'), 'MEMBER: a nested set is drawn into its host');
 
 console.log(`\n${executed - failed}/${executed} plan-picture assertions passed.`);

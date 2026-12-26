@@ -1503,7 +1503,8 @@ export type PartFields = {
    *  until a designer types over them, in every member.
    *
    *  KEYED BY THE NESTED DEF'S PROP KEY, never by a Figma name: `texts` by a key of the nested def's
-   *  `figmaProperties.texts`, `swaps` by a key of its `figmaProperties.swaps`. The projection resolves each to the
+   *  `figmaProperties.texts`, `swaps` by a key of its `figmaProperties.swaps`, `booleans` (#4421) by a key of its
+   *  `figmaProperties.booleans`: a part of the nested component shown or hidden. The projection resolves each to the
    *  Figma property name the nested set declares (`figmaName`, falling back to the key), so a renamed panel label
    *  moves both ends at once. A key the nested def does not declare is refused at projection, where the registry is
    *  known (this module has none to check against).
@@ -1516,7 +1517,7 @@ export type PartFields = {
    *  host's axes, which is what every case so far needs. On `nest-fixed` and `nest-exposed` only, on an `absolute` or
    *  `nest` part: those are the kinds that build an instance of a named component. Each executor writes it with
    *  `setProperties` after the instance is created (or, on Update, in place), and reads it back. */
-  overrides?: { texts?: Record<string, string>; swaps?: Record<string, string> };
+  overrides?: { texts?: Record<string, string>; swaps?: Record<string, string>; booleans?: Record<string, boolean> };
   /** For a `nest` part: the nested instance's own TEXT property values, by the nested def's `figmaProperties.texts`
    *  key (#2317). A component set has ONE default per text property, so a host that needs its nested instance to
    *  say something else (the Password field's Button reading "Show", not "Button") states it here, and both
@@ -6273,8 +6274,11 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       if (!builds)
         e.push(`anatomy part '${n}' declares 'overrides' but is kind '${p.kind}'${p.nesting ? ` with nesting '${p.nesting.kind}'` : ''} — an override is set on an instance of a named component, so only an 'absolute' or 'nest' part that is 'nest-fixed' or 'nest-exposed' carries one (#2645)`);
       const entries = [...Object.entries(p.overrides.texts ?? {}), ...Object.entries(p.overrides.swaps ?? {})];
-      if (!entries.length || (p.overrides.texts && !Object.keys(p.overrides.texts).length) || (p.overrides.swaps && !Object.keys(p.overrides.swaps).length))
-        e.push(`anatomy part '${n}' declares 'overrides' with an empty map — name at least one text or swap property, or drop the field (#2645)`);
+      const maps = [p.overrides.texts, p.overrides.swaps, p.overrides.booleans].filter((m) => m !== undefined);
+      if (!maps.length || maps.some((m) => !Object.keys(m).length))
+        e.push(`anatomy part '${n}' declares 'overrides' with an empty map — name at least one text, swap or boolean property, or drop the field (#2645)`);
+      for (const [k, v] of Object.entries(p.overrides.booleans ?? {}))
+        if (typeof v !== 'boolean') e.push(`anatomy part '${n}' overrides boolean '${k}' with ${JSON.stringify(v)} — a switch is true or false (#4421)`);
       for (const [k, v] of entries)
         if (typeof v !== 'string' || !v.trim())
           e.push(`anatomy part '${n}' overrides '${k}' with an empty value — a text override sets the nested text and a swap names a glyph; neither can be empty (#2645)`);

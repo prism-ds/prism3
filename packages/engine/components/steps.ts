@@ -26,16 +26,17 @@
  *
  * SIZE ORDER (owner decisions Q347 A and Q359 B): medium first, the code default.
  */
-import { ComponentDef } from '../component-schema';
+import { ComponentDef, type PartDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
 // `number` is the step's position, not copy: StepItem's `number` text defaults to "1", so the second and third items set
-// theirs (`nestTexts`, #2317) and an inserted Steps reads 1, 2, 3 (#3055 review). The complete step shows a check.
-const step = (status: 'complete' | 'current' | 'upcoming', note: string, number?: string) => ({
+// theirs and an inserted Steps reads 1, 2, 3 (#3055 review). The complete step shows a check. The last item turns its
+// line off (#4421), because no step follows it.
+const step = (status: 'complete' | 'current' | 'upcoming', note: string, overrides?: PartDef['overrides']) => ({
   kind: 'nest' as const,
   nests: 'step-item',
   nesting: { kind: 'nest-fixed' as const, variant: { status, orientation: 'horizontal', size: 'medium' }, follow: ['orientation', 'size'] },
-  ...(number ? { nestTexts: { number } } : {}),
+  ...(overrides ? { overrides } : {}),
   note,
 });
 
@@ -101,8 +102,8 @@ export const steps: ComponentDef = {
         note: 'The steps: a native slot holding StepItem instances in a row or a column, one complete, one current and one not started by default.',
       },
       step1: step('complete', 'A complete step, with a check and a link back.'),
-      step2: step('current', 'The current step, its disc filled.', '2'),
-      step3: step('upcoming', 'A step not started yet, its disc outlined.', '3'),
+      step2: step('current', 'The current step, its disc filled.', { texts: { number: '2' } }),
+      step3: step('upcoming', 'A step not started yet, its disc outlined.', { texts: { number: '3' }, booleans: { connector: false } }),
     },
     codeOnly: [
       {
@@ -121,7 +122,7 @@ export const steps: ComponentDef = {
         class: 'semantics',
         disposition: 'refused',
         description:
-          'The last step\'s line — Steps draws no line after the last step: it sets connector={false} on it. In Figma the designer turns the line off on the last step.',
+          'The last step\'s line — Steps draws no line after the last step: it sets connector={false} on it. In Figma the last of the three default steps has its line off, so a designer who adds a step after it turns that line on.',
       },
       {
         class: 'responsive-layout',
@@ -130,13 +131,10 @@ export const steps: ComponentDef = {
           'Sharing the width — across a row each step grows to share the width and its line fills the space to the next step. Down a column each line runs to the next step\'s disc. In Figma the lines have a fixed nominal length.',
       },
       {
-        // Superseded (#6036, owner decision 2026-12-23): the row becomes the vertical list, as `docs.implementation` says. A
-        // comment, not an edit: this text is in the plan digest, so changing it would mark the built set out of date with
-        // nothing drawn changed. Correct it with the next change that rebuilds the set.
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
-          'The narrow collapse — when the row does not fit, a container query swaps it for one line naming the current step and the count, "Step 2 of 3: Payment" (DRAFT copy, owner decision 6 on #3055), still inside the <nav>. responsive={false} turns it off. Figma has no member for it.',
+          'The narrow layout — when the row does not fit, a container query lays the same steps out as the vertical list, still inside the <nav>. responsive={false} turns it off. Figma has no member for it.',
       },
       {
         class: 'static-placeholder',
@@ -189,7 +187,6 @@ export const steps: ComponentDef = {
       'Mark exactly one step as current',
       'Keep step names short, so the row fits',
       'Link complete steps only when going back keeps the person\'s work',
-      'Turn the line off on the last step',
       'Leave the step a person is on as current even when it has an error, and show the error on the page',
     ],
     implementation: [
@@ -232,6 +229,7 @@ export const steps: ComponentDef = {
     evolution: [
       '2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs\' items-slot shape. No KB brief exists (decision 9).',
       'Owner decision (2026-12-23, #6036): where the row does not fit, the vertical list replaces it. This replaces decision 6 on #3055, one line naming the current step, which lost the links to earlier steps and the error on a failed one.',
+      '2026-12-26 (#4421): the last default step turns its line off, by the owner\'s decision on #4341. The step numbers moved to the same mechanism, so a number a designer typed on the set is kept by an update.',
     ],
   },
 };

@@ -52,8 +52,8 @@ const UNDRAWN = [
   'primaryAxisSizingMode', 'counterAxisSizingMode',
 ] as const satisfies readonly (keyof FigmaNodePlan)[];
 
-/** The words and icons a host sets on an instance, by the nested set's own property names. */
-type Set_ = { texts: Record<string, string>; swaps: Record<string, string> };
+/** The words, icons and switches a host sets on an instance, by the nested set's own property names. */
+type Set_ = { texts: Record<string, string>; swaps: Record<string, string>; switches: Record<string, boolean> };
 
 export type PictureSource = {
   /** One member. Axes left out take the sample's value, then the set's first. Null where the set has no such member. */
@@ -108,15 +108,15 @@ export const pictureSource = (materialize: (def: ComponentDef) => ComponentDef):
   };
 
   const expand = (n: FigmaNodePlan, dir: FigmaNodePlan['layoutMode'], set: Set_, ink: string | undefined, nests: Readonly<Record<string, PictureCoord>>): PictureNode | null => {
-    if (n.visible === false) return null;
+    if (!((n.visibleProp !== undefined ? set.switches[n.visibleProp] : undefined) ?? n.visible ?? true)) return null;
     const own = ink ?? n.literalTint ?? (n.fixedPaint ? undefined : n.descendantFills);
     if (n.type === 'INSTANCE_SWAP' || n.type === 'NESTED_INSTANCE') {
       const swapped = (n.propertyRef?.field === 'mainComponent' && set.swaps[n.propertyRef.prop]) || n.swapTarget;
       const target = n.type === 'INSTANCE_SWAP'
         ? targetOf(swapped === ICON_PLACEHOLDER || !swapped ? PICTURE_ICON : swapped, undefined)
         : targetOf(n.nestPrefer ?? n.nestTarget!, { ...n.nestVariant, ...nests[n.name] });
-      const texts = { ...n.nestTexts }, swaps: Record<string, string> = {};
-      for (const o of n.nestOverrides ?? []) (o.type === 'TEXT' ? texts : swaps)[o.property] = o.value;
+      const texts = { ...n.nestTexts }, swaps: Record<string, string> = {}, switches: Record<string, boolean> = {};
+      for (const o of n.nestOverrides ?? []) if (o.type === 'BOOLEAN') switches[o.property] = o.value; else (o.type === 'TEXT' ? texts : swaps)[o.property] = o.value;
       // The host's choice for an item inside the nested component, made on a copy: the plan is shared.
       const prefer = (c: FigmaNodePlan): FigmaNodePlan => {
         const to = n.nestItemPrefer?.find((p) => p.item === c.name);
@@ -132,7 +132,7 @@ export const pictureSource = (materialize: (def: ComponentDef) => ComponentDef):
         ...(fillsX ? { placementWidth: undefined } : {}), ...(fillsY ? { placementHeight: undefined } : {}),
         ...Object.fromEntries(PLACE.map((k) => [k, n[k]])),
       };
-      return expand(merged, dir, { texts, swaps }, own, {});
+      return expand(merged, dir, { texts, swaps, switches }, own, {});
     }
     const { type, children, ...fields } = n;
     const words = n.propertyRef?.field === 'characters' ? set.texts[n.propertyRef.prop] : undefined;
@@ -150,7 +150,7 @@ export const pictureSource = (materialize: (def: ComponentDef) => ComponentDef):
   return {
     member: (id, coord = {}) => {
       const root = planOf(id, coord);
-      return root && expand(root, undefined, { texts: {}, swaps: {} }, undefined, PICTURE_SAMPLE[id]?.nest ?? {});
+      return root && expand(root, undefined, { texts: {}, swaps: {}, switches: {} }, undefined, PICTURE_SAMPLE[id]?.nest ?? {});
     },
     axes: (id) => Object.fromEntries(axesOf(defOf(id)).map((a) => [a.shown, a.values])),
   };
