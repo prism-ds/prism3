@@ -38591,7 +38591,8 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // → `sent back`; noting it as out of sight though it shows changes nothing seen (the browser's focus keeps it in sight); the
 // stylesheet's scroll padding kept while focus is in the cards → `in the cards`; Details shown by `scrollIntoView` again →
 // `Details opened with focus on the page`; `onFocus` folding the card for `copyText`'s own box → `Copy: the card stays open`;
-// `inSight` counting what is under the dock → `sent back under the dock`.
+// `inSight` counting what is under the dock → `sent back under the dock`; `PAGES` asking for `.p3-review-scroll` whether or
+// not it scrolls → `start 300`.
 const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
 const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
@@ -39043,6 +39044,26 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       ok(y === 0, `${where}: short ${h}, Details opened with focus on the page: the page doesn't move (${y})`);
     }
     await smallDrop(page, SMALL.id, SMALL_INFO.id);
+    // From the review of #6626: Start's page is what scrolls there, not the list in it, which is as tall as what it holds.
+    // At 380 × 300 the card would leave under 120 of page, so one line stands, and every control Tab reaches shows whole.
+    step = 'start';
+    await page.setViewportSize({ width: 380, height: 300 }); await settle(page);
+    await hooks.click(page.locator('[data-p3="rail-start"]')); await settle(page);
+    await smallPut(page, SMALL);
+    const s = await smallRead(page);
+    ok(!s.card && s.line && s.page.length === 1 && s.page.every(([t, b]) => b - t >= 120), `${where}: start 300: one line stands, and Start keeps 120 of page (${JSON.stringify([!!s.card, !!s.line, s.page])})`);
+    await smallTop(page);
+    const hidden = [];
+    let reached = 0;
+    for (let i = 0; i < 40 && reached < 12; i += 1) {
+      await page.keyboard.press('Tab'); await settle(page);
+      const f = await smallFocus(page);
+      if (!f || !(await page.evaluate(() => !!document.activeElement.closest('.p3-sgpage')))) continue;
+      reached += 1;
+      if (!f.seen) hidden.push(f.name);
+    }
+    ok(reached >= 8 && hidden.length === 0, `${where}: start 300: every control Tab reaches on Start shows whole (${reached} reached; hidden: ${hidden.join(', ')})`);
+    await smallDrop(page, SMALL.id);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
