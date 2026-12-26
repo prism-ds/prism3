@@ -191,6 +191,10 @@ export const listNameOf = (name: string): string => words(name);
  *  That order is the catalog's own; `test-component-groups.ts` holds it to the plugin's page taxonomy. */
 const PAGE_ORDERED: readonly string[] = ['Icon button'];
 
+/** The component a set is listed with (#5510): a right-to-left set's own (`rtl/text-field` → `text-field`), so it sits in
+ *  that component's section; any other id itself. */
+export const ltrIdOf = (id: string): string => id.replace(/^_?rtl\//, '');
+
 /** The sections, in order: those with settings (`SETTING_SECTIONS`), Other components, Subcomponents. Rows alphabetical
  *  in each, sets alphabetical in each family but for `PAGE_ORDERED`'s. A section with no rows is dropped. */
 export const groupsOf = (catalog: Catalog): GroupSection[] => {
@@ -204,13 +208,15 @@ export const groupsOf = (catalog: Catalog): GroupSection[] => {
   }
   const nameOf = (id: string): string => catalog.find((e) => e.id === id)?.name ?? id;
   const rows: GroupRow[] = [...byKey].map(([key, g]) => {
-    const ids = g.page !== null && PAGE_ORDERED.includes(g.page) ? g.ids : [...g.ids].sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'en'));
+    // #5510: a right-to-left set comes after the set it is made from, so a family still opens on a left-to-right one.
+    const ids = g.page !== null && PAGE_ORDERED.includes(g.page) ? g.ids
+      : [...g.ids].sort((a, b) => nameOf(ltrIdOf(a)).localeCompare(nameOf(ltrIdOf(b)), 'en') || +(a !== ltrIdOf(a)) - +(b !== ltrIdOf(b)));
     const pageIsComponents = g.section === 'Components' || g.section === 'Subcomponents';
     const label = g.page && (pageIsComponents || ids.length > 1) ? sentenceCase(g.page) : words(nameOf(must(ids[0], `${key}'s first id`)));
     return { key, label, page: g.page, kind: g.kind, ids, family: ids.length > 1 };
   });
   const sectionOf = (r: GroupRow): SectionKind =>
-    (r.kind === 'components' && SETTING_SECTIONS.find((s) => (r.page !== null && s.pages.includes(r.page)) || (s.ids.length > 0 && r.ids.every((id) => s.ids.includes(id))))?.kind) || r.kind;
+    (r.kind === 'components' && SETTING_SECTIONS.find((s) => (r.page !== null && s.pages.includes(r.page)) || (s.ids.length > 0 && r.ids.every((id) => s.ids.includes(ltrIdOf(id)))))?.kind) || r.kind;
   const sorted = (k: SectionKind) => rows.filter((r) => sectionOf(r) === k).sort((a, b) => a.label.localeCompare(b.label, 'en'));
   return ([...SETTING_SECTIONS.map((s) => s.kind), 'components', 'subcomponents'] as const)
     .map((kind) => ({ kind, title: GROUPS_COPY.sections[kind], rows: sorted(kind), flat: kind !== 'components' && kind !== 'subcomponents' }))

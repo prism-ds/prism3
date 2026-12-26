@@ -103,7 +103,7 @@ import { fmtRatio as stepPickerRatio } from '../../apps/studio/src/ui/step-picke
 // against the plugin suites' file model, so the two paste paths are judged by one model of Figma, not two. The shim
 // is a HOST that imports no executor (`file-shim.ts`'s header), so this brings no plugin code under test here.
 import { FileShim } from '../../apps/plugin/file-shim';
-import { PENDING_STAMP, readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
+import { PENDING_STAMP, readStamps, auditStamps, onlyFilledStamps, onlyMovedNumber } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
 import { readerSummary } from './release-notes';
 import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
@@ -47624,6 +47624,15 @@ arm: {
       && !onlyFilledStamps(fileBase, "const a = { since: '0.219.0' };\nconst b = 1;", '0.218.0')
       && !onlyFilledStamps('const b = 1;', 'const b = 2;', '0.218.0'),
     '#1816 pure fold: a stamp file counts as a fold write only when its whole diff is the placeholder filled with the fold\'s version (filled-only passes; another edit, another version, or no placeholder at the base fails)');
+
+  // #6617: the same question about a contract baseline. The first fold to move a contract number was refused as impure.
+  {
+    const P = '{{CONTRACT' + '_VERSION}}';
+    const at = (n: string, since: string, name = 'a') => `{\n  "contractVersion": "${n}",\n  "names": ["${name}"],\n  "since": "${since}"\n}\n`;
+    const pure = (now: string) => onlyMovedNumber(at('19.0.0', P), now, 'contractVersion', '19.1.0');
+    ok(pure(at('19.1.0', '19.1.0')) && !pure(at('19.1.0', '19.1.0', 'b')) && !pure(at('19.2.0', '19.1.0')) && !pure(at('19.1.0', P)),
+      '#6617 pure fold: a contract baseline counts as a fold write only when its whole diff is the fold\'s number (number and pending since pass; a name moved, another number, or a since left pending fails)');
+  }
 
   // A fold that leaves a placeholder, fills the wrong version, or adds a stamp of its own fails by name.
   const left = audit([OLD, ['new-rule', P]], [OLD, ['new-rule', P]], { isFold: true, headVersion: '0.218.0', noteAdded: false });
