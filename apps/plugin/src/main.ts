@@ -41,7 +41,7 @@ import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } f
 import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, holdWith, pruneWhy, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import { isMarkedOwned } from './provenance';
 import type { FileStyle, PruneInput, PruneApi, PrunePlan, FileStyles, StyleKind } from './prune-figma';
-import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
+import { darkHasOwnType, isRefusal, rootOf, SCRIPT_COLLECTION } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
 import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
 import { availableStylesByFamily, brandFontGapLines } from './preload-fonts';
@@ -2265,9 +2265,11 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     // #4100: how many of the read's icons nothing builds any more, so the Queue asks the check about them even with no set due.
     const names = retireNames(brandOf(input)?.icons);
     const retired = read.nodes.filter((n, i) => read.kinds[i] === 'COMPONENT' && isRetired(n, read.names[i], names)).length;
-    const cat = setsOf(brandOf(input)), script = cat.defs.length > componentDefs.length ? cat.scriptMode(cat.defs[componentDefs.length].id) : undefined;
-    const noArabicType = !!script && !(await hasScriptMode(figma, script));
-    return { type: 'file-sets', ...(noArabicType ? { noArabicType: true as const } : {}), ...(retired ? { retired } : {}), present, setUp, ...cover, due, queued: queuedFor(present), ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...specsRow(), ...(atOpen ? { atOpen: true as const } : {}) };
+    // #5510 (review of #6604): what each right-to-left set waits for. The queue can hold one this brand doesn't list, since a
+    // tick queues it before Theme stores the brand that does, so both answers are the file's own, not only that brand's.
+    const queued = queuedFor(present), rtlSets = setsOf(brandOf(input)).defs.slice(componentDefs.length).map((d) => d.id);
+    const noArabicType = (rtlSets.length > 0 || [...queued, ...present].some(isRtlName)) && !(await hasScriptMode(figma, { collection: SCRIPT_COLLECTION, mode: 'arabic' }));
+    return { type: 'file-sets', ...(rtlSets.length ? { rtlSets } : {}), ...(noArabicType ? { noArabicType: true as const } : {}), ...(retired ? { retired } : {}), present, setUp, ...cover, due, queued, ...(docBlockLacks ? { docBlockLacks } : {}), ...(setupIncomplete.length ? { setupIncomplete } : {}), ...unpaneled, ...specsRow(), ...(atOpen ? { atOpen: true as const } : {}) };
   }
 };
 /**

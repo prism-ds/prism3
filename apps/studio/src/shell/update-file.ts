@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offReasonOf, unlistedOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
@@ -1082,8 +1082,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // (Q44.2 A); "Differs from the brand" when it found it differing; nothing when nothing was compared.
     const themeState = fresh || countOut ? null : themeFontsLine(liveAtOpen) ?? (themeMatchesOf(liveAtOpen) ? UPDATE_COPY.themeCurrent : themeDueOf(liveAtOpen) ? UPDATE_COPY.themeChanged : null);
     // #5198 slice 1: the queued sets this run builds: the queue less the ones held for a later update.
-    // #5510 (Q-RC11 A): and less the right-to-left ones that wait for Theme to write Arabic type.
-    const waits = (id: string): boolean => waitsForTheme(f, id, t.theme);
+    // #5510 (Q-RC11 A): and less the right-to-left ones that wait for Theme.
+    const waits = (id: string): string | null => waitsForTheme(f, id, t.theme);
     const runQueue = queue.filter((id) => !heldAdd.has(id) && !waits(id));
     const catalogHas = (id: string): boolean => r.catalog.some((e) => e.id === id);
     /** #5198 slice 1 (owner, 2026-12-09): the Queue as Figma's Publish dialog. Small group labels, then 40px rows: a
@@ -1290,10 +1290,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           held0.delete(id);
           lend.queueSets([id], false);
         } }]);
-        comps.list.append(pickRow({ role: 'update-add-row', id, tile: { comp: id }, name, held: !on, end: menu, ...(wait ? { heldLine: UPDATE_COPY.waitsForTheme } : {}),
+        comps.list.append(pickRow({ role: 'update-add-row', id, tile: { comp: id }, name, held: !on, end: menu, ...(wait ? { heldLine: wait } : {}),
           line: needs.length ? line('update-add-needs', UPDATE_COPY.needs(needs)) : null,
           word: word('update-row-word', wait ? SET_STATUS_WORD.queued : UPDATE_COPY.added), extra: where ? [where] : [],
-          box: Object.assign(pick('update-pick', key, name, on, () => { if (on) held0.add(id); else held0.delete(id); }, key), { disabled: wait }) }));
+          box: Object.assign(pick('update-pick', key, name, on, () => { if (on) held0.add(id); else held0.delete(id); }, key), { disabled: !!wait }) }));
       }
       // #3308 Q3308.3 A: the sets the usage panels' template is made from, built alongside, once, private parts unnamed.
       const docAlso = docBlockAlsoOf(r.catalog, f, queue.filter((id) => !held0.has(id) && !waits(id)), r.panels).filter((n) => !isPrivate(n)).map(nameOf);
@@ -1586,7 +1586,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       last.dataset.tone = out ? 'warn' : 'ok';
       const text = h('div', 'p3-upd-qtext');
       text.append(hook(h('h3', 'p3-upd-runtitle', UPDATE_COPY.lastCheck), 'update-group-title'));
-      if (f.present.length) text.append(hook(h('p', 'p3-sub', out ? UPDATE_COPY.setsOutOfDate(out) : UPDATE_COPY.setsUpToDate(f.present.length - unrec.length - offSets.length - unlistedOf(f).length)), 'update-last-sets'));
+      if (f.present.length) text.append(hook(h('p', 'p3-sub', out ? UPDATE_COPY.setsOutOfDate(out) : UPDATE_COPY.setsUpToDate(f.present.filter(catalogHas).length - unrec.length - offSets.length)), 'update-last-sets'));
       last.append(statusLead('done', out ? 'warn' : 'ok'), text, btn('p3-btn p3-btn-page p3-upd-again', 'update-check-again', 'check-again', UPDATE_COPY.checkAgain, () => { refocus = 'check-again'; readAfresh(); if (liveAtOpen?.error) failedCount = liveAtOpen; paint(); }));
       body.splice(at < 0 ? body.length : at, 0, none, last);
     }
@@ -1596,14 +1596,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       pickRow({ role: 'update-unchanged-row', id, tile: { comp: id }, name: nameOf(id), box: null, line: null, word: word('update-row-word', UPDATE_COPY.themeCurrent), end: turnOffMenu(id) })), unchangedOpen, () => { unchangedOpen = !unchangedOpen; }));
     // #2956 (owner decisions 2026-11-17): each set Update file leaves as it is, the quiet reason line only when the update
     // turned it off by itself, and "Turn updates back on".
-    // #5510 (L8 A): then each right-to-left set the brand took off its list, which only listing it again brings back.
-    const unlisted = unlistedOf(f);
-    if (offSets.length + unlisted.length) body.push(disclosure('update-group-off', 'updates-off', UPDATE_COPY.off, [...offSets, ...unlisted].map((id) => {
-      const why = offReasonOf(f.due[id]);
-      if (unlisted.includes(id)) return pickRow({ role: 'update-off-row', id, tile: { comp: id }, name: rtlEntry(id)?.name ?? id, box: null, line: hook(h('p', 'p3-sub p3-upd-setline', why ?? ''), 'update-off-reason'), word: null });
-      const on = btn('p3-btn p3-btn-page p3-upd-turnon', 'update-turn-on', `turn-on=${id}`, UPDATE_COPY.turnOn, () => setOff(id, false));
-      on.setAttribute('aria-label', UPDATE_COPY.turnOnName(nameOf(id)));
-      return pickRow({ role: 'update-off-row', id, tile: { comp: id }, name: nameOf(id), box: null, end: on,
+    // #5510 (L8 A): then each right-to-left set a brand doesn't list, which only its list and Theme bring back (`offRowsOf`).
+    const offRows = offRowsOf(r.catalog, f);
+    if (offRows.length) body.push(disclosure('update-group-off', 'updates-off', UPDATE_COPY.off, offRows.map(({ id, line: why, turnOn }) => {
+      const name = rtlEntry(id)?.name ?? nameOf(id);
+      const on = turnOn ? btn('p3-btn p3-btn-page p3-upd-turnon', 'update-turn-on', `turn-on=${id}`, UPDATE_COPY.turnOn, () => setOff(id, false)) : null;
+      on?.setAttribute('aria-label', UPDATE_COPY.turnOnName(name));
+      return pickRow({ role: 'update-off-row', id, tile: { comp: id }, name, box: null, ...(on ? { end: on } : {}),
         line: why ? hook(h('p', 'p3-sub p3-upd-setline', why), 'update-off-reason') : null, word: null });
     }), offOpen, () => { offOpen = !offOpen; }));
     if (offErr && r.updatesOffError) {

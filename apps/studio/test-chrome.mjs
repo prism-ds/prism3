@@ -6179,6 +6179,17 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     await hooks.click(itemToggle(page, 'theme'), WAIT);
     await read({ noArabicType: true });
     await page.waitForFunction(() => document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"] [role="checkbox"]')?.disabled === true, null, { timeout: 5000 }).catch(() => {});
+    // Arabic type in the file, and the brand saved in it lists none of these sets. The answers here are typed: `test-rtl-main.ts` K
+    // holds what the plugin answers in each case, and this what the panel draws from it.
+    const LIST = 'Waits for Theme: this file’s brand doesn’t list it yet.', GONE = 'Not in this brand’s right-to-left list any more, so it isn’t updated.';
+    await read({ present: ['button', 'rtl/select', 'rtl/checkbox-group', '_rtl/field-label'], rtlSets: ['rtl/select'],
+      due: { button: { state: 'current' }, 'rtl/select': { state: 'due', reason: 'definition' }, 'rtl/checkbox-group': { state: 'off', by: 'list' }, '_rtl/field-label': { state: 'off', by: 'list' } } });
+    await page.waitForFunction((x) => document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"] .p3-upd-setline')?.textContent === x, LIST, { timeout: 5000 }).catch(() => {});
+    const unsaved = await row('rtl/text-field');
+    ok(unsaved?.line === LIST && unsaved.on === 'false' && unsaved.off === true, `${where}: one the file's brand doesn't list waits, and says that (${JSON.stringify(unsaved)})`);
+    const offRows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-off-row"]')].map((n) => [n.dataset.id, n.querySelector('.p3-upd-setline')?.textContent ?? null, !!n.querySelector('[data-p3="update-turn-on"]')]));
+    ok(JSON.stringify(offRows) === JSON.stringify([['rtl/select', GONE, false], ['rtl/checkbox-group', LIST, false]]), `${where}: with Theme out, one taken off the list is still named, and one put back on it waits, each once (${JSON.stringify(offRows)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, '5510-rtl-unsaved.png') });
     await recordPosts(page);
     await hooks.click(q('update-go'), WAIT);
     const built = await takeWrites(page, 1, 'build-components');

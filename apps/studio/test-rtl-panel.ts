@@ -8,8 +8,8 @@
  * The generated copy is held to a fresh computation, as `test-component-catalog.ts` holds the web's.
  *
  * Mutations, each by its arm: a committed entry edited → `A`; `withRtl` copying the catalog for a brand with none, or not
- * following what a set nests → `B`; `ltrIdOf` returning the id → `C`; `waitsForTheme` ignoring Theme, the file or the kind → `D`;
- * `unlistedOf` naming a part, or reading any set that is off → `E`; `rtlEntry` unread by the plugin's drawer → `F none`; `groupsOf`
+ * following what a set nests → `B`; `ltrIdOf` returning the id → `C`; `waitsForTheme` ignoring Theme, the file, the list or the kind → `D`;
+ * `offRowsOf` naming a part, reading only what the file calls off, or listing one set twice → `E`; `rtlEntry` unread by the plugin's drawer → `F none`; `groupsOf`
  * sorting by a set's own name → `C after` and `F opens`.
  */
 import '../plugin/src/ui/component-catalog';
@@ -22,7 +22,7 @@ import { boxOfSets, displayNameOf, groupsOf, listNameOf, neededOf, splitsOf, tog
 import { componentPictures, pictureStates } from './src/state/component-pictures';
 import { leadOf } from './src/preview/component-preview';
 import { BRANDS } from './src/state/store';
-import { offReasonOf, queuedOf, unlistedOf, UPDATE_COPY, waitsForTheme, type FileSets } from './src/state/update-file';
+import { dueSetsOf, offRowsOf, queuedOf, UPDATE_COPY, waitsForTheme, type FileSets } from './src/state/update-file';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -62,15 +62,22 @@ ok(needs === '_rtl/field-label,_rtl/field-message,rtl/checkbox-row' && boxOfSets
 
 console.log('\nD. a set that waits for Theme');
 const file = (o: Partial<FileSets>): FileSets => ({ present: [], setUp: true, error: null, due: {}, ...o }) as FileSets;
-ok(waitsForTheme(file({ noArabicType: true }), 'rtl/textarea', false), 'D no Arabic type in the file and Theme left out: it waits');
-ok(!waitsForTheme(file({ noArabicType: true }), 'rtl/textarea', true) && !waitsForTheme(file({}), 'rtl/textarea', false) && !waitsForTheme(file({ noArabicType: true }), 'textarea', false), 'D not with Theme in, nor once the file has it, nor a left-to-right set');
-ok(UPDATE_COPY.waitsForTheme === 'Waits for Theme: this file has no Arabic type yet.', 'D the owner\'s words');
+const NO_TYPE = 'Waits for Theme: this file has no Arabic type yet.', NO_LIST = 'Waits for Theme: this file’s brand doesn’t list it yet.';
+const lists = { rtlSets: ['rtl/textarea'] };
+ok(waitsForTheme(file({ noArabicType: true, ...lists }), 'rtl/textarea', false) === NO_TYPE && waitsForTheme(file({ noArabicType: true }), 'rtl/textarea', false) === NO_TYPE, 'D no Arabic type in the file and Theme left out: it waits, in the owner\'s words, listed by the file\'s brand or not');
+ok(waitsForTheme(file({}), 'rtl/textarea', false) === NO_LIST && waitsForTheme(file({ rtlSets: ['rtl/select'] }), 'rtl/textarea', false) === NO_LIST, 'D Arabic type in the file, and its brand doesn\'t list the set: it waits, and says that instead');
+ok([waitsForTheme(file({ noArabicType: true }), 'rtl/textarea', true), waitsForTheme(file(lists), 'rtl/textarea', false), waitsForTheme(file({ noArabicType: true }), 'textarea', false)].every((x) => x === null), 'D not with Theme in, nor once the file has both, nor a left-to-right set');
 ok(queuedOf(cat, file({}), ['rtl/textarea', 'rtl/select']).join() === 'rtl/textarea', 'D the queue shows the ones this brand lists');
 
 console.log('\nE. one taken off the list');
+const off = (f: FileSets): string => JSON.stringify(offRowsOf(cat, f).map((x) => [x.id, x.line, x.turnOn]));
+const GONE = 'Not in this brand’s right-to-left list any more, so it isn’t updated.';
 const kept = file({ present: ['rtl/select', '_rtl/field-label', 'button', 'tag'], due: { 'rtl/select': { state: 'off', by: 'list' }, '_rtl/field-label': { state: 'off', by: 'list' }, button: { state: 'off', by: 'designer' }, tag: { state: 'current' } } });
-ok(unlistedOf(kept).join() === 'rtl/select', `E it is named, and its parts aren't (${unlistedOf(kept).join()})`);
-ok(offReasonOf(kept.due['rtl/select']) === UPDATE_COPY.offUnlisted && offReasonOf(kept.due.button) === null, 'E it says why, and a set somebody turned off doesn\'t');
+ok(off(kept) === JSON.stringify([['button', null, true], ['rtl/select', GONE, false]]), `E it is named and says why, its parts aren't, and only a set somebody turned off can be turned on (${off(kept)})`);
+const due = file({ present: ['rtl/select', 'tag'], due: { 'rtl/select': { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } }, rtlSets: ['rtl/select'] });
+ok(off(due) === JSON.stringify([['rtl/select', GONE, false]]) && dueSetsOf(cat, due).join() === 'tag', `E with Theme out, one the file's brand still lists and reads as due is named the same, and isn't updated (${off(due)}, ${dueSetsOf(cat, due).join()})`);
+const back = file({ present: ['rtl/textarea', '_rtl/field-label'], due: { 'rtl/textarea': { state: 'off', by: 'list' }, '_rtl/field-label': { state: 'off', by: 'list' } } });
+ok(off(back) === JSON.stringify([['rtl/textarea', NO_LIST, false]]), `E one put back on the list waits for Theme, listed once, with none of its parts (${off(back)})`);
 
 console.log('\nF. their pictures and states');
 const input = { ...BRANDS.aurora, typography: { ...BRANDS.aurora.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['textarea'] } as BrandInput;

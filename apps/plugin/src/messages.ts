@@ -887,9 +887,12 @@ export type MainToUi =
       /** #3308 (Q3308.3 A): on a full read of a file with no `_Doc-block`, the sets the template is built from that the
        *  file lacks (none when it holds them all). Absent when the file holds the template, and on the ledger's read. */
       docBlockLacks?: string[];
-      /** #5510 (owner decision Q-RC11 A): the brand has right-to-left sets and the file no Arabic type yet, so without Theme
-       *  each queued one waits. Absent otherwise, and on the ledger's read. */
+      /** #5510 (owner decision Q-RC11 A): the file has no Arabic type yet, so without Theme each queued right-to-left set
+       *  waits. Sent when the brand lists one, or the file holds or queues one. Absent otherwise, and on the ledger's read. */
       noArabicType?: true;
+      /** #5510: the right-to-left sets of the brand this was measured against, with what they nest. Without Theme that is the
+       *  file's saved brand, which a build reads too, so one it doesn't list waits. Absent when none, and on the ledger's read. */
+      rtlSets?: string[];
       /** #3467 (Q3 A, Q4 A): on a full read, what Set up file would build on this file now, by name (`setup-incomplete.ts`):
        *  the `↳ File Components` page, a page-furniture template, or `_Doc-block` once it can be built and Docs keeps a
        *  usage panel or a spec (#5826). Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */

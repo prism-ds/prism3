@@ -7,11 +7,39 @@ components, and the Queue adds and updates them. A brand that lists none has the
 brand may list are written out by `gen-component-catalog.ts`, in a file only the plugin reads. A brand gets the ones it lists
 and what they nest (`withRtl`). The web's bundle doesn't grow.
 
-**A set that waits for Theme says so** (owner decision Q-RC11 A). The plugin says whether the file has the script mode; the row
-is out of the update, unticked and held, while Theme is, and joins it the moment Theme does.
+**A set that waits for Theme says so** (owner decision Q-RC11 A). The row is out of the update, unticked and held, while Theme
+is, and joins it the moment Theme does.
 
-**One taken off the list is in no catalog of the brand's,** so the Queue names it from the generated list, under Updates off,
-with a line that says why (L8 A). It has no "Turn updates back on": listing it again does that. The line is DRAFT.
+**With Theme out there are two brands** (review of #6604). The panel lists what the brand on screen asks for, but the file is
+measured against its saved brand, and a build reads that one. So a set listed but not yet saved was ticked, and its build failed
+with "unknown def". The answer now carries the right-to-left sets of the brand it was measured against (`rtlSets`), and says the
+file has no Arabic type whenever a set is queued or in the file, not only when the saved brand lists one. A queued set waits
+unless the file has both. Its second line, for a file that has the type, is DRAFT (Q-RC16).
+
+**One a brand doesn't list is named under Updates off,** with a line that says why (L8 A) and no "Turn updates back on".
+`offRowsOf` compares the file with both brands, so one just taken off the list is still named while Theme is out, and one just
+put back says it waits. That last case used to show twice, each time as "Not in this brand's list any more". Its parts showed
+too, by their code names. The first line is DRAFT (Q-RC14).
+
+**Every case.** Each was asked of the real `main.ts` and drawn by the panel's own rules (`test-rtl-main.ts` K). "Type" is the
+file's Arabic type. *Gone* is "Not in this brand's right-to-left list any more, so it isn't updated.", *type* "Waits for Theme:
+this file has no Arabic type yet." and *list* "Waits for Theme: this file's brand doesn't list it yet."
+
+| Saved brand lists it | Loaded brand lists it | Type | Queued, Theme out | Queued, Theme in | In the file, Theme out | In the file, Theme in |
+|---|---|---|---|---|---|---|
+| no | no | no | not listed | not listed | off: gone | off: gone |
+| no | no | yes | not listed | not listed | off: gone | off: gone |
+| no | yes | no | waits: type | added | off: type | up to date |
+| no | yes | yes | waits: list | added | off: list | up to date |
+| yes | no | no | not listed | not listed | off: gone | off: gone |
+| yes | no | yes | not listed | not listed | off: gone | off: gone |
+| yes | yes | no | waits: type | added | up to date | up to date |
+| yes | yes | yes | added | added | up to date | up to date |
+
+A set that waits or is off isn't built or updated. For each queued set the loaded brand lists, the test also builds it with Theme
+out: the build works only where the row says it is added. "Up to date" is a set with nothing due. One that is due updates, and
+in a file with no Arabic type it waits with the *type* line (`test-rtl-main.ts` H). One queued and "not listed" stays in the
+file's queue, and shows again if the brand lists it again.
 
 **A right-to-left set has no picture in its details.** The pictures (#6586) and the states (#6598) read the component registry,
 which holds none of these sets, so asking for one threw. The plugin's drawer now answers "none", and the panel says so in the
