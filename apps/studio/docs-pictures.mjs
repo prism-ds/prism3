@@ -50,7 +50,7 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 /** A stage: the examples side by side, each with its value under it. The picture is hidden from a screen reader, which gets the words. */
 const stage = (cells, { inverse = false, small = '', label, note = '' }) => {
   const drawn = cells.filter(([html]) => html);
-  return drawn.length ? `<ul class="stage${inverse ? ' inverse' : ''}${drawn.length > 12 ? ' many' : ''}${small}" tabindex="0" aria-label="${esc(label)}">${drawn.map(([html, value]) => `<li><span class="pic" aria-hidden="true">${html}</span><span>${value}${note}</span></li>`).join('')}</ul>` : '';
+  return drawn.length ? `<ul class="stage${inverse ? ' inverse' : ''}${drawn.length > 12 ? ' many' : ''}${small}" aria-label="${esc(label)}">${drawn.map(([html, value]) => `<li><span class="pic" aria-hidden="true">${html}</span><span>${value}${note}</span></li>`).join('')}</ul>` : '';
 };
 
 /** The Examples section's HTML for one component: the axis that makes it what it is first, on the pale ground and on the
