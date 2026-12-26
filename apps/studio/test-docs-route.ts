@@ -50,7 +50,8 @@
  * the landing card pointed back at `releases/index.md` → `no page links markdown, JSON or text without saying so`;
  * `releases` dropped from `SECTIONS` → `GET /docs/releases/<version>.html answers 200 text/html`; the `-1` suffix dropped →
  * `releases/<version>.html repeats no id and leaves no slot unfilled`; the `<details>` branch removed → `releases/<version>.html has no
- * markdown left in its text`; a link to a page that isn't there → `every link in the built docs resolves`.
+ * markdown left in its text`; a link to a page that isn't there → `every link in the built docs resolves`. `*` taken back out of the list pattern → `the
+ * leftover-markdown pattern finds an undrawn`.
  *
  * AGENT ENTRY POINTS (#5171). `/llms.txt` and `/llms-full.txt` are drawn from `docs/public/llms.txt` and the pages it
  * links. The oracle is those files, read here: every relative link in `docs/public/llms.txt` is looked for under `/docs/`
@@ -66,6 +67,7 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
+import { partsOf, renderMarkdown } from './docs-markdown.mjs';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from '../plugin/src/agent-protocol';
 import { comparePageNames } from '../plugin/src/file-setup';
 
@@ -151,6 +153,23 @@ try {
     const escape = await get(path);
     ok(escape.status === 404, `GET ${path} is refused`, `got ${escape.status}`);
   }
+  // ── A star that is a star (#6609) ─────────────────────────────────────────────────────────────────
+  // Written out by hand, so no page has to hold the case: a name that ends or starts in `*`, and the marks that look like it.
+  // Mutations: the italic rule's `.` taken out of the signs it won't open after → `a * inside a name stays a *`; the signs it
+  // won't open before taken out → `a * that starts a name stays a *` and `a * in brackets stays a *`; both, as #6609 had it →
+  // `a * that ends a name stays a *`.
+  for (const [what, md, html] of [
+    ['a * that ends a name stays a *', 'Both read control.size.*, which moves; icon.size.* would not', 'Both read control.size.*, which moves; icon.size.* would not'],
+    ['a * inside a name stays a *', 'Reads size.*/width, and icon.size.*/width too', 'Reads size.*/width, and icon.size.*/width too'],
+    ['a * that starts a name stays a *', 'Peers are *.Row and *.Item.', 'Peers are *.Row and *.Item.'],
+    ['a * after a letter stays a *', 'its CIE L* (the targets: L* 97.5)', 'its CIE L* (the targets: L* 97.5)'],
+    ['a * in brackets stays a *', 'the marker (*), then the marker (*)', 'the marker (*), then the marker (*)'],
+    ['*italic* is still italic', '*Name* runs (*once*), so **Build *Name***, *a line.*', '<em>Name</em> runs (<em>once</em>), so <strong>Build <em>Name</em></strong>, <em>a line.</em>'],
+  ]) {
+    const { lede } = renderMarkdown(md, partsOf(join(REPO, 'docs/public')));
+    ok(lede === html, what, `drew "${lede}"`);
+  }
+
   // ── Guide pages (#3176) ──────────────────────────────────────────────────────────────────────────
   const GUIDES = join(REPO, 'docs/public/guides');
   const names = readdirSync(GUIDES).filter((f) => f.endsWith('.md') && !f.startsWith('_')).map((f) => f.slice(0, -3)).sort();
@@ -161,7 +180,9 @@ try {
   ok(order.length >= 8 && unlisted.length === 0, `index.md's numbered list holds every guide (${order.length}, floor 8)`, `not listed: ${unlisted.join(', ')}`);
   const text = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<(\/?)(p|li|h\d|td|th|tr|figcaption|blockquote|div)\b[^>]*>/g, '\n').replace(/<[^>]+>/g, '')
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-  const MARKDOWN = /\*\*|`|\]\(|^\s*#{1,6} |\|\s*:?-{3}|^\s*\|.*\|\s*$|^\s*> |\*\[|^\s*- |<!--/m;
+  const MARKDOWN = /\*\*|`|\]\(|^\s*#{1,6} |\|\s*:?-{3}|^\s*\|.*\|\s*$|^\s*> |\*\[|^\s*[-*] |<!--/m;
+  // The renderer draws `- ` lists only, so either mark left at the start of a line is a list it didn't draw.
+  ok(['text\n- an item', 'text\n* an item'].every((s) => MARKDOWN.test(s)), 'the leftover-markdown pattern finds an undrawn `-` list and an undrawn `*` list');
   const pages = new Map<string, string>();
   /** The path line above a page, as read. */
   const pathOf = (html: string): string => text(/<nav class="path"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '').replace(/\s+/g, ' ').trim();
@@ -267,9 +288,10 @@ try {
       const got = text(/<h1>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? '');
       ok(h1.length > 0 && got === h1, `${at}.html's heading is the .md's "# ${h1}"`, `got "${got}"`);
       const main = articleOf(html);
-      // A star before a dot is a name pattern the report writes, `*.Row`, not markdown.
+      // A mark left over is a pair, so its first star is there: at the start of a word, with no letter before it. A star
+      // that ends a name (`icon.size.*`, `CIE L*`), starts one (`*.Row`) or stands alone in brackets is the writer's own.
       const prose = text(main.replace(/<code>[\s\S]*?<\/code>/g, ''));
-      const left = MARKDOWN.exec(prose) ?? /\*(?!\.)|<\/?(?:details|summary)>|\{\{/.exec(prose);
+      const left = MARKDOWN.exec(prose) ?? /(?<![\w.*])\*(?![\s.,;:)*])|<\/?(?:details|summary)>|\{\{/.exec(prose);
       ok(main.length > 0 && !left, `${at}.html has no markdown left in its text`, left ? `found "${left[0].trim()}" in …${prose.slice(Math.max(0, left.index - 60), left.index + 60).replace(/\s+/g, ' ')}…` : 'no <main>');
       ok(pathOf(html) === (n === 'index' ? `Prism3 docs / ${crumbName}` : `Prism3 docs / ${crumbName} / ${h1}`), `${at}.html's path line names the page`, `got "${pathOf(html)}"`);
       const turns = ['index.html', ...listed], i = turns.indexOf(`${n}.html`);
@@ -288,22 +310,32 @@ try {
   }
 
   // Each release page, against the record its fold wrote: the date, the version before and the three counts, and every item's
-  // sentence under the class it is. Mutations: two counts swapped in `_page.html` → `states its own date, version before and
+  // sentence under the class it is. Sets that share an author's sentence share a line, `a, b: sentence` (`summaryLines` in
+  // `release-notes.ts`), so there the item is looked for as a set the line names and the sentence it ends in. Mutations: a set
+  // left off a shared line → `says each of its N changes under its own class`; two counts swapped in `_page.html` → `states its own date, version before and
   // counts`; `sections` cut to the first → `says each of its N changes under its own class`; the lede taken from the date line →
   // `opens with where its notes come from`.
   const records = readdirSync(join(REPO, 'docs/public/releases')).filter((f) => /^\d+\.\d+\.\d+\.json$/.test(f));
   ok(records.length >= 7, `docs/public/releases holds ${records.length} release records (floor 7)`);
   const flat = (html: string): string => text(html).replace(/\s+/g, ' ').trim();
   for (const f of records) {
-    const r = JSON.parse(readFileSync(join(REPO, 'docs/public/releases', f), 'utf8')) as { version: string; from: string; date: string; items: { class: string; text: string }[] };
+    const r = JSON.parse(readFileSync(join(REPO, 'docs/public/releases', f), 'utf8')) as { version: string; from: string; date: string; items: { class: string; kind: string; component?: string; text: string }[] };
     const html = (await get(`/docs/releases/${r.version}.html`)).body.toString('utf8');
     const n = (c: string): number => r.items.filter((i) => i.class === c).length;
     const facts = flat(/<ul class="facts">[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '');
     ok(facts === `Date ${r.date} From ${r.from} Breaking ${n('breaking')} New ${n('new')} Fixes ${n('fix')}`, `releases/${r.version}.html states its own date, version before and counts`, `got "${facts}"`);
     ok(flat(/<p class="lede">[\s\S]*?<\/p>/.exec(html)?.[0] ?? '').startsWith(`These notes are generated from the engine's own records at ${r.from} and at ${r.version}`), `releases/${r.version}.html opens with where its notes come from`);
-    const under = (id: string): string => flat(new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '');
+    const section = (id: string): string => new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '';
+    const under = (id: string): string => flat(section(id));
+    const fixes = [...section('fixes').matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => flat(m[1]));
     const at: Record<string, string> = { breaking: under('breaking-changes'), new: under('new'), fix: under('fixes') };
-    const gone = r.items.filter((i) => !at[i.class]?.includes(i.text.replace(/`/g, '').replace(/\s+/g, ' ').trim()));
+    const said = (i: (typeof r.items)[number]): boolean => {
+      const words = i.text.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+      if (i.kind !== 'set-summary') return !!at[i.class]?.includes(words);
+      const sentence = words.slice(`${i.component}: `.length);
+      return i.class === 'fix' && fixes.some((l) => l.endsWith(`: ${sentence}`) && l.slice(0, -sentence.length - 2).split(', ').includes(i.component!));
+    };
+    const gone = r.items.filter((i) => !said(i));
     ok(gone.length === 0, `releases/${r.version}.html says each of its ${r.items.length} changes under its own class`, gone.slice(0, 3).map((i) => `${i.class}: ${i.text}`).join('; '));
   }
 
