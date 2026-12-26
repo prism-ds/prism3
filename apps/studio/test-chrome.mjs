@@ -36416,6 +36416,48 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// A page on another palette (#5976) names that palette, on the main brand and an added one, with the mark, the count and
+// Reset. The Harbor example ships its page on `sand`; added to Prism3, its page is on `harbor-sand`. Typed here.
+// MUTATIONS → by name: the base row's shade read on the grays (`shadeName`, color-fills.ts) → `the page is named by its own palette`.
+for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 'harbor-light', 'Harbor-sand 025']]) {
+  const where = `5484-changed web light 1280, ${brand === 'harbor' ? 'Harbor' : 'Harbor added'}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, brand });
+  const base = page.locator('[data-p3="surface-base-pick"]');
+  const row = async () => base.evaluate((b) => ({ text: b.querySelector('.p3-btn-label').textContent, title: b.title, dot: getComputedStyle(b.querySelector('.p3-btn-label'), '::before').content !== 'none',
+    changed: Number(/· (\d+)$/.exec(document.querySelector('[data-p3="changed-filter-changed"]')?.textContent ?? '')?.[1]), count: b.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null }));
+  let at = 'opening';
+  try {
+    if (brand !== 'harbor') {
+      at = 'adding Harbor';
+      await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+      await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+      await openPaste(hooks, page);
+      await hooks.fill(page.locator('[data-p3="start-paste"]'), readFileSync(join(REPO, 'packages/engine/examples/harbor.design.md'), 'utf8'));
+      await hooks.click(page.locator('[data-p3="start-import"]'));
+      await page.waitForFunction(() => (JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes ?? []).some((m) => m.name === 'harbor-light'));
+    }
+    at = 'the page';
+    await goPlace(page, 'color-fills');
+    if (brand !== 'harbor') await pickBarBrand(page, 'Harbor');   // the segments are the picked brand's appearances (#5345)
+    await pickMode(page, mode);
+    const a = await row(), n = Number(/^(\d+)/.exec(a.count ?? '')?.[1] ?? 0);
+    ok(a.text === shade && a.title === `${shade}, changed by you` && a.dot && a.changed >= 1 && n >= 1, `${where}: #5976 the page is named by its own palette, marked and counted (${JSON.stringify(a)})`);
+    await hooks.click(base);
+    const picker = await page.evaluate(() => [document.querySelector('[data-p3="step-picker-palette"]')?.value ?? null, document.querySelector('[data-p3="step-picker-step"][aria-checked="true"], [data-p3="step-picker-step"][aria-pressed="true"], [data-p3="step-picker-step"][aria-selected="true"]')?.dataset.step ?? null]);
+    ok(picker[0] === shade.split(' ')[0].toLowerCase() && picker[1] === '025', `${where}: #5976 the picker opens on that palette and step (${JSON.stringify(picker)})`);
+    await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+    const r = await row();
+    ok(r.text === 'Automatic' && r.title === 'Automatic, White' && !r.dot && r.changed === a.changed - 1 && r.count === (n > 1 ? `${n - 1} changed` : null), `${where}: #5976 Reset puts the page back to white, and takes the mark and one off the count (${JSON.stringify(r)})`);
+    ok((await persisted(page))?.surfaces?.[mode]?.base === undefined, `${where}: #5976 and the brand holds no page color`);
+    await hooks.selectOption(page.locator('[data-p3="step-picker-palette"]'), shade.split(' ')[0].toLowerCase());
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="025"]'));
+    const back = await row();
+    ok(back.text === shade && back.dot && back.changed === a.changed, `${where}: #5976 a pick on that palette is named by it again (${JSON.stringify(back)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-changed
 
 if (runs('5484-starter')) {

@@ -47,6 +47,9 @@ const diffAssign = <T>(map: Record<string, T>, mode: string, cand: T, baseJson: 
   return true;
 };
 
+/** How light a page on another palette has to be (#5976), as OKLCH lightness. Studio's page picker offers only these steps. */
+export const PAGE_MIN_L = 0.9;
+
 export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const notes: string[] = [];
   // Descriptive vocabulary (#471) resolves FIRST, so everything downstream sees plain lever values
@@ -1140,7 +1143,6 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // `black` are always neutral and always fine. Thrown as a brand-input error, same shape as the others.
   // A LIGHT page takes the same form (#5976, owner 2026-12-24), on a step light enough to read on. A dark page stays neutral:
   // its cards, panel and gray buttons are steps of the gray ramp, and no design says what they are on another one.
-  const PAGE_MIN_L = 0.9;
   const STATUS_ROLE_SET = new Set<string>(['success', 'warning', 'danger', 'info']);
   const surfaceLabel = (s: InverseSurfaceSpec): string =>
     (typeof s === 'object') ? `${s.palette}.${s.step}` : s === 'white' || s === 'black' ? s : `neutral.${s}`;
