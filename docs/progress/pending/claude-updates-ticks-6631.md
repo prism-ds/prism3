@@ -25,7 +25,8 @@ three partial memories: `heldAdd`, `seen` and `guidesOwn`.
 | The drawer closed and opened again | Starts from the defaults, as before |
 
 **For whoever re-verifies.** Section 4992-S2 expected a due Theme, unticked by hand, to tick itself again after the run. That was
-this fault in another place, so the arm now expects one read, not two. The second read still happens when nobody pressed Theme,
+this fault in another place, so the arm now expects one read, not two. Sections `ia2` and 10 relied on the same
+thing after a run that ended with the drawer folded: `ia2` now holds that Theme stays out, and section 10 asks for the tick it needs. The second read still happens when nobody pressed Theme,
 and section 6631 holds it. A set the check found that no update had recorded used to leave the list when it was unticked; it now
 stays, unticked, as every other row does.
 
