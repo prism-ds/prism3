@@ -39405,30 +39405,27 @@ arm: {
     const io = { mkdir: () => {}, writeFile: (q: string, c: string) => { files.set(q, c); } };
     const ex = callTool('export_theme', { brand: MINIMAL_BRAND, outDir: './bid', include: ['tokens', 'componentSpecs'] }, undefined, io);
     const exTree = JSON.parse(files.get('./bid/tokens.json') ?? '{}');
-    const exDefs = JSON.parse(files.get('./bid/component-defs.json') ?? '{}');
+    const exDefs = JSON.parse(files.get('./bid/component-contracts.json') ?? '{}');
     ok(!ex.isError && exTree.$extensions?.generator?.version === ENGINE_VERSION && exTree.$extensions.generator.build === want,
       `version: export_theme's tokens.json carries the build identity (#3698 R1) — expected ${want}, got ${exTree.$extensions?.generator?.build}`);
     ok(exDefs.engineVersion === ENGINE_VERSION && exDefs.build === want,
-      `version: export_theme's component-defs.json carries the build identity (#3698 R1) — expected ${want}, got ${exDefs.build}`);
+      `version: export_theme's component-contracts.json carries the build identity (#3698 R1) — expected ${want}, got ${exDefs.build}`);
     // The CLI, as a user runs it: a brief in, the tree and the defs export out.
     const cliOut = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-cli-build-'));
     try {
       const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), resolve(HERE, 'examples', 'harbor.design.md'), '--out', cliOut, '--component-specs'], { cwd: HERE, encoding: 'utf8' });
       // `<id>.tokens.json` is the whole tree; the base and overlay projections beside it carry no generator block.
-      const defFile = readdirSync(cliOut).find((n) => n.endsWith('.component-defs.json'));
-      const tokFile = defFile && readdirSync(cliOut).find((n) => n === defFile.replace('.component-defs.json', '.tokens.json'));
+      const defFile = readdirSync(cliOut).find((n) => n.endsWith('.component-contracts.json'));
+      const tokFile = defFile && readdirSync(cliOut).find((n) => n === defFile.replace('.component-contracts.json', '.tokens.json'));
       const cliTree = tokFile ? JSON.parse(readFileSync(join(cliOut, tokFile), 'utf8')) : {};
       const cliDefs = defFile ? JSON.parse(readFileSync(join(cliOut, defFile), 'utf8')) : {};
       ok(r.status === 0 && !!tokFile && !!defFile && cliTree.$extensions?.generator?.build === want && cliDefs.build === want,
         `version: cli.ts stamps the build identity on the tree and the defs export it writes (#3698 R1) — expected ${want}, got tree ${cliTree.$extensions?.generator?.build} / defs ${cliDefs.build} (exit ${r.status}${r.status ? `: ${r.stderr.slice(-300)}` : ''})`);
-      // #1325: the CLI writes the export under its contract name too, the same bytes as the compatibility copy. The name is
-      // derived here from the defs file found on disk, not from `componentDefsFileNames`, so the arm reads what cli.ts wrote.
-      // BY-NAME MUTATION: drop the `names.contracts` writeFileSync in cli.ts, or write it different bytes → this arm fails.
-      const conFile = defFile ? defFile.replace('.component-defs.json', '.component-contracts.json') : undefined;
-      const conText = conFile && readdirSync(cliOut).includes(conFile) ? readFileSync(join(cliOut, conFile), 'utf8') : undefined;
-      const defText = defFile ? readFileSync(join(cliOut, defFile), 'utf8') : undefined;
-      ok(r.status === 0 && conText !== undefined && defText !== undefined && conText === defText,
-        `#1325 cli.ts --component-specs: <id>.component-contracts.json is written and byte-identical to <id>.component-defs.json — got ${conText === undefined ? `no ${conFile ?? '<id>.component-contracts.json'}` : conText === defText ? 'equal' : `${conText.length} vs ${defText?.length} bytes, differing`}`);
+      // #5484 (Q-EX14 A): exactly the contracts and the Specs projection, never the old name. The names are typed here.
+      // BY-NAME MUTATION: the old name written again beside the contracts in cli.ts → this arm fails.
+      const compFiles = readdirSync(cliOut).filter((n) => n.includes('.component-')).sort();
+      ok(JSON.stringify(compFiles) === JSON.stringify(['harbor.component-contracts.json', 'harbor.component-defs.specs.json']),
+        `#5484 cli.ts --component-specs writes the contracts and the Specs projection, and no component-defs.json (${compFiles.join(', ')})`);
     } finally { rmSync(cliOut, { recursive: true, force: true }); }
   }
   const stamped = buildTree(brandTheme(MINIMAL_BRAND)).tree as any;
@@ -40245,11 +40242,10 @@ arm: {
   const cs = mkFake();
   ok(!mcpCallTool('export_theme', { brand: xbrand, outDir: './cs', include: ['componentSpecs'] }, undefined, cs.io).isError, 'export_theme: include:[componentSpecs] writes');
   // #4144: each under the brand-prefixed name and, for one release, the unprefixed one.
-  ok(cs.files.size === 6 && cs.files.has('./cs/component-contracts.json') && cs.files.has('./cs/component-defs.json') && cs.files.has('./cs/component-defs.specs.json')
-    && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.json') && cs.files.has('./cs/x.component-defs.specs.json')
-    && cs.files.get('./cs/component-contracts.json') === cs.files.get('./cs/component-defs.json'),
-    `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts, their compatibility copy (the same bytes) and the Specs projection (${[...cs.files.keys()].join(', ')})`);
-  const csDoc = JSON.parse(cs.files.get('./cs/component-defs.json') ?? '{}');
+  ok(cs.files.size === 4 && cs.files.has('./cs/component-contracts.json') && cs.files.has('./cs/component-defs.specs.json')
+    && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
+    `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
+  const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
   ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.11' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
@@ -53717,7 +53713,7 @@ arm: {
 
 // ---- #3506 (owner Q142 A on #3408): THE EMISSION CARRIES EVERY CORNER, STROKE, FOCUS-RING AND MOTION BINDING ----
 //
-// A code generator reads `specs.json` and `component-defs.json` and nothing else, so a binding the def makes and the
+// A code generator reads `specs.json` and `component-contracts.json` and nothing else, so a binding the def makes and the
 // emission drops is one the code cannot have. EXPECTED is read off each def as Apply materializes it (`specMaterialize`):
 // every part that names a corner (`radius`, `radiusEdges`) or a stroke (`strokeWidth`, `strokeEdges`) and is drawn, every
 // part that nests the shared focus ring (its `inset` token), and every `tokens` binding to a `motion.*` token. ACTUAL is
@@ -53732,7 +53728,7 @@ arm: {
     const specsJson = JSON.parse(readFileSync(specsFile, 'utf8'));
     const files: [string, (id: string) => any][] = [
       ['specs.json', (id) => specsJson.components?.[id]],
-      ['component-defs.json', (id) => defsJson.components?.[id]?.spec],
+      ['component-contracts.json', (id) => defsJson.components?.[id]?.spec],
     ];
     for (const [file, specOf] of files) {
       const miss: string[] = [];
@@ -57772,10 +57768,10 @@ import { resolveHexAnchors } from './hex-anchors';
     undefined, { mkdir: () => {}, writeFile: (q: string, c: string) => { files.set(q, c); } });
   ok(!r.isError, `#4144 export_theme writes (got ${r.content[0].text.slice(0, 160)})`);
   const want = ['acme.tokens.json', 'acme.base.tokens.json', 'acme.dark.overlay.tokens.json', 'acme.ai.json',
-    'acme.component-contracts.json', 'acme.component-defs.json', 'acme.component-defs.specs.json'];
+    'acme.component-contracts.json', 'acme.component-defs.specs.json'];
   const missing = want.filter((n) => !files.has(`./e/${n}`));
   ok(missing.length === 0, `#4144 export_theme writes the CLI's file names (missing ${missing.join(', ') || 'none'}; wrote ${[...files.keys()].join(', ')})`);
-  const legacy = ['tokens.json', 'ai-metadata.json', 'component-contracts.json', 'component-defs.json', 'component-defs.specs.json'].filter((n) => !files.has(`./e/${n}`));
+  const legacy = ['tokens.json', 'ai-metadata.json', 'component-contracts.json', 'component-defs.specs.json'].filter((n) => !files.has(`./e/${n}`));
   ok(legacy.length === 0, `#4144 the unprefixed names are still written for one release (missing ${legacy.join(', ') || 'none'})`);
   const ai = JSON.parse(files.get('./e/acme.ai.json') ?? '{}');
   ok(JSON.stringify(ai).includes('companion to acme.tokens.json') && !JSON.stringify(ai).includes('companion to tokens.json'),
