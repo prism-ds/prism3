@@ -36609,7 +36609,8 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
 }
 // A page on another palette (#5976) names that palette, on the main brand and an added one, with the mark, the count and
 // Reset. The Harbor example ships its page on `sand`; added to Prism3, its page is on `harbor-sand`. Typed here.
-// MUTATIONS → by name: the base row's shade read on the grays (`shadeName`, color-fills.ts) → `the page is named by its own palette`.
+// MUTATIONS → by name: the base row's shade read on the grays (`shadeName`, color-fills.ts) → `the page is named by its own palette`;
+// `setSurfaceTier` called without the palette (color-fills.ts) → `a Secondary step on that palette`.
 for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 'harbor-light', 'Harbor-sand 025']]) {
   const where = `5484-changed web light 1280, ${brand === 'harbor' ? 'Harbor' : 'Harbor added'}`;
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, brand });
@@ -36644,6 +36645,15 @@ for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 
     await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="025"]'));
     const back = await row();
     ok(back.text === shade && back.dot && back.changed === a.changed, `${where}: #5976 a pick on that palette is named by it again (${JSON.stringify(back)})`);
+    // A tier's pick on a palette that isn't the grays is saved with its palette (the row's write hands it to `setSurfaceTier`).
+    at = 'a Secondary step on that palette';
+    const other = shade.split(' ')[0].toLowerCase(), tier = page.locator('[data-p3="surface-secondary-pick"]');
+    await hooks.click(tier);
+    await hooks.selectOption(page.locator('[data-p3="step-picker-palette"]'), other);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="100"]'));
+    const second = await tier.evaluate((b) => b.querySelector('.p3-btn-label').textContent);
+    const held = (await persisted(page))?.surfaces?.[mode]?.secondary ?? null;
+    ok(second === `${shade.split(' ')[0]} 100` && JSON.stringify(held) === JSON.stringify({ palette: other, step: 100 }), `${where}: #5976 a Secondary step on that palette is saved and named by it (${JSON.stringify([second, held])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
@@ -36704,6 +36714,68 @@ for (const [w, theme] of [[1280, 'light'], [760, 'dark'], [380, 'light']]) {
   } finally { await ctx.close(); }
 }
 } // 5484-starter
+
+if (runs('5484-mode')) {
+console.log(`\n#5484 — a line says which mode the settings edit, with the way back to Light\n${'='.repeat(78)}`);
+// Q-CT8 A. EXPECTED: the words (DRAFT) and which pages carry them, typed here. The example brand has a second brand, whose
+// Dark goes back to its own Light, not the file's.
+// MUTATIONS → by name: `perMode` left off Contrast (frame.ts) → `Contrast says`; `lightOf` returning 'light' → `goes back to its
+// own Light`; the line drawn in Light too → `says nothing in Light`; `same` dropped → `Palettes says`.
+const LINES = {
+  'color-fills': 'You’re editing Dark. Colors you pick apply to Dark only.', 'color-interactive': 'You’re editing Dark. Colors you pick apply to Dark only.',
+  'color-contrast': 'You’re editing Dark. The background contrast is measured on applies to Dark only.',
+  type: 'You’re editing Dark. Fonts, desktop sizes and weight numbers you set apply to Dark only.',
+};
+const NAMED = { 'color-fills': 'Surfaces & fills', 'color-interactive': 'Interactive', 'color-contrast': 'Contrast', type: 'Type' };
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-mode ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  const one = w < 820;
+  const pane = async (p) => { if (one) await hooks.click(page.locator(p === 'preview' ? '[data-p3="pane-toggle-preview"]' : '[data-p3="pane-toggle-settings"]')); };
+  const look = () => page.evaluate(() => { const l = document.querySelector('[data-p3="mode-line"]'), p = document.querySelector('[data-p3="levers-pane"]');
+    return { text: l?.querySelector('.p3-modeline-text')?.textContent ?? null, back: l?.querySelector('[data-p3="mode-line-back"]')?.checkVisibility() ?? null, first: !!l && p.firstElementChild === l, seen: l?.checkVisibility() ?? false, overhang: p.scrollWidth > p.clientWidth + 1 }; });
+  const to = async (m) => { await pane('preview'); await chooseModeAny(page, m); await pane('settings'); };
+  try {
+    await goPlace(page, 'color-fills');
+    ok((await look()).text === null, `${where}: #5484 it says nothing in Light`);
+    step = 'Dark';
+    await to('dark');
+    for (const [place, want] of Object.entries(LINES)) {
+      await goPlace(page, place);
+      const l = await look();
+      ok(l.text === want && l.back && l.first && l.seen && !l.overhang, `${where}: #5484 in Dark, ${NAMED[place]} says which mode it edits, first in the settings (${JSON.stringify(l)})`);
+    }
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-mode-${host}.png`) });
+    await goPlace(page, 'color-palettes');
+    const p = await look();
+    ok(p.text === 'The same in every mode. These colors are set once, and every mode draws from them.' && !p.back, `${where}: #5484 from Dark, Palettes says its colors are the same in every mode (${JSON.stringify(p)})`);
+    await goPlace(page, 'layout');
+    ok((await look()).text === null, `${where}: #5484 Layout, which is neither Color nor Type, says nothing`);
+    step = 'back to Light';
+    await goPlace(page, 'color-interactive');
+    await hooks.click(page.locator('[data-p3="mode-line-back"]'));
+    const b = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="mode-line"]'), inPane: !!document.activeElement?.closest('[data-p3="levers-pane"]') }));
+    await pane('preview');
+    const mode = await page.evaluate(() => document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? document.querySelector('[data-p3="mode-select"]')?.value);
+    await pane('settings');
+    ok(!b.line && b.inPane && mode === 'light', `${where}: #5484 Back to Light goes to Light, takes the line away and keeps focus in the settings (${JSON.stringify([b, mode])})`);
+    if (host === 'web') {
+      step = 'a second brand';
+      await to('brand-b-light');
+      const bl = await look();
+      await to('brand-b-dark');
+      const bd = await look();
+      await hooks.click(page.locator('[data-p3="mode-line-back"]'));
+      const at = await page.evaluate(() => document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null);
+      ok(bl.text === null && bd.text?.startsWith('You’re editing Brand B Dark.') && at === 'brand-b-light', `${where}: #5484 a second brand's Dark goes back to its own Light (${JSON.stringify([bl.text, bd.text, at])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-mode
 
 if (runs('5484-bar')) {
 console.log(`\n#5484 — the scan's bar: a color for each category, the same in its dot, and visible in forced colors\n${'='.repeat(78)}`);
