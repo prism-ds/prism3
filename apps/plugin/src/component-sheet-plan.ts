@@ -1,0 +1,254 @@
+/**
+ * A COMPONENT'S SHEET, PLANNED (#4365 PR 3): its status, its properties and its spec, from what was read off the canvas
+ * (`component-read.ts`) and what its status is (`component-status.ts`). Pure, and run in the panel, so `main.js` carries
+ * only the drawing. The layout is the approved Specs sheet's (#4488): a narrow column of notes, then sections, with
+ * sizes and states as columns.
+ *
+ * NOTHING IS LEFT OUT SILENTLY. What the file can't say, what this component has no definition for, what a read leaves
+ * out, and any row past the limit are each on the sheet in words. A value that couldn't be read says so in its own cell.
+ *
+ * WHAT PEOPLE WRITE (owner decisions Q4365.4 A and Q4365.5 A). A section nobody has written shows its heading, marked "Needs an
+ * author", with a frame to write in that no redraw touches (`component-sheet.ts`). A file can leave the unwritten ones off,
+ * and the sheet then says in one line how many. One somebody has written in is always on the sheet.
+ *
+ * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`).
+ */
+import type { ComponentSpec } from '@prism3/engine/components';
+import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
+import type { RedlineMark, SheetCell, SheetPlan, SheetSection, SheetTable } from './component-sheet-model';
+import { trimNum } from './format-px';
+import { seeThrough, statusLines, type Status } from './component-status';
+
+/** The most columns a table has room for, and the most cells a sheet draws; rows past that are counted on it. */
+export const COLUMNS = 6;
+export const CELL_LIMIT = 4000;
+/** The most unreadable things listed one by one; the rest are counted. */
+const UNREAD_LISTED = 200;
+
+/** DRAFT wording. */
+export const SHEET_WORDS = {
+  lede: 'What this component is made of, read from the file.',
+  whole: 'Whole component',
+  every: 'Every variant',
+  none: 'None',
+  noVariant: 'No variant',
+  unread: 'Not readable',
+  raw: 'raw',
+  first: 'A later table lists only what differs from the first.',
+  author: 'Needs an author',
+  status: 'Status',
+  names: (p: string): string => `Variable names leave off ${p}/, which every one here starts with.`,
+  left: (n: number): string => `${n} section${n === 1 ? '' : 's'} nobody has written ${n === 1 ? 'is' : 'are'} left out.`,
+  more: (n: number): string => `${n} more row${n === 1 ? '' : 's'} not drawn: this sheet is at its limit.`,
+} as const;
+/** What a definition or a person writes, never a file. An `id` is kept on the frame somebody writes in, so never change one. DRAFT. */
+export const AUTHORED = [
+  { id: 'purpose', title: 'Purpose', line: 'What this component is for.' },
+  { id: 'use', title: 'When to use it, and when not to', line: 'And what to use in its place.' },
+  { id: 'accessibility', title: 'Accessibility', line: 'What it owes people who use a keyboard or a screen reader.' },
+  { id: 'writing', title: 'Writing', line: 'The words inside it.' },
+] as const;
+
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+/** `paddingLeft` → `padding left`. */
+const words = (s: string): string => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+const list = (o: Record<string, string>): string => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ');
+
+type Words = { name: (variable: string) => string };
+/** The first segment every variable here shares, if they all do: a brand's root, said once instead of on every line. */
+const sharedRoot = (r: ReadSpec): string => {
+  const seen: string[] = [];
+  JSON.stringify([r.redlines, r.colors, r.effects], (k, v: unknown) => { if (k === 'variable') seen.push(String(v)); return v; });
+  const root = seen[0]?.split('/')[0] ?? '';
+  return new Set(seen).size > 1 && seen.every((n) => n.startsWith(`${root}/`) && n.split('/').length > 2) ? root : '';
+};
+const cellOf = (v: ReadPaint, w: Words, color: boolean): SheetCell => {
+  if ('unread' in v) return { text: SHEET_WORDS.unread, note: v.unread };
+  if ('gradient' in v) return { text: `${cap(v.gradient)} gradient${v.turn ? `, ${v.turn}` : ''}${seeThrough(v.opacity)}`, note: v.stops.map((s) => `${cellOf(s.color, w, false).text} (${Number(trimNum(s.at * 100, 0))}%)`).join(' → ') };
+  if ('held' in v) return { text: v.held, note: Object.entries(v.variables).map(([k, x]) => `${words(k)} ${cellOf(x, w, false).text}`).join(', ') };
+  if ('variable' in v) return { text: `${w.name(v.variable)}${seeThrough(v.opacity)}${v.px === undefined ? '' : ` · ${v.px}`}`, ...(color ? { paint: { var: v.id, ...(v.opacity === undefined ? {} : { opacity: v.opacity }) } } : {}) };
+  if ('style' in v) return { text: v.style, ...(color ? { paint: { style: v.id } } : {}) };
+  return { text: `${v.raw} · ${SHEET_WORDS.raw}`, ...(color && v.raw.startsWith('#') ? { paint: { hex: v.raw } } : {}) };
+};
+
+/**
+ * A block's rows as tables: one axis across the top, one table for each value of the others. The first table is whole and
+ * each later one holds only the rows that differ from it, so a component with twelve combinations isn't twelve copies.
+ */
+const tables = <P>(r: ReadSpec, rows: ReadRow<P>[], key: string[], across: (a: ReadAxis) => boolean, lines: (parts: P[]) => Map<string, SheetCell>, same = false): SheetTable[] => {
+  const axes = r.axes.filter((a) => key.includes(a.name));
+  const top = axes.find(across) ?? [...axes].sort((a, b) => b.values.length - a.values.length)[0];
+  if (!top) {
+    const all = lines(rows.flatMap((x) => x.parts));
+    return all.size ? [{ head: [], rows: [...all].map(([name, c]) => ({ name, cells: [c] })) }] : [];
+  }
+  const groups = new Map<string, { where: Record<string, string>; by: Map<string, Map<string, SheetCell>> }>();
+  for (const row of rows) {
+    const { [top.name]: at, ...rest } = row.where, k = list(rest);
+    const g = groups.get(k) ?? { where: rest, by: new Map<string, Map<string, SheetCell>>() };
+    groups.set(k, g);
+    g.by.set(at ?? '', lines(row.parts));
+  }
+  const columns = top.values.filter((v) => [...groups.values()].some((g) => g.by.has(v)));
+  let first: Map<string, string> | null = null;
+  const out: SheetTable[] = [], alike: string[] = [];
+  for (const [title, g] of groups) {
+    const names = [...new Set([...g.by.values()].flatMap((m) => [...m.keys()]))];
+    const whole = new Map(names.map((name) => [name, columns.map((c): SheetCell => (g.by.has(c) ? g.by.get(c)!.get(name) ?? { text: SHEET_WORDS.none } : { text: SHEET_WORDS.noVariant }))]));
+    const text = new Map([...whole].map(([n, cells]) => [n, JSON.stringify(cells)]));
+    // A row the first table has and this one doesn't is a difference too.
+    const gone: [string, SheetCell[]][] = first ? [...first.keys()].filter((n) => !whole.has(n)).map((n) => [n, columns.map((c) => ({ text: g.by.has(c) ? SHEET_WORDS.none : SHEET_WORDS.noVariant }))]) : [];
+    const kept = [...[...whole].filter(([n]) => !first || first.get(n) !== text.get(n)), ...gone];
+    if (first && !kept.length) { alike.push(title); continue; }
+    first ??= text;
+    // A cell that repeats the first column's says so, as the approved drawing's states do.
+    const shown = kept.map(([name, cells]) => ({ name, cells: cells.map((c, i) => (same && i && c.paint && JSON.stringify(c) === JSON.stringify(cells[0]) ? { text: `Same as ${columns[0]}` } : c)) }));
+    for (let i = 0; i < columns.length; i += COLUMNS) {
+      const more = columns.length > COLUMNS ? `${top.name} ${columns.slice(i, i + COLUMNS)[0]} to ${columns.slice(i, i + COLUMNS).slice(-1)[0]}` : '';
+      out.push({ ...(title || more ? { title: cap([title, more].filter(Boolean).join(', ')) } : {}), head: columns.slice(i, i + COLUMNS).map(cap), rows: shown.map((x) => ({ name: x.name, cells: x.cells.slice(i, i + COLUMNS) })) });
+    }
+  }
+  if (alike.length) out.push({ head: [], rows: alike.map((a) => ({ name: cap(a), cells: [{ text: 'The same as the first table.' }] })) });
+  return out;
+};
+
+export interface SheetContext {
+  status: Status[];
+  /** What it is drawn from (`printText`). */
+  print: string;
+  /** The component's definition for this file's brand, where it has one: what a file can't hold, and a number's rule. */
+  spec?: ComponentSpec | null;
+  /** Prism3 built it: its guidance is written, though maybe not in this file. */
+  ours: boolean;
+  /** The sections somebody has written in on this page's sheets of it, by id. */
+  written: readonly string[];
+  /** The file leaves off the sections nobody has written (Q4365.4 A). */
+  leaveOut?: boolean;
+  /** The brand's name, for the path. */
+  brand?: string;
+}
+
+export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContext): SheetPlan => {
+  const root = sharedRoot(r), w: Words = { name: (v) => (root && v.startsWith(`${root}/`) ? v.slice(root.length + 1) : v) };
+  const paths = new Map(r.anatomy.map((p) => [p.part, layerPath(p.path)]));
+  const partName = (part: string): string => (part === ROOT ? SHEET_WORDS.whole : paths.get(part) ?? part.split('/').join(' / '));
+  const sections: SheetSection[] = [];
+  const add = (id: string, title: string, line: string, t: SheetTable[], example?: SheetSection['example']): void => { if (t.length || example) sections.push({ id, title, line, tables: t, ...(example ? { example } : {}) }); };
+  /** The properties a layer follows, each with how many of its variants do where that isn't all of them. */
+  const by = (f: readonly Followed[], of: number): string => f.map((x) => `${x.property}${x.members < of ? ` (${x.members} of ${of} variants)` : ''}`).join(' and ');
+  const membersOf = new Map(r.anatomy.map((p) => [p.part, p.members]));
+  const plain = (rows: [string, string][]): SheetTable[] => (rows.length ? [{ head: [], rows: rows.map(([name, text]) => ({ name, cells: [{ text }] })) }] : []);
+  const several = (t: SheetTable[]): string => (t.filter((x) => x.head.length).length > 1 ? ` ${SHEET_WORDS.first}` : '');
+
+  // WHAT DIFFERS, only where something does: the definition's value beside the file's.
+  const differs = ctx.status.flatMap((s) => ('values' in s ? s.values : []));
+  add('differs', 'What differs', 'The definition beside this file.', differs.length ? [{ head: ['Definition', 'This file', 'Variants'],
+    rows: differs.map((d) => ({ name: `${partName(d.part)}, ${words(d.what)}`, cells: [{ text: d.want }, { text: d.got || SHEET_WORDS.none }, { text: `${d.members} of ${r.members}` }] })) }] : []);
+
+  // PROPERTIES.
+  const dflt = (v: unknown): string => (v === undefined ? '' : `, default ${String(v)}`);
+  const TYPE: Record<string, string> = { TEXT: 'Text', BOOLEAN: 'On or off', INSTANCE_SWAP: 'A component', SLOT: 'A slot' };
+  add('properties', 'Properties', 'What an instance can change.', plain([
+    ...r.axes.map((a): [string, string] => [a.name, `${a.values.join(' · ')}${dflt(a.default)}`]),
+    ...r.properties.map((p): [string, string] => [p.name, `${TYPE[p.type] ?? words(p.type)}${p.unread ? ', default not readable' : dflt(p.type === 'BOOLEAN' ? (p.default ? 'on' : 'off') : p.default)}${p.preferred ? `, ${p.preferred} preferred` : ''}`]),
+  ]));
+
+  // ANATOMY.
+  const KIND = { frame: 'Frame', text: 'Text', swap: 'Swappable component', instance: 'Component', glyph: 'Icon', slot: 'Slot', shape: 'Shape' } as const;
+  add('anatomy', 'Parts', `${r.members} variant${r.members === 1 ? '' : 's'}. Each part is named by its layers.`, plain(r.anatomy.map((p) => [partName(p.part),
+    [KIND[p.kind], p.members === r.members ? '' : p.when ? `when ${Object.entries(p.when).map(([a, v]) => `${a} is ${v.join(' or ')}`).join(', ')}` : `in ${p.members} of ${r.members} variants`,
+      p.shownBy ? `shown by ${by(p.shownBy, p.members)}` : '', p.filledBy ? `words from ${by(p.filledBy, p.members)}` : '', p.hidden ? `hidden in ${p.hidden === p.members ? 'every variant' : `${p.hidden} variants`}` : '',
+      p.unsure ? 'which layer this is in each variant can\'t be told' : ''].filter(Boolean).join(', ')])));
+
+  // MEASUREMENTS: the default variant, with today's redlines over it.
+  const where = Object.fromEntries(r.axes.map((a) => [a.name, a.default ?? a.values[0]]));
+  const covers = (x: Record<string, string>): boolean => Object.entries(x).every(([a, v]) => where[a] === v);
+  const rules = ruleTable(ctx.spec ?? null, ctx.status.every((s) => s.is === 'matches'));
+  const marks = r.redlines.filter((x) => covers(x.where)).flatMap((x) => x.parts).flatMap((p): RedlineMark[] => {
+    const path = r.anatomy.find((a) => a.part === p.part)!.path;
+    // A second layer of one name can't be found by name on the drawn copy, so it is measured in the table only.
+    if (path.some((s) => s.n > 1) || (path.length && !['paddingLeft', 'paddingRight', 'paddingTop'].some((k) => p.values[k]))) return [];
+    return (['paddingLeft', 'paddingRight', 'paddingTop', 'gap', 'height', 'minHeight', 'minWidth', 'width'] as const).flatMap((k): RedlineMark[] => {
+      const v = p.values[k];
+      if (!v || 'unread' in v || 'style' in v || 'held' in v) return [];
+      const prop = k === 'width' ? 'buildWidth' : k;
+      return 'variable' in v ? [{ path: path.map((s) => s.name), prop, label: `${k.startsWith('min') ? `${words(k)} ` : ''}${w.name(v.variable)}` }]
+        : v.px ? [{ path: path.map((s) => s.name), prop, label: `${words(k)} ${v.px} · ${rules(p.part, k, v.px) ? 'derived' : SHEET_WORDS.raw}`, px: v.px }] : [];
+    });
+  });
+  const member = r.kind === 'set' ? Object.entries(where).map(([a, v]) => `${a}=${v}`).join(', ') : r.name;
+  add('measure', 'Measurements', r.kind === 'set' ? `The default variant: ${list(where)}.` : 'As it is in the file.', [], { member, caption: r.kind === 'set' ? 'default' : r.name, marks });
+
+  // SPACING, TYPE, COLOR, EFFECTS.
+  const size = (a: ReadAxis): boolean => a.kind === 'size', state = (a: ReadAxis): boolean => a.kind === 'state';
+  const spacing = tables(r, r.redlines, r.redlineKey, size, (parts) => new Map(parts.flatMap((p) => Object.entries(p.values).map(([k, v]): [string, SheetCell] => {
+    const c = cellOf(v, w, false), rule = 'raw' in v ? rules(p.part, k, v.px) : '';
+    return [`${partName(p.part)}, ${words(k)}`, rule && 'raw' in v ? { text: `${v.raw} · derived`, note: rule } : c];
+  }))));
+  add('spacing', 'Spacing and size', `A number after a dot is the pixel value in this file.${several(spacing)}`, spacing);
+  const type = tables(r, r.type, r.typeKey, size, (parts) => new Map(parts.map((p) => [partName(p.part), cellOf(p.type, w, false)])));
+  add('type', 'Type', `Text styles, or the font as it is set where there is none.${several(type)}`, type);
+  const colors = tables(r, r.colors, r.colorKey, state, (parts) => new Map(parts.flatMap((p) => Object.entries(p.roles).flatMap(([role, paints]) => paints.map((v, i): [string, SheetCell] => [`${partName(p.part)}, ${role}${i ? ` ${i + 1}` : ''}`, cellOf(v, w, true)])))), true);
+  add('color', 'Color', `Each swatch is bound to the variable it names.${several(colors)}`, colors);
+  const effects = tables(r, r.effects, r.effectKey, state, (parts) => new Map(parts.flatMap((p) => [...p.effect.map((v, i): [string, SheetCell] => [`${partName(p.part)}, effect${i ? ` ${i + 1}` : ''}`, cellOf(v, w, false)]), ...(p.opacity ? [[`${partName(p.part)}, opacity`, cellOf(p.opacity, w, false)] as [string, SheetCell]] : [])])));
+  add('effects', 'Effects', `Shadows, blurs and opacity.${several(effects)}`, effects);
+
+  // BUILT FROM.
+  add('nesting', 'Built from', 'Components inside this one.', plain(r.nesting.map((n) => {
+    if (n.kind === 'slot') return [partName(n.part), `A slot${n.properties.length ? `, property ${by(n.properties, membersOf.get(n.part)!)}` : ''}`];
+    const names = n.components.map((c) => `${c.name}${c.remote && !r.remote ? ' (library)' : ''}`).join(' or ') || SHEET_WORDS.unread;
+    const inside = n.inside.length ? `. Sets inside it: ${n.inside.join('; ')}` : '';
+    if (n.kind === 'swap') return [partName(n.part), `Swappable, property ${by(n.properties, membersOf.get(n.part)!)}${n.shownBy ? `, shown by ${by(n.shownBy, membersOf.get(n.part)!)}` : ''}. Holds ${names}${inside}`];
+    const moves = n.rows.length > 1 ? `. Changes with ${n.key.join(', ')}` : '';
+    return [partName(n.part), `${names}${Object.keys(n.variant).length ? ` at ${list(n.variant)}` : ''}${moves}${n.exposed ? '. Its properties show on this component' : ''}${inside}`];
+  })));
+
+  // WHAT ISN'T HERE, in words.
+  if (r.missing?.count) add('missing', 'Combinations with no variant', `${r.missing.count} of ${r.missing.count + r.members}.`, plain([
+    ...r.missing.pairs.map((m): [string, string] => [list(m.where), `None of these ${m.count} combinations`]), ...r.missing.some.map((m): [string, string] => [list(m), SHEET_WORDS.noVariant]),
+    ...(!r.missing.pairs.length && r.missing.count > r.missing.some.length ? [['And more', `${r.missing.count - r.missing.some.length} others`] as [string, string]] : r.missing.some.length >= MISSING_NAMED ? [['And more', 'The count above covers them all'] as [string, string]] : [])]));
+  const spec = ctx.spec;
+  if (spec) add('definition', 'From the definition', 'The design file can\'t hold these.', plain([
+    ...(spec.codeOnlyStates.length ? [['States in code only', spec.codeOnlyStates.join(', ')] as [string, string]] : []),
+    ...Object.entries(spec.motion ?? {}).map(([k, v]): [string, string] => [`Motion, ${words(k.replace(/^motion\./, ''))}`, v]),
+    ...(spec.focusRing ?? []).map((f): [string, string] => ['Focus ring, gap', f.offset]),
+  ]));
+  // WHAT PEOPLE WRITE. Ours is on its usage sheet, so nothing asks for it here; what somebody wrote on a sheet stays on it.
+  const blank = AUTHORED.filter((a) => !ctx.written.includes(a.id));
+  for (const a of AUTHORED) if (!blank.includes(a) || !(ctx.ours || ctx.leaveOut)) sections.push({ id: `author-${a.id}`, title: a.title, line: a.line, tables: [], author: { id: a.id, mark: SHEET_WORDS.author } });
+  if (ctx.ours) add('absent', 'Not on this sheet', 'Prism3\'s definition has these.', plain(blank.map((a) => [a.title, 'On its usage sheet'])));
+  else if (ctx.leaveOut && blank.length) sections.push({ id: 'absent', title: 'Not on this sheet', line: SHEET_WORDS.left(blank.length), tables: [] });
+  const unread = [...r.unread, ...(r.missing ? [] : ['Which variants are missing: Figma may not give a library\'s whole list here'])];
+  add('unread', 'Couldn\'t be read', 'Left blank rather than guessed.', plain([...unread.slice(0, UNREAD_LISTED).map((u, i): [string, string] => [String(i + 1), u]), ...(unread.length > UNREAD_LISTED ? [['And more', `${unread.length - UNREAD_LISTED} others like these`] as [string, string]] : [])]));
+  add('limits', 'What a file can\'t show', 'True of every sheet read from a design file.', plain([
+    ...(spec ? [] : Object.values(CANNOT_KNOW).slice(0, 4).map((t): [string, string] => ['Not in a file', t])), ...NOT_READ.map((t): [string, string] => ['Not listed here', t])]));
+
+  // THE LIMIT, counted on the sheet.
+  // What a sheet has to say about itself is never cut to make room: only the blocks read off the layers share the limit.
+  const DATA = new Set(['anatomy', 'spacing', 'type', 'color', 'effects', 'nesting', 'missing']);
+  let cells = 0;
+  for (const s of sections) for (const t of DATA.has(s.id) ? s.tables : []) {
+    const room = Math.max(0, Math.floor((CELL_LIMIT - cells) / Math.max(1, t.head.length))), over = t.rows.length - room;
+    if (over > 0) t.rows = [...t.rows.slice(0, room), { name: 'Not drawn', cells: [{ text: SHEET_WORDS.more(over) }] }];
+    cells += t.rows.length * Math.max(1, t.head.length);
+  }
+  return {
+    v: 1, component: { id: r.id, name: r.name, ...(key ? { key } : {}) },
+    title: ctx.spec?.name ?? r.name, path: `${ctx.brand ? `${ctx.brand} / ` : ''}Components /`, lede: r.description?.split('\n')[0] || SHEET_WORDS.lede,
+    column: [
+      { title: SHEET_WORDS.status, text: ctx.status.map((s) => statusLines('values' in s ? { ...s, values: [] } : s, r.members).join('\n')).join('\n\n') },
+      { title: 'How to read it', text: `A name is a variable or a style. “${SHEET_WORDS.raw}” is a value set on the layer with neither.${spec ? ' “Derived” is worked out from other values.' : ''}` },
+      ...(root ? [{ title: 'Names', text: SHEET_WORDS.names(root) }] : []),
+      ...(r.remote ? [{ title: 'Where it was read', text: 'From a library, through a copy placed in another file.' }] : []),
+    ],
+    sections, print: ctx.print,
+  };
+};
+
+/** The rule a definition gives a number, by part, property and the number: '' where it gives none. A number the file works
+ *  out has no number in the definition to check against, so its rule is claimed only where the component matches. */
+const ruleTable = (spec: ComponentSpec | null, matches: boolean): ((part: string, what: string, px: number | undefined) => string) => {
+  const m = new Map<string, string>();
+  for (const r of spec?.redlines ?? []) for (const p of r.parts) for (const [k, v] of Object.entries(p.values)) if ('rule' in v) m.set(`${p.part.split('/').slice(1).join('/') || ROOT}|${k}|${'px' in v ? v.px : ''}`, v.rule);
+  return (part, what, px) => m.get(`${part}|${what}|${px}`) ?? (matches ? m.get(`${part}|${what}|`) : undefined) ?? '';
+};

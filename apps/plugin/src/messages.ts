@@ -23,6 +23,9 @@
  * means Button.
  */
 import type { BrandInput, MatchTargets } from '@prism3/engine';
+import type { ComponentFacts } from './component-facts-model';
+import type { RecordFacts } from './component-records-model';
+import type { SheetPlan } from './component-sheet-model';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
 /** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
@@ -214,6 +217,10 @@ export type UiToMain =
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
   /** #4876: `due`, Update file's Specs step: every component Docs keeps a spec for whose spec is missing or behind. */
   | { type: 'draw-specs'; due?: true }
+  /** #4365 PR 3: draw one sheet for the selected component, whoever made it. The main thread reads it and asks the panel for
+   *  the plan (`sheet-facts`), which the panel answers with `sheet-plan`; then it draws, and posts one `component-update-result`. */
+  | { type: 'draw-sheet' }
+  | { type: 'sheet-plan'; id: number; plan: SheetPlan | null }
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
@@ -542,6 +549,10 @@ export type SetResult = { readonly def: string; readonly did: 'updated' | 'curre
 
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =
+  /** #4365 PR 3: what was read of the selected component, for the panel to plan its sheet from. `brand` is absent
+   *  where the file's own can't be read, and null where it holds none. `written`: the sections somebody has written in on this page's
+   *  sheets of it. `leaveOut`: the file leaves the ones nobody has written off (Q4365.4 A). */
+  | { type: 'sheet-facts'; id: number; facts: ComponentFacts; records: RecordFacts; brand?: BrandInput | null; written: string[]; leaveOut?: boolean }
   /** Result of an `apply-theme` write: ok + a human summary (counts / any misses) for the UI.
    *
    *  `headline` is a ≤24-char verdict for the status pill; `summary` is the full detail behind it. Two

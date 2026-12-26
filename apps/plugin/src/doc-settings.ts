@@ -68,6 +68,8 @@ export type DocSettings = {
   /** #5410: which components usage panels are kept for, once added. Absent: every one while `panels`, else none
    *  (`usageOf`). A save that carries it decides `panels`, so it is the one way to take panels off again (#5411). */
   readonly usage?: OutputChoice;
+  /** #4365 (Q4365.4 A): a component's sheet leaves off the sections nobody has written, and says how many. Absent: shown. */
+  readonly sheetLeaveOut?: boolean;
 };
 
 /** #4809 (owner decision 2026-12-03, item 1): a new file starts with no usage panels added. */
@@ -96,7 +98,7 @@ export const docSettingsOf = (v: unknown): DocSettings => {
     panels: typeof v.panels === 'boolean' ? v.panels : DEFAULT_DOC_SETTINGS.panels,
     cover: typeof v.cover === 'boolean' ? v.cover : DEFAULT_DOC_SETTINGS.cover,
     styleGuide: isPlain(v.styleGuide) && JSON.stringify(v.styleGuide).length <= MAX_BYTES ? v.styleGuide : null,
-    ...(specs ? { specs } : {}), ...(usage ? { usage } : {}),
+    ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), ...(typeof v.sheetLeaveOut === 'boolean' ? { sheetLeaveOut: v.sheetLeaveOut } : {}),
   };
 };
 
@@ -142,10 +144,10 @@ const addedOver = (own: Record<string, unknown> | null, sent: Record<string, unk
  *  `over`: it is an add (`addedOver`). */
 const keepChoices = (root: DataRoot, s: DocSettings, drawn: readonly unknown[] | null = null, over: Record<string, unknown> | null = null): DocSettings => {
   const was = docSettingsOf(rawOf(root)), own = was.styleGuide;
-  const specs = s.specs ?? was.specs, usage = s.usage ?? was.usage;
+  const specs = s.specs ?? was.specs, usage = s.usage ?? was.usage, sheetLeaveOut = s.sheetLeaveOut ?? was.sheetLeaveOut;
   const guide = drawn && s.styleGuide ? { ...s.styleGuide, ...own } : s.styleGuide ? { ...own, ...s.styleGuide, ...(isPlain(own?.opt) && isPlain(s.styleGuide.opt) ? { opt: { ...own.opt, ...s.styleGuide.opt } } : {}), ...(over ? addedOver(own, s.styleGuide, over) : {}) } : own;
   const styleGuide = drawn && guide && Array.isArray(guide.added) ? { ...guide, added: guide.added.filter((k) => !drawn.includes(k)) } : guide;
-  return { ...s, styleGuide, ...(specs ? { specs } : {}), ...(usage ? { usage } : {}) };
+  return { ...s, styleGuide, ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), ...(sheetLeaveOut === undefined ? {} : { sheetLeaveOut }) };
 };
 
 /** #6013: the record's fields this build doesn't know, which a newer one wrote, kept as found by every write. */

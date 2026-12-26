@@ -2264,6 +2264,13 @@ const documentationLend: DocumentationLend = {
       hostChanged();
       commit.postDrawSpecs();
     },
+    // #4365 PR 3: one sheet for the component selected in Figma, under the same hold. It needs no brand: the file may hold none.
+    drawSheet: () => {
+      if (componentBusy() || updateRun) return;
+      setHost({ specsState: 'pending' });
+      hostChanged();
+      commit.postDrawSheet();
+    },
   },
   // #4469: Export manifest, a read of the file's component manifest, downloaded when it answers (`handleHostMessage`).
   manifest: {

@@ -3,7 +3,7 @@
 
 /** A paint as it is held: a variable, a raw color, a gradient's stops, or another kind of paint by Figma's name for it. */
 export type FactPaint =
-  /** `opacity`: the layer's own, below 1, where it isn't the one the variable's color has. */
+  /** `opacity`: the paint's whole opacity, below 1, where it isn't the one the variable's color has. */
   | { var: string; opacity?: number }
   | { raw: string }
   /** `turn`: which way it runs, in words where it is square to the layer, else Figma's own transform. `opacity`: the whole paint's. */

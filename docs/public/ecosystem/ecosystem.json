@@ -1840,6 +1840,25 @@
       }
     },
     {
+      "id": "component-sheet",
+      "label": "Draw a sheet for any selected component",
+      "group": "Write to Figma",
+      "lanes": {
+        "figma": {
+          "status": "partial",
+          "via": "Docs, Specs tab: select any component in Figma, or a copy of one, and draw one sheet with its status, properties and spec",
+          "sources": [
+            "apps/plugin/src/component-sheet.ts",
+            "apps/studio/src/shell/documentation.ts"
+          ],
+          "messages": [
+            "draw-sheet",
+            "sheet-plan"
+          ]
+        }
+      }
+    },
+    {
       "id": "component-manifest",
       "label": "Keep a component manifest in the file for agents",
       "group": "Write to Figma",

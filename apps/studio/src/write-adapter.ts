@@ -141,7 +141,7 @@ export type HostMessage =
   | { kind: 'font-list'; families: string[]; styles: number[]; styleNames?: string[][] }
   // #2909 — the file's Documentation settings (`apps/plugin/src/doc-settings.ts`): the usage-panel and cover switches,
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
-  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; error: string | null }
+  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
   | { kind: 'component-manifest'; text: string | null; error: string | null }
@@ -320,6 +320,8 @@ export interface HostCommit {
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs, the spec panels for the current page (`draw-specs`). Figma
    *  only; inert on the web. */
   postDrawSpecs(due?: boolean): void;
+  /** #4365 PR 3: Docs › Specs' Draw sheet, for the component selected in Figma (`draw-sheet`). Figma only; inert on the web. */
+  postDrawSheet(): void;
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
   requestManifest(): void;
@@ -926,12 +928,14 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'open-update-file': null,
   // #5176: the file's kept History: read by the plugin's UI entry, which hands it to History (`shell/activity.ts`), not here.
   'history-kept': null,
+  // #4365 PR 3: the panel's own planner answers it (`apps/plugin/src/ui/component-sheet.ts`).
+  'sheet-facts': null,
   // #2909. A record with a switch that is not a boolean reads that switch as on, the main thread's own default.
   'doc-settings': (m) => {
     const x = (m.settings ?? {}) as Record<string, unknown>;
     const sg = x.styleGuide && typeof x.styleGuide === 'object' && !Array.isArray(x.styleGuide) ? x.styleGuide as Record<string, unknown> : null;
     const specs = outputChoiceOf(x.specs), usage = outputChoiceOf(x.usage);
-    return { kind: 'doc-settings', ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
+    return { kind: 'doc-settings', ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), ...(x.sheetLeaveOut === true ? { sheetLeaveOut: true } : {}), panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
   },
   // #4469. A text that is not a string reads as no manifest.
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
@@ -1140,6 +1144,9 @@ const figmaCommit = (): HostCommit => ({
   postDrawSpecs(due) {
     post({ type: 'draw-specs', ...(due ? { due: true } : {}) });
   },
+  postDrawSheet() {
+    post({ type: 'draw-sheet' });
+  },
   requestManifest() {
     post({ type: 'manifest-export' });
   },
@@ -1191,6 +1198,7 @@ const webCommit = (): HostCommit => ({
   postPrune() {/* no figma.variables on web — CSS custom properties have no stale-item problem (#1521) */},
   saveDocSettings() {/* no file on web (#2909) */},
   postDrawSpecs() {/* no canvas on web (#2830) */},
+  postDrawSheet() {/* no canvas on web (#4365) */},
   requestManifest() {/* no file on web (#4469) */},
   requestSpecPage() {/* no file on web (#4881) */},
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},

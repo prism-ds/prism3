@@ -54,6 +54,7 @@
  * HELD FOR THE OWNER: `SPEC_GAP`, the redline geometry, `REDLINE` (the spec magenta, Q from 2026-10-19), the color
  * table (Q2830.8, Q2830.9), and every sentence this file writes (DRAFT wording, Q2830.7).
  */
+import type { RedlineMark } from './component-sheet-model';
 import { fontLoader, tailFinder } from './host-lookups';
 import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
 import { fnv } from './style-guide';
@@ -99,10 +100,7 @@ const TRANSPARENT_BORDER_TEXT = `${TRANSPARENT_BORDER} wherever the box has no v
 
 /* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
 
-/** One redline: the part it measures (its path below the specimen's root), what it measures, and its label before
- *  the px (`space/200`, `min height size/md/height`, or `min width 104 · derived`). `px` is set when the label carries
- *  its own number. */
-export interface RedlineMark { path: string[]; prop: 'paddingLeft' | 'paddingRight' | 'paddingTop' | 'height' | 'minHeight' | 'gap' | 'minWidth' | 'buildWidth'; label: string; px?: number }
+export type { RedlineMark };
 /** One color binding: the part's name, its role, and the variable in its Figma spelling. `dropped` marks a (part, role)
  *  bound at rest that this state leaves unbound (Q2994.1 A): its variable reads "none" and it draws no swatch. */
 export interface SpecBinding { part: string; role: string; variable: string; dropped?: true }
@@ -682,9 +680,9 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
  * moves one row out, and the stage's padding grows to hold every row. The px is read off the part in the specimen.
  * Returns how many were drawn.
  */
-const drawRedlines = async (
-  api: SpecApi, panel: PNode, staged: { spec: PNode; stage?: PNode; marks: RedlineMark[] }[], magenta: unknown[],
-  face: { family: string; style: string } | undefined, out: SpecOutcome,
+export const drawRedlines = async (
+  api: Pick<SpecApi, 'createText' | 'createFrame'>, panel: PNode, staged: { spec: PNode; stage?: PNode; marks: RedlineMark[] }[], magenta: unknown[],
+  face: { family: string; style: string } | undefined, out: { misses: string[] },
 ): Promise<number> => {
   type Side = 'top' | 'bottom' | 'left' | 'right';
   type Laid = { mark: RedlineMark; part: PNode; side: Side; text: string; tier: number; lo: number; hi: number };

@@ -3705,7 +3705,7 @@ const recordPosts = (page) => page.evaluate(() => {
   window.__writes = [];
   window.addEventListener('message', (e) => {
     const m = e.data?.pluginMessage;
-    if (m && ['apply-theme', 'prune', 'file-setup', 'build-components', 'style-guide', 'agent-link', 'minimize-ui', 'draw-specs'].includes(m.type)) window.__writes.push(JSON.parse(JSON.stringify(m)));
+    if (m && ['apply-theme', 'prune', 'file-setup', 'build-components', 'style-guide', 'agent-link', 'minimize-ui', 'draw-specs', 'draw-sheet'].includes(m.type)) window.__writes.push(JSON.parse(JSON.stringify(m)));
   });
 });
 /** #533 (Q110 A): record every `run-ended` the panel posts toward the main thread, its line, from now (`window.__runEnded`);
@@ -4792,6 +4792,34 @@ for (const host of ['web', 'figma']) {
         const spVC = spVD.ops['components'];
         ok(spVC?.verdict !== 'drew 2 specs sheets' && spVC?.state !== 'running',
           `${where}: #2830 Q713 A: Draw specs' verdict does not land on the Build set row (row ${JSON.stringify(spVC ?? null)})`);
+        // #4365 PR 3: Draw sheet for selection posts draw-sheet alone, and its result is the card's one result line. It is on
+        // where Draw specs is off, since the component may be anyone's. Mutation: its click posts draw-specs → `sheet/posts`.
+        await specPageIs([], 'true');
+        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
+        await settleWrites(page);
+        await hooks.click(page.locator('[data-p3="docs-sheet-draw"]'), WAIT);
+        const shW = await takeWrites(page);
+        ok(shOn.off === null && shOn.label === 'Draw sheet for selection' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
+          `${where}: #4365 sheet/posts: on a page with no component of ours, Draw sheet is on and posts draw-sheet alone (${JSON.stringify(shOn)}, posted ${JSON.stringify(shW)})`);
+        await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'Select a component.', lines: ['Select a component.'] });
+        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-result"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
+        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-specs-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-sheet-draw"]')?.getAttribute('aria-busy') ?? null }));
+        ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null, `${where}: #4365 sheet/result: the host's answer ends it and is the card's result line (${JSON.stringify(shR)})`);
+        // Q4365.4 A: its switch is on by default, and turned off it saves that one choice in the file and draws nothing.
+        // Mutation: the switch saves `on` for `!on` → `sheet/unwritten`.
+        const gaps = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'); return { on: b?.getAttribute('aria-checked') ?? null, name: b?.getAttribute('aria-label') ?? null, off: b?.disabled ?? null }; });
+        const gOn = await gaps();
+        await settleWrites(page);
+        await page.evaluate(() => { window.__gq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'doc-settings-save') window.__gq.push(JSON.parse(JSON.stringify(m))); }); });
+        await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
+        await page.waitForFunction(() => window.__gq.length > 0, null, { timeout: 5000 }).catch(() => {});
+        const gOff = await gaps(), gSaid = await page.evaluate(() => window.__gq), gDrew = await takeWrites(page);
+        ok(gOn.on === 'true' && gOn.name === 'Show sections that need an author' && gOn.off === false && gOff.on === 'false' && gSaid.length === 1 && gSaid[0].settings.sheetLeaveOut === true && !('specs' in gSaid[0].settings) && gDrew.length === 0,
+          `${where}: #4365 sheet/unwritten: the switch is on by default, and off is saved in the file with no draw (${JSON.stringify(gOn)}, ${JSON.stringify(gOff)}, saved ${JSON.stringify(gSaid)})`);
+        await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
+        await page.waitForFunction(() => window.__gq.length > 1, null, { timeout: 5000 }).catch(() => {});
+        ok((await gaps()).on === 'true' && (await page.evaluate(() => window.__gq[1]?.settings.sheetLeaveOut)) === false, `${where}: #4365 sheet/unwritten: and on again is saved too`);
+        await specPageIs(['button'], null);
         // The review of #3034 (C2, C4): with an agent's components run out, Draw specs reads unavailable and a click posts
         // nothing; with the control's attribute stripped, as a stale paint would leave it, the draw's own guard still posts
         // nothing. Clicks are activated in the page, as above.
@@ -9990,6 +10018,7 @@ for (const host of ['web', 'figma']) {
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
+    'tools/docs-sheets/component-sheet.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s

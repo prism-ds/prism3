@@ -308,8 +308,9 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   const unheaded = sites.filter((before) => !heads.some((h) => before.endsWith(h)));
   const outside = [...src.matchAll(/failureDetail\(/g)].length - sites.length;
   const prune = fs.readFileSync(new URL('./src/prune-figma.ts', import.meta.url), 'utf8');
+  // #4365 adds one: Draw sheet's catch, held in 14.
   // #4253 adds two outside a template, held in 12: Override's `threw` (`write failed: ${threw}`) and the restore error.
-  ok(sites.length >= 12 && unheaded.length === 0 && outside === 9 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
+  ok(sites.length >= 12 && unheaded.length === 0 && outside === 10 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
     `#3702 review: every head main.ts posts a failureDetail after is one the report cuts at (${sites.length} sites; unheaded ${JSON.stringify(unheaded.map((b) => b.slice(-40)))}; ${outside} outside a template)`);
 }
 
@@ -583,6 +584,19 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   }
   if (own) Object.defineProperty(root, 'children', own); else delete (root as { children?: unknown }).children;
   ok(Array.isArray((root as { children?: unknown }).children), '#3854 premise: the file reads its pages again after 14');
+  // #4365: Draw sheet is the panel's alone, so it is asked for as the panel asks; the host throws as it reads the selection.
+  const ui = figmaShim.ui as { postMessage: (m: unknown) => void; onmessage: (m: unknown) => void }, was = ui.postMessage;
+  for (const cls of ['TypeError', 'DOMException']) {
+    figmaShim.currentPage = { get selection() { throw Object.assign(new Error(HOST_SECRET), { name: cls }); } };
+    const posted: any[] = [];
+    ui.postMessage = (m) => { posted.push(m); };
+    ui.onmessage({ type: 'draw-sheet' });
+    for (let i = 0; i < 500 && !posted.some((m) => m.type === 'component-update-result'); i++) await new Promise((r) => setTimeout(r, 2));
+    await new Promise((r) => setTimeout(r, 20));   // the run lets go of the file after its result posts
+    const said = posted.filter((m) => m.type === 'component-update-result');
+    thrown(`#4365 Draw sheet, a ${cls}`, said, said[0]?.lines?.[0], `${cls}: ${HOST_SECRET}`, cls);
+  }
+  ui.postMessage = was; delete figmaShim.currentPage;
 }
 
 console.log = log;

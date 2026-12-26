@@ -335,7 +335,7 @@ export interface HostSession {
 }
 
 /** Documentation's settings as the panel holds them (#2909). */
-export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly error: string | null };
+export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly sheetLeaveOut?: boolean; readonly error: string | null };
 
 /** The session before the host has said anything — and, on web, forever. */
 export const initialHostSession = (): HostSession => ({
@@ -596,7 +596,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved':
       return s;
     case 'doc-settings':
-      return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), error: m.error } };
+      return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), ...(m.sheetLeaveOut ? { sheetLeaveOut: true } : {}), error: m.error } };
     case 'file-sets':
       // The main thread starts the hand-edit pass after its first answer at load, so the pass is out from here.
       // #3110: the host's reads after open (the ledger's, then the file's) never replace a read the panel asked for, nor

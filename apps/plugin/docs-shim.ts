@@ -31,7 +31,7 @@ export interface DocsStyle { id: string; name: string; description: string; font
 const faceKey = (f: Any): string => `${f?.family}|${f?.style}`;
 /** The properties a node starts with. Every other write is kept as written. */
 const START = (type: string): Record<string, unknown> => ({
-  name: '', visible: true, x: 0, y: 0, width: 100, height: 100, fills: type === 'FRAME' ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } }] : [], strokes: [], effects: [],
+  name: '', visible: true, x: 0, y: 0, width: 100, height: 100, fills: type === 'FRAME' || type === 'TEXT' ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: type === 'TEXT' ? { r: 0, g: 0, b: 0 } : { r: 1, g: 1, b: 1 } }] : [], strokes: [], effects: [],
   ...(type === 'TEXT' ? { characters: '', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12, textAutoResize: 'WIDTH_AND_HEIGHT', textStyleId: '' } : { layoutMode: 'NONE', clipsContent: type === 'FRAME' }),
 });
 
@@ -178,6 +178,14 @@ export class DocsHost {
       },
       _from: (n: Any) => { Object.assign(own, n._own); modes = { ...n.explicitVariableModes }; },
       _asInstance: (main: Any, props: Any) => { raw.mainComponent = main; raw.componentProperties = props; },
+      /** A copy beside the original, with what it holds and its shared plugin data, as Figma's `clone` keeps them. */
+      clone: () => {
+        const copy = (n: Any): Any => { const c = host.node(n.type); c._from(n); Object.assign(c._data, n._data); for (const k of n._kids) { const kc = copy(k); c._kids.push(kc); kc._setParent(c); } return c; };
+        host.writes++;
+        const c = copy(self);
+        raw.parent?._kids.push(c); c._setParent(raw.parent);
+        return c;
+      },
       _retype: (k: string, v: unknown) => { if (raw.componentProperties?.[k]) raw.componentProperties = { ...raw.componentProperties, [k]: { ...raw.componentProperties[k], value: v } }; },
       detachInstance: () => { if (type !== 'INSTANCE') throw new Error('in detachInstance: not an instance'); raw.type = 'FRAME'; raw.mainComponent = null; raw.componentProperties = undefined; return self; },
       setProperties: (p: Record<string, unknown>) => {

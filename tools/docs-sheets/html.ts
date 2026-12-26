@@ -9,13 +9,15 @@ type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const WEIGHT: Record<string, number> = { Thin: 100, 'Extra Light': 200, Light: 300, Regular: 400, Medium: 500, 'Semi Bold': 600, Bold: 700, 'Extra Bold': 800, Black: 900 };
 
-export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> = {}): string => {
+export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> = {}, ids = false): string => {
+  /** With `ids`, each box names its node, so a caller can read back where the browser put it. */
+  const id = (n: Any): string => (ids ? ` data-n="${n.id}"` : '');
   /** A variable's value where `n` sits: the nearest pinned mode of its collection, else the collection's default. */
   const valueAt = (n: Any, id: string, hop = 0): Any => {
     const v = host.vars.find((x) => x.id === id), col = host.cols.find((c) => c.id === v?.variableCollectionId);
     if (!v || !col || hop > 12) return null;
     let mode = col.defaultModeId;
-    for (let p = n; p && p.type !== 'PAGE'; p = p.parent) { const m = p.explicitVariableModes?.[col.id]; if (m) { mode = m; break; } }
+    for (let p = n; p; p = p.parent) { const m = p.explicitVariableModes?.[col.id]; if (m) { mode = m; break; } }
     const raw = v.valuesByMode[mode] as Any;
     // A tint is a color, usually an alias, at an opacity that is a percentage or an alias to one.
     if (raw?.color && raw.opacity !== undefined) {
@@ -43,8 +45,8 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
       const f = { family: at('fontFamily') ?? n.fontName.family, style: String(at('fontStyle') ?? n.fontName.style) }, size = at('fontSize') ?? n.fontSize, lh = px('lineHeight', n.lineHeight), ls = px('letterSpacing', n.letterSpacing), wraps = n.textAutoResize === 'HEIGHT' || n.textAutoResize === 'NONE';
       s.push(`font:${/italic/i.test(f.style) ? 'italic ' : ''}${at('fontWeight') ?? WEIGHT[f.style.replace(/ ?Italic/, '') || 'Regular'] ?? 400} ${size}px '${stand[f.family] ?? f.family}',sans-serif`,
         `line-height:${lh?.unit === 'PIXELS' ? `${lh.value}px` : lh?.unit === 'PERCENT' ? lh.value / 100 : 1.2}`,
-        `letter-spacing:${ls?.unit === 'PERCENT' ? `${ls.value / 100}em` : `${ls?.value ?? 0}px`}`, `color:${color(n, shown(n.fills)[0])}`, wraps ? `width:${n.width}px` : 'white-space:pre', ...(n.textAlignHorizontal === 'RIGHT' ? ['text-align:right'] : []));
-      return `<div style="${esc(s.join(';'))}">${esc(n.characters)}</div>`;
+        `letter-spacing:${ls?.unit === 'PERCENT' ? `${ls.value / 100}em` : `${ls?.value ?? 0}px`}`, `color:${color(n, shown(n.fills)[0])}`, wraps ? `white-space:pre-wrap;width:${n.width}px` : 'white-space:pre', ...(n.textAlignHorizontal === 'RIGHT' ? ['text-align:right'] : []));
+      return `<div${id(n)} style="${esc(s.join(';'))}">${esc(n.characters)}</div>`;
     }
     const bound = (k: string): Any => (n.boundVariables?.[k] ? valueAt(n, n.boundVariables[k].id) : undefined);
     const fills = shown(n.fills), layer = (p: Any): string => {
@@ -74,10 +76,11 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
     if (!grows && !stretch && (!auto || !hug('h'))) s.push(`width:${bound('width') ?? n.width}px`);
     if (!auto || !hug('v')) s.push(`height:${bound('height') ?? n.height}px`);
     if (n.minHeight) s.push(`min-height:${n.minHeight}px`);
+    if (n.minWidth) s.push(`min-width:${n.minWidth}px`);
     if (n.clipsContent && n.type !== 'COMPONENT_SET') s.push('overflow:hidden');
     // An absolute child is placed from the padding box, which a CSS border moves in: put back.
     const kids = (n.children as Any[]).map((k) => draw(k, n)).join('');
-    return `<div style="${esc(s.join(';'))}">${auto || !st ? kids : `<div style="position:absolute;left:${-B('strokeLeftWeight')}px;top:${-B('strokeTopWeight')}px">${kids}</div>`}</div>`;
+    return `<div${id(n)} style="${esc(s.join(';'))}">${auto || !st ? kids : `<div style="position:absolute;left:${-B('strokeLeftWeight')}px;top:${-B('strokeTopWeight')}px">${kids}</div>`}</div>`;
   };
   return draw(top, null);
 };

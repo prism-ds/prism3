@@ -21,7 +21,7 @@ import { keyAxes, rowsOf, type SpecMember } from '@prism3/engine/components';
 import { coordinate, type ComponentFacts, type FactNode, type FactPaint } from './component-facts-model';
 
 export type ReadValue =
-  /** `opacity`: what the layer adds to a color, below 1. */
+  /** `opacity`: the paint's whole opacity, below 1, where it isn't the variable's own. */
   | { variable: string; id: string; px?: number; opacity?: number }
   /** Several values in one, such as a shadow: as the layer holds them, and the ones a variable gives, by field. */
   | { held: string; variables: Record<string, ReadValue> }
@@ -63,7 +63,8 @@ export interface ReadSpec {
   variants: { name: string; parts: string[]; /** What this one sets on layers inside its nested components, by part. */ inside?: Record<string, string[]> }[];
   axes: ReadAxis[];
   /** Combinations of the axes' values with no variant. `null` where the list of variants may be cut short. */
-  missing: { count: number; some: Record<string, string>[] } | null;
+  /** `pairs`: two values no variant has together, with how many combinations that leaves out; `some`, others by name. */
+  missing: { count: number; pairs: { where: Record<string, string>; count: number }[]; some: Record<string, string>[] } | null;
   anatomy: ReadPart[];
   redlineKey: string[]; redlines: ReadRow<{ part: string; values: Record<string, ReadValue> }>[];
   typeKey: string[]; type: ReadRow<{ part: string; type: ReadValue }>[];
@@ -143,6 +144,8 @@ const followed = (nodes: readonly Node[], ref: string): Followed[] => {
   return [...n].map(([property, members]) => ({ property, members }));
 };
 type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean };
+/** A part's layers as a person reads them, a repeated name with its place. */
+export const layerPath = (path: ReadPart['path']): string => path.map((p) => `${p.name}${p.n > 1 ? ` [${p.n}]` : ''}`).join(' / ');
 /** One path for one layer: a slash, a backslash or an opening bracket in a name is escaped, so no two names write one id. */
 const segment = (p: ReadPart['path'][number]): string => `${p.name.replace(/[\\/[(]/g, '\\$&').replace(/\\\//g, '\\|')}${p.n > 1 ? ` [${p.n}]` : ''}`;
 /** One variant's parts by path: its layers, but a drawing's outlines are not parts. */
@@ -199,7 +202,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
       if (!lost.length) complete++;
       else unread.push(`"${m.name}" has no value for ${lost.join(', ')}`);
       const nodes = partsHeld(m.root);
-      for (const n of nodes.values()) for (const u of n.glyph ? unreadIn(n) : n.unread ?? []) unread.push(`${n.path.length ? n.path.map((p) => p.name).join(' / ') : ROOT}, ${u}`);
+      for (const n of nodes.values()) for (const u of n.glyph ? unreadIn(n) : n.unread ?? []) unread.push(`${n.path.length ? layerPath(n.path) : ROOT}, ${u}`);
       return [{ coord, nodes, name: m.name }];
     });
 
@@ -207,14 +210,19 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
   const total = axes.reduce((n, a) => n * a.values.length, 1);
   let missing: ReadSpec['missing'] = null;
   if (f.whole) {
-    const some: Record<string, string>[] = [];
+    const some: Record<string, string>[] = [], pairs: NonNullable<ReadSpec['missing']>['pairs'] = [];
+    // Two values that never meet, said once: with three properties or more, that is a rule and not one missing variant.
+    if (axes.length > 2 && f.kind === 'set') for (const [i, a] of axes.entries()) for (const b of axes.slice(i + 1)) {
+      const met = new Set(members.map((m) => JSON.stringify([m.coord[a.name], m.coord[b.name]])));
+      for (const x of a.values) for (const y of b.values) if (!met.has(JSON.stringify([x, y]))) pairs.push({ where: { [a.name]: x, [b.name]: y }, count: total / a.values.length / b.values.length });
+    }
     if (total <= MISSING_WALK) for (let i = 0; i < total && some.length < MISSING_NAMED; i++) {
       let r = i;
       const c: Record<string, string> = {};
       for (const a of [...axes].reverse()) { c[a.name] = a.values[r % a.values.length]; r = Math.floor(r / a.values.length); }
-      if (!held.has(JSON.stringify(all.map((a) => c[a])))) some.push(Object.fromEntries(all.map((a) => [a, c[a]])));
+      if (!held.has(JSON.stringify(all.map((a) => c[a]))) && !pairs.some((p) => Object.entries(p.where).every(([a, v]) => c[a] === v))) some.push(Object.fromEntries(all.map((a) => [a, c[a]])));
     }
-    missing = { count: f.kind === 'set' ? total - complete : 0, some: f.kind === 'set' ? some : [] };
+    missing = { count: f.kind === 'set' ? total - complete : 0, pairs, some: f.kind === 'set' ? some : [] };
   }
 
   // ONE PART IS ONE KIND OF LAYER. A name that is text in one variant and a component in another is two parts, or the second
@@ -325,21 +333,21 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
 
   // WHAT IT'S BUILT FROM.
   const nesting = anatomy.flatMap((p): ReadNest[] => {
-    const on = members.filter((m) => m.nodes.has(p.part)).map((m) => ({ coord: m.coord, node: m.nodes.get(p.part)! }));
-    const inside = [...new Set(on.flatMap((m) => m.node.inside ?? []))];
-    if (p.kind === 'slot') return [{ part: p.part, kind: 'slot', properties: followed(on.map((m) => m.node), 'slotContentId') }];
+    const on = members.filter((m) => m.nodes.has(p.part)).map((m) => ({ coord: m.coord, layer: m.nodes.get(p.part)! }));
+    const inside = [...new Set(on.flatMap((m) => m.layer.inside ?? []))];
+    if (p.kind === 'slot') return [{ part: p.part, kind: 'slot', properties: followed(on.map((m) => m.layer), 'slotContentId') }];
     if (p.kind !== 'swap' && p.kind !== 'instance') return [];
-    const mains = on.flatMap((m) => (m.node.main ? [m.node.main] : []));
+    const mains = on.flatMap((m) => (m.layer.main ? [m.layer.main] : []));
     const components = [...new Map(mains.map((m) => [`${m.component}|${m.remote}`, { name: m.component, remote: m.remote }])).values()];
-    if (p.kind === 'swap') return [{ part: p.part, kind: 'swap', properties: followed(on.map((m) => m.node), 'mainComponent'), ...(p.shownBy ? { shownBy: p.shownBy } : {}), components, inside }];
+    if (p.kind === 'swap') return [{ part: p.part, kind: 'swap', properties: followed(on.map((m) => m.layer), 'mainComponent'), ...(p.shownBy ? { shownBy: p.shownBy } : {}), components, inside }];
     const what = (n: Node): Map<string, string> => (n.main ? new Map([['main', JSON.stringify([n.main.component, n.main.variant])]]) : new Map());
-    const only = on.map((m) => ({ coord: m.coord, nodes: new Map([[p.part, m.node]]) }));
+    const only = on.map((m) => ({ coord: m.coord, nodes: new Map([[p.part, m.layer]]) }));
     const grown = keyAxes(only, what, [], all), key = all.filter((a) => grown.includes(a));
     const rows = rowsOf(only, key, what, (_, m) => JSON.parse(m.get('main')!) as [string, Record<string, string>])
       .flatMap((r) => r.parts.map(([component, variant]) => ({ where: r.where, component, variant })));
     // What every variant that nests it agrees on.
     const variant = Object.fromEntries(Object.entries(mains[0]?.variant ?? {}).filter(([k, v]) => mains.every((m) => m.variant[k] === v)));
-    return [{ part: p.part, kind: 'instance', components, variant, key, rows, exposed: on.some((m) => m.node.exposed), inside }];
+    return [{ part: p.part, kind: 'instance', components, variant, key, rows, exposed: on.some((m) => m.layer.exposed), inside }];
   });
 
   return {

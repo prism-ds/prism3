@@ -5,6 +5,8 @@
  * rather than inside the studio's body, so the web build carries none of it. It also keeps the plugin's Theme choice
  * (below).
  */
+// #4365 PR 3 — plans a component's sheet from what the main thread read of it.
+import './component-sheet';
 // The component catalog, computed from the definitions this bundle carries, provided BEFORE the studio evaluates
 // (an import's body runs in import order), so the studio's Components page reads it from its first render (S8.1).
 import './component-catalog';

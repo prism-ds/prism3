@@ -129,8 +129,8 @@
     { "file": "test-own-bindings.ts", "floor": 7, "shard": 2 },
     { "file": "test-docs-parts.ts", "floor": 50, "shard": 4 },
     { "file": "test-match-targets.ts", "floor": 9, "shard": 2 },
-    { "file": "test-component-read.ts", "floor": 42, "shard": 1 },
-    { "file": "test-component-status.ts", "floor": 41, "shard": 1 }
+    { "file": "test-component-read.ts", "floor": 43, "shard": 1 },
+    { "file": "test-component-status.ts", "floor": 42, "shard": 1 }
   ],
   "elsewhere": {
     "test-start-here.ts": "its own CI step, test:start, after the plugin build: it drives the built panel in a browser (#5982)",

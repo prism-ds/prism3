@@ -45,6 +45,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | [Draw style guides](style-guides.md) <!-- feature: draw-style-guides --> | – | ✓ Docs, then Updates › Style guides <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#b6a54bfa --> | ✓ `style-guide` | – |
 | [Remove what the brand no longer uses](update-a-file-safely.md#remove-what-the-brand-no-longer-uses), with a preview <!-- feature: prune --> | – | ✓ Updates › Clean up | ✓ `prune` | – |
 | Draw specs <!-- feature: draw-specs --> | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#b6a54bfa --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
+| Draw one sheet for any component you select in Figma, even one Prism3 didn't make <!-- feature: component-sheet --> | – | ✓ Docs › Specs | – | – |
 | Choose what Docs keeps: style guides, usage sheets and specs <!-- feature: docs-settings --> | – | ✓ Docs | ✓ `panels-add`, `docs-select`, `style-guide-select` | – |
 | Remove usage sheets once Docs has none added <!-- feature: panels-clean --> | – | ✓ Updates › Clean up | ✓ `panels-clean` | – |
 | Keep a list of the built components in the file, for agents <!-- feature: component-manifest --> | – | ✓ on every build and update; Docs › Specs › Export manifest | – | – |
