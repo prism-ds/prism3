@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "hds/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/palette/black"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-color-foreground-selected)"
+      }
+    },
+    {
       "name": "hds/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [

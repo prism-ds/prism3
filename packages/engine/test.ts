@@ -3913,9 +3913,10 @@ it03: {
         const tintFiles = figFiles({ ...auroraT, outlineInteraction: 'solid-tint' });
         const noneNames = new Set(figFiles({ ...auroraT, outlineInteraction: 'none' })[0].variables.map((v: { name: string }) => v.name));
         const added = tintFiles[0].variables.map((v: { name: string }) => v.name).filter((n: string) => !noneNames.has(n)).sort();
-        const WANT_ADDED = ['', 'inverse/'].flatMap((pre) => ['primary', 'neutral', 'destructive'].flatMap((c) => ['hover', 'pressed', 'selected'].map((st) => `${root}/color/${pre}interactive/${c}/subtle-fill/${st}`))).sort();
+        // 24 since #5483: the neutral column keeps the plain wash beside its tint.
+        const WANT_ADDED = ['', 'inverse/'].flatMap((pre) => [...['primary', 'neutral', 'destructive'].map((c) => `${c}/subtle-fill`), 'neutral/overlay'].flatMap((c) => ['hover', 'pressed', 'selected'].map((st) => `${root}/color/${pre}interactive/${c}/${st}`))).sort();
         ok(JSON.stringify(added) === JSON.stringify(WANT_ADDED),
-          `#1646 solid-tint adds exactly the 18 tinted-wash color variables, nothing else (${added.length}: ${added.slice(0, 2).join(', ')}…)`);
+          `#1646 solid-tint adds exactly the 18 tinted-wash color variables and the neutral column's 6 washes, nothing else (${added.length}: ${added.slice(0, 2).join(', ')}…)`);
         const washBad: string[] = [];
         let washCells = 0;
         for (const f of tintFiles) for (const v of f.variables.filter((x: { name: string }) => x.name.includes('/subtle-fill/'))) {
@@ -14967,8 +14968,9 @@ arm: {
   }
   ok(unsaidPx.length === 0 && derived >= 4,
     `#6301 default sizes: every component page that prints a px value worked out from a setting says before its first table that it is the default brand's (${derived} pages)${unsaidPx.length ? ` — not: ${unsaidPx.join(', ')}` : ''}`);
-  // The floor is 14 since #5629: the two flush pages it removed both owed the sentence (16 pages before, 14 after).
-  ok(unsaid.length === 0 && owing >= 14 && absent.has('color.interactive.primary.overlay.hover'),
+  // The floor is exact and typed: button and icon-button (primary and destructive), flush-icon-button (its primary tone) and
+  // code-input-cell. A brand on the tinted wash emits the neutral washes since #5483, and #5629 folded the flush pages into one.
+  ok(unsaid.length === 0 && owing >= 6 && absent.has('color.interactive.primary.overlay.hover'),
     `#6003 default settings: every component page that names a token some example brand doesn't emit says so before its first table (${owing} pages, ${absent.size} names)${unsaid.length ? ` — ${unsaid.length}: ${unsaid.slice(0, 3).join(' | ')}` : ''}`);
 }
 // #4204 — THE SIDECAR'S GUIDANCE, ROW BY ROW. Read from the COMMITTED `out/<brand>.ai.json`. Each expected value comes
@@ -15153,7 +15155,7 @@ arm: {
     scrim: ['default'],
     glass: ['card', 'surface'],
     veil: ['dark.clear', 'dark.medium', 'dark.strong', 'dark.subtle', 'light.clear', 'light.medium', 'light.strong', 'light.subtle'],
-    foreground: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'primary', 'raised', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
+    foreground: ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'primary', 'raised', 'secondary', 'selected', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle'],
     disabled: ['border', 'fill', 'icon', 'on-fill', 'text'],
     field: ['border.hover', 'border.rest', 'caret', 'fill', 'placeholder'],
     track: ['fill'],
@@ -18110,7 +18112,9 @@ arm: {
               // Q3071.4 A), and the selected tint with it. Its opaque fill has no selected state.
               const keepsWash = method === 'opaque-fill';
               const selectedTint = (method === 'overlay-neutral' || keepsWash) && fam === 'subtle-fill' && color === 'primary' && st === 'selected';
-              const sanctioned = selectedTint || (keepsWash && fam === 'overlay');
+              // `solid-tint` keeps the plain wash on the neutral column (#5483, owner 2 A), beside that column's own tint.
+              const neutralWash = method === 'solid-tint' && color === 'neutral' && fam === 'overlay';
+              const sanctioned = selectedTint || neutralWash || (keepsWash && fam === 'overlay');
               const named = fam === family && !(fam === 'hover-fill' && st === 'selected');
               if ((named || sanctioned) && !present) missing.push(`${m.mode} ${color}.${fam}.${st}`);
               if (!named && !sanctioned && present) spurious.push(`${m.mode} ${color}.${fam}.${st}`);
@@ -18130,7 +18134,8 @@ arm: {
             // Asserted against the family the helper itself returned, so it constrains the state axis
             // without re-deriving the family and re-introducing the tautology the comment in modes.ts
             // warns about.
-            if (key !== null && key !== `interactive.${color}.${family}.${st}`)
+            const wantFamily = method === 'solid-tint' && color === 'neutral' ? 'overlay' : family;
+            if (key !== null && key !== `interactive.${color}.${wantFamily}.${st}`)
               missing.push(`${m.mode} helper key ${key} ≠ requested ${color}.${st}`);
           }
         }
@@ -18692,6 +18697,8 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     const ENGINE_ADDED_VARS = [
       // #3049 — the panel over the scrim, Dialog's own surface. An exact name in `foreground`, a family Ref Legacy exports.
       'color/foreground/raised',
+      // #5483 — the selected segment's fill: an exact name for the same reason.
+      'color/foreground/selected',
       // #3073 — the reference brand's card glass: alpha steps of its card ground (light neutral.025 since #5185 rule 1, dark
       // neutral.900). Exact names, not a `palette/` prefix: Ref Legacy exports that family, and only the steps a glass role reads are minted.
       'palette/neutral-025-alpha/70', 'palette/neutral-850-alpha/70',
@@ -25821,7 +25828,8 @@ arm: {
       // included, and no stroke at all. Unselected: clear at rest, the neutral wash at hover and pressed. Mutation: a
       // border put back on the selected indicator → this arm.
       // #5185 (owner, 2026-12-08): the pill and the track leave the page ladder for the surface steps.
-      const PILL = 'color/foreground/primary';
+      // #5483 (owner 1 A, 2026-12-23): the pill has its own role, one step lighter than the track in light and dark.
+      const PILL = 'color/foreground/selected';
       const FILL: Record<string, Record<string, string | undefined>> = {
         selected: { rest: PILL, hover: PILL, pressed: PILL, 'focus-visible': PILL, disabled: PILL },
         unselected: { rest: undefined, hover: 'color/interactive/neutral/overlay/hover', pressed: 'color/interactive/neutral/overlay/pressed', 'focus-visible': undefined, disabled: undefined },
@@ -25897,9 +25905,9 @@ arm: {
             try {
               // The ground stack: the first layer over the page, each later one over the last. A `none` brand (#4604) draws
               // no wash, so its segment hovers on the bare track: the wash layer is left out there, never measured missing.
-              // A `solid-tint` brand (#5185) draws its wash from `subtle-fill`, the family `applyOutlineInteraction` binds.
+              // A `solid-tint` brand keeps this wash on its neutral controls (#5483, owner 2 A).
               const layers = BRAND_NO_WASH.has(brand) ? pr.ground.filter((ref) => !/^color\.interactive\.[^.]+\.overlay\./.test(ref))
-                : BRAND_SOLID_TINT.has(brand) ? pr.ground.map((ref) => ref.replace(/^(color\.interactive\.[^.]+\.)overlay\./, '$1subtle-fill.')) : pr.ground;
+                : pr.ground;
               const ground = layers.reduce((bg, ref) => over(hex8(valueIn(tree, ref, mode)), bg), page);
               const ink = hex8(valueIn(tree, pr.ink, mode));
               if (ink.a !== 1) { cmiss.push(`${brand}/${mode} ${pr.what}: ink alpha ${ink.a}`); continue; }
@@ -44627,7 +44635,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
       ok(stale.length === 0, `#3336 ${m.mode}: no role aliases brand-neutral${stale.length ? ` — ${stale.slice(0, 5).join(', ')}${stale.length > 5 ? ` and ${stale.length - 5} more` : ''}` : ''}`);
       // (c)
       const { checked, broken } = contracts(roles);
-      ok(checked.length === 217 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 217: #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, #5196 adds the control track, and #5564 adds the caret and its inverse twin)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
+      ok(checked.length === 223 && broken.length === 0, `#3336 ${m.mode}: all ${checked.length} contracts pass on the neutral palette (want 223: #5483 adds the neutral column's six washes, #2750 rates the two disabled borders, #5185 slice B leaves the twenty subtle inks off, #5196 adds the control track, and #5564 adds the caret and its inverse twin)${broken.length ? ` — FAILED: ${failed(broken)}` : ''}`);
       // (d)
       const b = roles['interactive.primary.border.rest'];
       ok(!!b && b.hex === '#8f8d8d' && /\.palette\.neutral\.400$/.test(b.path) && Math.abs(b.ratio - 3.30) < 0.005 && b.min === 3 && b.against === 'background.primary',
@@ -45430,7 +45438,7 @@ arm: {
   // What each method binds on a quiet hover/pressed container — hand-written, the #1608 table read as a rule.
   const BINDS: Record<typeof METHODS[number], RegExp | null> = {
     'overlay-neutral': /^color\/(inverse\/)?interactive\/[a-z0-9-]+\/overlay\/(hover|pressed)$/,
-    'solid-tint': /^color\/(inverse\/)?interactive\/[a-z0-9-]+\/subtle-fill\/(hover|pressed)$/,
+    'solid-tint': /^color\/(inverse\/)?interactive\/(?:neutral\/overlay|(?!neutral\/)[a-z0-9-]+\/subtle-fill)\/(hover|pressed)$/,   // neutral keeps the wash (#5483)
     'opaque-fill': /^color\/(inverse\/)?interactive\/[a-z0-9-]+\/hover-fill\/(hover|pressed)$/,   // #3071
     'none': null,
   };
@@ -45498,33 +45506,7 @@ arm: {
     'ref-standard solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.09,
     'ref-standard solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.82,
     'ref-standard solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.82,
-    // #2324 — Neutral's ink walks now, so its pressed ink on the inverse band's tinted pressed wash joins the held
-    // cells, the same shape as primary's and destructive's above: solid-tint, light, inverse, pressed, at 4.09-4.11:1.
-    // Held under the general rule (owner Q121, see the header): interactive states need not pass contrast.
-    'aurora solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.11,
-    'aurora solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.11,
-    'harbor solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
-    'harbor solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'minimal solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
-    'minimal solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'minimal-solid-tint solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
-    'minimal-solid-tint solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'minimal-bp2 solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
-    'minimal-bp2 solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'minimal-compact solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
-    'minimal-compact solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'minimal-levers solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
-    'minimal-levers solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'minimal-weight-swap solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
-    'minimal-weight-swap solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'minimal-weights solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.1,
-    'minimal-weights solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.1,
-    'ref-legacy solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
-    'ref-legacy solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
-    'ref-legacy-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
-    'ref-legacy-master solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
-    'ref-standard solid-tint light inverse.interactive.neutral.subtle-fill.pressed glyph': 4.09,
-    'ref-standard solid-tint light inverse.interactive.neutral.subtle-fill.pressed text': 4.09,
+    // Neutral's cells left with #5483: its controls take the plain wash, which its pressed ink clears.
   };
   // Own WCAG math — relative luminance and alpha compositing over sRGB hex, independent of `color.ts`.
   const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -47447,7 +47429,7 @@ arm: {
       `#2860 ${brand}: foreground lists danger with the statuses, ahead of the subtle tints (#2836)`);
     const inkParts = def.filter((k) => k.startsWith('interactive.primary.')).map((k) => k.split('.')[2]).filter((p, i, a) => a.indexOf(p) === i);
     // #3071: an opaque-fill brand's `hover-fill` sits beside the wash it replaces.
-    // #4604: a `none` brand emits neither wash family. #5185: a `solid-tint` brand emits `subtle-fill` alone.
+    // #4604: a `none` brand emits neither wash family. #5185: a `solid-tint` brand emits `subtle-fill` alone on this column.
     const wantParts = ['fill', 'on-fill', 'text', 'icon', 'border', 'indicator', ...(BRAND_NO_WASH.has(brand) || BRAND_SOLID_TINT.has(brand) ? [] : ['overlay']),   // `indicator` beside the edge (#3346)
       ...(BRAND_OPAQUE_FILL[brand] ? ['hover-fill'] : []), ...(BRAND_NO_WASH.has(brand) ? [] : ['subtle-fill'])];
     ok(inkParts.join() === wantParts.join(),
@@ -58632,9 +58614,9 @@ import { resolveHexAnchors } from './hex-anchors';
     const overlays = modes.flatMap((m) => Object.keys(m.roles).filter((k) => /^(?:inverse\.)?interactive\.[^.]+\.overlay\./.test(k)).map((k) => `${m.mode} ${k}`));
     const light = modes.find((m) => m.mode === 'light');
     const alphaOf = (k: string) => light?.roles[k]?.alpha;
-    ok(th.outlineInteraction === 'solid-tint' && overlays.length === 0 && modes.length === 8
+    ok(th.outlineInteraction === 'solid-tint' && overlays.length === 48 && overlays.every((k) => / (?:inverse\.)?interactive\.neutral\./.test(k)) && modes.length === 8
       && alphaOf('interactive.primary.subtle-fill.hover') === 0.1 && alphaOf('interactive.primary.subtle-fill.pressed') === 0.2,
-      `#5185 slice E: prism3's outline wash is solid-tint at 10% hover / 20% pressed, with no overlay in any of its ${modes.length} modes (outlineInteraction ${th.outlineInteraction}, hover ${alphaOf('interactive.primary.subtle-fill.hover')}, pressed ${alphaOf('interactive.primary.subtle-fill.pressed')}${overlays.length ? `, overlay: ${overlays.slice(0, 3).join(', ')}` : ''})`);
+      `#5185 slice E: prism3's outline wash is solid-tint at 10% hover / 20% pressed, with the neutral column's overlay alone (#5483) in its ${modes.length} modes (outlineInteraction ${th.outlineInteraction}, hover ${alphaOf('interactive.primary.subtle-fill.hover')}, pressed ${alphaOf('interactive.primary.subtle-fill.pressed')}${overlays.length ? `, overlay: ${overlays.slice(0, 3).join(', ')}` : ''})`);
     // (4) The one override held for the owner: border.primary on neutral 050 in light and Brand B (derived: 100).
     for (const mode of ['light', 'brand-b-light']) {
       const got = modes.find((m) => m.mode === mode)?.roles['border.primary']?.path;
@@ -60429,6 +60411,72 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const ai = (JSON.parse(readFileSync(resolve(HERE, 'out/prism3.ai.json'), 'utf8')) as { color: Record<string, { avoid_when?: string; when_to_use?: string }> }).color[ROLE];
   ok(!!ai?.when_to_use?.includes('while another variant or state of the same box draws one') && !!ai?.avoid_when?.includes('Do not use as a general invisible border') && ai.avoid_when.includes('set no border'),
     `#5637 guidance: the sidecar says what it is for and that it is not a general invisible border (${ai?.avoid_when?.slice(0, 80) ?? 'no entry'})`);
+}
+
+// ── #5483 (owner 1 A and 2 A, 2026-12-23): the selected segment, and the hover of neutral controls ───────────────────────────
+// Measured here from the resolved colors, against literals. MUTATIONS: `selectedFillFrom` always the card → `#5483 pill`;
+// the emitter's `tinted ? ['neutral']` emptied, or its steps 5 and 10 →
+// `#5483 wash`; the `solid-tint` neutral case dropped from `outlineFillRole` → `#5483 binding`; the on-fill keys dropped
+// from the segment → `#5483 disabled`.
+{
+  const pillOff: string[] = [], hcOff: string[] = [], washOff: string[] = [], disOff: string[] = [];
+  let cells = 0, washes = 0, lowPill = 99, lowWash = 99, lowDis = 99;
+  const themes = [...corpus(), ...Object.keys(exampleBrands()).map((id) => ({ id, theme: exampleTheme(`#5483 ${id}`, () => brandTheme(exampleBrands()[id] as BrandInput)) }))];
+  const tintInput = readExampleBrand('./examples/prism3.design.md');
+  themes.push({ id: 'prism3 with its own wash opacity', theme: exampleTheme('#5483 own opacity', () => brandTheme({ ...tintInput, outlineWash: { hover: 30, pressed: 40 } })) });
+  // #5976: a black dark page lifts a menu's panel a step, so its hover is measured on that panel too.
+  themes.push({ id: 'prism3 on a black dark page', theme: exampleTheme('#5483 black page', () => brandTheme({ ...tintInput, surfaces: { ...tintInput.surfaces, dark: { ...tintInput.surfaces?.dark, base: 'black' } } } as BrandInput)) });
+  const at = (m: ReturnType<typeof resolveAllModes>[number], k: string): RGB => hexToRgb(m.roles[k]!.hex);
+  for (const { id, theme } of themes) {
+    if (!theme) { pillOff.push(`${id}: no theme`); continue; }
+    for (const m of resolveAllModes(theme)) {
+      if (m.mode === 'wireframe') continue;
+      cells++;
+      const cell = `${id}/${m.mode}`, hc = m.mode.includes('hc');
+      const pill = at(m, 'foreground.selected'), track = at(m, 'foreground.secondary');
+      const step = contrast(pill, track);
+      if (m.roles['inverse.foreground.selected']) pillOff.push(`${cell}: an inverse twin`);
+      if (hc) { if (m.roles['foreground.selected']!.path !== m.roles['foreground.primary']!.path) hcOff.push(`${cell}: ${m.roles['foreground.selected']!.path}`); }
+      else {
+        lowPill = Math.min(lowPill, step);
+        if (!(luminance(pill) > luminance(track)) || step < 1.08) pillOff.push(`${cell}: ${step.toFixed(2)}:1, ${luminance(pill) > luminance(track) ? 'lighter' : 'not lighter'} than the track`);
+      }
+      const dis = contrast(at(m, 'disabled.on-fill'), pill);
+      lowDis = Math.min(lowDis, dis);
+      if (dis < 3) disOff.push(`${cell}: ${dis.toFixed(2)}:1`);
+      // The wash: 10% then 20% on a neutral control, and seen on the page, on a track and on a menu's panel.
+      const tint = theme.outlineInteraction === 'solid-tint', none = theme.outlineInteraction === 'none';
+      for (const [st, want] of [['hover', 0.1], ['pressed', 0.2]] as const) {
+        const w = m.roles[`interactive.neutral.overlay.${st}`];
+        if (none) { if (w) washOff.push(`${cell}: a wash on a brand with no hover fill`); continue; }
+        if (!w || (tint && w.alpha !== want) || (tint && m.roles[`interactive.primary.overlay.${st}`])) { washOff.push(`${cell} ${st}: ${w?.alpha ?? 'absent'}`); continue; }
+        if (!tint) continue;
+        for (const g of ['background.primary', 'foreground.secondary', 'foreground.raised']) {
+          washes++;
+          const r = contrast(composite(at(m, g), hexToRgb(w.hex), want), at(m, g));
+          lowWash = Math.min(lowWash, r);
+          if (r < 1.19) washOff.push(`${cell} ${st} on ${g}: ${r.toFixed(2)}:1`);
+        }
+      }
+    }
+  }
+  ok(cells >= 40 && pillOff.length === 0, `#5483 pill: a selected segment is lighter than its track in light and dark, in every brand (${cells} cells, least ${lowPill.toFixed(2)}:1${pillOff.length ? ` — ${pillOff.slice(0, 4).join('; ')}` : ''})`);
+  ok(hcOff.length === 0, `#5483 high contrast: the selected segment is the card's color, as before it had a role of its own (owner, 2026-12-25: high contrast adds nothing)${hcOff.length ? ` — ${hcOff.slice(0, 4).join('; ')}` : ''}`);
+  ok(disOff.length === 0, `#5483 disabled: \`disabled.on-fill\` clears 3:1 on the selected segment in every brand and mode (least ${lowDis.toFixed(2)}:1${disOff.length ? ` — ${disOff.slice(0, 4).join('; ')}` : ''})`);
+  ok(washes >= 24 && washOff.length === 0, `#5483 wash: under the tinted wash a neutral control keeps the plain 10% and 20% wash, whatever opacity the brand set, seen on the page, a track and a menu, and a brand with no hover fill has none (${washes} read, least ${lowWash.toFixed(2)}:1${washOff.length ? ` — ${washOff.slice(0, 4).join('; ')}` : ''})`);
+  // What each component binds under the tinted wash.
+  const refs = componentDefs.flatMap((d) => Object.values(applyOutlineInteraction(d, 'solid-tint').tokens));
+  const neutralTint = refs.filter((r) => /^color\.interactive\.neutral\.subtle-fill\./.test(r)).length, neutralWash = refs.filter((r) => /^color\.interactive\.neutral\.overlay\./.test(r)).length;
+  const otherWash = refs.filter((r) => /^color\.interactive\.(primary|destructive)\.overlay\./.test(r)).length;
+  ok(neutralTint === 0 && neutralWash >= 20 && otherWash === 0, `#5483 binding: under the tinted wash every neutral control binds the neutral wash, and no other does (${neutralWash} neutral wash, ${neutralTint} neutral tint, ${otherWash} other wash)`);
+  const seg = componentDefs.find((d) => d.id === 'segmented-control-segment')!;
+  const selectedOff = figmaAnatomySet(seg, {}).filter((p) => p.coord.selection === 'selected' && p.coord.state === 'disabled').map((p) => p.root.children.find((k) => k.name === 'indicator')!)
+    .filter((n) => n.paints?.fills !== 'color/foreground/selected' || !JSON.stringify(n).includes('color/disabled/on-fill') || JSON.stringify(n).includes('color/disabled/text'));
+  ok(selectedOff.length === 0, `#5483 disabled: a disabled selected segment keeps its pill and takes the ink made for a fill (${selectedOff.length} off)`);
+  // An override on the source color carries, unless the selected role has its own.
+  const ov = (o: object) => resolveAllModes(brandTheme({ ...tintInput, overrides: { dark: o } } as BrandInput)).find((m) => m.mode === 'dark')!.roles['foreground.selected']!.path.split('.').pop();
+  ok(ov({ 'foreground.tertiary': { palette: 'neutral', step: '650' } }) === '650' && ov({ 'foreground.tertiary': { palette: 'neutral', step: '650' }, 'foreground.selected': { palette: 'neutral', step: '700' } }) === '700',
+    '#5483 override: a dark foreground.tertiary override carries to the selected segment, and its own override wins');
 }
 
 // ── #6024 — THE SCHEMA HOLDS EVERY RANGE THE ENGINE REFUSES ──────────────────────────────────────────────────

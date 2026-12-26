@@ -3814,10 +3814,11 @@ const OVERLAY_STEPS = (() => {
   if (!/\['selected', wash\.pressed\]/.test(modesSrc)) throw new Error('OVERLAY_ALPHA in packages/engine/modes.ts no longer gives selected the pressed step — the oracle needs restating');
   return { hover: m[1], pressed: m[2], selected: m[2] };
 })();
-/** The start-screen brands that emit no OVERLAY wash, typed from the owner's decisions: the default theme, which was
+/** The start-screen brands that draw the OVERLAY wash on Neutral alone, typed from the owner's decisions: the default theme, which was
  *  Hover fill None from #4604 entry 2 and is the solid-tint wash since #5185 slice E (owner, 2026-12-08), whose fill is
- *  `subtle-fill`, not `overlay`. The overlay-row arm holds them to drawing no overlay row rather than judging one. */
-const NO_WASH_BRANDS = new Set(['Prism3']);
+ *  `subtle-fill`, not `overlay`, but for Neutral, which keeps the plain wash (#5483, owner 2 A). The overlay-row arm holds
+ *  them to that one row and judges it as every other brand's. */
+const NEUTRAL_WASH_BRANDS = new Set(['Prism3']);
 /** The start-screen brands whose Hover fill is None, so the style guide's Outline cell paints no wash at all (#1629).
  *  Empty since #5185 slice E: the default theme's solid-tint wash is judged like every other brand's. */
 const HOVER_NONE_BRANDS = new Set([]);
@@ -3978,9 +3979,10 @@ s5aArm: for (const brand of BRANDS) {
     const expectPal = dark ? OVERLAY_PAL.dark : OVERLAY_PAL.light;
     const ground = washEmission?.role('background.primary', mode)?.hex;
     const rows = await page.evaluate(READ_OVERLAY_ROWS);
-    if (NO_WASH_BRANDS.has(brand)) { ok(rows.length === 0, `${brand} / ${mode}: a brand with no overlay wash draws no overlay-wash row (${rows.length})`); continue; }
+    const neutralOnly = NEUTRAL_WASH_BRANDS.has(brand);
+    if (neutralOnly) ok(rows.map((r) => r.role).join() === 'interactive.neutral.overlay.hover', `${brand} / ${mode}: a tinted-wash brand draws the overlay wash on Neutral alone (${rows.map((r) => r.role).join(', ') || 'none'}) (#5483)`);
     // Named, not counted: three built-in action palettes each carry an overlay row under `overlay-neutral`.
-    ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
+    if (!neutralOnly) ok(rows.length >= 3, `${brand} / ${mode}: the Interactive page renders ${rows.length} overlay-wash row(s) to judge (floor 3)`);
     for (const row of rows) {
       const where = `${brand} / ${mode} / ${row.role}`;
       const readSeen = { seen: row.text !== null, state: "this row's read-out" };

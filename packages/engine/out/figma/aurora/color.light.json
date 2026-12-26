@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "ads/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 0.9686274528503418,
+        "g": 0.9686274528503418,
+        "b": 0.9686274528503418,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/neutral/025"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-foreground-selected)"
+      }
+    },
+    {
       "name": "ads/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [

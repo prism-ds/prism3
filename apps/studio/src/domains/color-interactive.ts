@@ -80,7 +80,7 @@ export const WASH_COPY = {
   option: (n: number, tinted: boolean): string => (tinted ? `${n}%, stepped per set where needed` : `${n}%`),
   hint: {
     'overlay-neutral': 'Black on light, white on dark. Tags, segmented controls and pagination use it too.',
-    'solid-tint': 'Each set\u2019s fill at this opacity, adjusted to keep 4.5:1 labels and a visible hover.',
+    'solid-tint': 'Each set\u2019s fill at this opacity, adjusted to keep 4.5:1 labels and a visible hover. Neutral controls stay on the neutral wash, at 10% and 20%.',
     'opaque-fill': 'Buttons use the hover fills below. Tags, segmented controls and pagination keep the wash.',
   },
 } as const;
@@ -110,6 +110,8 @@ export const HOVER_COPY = {
   wash: {
     'overlay-neutral': 'Neutral wash. Change it, and its opacity, in Interactive settings.',
     'solid-tint': 'Tinted wash. Change it, and its opacity, in Interactive settings.',
+    /** The neutral set under the tinted wash (#5483, owner 2 A). Approved by the owner (2026-12-24). */
+    'solid-tint-neutral': 'Neutral wash, at 10% and 20%, so the hover shows on every surface.',
   },
   /** Under No hover fill. It names text buttons only when they take the outline wash, Text button hover set to Fill
    *  (`buttonTextHover`, #5480): under Text & icon only, the default, a text button never fills on hover. The `text`
@@ -286,7 +288,8 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const states = hook(h('div', 'p3-irow-states'), 'int-row-states');
     g.append(states);
     const solid = method === 'opaque-fill';
-    const part = solid ? 'hover-fill' : method === 'solid-tint' ? 'subtle-fill' : 'overlay';
+    const plain = method === 'solid-tint' && col === 'neutral';
+    const part = solid ? 'hover-fill' : method === 'solid-tint' && !plain ? 'subtle-fill' : 'overlay';
     for (const st of ['hover', 'pressed'] as const) {
       const r: InteractiveRow = { role: `interactive.${col}.${part}.${st}`, group: HOVER_FILL_GROUP, label: capWord(st),
         paletteKey: 'neutral', write: solid ? 'override' : 'readout', column: col };
@@ -306,7 +309,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       const wh = worst('hover'), wp = worst('pressed');
       if (wh !== undefined && wp !== undefined) list.append(hook(subLine(`Labels and icons on it, at worst: ${fmtRatio(wh)} hover, ${fmtRatio(wp)} pressed. They shift where they need to, to stay legible.`), 'outline-hover-fill-ratio'));
     } else {
-      list.append(hook(subLine(HOVER_COPY.wash[method as keyof typeof HOVER_COPY.wash] ?? HOVER_COPY.wash['overlay-neutral']), 'outline-hover-wash-line'));
+      list.append(hook(subLine(HOVER_COPY.wash[(plain ? 'solid-tint-neutral' : method) as keyof typeof HOVER_COPY.wash] ?? HOVER_COPY.wash['overlay-neutral']), 'outline-hover-wash-line'));
     }
     return { el: stateGroup(HOVER_GROUP_TITLE[textHoverOf()], list, HOVER_FILL_GROUP), items };
   };
