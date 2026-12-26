@@ -35,7 +35,7 @@ console.log('A. the generated list');
 const live = computeRtlCatalog();
 const stale = live.filter((e) => JSON.stringify(e) !== JSON.stringify(RTL_CATALOG_DATA.find((x) => x.id === e.id))).map((e) => e.id);
 ok(!stale.length && live.length === RTL_CATALOG_DATA.length, `A it matches the engine's sets${stale.length ? ` — stale: ${stale.join(', ')}; run npx tsx apps/studio/gen-component-catalog.ts --write` : ''}`);
-ok(RTL_CATALOG_DATA.length === 12 && RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0) === 269 && RTL_CATALOG_DATA.every((e) => e.buildable), `A twelve sets, 269 variants (${RTL_CATALOG_DATA.length}, ${RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0)})`);
+ok(RTL_CATALOG_DATA.length === 13 && RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0) === 305 && RTL_CATALOG_DATA.every((e) => e.buildable), `A thirteen sets, 305 variants (${RTL_CATALOG_DATA.length}, ${RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0)})`);
 ok(rtlEntry('rtl/textarea')?.glyph === providedCatalog()!.find((e) => e.id === 'textarea')!.glyph && !!rtlEntry('rtl/textarea')?.glyph, 'A each wears its component\'s tile');
 
 console.log('\nB. what a brand lists');
@@ -86,9 +86,9 @@ const readOf = (id: string): string => { try { return `${pictures.html(id) === n
 const thrown = RTL_CATALOG_DATA.map((e) => `${e.id}: ${readOf(e.id)}`).filter((x) => !x.endsWith(': no picture, 0 states'));
 ok(!thrown.length, `F none has a picture or states, and asking doesn't throw${thrown.length ? ` — ${thrown[0]}` : ''}`);
 ok(readOf('textarea') === 'a picture, 4 states', `F the set beside it still has both (${readOf('textarea')})`);
-const all = withRtl(base, ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'checkbox-group', 'radio-group']);
+const all = withRtl(base, ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-group', 'radio-group']);
 const leads = groupsOf(all).flatMap((s) => s.rows).filter((r) => r.ids.some((id) => rtlEntry(id))).map((r) => leadOf(all, r)).join();
-ok(leads === 'card-number-field,password-field,select,text-field,textarea,radio-group,checkbox-group,field-label,field-message,icon', `F a family opens on a left-to-right set (${leads})`);
+ok(leads === 'card-number-field,number-input,password-field,select,text-field,textarea,radio-group,checkbox-group,field-label,field-message,icon', `F a family opens on a left-to-right set (${leads})`);
 
 console.log(failed ? `\nright-to-left panel: ${failed} FAILED — ${executed} assertions executed` : `\nright-to-left panel: ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

@@ -72,7 +72,7 @@ const mkPage = (divider: boolean): ShimPage => {
 };
 const first = mkPage(false);
 first.name = 'Page 1';
-const cat = catalogFor(brand);
+const cat = catalogFor(withRtl([...brand.rtlComponents!, 'number-input']));
 const plans = cat.defs.filter((d) => d.figmaProperties).flatMap((d) => cat.project(d));
 const script = { collection: 'script', modes: { latin: {}, arabic: {} } };
 const shim = makeShim({
@@ -355,6 +355,17 @@ console.log('\nJ. a person\'s backdrop behind the right-to-left row');
   set.children.pop();
   const u = await update(['text-field']);
   ok(set.children.length === n && at() === was, `J an update that writes the set above does too (${was}, ${at()}, ${said(u)})`);
+}
+
+console.log('\nJ2. Number input, whose buttons are used as they are (#6544)');
+{
+  persistInput(root as never, withRtl(['text-field', 'textarea', 'checkbox-group', 'number-input']));
+  const r = await build('rtl/number-input'), at = pageNamed('Number input').children, set = at.find((n) => n.name === 'rtl/number-input');
+  ok(clean(r) && (set?.children as Node[])?.length === 36 && set!.children.every((m: Node) => below(m).flatMap((n) => (n.name === 'increment' || n.name === 'decrement' ? [n.name] : [])).join() === 'increment,decrement'), `J2 it builds clean on its component's page, 36 variants, plus at the left and minus next (${said(r)})`);
+  ok(!!setOf('flush-icon-button') && !setOf('rtl/flush-icon-button') && !setOf('_rtl/flush-icon-button'), 'J2 with Flush icon button built first, and no right-to-left copy of it');
+  const c = (await check(['rtl/number-input']))?.sets?.[0];
+  ok(!!c && !c.update && !c.add && !c.drop && !c.handEdited && !c.blocked, `J2 and an update finds nothing to do (${JSON.stringify([c?.update, c?.add, c?.drop, c?.reasons])})`);
+  persistInput(root as never, brand);
 }
 
 console.log('\nK. every case a set can be in, from the file to the panel (review of #6604)');
