@@ -244,13 +244,13 @@ const furniture = () => ({
     { name: BACKDROP_COMPONENT, binds: `<root>/${BACKDROP_VARIABLE}`, source: src(TEMPLATES_SRC, 'export const BACKDROP_COMPONENT') },
   ],
   aboutFrame: {
-    rule: `The Cover page carries one "${ABOUT_NAME}" frame beside the file's thumbnail: the engine and token contract versions, the date of the last Update, and what changed in the latest release. Every Update that writes redraws it. It carries shared plugin data under namespace "${ABOUT_NS}", key "${ABOUT_KEY}", so a reader can skip it; a copy a designer edited is renamed "${ABOUT_NAME} (edited)" and loses the tag.`,
+    rule: `An Update draws one "${ABOUT_NAME}" frame on the Cover page, beside the file's thumbnail: the engine and token contract versions, the date it was drawn, and what changed in the latest release. A later Update redraws it when it changes a set, or finds the frame missing or drawn for another engine or token contract. It carries shared plugin data under namespace "${ABOUT_NS}", key "${ABOUT_KEY}", so a reader can skip it; a copy a designer edited is renamed "${ABOUT_NAME} (edited)" and loses the tag.`,
     name: ABOUT_NAME,
     tag: { namespace: ABOUT_NS, key: ABOUT_KEY },
     source: src(ABOUT_SRC, 'export const ABOUT_KEY'),
   },
   coverFrame: {
-    rule: `The Cover page carries one 1920 × 1080 "${COVER_NAME}" frame, the library cover, set as the file thumbnail while the file has none of its own: the library's name centered, a subtitle under it, the engine version it was last updated with at bottom-left, and an empty "${LOGO_NAME}" slot at top-right. Its fill binds <root>/${GROUND_VARIABLE}, the name binds <root>/${NAME_INK_VARIABLE}, and the subtitle and version bind <root>/${TEXT_INK_VARIABLE}. It carries shared plugin data under namespace "${COVER_NS}", key "${COVER_KEY}"; its parts carry key "${COVER_PART_KEY}": "brand" (the name), "subtitle", "version" or "logo". Every Update sets the version text while it is there; a cover a designer edited keeps every other layer as they left it, and anything placed in the logo slot is never an edit.`,
+    rule: `Once a cover is added in Docs, the Cover page carries one 1920 × 1080 "${COVER_NAME}" frame, the library cover, set as the file thumbnail while the file has none of its own: the library's name centered, a subtitle under it, the engine version it was last updated with at bottom-left, and an empty "${LOGO_NAME}" slot at top-right. Its fill binds <root>/${GROUND_VARIABLE}, the name binds <root>/${NAME_INK_VARIABLE}, and the subtitle and version bind <root>/${TEXT_INK_VARIABLE}. It carries shared plugin data under namespace "${COVER_NS}", key "${COVER_KEY}"; its parts carry key "${COVER_PART_KEY}": "brand" (the name), "subtitle", "version" or "logo". Every Update sets the version text while it is there; a cover a designer edited keeps every other layer as they left it, and anything placed in the logo slot is never an edit.`,
     name: COVER_NAME,
     tag: { namespace: COVER_NS, key: COVER_KEY },
     parts: { key: COVER_PART_KEY, values: ['brand', 'subtitle', 'version', 'logo'] },
@@ -258,7 +258,7 @@ const furniture = () => ({
     source: src(COVER_SRC, 'export const COVER_KEY'),
   },
   usagePanel: {
-    rule: `A usage panel is a frame drawn beside a component set, right of it, from the component's usage docs, and is never part of the set. Each component page has one, beside the set of the page's lead component (the page's "usagePanelLead", or its one component), covering every set on the page. It carries shared plugin data under namespace "${DOC_PANEL_NS}", key "${DOC_PANEL_KEY}": state "live" for the panel the plugin redraws, "kept" for one a designer edited, which the plugin keeps aside and never removes.`,
+    rule: `A usage panel is a frame drawn beside a component set, right of it, from the component's usage docs, and is never part of the set. A new file has none until they are added in Docs. A component page then has at most one, for the components Docs keeps them for, beside the set of the page's lead component (the page's "usagePanelLead", or its one component), covering every set on the page. It carries shared plugin data under namespace "${DOC_PANEL_NS}", key "${DOC_PANEL_KEY}": state "live" for the panel the plugin redraws, "kept" for one a designer edited, which the plugin keeps aside and never removes.`,
     source: src(DOC_PANEL_SRC, 'export const DOC_PANEL_KEY'),
     tag: { namespace: DOC_PANEL_NS, key: DOC_PANEL_KEY },
     template: {
