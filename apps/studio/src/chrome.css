@@ -1217,6 +1217,16 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 /* A component's picture on the brand's own page color (#5484). That color is the brand's, so `preview/picture.ts` writes it with the picture's other values. */
 .p3-pic { display: grid; place-items: center; min-width: 0; padding: var(--p3-space-400) var(--p3-space-200); overflow: hidden; }
 .p3-pic-none { margin: 0; }
+/* A family's preview: the switches, the picture, its states side by side. */
+.p3-pv { min-width: 0; margin-bottom: var(--p3-space-300); overflow: hidden; border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
+.p3-pv-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-150); padding: var(--p3-space-150); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-pv-bar > .p3-choice { width: auto; max-width: 100%; }
+.p3-pv-modes.p3-pv-modes { flex: none; width: auto; margin-left: auto; }
+.p3-pv-modes > .p3-select { width: auto; }
+.p3-pv-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--p3-space-400) * 3), 1fr)); gap: var(--p3-bw-hairline); margin: 0; padding: 0; border-top: var(--p3-bw-hairline) solid var(--p3-line-1); list-style: none; }
+.p3-pv-state { display: grid; grid-template-rows: 1fr auto; min-width: 0; outline: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-pv-state > .p3-pic { padding: var(--p3-space-200) var(--p3-space-100); }
+.p3-pv-word { padding: var(--p3-space-075) var(--p3-space-100) var(--p3-space-100); color: var(--p3-text-2); font-size: var(--p3-fs-12); text-align: center; }
 /* A family's settings, under its row in the list (#2815 step 1): Button options, in the chrome's inks. A `.p3-icol` group
    (its L2 title, its L3 lever names, its gaps), drawn as a card on the levers gray rather than with the group's rule. */
 .p3-icol.p3-cp-optsec { padding: var(--p3-space-300); margin-block: var(--p3-space-100) var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-xl); background: var(--p3-levers-bg); font-family: var(--p3-font-ui); }
@@ -1561,11 +1571,12 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-mcheck[aria-checked="true"] { border-color: var(--p3-ctl-edge); }
 .p3-btn.p3-mcheck[aria-checked="true"] > .p3-ico { visibility: visible; color: var(--p3-text); }
 .p3-btn.p3-pick[data-set="true"] { border-color: var(--p3-ctl-edge); }
-/* #5484 (Q-CT4 A): a value set by hand has a dot before it and its section a count, in ink. The dot is never the
-   only sign: the button names the value where the others read "Automatic", and says "changed by you". */
+/* #5484 (Q-CT4 A): a value set by hand has a dot before it, in the rail's blue (`rail-sel-ink`, the owner's Q-CT21 A),
+   and its section a count, in ink. The color is never the only sign: the button names the value where the others read
+   "Automatic" and says "changed by you", and the section counts it. */
 .p3-pick:is([data-changed="true"], [data-set="true"]) > .p3-btn-label::before,
 :is(.p3-lever-name, .p3-lsec-title)[data-changed="true"]::before,
-.p3-titalic[data-changed="true"] .p3-fill-label::before { content: ''; display: inline-block; width: var(--p3-space-075); height: var(--p3-space-075); margin-right: var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-text); vertical-align: middle; }
+.p3-titalic[data-changed="true"] .p3-fill-label::before { content: ''; display: inline-block; width: var(--p3-space-075); height: var(--p3-space-075); margin-right: var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-rail-sel-ink); vertical-align: middle; }
 .p3-changed-n { color: var(--p3-text); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); letter-spacing: normal; white-space: nowrap; }
 .p3-filters { display: grid; gap: var(--p3-space-100); }
 .p3-titalic-reset { justify-self: start; }
@@ -2077,7 +2088,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    tint (`rail-sel-fill`), a blue icon (`rail-sel-ink`) and a bold label in full ink: three cues, so color is never the
    only one. The blue is Prism3's default primary, from the default theme the chrome is built from, never the loaded
    brand; the two rows are brand exceptions held to these rules alone (BRAND_ALLOW, `tokens.mjs`; SCOPED_ALLOW,
-   `esbuild-plugin.mjs`). */
+   `esbuild-plugin.mjs`). The same blue draws the "changed" dot (#5484, Q-CT21 A), named there too. */
 .p3-rail { display: none; }
 .p3-frame[data-shell="rail"] > .p3-rail {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 35; box-sizing: border-box; width: var(--p3-rail-w);

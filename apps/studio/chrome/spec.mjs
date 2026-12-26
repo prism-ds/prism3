@@ -270,6 +270,10 @@ export const PRODUCT_PAIRS = [
   // icon on its hover wash. Each label sits on the page below its mark, so `text` and `text-2` on `bg-page` hold them.
   ['rail-sel-ink', 'rail-sel-fill', 3, 'the rail\'s current tile\'s icon on its tint (#5135)'],
   ['icon', 'levers-bg', 3, 'a rail tile\'s icon on its hover wash (#5135)'],
+  // #5484 (Q-CT21 A): the "changed" dot, a graphic in the rail's blue, on each ground it is drawn on: a picker's button
+  // and the pages' panels (`bg-page`), the levers panel (`levers-bg`). A button's hover changes its edge, not its fill.
+  ['rail-sel-ink', 'bg-page', 3, 'the changed dot on a row\'s button and the page (#5484)'],
+  ['rail-sel-ink', 'levers-bg', 3, 'the changed dot on the levers panel (#5484)'],
   // #5484: everything a message card draws on its ground.
   ['text', 'card-bg', 4.5, 'a message card\'s words'], ['text-2', 'card-bg', 4.5, 'a message card\'s Details'],
   ['bad-bar', 'card-bg', 3, 'a Critical card\'s bar'], ['warn-bar', 'card-bg', 3, 'a Warning card\'s bar'],

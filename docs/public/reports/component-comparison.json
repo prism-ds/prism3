@@ -3441,6 +3441,159 @@
       "sizes": []
     },
     {
+      "id": "number-input",
+      "name": "NumberInput",
+      "category": "form",
+      "states": [
+        "rest",
+        "hover",
+        "pending",
+        "filled",
+        "focus-visible",
+        "focus-visible-filled",
+        "disabled",
+        "read-only",
+        "empty"
+      ],
+      "projectedStates": [
+        "rest",
+        "hover",
+        "filled",
+        "focus-visible",
+        "focus-visible-filled",
+        "disabled",
+        "read-only"
+      ],
+      "axes": {
+        "size": [
+          "medium",
+          "small",
+          "large"
+        ],
+        "style": [
+          "outline"
+        ],
+        "status": [
+          "default",
+          "error",
+          "warning",
+          "success"
+        ]
+      },
+      "props": [
+        {
+          "name": "label"
+        },
+        {
+          "name": "value"
+        },
+        {
+          "name": "defaultValue"
+        },
+        {
+          "name": "onChange"
+        },
+        {
+          "name": "min"
+        },
+        {
+          "name": "max"
+        },
+        {
+          "name": "step",
+          "default": 1
+        },
+        {
+          "name": "largeStep"
+        },
+        {
+          "name": "showSteppers",
+          "default": true
+        },
+        {
+          "name": "prefix"
+        },
+        {
+          "name": "suffix"
+        },
+        {
+          "name": "formatOptions"
+        },
+        {
+          "name": "locale"
+        },
+        {
+          "name": "placeholder"
+        },
+        {
+          "name": "helpText"
+        },
+        {
+          "name": "validation",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        },
+        {
+          "name": "validationMessage"
+        },
+        {
+          "name": "showMessage",
+          "default": false
+        },
+        {
+          "name": "required",
+          "default": false
+        },
+        {
+          "name": "disabled",
+          "default": false
+        },
+        {
+          "name": "readOnly",
+          "default": false
+        },
+        {
+          "name": "decrementLabel"
+        },
+        {
+          "name": "incrementLabel"
+        },
+        {
+          "name": "leadingIcon"
+        },
+        {
+          "name": "isPending",
+          "default": false
+        },
+        {
+          "name": "size",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
+          "name": "id"
+        },
+        {
+          "name": "name"
+        }
+      ],
+      "sizes": [
+        "medium",
+        "small",
+        "large"
+      ],
+      "sizeDefault": "medium"
+    },
+    {
       "id": "page-nav",
       "name": "PageNav",
       "category": "navigation",
@@ -6627,6 +6780,7 @@
       "icon-button-destructive",
       "icon-button-neutral",
       "menu-item",
+      "number-input",
       "pagination-item",
       "password-field",
       "radio-control",
@@ -6647,6 +6801,7 @@
     ],
     "empty": [
       "card-number-field",
+      "number-input",
       "password-field",
       "search-field",
       "select",
@@ -6657,6 +6812,7 @@
       "card-number-field",
       "code-input",
       "code-input-cell",
+      "number-input",
       "password-field",
       "search-field",
       "select",
@@ -6683,6 +6839,7 @@
       "link",
       "menu-item",
       "nav-item",
+      "number-input",
       "pagination-item",
       "password-field",
       "radio-control",
@@ -6706,6 +6863,7 @@
       "card-number-field",
       "code-input",
       "code-input-cell",
+      "number-input",
       "password-field",
       "search-field",
       "select",
@@ -6730,6 +6888,7 @@
       "link",
       "menu-item",
       "nav-item",
+      "number-input",
       "pagination-item",
       "password-field",
       "radio-control",
@@ -6768,6 +6927,7 @@
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
+      "number-input",
       "password-field",
       "search-field",
       "select",
@@ -6808,6 +6968,7 @@
       "card-number-field",
       "checkbox-row",
       "choice-tile",
+      "number-input",
       "password-field",
       "radio-row",
       "search-field",
@@ -6838,6 +6999,7 @@
       "link",
       "menu-item",
       "nav-item",
+      "number-input",
       "pagination-item",
       "password-field",
       "radio-control",
@@ -7429,6 +7591,7 @@
           "icon-button",
           "icon-button-destructive",
           "icon-button-neutral",
+          "number-input",
           "pagination",
           "pagination-item",
           "password-field",
@@ -7551,6 +7714,7 @@
         "components": [
           "card-number-field",
           "field-message",
+          "number-input",
           "password-field",
           "search-field",
           "select",
@@ -7599,6 +7763,7 @@
         "components": [
           "card-number-field",
           "code-input-cell",
+          "number-input",
           "password-field",
           "search-field",
           "select",
@@ -8334,6 +8499,9 @@
     "decrementLabel": [
       {
         "id": "counter"
+      },
+      {
+        "id": "number-input"
       }
     ],
     "defaultChecked": [
@@ -8397,6 +8565,9 @@
       },
       {
         "id": "counter"
+      },
+      {
+        "id": "number-input"
       },
       {
         "id": "password-field"
@@ -8550,6 +8721,10 @@
       },
       {
         "id": "menu-item",
+        "default": false
+      },
+      {
+        "id": "number-input",
         "default": false
       },
       {
@@ -8752,6 +8927,9 @@
     ],
     "formatOptions": [
       {
+        "id": "number-input"
+      },
+      {
         "id": "slider"
       }
     ],
@@ -8838,6 +9016,9 @@
       },
       {
         "id": "counter"
+      },
+      {
+        "id": "number-input"
       },
       {
         "id": "password-field"
@@ -8973,6 +9154,9 @@
         "id": "field-message"
       },
       {
+        "id": "number-input"
+      },
+      {
         "id": "password-field"
       },
       {
@@ -8991,6 +9175,9 @@
     "incrementLabel": [
       {
         "id": "counter"
+      },
+      {
+        "id": "number-input"
       }
     ],
     "indeterminate": [
@@ -9200,6 +9387,10 @@
         "default": false
       },
       {
+        "id": "number-input",
+        "default": false
+      },
+      {
         "id": "password-field",
         "default": false
       },
@@ -9360,6 +9551,9 @@
         "id": "nav-item"
       },
       {
+        "id": "number-input"
+      },
+      {
         "id": "page-nav"
       },
       {
@@ -9455,6 +9649,9 @@
     ],
     "largeStep": [
       {
+        "id": "number-input"
+      },
+      {
         "id": "slider"
       }
     ],
@@ -9478,6 +9675,9 @@
       },
       {
         "id": "nav-item"
+      },
+      {
+        "id": "number-input"
       },
       {
         "id": "password-field"
@@ -9542,6 +9742,11 @@
         ]
       }
     ],
+    "locale": [
+      {
+        "id": "number-input"
+      }
+    ],
     "loop": [
       {
         "id": "menu",
@@ -9555,6 +9760,9 @@
       },
       {
         "id": "counter"
+      },
+      {
+        "id": "number-input"
       },
       {
         "id": "progress",
@@ -9601,6 +9809,9 @@
       {
         "id": "counter",
         "default": 0
+      },
+      {
+        "id": "number-input"
       },
       {
         "id": "progress",
@@ -9717,6 +9928,9 @@
           "status-warning-solid",
           "upload"
         ]
+      },
+      {
+        "id": "number-input"
       },
       {
         "id": "password-field"
@@ -9872,6 +10086,9 @@
       },
       {
         "id": "counter"
+      },
+      {
+        "id": "number-input"
       },
       {
         "id": "password-field"
@@ -10095,6 +10312,9 @@
         "id": "card-number-field"
       },
       {
+        "id": "number-input"
+      },
+      {
         "id": "password-field"
       },
       {
@@ -10159,6 +10379,9 @@
       }
     ],
     "prefix": [
+      {
+        "id": "number-input"
+      },
       {
         "id": "text-field"
       }
@@ -10235,6 +10458,10 @@
       },
       {
         "id": "choice-tile",
+        "default": false
+      },
+      {
+        "id": "number-input",
         "default": false
       },
       {
@@ -10315,6 +10542,10 @@
       },
       {
         "id": "field-label",
+        "default": false
+      },
+      {
+        "id": "number-input",
         "default": false
       },
       {
@@ -10547,6 +10778,10 @@
         "default": false
       },
       {
+        "id": "number-input",
+        "default": false
+      },
+      {
         "id": "password-field",
         "default": false
       },
@@ -10575,6 +10810,12 @@
       {
         "id": "slider",
         "default": false
+      }
+    ],
+    "showSteppers": [
+      {
+        "id": "number-input",
+        "default": true
       }
     ],
     "showValue": [
@@ -10862,6 +11103,15 @@
         "default": "medium",
         "values": [
           "x-small",
+          "small",
+          "medium",
+          "large"
+        ]
+      },
+      {
+        "id": "number-input",
+        "default": "medium",
+        "values": [
           "small",
           "medium",
           "large"
@@ -11204,6 +11454,10 @@
         "default": 1
       },
       {
+        "id": "number-input",
+        "default": 1
+      },
+      {
         "id": "slider",
         "default": 1
       }
@@ -11281,6 +11535,9 @@
       }
     ],
     "suffix": [
+      {
+        "id": "number-input"
+      },
       {
         "id": "text-field"
       }
@@ -11704,6 +11961,16 @@
         ]
       },
       {
+        "id": "number-input",
+        "default": "default",
+        "values": [
+          "default",
+          "error",
+          "warning",
+          "success"
+        ]
+      },
+      {
         "id": "password-field",
         "default": "default",
         "values": [
@@ -11816,6 +12083,9 @@
         "id": "code-input"
       },
       {
+        "id": "number-input"
+      },
+      {
         "id": "password-field"
       },
       {
@@ -11870,6 +12140,9 @@
       },
       {
         "id": "menu-group"
+      },
+      {
+        "id": "number-input"
       },
       {
         "id": "password-field"
@@ -12155,6 +12428,14 @@
     },
     {
       "kind": "state not drawn",
+      "subject": "number-input",
+      "components": [
+        "number-input"
+      ],
+      "detail": "number-input declares the states pending and empty, which the design-file state axis does not draw"
+    },
+    {
+      "kind": "state not drawn",
       "subject": "password-field",
       "components": [
         "password-field"
@@ -12395,6 +12676,7 @@
         "link",
         "list",
         "list-item",
+        "number-input",
         "pagination",
         "pagination-item",
         "password-field",
@@ -12425,7 +12707,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "the size axis takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, field-label, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, number-input, pagination, pagination-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [large, medium, small, x-large] in code-input, code-input-cell; [2x-small, large, medium, small, x-small] in spinner; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "axis values",
@@ -12441,6 +12723,7 @@
         "code-input-cell",
         "field-message",
         "image",
+        "number-input",
         "password-field",
         "progress",
         "radio-control",
@@ -12454,7 +12737,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "the status axis takes 5 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row; [default, error, success, warning] in card-number-field, field-message, password-field, search-field, select, text-field, textarea; [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [empty, error, loaded, loading] in image"
+      "detail": "the status axis takes 5 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, code-input, code-input-cell, radio-control, radio-group, radio-row, switch-control, switch-row; [default, error, success, warning] in card-number-field, field-message, number-input, password-field, search-field, select, text-field, textarea; [active, complete, error] in progress; [complete, current, error, upcoming] in step-item; [empty, error, loaded, loading] in image"
     },
     {
       "kind": "axis values",
@@ -12464,6 +12747,7 @@
         "card-number-field",
         "code-input-cell",
         "link",
+        "number-input",
         "pagination",
         "pagination-item",
         "password-field",
@@ -12474,7 +12758,7 @@
         "textarea",
         "wallet-button"
       ],
-      "detail": "the style axis takes 6 value sets — [outline] in card-number-field, code-input-cell, password-field, search-field, select, text-field, textarea; [border, underline] in pagination, pagination-item; [any, black, blue, gold, purple, silver, white, white-outline] in wallet-button; [black, blue, dark, light, neutral, outline, white] in sign-in-button; [contained, inline] in badge; [inline, standalone] in link"
+      "detail": "the style axis takes 6 value sets — [outline] in card-number-field, code-input-cell, number-input, password-field, search-field, select, text-field, textarea; [border, underline] in pagination, pagination-item; [any, black, blue, gold, purple, silver, white, white-outline] in wallet-button; [black, blue, dark, light, neutral, outline, white] in sign-in-button; [contained, inline] in badge; [inline, standalone] in link"
     },
     {
       "kind": "axis values",
@@ -12727,6 +13011,14 @@
     },
     {
       "kind": "size order",
+      "subject": "number-input",
+      "components": [
+        "number-input"
+      ],
+      "detail": "number-input declares its sizes as [medium, small, large], not smallest first"
+    },
+    {
+      "kind": "size order",
       "subject": "pagination",
       "components": [
         "pagination"
@@ -12955,7 +13247,7 @@
       "components": [
         "field-label"
       ],
-      "detail": "field-label defaults size to small; 55 of 56 sized components default to medium"
+      "detail": "field-label defaults size to small; 56 of 57 sized components default to medium"
     },
     {
       "kind": "prop default",
@@ -13197,6 +13489,14 @@
         "nav-item"
       ],
       "detail": "nav-item has the variant axes selection and expansion and no props of those names"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "number-input",
+      "components": [
+        "number-input"
+      ],
+      "detail": "number-input has the variant axes style and status and no props of those names"
     },
     {
       "kind": "axis without prop",

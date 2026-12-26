@@ -1047,6 +1047,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     'text-field':    { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     // #2317: the Password field's value and placeholder are TextField's, from the shared field factory.
     // #2888: the Search field's value and placeholder are TextField's, from the shared field factory.
+    'number-input': { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     'search-field': { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     'password-field': { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     textarea:        { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
@@ -2226,7 +2227,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const ROLE: Record<string, string> = { default: 'color/border/focus', error: 'color/border/danger', warning: 'color/border/warning', success: 'color/border/success' };
   const FIELDS: [string, string | null, string][] = [
     ['text-field', 'control', ''], ['textarea', 'control', ''], ['select', 'control', ''], ['password-field', 'control', ''],
-    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
+    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['number-input', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
   ];
   const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
   type N = { name?: string; strokeAlign?: string; strokesIncludedInLayout?: boolean; strokes?: { boundVariables?: { color?: { id?: string } } }[]; boundVariables?: Record<string, { id?: string }>; children?: N[] };
@@ -2273,8 +2274,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   }
   // 6 fields × 3 sizes × 4 statuses × 2 focus states = 144, the Code cell's 4 sizes × 2 statuses × 2 = 16 (its status
   // axis since Q-CC1 A, #3554), the Counter's outline 3; and Textarea's 24 × 3 more for its `footer` values (#5424), 72.
-  ok(focusMembers === 235 && off.length === 0,
-    `#3399 focus edge as built: in all ${focusMembers} of 235 focus members of the 8 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
+  ok(focusMembers === 259 && off.length === 0,
+    `#3399 focus edge as built: in all ${focusMembers} of 259 focus members of the 9 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
 }
 
 // ── #5637: A BADGE IS ITS CODE SIZE, AND CARRIES NO TRANSPARENT STROKE ────────────────────────────────────────
@@ -2434,12 +2435,12 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
         : typeof pad === 'number' && pad > 0 && x === pad + 1 ? '' : `${planComponentName(p)}: first child at x=${String(x)}, padding ${String(pad)} + 1 = ${String(typeof pad === 'number' ? pad + 1 : '?')}`;
     }
   }
-  // 34 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 31 vary.
-  // Flush icon button's three containers became one with #5629.
+  // 35 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 32 vary.
+  // Flush icon button's three containers became one with #5629. Number input joins with #2606.
   // NavItem's container joins with #4981 (its vertical current item's 2px start edge). StepItem's two lines join with
   // #5564, one-sided strokes that exist at one orientation each. Choice tile joins with #3102, its 2px selected edge.
-  ok(allParts.size === 31 && pairs > 1000 && allOff.length === 0 && anchor === '',
-    `#4599 footprint: every member of each of the ${allParts.size} of 31 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  ok(allParts.size === 32 && pairs > 1000 && allOff.length === 0 && anchor === '',
+    `#4599 footprint: every member of each of the ${allParts.size} of 32 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
   // #5637 (owner option B, 2026-12-22): THE TRANSPARENT EDGE IS A NAMED VARIABLE. Every stroke at opacity 0 in the catalog, read
   // off the built nodes, is one paint bound to `color/border/transparent`; the sets that draw one, and how many of their
   // members do, are typed here from the build before the change, when all 2,171 were an unbound black at 0%.
@@ -2492,7 +2493,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   // focus-visible-filled against filled, on every focus member of the eight field sets.
   const FIELDS: [string, string | null, string][] = [
     ['text-field', 'control', ''], ['textarea', 'control', ''], ['select', 'control', ''], ['password-field', 'control', ''],
-    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
+    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['number-input', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
   ];
   // Real px for what sets a row's height (#4017). Text measures no height in this shim, so a caret one line of it tall is held
   // under the icon beside it: a taller one would center the focused row where the filled row does not, which no host does.
@@ -2528,9 +2529,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     return { n, off };
   };
   const focus = await focusOf();
-  // The same 235 as #3399's (Textarea's `footer` values since #5424).
-  ok(focus.n === 235 && focus.off.length === 0,
-    `#4599 focus: in all ${focus.n} of 235 focus members of the 8 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
+  // The same 259 as #3399's (Textarea's `footer` values since #5424).
+  ok(focus.n === 259 && focus.off.length === 0,
+    `#4599 focus: in all ${focus.n} of 259 focus members of the 9 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION: the flag left ON at focus. The 2px edge then takes layout space on top of the reserve, and the content moves.
   const flagOn = await focusOf((p) => {
     if (!String(p.coord.state).startsWith('focus-visible')) return;
@@ -2562,7 +2563,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const CARET_PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'space/100': 8, 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
   const TF_CARET: Record<string, string> = { small: '49,7.5', medium: '51,10', large: '53,14.5' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
-    'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
+    'card-number-field': TF_CARET,
+    // #2606: 14px on, the 6px prefix and the 8px gap before the number. This shim counts a hidden cell, as it does the leading
+    // icon every field's number includes here; on the host neither takes room.
+    'number-input': { small: '63,7.5', medium: '65,10', large: '67,14.5' }, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
     // #5483 (owner, 2026-12-23): a large Textarea's block padding went 8 → 12, so its caret sits 4px lower (9 → 13).
     textarea: { small: '25,7', medium: '25,9', large: '25,13' },
   };
@@ -2599,8 +2603,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     return { n, off };
   };
   const caret = await caretOf();
-  ok(CARET_DEFS.join() === 'card-number-field,password-field,search-field,text-field,textarea' && caret.n > 0 && caret.off.length === 0,
-    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 5 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret where the icon slot before it ends${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
+  ok(CARET_DEFS.join() === 'card-number-field,number-input,password-field,search-field,text-field,textarea' && caret.n > 0 && caret.off.length === 0,
+    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 6 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret where the icon slot before it ends${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION: the caret back in the flow. It takes its hairline of width and the placeholder moves right of its rest x.
   const inFlow = await caretOf((p) => { for (const q of walkP(p.root)) delete q.atNextStart; });
   ok(inFlow.off.some((m) => m.startsWith('text-field ') && m.includes('placeholder at')) && inFlow.off.some((m) => m.startsWith('textarea ')),

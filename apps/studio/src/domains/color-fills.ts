@@ -267,7 +267,9 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const baseChanged = cur?.base != null && baseKey !== (family === 'dark' ? '900' : 'white');
     def.append(surfRow({
       key: 'surface:base', field: 'base', id: 'p3-surf-base', hk: 'surface-base-pick', label: 'Primary', token: SURFACE_TOKENS.base, rowRole: SURFACE_TOKENS.base,
-      hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', changed: baseChanged, shade: shadeName({ palette: nPal, step: baseKey }),
+      hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', changed: baseChanged,
+      // A page on another palette (#5976) names that palette, not the grays.
+      shade: shadeName(typeof cur?.base === 'object' ? { palette: cur.base.palette, step: baseKey.slice(cur.base.palette.length + 1) } : { palette: nPal, step: baseKey }),
       picker: {
         palettes: [{ palette: nPal, steps: pageSteps() }], current: { palette: nPal, step: baseKey },
         against: null, overridden: baseChanged,

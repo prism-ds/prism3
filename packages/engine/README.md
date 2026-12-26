@@ -38,7 +38,7 @@ npm run tokens-html                       # render out/tokens.html — a live vi
 # and the standard dialect (a flat `colors:` hex map, optional `x-prism3:` block).
 npx tsx packages/engine/cli.ts packages/engine/examples/harbor.design.md [--out <dir>]
 npx tsx packages/engine/cli.ts packages/engine/examples/ref-standard.design.md --fidelity   # standard dialect + observed-vs-generated report
-npx tsx packages/engine/cli.ts packages/engine/examples/harbor.design.md --out <dir> --component-specs   # also <id>.component-contracts.json + its Specs projection (and <id>.component-defs.json, the same file under its old name, for one release)
+npx tsx packages/engine/cli.ts packages/engine/examples/harbor.design.md --out <dir> --component-specs   # also <id>.component-contracts.json + its Specs projection
 npx tsx packages/engine/emit-levers.ts     # (re)emit schema/lever-manifest.json — the shared-control contract (plugin/playground/MCP)
 npx tsx packages/engine/emit-preview.ts    # (re)emit schema/preview-spec.json — the shared live-preview spec (plugin/playground)
 npx tsx packages/engine/emit-brandinput.ts # (re)emit schema/example-brands.json — validated boot brands for the browser hosts
@@ -249,7 +249,7 @@ card. Passing the floor implies passing the base surface, so colors hold across
 the elevation range.
 
 The base surface is configurable: a brand can declare a non-white/black page via
-`surfaces` (e.g. `{ light: { base: 50 } }`), and the floor moves with it — a
+`surfaces` (e.g. `{ light: { base: 50 } }`, or a palette of the brand's own: `{ light: { base: { palette: sand, step: 25 } } }`), and the floor moves with it — a
 tinted base floors one step further toward mid, and the engine flags the choice
 in notes for confirmation. Aurora exercises this: its light page is `neutral.50`,
 so the floor is `neutral.100` and `interactive.primary.fill.rest` resolves to

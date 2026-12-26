@@ -426,8 +426,8 @@ export const referencedDefs = (fragment: unknown, defs: Record<string, unknown>)
 /** #4151: what `theme_brand` returns (and `theme_from_brief`, plus `derivedBrandInput`). Both returned structuredContent
  *  with no outputSchema, so a client, and the generated reference, read them as untyped. Open, not
  *  `additionalProperties: false`: a field added to the payload must not make every older client reject it. */
-/** #4472: a result's `brands`, only with an added brand. `dropped`, `snapped` and `notes` are on the entries `brands` gave:
- *  what the file kept instead, each duration moved to its steps, and what was read from a word or hex. Kept to one line,
+/** #4472: a result's `brands`, only with an added brand. `recoloredPalettes`, `dropped`, `snapped` and `notes` are on the entries
+ *  `brands` gave: the file's colors a second add gave another value (#5976), what the file kept instead, each duration moved to its steps, and what was read from a word or hex. Kept to one line,
  *  because three tools' declarations carry it and tools/list has a size gate. */
 const BRANDS_OUTPUT = { type: 'array', items: { type: 'object' } } as const;
 /** #4472: the `brands` argument, on the two tools that generate a file. */
@@ -580,7 +580,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), with `brands` <id>.brands.json, plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). With `brands`, the last three switch on data-brand. `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.',
+    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), with `brands` <id>.brands.json, plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). With `brands`, the last three switch on data-brand. `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -830,8 +830,9 @@ const buildBrand = (brand: unknown): { theme: Theme; built: ReturnType<typeof bu
   catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [(e as Error).message] }, true); }
 };
 const refused = (r: ReturnType<typeof buildBrand>): r is ToolResult => 'content' in r;
-/** What adding one brand did (#4472): the fields the file can't hold per brand, and the durations moved to its steps. */
-type AddedBrand = Pick<BrandModes, 'dropped' | 'snapped' | 'notes'>;
+/** What adding one brand did (#4472): the file's colors a second add gave another value (#5976), the fields the file can't
+ *  hold per brand, and the durations moved to its steps. */
+type AddedBrand = Pick<BrandModes, 'recoloredPalettes' | 'dropped' | 'snapped' | 'notes'>;
 /** `brands` on theme_brand and export_theme (#4472, docs/47 §3 step 8): each a BrandInput, added to `brand` in order as
  *  a brand of its own, the way Add a brand does it (`addBrandAsModes`). A shape failure or a refusal names its entry. */
 const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknown; added: Map<string, AddedBrand> } | ToolResult => {
@@ -845,7 +846,7 @@ const withBrands = (brand: unknown, brands: readonly unknown[]): { input: unknow
       if (added.has(brandModeSlug((b as BrandInput).id))) throw new Error(`'${(b as BrandInput).id}' is already in brands; each brand needs an id of its own.`);
       const r = addBrandAsModes(input, b as BrandInputAuthored);
       input = r.input;
-      added.set(brandModeSlug((b as BrandInput).id), { dropped: r.dropped, snapped: r.snapped, notes: r.notes });
+      added.set(brandModeSlug((b as BrandInput).id), { recoloredPalettes: r.recoloredPalettes, dropped: r.dropped, snapped: r.snapped, notes: r.notes });
     } catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [`brands[${i}]: ${(e as Error).message}`] }, true); }
   }
   return { input, added };
@@ -993,7 +994,7 @@ export const EXPORT_SECTIONS = ['tokens', 'aiMetadata', 'figma', 'componentSpecs
  *  it always wrote. */
 export const DEFAULT_EXPORT_SECTIONS = ['tokens', 'aiMetadata', 'figma'] as const;
 /** #4144: `export_theme` also writes the unprefixed names it used before the CLI's names (`tokens.json`, `ai-metadata.json`,
- *  `component-contracts.json`, `component-defs.json`, `component-defs.specs.json`), for one release. Delete with the
+ *  `component-contracts.json`, `component-defs.specs.json`), for one release. Delete with the
  *  sentence in the tool's description that promises them. */
 export const LEGACY_EXPORT_NAMES = true;
 
@@ -1099,7 +1100,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     // #4144 (owner decision A, 2026-11-19): the names the CLI writes (`emit-dtcg.ts` `emitTheme`), `<id>.tokens.json`,
     // `<id>.ai.json` and the base + overlay consumer set, so one folder holds either route's output and every doc
     // that says `<brand>.ai.json` is true of both. The unprefixed names this tool wrote before are kept for one
-    // release (`LEGACY_EXPORT_NAMES`), the way `component-defs.json` was kept for #1325.
+    // release (`LEGACY_EXPORT_NAMES`).
     const id = theme.id;
     // #2553 (Q256 A, Q-B A): `consumer: true` is the handoff set, base + overlays only. The single-file tree keeps every
     // non-default mode inside `$extensions` and ships build metadata, so neither it nor its unprefixed copy is written.
@@ -1132,12 +1133,10 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     // #3425 — the component-defs export, from the same function `regen` writes the brand-neutral one with.
     if (want.includes('componentSpecs')) {
       const doc = exportComponentDefs(componentDefs, { brand: file.input as BrandInput, build: BUILD_IDENTITY });
-      // #1325 (Q-CC1 A): under its contract name, and under its old name for one release. Prefixed with the brand id
-      // as the CLI's names are (#4144), and unprefixed as before, for one release.
+      // Prefixed with the brand id as the CLI's names are (#4144), and unprefixed as before, for one release.
       const text = json(doc), specs = json(toSpecsComponents(doc));
       for (const names of [componentDefsFileNames(id), ...(LEGACY_EXPORT_NAMES ? [componentDefsFileNames(null)] : [])]) {
         files.push({ path: names.contracts, content: text });
-        files.push({ path: names.defs, content: text });
         files.push({ path: names.specs, content: specs });
       }
     }

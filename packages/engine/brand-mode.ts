@@ -5,7 +5,8 @@
  * design.md (`incoming`), and returns the file with the second brand added as custom modes, one per appearance the
  * host has on that a custom mode can hold today (light, dark). It writes only today's per-mode fields:
  *
- *   · `brandColors`  — the second brand's primary, and each of its colors that shares a name with one of the host's,
+ *   · `brandColors`  — the second brand's primary, and each of its colors that shares a name with one of the host's or is the
+ *                      color of its page or inverse section,
  *                      as new palettes (`brandPaletteName`); its grays where their ramp differs from the host's, and
  *                      each status color its design.md sets that differs, marked with the `ramp` they are built as;
  *   · `modePalettes` — each new mode swaps the host's primary, each same-named host color, and the grays and status
@@ -217,6 +218,9 @@ export type BrandModes = {
   /** On a re-import: the brand's palettes from the earlier import that this one no longer takes. They stay in the file,
    *  unchanged, so nothing bound to one loses its value. */
   stalePalettes: string[];
+  /** On a re-import: the palettes in the file this one gives another value, by name. The file keeps no record of who made
+   *  a color, so one of these may be a person's own, or the brand's from an earlier version (#5976). */
+  recoloredPalettes: string[];
   /** Every design.md field the modes don't hold, by field path, with the value the file kept. */
   dropped: DroppedField[];
   /** Each of the brand's durations, at its tempo, that snaps to the file's nearest step (owner Q-BL3 A). */
@@ -258,9 +262,11 @@ const PER_MODE_MAPS = ['modePalettes', 'surfaces', 'modeLevers', 'overrides', 'm
  * brand, or when a mode or palette name it takes is already in the file and isn't this brand's own (owner E A, §2.15).
  *
  * A RE-IMPORT of the same brand updates it in place (owner E B, §2.15). The brand is recognized by its record: the
- * file's custom modes whose `brand` is this brand's slug, and the palettes their `modePalettes` swap in. The result is
+ * file's custom modes whose `brand` is this brand's slug, and the palettes their `modePalettes` swap in or their `surfaces`
+ * name. A color neither names any more is the brand's only while it is exactly the color the brand brings. The result is
  * exactly a fresh import into the file without them, except that each of the brand's modes and palettes keeps its name
  * and its place. A palette the earlier import took and this one doesn't stays as it was, named in `stalePalettes`.
+ * One whose value it changes is named in `recoloredPalettes`.
  */
 export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAuthored): BrandModes => {
   const hexed = resolveHexAnchors(incomingAuthored);
@@ -285,7 +291,9 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // brand's palettes doesn't make it the file's: it stays the brand's, recolored in place, and the borrower follows (the
   // fix-delta review). When the person can rename a palette at import (docs/47 §2.14, phase 6), the record has to carry
   // that name too.
-  const ownPalettes = new Set(own.flatMap((c) => Object.keys(file.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(brand, k))
+  // A page or inverse section's palette (#5976) is under no swap, so it is read off the mode's `surfaces`, by the same name rule.
+  const named = (sf: SurfaceMode | undefined): string[] => Object.values(sf ?? {}).flatMap((x) => (x && typeof x === 'object' && x.palette.startsWith(brandPaletteName(brand, '')) ? [x.palette] : []));
+  const ownPalettes = new Set([...own.flatMap((c) => Object.keys(file.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(brand, k)), ...own.flatMap((c) => named(file.surfaces?.[c.name]))]
     .filter((p) => fileColorNames.has(p)));
   const host: BrandInput = copy(file);
   if (own.length) {
@@ -328,10 +336,15 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   const added: NonNullable<BrandInput['brandColors']> =
     [{ name: brandPaletteName(brand, 'primary'), oklch: incoming.primary, ...(incoming.primaryPins?.length ? { pins: incoming.primaryPins } : {}) }];
   const swap: Record<string, string> = { primary: brandPaletteName(brand, 'primary') };
+  // A color one of its pages or inverse sections is on (#5976) comes in too, though the file has none by that name to swap: the mode's
+  // `surfaces` name it. No role draws from it, so it is no part of the swap.
+  const underneath = new Set((appearances as readonly string[]).flatMap((a) => Object.values((incoming.surfaces as Record<string, SurfaceMode | undefined> | undefined)?.[a] ?? {}))
+    .flatMap((x) => (x && typeof x === 'object' ? [x.palette] : [])));
+  const onSurface: Record<string, string> = {};
   for (const c of incoming.brandColors ?? []) {
-    if (hostColorNames.has(c.name)) {
+    if (hostColorNames.has(c.name) || underneath.has(c.name)) {
       added.push({ name: brandPaletteName(brand, c.name), oklch: c.oklch, ...(c.pins?.length ? { pins: c.pins } : {}), ...(c.ramp ? { ramp: c.ramp } : {}) });
-      swap[c.name] = brandPaletteName(brand, c.name);
+      (hostColorNames.has(c.name) ? swap : onSurface)[c.name] = brandPaletteName(brand, c.name);
     } else drop(`brandColors.${c.name}`, "the file's palettes: it has no color by that name to swap");
   }
   // Its grays come in when any shade differs from the file's, and each status color only when its design.md sets it and a
@@ -351,7 +364,10 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     if (s) { swap[k] = brandPaletteName(brand, k); added.push({ name: swap[k]!, oklch: { l: s.l, c: s.chroma, h: s.h }, ramp: k }); }
     else drop(`status.${k}`, keptOf(host.status?.[k]));
   }
-  for (const a of added) if (hostColorNames.has(a.name)) throw new Error(`the file already has a color named '${a.name}', the name one of ${incoming.id}'s colors takes, so ${incoming.id} is not added. Rename or remove that color, then add ${incoming.id} again.`);
+  // A name the file already has is refused, but for a color an earlier import left with nothing naming it: its page was changed, or a
+  // version without it was added since. The file keeps no record of who made it, so it counts as the brand's only when the brand is
+  // already here and the color is exactly the one it brings, which writes no new value. Any other may be a person's own.
+  for (const a of added) if (hostColorNames.has(a.name)) if (own.length && same(a, hostColors.find((c) => c.name === a.name))) ownPalettes.add(a.name); else throw new Error(`the file already has a color named '${a.name}', the name one of ${incoming.id}'s colors takes, so ${incoming.id} is not added. Rename or remove that color, then add ${incoming.id} again.`);
 
   // The roles each brand points at a palette. The mode holds a choice only when the swap already carries it.
   const swapped = (p: string): string => swap[p] ?? p;
@@ -502,15 +518,15 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(ordered(k, yI[k] ?? TYPOGRAPHY_UNSET_AS[k]), ordered(k, yH[k] ?? TYPOGRAPHY_UNSET_AS[k]))) drop(`typography.${k}`, keptOf(yH[k]));
 
   // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults). A band that names a
-  // palette (#898) names the brand's own copy of it. One on a palette the file doesn't hold is named, and the mode keeps the
-  // default there: written, it would refuse the whole file (#5819).
+  // palette (#898, #5976) names the brand's own copy of it, which came in above. One on a palette neither brand has is named, and the
+  // mode keeps the default there: written, it would refuse the whole file (#5819).
   const surfacesI = (incoming.surfaces ?? {}) as Record<string, SurfaceMode | undefined>;
   for (const key of Object.keys(surfacesI))
     if (!(appearances as readonly string[]).includes(key)) drop(`surfaces.${key}`, `nothing: ${incoming.id} gets no ${key} mode in the file`);
   const ownSurfaces = (appearance: string): SurfaceMode => Object.fromEntries(Object.entries(copy(surfacesI[appearance] ?? {})).flatMap(([k, x]): Array<[string, typeof x]> => {
     if (!x || typeof x !== 'object' || !('palette' in x)) return [[k, x]];
-    if (swap[x.palette] === undefined && !heldPalettes.has(x.palette)) { drop(`surfaces.${appearance}.${k}`, `the engine's default: the file has no ${x.palette} palette for the surface to point at`); return []; }
-    return [[k, { ...x, palette: swapped(x.palette) }]];
+    if (onSurface[x.palette] === undefined && swap[x.palette] === undefined && !heldPalettes.has(x.palette)) { drop(`surfaces.${appearance}.${k}`, `the engine's default: the file has no ${x.palette} palette for the surface to point at`); return []; }
+    return [[k, { ...x, palette: onSurface[x.palette] ?? swapped(x.palette) }]];
   }));
 
   // Overrides and anchors: each new mode takes the second brand's own for its appearance. An override's palette is
@@ -529,8 +545,8 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     const m = modes.find((x) => x.appearance === key);
     if (!m) { drop(`overrides.${key}`, `nothing: ${incoming.id} gets no ${key} mode in the file`); continue; }
     for (const [role, ref] of Object.entries(overridesI[key] ?? {})) {
-      const p = swap[ref.palette] ?? ref.palette;
-      if (swap[ref.palette] === undefined && !heldPalettes.has(p)) { drop(`overrides.${key}.${role}`, `the engine's step: the file has no ${ref.palette} palette for the override to point at`); continue; }
+      const own = swap[ref.palette] ?? onSurface[ref.palette], p = own ?? ref.palette;
+      if (own === undefined && !heldPalettes.has(p)) { drop(`overrides.${key}.${role}`, `the engine's step: the file has no ${ref.palette} palette for the override to point at`); continue; }
       // A color of a button set the file doesn't have would be written and never read (#6376).
       const column = /^(?:inverse\.)?interactive\.([^.]+)\./.exec(role)?.[1];
       if (column !== undefined && column !== 'neutral' && !hostColumns.has(column)) { drop(`overrides.${key}.${role}`, `nothing: the file has no ${column} interactive column`); continue; }
@@ -564,6 +580,8 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     ...newModes.filter((m) => !fileModes.some((c) => c.name === m.name)),
   ];
   const stalePalettes = [...ownPalettes].filter((p) => !added.some((a) => a.name === p));
+  const valueOf = ({ oklch: { l, c, h }, pins, ramp }: (typeof added)[number]): unknown => [l, c, h, pins, ramp];
+  const recoloredPalettes = (file.brandColors ?? []).filter((c) => ownPalettes.has(c.name) && added.some((a) => a.name === c.name && !same(valueOf(a), valueOf(c)))).map((c) => c.name);
   input.brandColors = [
     ...(file.brandColors ?? []).map((c) => (ownPalettes.has(c.name) ? copy(added.find((a) => a.name === c.name) ?? c) : copy(c))),
     ...added.filter((a) => !ownPalettes.has(a.name)).map(copy),
@@ -578,5 +596,5 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     input.surfaces[m.name] = ownSurfaces(m.appearance);
     if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
   }
-  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, snapped, notAdded, notes };
+  return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, recoloredPalettes, dropped, snapped, notAdded, notes };
 };

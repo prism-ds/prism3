@@ -87,7 +87,7 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `icon-button-neutral`, `icon-button`
-- **Often used with:** `icon`, `counter`, `dialog`, `toast`, `breadcrumb-item`, `banner`, `popover`
+- **Often used with:** `icon`, `counter`, `number-input`, `dialog`, `toast`, `breadcrumb-item`, `banner`, `popover`
 - **Replaces:**
   - an `<svg>` with a click handler and no button
   - an IconButton with its padding overridden to zero

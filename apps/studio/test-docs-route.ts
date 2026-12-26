@@ -67,6 +67,7 @@ import { fileURLToPath } from 'node:url';
 import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
 import { AGENT_PROTOCOL_VERSION, parseCommand } from '../plugin/src/agent-protocol';
+import { comparePageNames } from '../plugin/src/file-setup';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
@@ -333,6 +334,45 @@ try {
     ok(ref.cli.length >= 18 && JSON.stringify(cli) === JSON.stringify(ref.cli.map((c) => [c.file, c.usage.map((u) => u.text).join('\n')])), `commands.html shows each of the ${ref.cli.length} command-line entry points as written (floor 18)`, `got ${cli.length}`);
   }
 
+  // ── Figma conventions (#5983) ────────────────────────────────────────────────────────────────────
+  // The oracle is `figma-conventions.json`, which `emit-figma-conventions.ts --check` holds to the code. Every `rule` in it is
+  // found by walking the file, so a rule in a part the page doesn't know fails too. Mutations: `components.codeOnly` left out →
+  // `states every rule the file holds`; the variant values dropped → `names each of the N components, its page and its variants`.
+  {
+    const ref = JSON.parse(readFileSync(join(REPO, 'docs/public/reference/figma-conventions.json'), 'utf8')) as Record<string, never> & {
+      pages: { sections: { header: string; order: string; pages: { name: string; usagePanelLead?: string }[] }[] }; components: { list: { figmaName: string; page: string; variantProperties: { name: string; values: string[] }[]; values?: string[]; codeOnly?: { axes?: string[]; states?: string[] } }[] };
+      canvasFurniture: { fileTemplates: { names: string[] } };
+      icons: { glyphs: string[] }; nativeSlots: { slots: { component: string; property: string }[] }; variables: { collections: { name: string; modes?: string[] }[] };
+    };
+    const r = await get('/docs/reference/figma-conventions.html');
+    const html = r.body.toString('utf8');
+    ok(r.status === 200 && r.type.startsWith('text/html'), 'GET /docs/reference/figma-conventions.html answers 200 text/html', `got ${r.status} ${r.type}`);
+    const said = (s: string): string => s.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+    const main = said(text(html));
+    const rules: string[] = [];
+    const walk = (o: unknown): void => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'rule' && typeof v === 'string') rules.push(v); else walk(v); } };
+    walk(ref);
+    const unsaid = rules.filter((x) => !main.includes(said(x)));
+    ok(rules.length >= 13 && unsaid.length === 0, `figma-conventions.html states every rule the file holds (${rules.length}, floor 13)`, unsaid.map((x) => x.slice(0, 80)).join('; '));
+    /** Each row of one section's table, as text. */
+    const rows = (id: string): string[] => [...(new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '').matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)].map((m) => said(text(m[1].replace(/<br>/g, ' '))));
+    const same = (id: string, want: string[]): boolean => JSON.stringify(rows(id)) === JSON.stringify(want.map(said));
+    const beside = (c: (typeof ref.components.list)[number]): string[] => [
+      ...c.variantProperties.map((v) => `${v.name} ${v.values.join(', ')}`),
+      ...(c.values ? [`values ${c.values.join(', ')}`] : []),
+      ...(c.codeOnly?.axes ? [`codeOnly.axes ${c.codeOnly.axes.join(', ')}`] : []),
+      ...(c.codeOnly?.states ? [`codeOnly.states ${c.codeOnly.states.join(', ')}`] : []),
+    ];
+    ok(ref.components.list.length >= 76 && same('sets', ref.components.list.map((c) => `${c.figmaName} ${c.page} ${beside(c).join(' ')}`)), `figma-conventions.html names each of the ${ref.components.list.length} components, its page, its variants and its code-only axes (floor 76)`);
+    // The order is the plugin's own comparison (`file-setup.ts`), not the taxonomy's list: an alphabetical section is sorted in the file.
+    const filed = (s: (typeof ref.pages.sections)[number]) => (s.order === 'alphabetical' ? [...s.pages].sort((a, b) => comparePageNames(a.name, b.name)) : s.pages);
+    ok(same('pages', ref.pages.sections.map((s) => `${s.header} ${filed(s).map((p) => `${p.name}${p.usagePanelLead ? ` usagePanelLead: ${p.usagePanelLead}` : ''}`).join(' ')}`)), "figma-conventions.html lists every section and its pages, in the file's order", rows('pages')[1]?.slice(0, 200));
+    ok(ref.canvasFurniture.fileTemplates.names.every((n) => html.includes(`<code>${n}</code>`)), 'figma-conventions.html names the page header sets');
+    ok(ref.variables.collections.length >= 16 && same('variables', ref.variables.collections.map((c) => `${c.name} ${(c.modes ?? []).join(', ')}`)), 'figma-conventions.html lists every variable collection and its modes');
+    ok(ref.nativeSlots.slots.length >= 18 && rows('slots').length === ref.nativeSlots.slots.length && ref.nativeSlots.slots.every((s, i) => rows('slots')[i].startsWith(`${s.component} ${s.property}`)), 'figma-conventions.html lists every native slot');
+    ok(ref.icons.glyphs.length >= 63 && ref.icons.glyphs.every((g) => html.includes(`<li><code>icon/${g}</code></li>`)), `figma-conventions.html lists every icon (${ref.icons.glyphs.length}, floor 63)`);
+  }
+
   // A picture is drawn twice, light and dark, each a PNG no heavier than 100 KB, with its description on both.
   for (const n of names) {
     const want = [...readFileSync(join(GUIDES, `${n}.md`), 'utf8').matchAll(/^!\[([^\]]+)\]\((img\/[\w-]+)-light\.png\)$/gm)];
@@ -358,20 +398,20 @@ try {
   ok(!/\{\{/.test(filled) && filled !== content, `the home page counts the ${counted} components and names release ${release.version}`);
   ok(home.status === 200 && home.type.startsWith('text/html') && content.length > 0 && landing.includes(filled), 'GET /docs/ is the page around docs/public/index.html, which it holds whole', `got ${home.status} ${home.type}`);
   ok((await get('/docs/index.html')).body.equals(home.body), 'GET /docs/index.html answers the same page');
-  // The three doors and what is behind each, typed from the approved drawing (Q-DS9); "Working with AI" joins the third with its page.
-  const DOORS: [string, string[]][] = [['Design a brand in Figma', ['guides/start-here.html', 'guides/theme-a-brand.html', 'guides/update-a-file-safely.html']], ["Use a brand's tokens in an app", ['guides/use-tokens-in-an-app.html', 'guides/export-tokens.html', 'foundations/color.html']], ['Work with an AI agent', ['guides/agent-link.html', 'llms.txt']]];
+  // The three doors and what is behind each, typed from the approved drawing (Q-DS9).
+  const DOORS: [string, string[]][] = [['Design a brand in Figma', ['guides/start-here.html', 'guides/theme-a-brand.html', 'guides/update-a-file-safely.html']], ["Use a brand's tokens in an app", ['guides/use-tokens-in-an-app.html', 'guides/export-tokens.html', 'foundations/color.html']], ['Work with an AI agent', ['guides/working-with-ai.html', 'guides/agent-link.html', 'llms.txt']]];
   const doors = [...(/<div class="doors">([\s\S]*?)<\/div>/.exec(landing)?.[1] ?? '').matchAll(/<section[^>]*>([\s\S]*?)<\/section>/g)].map((m) => [/<h2[^>]*>([^<]*)</.exec(m[1])?.[1], [...m[1].matchAll(/href="([^"]+)"/g)].map((l) => l[1])]);
   ok(JSON.stringify(doors) === JSON.stringify(DOORS), 'the home page opens on its three doors', JSON.stringify(doors));
   ok(content.includes('href="guides/index.html"'), 'the home page links the list of every guide');
   const lost404 = await get('/docs/no/such/page');
   ok(lost404.status === 404 && lost404.type.startsWith('text/html'), 'an address nothing is at answers 404 with a page', `got ${lost404.status} ${lost404.type}`);
   /** The rail below its guides, from this file: every link, and the pages each one stands for. */
-  const RAIL = [...['color', 'type', 'space', 'shape', 'motion'].map((p) => `foundations/${p}.html`), 'components/index.html', ...['form', 'navigation', 'overlay', 'feedback', 'foundations', 'data', 'layout'].map((g) => `components/index.html#${g}`), 'reference/commands.html', 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html', 'releases/unreleased.html'];
+  const RAIL = [...['color', 'type', 'space', 'shape', 'motion'].map((p) => `foundations/${p}.html`), 'components/index.html', ...['form', 'navigation', 'overlay', 'feedback', 'foundations', 'data', 'layout'].map((g) => `components/index.html#${g}`), 'reference/commands.html', 'reference/figma-conventions.html', 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html', 'releases/unreleased.html'];
   const latest = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string }[] }).releases[0].version;
   /** The guides under Get started, from the approved drawing (Q-DS6); the rest follow under Guides, in index.md's order. */
   const START = ['start-here.html', 'theme-a-brand.html', 'use-tokens-in-an-app.html'];
   const shells: [string, string, string][] = [['index.html', landing, ''], ['404.html', lost404.body.toString('utf8'), '/docs/']];
-  drawnNames.push('reference/commands');
+  drawnNames.push('reference/commands', 'reference/figma-conventions');
   for (const n of drawnNames) shells.push([`${n}.html`, (await get(`/docs/${n}.html`)).body.toString('utf8'), '../']);
   for (const [at, html, root] of shells) {
     const rail = /<nav class="rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';

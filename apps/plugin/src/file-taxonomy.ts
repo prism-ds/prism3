@@ -125,6 +125,8 @@ export const TAXONOMY: Taxonomy = {
         // Card number field (#2343 PR 4) — its own page under Components, as the Search field's is (DRAFT, held for the
         // owner in the PR). Its tile slot starts at a provider logo, built first from the Icons & assets page.
         { page: 'Card number field', defs: ['card-number-field'] },
+        // #2606: beside the fields it is built from. DRAFT placement, held for the owner on the PR.
+        { page: 'Number input', defs: ['number-input'] },
         { page: 'Textarea', defs: ['textarea'] },
         { page: 'Veil', defs: ['veil'] },
         // Scrim (#5436) — its own page beside Veil (owner decision 4 on the wireframe): the modal backdrop Dialog's

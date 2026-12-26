@@ -49,7 +49,7 @@
     { "file": "test-component-manifest.ts", "floor": 26, "shard": 3 },
     { "file": "test-add-queue.ts", "floor": 10, "shard": 4 },
     { "file": "test-version-title.ts", "floor": 31, "shard": 3 },
-    { "file": "test-component-specs-export.ts", "floor": 6, "shard": 4 },
+    { "file": "test-component-specs-export.ts", "floor": 5, "shard": 4 },
     { "file": "test-reactions.ts", "floor": 62, "shard": 2 },
     { "file": "test-build-telemetry.ts", "floor": 56, "shard": 2 },
     { "file": "test-file-setup.ts", "floor": 145, "shard": 4 },

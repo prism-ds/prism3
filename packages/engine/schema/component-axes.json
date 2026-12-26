@@ -1087,6 +1087,43 @@
       "↳ swap leading icon": "INSTANCE_SWAP"
     }
   },
+  "number-input": {
+    "axes": {
+      "size": [
+        "large",
+        "medium",
+        "small"
+      ],
+      "state": [
+        "disabled",
+        "filled",
+        "focus-visible",
+        "focus-visible-filled",
+        "hover",
+        "read-only",
+        "rest"
+      ],
+      "status": [
+        "default",
+        "error",
+        "success",
+        "warning"
+      ]
+    },
+    "members": 84,
+    "properties": {
+      "entered text": "TEXT",
+      "leading icon": "BOOLEAN",
+      "message": "BOOLEAN",
+      "placeholder": "TEXT",
+      "prefix": "BOOLEAN",
+      "steppers": "BOOLEAN",
+      "suffix": "BOOLEAN",
+      "↳ prefix text": "TEXT",
+      "↳ suffix text": "TEXT",
+      "↳ swap leading icon": "INSTANCE_SWAP"
+    }
+  },
   "page-nav": {
     "axes": {
       "orientation": [

@@ -15115,8 +15115,8 @@ for (const host of ['web', 'figma']) {
         `#2931 Q579 A, #2905 Q10 A: ${host} ${w}: Tag options: its drafted title and description, and Tag style's chips (${JSON.stringify(r.to)})`);
       const B = r.buttons, F = r.fields;
       ok(!!B && !!F && JSON.stringify(B.ids) === JSON.stringify(['button', 'button-destructive', 'button-group', 'button-neutral'])
-        && JSON.stringify(F.ids) === JSON.stringify(['card-number-field', 'code-input', 'code-input-cell', 'password-field', 'search-field', 'select', 'text-field', 'textarea']) && B.folds + B.families + F.folds + F.families === 0,
-        `#2905 Q8 A: ${host} ${w}: Buttons lists its four sets and Fields its eight sets (Code input since Q-2789.3 A, its cell beside it since #2989, Card number field since #2343 PR 4), each a row, with no family row and no fold (${JSON.stringify({ b: B?.ids, f: F?.ids, folds: [B?.folds, F?.folds], families: [B?.families, F?.families] })})`);
+        && JSON.stringify(F.ids) === JSON.stringify(['card-number-field', 'code-input', 'code-input-cell', 'number-input', 'password-field', 'search-field', 'select', 'text-field', 'textarea']) && B.folds + B.families + F.folds + F.families === 0,
+        `#2905 Q8 A: ${host} ${w}: Buttons lists its four sets and Fields its nine sets (Code input since Q-2789.3 A, its cell beside it since #2989, Card number field since #2343 PR 4, Number input since #2606), each a row, with no family row and no fold (${JSON.stringify({ b: B?.ids, f: F?.ids, folds: [B?.folds, F?.folds], families: [B?.families, F?.families] })})`);
       ok(!r.other.some((t) => /^(Buttons|Button|Card number field|Code input|Text field|Password field|Search field|Select|Textarea|Tag|Dialog|Banner|Radio)$/.test(t)) && r.other.includes('Badge') && r.other.includes('Toast'),
         `#2905 Q6 A: ${host} ${w}: every other component is in Other components, and none of the grouped ones (${r.other.join(', ')})`);
       for (const [name, e] of [['Buttons', B], ['Fields', F], ['Tag', T], ['Dialog', D], ['Banner', BN], ['Radio', RD]]) {
@@ -18822,6 +18822,8 @@ console.log(`\n#6333 — the plugin window resizes by key and by press\n${'='.re
 // MUTATIONS, each → its arm, by name: `mountResizeGrip` back to a `div` → the tab-order arm; the keydown listener dropped →
 // the arrow arm; `keep` not called → the kept-once arm; the click listener dropped → the press arm; the step read from
 // `innerWidth` every time → the small-screen arm; `dragged` never set → the drag arm; `say` emptied → the said arm.
+// #6513: each count of the messages waits for the last of them (`heard`), and each arrow is read down, then up. MUTATIONS →
+// the kept-once arm: `keep` asking twice; `keep` not asking; the keydown keeping the size itself.
 const SIZES = [[380, 640], [820, 720], [1280, 900]];
 for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700]]) {
   const where = `#6333 grip, screen ${screen.join(' × ')}`;
@@ -18830,8 +18832,17 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
   try {
     await settle(page);
     const asked = [];
-    await page.exposeFunction('p3Asked', async (m) => { asked.push(m); await page.setViewportSize({ width: Math.min(screen[0], Math.max(380, Math.round(m.width))), height: Math.min(screen[1], Math.max(420, Math.round(m.height))) }); });
-    await page.evaluate(() => addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'resize-ui') window.p3Asked(m); }));
+    let marks = 0, marked = 0;
+    await page.exposeFunction('p3Asked', async (m) => { if (m.type === 'p3-mark') { marked = m.n; return; } asked.push(m); await page.setViewportSize({ width: Math.min(screen[0], Math.max(380, Math.round(m.width))), height: Math.min(screen[1], Math.max(420, Math.round(m.height))) }); });
+    await page.evaluate(() => addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'resize-ui' || m?.type === 'p3-mark') window.p3Asked(m); }));
+    // A message reaches `asked` after the act that posted it, and the window can be the right size before the last one
+    // has (#6513). So before a count: post a mark, which arrives after every message posted before it, and wait for it and
+    // for the `want` messages the arm expects, at most 3 s. The arm then reads what is there, one too many included.
+    const heard = async (want) => {
+      const n = ++marks;
+      await page.evaluate((x) => postMessage({ pluginMessage: { type: 'p3-mark', n: x } }, '*'), n);
+      for (let i = 0; (marked < n || asked.length < want) && i < 60; i++) await page.waitForTimeout(50);
+    };
     const grip = page.locator('[data-p3="resize-grip"]');
     const size = () => page.evaluate(() => [innerWidth, innerHeight]);
     const said = () => page.evaluate(() => document.querySelector('[data-p3="resize-said"]').textContent);
@@ -18849,16 +18860,24 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
 
     step = 'the arrow keys';
     await grip.focus();
-    await page.keyboard.press('ArrowLeft');
-    const left = await sized([w - 40, h]);
-    await page.keyboard.press('ArrowUp');
-    const up = await sized([w - 40, h - 40]);
-    await page.keyboard.press('ArrowRight');
-    const right = await sized([w, h - 40]);
-    await page.keyboard.press('ArrowDown');
-    const down = await sized([w, h]);
+    const keys = [];   // for each arrow, what had been asked with it still down, then once it was up
+    const arrow = async (key, want) => {
+      const at = asked.length, kept = () => asked.slice(at).map((m) => m.commit);
+      await page.keyboard.down(key);
+      const moved = await sized(want);
+      await heard(at + 1);
+      const down = kept();
+      await page.keyboard.up(key);
+      await heard(at + 2);
+      keys.push([down, kept()]);
+      return moved;
+    };
+    const left = await arrow('ArrowLeft', [w - 40, h]);
+    const up = await arrow('ArrowUp', [w - 40, h - 40]);
+    const right = await arrow('ArrowRight', [w, h - 40]);
+    const down = await arrow('ArrowDown', [w, h]);
     ok(left && up && right && down, `${where}: each arrow key moves the corner 40px its way (${JSON.stringify([left, up, right, down, await size()])})`);
-    ok(asked.length === 8 && asked.filter((m) => m.commit).length === 4 && asked.every((m, i) => m.commit === (i % 2 === 1)), `${where}: a size picked by key is kept once, as the key lifts (${JSON.stringify(asked.map((m) => m.commit))})`);
+    ok(asked.length === 8 && keys.every((k) => JSON.stringify(k) === '[[false],[false,true]]'), `${where}: a size picked by key is kept once, as the key lifts (${JSON.stringify(keys)}, ${asked.length} asked)`);
     await page.waitForFunction((x) => document.querySelector('[data-p3="resize-said"]').textContent === x, `${w} by ${h}`, { timeout: 3000 }).catch(() => {});
     ok(await said() === `${w} by ${h}`, `${where}: the new size is said (${JSON.stringify(await said())})`);
 
@@ -18871,6 +18890,7 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
       if (i === 1) { await grip.focus(); await page.keyboard.press('Enter'); } else await hooks.click(grip, WAIT);
       got.push([await sized(want), ...await size()]);
     }
+    await heard(12);
     ok(got.every(([x]) => x), `${where}: a press steps to the next of small, medium and large, and round again (${JSON.stringify(got)})`);
     ok(asked.slice(8).length === 4 && asked.slice(8).every((m) => m.commit), `${where}: each press asks for one size and keeps it (${JSON.stringify(asked.slice(8))})`);
     const names = ['Small', 'Medium', 'Large'], last = names[(Math.max(0, first) + 3) % 3];
@@ -18884,6 +18904,7 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
     for (let i = 0; i < 6; i++) await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');
     await settle(page);
+    await heard(1);
     ok(asked.length === 1, `#6490 ${where}: a held Enter is one press (${asked.length} sizes asked for)`);
 
     step = 'the drag';
@@ -18895,8 +18916,9 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
     await page.mouse.move(860, 660);
     await page.mouse.move(800, 640);
     await page.mouse.up();
-    const end = await sized([805, 645]);
+    const end = await sized([805, 645]);   // the last move's size, so the size kept on release can still be on its way
     await settle(page);
+    await heard(3);
     ok(end && asked.length === 3 && asked.filter((m) => m.commit).length === 1, `${where}: a drag ends where the pointer is, kept once, and is not also a press (${JSON.stringify([await size(), asked])})`);
     ok(errors.length === 0, `${where}: no page errors (${errors.join('; ')})`);
   } catch (e) {
@@ -23435,11 +23457,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: Q833 A, #4940: a row's box turned on queues its set in the file with one add-queue write marked add, ticks, and the badge counts it (${JSON.stringify(one)})`);
     await hooks.click(page.locator('[data-p3="cp-box"][data-key="sec=fields"]'));
     const rest = await lastQ();
-    ok(canon(rest) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell'], on: true, add: true }),
+    ok(canon(rest) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell', 'number-input'], on: true, add: true }),
       `${where}: call 8, #4940: a mixed section box queues the rest, and only the rest, marked add (${JSON.stringify(rest)})`);
     await hooks.click(page.locator('[data-p3="cp-box"][data-key="sec=fields"]'));
     const off = await lastQ();
-    ok(canon(off) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell', 'password-field', 'search-field', 'textarea'], on: false }),
+    ok(canon(off) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell', 'number-input', 'password-field', 'search-field', 'textarea'], on: false }),
       `${where}: call 8, #4940: an all-on section box takes every set it could add out of the queue, never one the file holds, unmarked (${JSON.stringify(off)})`);
     step = 'a family partly in the file';
     // R5: Radio's control in the file and nothing of Radio queued: the family's box queues its two missing parts.
@@ -35982,6 +36004,20 @@ console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and 
 // MUTATIONS → by name: `changed: overridden` dropped from a row (color-interactive.ts) → `the count goes up by one`; the
 // filter keeping every row (`applyShow`, changed.ts) → `shows the changed rows only`; the base row's Reset writing nothing
 // (`setSurfaceBase`, fills-input.ts) → `Reset puts the page color back`.
+/** #5484 (Q-CT21 A): the dot is the rail's blue, `RAIL_R1`'s icon blue in each theme, typed. */
+const CHANGED_BLUE = { light: 'rgb(0, 96, 226)', dark: 'rgb(102, 161, 254)' };
+// The dot before `sel`: its color and its contrast on what it sits on, the first opaque fill up from it.
+const dotOn = (page, sel) => page.locator(sel).first().evaluate((n) => {
+  const rgba = (c) => { const v = c.match(/[\d.]+/g).map(Number); return { c: v.slice(0, 3), a: v[3] ?? 1 }; };
+  const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const dot = getComputedStyle(n, '::before'), over = [];
+  let e = n, faded = 1;
+  for (; e; e = e.parentElement) { const s = getComputedStyle(e); faded *= Number(s.opacity); const f = rgba(s.backgroundColor); if (f.a) over.push(f); if (f.a === 1) break; }
+  let ground = [255, 255, 255];
+  for (const f of over.reverse()) ground = ground.map((v, i) => f.c[i] * f.a + v * (1 - f.a));
+  const [hi, lo] = [lum(rgba(dot.backgroundColor).c), lum(ground)].sort((a, b) => b - a);
+  return { drawn: dot.content !== 'none', color: dot.backgroundColor, ratio: Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100, faded };
+});
 const CHANGED = [
   { place: 'color-fills', role: 'text.secondary', pick: '300', shade: 'Neutral 300', auto: 'Neutral 550', section: 'Text color', below: 2 },   // the text, and the icon that follows it
   { place: 'color-interactive', role: 'interactive.primary.text.hover', pick: '800', shade: 'Primary 800', auto: 'Primary 650', section: 'Primary interactive colors', below: 0 },
@@ -36015,7 +36051,16 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       const was = Number(/^(\d+) changed$/.exec(a.count ?? '')?.[1] ?? 0);
       ok(b.changed === a.changed + 1 && b.count === `${was + 1} changed` && b.below === a.below + c.below, `${where}: #5484 the count goes up by one, on ${c.section} and on the filter (${JSON.stringify([a.changed, a.below, a.count, b.changed, b.below, b.count])})`);
       ok((await page.locator('.p3-picker-hint').textContent()).startsWith(`Changed by you. Automatic is ${c.auto}. `), `${where}: #5484 the open picker says what Automatic is`);
+      const lab = `[data-p3="levers-pane"] .p3-pick[data-role="${c.role}"] .p3-btn-label`;
+      const states = { open: await dotOn(page, lab) };
       await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      await page.mouse.move(0, 0);
+      states.focus = await dotOn(page, lab);
+      await btn.blur();
+      states.rest = await dotOn(page, lab);
+      await btn.hover();
+      states.hover = await dotOn(page, lab);
+      ok(Object.values(states).every((d) => d.drawn && d.color === CHANGED_BLUE[theme] && d.ratio >= 3 && d.faded === 1), `${where}: #5484 the dot is the rail's blue, at least 3:1, at rest, hover, focus and open (${JSON.stringify(states)})`);
       await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
       const f = await look(c.role);
       ok(f.seen && f.rows >= 1 && f.plain === 0 && f.titles < a.titles && !f.overhang, `${where}: #5484 Changed by you shows the changed rows only, and no empty section (${JSON.stringify([f.rows, f.plain, f.titles, a.titles])})`);
@@ -36074,14 +36119,15 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     const marked = [...pane.querySelectorAll('.p3-pick[data-changed="true"], .p3-lever[data-changed="true"]')];
     // Its mark is drawn, where it can be seen: the dot before the row's value, or before the lever's name, which is the
     // section's title where the lever's own head is not drawn.
-    const dot = (n) => {
+    const nameOf = (n) => {
       const own = n.querySelector(n.matches('.p3-pick') ? '.p3-btn-label' : ':scope > .p3-lever-head > .p3-lever-name');
-      const name = own?.checkVisibility() ? own : n.closest('.p3-lsec')?.querySelector('.p3-lsec-title');
-      return !!name && name.checkVisibility() && getComputedStyle(name, '::before').content !== 'none';
+      return own?.checkVisibility() ? own : n.closest('.p3-lsec')?.querySelector('.p3-lsec-title');
     };
+    const dot = (n) => { const name = nameOf(n); return !!name && name.checkVisibility() && getComputedStyle(name, '::before').content !== 'none'; };
     const bySection = [...pane.querySelectorAll('.p3-lsec')].map((sec) => [Number(/^(\d+)/.exec(sec.querySelector('[data-p3="changed-count"]')?.textContent ?? '0')?.[1]), marked.filter((m) => sec.contains(m)).length]);
     return { chip: Number(/· (\d+)$/.exec(pane.querySelector('[data-p3="changed-filter-changed"]')?.textContent ?? '')?.[1]), marked: marked.length, dots: marked.filter(dot).length,
       levers: marked.filter((m) => m.matches('.p3-lever')).length,
+      colors: [...new Set(marked.filter(dot).map((m) => getComputedStyle(nameOf(m), '::before').backgroundColor))],
       // Said as well as drawn: a changed lever's description says so, on itself or on a control in it.
       unsaid: marked.filter((m) => m.matches('.p3-lever') && ![m, ...m.querySelectorAll('[aria-description], [aria-describedby]')].some((n) => `${n.getAttribute('aria-description') ?? ''} ${(n.getAttribute('aria-describedby') ?? '').split(' ').map((i) => document.getElementById(i)?.textContent ?? '').join(' ')}`.includes('changed by you'))).length, sections: bySection.filter(([said, has]) => said !== has) };
   });
@@ -36098,7 +36144,7 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
         const m = await marks();
         // Gradients is named by its section's title, and the example brand ships one: the case the dot has to reach.
         if (kind === 'the main brand' && place === 'color-fills') ok(await page.locator('[data-p3="levers-pane"] .p3-lsec-title[data-changed="true"]').count() >= 1, `${where}: #5484 premise: a changed lever named by its section's title is on the page`);
-        ok(Number.isFinite(m.chip) && m.chip === m.marked && m.dots === m.marked && m.unsaid === 0 && m.sections.length === 0, `${where}: #5484 ${kind}, ${place}: every setting a count counts is marked (${JSON.stringify(m)})`);
+        ok(Number.isFinite(m.chip) && m.chip === m.marked && m.dots === m.marked && m.unsaid === 0 && m.sections.length === 0 && m.colors.every((c) => c === CHANGED_BLUE[theme]), `${where}: #5484 ${kind}, ${place}: every setting a count counts is marked (${JSON.stringify(m)})`);
         if (place === 'color-interactive') ok(m.levers >= 1, `${where}: #5484 ${kind}: a changed choice with no row of its own is marked too (${m.levers})`);
       }
       step = `${kind}, one pick and Reset`;
@@ -36169,6 +36215,8 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     await hooks.click(page.locator('[data-p3="value-picker-value"][data-value="36"]'));
     const set = await dotted();
     ok(JSON.stringify([unset, set]) === JSON.stringify([[false, false, false], [true, true, true]]), `${where}: #5484 a size set by hand has the dot and says so (${JSON.stringify([unset, set])})`);
+    const sizeDot = await dotOn(page, '[data-p3="type-size-desktop"][data-group="title"][data-variant="2xl"] .p3-btn-label');
+    ok(sizeDot.color === CHANGED_BLUE[theme] && sizeDot.ratio >= 3, `${where}: #5484 Type's dot is the rail's blue, at least 3:1 (${JSON.stringify(sizeDot)})`);
     const itRow = (g) => page.locator(`[data-p3="italic-row"][data-group="${g}"]`);
     const italic = async (g) => ({ marked: await itRow(g).getAttribute('data-changed') === 'true', reset: await itRow(g).locator('[data-p3="italic-reset"]').count(),
       on: await itRow(g).locator('[aria-pressed="true"]').getAttribute('data-value'),

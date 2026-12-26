@@ -6,7 +6,7 @@
  *     → out/components/components.ai.json      (PAYLOAD, machine-readable: every registered def)
  *     → out/components/<id>.md                 (PAYLOAD, human-readable: one page per def)
  *     → out/components/specs.json              (PAYLOAD: every projected def's spec model, #2830 — `component-specs.ts`)
- *     → out/components/component-defs.json     (PAYLOAD: the component-defs export, brand-neutral, #3425 — `component-defs-export.ts`)
+ *     → out/components/component-contracts.json (PAYLOAD: the component-defs export, brand-neutral, #3425 — `component-defs-export.ts`)
  *     → out/components/component-defs.specs.json (PAYLOAD: the same as a Specs components set, #3425)
  *     → out/components/icon-slots.json         (PAYLOAD: the icon slot manifest, #5123 — `icon-slots.ts`)
  *     → schema/component-maintainer.json       (NOT payload: each def's `codeOnly`, `notes.*` and `docGaps`)
@@ -280,7 +280,7 @@ export const COMPONENT_DOCS_DIR = resolve(here, 'out', 'components');
 export const COMPONENT_MAINTAINER_FILE = resolve(here, 'schema', 'component-maintainer.json');
 
 /** The whole-catalog exports regen writes and git does not track (#3698 R3, `UNCOMMITTED_OUT` in regen.ts): `specs.json`,
- *  `component-contracts.json` with its compatibility copy `component-defs.json` (#1325), and `component-defs.specs.json`,
+ *  `component-contracts.json` (#1325) and `component-defs.specs.json`,
  *  into `dir`. One writer for both paths below. */
 export const writeUncommittedExports = (dir: string): void => {
   mkdirSync(dir, { recursive: true });
@@ -289,10 +289,7 @@ export const writeUncommittedExports = (dir: string): void => {
   // on demand (`cli.ts --component-specs`, MCP `export_theme`, the Studio's Export).
   const defsExport = exportComponentDefs(componentDefs);
   const names = componentDefsFileNames(null);
-  // #1325 (Q-CC1 A): the export under its contract name, and the same bytes under the old name for one release.
-  const text = JSON.stringify(defsExport, null, 2) + '\n';
-  writeFileSync(resolve(dir, names.contracts), text);
-  writeFileSync(resolve(dir, names.defs), text);
+  writeFileSync(resolve(dir, names.contracts), JSON.stringify(defsExport, null, 2) + '\n');
   writeFileSync(resolve(dir, names.specs), JSON.stringify(toSpecsComponents(defsExport), null, 2) + '\n');
 };
 
@@ -335,5 +332,5 @@ if (isEntry(import.meta.url) && process.argv.includes('--uncommitted')) {
   writeUncommittedExports(COMPONENT_DOCS_DIR);
   for (const def of componentDefs) writeFileSync(resolve(COMPONENT_DOCS_DIR, `${def.id}.md`), renderMarkdown(def));
   writeFileSync(COMPONENT_MAINTAINER_FILE, JSON.stringify(projectComponentMaintainer(componentDefs), null, 2) + '\n');
-  console.log(`[emit-component-docs] wrote ${COMPONENT_DOCS_DIR} — components.ai.json, specs.json, component-contracts.json, component-defs.json, component-defs.specs.json + ${componentDefs.length} pages; and ${COMPONENT_MAINTAINER_FILE}`);
+  console.log(`[emit-component-docs] wrote ${COMPONENT_DOCS_DIR} — components.ai.json, specs.json, component-contracts.json, component-defs.specs.json + ${componentDefs.length} pages; and ${COMPONENT_MAINTAINER_FILE}`);
 }

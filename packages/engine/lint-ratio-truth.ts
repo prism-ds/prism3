@@ -190,6 +190,7 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
     { label: `surfaces.light.inverseBase=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: n } } } as BrandInput },
     { label: `surfaces.light.base=${n}`, input: { ...MINIMAL_BRAND, surfaces: { light: { base: n } } } as BrandInput },
   ]),
+  { label: 'surfaces.light.base on a palette', input: { ...MINIMAL_BRAND, brandColors: [{ name: 'sand', oklch: { l: 0.6, c: 0.03, h: 65 } }], surfaces: { light: { base: { palette: 'sand', step: 25 } } } } as BrandInput },
   // A bright brand whose button keeps its color as entered (#5976): the edge carries the fill's bar.
   { label: 'exactBrandColor, bright primary', input: { ...MINIMAL_BRAND, primary: { l: 0.95, c: 0.19, h: 108 }, exactBrandColor: true } as BrandInput },
   { label: 'surfaces.dark.inverseBase=25', input: { ...MINIMAL_BRAND, surfaces: { dark: { inverseBase: 25 } } } as BrandInput },

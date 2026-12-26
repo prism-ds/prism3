@@ -734,6 +734,346 @@
       }
     },
     {
+      "name": "hds/core/palette/sand/025",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 025 — Highlight band (near-white tints, steps 025–050)",
+      "value": {
+        "r": 0.9843137264251709,
+        "g": 0.9686274528503418,
+        "b": 0.95686274766922,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-025)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/050",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 050 — Highlight band (near-white tints, steps 025–050)",
+      "value": {
+        "r": 0.9529411792755127,
+        "g": 0.9411764740943909,
+        "b": 0.9254902005195618,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-050)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/100",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 100 — Quarter-Tone band (light tints, steps 100–350)",
+      "value": {
+        "r": 0.9254902005195618,
+        "g": 0.9098039269447327,
+        "b": 0.8980392217636108,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-100)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/150",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 150 — Quarter-Tone band (light tints, steps 100–350)",
+      "value": {
+        "r": 0.8549019694328308,
+        "g": 0.8509804010391235,
+        "b": 0.843137264251709,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-150)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/200",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 200 — Quarter-Tone band (light tints, steps 100–350)",
+      "value": {
+        "r": 0.7960784435272217,
+        "g": 0.7882353067398071,
+        "b": 0.7803921699523926,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-200)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/250",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 250 — Quarter-Tone band (light tints, steps 100–350)",
+      "value": {
+        "r": 0.7450980544090271,
+        "g": 0.729411780834198,
+        "b": 0.7058823704719543,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-250)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/300",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 300 — Quarter-Tone band (light tints, steps 100–350)",
+      "value": {
+        "r": 0.6901960968971252,
+        "g": 0.6705882549285889,
+        "b": 0.6431372761726379,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-300)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/350",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 350 — Quarter-Tone band (light tints, steps 100–350)",
+      "value": {
+        "r": 0.6352941393852234,
+        "g": 0.6117647290229797,
+        "b": 0.5843137502670288,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-350)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/400",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 400 — Mid-Tone band (mid tones, steps 400–600)",
+      "value": {
+        "r": 0.5803921818733215,
+        "g": 0.5529412031173706,
+        "b": 0.5215686559677124,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-400)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/450",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 450 — Mid-Tone band (mid tones, steps 400–600)",
+      "value": {
+        "r": 0.5215686559677124,
+        "g": 0.49803921580314636,
+        "b": 0.4745098054409027,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-450)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/500",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 500 — Mid-Tone band (mid tones, steps 400–600)",
+      "value": {
+        "r": 0.48235294222831726,
+        "g": 0.45490196347236633,
+        "b": 0.43529412150382996,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-500)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/550",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 550 — Mid-Tone band (mid tones, steps 400–600)",
+      "value": {
+        "r": 0.4274509847164154,
+        "g": 0.40784314274787903,
+        "b": 0.3843137323856354,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-550)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/600",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 600 — Mid-Tone band (mid tones, steps 400–600)",
+      "value": {
+        "r": 0.3764705955982208,
+        "g": 0.35686275362968445,
+        "b": 0.33725491166114807,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-600)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/650",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "value": {
+        "r": 0.33725491166114807,
+        "g": 0.30588236451148987,
+        "b": 0.29019609093666077,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-650)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/700",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "value": {
+        "r": 0.27843138575553894,
+        "g": 0.26274511218070984,
+        "b": 0.24313725531101227,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-700)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/750",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "value": {
+        "r": 0.23529411852359772,
+        "g": 0.21568627655506134,
+        "b": 0.1882352977991104,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-750)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/800",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "value": {
+        "r": 0.19607843458652496,
+        "g": 0.16862745583057404,
+        "b": 0.1568627506494522,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-800)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/850",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "value": {
+        "r": 0.1411764770746231,
+        "g": 0.12941177189350128,
+        "b": 0.11764705926179886,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-850)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/900",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
+      "value": {
+        "r": 0.09803921729326248,
+        "g": 0.09019608050584793,
+        "b": 0.0784313753247261,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-900)"
+      }
+    },
+    {
+      "name": "hds/core/palette/sand/950",
+      "resolvedType": "COLOR",
+      "scopes": [],
+      "description": "Brand (sand) 950 — Shadow band (near-black shade, step 950)",
+      "value": {
+        "r": 0.05882352963089943,
+        "g": 0.05098039284348488,
+        "b": 0.04313725605607033,
+        "a": 1
+      },
+      "alias": null,
+      "hiddenFromPublishing": true,
+      "codeSyntax": {
+        "WEB": "var(--hds-core-palette-sand-950)"
+      }
+    },
+    {
       "name": "hds/core/palette/success/025",
       "resolvedType": "COLOR",
       "scopes": [],
