@@ -2426,10 +2426,16 @@ export const figmaAnatomyPlan = (
     const weightBound = STROKE_WEIGHT_SIDES.some((k) => bound[k]) || !!bound.strokeWeight;
     const bordered = weightBound || !!paints.strokes || !!literalPaints.strokes;
     let strokeInLayout = false;
+    // The Underline tag's line adds no size either (#5906): code draws it as an inset shadow. Only `applyTagStyle`
+    // gives that frame side weights, so the pill, which binds one weight, keeps its layout.
+    const underlineTag = def.levers?.tagStyle?.frame === name && p.kind === 'box' && !!p.strokeEdges;
+    // Stated as 0 and not left out: a Tag built before #5906 holds 1px of padding here on its heavier-line members, and
+    // an update in place clears a member frame's padding only where the plan writes it.
+    if (underlineTag) paddingPx.paddingBottom = 0;
     if (bordered && !p.layout) {
       if (!STROKE_OUTSIDE_LAYOUT[`${def.id}/${name}`])
         throw new Error(`${def.id}: anatomy part '${name}' carries a stroke and has no auto layout, so its border cannot take layout space (#4599: the host refuses strokesIncludedInLayout off auto layout) — give it a layout, or list it in STROKE_OUTSIDE_LAYOUT with the reason`);
-    } else if (bordered && !EDGE_ADDS_NO_SIZE[`${def.id}/${name}`]) {
+    } else if (bordered && !underlineTag && !EDGE_ADDS_NO_SIZE[`${def.id}/${name}`]) {
       const keys = p.kind !== 'box' ? undefined
         : p.strokeEdges ? [p.strokeEdges.top, p.strokeEdges.right, p.strokeEdges.bottom, p.strokeEdges.left]
         : p.strokeWidth ? [p.strokeWidth, p.strokeWidth, p.strokeWidth, p.strokeWidth] : undefined;
