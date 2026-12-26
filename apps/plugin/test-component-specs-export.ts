@@ -4,12 +4,10 @@
  *
  *   npx tsx apps/plugin/test-component-specs-export.ts
  *
- *   names/…   the dialog's listed names are the three files, written out here by hand, in order: the contract-named
- *             file, its compatibility copy, the Specs projection. Mutation: drop `n.contracts` from `fileNames`
- *             → `names/listed`.
- *   files/…   the files written are exactly the names listed, and the contract-named file and its compatibility copy
- *             carry the same bytes. Mutation: drop the `n.contracts` entry from `files` → `files/match the listed
- *             names`; give it other text → `files/same bytes`.
+ *   names/…   the dialog's listed names are the two files, written out here by hand, in order: the contract-named
+ *             file, then the Specs projection. Mutation: drop `n.contracts` from `fileNames` → `names/listed`.
+ *   files/…   the files written are exactly the names listed, and the contracts file holds components. Mutation: drop
+ *             the `n.contracts` entry from `files` → `files/match the listed names`.
  *
  * EXPECTED is typed here, not taken from `componentDefsFileNames`, so a change to the names in the engine fails this
  * suite instead of moving it (docs/34). If the owner renames the file, these literals move in the same PR.
