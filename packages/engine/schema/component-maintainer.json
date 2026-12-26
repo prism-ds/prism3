@@ -2589,17 +2589,17 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "The disabled group — every tile and the label dim from the group's context. Figma has no disabled group; set the tiles' own state."
+          "description": "The disabled group — every tile and the label dim from the group's context, and the description with them, to `color.disabled.text`. Figma has no disabled group; set the tiles' own state."
         },
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "The wiring — the host generates ids, ties the FieldLabel to the group with aria-labelledby, and adds the message to aria-describedby."
+          "description": "The wiring — the host generates ids, ties the FieldLabel to the group with aria-labelledby, and lists the description, then the message, in aria-describedby."
         },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the group mirrors through logical properties: the grid fills from the reading start, so the first tile is at the right edge. Figma members are drawn left to right."
+          "description": "RTL — the group mirrors through logical properties: the grid fills from the reading start, so the first tile is at the right edge, and the question and the description start there too. Figma members are drawn left to right."
         },
         {
           "class": "localization",
@@ -2608,14 +2608,13 @@
         }
       ],
       "notes": {
-        "contested": [
-          "THE GROUP HAS NO `description`. Radio.Group and Checkbox.Group gained one under the label (#5843) after this was built. This group takes the same one in a follow-up (12 A on #5905): #6509."
-        ],
+        "contested": [],
         "unverified": [
           "THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.",
           "SWITCHING AN EDITED GROUP TO ONE COLUMN. The one-column tiles are layers of their own, outside a line, so check on a real host whether labels typed at three columns carry over."
         ],
         "evolution": [
+          "THE GROUP `description` IS BUILT (#6509, owner decision 12 A on #5905), the one Radio.Group and Checkbox.Group gained in #5843.",
           "The proposal counted 18 members with no mode axis, because one and several looked the same. With the control visible (Q3102.6 B) they do not, so the mode is an axis, for 36 members. One column (question 3 B on #5905) makes it 48."
         ],
         "projection": [

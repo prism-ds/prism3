@@ -2300,7 +2300,7 @@ Type: color. Bound by 26 component(s).
 
 ### `color.text.secondary`
 
-Type: color. Bound by 22 component(s).
+Type: color. Bound by 23 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2308,6 +2308,7 @@ Type: color. Bound by 22 component(s).
 | checkbox-group | `indicator` | description | every member (6 of 6) |
 | checkbox-row | `indicator` | description | every member (6 of 6) |
 | choice-tile | `unchecked.indicator` | description | selection: unchecked · state: focus-visible, rest (24 of 120) |
+| choice-tile-group | `indicator` | description | every member (48 of 48) |
 | dialog | `indicator` | description | title: both, description (32 of 64) |
 | divider | `label` | label | inset: none · labeled: true (4 of 14) |
 | field-label | `secondary.indicator`, `secondary.label` | indicator | emphasis: secondary · state: rest (6 of 24) |
@@ -3545,6 +3546,7 @@ Type: dimension. Bound by 32 component(s).
 |  |  | items | every member (6 of 6) |
 | checkbox-row | `pad-x` | row | every member (6 of 6) |
 | choice-tile-group | `pad-x`, `pad-y` | container | every member (48 of 48) |
+|  |  | descriptionCell | every member (48 of 48) |
 | code-input-cell | `pad` | content | every member (48 of 48) |
 | counter | `ghost.size.large.pad-x`, `ghost.size.medium.pad-x`, `ghost.size.small.pad-x`, `pad-y` | control | every member (15 of 18) |
 |  |  | entry | every member (18 of 18) |
@@ -3703,7 +3705,8 @@ Type: dimension. Bound by 45 component(s).
 |  |  | row | size: medium (2 of 6) |
 | choice-tile | `size.small.gap`, `size.small.pad-y` | container | selection: unchecked · size: small (20 of 120) |
 |  |  | content | size: small (40 of 120) |
-| choice-tile-group | `gap` | container | every member (48 of 48) |
+| choice-tile-group | `description-end`, `gap` | container | every member (48 of 48) |
+|  |  | descriptionCell | every member (48 of 48) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
 |  |  | items | every member (48 of 48) |
 | counter | `root-gap`, `size.large.value-pad` | container | every member (18 of 18) |
@@ -4056,7 +4059,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.default`
 
-Type: typography. Bound by 27 component(s).
+Type: typography. Bound by 28 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4069,6 +4072,7 @@ Type: typography. Bound by 27 component(s).
 |  |  | label | size: medium (2 of 6) |
 | choice-tile | `description.large.text`, `size.medium.text` | description | size: large (40 of 120) |
 |  |  | label | size: medium (40 of 120) |
+| choice-tile-group | `description.large.text` | description | size: large (16 of 48) |
 | counter | `size.small.type` | value | size: small (6 of 18) |
 | field-label | `size.medium.regular.text` | indicator | size: medium · weight: regular (4 of 24) |
 |  |  | label | size: medium · weight: regular (4 of 24) |
@@ -4151,7 +4155,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.xs.default`
 
-Type: typography. Bound by 11 component(s).
+Type: typography. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4160,6 +4164,7 @@ Type: typography. Bound by 11 component(s).
 |  |  | label | size: small (2 of 6) |
 | choice-tile | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (80 of 120) |
 |  |  | label | size: small (40 of 120) |
+| choice-tile-group | `description.medium.text`, `description.small.text` | description | size: medium, small (32 of 48) |
 | field-label | `size.small.regular.text` | indicator | size: small · weight: regular (4 of 24) |
 |  |  | label | size: small · weight: regular (4 of 24) |
 | link | `size.x-small.type.default.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: default (4 of 256) |
@@ -4570,9 +4575,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### choice-tile-group
 
-3 token(s); 48 design-file member(s).
+6 token(s); 48 design-file member(s).
 
-`space.0`, `space.100`, `space.150`
+`color.text.secondary`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
 
 ### code-input
 

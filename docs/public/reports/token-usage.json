@@ -19134,6 +19134,17 @@
             }
           }
         },
+        "choice-tile-group": {
+          "keys": [
+            "indicator"
+          ],
+          "parts": {
+            "description": {
+              "members": 48,
+              "where": {}
+            }
+          }
+        },
         "dialog": {
           "keys": [
             "indicator"
@@ -28781,6 +28792,10 @@
             "container": {
               "members": 48,
               "where": {}
+            },
+            "descriptionCell": {
+              "members": 48,
+              "where": {}
             }
           }
         },
@@ -30566,10 +30581,15 @@
         },
         "choice-tile-group": {
           "keys": [
+            "description-end",
             "gap"
           ],
           "parts": {
             "container": {
+              "members": 48,
+              "where": {}
+            },
+            "descriptionCell": {
               "members": 48,
               "where": {}
             }
@@ -34166,6 +34186,21 @@
             }
           }
         },
+        "choice-tile-group": {
+          "keys": [
+            "description.large.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 16,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            }
+          }
+        },
         "counter": {
           "keys": [
             "size.small.type"
@@ -35056,6 +35091,23 @@
               "members": 40,
               "where": {
                 "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "choice-tile-group": {
+          "keys": [
+            "description.medium.text",
+            "description.small.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 32,
+              "where": {
+                "size": [
+                  "medium",
                   "small"
                 ]
               }
@@ -38592,9 +38644,12 @@
         ]
       },
       "tokens": [
+        "color.text.secondary",
         "space.0",
         "space.100",
-        "space.150"
+        "space.150",
+        "type.body.sm.default",
+        "type.body.xs.default"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []

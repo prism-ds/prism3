@@ -6814,6 +6814,12 @@
           "description": "The question, rendered as the nested FieldLabel and the group's accessible name through aria-labelledby."
         },
         {
+          "name": "description",
+          "type": "node",
+          "required": false,
+          "description": "Helper text for the whole group, shown under the question and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every tile; a detail about one option goes on that tile."
+        },
+        {
           "name": "items",
           "type": "slot",
           "required": true,
@@ -6905,7 +6911,7 @@
           "name": "validationMessage",
           "type": "string | node",
           "required": false,
-          "description": "The error text under the tiles at error, added to the group's aria-describedby. Say how to fix it: \"Choose a delivery option\", never \"Invalid\"."
+          "description": "The error text under the tiles at error, added to the group's aria-describedby after the description. Say how to fix it: \"Choose a delivery option\", never \"Invalid\"."
         },
         {
           "name": "disabled",
@@ -6962,7 +6968,7 @@
         ],
         "keyboard": "Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last that are not disabled. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.",
         "focus": "The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.",
-        "aria": "Put `role=\"radiogroup\"` (single) or `role=\"group\"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces \"radio button, 1 of 3\" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile."
+        "aria": "Put `role=\"radiogroup\"` (single) or `role=\"group\"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces \"radio button, 1 of 3\" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile. The group's `aria-describedby` lists the description first, then the message, so a screen reader says the question, the description, the error, then the tile."
       },
       "content": {
         "labelPattern": "Ask the question or name the decision: \"How should we send it?\", \"What are your interests?\". Sentence case, no trailing colon.",
@@ -6970,6 +6976,12 @@
         "emptyPattern": "Starts with nothing selected. At single a choice cannot be undone, so an optional group needs a \"None\" option."
       },
       "contentModel": {
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
         "items": {
           "kind": "items",
           "required": true,
