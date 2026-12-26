@@ -28,7 +28,8 @@
  * back to any `*` → `test-docs-route.ts fails on the folded tree`, naming the page; its shared-line reading taken out → the
  * same; `lint-push-base.ts`'s `without` note put back in `parent` → `lint-push-base.ts fails on the folded tree`;
  * `lint-progress-order.ts`'s contract baselines taken out → `lint-progress-order.ts fails on the folded tree`; the fold not
- * run → `the fold left N pending file(s)`.
+ * run → `the fold left N pending file(s)`; `release-notes.ts`'s renamed sets not read → `lint-release-notes.ts fails on the
+ * folded tree`, naming each (#6620; the rest are M20 to M27 in that gate's header).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
@@ -39,7 +40,7 @@ import { fileURLToPath } from 'node:url';
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PENDING = ['packages/engine/changes', 'docs/progress/pending'];
 /** What runs on the folded tree: the suites that read what a fold writes, or that need what it takes away. */
-const SUITES: readonly (readonly string[])[] = [['apps/studio/test-docs-route.ts'], ['packages/engine/lint-progress-order.ts'], ['packages/engine/lint-push-base.ts', '--build-only']];
+const SUITES: readonly (readonly string[])[] = [['apps/studio/test-docs-route.ts'], ['packages/engine/lint-progress-order.ts'], ['packages/engine/lint-release-notes.ts'], ['packages/engine/lint-push-base.ts', '--build-only']];
 
 const env: NodeJS.ProcessEnv = {};
 // The clone is a repository of its own: neither a git setting nor the CI run's event or base is about it.

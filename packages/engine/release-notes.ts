@@ -13,19 +13,21 @@
  *
  * Two trees: the BASE is the commit in HEAD's history (merges excluded) that set `ENGINE_VERSION` to the version
  * before (the previous fold), and the HEAD is the tree that carries this version (the fold being written,
- * or, for a version already folded, the commit that set it). From each, four committed records, read with
+ * or, for a version already folded, the commit that set it). From each, five committed records, read with
  * `git show` and never recomputed, because a release names what shipped and these are what shipped:
  *
  *   · `schema/component-axes.json` — each Figma set's variant properties and their values (#2265).
  *   · `schema/component-surface.json` — each set's projected members, as a count and a digest (#1252).
  *   · `out/components/components.ai.json` — each coded component's props, their values and defaults.
- *   · `schema/token-contract.json` — the guaranteed token names and their types, and the deprecations.
+ *   · `schema/token-contract.json` — the guaranteed token names and their types, the deprecations, and the names given
+ *     to another step (`reassigned`, #4017).
+ *   · `schema/payload-manifest.json` — the files the engine writes for a consumer.
  *
  * plus the rename ledger, `component-renames.ts` (`COMPONENT_RENAMES`), at HEAD, which says which
  * disappearance is a rename. And the change notes the fold consumes, verbatim, under "In detail".
  *
- * A version whose base or head lacks one of the four records is refused, not guessed at: that is the
- * "reliable" line for a backfill. The oldest version with all four on both sides is 0.234.0 (#2265 added
+ * A version whose base or head lacks one of the five records is refused, not guessed at: that is the
+ * "reliable" line for a backfill. The oldest version with all five on both sides is 0.234.0 (#2265 added
  * the axes baseline between the 0.232.0 and 0.233.0 folds), so the backfill starts there.
  *
  * ── THE RULE THAT CLASSIFIES AN ITEM (docs/30 "Change classification", one layer wider) ─────────────
@@ -35,10 +37,17 @@
  *             it stops resolving until it is changed. A rename is breaking even when the plugin's Update
  *             renames the members in place, because a name in a developer's code or an agent's notes does
  *             not move with it. A token with a deprecation keeps its MAJOR (docs/30 "Deprecations").
+ *             Also (#6620) what changes under a name that stays, or stops arriving, with no error to say so: a prop's
+ *             default, what a component is when a prop is left out, a token name given to another step, and a file
+ *             that is no longer written.
  *   new       a name is added. Nothing that already resolves changes.
- *   fix       a value moves under a name that stays: a prop's default, or a set that builds differently
- *             (its surface digest moved) with no name added or removed on it, or any set that builds
- *             differently and has a reader summary.
+ *   fix       a set that builds differently (its surface digest moved) with no name added or removed on it, or
+ *             any set that builds differently and has a reader summary.
+ *
+ * A SET OR A CODED COMPONENT RENAMED WHOLE (`kind: 'def'` in the ledger, #6620) is one item, "is now called", and the new
+ * name is not also an added one. Its properties are then compared across the two names, so a property the rename came
+ * with is still listed, under the new name. Where the new name was already a set (a `combine`), both old sets are
+ * compared with it and a change they share is listed once.
  *
  * `brandDependent` tokens are left out, as docs/30 leaves them out of the contract: they exist for some
  * brand inputs only. The change notes are not classified; each change they describe that a reader can
@@ -90,6 +99,7 @@ const SOURCES = {
   surface: 'packages/engine/schema/component-surface.json',
   components: 'packages/engine/out/components/components.ai.json',
   contract: 'packages/engine/schema/token-contract.json',
+  manifest: 'packages/engine/schema/payload-manifest.json',
 } as const;
 const LEDGER = 'packages/engine/component-renames.ts';
 
@@ -108,6 +118,7 @@ export type ReleaseItem = {
   /** The values added or removed on one property, in its order. */
   values?: string[];
   token?: string;
+  file?: string;
   from?: string;
   to?: string;
   text: string;
@@ -182,9 +193,11 @@ type Axes = Record<string, { axes: Record<string, string[]>; members: number }>;
 type Surface = Record<string, { members: number; sha256: string } | null>;
 type Prop = { name: string; type?: string; default?: unknown; values?: string[] };
 type Components = Record<string, { name: string; props: Prop[] }>;
-type Contract = { guaranteed: Record<string, string>; deprecations: { path: string; replacedBy: string }[] };
-type Rename = { def: string; kind: 'value' | 'axis' | 'drop'; axis?: string; value?: string; from?: string; to?: string };
-export type Snapshot = { axes: Axes; surface: Surface; components: Components; contract: Contract; ledger: Rename[] };
+type Reassigned = { path: string; replacedBy: string; was: number; now: number };
+type Contract = { guaranteed: Record<string, string>; deprecations: { path: string; replacedBy: string }[]; reassigned: Reassigned[] };
+type Rename = { def: string; kind: 'value' | 'axis' | 'drop' | 'def' | 'combine'; axis?: string; value?: string; from?: string; to?: string; own?: string };
+/** `files`: the pattern of each file the engine writes for a consumer. */
+export type Snapshot = { axes: Axes; surface: Surface; components: Components; contract: Contract; files: string[]; ledger: Rename[] };
 
 /** The ledger is TypeScript that imports nothing, so a copy of it at any commit can be loaded as it stood. */
 const ledgerAt = async (ref: string | null): Promise<Rename[]> => {
@@ -210,12 +223,13 @@ export const snapshotAt = async (ref: string | null): Promise<Snapshot> => {
     raw[k] = JSON.parse(src);
   }
   const comps = (raw.components as { components: Record<string, { name: string; props?: Prop[] }> }).components;
-  const contract = raw.contract as { guaranteed: Record<string, string>; deprecations?: { path: string; replacedBy: string }[] };
+  const contract = raw.contract as Pick<Contract, 'guaranteed'> & Partial<Contract>;
   return {
     axes: raw.axes as Axes,
     surface: (raw.surface as { defs: Surface }).defs,
     components: Object.fromEntries(Object.entries(comps).map(([id, c]) => [id, { name: c.name, props: c.props ?? [] }])),
-    contract: { guaranteed: contract.guaranteed, deprecations: contract.deprecations ?? [] },
+    contract: { guaranteed: contract.guaranteed, deprecations: contract.deprecations ?? [], reassigned: contract.reassigned ?? [] },
+    files: (raw.manifest as { payload: { pattern: string }[] }).payload.map((p) => p.pattern).filter((p) => p.startsWith('out/')),
     ledger: await ledgerAt(ref),
   };
 };
@@ -237,6 +251,20 @@ const follow = (start: string, step: (n: string) => string | undefined): string 
   return at;
 };
 
+/** Each id of `was` that `now` holds under another name, with every name the ledger gives it on the way (#6620). */
+const renamedIds = (was: Record<string, unknown>, now: Record<string, unknown>, ledger: readonly Rename[]): Map<string, { to: string; via: Set<string> }> => {
+  const out = new Map<string, { to: string; via: Set<string> }>();
+  for (const id of Object.keys(was)) {
+    if (now[id]) continue;
+    const via = new Set([id]);
+    const to = follow(id, (x) => { const n = ledger.find((r) => r.kind === 'def' && r.def === x)?.to; if (n) via.add(n); return n; });
+    if (to !== id && now[to]) out.set(id, { to, via });
+  }
+  return out;
+};
+/** A combine compares two old sets with one new one, so a change they share comes twice. */
+const once = (items: readonly ReleaseItem[]): ReleaseItem[] => [...new Map(items.map((i) => [JSON.stringify(i), i])).values()];
+
 // ---- the reader summaries (#2875) ----------------------------------------------------------------
 const READER_MARKER = 'Reader summary:';
 /** The sentences a note's `Reader summary:` block gives each set. Throws on a line it cannot read, so the fold refuses
@@ -257,16 +285,21 @@ export const readerSummary = (n: ReleaseNote): Map<string, string> => {
 
 const figmaItems = (b: Snapshot, h: Snapshot, summaries: ReadonlyMap<string, string>): ReleaseItem[] => {
   const out: ReleaseItem[] = [];
+  const renamed = renamedIds(b.axes, h.axes, h.ledger);
+  const existed = new Set([...Object.keys(b.axes), ...[...renamed.values()].map((r) => r.to)]);
   for (const [id, a] of Object.entries(h.axes)) {
-    if (b.axes[id]) continue;
+    if (existed.has(id)) continue;
     out.push({ class: 'new', area: 'figma', kind: 'set-added', component: id, text: isBlock(id)
       ? `${code(id)} is a new building block, ${plural(a.members, 'variant')}. Other components nest it; it isn't placed on its own.`
       : `${code(id)} is a new component set, ${plural(a.members, 'variant')}.` });
   }
-  for (const [id, was] of Object.entries(b.axes)) {
+  for (const [old, was] of Object.entries(b.axes)) {
+    const moved = renamed.get(old);
+    const id = moved?.to ?? old;
     const now = h.axes[id];
     if (!now) { out.push({ class: 'breaking', area: 'figma', kind: 'set-removed', component: id, text: `${code(id)} no longer builds. A set already in a file stays as it is.` }); continue; }
-    const mine = h.ledger.filter((r) => r.def === id);
+    if (moved) out.push({ class: 'breaking', area: 'figma', kind: 'set-renamed', component: id, from: old, to: id, text: `${code(old)} is now called ${code(id)}.` });
+    const mine = h.ledger.filter((r) => (moved ? moved.via.has(r.def) : r.def === id));
     const axisTo = (a: string): string => follow(a, (x) => mine.find((r) => r.kind === 'axis' && r.from === x)?.to);
     const targets = new Set<string>();
     for (const [axis, values] of Object.entries(was.axes)) {
@@ -294,29 +327,41 @@ const figmaItems = (b: Snapshot, h: Snapshot, summaries: ReadonlyMap<string, str
   // under its own key or a brand-scenario key (`<id>@<scenario>`), and nothing above was said about it.
   const named = new Set(out.map((i) => i.component));
   const moved = new Set<string>();
-  for (const key of new Set([...Object.keys(b.surface), ...Object.keys(h.surface)])) {
+  // A renamed set's digest is read under its new name, unless a set already held that name (a combine).
+  const before: Surface = {};
+  for (const [key, v] of Object.entries(b.surface)) {
+    const [id, ...scenario] = key.split('@');
+    const to = [renamed.get(id)?.to ?? id, ...scenario].join('@');
+    if (to === key || !(to in b.surface)) before[to] = v;
+  }
+  for (const key of new Set([...Object.keys(before), ...Object.keys(h.surface)])) {
     const id = key.split('@')[0];
-    if (JSON.stringify(b.surface[key] ?? null) !== JSON.stringify(h.surface[key] ?? null)) moved.add(id);
+    if (JSON.stringify(before[key] ?? null) !== JSON.stringify(h.surface[key] ?? null)) moved.add(id);
   }
   for (const id of [...moved].sort()) {
-    if (!b.axes[id] || !h.axes[id]) continue;
+    if (!existed.has(id) || !h.axes[id]) continue;
     const said = summaries.get(id);
     if (said) { out.push({ class: 'fix', area: 'figma', kind: 'set-summary', component: id, text: `${code(id)}: ${said}` }); continue; }
     if (named.has(id)) continue;
     const m0 = b.axes[id].members, m1 = h.axes[id].members;
     out.push({ class: 'fix', area: 'figma', kind: 'set-rebuilt', component: id, text: `${code(id)} builds differently${m0 !== m1 ? `, ${m0} → ${m1} variants` : ''}.` });
   }
-  return out;
+  return once(out);
 };
 
 const codeItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
   const out: ReleaseItem[] = [];
+  const renamed = renamedIds(b.components, h.components, h.ledger);
+  const existed = new Set([...Object.keys(b.components), ...[...renamed.values()].map((r) => r.to)]);
   for (const [id, c] of Object.entries(h.components))
-    if (!b.components[id]) out.push({ class: 'new', area: 'code', kind: 'component-added', component: id, text: `${code(c.name)} is a new component.` });
-  for (const [id, was] of Object.entries(b.components)) {
+    if (!existed.has(id)) out.push({ class: 'new', area: 'code', kind: 'component-added', component: id, text: `${code(c.name)} is a new component.` });
+  for (const [old, was] of Object.entries(b.components)) {
+    const id = renamed.get(old)?.to ?? old;
     const now = h.components[id];
     if (!now) { out.push({ class: 'breaking', area: 'code', kind: 'component-removed', component: id, text: `${code(was.name)} is gone.` }); continue; }
     const N = code(now.name);
+    // The name a developer imports moves with the id, or on its own (#4525).
+    if (was.name !== now.name) out.push({ class: 'breaking', area: 'code', kind: 'component-renamed', component: id, from: was.name, to: now.name, text: `${code(was.name)} is now called ${N}.` });
     const before = new Map(was.props.map((p) => [p.name, p]));
     const after = new Map(now.props.map((p) => [p.name, p]));
     for (const [name] of after) if (!before.has(name))
@@ -331,11 +376,25 @@ const codeItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
       // A type string spells an enum's values, so a value change moves it too; retyped means a change beyond that.
       if (!p.values && !q.values && (p.type ?? '') !== (q.type ?? ''))
         out.push({ class: 'breaking', area: 'code', kind: 'prop-retyped', component: id, property: name, from: p.type ?? '', to: q.type ?? '', text: `${N}: ${code(name)} changes type, from ${code(p.type ?? 'none')} to ${code(q.type ?? 'none')}.` });
-      if (JSON.stringify(p.default ?? null) !== JSON.stringify(q.default ?? null))
-        out.push({ class: 'fix', area: 'code', kind: 'prop-default', component: id, property: name, from: String(p.default ?? ''), to: String(q.default ?? ''), text: `${N}: ${code(name)} now defaults to ${show(q.default)}, not ${show(p.default)}.` });
+      // As shown: a record that respells one default (`"99"` to `99`) moves nothing.
+      if (show(p.default) !== show(q.default))
+        out.push({ class: 'breaking', area: 'code', kind: 'prop-default', component: id, property: name, from: String(p.default ?? ''), to: String(q.default ?? ''), text: `${N}: ${code(name)} now defaults to ${show(q.default)}, not ${show(p.default)}.` });
     }
   }
-  return out;
+  // Sets combined under an id one of them held: a component with no value for the new prop was `own`, and is now the default.
+  for (const r of h.ledger) {
+    if (r.kind !== 'combine' || !b.components[r.def] || !h.components[r.def]) continue;
+    const { name, props } = h.components[r.def];
+    const q = props.find((p) => p.name === r.axis);
+    if (!q || q.default === undefined || String(q.default) === r.own || b.components[r.def].props.some((p) => p.name === r.axis)) continue;
+    out.push({ class: 'breaking', area: 'code', kind: 'prop-unset', component: r.def, property: q.name, from: r.own, to: String(q.default), text: `${code(name)} with no ${code(q.name)} is now ${code(String(q.default))}, not ${code(r.own!)}.` });
+  }
+  for (const f of b.files) {
+    if (h.files.includes(f)) continue;
+    const file = f.slice(f.lastIndexOf('/') + 1);
+    out.push({ class: 'breaking', area: 'code', kind: 'file-removed', file, text: `${code(file)} is no longer written.` });
+  }
+  return once(out);
 };
 
 const tokenItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
@@ -352,6 +411,10 @@ const tokenItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
       out.push({ class: 'breaking', area: 'tokens', kind: 'token-retyped', token: path, from: type, to: g1[path], text: `${code(path)} changes type, from ${type} to ${g1[path]}.` });
     }
   }
+  // Both names are live, so the names alone show an added token and nothing else (`REASSIGNED_PATHS`, version.ts).
+  const known = new Set(b.contract.reassigned.map((r) => `${r.path} ${r.now}`));
+  for (const r of h.contract.reassigned) if (r.path in g0 && !known.has(`${r.path} ${r.now}`))
+    out.push({ class: 'breaking', area: 'tokens', kind: 'token-reassigned', token: r.path, from: `${r.was}px`, to: r.replacedBy, values: [`${r.now}px`], text: `${code(r.path)} is now ${r.now}px, not ${r.was}px. The ${r.was}px step is ${code(r.replacedBy)}.` });
   return out;
 };
 
@@ -403,9 +466,9 @@ export const releaseMarkdown = (r: Release): string => {
     '',
     `These notes are generated from the engine's own records at ${r.from} and at ${r.version}: the Figma component sets, the coded components and the token names. Every item is checked against those records.`,
     '',
-    '- **Breaking:** a name is renamed, removed or retyped. Anything that uses the old name stops working until it uses the new one.',
+    '- **Breaking:** a name is renamed, removed or retyped, a name that stays now stands for something else, such as a new default, or a file is no longer written. Check anything that uses it.',
     '- **New:** a name is added. Nothing that already works changes.',
-    '- **Fix:** a value changes under a name that stays, such as a default or how a set is built.',
+    '- **Fix:** how a set is built changes, under a name that stays.',
     '',
     'Under **Figma**, a set is named as it appears in the file, and a property is a variant property in its panel. Under **Code**, a prop is a setting a developer passes to a coded component. Under **Tokens**, a token is a named value, such as a color or a size, that Figma variables and code both read; names are shown without the brand\'s root, such as `prism.`.',
   ];
@@ -548,6 +611,9 @@ if (isMain) {
       if (generic.length) console.error(`\n${plural(generic.length, 'set')} will read only "builds differently": ${generic.join(', ')}.\nIf a person using the library would notice the change, add a \`${READER_MARKER}\` line in your change note (packages/engine/changes/README.md).`);
     } else if (arg('--version')) {
       const r = await releaseFromHistory(arg('--version')!);
+      // A redraw keeps the day the fold wrote: the squash that landed it can be a day later.
+      const p = join(REPO, RELEASES_DIR, `${r.version}.json`);
+      if (existsSync(p)) r.date = (JSON.parse(readFileSync(p, 'utf8')) as Release).date;
       console.log(`wrote ${writeRelease(r).join(', ')} — ${r.counts.breaking} breaking, ${r.counts.new} new, ${r.counts.fix} fix(es), ${r.notes.length} change note(s)`);
     } else if (process.argv.includes('--refresh')) {
       const version = versionAt(null) ?? fail('cannot read ENGINE_VERSION');

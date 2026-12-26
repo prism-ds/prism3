@@ -5,9 +5,9 @@
   "date": "2026-11-15",
   "base": "be03a0dce9e79f8fdae2f80abfee3c43dccaabef",
   "counts": {
-    "breaking": 24,
-    "new": 147,
-    "fix": 33
+    "breaking": 28,
+    "new": 145,
+    "fix": 20
   },
   "items": [
     {
@@ -35,9 +35,21 @@
     {
       "class": "breaking",
       "area": "figma",
-      "kind": "set-removed",
-      "component": "tab",
-      "text": "`tab` no longer builds. A set already in a file stays as it is."
+      "kind": "set-renamed",
+      "component": "tab-item",
+      "from": "tab",
+      "to": "tab-item",
+      "text": "`tab` is now called `tab-item`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
+      "kind": "prop-default",
+      "component": "field-label",
+      "property": "emphasis",
+      "from": "secondary",
+      "to": "primary",
+      "text": "`FieldLabel`: `emphasis` now defaults to `primary`, not `secondary`."
     },
     {
       "class": "breaking",
@@ -50,9 +62,41 @@
     {
       "class": "breaking",
       "area": "code",
-      "kind": "component-removed",
-      "component": "tab",
-      "text": "`Tab` is gone."
+      "kind": "prop-default",
+      "component": "select",
+      "property": "showMessage",
+      "from": "true",
+      "to": "false",
+      "text": "`Select`: `showMessage` now defaults to `false`, not `true`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
+      "kind": "component-renamed",
+      "component": "tab-item",
+      "from": "Tab",
+      "to": "Tab.Item",
+      "text": "`Tab` is now called `Tab.Item`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
+      "kind": "prop-default",
+      "component": "text-field",
+      "property": "showMessage",
+      "from": "true",
+      "to": "false",
+      "text": "`TextField`: `showMessage` now defaults to `false`, not `true`."
+    },
+    {
+      "class": "breaking",
+      "area": "code",
+      "kind": "prop-default",
+      "component": "textarea",
+      "property": "showMessage",
+      "from": "true",
+      "to": "false",
+      "text": "`Textarea`: `showMessage` now defaults to `false`, not `true`."
     },
     {
       "class": "breaking",
@@ -550,13 +594,6 @@
       "class": "new",
       "area": "figma",
       "kind": "set-added",
-      "component": "tab-item",
-      "text": "`tab-item` is a new component set, 30 variants."
-    },
-    {
-      "class": "new",
-      "area": "figma",
-      "kind": "set-added",
       "component": "toast",
       "text": "`toast` is a new component set, 2 variants."
     },
@@ -985,13 +1022,6 @@
       "component": "switch-row",
       "property": "validation",
       "text": "`Switch.Row` has a new prop, `validation`."
-    },
-    {
-      "class": "new",
-      "area": "code",
-      "kind": "component-added",
-      "component": "tab-item",
-      "text": "`Tab.Item` is a new component."
     },
     {
       "class": "new",
@@ -1471,136 +1501,6 @@
       "kind": "set-rebuilt",
       "component": "veil",
       "text": "`veil` builds differently."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "badge",
-      "property": "max",
-      "from": "99",
-      "to": "99",
-      "text": "`Badge`: `max` now defaults to `99`, not `99`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "badge",
-      "property": "showZero",
-      "from": "false",
-      "to": "false",
-      "text": "`Badge`: `showZero` now defaults to `false`, not `false`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "field-label",
-      "property": "emphasis",
-      "from": "secondary",
-      "to": "primary",
-      "text": "`FieldLabel`: `emphasis` now defaults to `primary`, not `secondary`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "segmented-control",
-      "property": "disabled",
-      "from": "false",
-      "to": "false",
-      "text": "`SegmentedControl`: `disabled` now defaults to `false`, not `false`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "segmented-control-segment",
-      "property": "disabled",
-      "from": "false",
-      "to": "false",
-      "text": "`SegmentedControl.Segment`: `disabled` now defaults to `false`, not `false`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "segmented-control-segment",
-      "property": "selected",
-      "from": "false",
-      "to": "false",
-      "text": "`SegmentedControl.Segment`: `selected` now defaults to `false`, not `false`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "select",
-      "property": "showMessage",
-      "from": "true",
-      "to": "false",
-      "text": "`Select`: `showMessage` now defaults to `false`, not `true`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "tag",
-      "property": "disabled",
-      "from": "false",
-      "to": "false",
-      "text": "`Tag`: `disabled` now defaults to `false`, not `false`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "tag",
-      "property": "readOnly",
-      "from": "false",
-      "to": "false",
-      "text": "`Tag`: `readOnly` now defaults to `false`, not `false`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "tag",
-      "property": "selected",
-      "from": "false",
-      "to": "false",
-      "text": "`Tag`: `selected` now defaults to `false`, not `false`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "tag",
-      "property": "showCheck",
-      "from": "true",
-      "to": "true",
-      "text": "`Tag`: `showCheck` now defaults to `true`, not `true`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "text-field",
-      "property": "showMessage",
-      "from": "true",
-      "to": "false",
-      "text": "`TextField`: `showMessage` now defaults to `false`, not `true`."
-    },
-    {
-      "class": "fix",
-      "area": "code",
-      "kind": "prop-default",
-      "component": "textarea",
-      "property": "showMessage",
-      "from": "true",
-      "to": "false",
-      "text": "`Textarea`: `showMessage` now defaults to `false`, not `true`."
     }
   ],
   "notes": [

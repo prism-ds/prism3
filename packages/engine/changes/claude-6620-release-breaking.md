@@ -1,0 +1,4 @@
+---
+engine: patch
+---
+The release notes call a renamed set renamed, and list more of what breaks (#6620). A set or a coded component with a new name read as removed, with the new name listed as new. It now reads "is now called", on one line, and what else changed on it is listed under the new name. These are now under Breaking changes: a prop's default that moves, a component that means something else when a prop is left out, a token name given to another size, a file that is no longer written, and a coded component's name that moves. A default was under Fixes before, and the rest were not listed. A default that only changed how it is written in the records is no longer listed. The notes for 0.238.0 are redrawn: `tab` is now called `tab-item`, and four defaults move to Breaking changes. The lines at the top of each page that say what the three headings mean are reworded to match.
