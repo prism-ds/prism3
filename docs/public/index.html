@@ -1,36 +1,49 @@
 <!--
-  The docs home page's own content (#2637, owner decision Q384 A; the look is #5983's, Q-DS1). _page.html is the page around it,
-  and apps/studio/docs-markdown.mjs puts the two together, so what is served is not this file byte for byte. This page
-  carries no style of its own. The guide names and lines are guides/index.md's own copy. Copy approved by the owner
-  (2026-10-16, 2026-10-30); reordered and reworded around Update file for #3264, DRAFT. The agent entry point's line is
-  DRAFT (#5983).
+  The docs home page's own content (#2637; the three doors are Q-DS9 on #5983, their words DRAFT). _page.html is the page
+  around it, and apps/studio/docs-markdown.mjs puts the two together and fills {{components}}, {{version}} and {{date}}, so
+  what is served is not this file byte for byte. This page carries no style of its own.
 -->
 <div class="head plain">
-<h1>Prism3 docs</h1>
-<p class="lede">Task guides for designers, a map of how Prism3's parts connect, and a reference for AI agents.</p>
+<h1>Prism3</h1>
+<p class="lede">Prism3 generates a brand's design tokens from a small set of choices: a primary color, a neutral, type, shape, motion and a few more. The engine checks text and fill pairings against a contrast floor, such as 4.5:1 for body text, in every mode the brand ships.</p>
 </div>
-<section class="sec" aria-labelledby="guides">
-<div class="sec-h"><h2 id="guides">Guides</h2><p class="sec-d">In task order.</p></div>
-<div class="sec-b"><ul class="rows">
-  <li><a href="guides/start-here.html">Start here</a><span>From no plugin to a Button in your brand's color.</span></li>
-  <li><a href="guides/theme-a-brand.html">Theme a brand</a><span>Start a brand, set its levers, import or export a <code>design.md</code> brief.</span></li>
-  <li><a href="guides/update-a-file-safely.html">Update a Figma file</a><span>What Update file writes, the update in place, Clean up, and what refuses.</span></li>
-  <li><a href="guides/apply-a-theme.html">Write the theme to a Figma file</a><span>What the theme writes, and what makes it refuse.</span></li>
-  <li><a href="guides/file-setup.html">Set up a file</a><span>The pages and helper components setup adds.</span></li>
-  <li><a href="guides/build-components.html">Build components</a><span>Choose sets in the Components area, and add them with Update file.</span></li>
-  <li><a href="guides/style-guides.html">Build style guides</a><span>Set them up in Documentation, and draw them with Update file.</span></li>
-  <li><a href="guides/export-tokens.html">Export tokens</a><span>From the studio, from the plugin, and from any Figma file with TokenPress.</span></li>
-  <li><a href="guides/use-tokens-in-an-app.html">Use the tokens in an app</a><span>In shadcn/ui, Tailwind, plain CSS, or your own build.</span></li>
-  <li><a href="guides/agent-link.html">Use the agent link</a><span>Let an AI agent drive the open plugin, and how it stays off by default.</span></li>
-</ul></div>
+<div class="doors">
+<section aria-labelledby="design">
+<h2 id="design">Design a brand in Figma</h2>
+<p>Set the brand's choices in the plugin, then write variables, components and style guides to the file.</p>
+<ul>
+  <li><a href="guides/start-here.html">Start here</a></li>
+  <li><a href="guides/theme-a-brand.html">Theme a brand</a></li>
+  <li><a href="guides/update-a-file-safely.html">Update a Figma file</a></li>
+</ul>
 </section>
+<section aria-labelledby="use">
+<h2 id="use">Use a brand's tokens in an app</h2>
+<p>Take the export into shadcn/ui, Tailwind, plain CSS or your own token build.</p>
+<ul>
+  <li><a href="guides/use-tokens-in-an-app.html">Use the tokens in an app</a></li>
+  <li><a href="guides/export-tokens.html">Export tokens</a></li>
+  <li><a href="foundations/color.html">Color</a></li>
+</ul>
+</section>
+<section aria-labelledby="agent">
+<h2 id="agent">Work with an AI agent</h2>
+<p>Let an agent read these docs, and drive the plugin you have open.</p>
+<ul>
+  <li><a href="guides/agent-link.html">Use the agent link</a></li>
+  <li><a href="llms.txt">llms.txt <small>Plain text, for an AI agent</small></a></li>
+</ul>
+</section>
+</div>
 <section class="sec" aria-labelledby="reference">
-<div class="sec-h"><h2 id="reference">Reference</h2></div>
+<div class="sec-h"><h2 id="reference">Reference</h2><p class="sec-d">Look one thing up.</p></div>
 <div class="sec-b"><ul class="rows">
-  <li><a href="guides/features.html">Feature reference</a><span>What each surface can do, side by side.</span></li>
-  <li><a href="ecosystem/">Ecosystem map</a><span>How the web studio, the Figma plugin, the engine and agents connect.</span></li>
-  <li><a href="llms.txt">Agent entry point</a><span>Plain text, for an AI agent: the commands and tools it can use.</span></li>
-  <li><a href="releases/index.html">Release notes</a><span>One page per engine version, newest first.</span></li>
-  <li><a href="reports/index.html">Reports</a><span>Generated reports on the registered components, read from their definitions and the emission.</span></li>
+  <li><a href="components/index.html">Components</a><span>{{components}} components, each with usage, accessibility, content and code guidance.</span></li>
+  <li><a href="foundations/color.html">Foundations</a><span>Color, type, space and size, shape and motion: every role, its value in each mode, and what it is for.</span></li>
+  <li><a href="guides/index.html">Guides</a><span>Every task, in the order you would do them.</span></li>
+  <li><a href="guides/features.html">Feature reference</a><span>What Studio, the plugin, the agent link and the MCP server can each do.</span></li>
+  <li><a href="ecosystem/">Ecosystem map</a><span>How Studio, the Figma plugin, the engine and agents connect.</span></li>
+  <li><a href="reports/index.html">Reports</a><span>Generated reports on the components, read from their definitions.</span></li>
+  <li><a href="releases/index.html">Release notes</a><span>Latest: {{version}}, {{date}}.</span></li>
 </ul></div>
 </section>

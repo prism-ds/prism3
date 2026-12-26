@@ -637,12 +637,25 @@ and stops after the layer in hand on `remap-stop`. It answers with `remap-progre
 in History: what changed, what did not, and why. Instances are never touched. While it runs and another
 page is open, the Updates rail shows it, with its own Stop.
 
+**A run keeps its matches in the file** (`src/remap-saved.ts`), as shared plugin data on the document, once it has changed a
+layer. `remap-saved-read` asks for them, answered with `remap-saved`, which also comes just before each scan's result and after a
+run. The page fills one in when the same value turns up, and only where the role is still what it was when it was matched.
+
 **What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
 Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this
 Figma file" uses it, and so does Remap. Selection stands while something is selected and This page when nothing is; Whole file
 never stands unless picked. While a control is on screen the panel sends `scan-scope-watch`, and `src/scan-scope.ts` answers
 with `scan-scope`: names, types and sizes, now and as the selection moves, and never what a frame holds. So nothing is read
 until Scan is pressed, and the control states no layer count. `select-frame` selects a picked frame.
+
+**Matches not applied yet stay on this computer** (R5 A), in `figma.clientStorage`, by the rules of the panel's unsaved work
+(`src/kept-edits.ts`, under `prism3:remap-left:`): 30 days, and nothing written to the file. The panel sends its own with
+`remap-keep` as each match is made, since closing a plugin can't wait. The first `remap-saved-read` of a session is also answered
+with `remap-left`, what earlier sessions left. Studio's `state/remap-left.ts` keeps a record of every answer and draws
+the list from it: a scan, stopped or not, a tick and closing never take a match out.
+
+**`layer-scan-changed`** says once that what the last layer scan read has changed (`src/scan-changed.ts`), from `nodechange` on
+the pages it read. Moving or resizing a layer doesn't count. Development builds only.
 
 **Remap's page is in the development build only.** `apps/studio/src/shell/remap.ts` is the rail's seventh area, after Docs:
 the scope control, the scan with Stop, the matches with their preview, Apply with Stop, and the result. `PRISM3_DEV` guards its rail

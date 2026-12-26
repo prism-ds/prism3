@@ -149,9 +149,10 @@ export const DERIVED_READONLY_NOTE = (m: string, instead: string): string => `${
  *  the ⓘ help buttons, the Show advanced folds (each names its body `p3-advb-…`), the Jump to links, the "way to" links
  *  between pages, and Continue. Everything else in the panel that a keyboard or a pointer can operate is a setting.
  *  #3079: Type's Show advanced settings switch (`.p3-disclose`) only shows rows, so it stays live as the folds do.
- *  #5484: Motion's tiles and their "more" choose what the stage shows, and write nothing.
+ *  #5484: Motion's tiles, their "more" and the Tracks section's pattern choose what is shown, All details and its way back
+ *  are navigation, and its tables are read-only: none writes.
  *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does. */
-const STAYS_LIVE = ['.p3-mo-tile', '.p3-mo-more', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
+const STAYS_LIVE = ['.p3-mo-tile', '.p3-mo-more', '.p3-mo-nav', '.p3-mo-pattern', '.p3-mo-ref', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
 /** Everything a keyboard or a pointer can operate (#1991's reach: native controls, ARIA widgets, editable regions and
  *  anything in the tab order). */
 const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 'a[href]', '[contenteditable]:not([contenteditable="false"])',
@@ -246,7 +247,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   /** #2909: Documentation's reads and writes, or null where there is no Figma file. */
   readonly documentation: DocumentationLend | null;
   /** #5563: Remap's reads and its scan, or null where there is no Figma file. */
-  readonly remap: Omit<RemapLend, 'openUpdates'> | null;
+  readonly remap: Omit<RemapLend, 'openUpdates' | 'openHistory'> | null;
   /** #2075 S2: Start's reads and acts, in both hosts (Q-SR1 A). */
   readonly start: StartLend;
   /** #3170 part 2: the status strip's reading and its Stop, or null where there is no Figma file. #4992 S4: read by the
@@ -786,7 +787,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       } else if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && want === 'remap' && opts.remap) {
         // #5563: development builds only, until the match and Apply steps exist (`REMAP_AREA`, `pages.ts`).
         menuCleanups = [];
-        mountRemap(menuPage, { ...opts.remap, openUpdates: () => update?.button.click() }, menuCleanups);
+        mountRemap(menuPage, { ...opts.remap, openUpdates: () => update?.button.click(), openHistory: () => update?.openHistory() }, menuCleanups);
       } else if (want === 'export' && exportPage) {
         menuCleanups = [];
         menuPage.append(exportPage);

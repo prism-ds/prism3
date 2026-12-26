@@ -25,7 +25,7 @@ import { componentSpecsFileNames, downloadComponentSpecs } from './state/compone
 import { exportState, forgetFailed, runExport } from './state/export-run';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
-import type { PruneHold, SetResult } from '../../plugin/src/messages';
+import type { PruneHold, SetResult, StyleGuideOptions } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
 import { afterFrame } from './ui/next-task';
@@ -404,7 +404,8 @@ const hostFonts = (): HostFonts => host;
  *  one from then on. */
 let fileThemed: boolean | null = null;
 /** The scope control's host (#5563), for Start and Remap. */
-const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) };
+const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id),
+  held: () => PRISM3_HOST === 'figma' && (!!updateRun || !!host.agentWrite || applyBusy() || fileSetupBusy() || !!ownWriteView()) };
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
 const startLend = (): StartLend => ({
   host: commit.isFigma ? 'figma' : 'web',
@@ -455,7 +456,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
   if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
-  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'remap-progress' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'layer-scan-changed' || m.kind === 'remap-left' || m.kind === 'remap-progress' || m.kind === 'remap-saved' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
@@ -1130,7 +1131,7 @@ const mountView = (view: RootView): void => {
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
         remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids),
-          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(),
+          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(), readSaved: () => commit.readSaved(), keepLeft: (own, gone) => commit.keepRemap(own, gone),
           // The Updates rail shows a run while this page doesn't, so it is told as the page comes and goes.
           shown: () => { if (host.remapState === 'pending') queueMicrotask(() => invalidate('host:run')); } } : null,
         start: startLend(),
@@ -1541,9 +1542,12 @@ const slug = (): string => brandSlug(lastGoodInput.id);
 /** The brand Export design.md writes: the last-good one, except after a failed restore (#1994), when it is
  *  the file's brand that failed (the brand worth rescuing), and null where nothing readable arrived. */
 const briefInput = (): BrandInput | null => (restoreFailure ? restoreFailure.brand : lastGoodInput);
-const briefSlug = (): string => { const b = briefInput(); return String(b?.id || 'brand').trim().replace(/\s+/g, '-') || 'brand'; };
-/** Export the brief as design.md — round-trips straight back into Import. */
-const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${briefSlug()}.design.md`, toDesignMd(b), 'text/markdown'); };
+const slugFor = (b: BrandInput | null): string => String(b?.id || 'brand').trim().replace(/\s+/g, '-') || 'brand';
+const briefSlug = (): string => slugFor(briefInput());
+/** One brand, downloaded as design.md. It round-trips straight back into Import. */
+const downloadBrief = (b: BrandInput): void => download(`${slugFor(b)}.design.md`, toDesignMd(b), 'text/markdown');
+/** Export design.md: the brief's brand, or nothing where none arrived readable. */
+const exportDesignMd = (): void => { const b = briefInput(); if (b) downloadBrief(b); };
 
 /** Export the last-good theme's tokens as the CONSUMER set (#2552): the base, one overlay per mode and the media overlays (#5790), with no
  *  `$extensions` unless "Include build metadata" is on, shaped by the dialog's settings (#723).
@@ -1652,9 +1656,12 @@ const overwriteConfirm = (pending: { input: BrandInput; origin: Origin }): Messa
   message('replace-brand', [originLabel(pending.origin, 'arriving'), isDirty(brandState, provenance) ? originLabel(provenance.origin, 'atRisk') : null,
     pending.origin.kind === 'file' ? null : shownName(brandState)], () => barActions.replace(), () => barActions.cancelReplace());
 
+/** #6258: the replace question's downloads, as one export. A question that closes takes its failure line with it. */
+const SAVE_FIRST_KEY = 'save-first';
 /** Tell the top bar its own state moved (UI redesign S13.1). It was `renderBar()`, which drew the bar here; the
  *  shell draws it now (`shell/bar.ts`) and repaints from the store's `bar` topic. */
 const barChanged = (): void => {
+  if (!pendingLoad) forgetFailed(SAVE_FIRST_KEY);
   invalidate('bar');
   // #3697 Q-R9.1 A: a `file` load waiting on the confirm is drawn by the error strip, not the bar, so a change to the
   // pending load (staged, cancelled, or dropped as a menu closes) repaints the strip too.
@@ -1670,6 +1677,7 @@ const brandSwatch = (slug: string, mode: string): string =>
 const barRead = (): BarView => ({
   // #2915: the display name the Brand name field edits, else the id as written.
   brand: { name: shownName(brandState), hex: hex(oklchToRgb(brandState.primary)) },
+  none: firstRun(),
   menuOpen: brandMenuOpen,
   // #5345 step 2: this file's brands. On an empty file no brand has been chosen, so none is listed.
   brands: firstRun() ? [] : fileBrands(rp.modes as readonly string[], theme.customModes, shownName(brandState)).flatMap((b) => b.mode === null ? [] : [{
@@ -1677,7 +1685,7 @@ const barRead = (): BarView => ({
     hex: b.slug ? brandSwatch(b.slug, b.mode) : hex(oklchToRgb(brandState.primary)),
     desc: `${b.main ? 'Main brand · ' : ''}${b.modes} ${b.modes === 1 ? 'mode' : 'modes'}`,   // "1 mode" is DRAFT (#5345): the list has "4 modes" and "2 modes"
   }]),
-  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: lineOf(overwriteConfirm(pendingLoad)) } : null,
+  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: lineOf(overwriteConfirm(pendingLoad)), failed: exportState(SAVE_FIRST_KEY) === 'failed' } : null,
   // #2909: Export is an area, so its content shows for as long as the area is open, whatever else (the brand menu, a
   // download) closes. The one mechanism that holds it open (#2995, nit 4).
   exportOpen: exportMenuOpen || page === 'export',
@@ -1755,8 +1763,10 @@ const barActions: BarActions = {
   cancelReplace: () => { pendingLoad = null; barChanged(); },
   // #3982 (Q-WS1 A): the Export area's own downloads, of the brand at risk. They touch neither `pendingLoad` nor the
   // menu, so the confirm stays open and nothing loads until the designer answers it.
-  saveBrief: () => exportDesignMd(),
-  saveTokens: () => exportTokens(),
+  // #6258: one that fails says so in the box, about the last one pressed (`runExport`'s one key for both).
+  // #6565: it writes the brand on screen, which the question names, not the file's own after a failed restore.
+  saveBrief: () => { void runExport(SAVE_FIRST_KEY, () => downloadBrief(lastGoodInput), barChanged); },
+  saveTokens: () => { void runExport(SAVE_FIRST_KEY, exportTokens, barChanged); },
   undoLoad: () => undoLastLoad(),
   reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; barChanged(); },
@@ -1824,7 +1834,7 @@ const styleGuidePendingText = (): string => {
 };
 /** The phase line while an agent's update check, update, baseline capture or Adopt runs (#2265, #2283). None of
  *  them is a build, so none may read as one. Approved words (Q114 A). */
-const CHECK_TEXT: Readonly<Record<string, string>> = { 'update-components': 'Checking the sets…', 'update-components:confirmed': 'Updating the sets…', 'capture-baseline': 'Saving what was built…', 'adopt-members': 'Updating variants…' };
+const CHECK_TEXT: Readonly<Record<string, string>> = { 'update-components': 'Checking the sets…', 'update-components:confirmed': 'Updating the sets…', 'update-file': 'Checking the sets…', 'update-file:confirmed': 'Updating the sets…', 'capture-baseline': 'Saving what was built…', 'adopt-members': 'Updating variants…' };
 /** The phase line before a build's first boundary reports (#2088). A build the panel started names its set,
  *  by the catalog's display name for the id it posted (`componentDef`); one an agent started is a set the panel
  *  was not told, so the line names none (the owner's wording, 2026-10-05). Before #2088 this said "Button"
@@ -2198,7 +2208,20 @@ const runRefused = (message: string): void => {
  *  same variables an apply writes, so overlapping the two would race a delete against a create. */
 const pruneBlocked = (): boolean => pruneBusy() || applyBusy();
 
-/** The Build style guides page's reads and writes (S11.2), lent to the shell (`shell/style-guides.ts`). */
+/** Draw the style guides `o` names: Update file's step (#2909). */
+const drawGuides = (o: StyleGuideOptions): void => {
+  // The previous run's list goes with the state, so the next one's starts empty (P1).
+  setHost({ styleGuideState: 'pending', styleGuideProgress: null, styleGuideRun: null, openDetail: null });
+  hostChanged();
+  commit.postStyleGuide(o);
+};
+/** Remove the tables confirmed in Updates › Clean up, by node id (Q412 A). */
+const cleanUpGuides = (ids: readonly string[]): void => {
+  setHost({ styleGuideCleanup: 'pending' });
+  hostChanged();
+  commit.cleanUpStyleGuide(ids);
+};
+/** Documentation › Style guides' reads and writes, lent to the shell (`shell/style-guides.ts`). */
 const styleGuidesLend: StyleGuidesLend = {
   read: () => ({
     catalog: host.styleGuideCatalog,
@@ -2206,28 +2229,10 @@ const styleGuidesLend: StyleGuidesLend = {
     state: host.styleGuideState,
     busy: host.styleGuideState === 'pending' || agentRunning('styleguide'),
     progress: host.styleGuideState === 'pending' ? host.styleGuideProgress : null,
-    setupBusy: fileSetupBusy(),
     writes: [host.applyState, host.fileSetupState],
     off: writeOff(),
-    retired: host.styleGuideRetired,
-    cleanup: host.styleGuideCleanup,
   }),
   request: () => commit.requestStyleGuideCatalog(),
-  draw: (o) => {
-    // The previous run's list goes with the state, so the next one's starts empty (P1).
-    setHost({ styleGuideState: 'pending', styleGuideProgress: null, styleGuideRun: null, openDetail: null });
-    hostChanged();
-    commit.postStyleGuide(o);
-  },
-  cancel: () => commit.cancelStyleGuide(),
-  cleanUp: (ids) => {
-    setHost({ styleGuideCleanup: 'pending' });
-    hostChanged();
-    commit.cleanUpStyleGuide(ids);
-  },
-  setUp: () => runFileSetup(),
-  // Documentation's tab draws no Close (#2909); kept for the lend's shape.
-  close: () => setPage(pageOfTab('brand')),
   showResult: () => { setHost({ openDetail: 'styleguide' }); hostChanged(); },
 };
 
@@ -2440,7 +2445,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     const rec = readSaved(host.docSettings?.styleGuide);
     const o = guidesDrawOptions(m.catalog, rec);
     guidesDrawn = o.tables ?? m.catalog.tables.map((t) => t.key);
-    styleGuidesLend.draw(o);
+    drawGuides(o);
     return;
   }
   if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
@@ -2669,7 +2674,7 @@ const updateFileLend: UpdateFileLend = {
   },
   pruneCheck: () => runPrune(),
   pruneDelete: deletePrune,
-  cleanUp: (ids) => styleGuidesLend.cleanUp(ids),
+  cleanUp: cleanUpGuides,
   countGuides: () => { if (commit.isFigma) commit.requestStyleGuideCatalog(); },
 };
 
@@ -2908,6 +2913,7 @@ export const mountResizeGrip = (): void => {
     say();
   };
   grip.addEventListener('keydown', (e) => {
+    if (e.repeat && e.key === 'Enter') { e.preventDefault(); return; }   // #6490: a held Enter is one press
     const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
     if (!by || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();

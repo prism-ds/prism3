@@ -27,7 +27,7 @@ export type GuidePicture = {
 };
 
 export const PICTURES: GuidePicture[] = [
-  { name: 'start', guides: ['theme-a-brand'], size: [720, 660], clip: { x: 0, y: 0, width: 720, height: 588 }, shows: ['Start', 'From this Figma file', 'Selection', 'This page', 'Whole file', 'Scan selection', 'Start from a color', 'Start from this color', 'Start blank', 'Explore an example'] },
+  { name: 'start', guides: ['theme-a-brand'], size: [720, 660], clip: { x: 0, y: 0, width: 720, height: 608 }, shows: ['Start', 'Start from your brand color', 'Start from this color', 'Other ways to start', 'Explore an example', 'Import a design.md', 'Upload…', 'Start blank', 'From this Figma file', 'This file has no frames to read yet.'] },
   { name: 'components', guides: ['build-components'], size: [1100, 620], clip: { x: 60, y: 0, width: 438, height: 562 }, shows: ['Components', 'Select all', 'Deselect all', 'Button', 'Button destructive', 'To add', 'Not in file', 'Button options'] },
   { name: 'start-here-queue', guides: ['start-here', 'update-a-file-safely'], size: [1100, 620], clip: { x: 556, y: 0, width: 544, height: 620 }, shows: ['Clean up', 'History', 'Set up file', 'Variables and styles', 'Button', '3 of 3', 'Set up and update'] },
   { name: 'history', guides: ['apply-a-theme'], size: [1100, 620], clip: { x: 556, y: 0, width: 544, height: 280 }, shows: ['Queue', 'Clean up', 'History', 'Today', 'Update file', 'Done'] },

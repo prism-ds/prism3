@@ -5,9 +5,9 @@
 What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows how the surfaces connect; this page lists what you can do in each.
 
 - Web Studio: Studio in a browser. <!-- src: apps/studio/build-site.mjs@"/**\n * Site build (#104). Produces the directory Vercel publishes.".."* plus the repo's `docs"#eef7ea11 -->
-- Figma plugin: the same studio inside Figma <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#2eab50d5 -->, plus **Update file**, which writes to the file. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
+- Figma plugin: the same studio inside Figma <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#4b876b83 -->, plus **Update file**, which writes to the file. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 - Agent, through the agent link: an AI agent driving the open plugin. See [Use the agent link](agent-link.md). <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#6f82c64a -->
-- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#5f655bb2 -->
+- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#3a61260a -->
 
 ✓ means the surface can do it. – means it can't.
 
@@ -26,9 +26,9 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Read the note the engine makes for each choice <!-- feature: decisions-log --> | ✓ two of them, beside the lever | ✓ two of them, beside the lever | – | ✓ `theme_brand` |
 | Undo a load that replaced your edits <!-- feature: undo-load --> | ✓ Undo load | ✓ Undo load | – | – |
 | Change color overrides <!-- feature: set-override --> | ✓ | ✓ | ✓ `set-override` | – |
-| Export a `design.md` brief <!-- feature: export-design-md --> | ✓ <!-- src: apps/studio/src/main.ts@"const exportDesignMd" --> | ✓ | – | – |
+| Export a `design.md` brief <!-- feature: export-design-md --> | ✓ <!-- src: apps/studio/src/main.ts@"const downloadBrief" --> | ✓ | – | – |
 
-<!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)" --> <!-- src: packages/engine/mcp.ts@"name: 'list_levers',".."required: ['valid', 'errors'],\n    },\n    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },\n  }," -->
+<!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" --> <!-- src: packages/engine/mcp.ts@"name: 'list_levers',".."required: ['valid', 'errors'],\n    },\n    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },\n  }," -->
 
 ## Figma file
 

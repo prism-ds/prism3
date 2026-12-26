@@ -87,7 +87,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openPaste } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS, PLUGIN_UI_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { filesIn } from './test-unpack.mjs';
 
@@ -214,7 +214,7 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
     else if (src.chip) {
       await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: src.chip }));
     } else {
-      await hooks.need(page, '[data-p3="start-paste"]');
+      await openPaste(hooks, page);
       await hooks.fill(page.locator('[data-p3="start-paste"]'), src.text ?? readFileSync(join(EXAMPLES, src.paste), 'utf8'));
       await hooks.click(page.locator('[data-p3="start-import"]'));
     }
@@ -388,13 +388,13 @@ for (const theme of Object.keys(WEB_THEMES)) {
 }
 
 // ── the component specs, and a brand named outside ASCII (#4303) ─────────────────────────────────────────────────
-// The specs' files are not committed, so what is held is rule 1 and rule 1b: the three names, typed here, one ZIP, the
+// The specs' files are not committed, so what is held is rule 1 and rule 1b: the two names, typed here, one ZIP, the
 // same bytes from both hosts (the web's exporter arrives as a chunk, the plugin's is in its bundle). The brand is made
 // up, and pasted, so its names inside the ZIP have to survive an unpacking by a tool that is not ours.
 {
   const id = 'Größe-日本';
   const text = `---\nid: "${id}"\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\n---\n`;
-  const want = { 'component-specs': ['component-contracts', 'component-defs', 'component-defs.specs'].map((k) => `${id}.${k}.json`), shadcn: Object.keys(WEB_THEMES.shadcn.files(id)) };
+  const want = { 'component-specs': ['component-contracts', 'component-defs.specs'].map((k) => `${id}.${k}.json`), shadcn: Object.keys(WEB_THEMES.shadcn.files(id)) };
   for (const kind of Object.keys(want)) {
     let web, figma;
     const run = (host) => exportFrom(host, id, false, kind === 'shadcn' ? kind : null, { text }, kind === 'shadcn' ? null : kind);
