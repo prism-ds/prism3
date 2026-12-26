@@ -112,6 +112,12 @@ export const INVERSE_GAPS: InverseGap[] = [
       + '`inverse.foreground.primary`.',
   },
   {
+    paths: ['color.foreground.selected'],
+    reason:
+      'UNDECIDED, and narrow (#5483). The selected segment\'s fill, on the PAGE ground. The only binder, Segmented '
+      + 'control, has no inverse variant, so no band twin was emitted. A twin would be a MINOR once it gains one.',
+  },
+  {
     paths: ['color.border.transparent'],
     reason:
       'STRUCTURAL, not undecided (#5637). The edge is fully transparent, so it reads the same on any ground: the same '

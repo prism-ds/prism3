@@ -90,8 +90,9 @@ const PAIRS = [...MOCKUP_PAIRS, ...PRODUCT_PAIRS];
  *  with where it is set. They are custom properties, so `test:chrome`'s inline-value check lets them through, as it
  *  does every custom property; the [variables] check still fails one `chrome.css` never reads, and one the map
  *  defines too.
- *   None since #4992 S4: `activity-h`, the Activity drawer's dragged height, went with the drawer. */
-export const RUNTIME_VARS = [];
+ *   `dock-h` (#5484): the height of what docks under a small window, set by `shell/message-cards.ts`, for the room and the
+ *   scroll stop under it where the frame scrolls as one. */
+export const RUNTIME_VARS = ['dock-h'];
 
 /** The only roles an INACTIVE variable may read (F1 A): the engine's cross-cutting disabled family. Typed here, not
  *  read from `spec.mjs`, so the list that grants the exemption cannot also set what qualifies for it. */
@@ -919,10 +920,10 @@ ${shippedRules(src)}`;
 export const shippedRules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
 
 /** The class families only the plugin draws: the Updates drawer, its runs and pending list, History, the style guide builder,
- *  the scan's choices, Remap, Documentation's page and the Agent link. #5589 left those
+ *  the scan's choices, Remap, Documentation's page, the Agent link and the plugin's own dialogs. #5589 left those
  *  views out of the web page, and the web build leaves their rules out too (#5565, Q5565.3 A). `test-shipped-css.mjs`
  *  holds every class dropped here to one the web's own code never names, so a view that starts using one fails there. */
-export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|hist-|pend-|drawer-|scope|remap|resize-|strip|agent-(?!slot$)|home-agent|docs-(?!card)|docs-cardrow|sg-(?!ground$|h1$|note$|tag$|textarea$|warn))/;
+export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|ops$|hist-|pend(?:-|$)|dialog|pill|scrim$|drawer-|scope|remap|resize-|strip|agent-(?!slot$)|home-agent|docs-(?!card)|docs-cardrow|sg$|sg-(?!ground$|h1$|note$|tag$|textarea$|warn))/;
 
 /** The class family of what a development build alone draws: Remap, and the rail step its seventh area needs, until it can
  *  match and apply (`REMAP_AREA`, `src/shell/pages.ts`, #5563). A release leaves its rules out, and so does the web. When Remap ships in a release, its

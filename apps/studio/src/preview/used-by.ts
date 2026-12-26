@@ -6,7 +6,7 @@
  * never imports the definitions themselves (UI redesign S7, T4; the generator's header says why).
  */
 export const USED_BY = {
-  defs: 76,
+  defs: 77,
   radius: {
     rounded: {
       "radius.2xl": [
@@ -29,6 +29,7 @@ export const USED_BY = {
         "ToggleIconButton",
         "TextField",
         "Textarea",
+        "ChoiceTile",
         "Select",
         "Avatar",
         "SegmentedControl",
@@ -37,6 +38,7 @@ export const USED_BY = {
         "Pagination",
         "SearchField",
         "CardNumberField",
+        "NumberInput",
         "Banner",
         "CodeInput",
         "Skeleton",
@@ -96,6 +98,7 @@ export const USED_BY = {
       "radius.md": [
         "TextField",
         "Textarea",
+        "ChoiceTile",
         "Select",
         "Avatar",
         "SegmentedControl",
@@ -104,6 +107,7 @@ export const USED_BY = {
         "Pagination",
         "SearchField",
         "CardNumberField",
+        "NumberInput",
         "Banner",
         "CodeInput",
         "Skeleton",
@@ -154,6 +158,7 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "ChoiceTile",
         "Avatar",
         "SegmentedControl",
         "Counter",
@@ -181,6 +186,7 @@ export const USED_BY = {
         "PasswordField",
         "SearchField",
         "CardNumberField",
+        "NumberInput",
         "Banner",
         "Slider",
         "CodeInput"
@@ -230,6 +236,7 @@ export const USED_BY = {
         "PasswordField",
         "SearchField",
         "CardNumberField",
+        "NumberInput",
         "CodeInput"
       ],
       "radius.lg": [
@@ -237,6 +244,7 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "ChoiceTile",
         "Avatar",
         "SegmentedControl",
         "Counter",
@@ -291,6 +299,7 @@ export const USED_BY = {
       "TextField",
       "Checkbox.Row",
       "Radio.Row",
+      "ChoiceTile",
       "Select",
       "Tag",
       "Tab.Item",
@@ -300,7 +309,8 @@ export const USED_BY = {
       "Counter",
       "Pagination",
       "SearchField",
-      "CardNumberField"
+      "CardNumberField",
+      "NumberInput"
     ],
     "size.md.height": [
       "FocusRing",
@@ -325,7 +335,8 @@ export const USED_BY = {
       "Counter",
       "Pagination",
       "SearchField",
-      "CardNumberField"
+      "CardNumberField",
+      "NumberInput"
     ],
     "size.sm.height": [
       "Button",
@@ -338,6 +349,7 @@ export const USED_BY = {
       "TextField",
       "Checkbox.Row",
       "Radio.Row",
+      "ChoiceTile",
       "Switch.Row",
       "Select",
       "Tag",
@@ -347,7 +359,8 @@ export const USED_BY = {
       "Counter",
       "Pagination",
       "SearchField",
-      "CardNumberField"
+      "CardNumberField",
+      "NumberInput"
     ],
     "size.xl.height": [
       "Divider"

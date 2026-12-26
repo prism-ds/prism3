@@ -58,7 +58,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 /* The two faces (Q-DS11 A), Prism3's own, served from this site: `docs-route.mjs` serves the files Studio's panel already
-   carries at fonts/, with their licenses. They hold Latin; any other letter, and an arrow or a tick, takes the next face. */
+   carries at fonts/, with their licenses. They hold Latin; a letter or sign a file lacks takes the next face. */
 @font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 :root {
@@ -168,6 +168,10 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .tw th { padding: 0 24px 12px 0; border-bottom: 1px solid var(--line); font: var(--note); color: var(--quiet); text-align: left; white-space: nowrap; }
 .tw td { padding: 12px 24px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 .tw th:last-child, .tw td:last-child { padding-right: 0; }
+.tw.wrap th, .tw.wrap td:first-child code { white-space: normal; }
+.tw.wrap code { overflow-wrap: break-word; }
+.tw.wrap th, .tw.wrap td { padding-right: 12px; }
+.tw.wrap th:last-child, .tw.wrap td:last-child { padding-right: 0; }
 .tw .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tw code { overflow-wrap: normal; }
 .tw td:first-child code { white-space: nowrap; }
@@ -241,6 +245,8 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .ramp .sw { width: 100%; margin-bottom: 4px; }
 .ramp small { display: block; font: var(--note); color: var(--quiet); overflow-wrap: anywhere; }
 .brands a { color: var(--ink); }
+/* A sample is the thing being shown: forced colors would drop its fill or shadow, so it keeps its own. */
+.sw, .bar, .hbox, .wide-sw, .shade, .shade span { forced-color-adjust: none; }
 
 /* Search: a panel on the raised surface over the scrim, 96 from the top, and the whole window on a phone. */
 .search { width: 640px; max-width: calc(100% - 48px); max-height: calc(100% - 144px); margin: 96px auto auto; padding: 0; overflow: auto; border: 0; border-radius: 4px; background: var(--raised); color: var(--ink); }
@@ -260,6 +266,9 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .search-keys { margin-top: 16px; padding: 12px 24px; border-top: 1px solid var(--line); font: var(--note); color: var(--quiet); }
 .tw tr { scroll-margin-top: 24px; }
 .tw tr:target { background: var(--stage); }
+/* Forced colors drops the fill, so the row search landed on keeps a line around it. */
+@media (forced-colors: active) { .tw tr:target { outline: 2px solid; outline-offset: -2px; } .tw tr:target td:first-child { padding-left: 8px; } }
+@media (forced-colors: active) and (max-width: 520px) { .tw tr:target { padding-inline: 8px; } .tw tr:target td:first-child { padding-left: 0; } }
 
 /* A long list of names, in two columns. Each item is one line of a row, so the hairlines meet. */
 .sec-b .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; padding: 0; list-style: none; font: var(--small); }
@@ -311,6 +320,10 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .sec-b > * { margin-left: 0; }
   .sec-b > .tw { padding-top: 0; }
   .sec-b > * + .tw { margin-top: 16px; }
+}
+
+/* Under 1280 a mode's column is too narrow for a swatch and its value side by side. */
+@media (max-width: 1279px) {
   .roles td > div { flex-direction: column; }
 }
 

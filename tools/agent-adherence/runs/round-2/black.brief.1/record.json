@@ -1,0 +1,27 @@
+{
+ "id": "black.brief.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "b74587be0a9e542f1c9a11cd71345f01a2b0819f03e2605dee1e890f641d3ee9",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "c3d7a3f68a043a13713cf1ab2c6f68c7dc73547ce8315df4b80ba59d4bceae1b",
+  "REPORT.md": "77284c6bd599edf779a394c832e559a60f0c5e6e87701994b1efc60bf71953ef"
+ },
+ "contamination": [],
+ "transcriptSha256": "49aecd7908f82885849debb51537c29c434add6b5e567b50e227d99fce2ecd39",
+ "turns": 1,
+ "seconds": 38,
+ "costUsd": 0.09146299999999999,
+ "tokens": 15804,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 7480,
+  "cacheRead": 2190,
+  "output": 6132
+ },
+ "calls": {}
+}

@@ -88,7 +88,7 @@
  * Run: `npx tsx packages/engine/lint-push-base.ts`
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, realpathSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -345,7 +345,8 @@ const CASES: Case[] = [
   },
   {
     gate: 'lint-contract-version', label: 'a listed PR lands with the number it took (#5976)',
-    parent: [], squash: [componentName('replay-ghost'), raiseComponents('minor'), recordNumber, declare('', LISTED[0])],
+    // The replay has to add that note, so it goes first when the PR itself, or `main` before the next fold, already holds it.
+    parent: [(dir) => rmSync(join(dir, `packages/engine/changes/${LISTED[0]}.md`), { force: true })], squash: [componentName('replay-ghost'), raiseComponents('minor'), recordNumber, declare('', LISTED[0])],
     expect: 'passes',
   },
   {
@@ -537,6 +538,10 @@ try {
     declare('', slug)(clone);
     commit(branch);
   };
+  // Each replayed PR has to add its note, so both go first when the PR itself, or `main` before the next fold, already holds one (#2606).
+  git(clone, ['checkout', '-q', '-f', 'main']);
+  const held = LISTED.map((s) => join(clone, `packages/engine/changes/${s}.md`)).filter((p) => existsSync(p));
+  if (held.length) { for (const p of held) rmSync(p); commit('the listed notes, not yet added'); }
   propPr('steps-a', STEP_DEFS[0], LISTED[0]);
   propPr('steps-b', STEP_DEFS[1], LISTED[1]);
   propPr('steps-c', STEP_DEFS[1], 'replay-steps-c');

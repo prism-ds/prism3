@@ -40,6 +40,15 @@ const build = (input: BrandInput) => {
   return { theme, all, modes, hexOf, pairs: rolePairs(all, modes, hexOf), v: verdictOf(theme, modes) };
 };
 
+// #6236: a second surface of plain white or black is a ground too. The hexes are typed here. MUTATION: `groundHexer` without its
+// white and black line → both arms.
+for (const [mode, tier, hex] of [['dark', 'black', '#000000'], ['light', 'white', '#ffffff']] as const) {
+  const { all, hexOf, pairs } = build({ id: 'second-tier', name: 'Second tier', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 }, surfaces: { [mode]: { secondary: tier } } } as unknown as BrandInput);
+  const link = all.find((m) => m.mode === mode)!.roles['text.link.default']!, cell = pairs.find((p) => p.key === 'text.link.default')?.byMode[mode];
+  ok(link.against === tier && hexOf(all.find((m) => m.mode === mode)!, tier) === hex && cell?.groundHex === hex && Math.abs(wcag(link.hex, hex) - link.ratio) < 0.01,
+    `#6236 ${mode}: a role measured on plain ${tier} has ${hex} as its ground (on ${link.against}, ${JSON.stringify(cell)})`);
+}
+
 const base = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
 const seeded: BrandInput = structuredClone(base);
 (seeded as { overrides: Record<string, Record<string, unknown>> }).overrides.light['text.secondary'] = { palette: 'neutral', step: '300' };
@@ -140,6 +149,7 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // 222 of 1696: in Brand B's dark, the pressed button's fill sits near its 2:1 on the floor (#5792, Q5792.8 B).
   // 262 of 1944 since #6057: the 248 pairs on a role's other ground are counted, 40 of them in the band. 48 of the 248 are
   // #5792's button labels on hover and pressed, none in the band.
+  // 262 of 1992 since #5483, measured on that tree: the neutral column's six washes join every mode, none near its floor.
   const { all, modes, pairs, theme } = build(base);
   let near = 0;
   const band = (ratio: number, min: number): void => { if (ratio + 1e-9 >= min && ratio - min < 0.25) near++; };
@@ -151,7 +161,7 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
     for (const c of m.tierChecks ?? []) band(c.ratio, c.min);
   }
   const t = tallyOf(pairs, modes);
-  ok(near === 262 && t.near === 262 && t.total === 1944, `#5095 near floor on the default theme is 262 of 1944, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 262 && t.near === 262 && t.total === 1992, `#5095 near floor on the default theme is 262 of 1992, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],

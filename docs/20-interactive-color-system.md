@@ -82,6 +82,16 @@ Q-R10.9 B and Q5792.13 A. In `light`, where a colored button's rest step takes a
 
 A dark label is left where one step is not enough, where the brand set the rest step itself, or where it holds its controls to the page alone. There, if the usual darker states would take the label under 4.5:1, hover and pressed are the next two visible lighter steps, and may stand at 2:1 on the page, as in dark. A pastel, whose label never fades, keeps its darker states. This ends the last page exemption from that minimum; the inverse band keeps its own. Both are defaults: a step or a state color the brand sets stays.
 
+#### Decided (2026-12-23, #5976): a red brand's Delete steps away from its Save
+
+Q-R10.5 B and Q-R10.6 B. A red brand's danger used to copy its primary, so Save and Delete were one button. Every brand that places no danger of its own now gets the standard red, hue 27. In each mode, Delete steps darker until it is 15 ΔE (CIEDE2000) from the main button, no darker than 750 and never under the red chroma floor. On a dark page, where darker runs out, it steps lighter. Where no step reaches 15, it takes the furthest. An outline or text Delete is judged on its own the same way, against its Save's label, on the page and the inverse band. Danger's messages, words and icons follow the filled button's step, and the focus ring also clears the danger message behind it in dark.
+
+"Red" is now within 12° of hue 27; it was 20°, which took in orange. The distance, not the hue, decides whether Delete moves.
+
+It is a default. `status.danger`, `roleColors.danger`, `destructiveAnchorStep` and a destructive `modeAnchors` step each turn it off for the whole brand, which then keeps what it had, a red primary's copied ramp included. In a file with an added brand, that brand's own danger color or Delete step stands in its modes alone.
+
+High contrast can't always reach the distance: both buttons must clear 7:1 there, which leaves only near-black or near-white reds.
+
 #### Decided (2026-12-22, #4159): a pressed label clears its minimum on the wash under it
 
 A on both questions. In dark and high contrast, an outline or text control's pressed label is measured on the neutral or
@@ -168,7 +178,7 @@ It is a default. A brand that sets `actionPalette`, `roleColors.action`, `action
 
 Each state used to turn round on its own at the end of a ramp (L-01), so a near-black button got darker on hover and then much lighter when pressed. Owner decision Q-R10.11 B: where there is no room for both states one way, both go the other. It covers the solid fill and the outline and text label of every button column, with the icon, border and selection mark that follow the label, on the page and the inverse band. `modes.ts` `statePair` holds it. Where neither side has the full two steps per state, both take the side with two different colors, away from the page first.
 
-It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links keep their own spacing (#1486); the owner chose to give them the same rule as a follow-up (Q-BL2.6 A).
+It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links take the same rule (Q-BL2.6 A): where the ramp runs out and hover and pressed would split, all three link states take one side, spaced to be seen where there is room (#1486). Where neither side has that room, the steps furthest apart win, on either side, so hover still shows; a side with only two gives them to hover and pressed, and visited comes from the other. A brand that spaces its link states itself (`linkStateRungs`) keeps them.
 
 ### 8.3 Decided (2026-11-18, #1043): the scrim's steps are declared taste, not a derivation
 
@@ -368,7 +378,7 @@ The bounded inverse set (§9.8) needed a component-tier convention, and this set
 
 ## 10. Levers (brand inputs)
 
-- **`outlineInteraction`** — `overlay-neutral` · `overlay-tint` (the colour's hue at low alpha) · `solid-tint` · `none`. How an outline/text control expresses hover (the "what do we fill it with" question, answered per brand). *(inc-2: `overlay-neutral` (default) generates the neutral washes + composited-contrast gate; `solid-tint`/`none` opt out. `overlay-tint` is scheduled — needs per-colour alpha ramps.)*
+- **`outlineInteraction`** — `overlay-neutral` · `overlay-tint` (the colour's hue at low alpha) · `solid-tint` · `none`. How an outline/text control expresses hover (the "what do we fill it with" question, answered per brand). *(inc-2: `overlay-neutral` (default) generates the neutral washes + composited-contrast gate; `none` opts out, and `solid-tint` keeps the wash for the neutral column alone, at 10% and 20% (#5483). `overlay-tint` is scheduled — needs per-colour alpha ramps.)*
 - **`neutralEmphasis`** — `subtle` (light-grey, the default) · `strong` (bold near-black neutral). The neutral button's boldness.
 - **`interactivePalettes`** — the extensible set of opt-in interactive columns (§3a); each promotes a declared palette to a full `interactive.<name>.*` family with an optional `anchorStep`. `accentPalette` is the retained one-column back-compat alias. `actionAnchorStep` / `destructiveAnchorStep` override the built-in primary/destructive fill anchors.
 - ~~**`inverse`**~~ — **removed in #895.** The inverse surface-context (§9) is unconditional. It was a toggle whose off-state deleted 79 contract-guaranteed paths, which is not a lever so much as a way to break the contract from a control. What remains configurable is the inverse surface's own *value* — the `background.inverse.primary` override — which moves colors without removing names.
@@ -475,6 +485,23 @@ away from the page and takes the first step that clears all four pairs. The Slid
 light and dark mode. Hover and pressed thumbs are momentary and carry no floor on it (owner Q3 A). Progress and the
 switch Off fill stay pale (`foreground.secondary`), and the switch Off stroke stays `field.border.*`. The leaf path is
 DRAFT until the owner confirms it.
+
+### Decided (2026-12-23, #5976): a bright brand color can stay exact on its light buttons, with an edge that holds the 3:1
+
+Owner decisions Q-P4.1 A to .6 A. In light a fill has to stand 3:1 off the page, so a bright color was walked down its ramp:
+neon yellow became olive. With `exactBrandColor` on ("Exact brand color", off by default):
+
+- **The fill** is the color as entered. Its label is dark and clears 4.5:1 at rest, hover and pressed. Hover and pressed are
+  one and two steps darker, or both lighter where darker would take the label under its bar.
+- **The edge,** `interactive.<c>.fill-edge`, is the step the fill would have taken. It carries the 3:1 the fill gives up, on
+  every page tier. It is 1px, on the stroke a filled button already had for contrast themes (#5637), and is transparent in
+  every other mode and on the inverse band.
+- **Selected controls don't change.** They keep `fill.selected`, with hover, pressed and mark roles of their own:
+  `selected-fill.hover`, `selected-fill.pressed` and `on-selected-fill`. The button's roles no longer hold those values.
+- **Where it acts.** Light, on a color set whose entered color misses 3:1 on a page tier. A step the brand pins, or sets with
+  an override, wins. A brand it changes nothing for gets none of the names, so off is today's output exactly.
+- **shadcn/ui and Tailwind.** `--primary` keeps the dark step, because shadcn also uses it as link text, a checked box and a
+  progress bar. The default Button takes the exact color through `--primary-fill` and three variables beside it.
 
 ---
 

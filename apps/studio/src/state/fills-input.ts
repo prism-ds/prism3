@@ -39,6 +39,7 @@ import { brandState, getPath, inMode, keptGradients, provenance, setPath, theme 
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
 import { floorResetText, groundStepsOf } from './floor-refusal';
+import { groundHexer } from './contrast-pairs';
 
 /** A resolved role, the slice the levers read. `alpha` is set on a translucent role (a wash: the scrim, the
  *  veils), whose `hex` is its opaque base, never the color anyone sees. */
@@ -61,6 +62,9 @@ export const stepsOf = (palette: string): string[] => (theme.palettes.find((p) =
 /** A palette step's hex, by its key. */
 export const stepHex = (palette: string, step: string): string | null =>
   theme.palettes.find((p) => p.palette === palette)?.steps.find((s) => s.key === step)?.hex ?? null;
+/** What a role is measured on, as a hex: a role in `roles`, a palette step, or plain white or black (#6236). */
+export const groundHexOf = (roles: Readonly<Record<string, { readonly hex: string } | undefined>>, ground: string): string | null =>
+  groundHexer(stepHex)({ roles }, ground);
 /** The palette and step a resolved role's path names (`pds3.core.palette.primary.600` → primary, 600), or
  *  null for a fixed primitive with no step (`white`, `transparent`). */
 export const stepOfPath = (path: string | undefined): { palette: string; step: string } | null => {
@@ -149,9 +153,10 @@ export const pageSteps = (): Array<{ key: string; hex: string }> => {
   const pal = theme.palettes.find((p) => p.palette === inMode('neutral'));
   return [{ key: 'white', hex: '#ffffff' }, ...(pal?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })), { key: 'black', hex: '#000000' }];
 };
-/** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). */
-export const pageKeyOf = (base: string | number): string =>
-  typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
+/** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). A page on another palette
+ *  (#5976) reads as its name and step, which is no key of this picker, so none shows as picked. */
+export const pageKeyOf = (base: string | number | { palette: string; step: number }): string =>
+  typeof base === 'object' ? `${base.palette} ${stepsOf(base.palette).find((k) => Number(k) === base.step) ?? base.step}` : typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
 /** The page surface: `white`, `black` or a neutral step (the select's value, or the picker's key). */
 export const setSurfaceBase = (mode: string, v: string): void => {
   setPath(brandState, `surfaces.${mode}.base`, v === 'white' || v === 'black' ? v : Number(v));
@@ -378,6 +383,8 @@ export type FillRow = {
   readonly transparent?: { readonly ink: string; readonly floor: number };
   readonly sub?: string;
   readonly follows?: string;
+  /** Words settings search finds the row by, never drawn. */
+  readonly alsoSays?: string;
 };
 /** The five semantic families, in the engine's order (`SEMANTICS` in `modes.ts`, which the emitted text, icon and border
  *  groups follow): the order every row list here and every preview card list reads (#2833). */
@@ -402,7 +409,7 @@ export const FOREGROUND_ROWS: readonly FillRow[] = [
 export const FILL_ROWS: readonly FillRow[] = [
   ...SEM.map(([k, l]) => ({ role: `foreground.${k}`, label: l, paletteKey: k })),
   ...SEM.map(([k, l]) => ({ role: `foreground.${k}-subtle`, label: `${l}, subtle`, paletteKey: k })),
-  ...SEM.map(([k, l]) => ({ role: `text.on-${k}`, label: `On ${l.toLowerCase()}`, paletteKey: 'neutral' })),
+  ...SEM.map(([k, l]) => ({ role: `text.on-${k}`, label: `Text on ${l.toLowerCase()}`, paletteKey: 'neutral' })),
   ...grouped(INVERSE_SUB, [
     ...SEM.map(([k, l]) => ({ role: `inverse.foreground.${k}`, label: l, paletteKey: k })),
     ...SEM.map(([k, l]) => ({ role: `inverse.foreground.${k}-subtle`, label: `${l}, subtle`, paletteKey: k })),
@@ -413,8 +420,9 @@ export const FILL_ROWS: readonly FillRow[] = [
  *  subtle forms say "subtle", the token's own word, where the legacy page said "muted" (owner decision Q57). */
 const inkRows = (prefix: string): FillRow[] => [
   ...TIERS.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: 'neutral' })),
-  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} ink`, paletteKey: k })),
-  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}-subtle`, label: `${l} ink, subtle`, paletteKey: k })),
+  // `alsoSays`: the label each had before ("ink"), so settings search still finds it.
+  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: k, alsoSays: `${l} ink` })),
+  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}-subtle`, label: `${l} text, subtle`, paletteKey: k, alsoSays: `${l} ink, subtle` })),
 ];
 /** The text rows the legacy page's Text section carried, then the inverse band's inks under "Inverse" (Q49).
  *  The link ink is not here: links are edited on Color › Interactive only (owner decision Q28, #1961). */
@@ -531,20 +539,19 @@ export const writeGradients = (arr: GradientInput[]): void => {
 export const ownGradients = (): readonly GradientInput[] => (Array.isArray(brandState.gradients) ? brandState.gradients : []);
 /** The on/off switch. Off takes the gradients out of the brand and keeps the brand's own aside. On puts those back, or
  *  ships the engine's default gradient (`true`) when there are none. A stop's color may have moved meanwhile: it goes by
- *  the name it has now, or the name it had when a Reset put that back, or falls to primary when it is gone, as removing a
- *  color does to a gradient in the brand. */
+ *  the name it has now (`moveKept`, `resetToSaved`), or falls to primary when it is gone, as removing a color does to a
+ *  gradient in the brand. */
 export const setGradientsOn = (on: boolean): void => {
   if (!on) {
     const own = [...ownGradients()];
-    if (own.length) keptGradients.set(provenance, { taken: structuredClone(own), now: structuredClone(own) });
+    if (own.length) keptGradients.set(provenance, { now: structuredClone(own), before: [] });
     else keptGradients.delete(provenance);
     brandState.gradients = false;
     return;
   }
   const kept = keptGradients.get(provenance);
-  const has = (p: string | undefined): p is string => theme.palettes.some((x) => x.palette === p);
-  brandState.gradients = kept ? kept.now.map((g, gi) => ({ ...structuredClone(g),
-    stops: g.stops.map((s, si) => ({ ...s, palette: [s.palette, kept.taken[gi]?.stops[si]?.palette].find(has) ?? 'primary' })) })) : true;
+  brandState.gradients = kept ? kept.now.map((g) => ({ ...structuredClone(g),
+    stops: g.stops.map((s) => ({ ...s, palette: theme.palettes.some((x) => x.palette === s.palette) ? s.palette : 'primary' })) })) : true;
 };
 /** A gradient in one line, for the confirm that lists what the switch takes out. */
 export const gradientLine = (g: GradientInput): string =>

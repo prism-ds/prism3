@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "rsds/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 0.21568627655506134,
+        "g": 0.21960784494876862,
+        "b": 0.2235294133424759,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/core/palette/neutral/750"
+      },
+      "codeSyntax": {
+        "WEB": "var(--rsds-color-foreground-selected)"
+      }
+    },
+    {
       "name": "rsds/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [

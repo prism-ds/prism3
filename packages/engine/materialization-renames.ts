@@ -354,9 +354,10 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
       + '(`applyOutlineInteraction`) and keep their rest paint. The token contract is unmoved: the `minimal-levers` '
       + 'corpus member already holds these names brand-dependent (#957). Narrowed by #5185 slice E: the brand moved to '
       + '`solid-tint` (owner, 2026-12-08), which emits `interactive.primary.subtle-fill.selected` again, so only the 18 '
-      + '`overlay` variables are still gone and the domain names only them.',
+      + '`overlay` variables are still gone and the domain names only them. Narrowed again by #5483: a tinted wash '
+      + 'brand keeps the neutral wash, so the 6 neutral ones are back and 12 are gone.',
     domain: (collection, name) => collection === 'color'
-      && /^pds3\/color\/(?:inverse\/)?interactive\/(?:primary|neutral|destructive)\/overlay\/(?:hover|pressed|selected)$/.test(name),
+      && /^pds3\/color\/(?:inverse\/)?interactive\/(?:primary|destructive)\/overlay\/(?:hover|pressed|selected)$/.test(name),
   },
   {
     id: 'code-family-off-by-default-4806',

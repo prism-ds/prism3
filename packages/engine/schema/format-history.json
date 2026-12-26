@@ -12,7 +12,9 @@
       {"version":"1.7","by":"seed (#4458)","shape":"54ffeb373c4328f0","note":"The version on main when this record began (#4458). Earlier versions predate it."},
       {"version":"1.8","by":"feat/motion-patterns","shape":"72c7d01038c988a2","note":"def.motion.patterns: the motion patterns a def plays, by name, beside the prose generated from them (#2857 phase 2)"},
       {"version":"1.9","by":"claude/822-content-model","shape":"72e3d9871a1470ee","note":"the optional contentModel: each content prop's kind, budget and overflow, joined with what the def states (#822)"},
-      {"version":"1.10","by":"claude/4250-iconbutton-aria","shape":"516be9fa1c8a68ad","note":"a prop's optional requiredOneOf: the required choice it belongs to, of which a consumer sets exactly one prop (#4250)"}
+      {"version":"1.10","by":"claude/4250-iconbutton-aria","shape":"516be9fa1c8a68ad","note":"a prop's optional requiredOneOf: the required choice it belongs to, of which a consumer sets exactly one prop (#4250)"},
+      {"version":"1.11","by":"claude/exact-brand-color","shape":"d44b7bd16aa53ef4","note":"The brand settings' optional `fillEdges` (#5976): the button sets whose filled button draws an edge, each with its weight."},
+      {"version":"1.12","by":"claude/specs-hit-target-3917","shape":"c2a9885e9ec2a8ec","note":"spec.hitTarget: the smallest area a press reaches, by binding, for the sizes the brand keeps (#3917)"}
     ],
     "prism3-component-docs": [
       {"version":"1.2","by":"seed (#4458)","shape":"885b169d98506e43","note":"The version on main when this record began (#4458). Earlier versions predate it."},

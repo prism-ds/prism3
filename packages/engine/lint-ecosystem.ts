@@ -128,9 +128,9 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   'agent-stop',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue',
-  // #5563: Remap's scan. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
+  // #5563: Remap's scan and its run. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
   // Remap adds the feature and moves this to its figma lane.
-  'layer-scan', 'select-layers'];
+  'layer-scan', 'select-layers', 'remap-apply', 'remap-stop', 'remap-saved-read', 'remap-keep'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];

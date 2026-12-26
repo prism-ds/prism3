@@ -194,13 +194,10 @@ await new Promise((r) => setTimeout(r, 3000));
     'conformance: every tool name matches the allowed character set and length');
   ok((list.tools ?? []).every((t: any) => t.title && t.annotations), 'conformance: every tool carries a title + annotations');
   // The size ceiling that keeps discovery affordable — the schema must be inlined once, not per tool.
-  // 60,000 is our own ceiling, not raised (#1368). Since #1760 it fails 5,000 chars BEFORE that wall,
-  // and the inline schema carries no prose for an optional field (#6203), so a setting's description
-  // never counts here. Kept in lockstep with test.ts, which also holds the per-summary cap. At 54,509 and 491
-  // under the alarm (2026-11-21) the owner chose to scale again rather than move it: the inline copy now drops
-  // the descriptions beneath every optional field (54,897 → 41,731), and test.ts holds where prose stays.
+  // Kept in lockstep with test.ts, which holds what the inline schema may leave out. The owner chose three times to shrink
+  // it rather than raise the limit. #6404 took it from 48,758 to 25,848 and brought the alarm down from 55,000.
   const listChars = JSON.stringify(list.tools ?? []).length;
-  ok(listChars <= 55_000, `conformance: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling (${listChars.toLocaleString()} chars; fails above 55,000)`);
+  ok(listChars <= 30_000, `conformance: tools/list is at most 30,000 characters (${listChars.toLocaleString()})`);
 
   // Per-request version negotiation, which is how a stateless server learns the version at all.
   const good = await server.reply(server.send('tools/list', { _meta: { [V]: '2026-07-28' } }));
@@ -1024,10 +1021,9 @@ await new Promise((r) => setTimeout(r, 3000));
   const inlineBrand = listed.find((t: any) => t.name === 'theme_brand')?.inputSchema?.properties?.brand;
   const familiesFull = (await server.callJson('list_levers', { describe: ['typography'] })).payload.described?.properties?.typography?.properties?.families?.description;
   ok(!('description' in (inlineBrand?.properties?.typography ?? { description: '' }))   // #6203: an optional field's own summary is gone too
-    && inlineBrand?.properties?.typography?.properties?.families !== undefined
-    && !('description' in inlineBrand.properties.typography.properties.families)
+    && JSON.stringify(inlineBrand?.properties?.typography) === '{"type":"object"}'   // #6404: and so is everything beneath it
     && typeof familiesFull === 'string' && familiesFull.length > 0,
-    'journey ①c: a description beneath an optional field is dropped from tools/list and returned by list_levers describe');
+    'journey ①c: a description beneath an optional field is dropped from tools/list with the field\'s parts, and returned by list_levers describe');
   ok(typeof inlineBrand?.properties?.neutral?.properties?.hue?.oneOf?.[0]?.description === 'string'
     && typeof inlineBrand?.$defs?.oklch?.properties?.l?.description === 'string',
     'journey ①c: the required fields (and the oklch shape they use) keep their sub-field summaries in tools/list');

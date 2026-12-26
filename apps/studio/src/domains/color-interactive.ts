@@ -40,7 +40,7 @@
 import { contrast, hexToRgb } from '@prism3/engine';
 import { brandState, currentMode, getPath, inMode, rp, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived, resolvedModes } from '../state/verdict';
-import { rolesIn, stepHex, stepOfPath, stepsOf } from '../state/fills-input';
+import { groundHexOf, rolesIn, stepOfPath, stepsOf } from '../state/fills-input';
 import {
   BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
   REST_LABEL, landOnDisabledColors, overrideHeldOf, overrideLabel, pickerPalettesOf, removeAccent, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
@@ -52,9 +52,10 @@ import { modeLabel } from '../shell/preview';
 import { holdsBrands } from '../state/mode-label';
 import { glyph, h, hook } from '../shell/dom';
 import { leverInUse } from '../state/lever-in-use';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
+import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, plainLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
+import { tokenNote } from '../ui/token-line';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
 
@@ -79,7 +80,7 @@ export const WASH_COPY = {
   option: (n: number, tinted: boolean): string => (tinted ? `${n}%, stepped per set where needed` : `${n}%`),
   hint: {
     'overlay-neutral': 'Black on light, white on dark. Tags, segmented controls and pagination use it too.',
-    'solid-tint': 'Each set\u2019s fill at this opacity, adjusted to keep 4.5:1 labels and a visible hover.',
+    'solid-tint': 'Each set\u2019s fill at this opacity, adjusted to keep 4.5:1 labels and a visible hover. Neutral controls stay on the neutral wash, at 10% and 20%.',
     'opaque-fill': 'Buttons use the hover fills below. Tags, segmented controls and pagination keep the wash.',
   },
 } as const;
@@ -109,6 +110,8 @@ export const HOVER_COPY = {
   wash: {
     'overlay-neutral': 'Neutral wash. Change it, and its opacity, in Interactive settings.',
     'solid-tint': 'Tinted wash. Change it, and its opacity, in Interactive settings.',
+    /** The neutral set under the tinted wash (#5483, owner 2 A). Approved by the owner (2026-12-24). */
+    'solid-tint-neutral': 'Neutral wash, at 10% and 20%, so the hover shows on every surface.',
   },
   /** Under No hover fill. It names text buttons only when they take the outline wash, Text button hover set to Fill
    *  (`buttonTextHover`, #5480): under Text & icon only, the default, a text button never fills on hover. The `text`
@@ -285,7 +288,8 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const states = hook(h('div', 'p3-irow-states'), 'int-row-states');
     g.append(states);
     const solid = method === 'opaque-fill';
-    const part = solid ? 'hover-fill' : method === 'solid-tint' ? 'subtle-fill' : 'overlay';
+    const plain = method === 'solid-tint' && col === 'neutral';
+    const part = solid ? 'hover-fill' : method === 'solid-tint' && !plain ? 'subtle-fill' : 'overlay';
     for (const st of ['hover', 'pressed'] as const) {
       const r: InteractiveRow = { role: `interactive.${col}.${part}.${st}`, group: HOVER_FILL_GROUP, label: capWord(st),
         paletteKey: 'neutral', write: solid ? 'override' : 'readout', column: col };
@@ -305,7 +309,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       const wh = worst('hover'), wp = worst('pressed');
       if (wh !== undefined && wp !== undefined) list.append(hook(subLine(`Labels and icons on it, at worst: ${fmtRatio(wh)} hover, ${fmtRatio(wp)} pressed. They shift where they need to, to stay legible.`), 'outline-hover-fill-ratio'));
     } else {
-      list.append(hook(subLine(HOVER_COPY.wash[method as keyof typeof HOVER_COPY.wash] ?? HOVER_COPY.wash['overlay-neutral']), 'outline-hover-wash-line'));
+      list.append(hook(subLine(HOVER_COPY.wash[(plain ? 'solid-tint-neutral' : method) as keyof typeof HOVER_COPY.wash] ?? HOVER_COPY.wash['overlay-neutral']), 'outline-hover-wash-line'));
     }
     return { el: stateGroup(HOVER_GROUP_TITLE[textHoverOf()], list, HOVER_FILL_GROUP), items };
   };
@@ -352,7 +356,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       const rs = rolesIn(m) as Record<string, IRole | undefined>;
       const x = rs[r.role];
       if (!x?.against || !(x.min ?? 0)) continue;
-      const g = [x.against, ...linkSurfacesOf(r.role)].map((k) => rs[k]?.hex ?? (() => { const d = k.lastIndexOf('.'); return stepHex(k.slice(0, d), k.slice(d + 1)); })()).filter((v): v is string => !!v);
+      const g = [x.against, ...linkSurfacesOf(r.role)].map((k) => groundHexOf(rs, k)).filter((v): v is string => !!v);
       const w = worstRatio(x.hex, { hex: g[0], name: x.against, floor: x.min!, also: g.slice(1) });
       const cell = hook(h('span', 'p3-linkmode'), 'link-mode');
       cell.dataset.mode = m;
@@ -380,6 +384,14 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     return [strip, follow];
   };
 
+  /** A row's picker title, away from its card: the button set, then the heading over the row, then its state ("Primary
+   *  fill, hover"). A Solid fill row takes the heading on screen, which says Hover already ("Primary outline hover"). */
+  const nameOfRow = (r: InteractiveRow, hf?: { st: 'hover' | 'pressed' }): string => {
+    const set = (text: string): string => (r.column ? `${capWord(r.column)} ${text.charAt(0).toLowerCase()}${text.slice(1)}` : text);
+    if (hf) return `${set(HOVER_GROUP_TITLE[textHoverOf()])}${hf.st === 'pressed' ? ', pressed' : ''}`;
+    return r.group === r.label ? set(r.label) : `${set(r.group)}, ${r.label.toLowerCase()}`;
+  };
+
   /** One row: the swatch, the name and role, and the picker button, or a read-out for a wash. `hf` (#3116) makes it a
    *  Solid fill row of the Outline & text hover group: its pick writes the set's own `outlineHoverFill` step in the mode,
    *  from any palette, and its Pressed waits for its Hover. */
@@ -395,7 +407,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     if (nested) el.dataset.nested = 'true';
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
-    const nm = tokenLabel(r.role, label);
+    const nm = (r.write === 'readout' ? tokenNote : plainLabel)(r.role, label);
     const wrap = h('div', 'p3-fillrow-wrap');
     const said = `${r.group} ${label} ${r.role}${hf ? ` ${hf.col} outline hover fill` : ''}${r.alsoSays ? ` ${r.alsoSays}` : ''}`.toLowerCase();
 
@@ -451,9 +463,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       autoName = at && !overridden ? `${at.palette} ${at.step}` : `${palette} ${baselineStepOf(r.role, mode)}`;
     }
     const textLink = isTextLinkRow(r);
-    // The ground the role is measured on: a role in the mode, or a palette step (a link's contrast floor).
-    const againstHex = (role: IRole, rs: Record<string, IRole | undefined>): string =>
-      rs[role.against!]?.hex ?? (() => { const d = role.against!.lastIndexOf('.'); return stepHex(role.against!.slice(0, d), role.against!.slice(d + 1)) ?? '#ffffff'; })();
+    const againstHex = (role: IRole, rs: Record<string, IRole | undefined>): string => groundHexOf(rs, role.against!) ?? '#ffffff';
     /** A text link's floor ground and the surfaces it sits on, in a mode (#2990). */
     const linkGround = (role: IRole, rs: Record<string, IRole | undefined>) => ({
       hex: againstHex(role, rs), name: role.against!, floor: role.min!,
@@ -504,7 +514,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
         ? textLink ? linkGround(res, roles) : { hex: againstHex(res, roles), name: res.against, floor: res.min! }
         : null;
       const pk = stepPicker({
-        role: r.role,
+        name: nameOfRow(r, hf), token: `color.${r.role}`,
         modeLabel: modeLabel(mode),
         palettes,
         current,

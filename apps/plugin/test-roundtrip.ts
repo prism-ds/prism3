@@ -165,7 +165,9 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   // icon map reaches the icon set a mapped Counter nests (#3076). The identity everywhere else.
   if (overrides) await prebuildDependencies(def, { defs: componentDefs, project: (d) => figmaAnatomySet(nested(d), { swapTarget: SWAP_TARGET }), host: shim as any, build: (d) => applyComponentPlan(figmaAnatomySet(nested(d), { swapTarget: SWAP_TARGET }), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents }) });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-  await applyComponentPlan(plans, shim as any, {});
+  // A def with no axes is one component, never a set (#6201): built as the plugin builds it, and read as its one member.
+  const lone = planComponentName(plans[0]) === '';
+  await applyComponentPlan(plans, shim as any, { emitAsComponents: lone });
 
   // A component key → its name, off the file's own catalog (#2646), for a slot's preferred values.
   const catalog = (shim as unknown as { root: { findAllWithCriteria: (c: { types: string[] }) => { name: string; key?: string }[] } }).root;
@@ -177,7 +179,9 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   const varById = new Map(vars.map((v) => [v.id, v.name] as const));
   const styleById = new Map([...texts, ...effects].map((s) => [s.id, s.name] as const));
   // A component id → its name, through the HOST's own lookup (#2645): a swap override's value is an id.
-  const set = overrides ? page.children.find((c) => c.type === 'COMPONENT_SET' && c.name === plans[0].component) : page.children[0];
+  const built = overrides ? page.children.find((c) => c.type === 'COMPONENT_SET' && c.name === plans[0].component) : page.children[0];
+  // Its member's name is the empty coordinate, which only the plan speaks; the node's own name is the def's id.
+  const set = lone && built ? { type: 'COMPONENT', name: built.name, children: [new Proxy(built, { get: (n, k) => (k === 'name' ? (n.name === def.id ? '' : n.name) : Reflect.get(n, k)) })] } as unknown as typeof built : built;
   const nameById = await componentNamesOf(shim, set);
   const ports: ReadPorts = {
     varName: (id) => varById.get(id) ?? null,
@@ -587,7 +591,8 @@ for (const def of [...PROJECTED, ...TINTED, ...BUTTON_LAID, ...PARTIAL, ...ICON_
   const line = (f: Compared['wrong'][number], def: string): string => `${def} · ${f.member} · ${f.part} ${f.what}: want ${f.want}, read ${f.got || 'nothing'}`;
   const wrong = readChecks.flatMap((c) => c.values.wrong.map((f) => line(f, c.def)));
   const total = (k: 'matched' | 'rule'): number => mine.reduce((n, c) => n + c.values[k], 0);
-  ok(mine.length === PROJECTED.length && mine.length >= 76, `#4365 reader/every component: ${mine.length} of ${PROJECTED.length} components read back with no definition`);
+  // The floor is 74 since #5629: the two flush icon button components it removed were among the 76.
+  ok(mine.length === PROJECTED.length && mine.length >= 74, `#4365 reader/every component: ${mine.length} of ${PROJECTED.length} components read back with no definition`);
   ok(wrong.length === 0, `#4365 reader/no wrong value: every value read is the definition's own (${wrong.length} wrong${wrong.length ? `; ${wrong.slice(0, 4).join('; ')}` : ''})`);
   ok(total('matched') > 60000, `#4365 reader/values: ${total('matched')} values matched, over a floor of 60,000`);
   // LOST, by hand. A number the build calculates to 0 leaves nothing in the file: an unbound 0 is no padding.
@@ -1042,6 +1047,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     'text-field':    { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     // #2317: the Password field's value and placeholder are TextField's, from the shared field factory.
     // #2888: the Search field's value and placeholder are TextField's, from the shared field factory.
+    'number-input': { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     'search-field': { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     'password-field': { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     textarea:        { parts: fieldLayer, style: (c) => ({ small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
@@ -1643,7 +1649,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const plans = figmaAnatomySet(def, { swapTarget: SWAP_TARGET });
     const page: Page = { children: [] };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
-    await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, {});
+    await applyComponentPlan(plans, makeShim({ ...fullFor(plans), page }) as any, { emitAsComponents: planComponentName(plans[0]) === '' });
     const set = page.children[0] as unknown as { type?: string; width: number; height: number; children: { name: string; x: number; y: number; width: number; height: number }[] } | undefined;
     if (set?.type !== 'COMPONENT_SET' || !set.children.length) continue;
     checked++;
@@ -2221,7 +2227,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const ROLE: Record<string, string> = { default: 'color/border/focus', error: 'color/border/danger', warning: 'color/border/warning', success: 'color/border/success' };
   const FIELDS: [string, string | null, string][] = [
     ['text-field', 'control', ''], ['textarea', 'control', ''], ['select', 'control', ''], ['password-field', 'control', ''],
-    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
+    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['number-input', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
   ];
   const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
   type N = { name?: string; strokeAlign?: string; strokesIncludedInLayout?: boolean; strokes?: { boundVariables?: { color?: { id?: string } } }[]; boundVariables?: Record<string, { id?: string }>; children?: N[] };
@@ -2268,8 +2274,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   }
   // 6 fields × 3 sizes × 4 statuses × 2 focus states = 144, the Code cell's 4 sizes × 2 statuses × 2 = 16 (its status
   // axis since Q-CC1 A, #3554), the Counter's outline 3; and Textarea's 24 × 3 more for its `footer` values (#5424), 72.
-  ok(focusMembers === 235 && off.length === 0,
-    `#3399 focus edge as built: in all ${focusMembers} of 235 focus members of the 8 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
+  ok(focusMembers === 259 && off.length === 0,
+    `#3399 focus edge as built: in all ${focusMembers} of 259 focus members of the 9 field sets, the frame's four side weights read back focus/ring/width (hairline at rest), drawn inside and out of the layout, in the status role, at the rest member's own corner radius, with no focusRing node${off.length ? ` — ${off.length} off: ${off.slice(0, 4).join(' | ')}` : ''}`);
 }
 
 // ── #5637: A BADGE IS ITS CODE SIZE, AND CARRIES NO TRANSPARENT STROKE ────────────────────────────────────────
@@ -2430,8 +2436,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     }
   }
   // 35 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 32 vary.
+  // Flush icon button's three containers became one with #5629. Number input joins with #2606.
   // NavItem's container joins with #4981 (its vertical current item's 2px start edge). StepItem's two lines join with
-  // #5564, one-sided strokes that exist at one orientation each.
+  // #5564, one-sided strokes that exist at one orientation each. Choice tile joins with #3102, its 2px selected edge.
   ok(allParts.size === 32 && pairs > 1000 && allOff.length === 0 && anchor === '',
     `#4599 footprint: every member of each of the ${allParts.size} of 32 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
   // #5637 (owner option B, 2026-12-22): THE TRANSPARENT EDGE IS A NAMED VARIABLE. Every stroke at opacity 0 in the catalog, read
@@ -2440,7 +2447,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const CLEAR_EDGES: Record<string, number> = {
     button: 432, 'button-destructive': 432, 'button-neutral': 432, 'wallet-button': 50, 'sign-in-button': 60,
     'icon-button': 144, 'icon-button-destructive': 144, 'icon-button-neutral': 144,
-    'flush-icon-button': 30, 'flush-icon-button-destructive': 30, 'flush-icon-button-neutral': 30,
+    'flush-icon-button': 60,
     'toggle-button': 30, 'toggle-icon-button': 15, 'checkbox-control': 36, 'switch-control': 12, counter: 9,
     'pagination-item': 81, '_slider-thumb': 12, 'nav-item': 36, 'step-item': 12,
   };
@@ -2486,7 +2493,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   // focus-visible-filled against filled, on every focus member of the eight field sets.
   const FIELDS: [string, string | null, string][] = [
     ['text-field', 'control', ''], ['textarea', 'control', ''], ['select', 'control', ''], ['password-field', 'control', ''],
-    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
+    ['search-field', 'control', ''], ['card-number-field', 'control', ''], ['number-input', 'control', ''], ['code-input-cell', null, ''], ['counter', 'control', 'appearance=outline'],
   ];
   // Real px for what sets a row's height (#4017). Text measures no height in this shim, so a caret one line of it tall is held
   // under the icon beside it: a taller one would center the focused row where the filled row does not, which no host does.
@@ -2522,9 +2529,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     return { n, off };
   };
   const focus = await focusOf();
-  // The same 235 as #3399's (Textarea's `footer` values since #5424).
-  ok(focus.n === 235 && focus.off.length === 0,
-    `#4599 focus: in all ${focus.n} of 235 focus members of the 8 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
+  // The same 259 as #3399's (Textarea's `footer` values since #5424).
+  ok(focus.n === 259 && focus.off.length === 0,
+    `#4599 focus: in all ${focus.n} of 259 focus members of the 9 field sets the content sits where it sits at rest — the 2px edge draws inside and the 1px rest border is held as a reserve${focus.off.length ? ` — ${focus.off.length} off: ${focus.off.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION: the flag left ON at focus. The 2px edge then takes layout space on top of the reserve, and the content moves.
   const flagOn = await focusOf((p) => {
     if (!String(p.coord.state).startsWith('focus-visible')) return;
@@ -2556,7 +2563,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   const CARET_PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'space/100': 8, 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
   const TF_CARET: Record<string, string> = { small: '49,7.5', medium: '51,10', large: '53,14.5' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
-    'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
+    'card-number-field': TF_CARET,
+    // #2606: 14px on, the 6px prefix and the 8px gap before the number. This shim counts a hidden cell, as it does the leading
+    // icon every field's number includes here; on the host neither takes room.
+    'number-input': { small: '63,7.5', medium: '65,10', large: '67,14.5' }, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
     // #5483 (owner, 2026-12-23): a large Textarea's block padding went 8 → 12, so its caret sits 4px lower (9 → 13).
     textarea: { small: '25,7', medium: '25,9', large: '25,13' },
   };
@@ -2593,8 +2603,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     return { n, off };
   };
   const caret = await caretOf();
-  ok(CARET_DEFS.join() === 'card-number-field,password-field,search-field,text-field,textarea' && caret.n > 0 && caret.off.length === 0,
-    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 5 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret where the icon slot before it ends${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
+  ok(CARET_DEFS.join() === 'card-number-field,number-input,password-field,search-field,text-field,textarea' && caret.n > 0 && caret.off.length === 0,
+    `#4706 caret: in all ${caret.n} focus-visible members of the ${CARET_DEFS.length} of 6 caret defs (${CARET_DEFS.join(', ')}) the placeholder sits where it sits at rest and the caret where the icon slot before it ends${caret.off.length ? ` — ${caret.off.length} off: ${caret.off.slice(0, 3).join(' | ')}` : ''}`);
   // MUTATION: the caret back in the flow. It takes its hairline of width and the placeholder moves right of its rest x.
   const inFlow = await caretOf((p) => { for (const q of walkP(p.root)) delete q.atNextStart; });
   ok(inFlow.off.some((m) => m.startsWith('text-field ') && m.includes('placeholder at')) && inFlow.off.some((m) => m.startsWith('textarea ')),
@@ -3193,7 +3203,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 // The flush icon button is built to be nested (owner Q283.3 A), and its first host — the Counter (#2427, Q286) —
 // nests two of them, each with its `state` exposed, so a designer sets one side to `disabled` at a limit (Q283.7
 // note). No such host is registered yet, so this block builds the shape with a FIXTURE host, never registered:
-// a row nesting `flush-icon-button-neutral` twice (`decrement`, `increment`), both `nest-exposed` with `expose: ['state']`
+// a row nesting `flush-icon-button` twice (`decrement`, `increment`), both `nest-exposed` with `expose: ['state']`
 // and `follow: ['size']`. It is built against the flush icon button's own SET (its real member names), and read
 // back off the shim. The Counter nests the NEUTRAL family (Q295.2 B: three families, IconButton's pattern), so the
 // fixture does too.
@@ -3205,10 +3215,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 // its own layer name; that is not measured here.
 {
   const FLUSH_STATES = ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'];
-  const child = componentDefs.find((d) => d.id === 'flush-icon-button-neutral');
-  ok(!!child, '#2457 two-nest: the flush-icon-button-neutral def is registered');
+  const child = componentDefs.find((d) => d.id === 'flush-icon-button');
+  ok(!!child, '#2457 two-nest: the flush-icon-button def is registered');
   if (child) {
-    const nestPart = { kind: 'nest', nests: 'flush-icon-button-neutral', nesting: { kind: 'nest-exposed', variant: { shape: 'flush', surface: 'default', state: 'rest' }, expose: ['state'], follow: ['size'] } } as const;
+    const nestPart = { kind: 'nest', nests: 'flush-icon-button', nesting: { kind: 'nest-exposed', variant: { shape: 'flush', surface: 'default', tone: 'neutral', state: 'rest' }, expose: ['state'], follow: ['size'] } } as const;
     const host = {
       id: 'fixture-two-flush', name: 'FixtureTwoFlush', aliases: [], category: 'form', status: 'draft',
       summary: 'A fixture host nesting two flush icon buttons.', description: 'A fixture host nesting two flush icon buttons, each with its state exposed.',
@@ -3227,10 +3237,10 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       figmaProperties: { variantAxes: ['size'], booleans: {} },
       accessibility: { role: 'group' }, docs: { usage: 'Fixture.', do: [], dont: [] },
       ai: { primaryPurpose: 'Fixture.', whenToUse: 'Never.', avoidWhen: 'Always.' },
-      composition: { composesWith: ['flush-icon-button-neutral'] },
+      composition: { composesWith: ['flush-icon-button'] },
     } as unknown as ComponentDef;
     const errs = validateComponentDef(host).errors;
-    ok(errs.length === 0, `#2457 two-nest: a host nesting flush-icon-button-neutral twice with \`state\` exposed validates clean${errs.length ? ` — ${errs.join('; ')}` : ''}`);
+    ok(errs.length === 0, `#2457 two-nest: a host nesting flush-icon-button twice with \`state\` exposed validates clean${errs.length ? ` — ${errs.join('; ')}` : ''}`);
     const childPlans = figmaAnatomySet(child, { swapTarget: SWAP_TARGET });
     const childStates = [...new Set(childPlans.map((p) => p.coord.state))];
     ok(JSON.stringify(childStates) === JSON.stringify(FLUSH_STATES),
@@ -3238,8 +3248,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const plans = figmaAnatomySet(host, { swapTarget: SWAP_TARGET });
     const f = fullFor(plans);
     const page: Page = { children: [] };
-    const fileNodes = [{ name: 'flush-icon-button-neutral', type: 'COMPONENT_SET' as const, variants: childPlans.map(planComponentName) }];
-    const shim = makeShim({ ...f, comps: (f.comps ?? []).filter((c) => c !== 'flush-icon-button-neutral'), fileNodes, page });
+    const fileNodes = [{ name: 'flush-icon-button', type: 'COMPONENT_SET' as const, variants: childPlans.map(planComponentName) }];
+    const shim = makeShim({ ...f, comps: (f.comps ?? []).filter((c) => c !== 'flush-icon-button'), fileNodes, page });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
     const r = await applyComponentPlan(plans, shim as any, {}) as { misses?: string[] };
     const members = ((page.children[0]?.children ?? []) as unknown as HostNode[]);
@@ -3251,13 +3261,13 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
         const main = inst?.mainComponent as { parent?: { name?: string } } | undefined;
         if (!inst || inst.type !== 'INSTANCE') off.push(`${String(m.name)}/${side}: not built as an instance`);
         else if (inst.isExposedInstance !== true) off.push(`${String(m.name)}/${side}: not exposed (isExposedInstance=${String(inst.isExposedInstance)})`);
-        else if (main?.parent?.name !== 'flush-icon-button-neutral') off.push(`${String(m.name)}/${side}: an instance of ${main?.parent?.name ?? 'nothing named'}, not flush-icon-button-neutral`);
+        else if (main?.parent?.name !== 'flush-icon-button') off.push(`${String(m.name)}/${side}: an instance of ${main?.parent?.name ?? 'nothing named'}, not flush-icon-button`);
       }
     }
-    const planned = plans.flatMap((p) => p.root.children.filter((c) => c.nestTarget === 'flush-icon-button-neutral').map((c) => (c.nestExpose ?? []).join(',')));
+    const planned = plans.flatMap((p) => p.root.children.filter((c) => c.nestTarget === 'flush-icon-button').map((c) => (c.nestExpose ?? []).join(',')));
     const misses = (r.misses ?? []).filter((m) => /nestExpose|decrement|increment/.test(m));
     ok(members.length === 3 && off.length === 0 && misses.length === 0 && planned.length === 6 && planned.every((e) => e === 'state'),
-      `#2457 two-nest: both flush icon buttons, in all 3 members, are instances of the flush-icon-button-neutral set marked exposed, each exposing [state], with no miss — two nests exposing one axis coexist on the shim (${members.length} members; ${off.length ? off.join('; ') : 'none off'}; plan exposes [${[...new Set(planned)].join(' | ')}] on ${planned.length} nests; misses: ${misses.join(' | ') || 'none'})`);
+      `#2457 two-nest: both flush icon buttons, in all 3 members, are instances of the flush-icon-button set marked exposed, each exposing [state], with no miss — two nests exposing one axis coexist on the shim (${members.length} members; ${off.length ? off.join('; ') : 'none off'}; plan exposes [${[...new Set(planned)].join(' | ')}] on ${planned.length} nests; misses: ${misses.join(' | ') || 'none'})`);
     const ports: ReadPorts = { varName: (id) => id.replace(/^V:/, ''), styleName: (id) => id };
     const div = diffAnatomy(plans, members, planComponentName, ports, {}).filter((d) => d.field === 'nestExpose' || d.field === 'nestTarget');
     ok(div.length === 0, `#2457 two-nest: the read-back agrees with the plan on every nest and exposure (${div.length} divergent${div.length ? `: ${div[0].member} :: ${div[0].path} — ${div[0].actual}` : ''})`);
@@ -3275,7 +3285,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 {
   const WANT: Record<string, string[]> = { rest: ['ON_HOVER→state=hover', 'ON_PRESS→state=pressed'], hover: ['ON_PRESS→state=pressed'] };
   const INTERACTIVE = ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
-    'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'checkbox-control', 'radio-control', 'switch-control',
+    'flush-icon-button', 'checkbox-control', 'radio-control', 'switch-control',
     'tag', 'tab-item', 'segmented-control-segment', 'link', '_slider-thumb', 'slider'];
   const off: string[] = [];
   let read = 0;
@@ -3308,7 +3318,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 
 // ── #2427 — THE COUNTER'S TWO BUTTONS, BUILT AND READ BACK OFF THE HOST ──────────────────────────────────
 //
-// The Counter nests FlushIconButton.Neutral twice (decrement, increment), each `nest-exposed` with `state`, and maps
+// The Counter nests neutral FlushIconButton twice (decrement, increment), each `nest-exposed` with `state`, and maps
 // its own coordinate onto the button's through `variantWhen`. EXPECTED is typed here from the owner decisions, never
 // read off the def or the plan: Q287 A (on #2457) — outline nests the flush shape, ghost the round one; Q283.7 — the
 // buttons start at rest and the designer sets one disabled at a limit, so only the Counter's own disabled member
@@ -3350,13 +3360,13 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const spacing: number[] = [];
     for (const m of members) {
       const c = coordOf(String(m.name));
-      const want = `shape=${SHAPE[c.appearance]}, surface=default, size=${c.size}, state=${c.state === 'disabled' ? 'disabled' : 'rest'}`;
+      const want = `shape=${SHAPE[c.appearance]}, surface=default, tone=neutral, size=${c.size}, state=${c.state === 'disabled' ? 'disabled' : 'rest'}`;
       const centers: number[] = [];
       for (const side of ['decrement', 'increment']) {
         const inst = find(m, side);
         const main = inst?.mainComponent as { name?: string; parent?: { name?: string } } | undefined;
         if (!inst || inst.type !== 'INSTANCE') { off.push(`${String(m.name)}/${side}: not an instance`); continue; }
-        if (main?.parent?.name !== 'flush-icon-button-neutral') off.push(`${String(m.name)}/${side}: an instance of ${main?.parent?.name ?? 'nothing'}`);
+        if (main?.parent?.name !== 'flush-icon-button') off.push(`${String(m.name)}/${side}: an instance of ${main?.parent?.name ?? 'nothing'}`);
         else if (main.name !== want) off.push(`${String(m.name)}/${side}: is ${main.name}, want ${want}`);
         if (inst.isExposedInstance !== true) off.push(`${String(m.name)}/${side}: not exposed`);
         let x = Number(inst.x); let p = inst.parent as HostNode | undefined;
@@ -3366,7 +3376,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       if (centers.length === 2) spacing.push(centers[1] - centers[0]);
     }
     ok(members.length === 18 && off.length === 0,
-      `#2427 counter: in all 18 members both buttons are exposed instances of FlushIconButton.Neutral at the decided member — outline → flush, ghost → round (Q287 A), the size followed, disabled only on the Counter's disabled members (${off.length ? off.slice(0, 4).join('; ') : 'none off'})`);
+      `#2427 counter: in all 18 members both buttons are exposed instances of neutral FlushIconButton at the decided member — outline → flush, ghost → round (Q287 A), the size followed, disabled only on the Counter's disabled members (${off.length ? off.slice(0, 4).join('; ') : 'none off'})`);
     const label = members.map((m) => (find(m, 'label')?.mainComponent as { name?: string } | undefined)?.name ?? '');
     const dimmed = members.filter((m, i) => coordOf(String(m.name)).state === 'disabled' && /state=disabled/.test(label[i])).length;
     const lit = members.filter((m, i) => coordOf(String(m.name)).state !== 'disabled' && /state=rest/.test(label[i])).length;
@@ -3375,11 +3385,11 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     ok(spacing.length === 18 && closest >= 44,
       `#2427 counter: the two buttons' centers are at least 44px apart on every member, read off the shim's layout (Q296 A; closest ${closest}px over ${spacing.length})`);
     // REACTIONS. The Counter's own `state` has no hover or pressed, so its members carry none. Its buttons react through
-    // the nested FlushIconButton.Neutral set, whose members must carry exactly the chain `reactionMap` plans for that
+    // the nested neutral FlushIconButton set, whose members must carry exactly the chain `reactionMap` plans for that
     // set, so the Counter follows whichever chain `reactions.ts` holds (Q344 restored Rest's press). This arm checks
     // that the set the Counter nests was written with that chain; the chain's own literal is `reactions read-back`'s.
     const ownRx = members.reduce((n, m) => n + (((m as unknown as Node).reactions as unknown[] | undefined)?.length ?? 0), 0);
-    const nested = page.children.find((c) => c.name === 'flush-icon-button-neutral' && c.type === 'COMPONENT_SET') as Node | undefined;
+    const nested = page.children.find((c) => c.name === 'flush-icon-button' && c.type === 'COMPONENT_SET') as Node | undefined;
     const nm = ((nested?.children ?? []) as Node[]);
     const nameOf = new Map(nm.map((m) => [String(m.id), String(m.name)] as const));
     const planned = reactionMap(nm.map((m) => String(m.name)));
@@ -3393,7 +3403,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       if (JSON.stringify(got) !== JSON.stringify(want)) rxOff.push(`${String(m.name)}: ${got.join('; ') || 'none'}, want ${want.join('; ') || 'none'}`);
     }
     ok(members.length === 18 && ownRx === 0 && nm.length > 0 && planned.size === nm.length && carried > 0 && rxOff.length === 0,
-      `#2427 counter: the 18 members carry no reaction of their own (${ownRx}), and the nested FlushIconButton.Neutral set's ${nm.length} members carry exactly the chain reactions.ts plans for it (${carried} reactions; ${rxOff.length ? rxOff.slice(0, 3).join(' | ') : 'none off'})`);
+      `#2427 counter: the 18 members carry no reaction of their own (${ownRx}), and the nested neutral FlushIconButton set's ${nm.length} members carry exactly the chain reactions.ts plans for it (${carried} reactions; ${rxOff.length ? rxOff.slice(0, 3).join(' | ') : 'none off'})`);
     // THE GLYPHS (#2645): each button's swap property, read off the built instance, names the icon set's minus or plus.
     const glyphOff: string[] = [];
     for (const m of members) for (const [side, glyph] of [['decrement', 'icon/minus'], ['increment', 'icon/plus']] as const) {
@@ -3702,7 +3712,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       body: { kind: 'box', role: 'presentation', contentSlot: true, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } }, crossAxisFill: true, children: ['placeholder'] },
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } },
-    composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button-neutral'] },
+    composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button'] },
     figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
   };
   const before = await build(old);
