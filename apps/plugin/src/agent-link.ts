@@ -424,4 +424,3 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     state: (): AgentLinkState => state,
   };
 };
-export type AgentLink = ReturnType<typeof createAgentLink>;
