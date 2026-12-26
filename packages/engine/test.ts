@@ -4966,11 +4966,11 @@ it03: {
       'search-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       'number-input': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
-      // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
+      // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable. Small's is 4 for all three (#5730).
       'sign-in-button': {
-        compact: 'small 12/8/4/6/12/8/4/6/12/12/2/8 · medium 12/8/6/6/12/8/6/6/12/12/6/8 · large 20/12/6/8/20/12/6/8/12/12/6/8',
-        comfortable: 'small 16/12/6/8/16/12/6/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
-        spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
+        compact: 'small 12/8/2/6/12/8/2/6/12/12/2/8 · medium 12/8/6/6/12/8/6/6/12/12/6/8 · large 20/12/6/8/20/12/6/8/12/12/6/8',
+        comfortable: 'small 16/12/4/8/16/12/4/8/12/12/4/8 · medium 16/12/8/8/16/12/8/8/12/12/8/8 · large 24/16/8/12/24/16/8/12/12/12/8/8',
+        spacious: 'small 20/16/6/12/20/16/6/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
       'card-number-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       // #5483: a large Textarea's block padding is 12 at comfortable, one step above the other fields'.

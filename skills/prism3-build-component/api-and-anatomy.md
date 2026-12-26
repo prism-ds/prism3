@@ -263,6 +263,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `minWidth` | a literal px floor on a box: a comfortable Figma default (320 on Select), not a token |
 | `minWidthKey` | a minimum width that is a token's value |
 | `minWidthRatio` | a minimum width as a multiple of the box's own bound height (Tag: 1.5) |
+| `leastHeight` | the least px a bound `minHeight` is built at, per size (Sign-in button: small at 36). The build writes `minHeightPx` from it where the brand's own height is lower; never write that one by hand |
 | `sizingWhen` | a box that hugs at some members and not at others (Divider's vertical label) |
 | `directionWhen` | one box that is a row at some members and a column at others (Button group's slot) |
 | `positionWhen` | one part that sits at the start, center or end by member (a switch's thumb). Never two parts gated to one value each |
