@@ -796,7 +796,7 @@
         {
           "class": "visual-treatment",
           "disposition": "CARRIED",
-          "description": "the colors and the font — the code reads the same literal record as the design file: each provider × style's fill, 1px inside edge, label ink and hover and pressed wash, the white the glyph is painted on Apple black and Facebook blue, and Google's font, font-family \"Google Sans\", Roboto, Arial, sans-serif at 500, 14px / 20px at every size. None of them is a token, so no theme or mode moves them."
+          "description": "the colors and the font — the code reads the same literal record as the design file: each provider × style's fill, 1px inside edge, label ink and hover and pressed wash, the white the glyph is painted on Apple black and Facebook blue, and Google's font, font-family \"Google Sans\", Roboto, Arial, sans-serif at 500. None of them is a token, so no theme or mode moves them. Google's text size is the one part that follows the theme: the font size of the label type the button binds at that size (`type.label.md.emphasis` at small and medium, `type.label.lg.emphasis` at large), so the three providers' words match, with a line height of 20/14 of it, the 14px / 20px Google publishes."
         },
         {
           "class": "localization",
@@ -837,7 +837,6 @@
         "unverified": [
           "The provider rules typed in the gate are the proposal's reading of each provider's guidelines on 2026-10-27.",
           "The Google G on the dark style: Google says the G must appear on a white background, while its own dark asset puts it on #131314.",
-          "Whether Google's 14/20 holds at the 36 and 56 heights; the build keeps it at every size.",
           "Facebook's white-style label color is not published; the build uses #0866ff."
         ],
         "evolution": [
@@ -847,10 +846,11 @@
           "Q846 A (2026-10-29): #3134 drew provider/apple and provider/facebook black, so each provider has one black glyph, painted white where the button's fill is dark (Apple black, Facebook blue). Every other mark is never retinted. The derived provider/apple-black, now a duplicate of provider/apple, was dropped; still 96 members.",
           "The owner decided on #1758 (2026-12-21, A1, and 2026-12-22, Q2 A) that the height is a minimum the button hugs above, and that Google's top and bottom padding is smaller at compact so one line fits and the three providers stay level. Google's 14/20 label is taller than the other two at small, so its small padding is 4px (2 at compact) where theirs is 6 (4). None of the three publishes a top or bottom padding (Google's branding guidelines, Apple's HIG and Facebook's Login UX page, read 2026-12-22).",
           "Q837 A (2026-10-28): Facebook's blue moved from #1877f2 to its current brand blue, #0866ff, in both styles and in the facebook marks. White on it measures 4.82:1, so every style now clears 4.5:1 at rest and focus-visible; the Facebook hover and pressed states stay under it (see contested).",
-          "Owner, 2026-12-22 (#4017, Q-FG3 A): the glyph follows Button to 16, 18 and 20px, superseding Q-S16's 16, 20 and 24. Facebook asks for 16px or more, and Google for its proportions kept. Apple asks for the system's proportions, and the glyph is now 44, 41 and 36% of the height at small, medium and large, where it was 44, 45 and 43%: flagged on the PR."
+          "Owner, 2026-12-22 (#4017, Q-FG3 A): the glyph follows Button to 16, 18 and 20px, superseding Q-S16's 16, 20 and 24. Facebook asks for 16px or more, and Google for its proportions kept. Apple asks for the system's proportions, and the glyph is now 44, 41 and 36% of the height at small, medium and large, where it was 44, 45 and 43%: flagged on the PR.",
+          "Owner, 2026-12-22 and 2026-12-26 (#5730): small is at least 36px high at every density, for all three providers, so it clears Apple's 30pt minimum at compact, where it was 28. The words are one size for all three, 14, 14 and 18px at small, medium and large. Before, Apple's and Facebook's were 12, 14 and 18 and Google's 14 throughout. Google says its button can be scaled as needed and should be about as prominent as the others (branding guidelines, read 2026-12-26). Its sides and gap stay 12px and 8px (Q-S14). Apple asks for a title at 43% of the height; the title is now 39, 32 and 32%, and the owner chose this knowing that."
         ],
         "projection": [
-          "In Figma the button's fill, edge and label color are plain colors with no variable, and the label has no text property; Google's label carries Google Sans Medium 14/20 directly, not a text style. The glyph is a provider-logo/provider instance, its height bound and its width from its proportion; on Apple black and Facebook blue its vectors are painted white as a plain color."
+          "In Figma the button's fill, edge and label color are plain colors with no variable, and the label has no text property; Google's label carries Google Sans Medium directly, not a text style, with its size bound to the variable the label text style's size is bound to and its line height at 20/14 of it. The glyph is a provider-logo/provider instance, its height bound and its width from its proportion; on Apple black and Facebook blue its vectors are painted white as a plain color."
         ]
       },
       "docGaps": [

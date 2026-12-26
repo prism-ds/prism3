@@ -712,8 +712,9 @@ brand's compact mode draws a medium button with an icon at 38px against a 36px m
 46px. Nothing is squeezed, and code with a minimum height and the same padding grows the same way. At the brand's own
 density a one-line button keeps its height (`#1758 one-line button height`, `packages/engine/test.ts`).
 
-SignInButton hugs the same way (#1758). In a comfortable brand's compact mode all three providers draw 30px at small
-(minimum 28) and 38px at medium (minimum 36), so a stack stays level.
+SignInButton hugs the same way (#1758). Its small size has its own floor, `size.sm.min-height`, 36px at every density and in
+every mode (#5730). In a comfortable brand's compact mode all three providers draw 36px at small and 38px at medium (minimum
+36), so a stack stays level.
 
 **Accepted for the fields too (owner decision, 2026-12-22, #1758).** Text field, Password field, Search field and Card
 number field hug the same way, and match Select, which already did. The field's minimum, in px, against what one line of

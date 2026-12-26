@@ -20,7 +20,7 @@ import { DARK_SHADOW_RGB } from './theme-shadow';
 import type { MotionPresetHalf } from './theme-motion';
 import type { TypeGroup, WeightRoleName, WeightTarget } from './theme-type';
 import { scriptSizesOf, scriptWeightIn, scriptsOf, type ResolvedScript } from './script-type';
-import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, iconSizeUse } from './scale';
+import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, SIGN_IN_MIN_PX, iconSizeUse } from './scale';
 import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastChecks } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
@@ -972,25 +972,32 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   // field control bound it too until #5976 (owner Q-BL3.2 A), when it took the button's height and kept 44 as a tap area in code. Placed INSIDE the `md` rung group (not a new top-level `size.*`
   // key) so the rung-iterating gates see the existing shape unchanged. Scoped to `md` — the field-control
   // rung — rather than minted for every rung, per the minimum-code rule (#1437 tracks the family rollout).
-  const mdStep = theme.dims.sizes.find((z) => z.name === 'md')!;
-  const targetPx = Math.max(mdStep.height, AAA_TARGET_PX);
-  const floorSays = (px: number, mdPx: number): Prose => ({ description: `size.md.min-height — interactive target-size floor (WCAG 2.2 SC 2.5.5): ${gridSet.has(px) ? `max(size.md.height ${mdPx}, ${AAA_TARGET_PX}) = ` : ''}${px}px` });
-  const minHeightLeaf = gridSet.has(targetPx)
-    ? dimAlias(`${root}.${CORE_TIER}.dimension.${targetPx}`, floorSays(targetPx, mdStep.height).description, { px: targetPx })
-    : dimLeaf(targetPx, floorSays(targetPx, mdStep.height).description);
-  // Per-mode density seam, mirroring the height leaves: a customizable mode at a different density
-  // re-derives `md`, so the floor moves with it — `max(mode md, AAA_TARGET_PX)`. Absent maps ⇒ no override
-  // ⇒ byte-identical for a single-density brand.
-  const minHeightMods: Record<string, unknown> = {};
-  for (const [mode, steps] of Object.entries(sizesByMode)) {
-    const mz = steps.find((s) => s.name === 'md');
-    if (!mz) continue;
-    if (mz.height === mdStep.height) continue;   // the note names md's height, so a mode with another one says its own (#6112)
-    const px = Math.max(mz.height, AAA_TARGET_PX);
-    minHeightMods[mode] = gridStepOverride(px, floorSays(px, mz.height).description);
+  // `size.sm.min-height` (#5730, owner decision 2026-12-22) is the same rule on the `sm` rung: `max(size.sm.height, 36)`, the
+  // height a small sign-in button keeps at every density, compact (28px) included. The sign-in button alone binds it.
+  const FLOORS = [
+    { rung: 'sm', least: SIGN_IN_MIN_PX, what: 'the smallest height of a sign-in button' },
+    { rung: 'md', least: AAA_TARGET_PX, what: 'interactive target-size floor (WCAG 2.2 SC 2.5.5)' },
+  ] as const;
+  for (const { rung, least, what } of FLOORS) {
+    const own = theme.dims.sizes.find((z) => z.name === rung)!.height, targetPx = Math.max(own, least);
+    const floorSays = (px: number, ownPx: number): Prose => ({ description: `size.${rung}.min-height — ${what}: ${gridSet.has(px) ? `max(size.${rung}.height ${ownPx}, ${least}) = ` : ''}${px}px` });
+    const minHeightLeaf = gridSet.has(targetPx)
+      ? dimAlias(`${root}.${CORE_TIER}.dimension.${targetPx}`, floorSays(targetPx, own).description, { px: targetPx })
+      : dimLeaf(targetPx, floorSays(targetPx, own).description);
+    // Per-mode density seam, mirroring the height leaves: a customizable mode at a different density
+    // re-derives the rung, so the floor moves with it. Absent maps ⇒ no override
+    // ⇒ byte-identical for a single-density brand.
+    const minHeightMods: Record<string, unknown> = {};
+    for (const [mode, steps] of Object.entries(sizesByMode)) {
+      const mz = steps.find((s) => s.name === rung);
+      if (!mz) continue;
+      if (mz.height === own) continue;   // the note names the rung's height, so a mode with another one says its own (#6112)
+      const px = Math.max(mz.height, least);
+      minHeightMods[mode] = gridStepOverride(px, floorSays(px, mz.height).description);
+    }
+    if (Object.keys(minHeightMods).length) minHeightLeaf.$extensions.prism3.modes = minHeightMods;
+    (size[rung] as Record<string, unknown>)['min-height'] = minHeightLeaf;
   }
-  if (Object.keys(minHeightMods).length) minHeightLeaf.$extensions.prism3.modes = minHeightMods;
-  (size.md as Record<string, unknown>)['min-height'] = minHeightLeaf;
 
   // ---- icon.size — the icon artboard ladder (#324) ----
   // A component's visual slot had nothing to bind for size: there was no `icon` category in the tree

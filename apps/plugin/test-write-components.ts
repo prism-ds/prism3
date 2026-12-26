@@ -6547,10 +6547,23 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
   const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const sb = defs.find((d) => d.id === 'sign-in-button')!;
+  // #5730: what each size's words must be, typed here, and the variable each label style binds its size to in this file.
+  const WORDS: Record<string, number> = { small: 14, medium: 14, large: 18 };
+  const LABEL_FILE: Partial<ShimOpts> = {
+    vars: [...f.vars!, 'core/font/size/14', 'core/font/size/18'],
+    styleMetrics: { 'label/md/emphasis': { fontSize: 14, lineHeight: { unit: 'PERCENT', value: 115 } }, 'label/lg/emphasis': { fontSize: 18, lineHeight: { unit: 'PERCENT', value: 115 } } },
+    styleSizeVars: { 'label/md/emphasis': 'core/font/size/14', 'label/lg/emphasis': 'core/font/size/18' },
+  };
+  /** A Google label's size, its binding and its line, or what is wrong with them. */
+  const offWords = (m: Node, label: Node | undefined): string => {
+    const px = WORDS[/size=(\w+)/.exec(String(m.name))![1]!]!, lh = label?.lineHeight as { unit?: string; value?: number } | undefined;
+    const id = (label?.boundVariables as { fontSize?: { id?: string }[] } | undefined)?.fontSize?.[0]?.id;   // a text layer lists it as an array (#6185)
+    return label?.fontSize === px && id === `V:core/font/size/${px}` && lh?.unit === 'PERCENT' && Math.abs(lh.value! - 142.857) < 0.01 ? '' : `${String(label?.fontSize)} bound to ${id ?? 'nothing'}, line ${JSON.stringify(lh)}`;
+  };
   // One build of the set on a fresh shim; `faults` are the host faults a case injects (none for the main build).
   const buildSignIn = async (faults: Partial<ShimOpts> = {}): Promise<{ members: Node[]; misses: string[] }> => {
     const page: Page = { children: [] };
-    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, liveComponents: true, page, ...faults }) as any;
+    const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, liveComponents: true, page, ...LABEL_FILE, ...faults }) as any;
     const build = (d: ComponentDef) => applyComponentPlan(project(d), shim, { emitAsComponents: d.figmaProperties?.emitAsComponents });
     let misses: string[] = [];
     try { await prebuildDependencies(sb, { defs, project, host: shim, build }); misses = (await build(sb)).misses; }
@@ -6578,7 +6591,8 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
       : (r.edge ? !same(strokes[0], r.edge) : strokes.length !== 0) ? `edge ${JSON.stringify(strokes[0] ?? null)}`
       : !same(((label?.fills ?? []) as typeof fills)[0], r.ink) ? `ink ${JSON.stringify(((label?.fills ?? []) as typeof fills)[0])}`
       : label?.characters !== r.word ? `wording ${String(label?.characters)}`
-      : key.startsWith('google.') && !(font?.family === 'Google Sans' && font.style === 'Medium' && label?.fontSize === 14 && (label?.lineHeight as { value?: number } | undefined)?.value === 20) ? `font ${JSON.stringify(font)} ${String(label?.fontSize)}`
+      : key.startsWith('google.') && !(font?.family === 'Google Sans' && font.style === 'Medium' && !offWords(m, label)) ? `font ${JSON.stringify(font)} ${offWords(m, label)}`
+      : !key.startsWith('google.') && label?.fontSize !== WORDS[/size=(\w+)/.exec(name)![1]!] ? `words ${String(label?.fontSize)}px`
       : String((mark?.mainComponent as Node | undefined)?.name) !== r.mark ? `mark ${String((mark?.mainComponent as Node | undefined)?.name)}`
       : r.glyph && (!vectorsIn(mark).length || vectorsIn(mark).some((v) => !same(((v.fills ?? []) as typeof fills)[0], r.glyph!))) ? `glyph ${vectorsIn(mark).map((v) => JSON.stringify(((v.fills ?? []) as typeof fills)[0]?.color)).join(',') || 'no vector'}, want ${r.glyph}`
       : '';
@@ -6587,16 +6601,16 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
   ok(members.length === 96 && off.length === 0, `sign-in build/literal: every member carries its provider's own fill (with a translucent wash over it at hover and pressed), edge, label ink, wording, font and glyph, as plain values (${off.length} off — ${off[0] ?? 'none'})`);
 
   // THE FALLBACK FACE (Q-S7 A): a host without Google Sans refuses the load, and every Google label lands in Roboto
-  // Medium 14/20, typed here, with the refused face reported by name. Every member still builds, and no other miss.
+  // Medium 14/20, typed here, at the size it would have had, with the refused face reported by name. Every member still builds, and no other miss.
   // Mutation: the executor's face list `[{face}, f.fallback]` → `[{face}]` fails this arm by name.
   {
-    const FALLBACK = { family: 'Roboto', style: 'Medium', size: 14, lineHeight: 20 };
+    const FALLBACK = { family: 'Roboto', style: 'Medium' };
     const fb = await buildSignIn({ unavailableFonts: [{ family: 'Google Sans', style: 'Medium' }] });
     const google = fb.members.filter((m) => /provider=google/.test(String(m.name)));
     const offFace = google.flatMap((m) => {
       const label = ((m.children as Node[] | undefined) ?? []).find((c) => c.name === 'label');
       const fn = label?.fontName as { family?: string; style?: string } | undefined, lh = label?.lineHeight as { unit?: string; value?: number } | undefined;
-      return fn?.family === FALLBACK.family && fn.style === FALLBACK.style && label?.fontSize === FALLBACK.size && lh?.unit === 'PIXELS' && lh.value === FALLBACK.lineHeight
+      return fn?.family === FALLBACK.family && fn.style === FALLBACK.style && !offWords(m, label)
         ? [] : [`${String(m.name)}: ${JSON.stringify(fn)} ${String(label?.fontSize)}/${JSON.stringify(lh)}`];
     });
     const refused = fb.misses.filter((x) => x.startsWith('label.font -> Google Sans Medium REFUSED ('));

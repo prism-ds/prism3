@@ -670,7 +670,7 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'],
   zeroOpacity: ['opacity'], visible: ['visibility', (to) => (to.endsWith('true') ? 'shown' : 'hidden')],
   characters: ['text', (to) => to], textStyle: ['text style'], effectStyle: ['effect style'], textAutoResize: ['text resizing'], textAlignHorizontal: ['text alignment', (to) => said(to.replace(/^textAlignHorizontal /, ''))],
-  literalFont: ['font', (to) => { const f = parsed(to) as { family?: string; style?: string; size?: number }; return `${f.family} ${f.style} ${f.size}`; }],
+  literalFont: ['font', (to) => { const f = parsed(to) as { family?: string; style?: string; size?: number; sizeStyle?: string }; return `${f.family} ${f.style}${f.sizeStyle ? ` at the size of ${f.sizeStyle}` : ` ${f.size}`}`; }],
   literalTint: ['color'], gradientFill: ['gradient fill', (to) => list(((parsed(to) as { stops?: { variable?: string }[] }).stops ?? []).map((x) => x.variable))],
   propertyRef: ['linked property', linked], visibleProp: ['visibility property', linked], slotProp: ['slot property', linked],
   swapTarget: ['component', instanceOf], nestTarget: ['component', instanceOf], nestVariant: ['variant'],

@@ -1,0 +1,143 @@
+/**
+ * THE SIGN-IN BUTTON'S WORDS AND SMALL HEIGHT REACH A FILE THAT ALREADY HAS IT (#5730, owner decisions 2026-12-22 and
+ * 2026-12-26), and what a person changed by hand is kept or named.
+ *
+ *   · `words/file`       the file holds the set as `main` drew it: Google's words at a fixed 14px on 20px at every size, small's
+ *                        words at 12px for the other two, and small bound to `size/sm/height`.
+ *   · `words/written`    Update writes every member in place: Google's words take the label style's size, bound to the variable
+ *                        that style binds, at 20/14 of it; small takes the 14px style and the 36px floor. Mutations: the binding
+ *                        not written, or taken off again by the pass that clears leftover bindings → this row.
+ *   · `words/ids kept`   no set, member or layer is made again.
+ *   · `words/placed`     a placed button whose words and width were changed by hand keeps both.
+ *   · `words/hand edit`  words and a size typed on the set's own Google button are kept, and the check names that button.
+ *   · `words/current`    a second check finds nothing to update.
+ *   · `words/read back`  a label holding the right number with no binding, or the old fixed line, reads as different. Mutation:
+ *                        the read-back's `followed` returning nothing → this row.
+ *   · `words/no style`   a file without the text style says so by name, and still draws the words.
+ *
+ * SUBJECT: the real executor and the real update. ORACLE: the stand-in's own nodes, against the decision's numbers, typed here.
+ */
+import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, type AnatomyPlan } from '@prism3/engine/components';
+import { makeShim, type Node, type Page } from './component-shim';
+import { SWAP_TARGET } from './src/build-deps';
+import { applyComponentPlan } from './src/write-components';
+import { applyUpdate, previewHashOf } from './src/update-apply';
+import { previewUpdate } from './src/update-plan';
+import { FIELDS } from '@prism3/engine/anatomy-readback';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); }
+};
+
+const ID = 'sign-in-button';
+const PX: Record<string, number> = { small: 14, medium: 14, large: 18 };
+const STYLE_PX: Record<string, number> = { 'label/sm/emphasis': 12, 'label/md/emphasis': 14, 'label/lg/emphasis': 18 };
+const plans = figmaAnatomySet(componentDefs.find((d) => d.id === ID)!, { swapTarget: SWAP_TARGET });
+const labelOf = (p: AnatomyPlan) => p.root.children.find((c) => c.type === 'TEXT')!;
+/** Today's plans with `main`'s facts put back. */
+const old = plans.map((p) => {
+  const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan, l = labelOf(q);
+  if (l.literalFont) delete l.literalFont.sizeStyle;
+  if (q.size === 'small') { q.root.bound.minHeight = 'size/sm/height'; if (l.textStyle) l.textStyle = 'label/sm/emphasis'; }
+  return q;
+});
+
+type PlanNode = AnatomyPlan['root'];
+const planComps = (n: PlanNode): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...n.children.flatMap(planComps)];
+const uniq = (x: string[]): string[] => [...new Set(x)];
+const world = async (built: AnatomyPlan[], styles = Object.keys(STYLE_PX)) => {
+  const page: Page = { children: [] };
+  const api = makeShim({
+    page, liveRoot: true, identities: true, scaleConstrained: true, instanceLayers: /^sign-in-button$/,
+    vars: uniq([...[...plans, ...built].flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...Object.values(STYLE_PX).map((px) => `core/font/size/${px}`)]),
+    varPx: { 'size/sm/height': 28, 'size/sm/min-height': 36, 'size/md/height': 44, 'size/lg/height': 56 },
+    styles, effects: uniq(plans.flatMap((p) => planEffectStyles(p.root))),
+    comps: uniq([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root))]),
+    styleMetrics: Object.fromEntries(Object.entries(STYLE_PX).map(([k, px]) => [k, { fontSize: px, lineHeight: { unit: 'PERCENT' as const, value: 115 } }])),
+    styleSizeVars: Object.fromEntries(Object.entries(STYLE_PX).map(([k, px]) => [k, `core/font/size/${px}`])),
+  }) as any;
+  const { misses } = await applyComponentPlan(built, api);
+  const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } };
+  return { api, host, misses, set: () => page.children.find((n) => n.type === 'COMPONENT_SET') as Node };
+};
+type World = Awaited<ReturnType<typeof world>>;
+const kids = (n: Node): Node[] => (n.children as Node[] | undefined) ?? [];
+const named = (n: Node, name: string): Node => kids(n).find((c) => c.name === name)!;
+const sizeOf = (m: Node): string => /size=(\w+)/.exec(String(m.name))![1]!;
+const isGoogle = (m: Node): boolean => /provider=google/.test(String(m.name));
+const bindingOf = (n: Node, field: string): string | undefined => {
+  const b = (n.boundVariables as Record<string, { id: string } | { id: string }[] | undefined>)[field];
+  return (Array.isArray(b) ? b[0] : b)?.id.replace(/^V:/, '');
+};
+const lineOf = (l: Node): number => { const lh = l.lineHeight as { unit: string; value: number }; return lh.unit === 'PIXELS' ? lh.value : lh.value / 100 * (l.fontSize as number); };
+/** What is wrong with one member's words and small height, or nothing. */
+const offOf = (m: Node): string => {
+  const l = named(m, 'label'), z = sizeOf(m), px = PX[z]!;
+  if (z === 'small' && bindingOf(m, 'minHeight') !== 'size/sm/min-height') return `minimum ${bindingOf(m, 'minHeight')}`;
+  if (l.fontSize !== px) return `words ${String(l.fontSize)}px`;
+  if (!isGoogle(m)) return '';
+  const fn = l.fontName as { family: string };
+  return bindingOf(l, 'fontSize') !== `core/font/size/${px}` ? `size bound to ${bindingOf(l, 'fontSize') ?? 'nothing'}` : Math.abs(lineOf(l) - px * 20 / 14) > 0.01 ? `line ${lineOf(l)}` : fn.family !== 'Google Sans' ? `face ${fn.family}` : '';
+};
+const off = (set: Node, but?: Node): string[] => kids(set).filter((m) => m !== but).flatMap((m) => { const w = offOf(m); return w ? [`${String(m.name)}: ${w}`] : []; });
+const ids = (n: Node): string[] => [String(n.id), ...(n.type === 'INSTANCE' ? [] : kids(n).flatMap(ids))];
+const targets = [{ def: ID, plans }];
+const update = async (w: World) => { const pre = await previewUpdate(w.host, targets); return { pre: pre.sets[0]!, out: (await applyUpdate(w.host, w.api, targets, previewHashOf(pre))).outcomes[0]! }; };
+// The provider's logo is a stand-in with no size here, so its aspect lock is the build's one miss.
+const real = (misses: readonly string[]): string[] => misses.filter((x) => !x.startsWith('mark.aspectLock -> '));
+
+console.log('sign-in words — the three providers\' words match in a file that already has the set (#5730)');
+{
+  const w = await world(old);
+  const members = kids(w.set());
+  const fixed = members.filter((m) => isGoogle(m) && named(m, 'label').fontSize === 14 && !bindingOf(named(m, 'label'), 'fontSize') && lineOf(named(m, 'label')) === 20).length;
+  const twelve = members.filter((m) => !isGoogle(m) && sizeOf(m) === 'small' && named(m, 'label').fontSize === 12 && bindingOf(m, 'minHeight') === 'size/sm/height').length;
+  ok(members.length === 96 && fixed === 36 && twelve === 20 && !real(w.misses).length, `words/file: 96 members as main drew them, 36 with Google's words fixed at 14 on 20 and 20 small ones at 12px (${members.length}, ${fixed}, ${twelve}; ${real(w.misses)[0] ?? 'no miss'})`);
+
+  const find = (name: string): Node => members.find((m) => String(m.name) === name)!;
+  const place = (name: string): Node => (w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; createInstance: () => Node }[]).find((c) => c.name === name)!.createInstance();
+  // A PLACED COPY, its words translated and its width dragged; and words and a size typed on one of the set's own buttons.
+  const placed = place('provider=google, style=light, size=large, state=rest'), WORDS = 'Weiter mit Google';
+  const words = named(placed, 'label');
+  await w.api.loadFontAsync(words.fontName);
+  (words as { characters: string }).characters = WORDS;
+  (placed.resize as (a: number, b: number) => void)(320, 56);
+  const edited = find('provider=google, style=dark, size=medium, state=rest'), typed = named(edited, 'label');
+  (typed as { characters: string }).characters = 'Google';
+  (typed as { fontSize: number }).fontSize = 15;
+  const before = [String(w.set().id), ...members.flatMap(ids)].join();
+
+  const { pre, out } = await update(w);
+  ok(!pre.blockers.length && pre.counts.add === 0 && pre.counts.drop === 0 && !pre.replacements.length && !real(out.misses).length,
+    `words/check: nothing is added, dropped, replaced or refused, and nothing fails to write (${JSON.stringify(pre.counts)}; ${real(out.misses)[0] ?? 'no miss'})`);
+  const wrong = off(w.set(), edited);
+  ok(wrong.length === 0, `words/written: Apple's, Google's and Facebook's words are 14, 14 and 18px, Google's follow the label style's own size at 20/14 of it, and small's floor is size/sm/min-height (${wrong.length} wrong: ${wrong.slice(0, 2).join('; ') || 'none'})`);
+  ok([String(w.set().id), ...kids(w.set()).flatMap(ids)].join() === before, 'words/ids kept: the set, its members and every layer are the ones the file had');
+  ok(named(placed, 'label') === words && words.characters === WORDS && placed.width === 320 && String((placed.mainComponent as Node).id) === String(find('provider=google, style=light, size=large, state=rest').id),
+    `words/placed: the placed button keeps the words and the width a person gave it, on the same variant (${String(words.characters)}, ${String(placed.width)})`);
+  ok(typed.characters === 'Google' && typed.fontSize === 15 && pre.handEdits.length === 1 && pre.handEdits[0]!.member === edited.name && pre.handEdits[0]!.path === 'label' && out.kept.length === 1,
+    `words/hand edit: words and a size typed on the set's own button are kept, and the check names that button (${String(typed.characters)}, ${String(typed.fontSize)}; ${JSON.stringify(pre.handEdits.map((h) => `${h.member}/${h.path}`))})`);
+  const post = (await previewUpdate(w.host, targets)).sets[0]!;
+  ok(post.counts.current === 95 && post.handEdits.length === 1, `words/current: a second check reads the other 95 as up to date and still names the edited one (${JSON.stringify(post.counts)})`);
+}
+{
+  // The read-back sees each half of a follow that did not happen: the binding, then the line.
+  const plan = labelOf(plans.find((p) => p.coord.provider === 'google' && p.size === 'large')!);
+  const ports = { varName: (id: string) => id, styleName: () => null, styleSize: (n: string) => (STYLE_PX[n] ? { size: STYLE_PX[n]!, variable: `V:${STYLE_PX[n]}` } : null) };
+  const good = { fontName: { family: 'Google Sans', style: 'Medium' }, fontSize: 18, lineHeight: { unit: 'PERCENT', value: 142.85714721679688 }, boundVariables: { fontSize: [{ id: 'V:18' }] } };
+  const read = (n: object, p: object = ports): string | null => FIELDS.literalFont!.check!(plan.literalFont, n as never, p as never);
+  const says = [read({ ...good, boundVariables: {} }), read({ ...good, lineHeight: { unit: 'PIXELS', value: 20 } }), read({ ...good, boundVariables: { fontSize: [{ id: 'V:14' }] } }), read(good, { ...ports, styleSize: undefined })];
+  ok(read(good) === null && says.every((x) => !!x), `words/read back: a label bound as the style is reads right, and one with no binding, another size's, the old fixed line or no way to read the style does not (${says.join(' | ')}; right: ${read(good)})`);
+}
+{
+  const w = await world(plans, ['label/md/emphasis']);
+  const said = uniq(real(w.misses).filter((x) => x.startsWith('label.')));
+  const l = named(kids(w.set()).find((m) => isGoogle(m) && sizeOf(m) === 'large')!, 'label');
+  ok(said.join() === 'label.textStyle -> label/lg/emphasis' && l.fontSize === 14 && Math.round(lineOf(l)) === 20 && l.characters === 'Continue with Google',
+    `words/no style: with no large label style, the missing style is named and Google's words are drawn at the 14/20 it publishes (${said.join('; ')}; ${String(l.fontSize)}/${lineOf(l)})`);
+}
+
+console.log(failed ? `\n❌ ${failed} FAILED — ${executed} assertions executed` : `\n✅ sign-in words: ALL PASS — ${executed} assertions executed`);
+process.exit(failed ? 1 : 0);

@@ -24372,6 +24372,18 @@
               "density": "comfortable"
             }
           }
+        },
+        "min-height": {
+          "$type": "dimension",
+          "$value": "{refds.core.dimension.36}",
+          "$description": "`size.sm.min-height` — the smallest height of a sign-in button: max(`size.sm.height` 36, 36) = 36px",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "refds.core.dimension.36",
+              "px": 36
+            }
+          }
         }
       },
       "md": {

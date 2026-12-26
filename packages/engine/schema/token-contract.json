@@ -676,6 +676,7 @@
     "size.md.height": "dimension",
     "size.md.min-height": "dimension",
     "size.sm.height": "dimension",
+    "size.sm.min-height": "dimension",
     "size.xl.height": "dimension",
     "size.xs.height": "dimension",
     "space.0": "dimension",

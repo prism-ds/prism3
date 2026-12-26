@@ -35,6 +35,22 @@
       }
     },
     {
+      "name": "hds/size/sm/min-height",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "WIDTH_HEIGHT"
+      ],
+      "description": "Smallest height of a sign-in button — 36px",
+      "value": 36,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "hds/core/dimension/36"
+      },
+      "codeSyntax": {
+        "WEB": "var(--hds-size-sm-min-height)"
+      }
+    },
+    {
       "name": "hds/size/md/height",
       "resolvedType": "FLOAT",
       "scopes": [

@@ -9,7 +9,7 @@
 
 ## Overview
 
-A button that signs the user in with their Apple, Google or Facebook account. Each provider sets its own colors, its own mark and its own wording, so those never change with the theme: the button shows the provider's fill, edge and label color for the style picked, and the words "Continue with" and the provider's name. Google also sets its own typeface. The theme sets the height, the corner, the spacing and the focus ring, so every sign-in button in a stack is the same height. Pick the style for the ground the button sits on.
+A button that signs the user in with their Apple, Google or Facebook account. Each provider sets its own colors, its own mark and its own wording, so those never change with the theme: the button shows the provider's fill, edge and label color for the style picked, and the words "Continue with" and the provider's name. Google also sets its own typeface. The words are one size for all three: 14px at small and medium, 18px at large. The theme sets the height, the corner, the spacing and the focus ring, so every sign-in button in a stack is the same height. Pick the style for the ground the button sits on.
 
 - **Purpose:** Let a user sign in or sign up with their Apple, Google or Facebook account.
 - **Use when:** On a sign-in or sign-up screen, one button for each account provider the product supports, stacked at one size.
@@ -21,7 +21,7 @@ Shown on the default member: provider `apple`, style `black`, size `medium`.
 
 1. **Container** — The provider's button: its fill, and a 1px edge where the provider draws one. Hover and pressed lay a light wash over the fill, which never changes.
 2. **Mark** — The provider's own glyph at the leading edge, in its own colors, or in white where the button's fill is dark. Only its height and that color are set.
-3. **Label** — The provider's wording, in the provider's label color. Google's label is set in Google's own typeface; Apple's and Facebook's in the theme's label style.
+3. **Label** — The provider's wording, in the provider's label color. Google's label is set in Google's own typeface, at the size of the theme's label style; Apple's and Facebook's in that style.
 4. **Focus ring** — The shared focus ring, outside the provider's button while it has keyboard focus.
 
 ## Styles
@@ -30,7 +30,7 @@ Shown on the default member: provider `apple`, style `black`, size `medium`.
 | --- | --- | --- | --- |
 | `provider` | `apple`, `google`, `facebook` | once, when authored | Which account the button signs in with. The button calls that provider's own sign-in, which needs the provider's script on the page. |
 | `style` | `black`, `white`, `outline`, `light`, `dark`, `neutral`, `blue` | once, when authored | The provider's color style, from its own list: Apple black, white, outline; Google light, dark, neutral; Facebook blue, white. Unset, the first in the provider's list. A style another provider uses is refused. |
-| `size` | `medium`, `small`, `large` | once, when authored | The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size. |
+| `size` | `medium`, `small`, `large` | once, when authored | The height: 36, 44 or 56px at the default density. Small is never under 36px. Give every sign-in button in a group the same size. |
 
 ### States
 
@@ -68,7 +68,7 @@ Offer the sign-in providers the product supports as a stack of buttons, each the
 - 1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)
 - 2.4.7 Focus Visible (the focus ring outside the provider's fill)
 - 2.5.3 Label in Name (the visible wording is the accessible name)
-- 2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density, and every size is at least 140px wide)
+- 2.5.8 Target Size (Minimum) (24×24 — every size is at least 36px tall at every density, and at least 140px wide)
 - 4.1.2 Name, Role, Value (a native button)
 
 ### Motion
@@ -101,7 +101,7 @@ Pick one wording from the provider's list and use it on every button in the stac
 | --- | --- | --- | --- | --- |
 | `provider` | enum: 'apple' \| 'google' \| 'facebook' | — | yes | Which account the button signs in with. The button calls that provider's own sign-in, which needs the provider's script on the page. |
 | `style` | enum: 'black' \| 'white' \| 'outline' \| 'light' \| 'dark' \| 'neutral' \| 'blue' | — | no | The provider's color style, from its own list: Apple black, white, outline; Google light, dark, neutral; Facebook blue, white. Unset, the first in the provider's list. A style another provider uses is refused. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The height: 36, 44 or 56px at the default density. Small is never under 36px. Give every sign-in button in a group the same size. |
 | `wording` | string | `continue` | no | The provider's wording, from its own list, translated by the app: Apple continue, sign-in, sign-up; Google continue, sign-in, sign-up; Facebook continue, login. The provider's name is never translated. A wording the provider does not offer is refused. |
 | `fullWidth` | boolean | `false` | no | Fill the column instead of hugging the label. The button never drops under 140px wide. |
 | `onClick` | (event: MouseEvent) => void | — | no | Called before the provider's sign-in starts, for analytics or to set isPending. The sign-in itself is the provider's. isPending sets aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), and don't start the sign-in again. |
@@ -142,7 +142,7 @@ Keyed by `size`, `provider`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.min-height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=apple**
@@ -163,7 +163,7 @@ Keyed by `size`, `provider`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.050` / `space.150` / `space.050` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.050` / `space.150` / `space.050` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.min-height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=google**
@@ -184,7 +184,7 @@ Keyed by `size`, `provider`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
+| `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.min-height`; radius `radius.md`; stroke `border-width.hairline` |
 | `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=facebook**
@@ -201,10 +201,10 @@ Keyed by `size`, `provider`.
 | Members | Part | Text style |
 | --- | --- | --- |
 | size=medium, provider=apple | `container/label` | `type.label.md.emphasis` |
-| size=small, provider=apple | `container/label` | `type.label.sm.emphasis` |
+| size=small, provider=apple | `container/label` | `type.label.md.emphasis` |
 | size=large, provider=apple | `container/label` | `type.label.lg.emphasis` |
 | size=medium, provider=facebook | `container/label` | `type.label.md.emphasis` |
-| size=small, provider=facebook | `container/label` | `type.label.sm.emphasis` |
+| size=small, provider=facebook | `container/label` | `type.label.md.emphasis` |
 | size=large, provider=facebook | `container/label` | `type.label.lg.emphasis` |
 
 ### Color

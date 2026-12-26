@@ -2114,7 +2114,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Sign in with Apple, Google or Facebook, drawn to each provider's rules.",
-      "description": "A button that signs the user in with their Apple, Google or Facebook account. Each provider sets its own colors, its own mark and its own wording, so those never change with the theme: the button shows the provider's fill, edge and label color for the style picked, and the words \"Continue with\" and the provider's name. Google also sets its own typeface. The theme sets the height, the corner, the spacing and the focus ring, so every sign-in button in a stack is the same height. Pick the style for the ground the button sits on.",
+      "description": "A button that signs the user in with their Apple, Google or Facebook account. Each provider sets its own colors, its own mark and its own wording, so those never change with the theme: the button shows the provider's fill, edge and label color for the style picked, and the words \"Continue with\" and the provider's name. Google also sets its own typeface. The words are one size for all three: 14px at small and medium, 18px at large. The theme sets the height, the corner, the spacing and the focus ring, so every sign-in button in a stack is the same height. Pick the style for the ground the button sits on.",
       "props": [
         {
           "name": "provider",
@@ -2152,7 +2152,7 @@
             "medium",
             "large"
           ],
-          "description": "The height: 36, 44 or 56px at the default density. Give every sign-in button in a group the same size."
+          "description": "The height: 36, 44 or 56px at the default density. Small is never under 36px. Give every sign-in button in a group the same size."
         },
         {
           "name": "wording",
@@ -2234,7 +2234,7 @@
           "1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)",
           "2.4.7 Focus Visible (the focus ring outside the provider's fill)",
           "2.5.3 Label in Name (the visible wording is the accessible name)",
-          "2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density, and every size is at least 140px wide)",
+          "2.5.8 Target Size (Minimum) (24×24 — every size is at least 36px tall at every density, and at least 140px wide)",
           "4.1.2 Name, Role, Value (a native button)"
         ],
         "keyboard": "Tab reaches the button; Enter or Space starts the provider's sign-in.",

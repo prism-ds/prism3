@@ -500,10 +500,13 @@ const PAYLOAD_LITERAL_READBACK = `  if(n.literalPaints){if(n.literalPaints.fills
 const PAYLOAD_LITERAL_FONT = `  if(n.literalFont){
     const f=n.literalFont;let face=null;
     for(const want of [{family:f.family,style:f.style},f.fallback]){try{await figma.loadFontAsync(want);face=want;break;}catch(err){misses.push(n.name+'.font -> '+want.family+' '+want.style+' REFUSED ('+__cls(err)+': '+(err&&err.message!=null?String(err.message):String(err))+')');}}
+    const st=f.sizeStyle?styleByName.get(f.sizeStyle):undefined;if(f.sizeStyle&&!st)misses.push(n.name+'.textStyle -> '+f.sizeStyle);
+    const al=st&&st.boundVariables&&st.boundVariables.fontSize,size=st&&typeof st.fontSize==='number'?st.fontSize:f.size,lhWant=f.sizeStyle?{unit:'PERCENT',value:f.lineHeight/f.size*100}:{unit:'PIXELS',value:f.lineHeight};
+    const sizeVar=al?vars.find(v=>v.id===al.id):undefined,said=size+'/'+(f.sizeStyle?Math.round(lhWant.value*10)/10+'%':f.lineHeight);if(al&&!sizeVar)misses.push(n.name+'.fontSize -> '+f.sizeStyle+' (its size variable is not in this file)');
     if(face){
-      try{node.fontName={family:face.family,style:face.style};node.fontSize=f.size;node.lineHeight={unit:'PIXELS',value:f.lineHeight};}catch(err){misses.push(n.name+'.literalFont -> '+face.family+' '+face.style+' '+f.size+'/'+f.lineHeight+' ('+err.message+')');}
+      try{node.fontName={family:face.family,style:face.style};node.fontSize=size;node.lineHeight=lhWant;if(sizeVar)node.setBoundVariable('fontSize',sizeVar);}catch(err){misses.push(n.name+'.literalFont -> '+face.family+' '+face.style+' '+said+' ('+err.message+')');}
       const fn=node.fontName,lh=node.lineHeight;
-      if(!(fn&&typeof fn==='object'&&fn.family===face.family&&fn.style===face.style)||node.fontSize!==f.size||!(lh&&typeof lh==='object'&&lh.unit==='PIXELS'&&lh.value===f.lineHeight))misses.push(n.name+'.literalFont -> DISCARDED (set '+face.family+' '+face.style+' '+f.size+'/'+f.lineHeight+')');
+      if(!(fn&&typeof fn==='object'&&fn.family===face.family&&fn.style===face.style)||(sizeVar?!(node.boundVariables&&node.boundVariables.fontSize):node.fontSize!==size)||!(lh&&typeof lh==='object'&&lh.unit===lhWant.unit&&Math.abs(lh.value-lhWant.value)<0.01))misses.push(n.name+'.literalFont -> DISCARDED (set '+face.family+' '+face.style+' '+said+')');
     }
   }`;
 const hasLiteral = (n: FigmaNodePlan): boolean => n.literalPaints !== undefined || n.literalFont !== undefined || n.literalTint !== undefined || n.children.some(hasLiteral);

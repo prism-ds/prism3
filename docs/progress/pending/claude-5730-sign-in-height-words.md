@@ -1,0 +1,9 @@
+## (2026-12-26) — The sign-in button's small size is 36px everywhere, and its words are one size (#5730)
+
+**What changed.** Small binds a new floor, `size.sm.min-height` (`max(size.sm.height, 36)`), so it stands 36px at compact where it was 28. The words are 14, 14 and 18px for Apple, Google and Facebook: the other two's small label takes the medium label type, and Google's own face takes the size of the label type at its published 14/20 proportion (`LiteralFont.followsType`, the plan's `literalFont.sizeStyle`). Executor revision 105; 104 is #4421's, so this lands after it.
+
+**Why a token and not a density rule in the def.** A mode can set its own density, and the def is only built at the brand's. A rebinding at compact would leave a comfortable brand's compact mode at 28px, and draw a compact brand's comfortable mode at 44. `size.md.min-height` already solves the same problem one step up, so the new floor is the same code on another rung.
+
+**Why Google's size is bound and not typed as 14, 14 and 18.** No brand can move its Latin label sizes, so three typed numbers would match in Latin. Another script does move them: Arabic labels are 16, 16 and 20px, and a brand can name its own. The executor reads the size, and the variable it is bound to, off the label text style in the file, so Google's words follow in both. In that case a brand can also set a size under Google's published 14px. That is a question on #5730, not settled here.
+
+**Traps.** The in-place pass that clears leftover bindings read the plan's `bound` only, so it took the new binding off again on every update; `test-sign-in-words.ts` `words/written` holds it. The read-back needs a port that names a style's size (`ReadPorts.styleSize`), and a reader without one reports the label as unreadable rather than passing it. `test.ts` `#1758 sign-in button growth` lost one exception: two lines of Google's larger words no longer fit under 68px.

@@ -146,7 +146,9 @@ const text = (n: PictureNode, css: Css): string => {
   const { background: _none, ...rest } = css;
   return span({
     display: 'block', ...rest,
-    font: f ? `${f.style === 'Medium' ? 500 : 400} ${f.size}px/${f.lineHeight}px "${f.family}","${f.fallback.family}",sans-serif` : type(style),
+    font: f?.sizeStyle ? type(f.sizeStyle) : f ? `${f.style === 'Medium' ? 500 : 400} ${f.size}px/${f.lineHeight}px "${f.family}","${f.fallback.family}",sans-serif` : type(style),
+    // #5730: the size is the label style's; the face, its weight and the line height's proportion are the provider's.
+    ...(f?.sizeStyle ? { 'font-family': `"${f.family}","${f.fallback.family}",sans-serif`, 'font-weight': f.style === 'Medium' ? '500' : '400', 'line-height': `calc(${f.lineHeight}/${f.size})` } : {}),
     'letter-spacing': f ? undefined : type(style, '-ls'),
     ...(link ? { 'text-decoration': type(style, '-td'), 'text-underline-offset': type(style, '-uo') } : {}),
     color: n.literalPaints?.fills?.[0] ?? (n.paints?.fills ? v(n.paints.fills) : undefined),

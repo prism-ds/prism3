@@ -8580,6 +8580,12 @@
       "when_to_use": "The height of a small button, text field, tag or tab.",
       "resolves_to": "{ads.core.dimension.36}"
     },
+    "size.sm.min-height": {
+      "$description": "`size.sm.min-height` — the smallest height of a sign-in button: max(`size.sm.height` 36, 36) = 36px",
+      "meaning": "Control size step sm — min-height",
+      "when_to_use": "The smallest height of a small sign-in button, 36px or more at every density. A small button or field takes `size.sm.height`, which is 28px at compact.",
+      "resolves_to": "{ads.core.dimension.36}"
+    },
     "size.md.height": {
       "$description": "`size.md` control height — 44px (density: comfortable)",
       "meaning": "Control size step md — height",
@@ -12669,7 +12675,8 @@
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
         "control.size.lg.thumb",
-        "size.sm.height"
+        "size.sm.height",
+        "size.sm.min-height"
       ]
     },
     "core.dimension.40": {

@@ -155,7 +155,11 @@ export type FigmaNodePlan = {
   /** A LITERAL FONT (#2343 PR 5): the face, size and line height a provider fixes, written onto the text node in
    *  place of a text style. The executors load `family`/`style`, fall back to `fallback` when the face is not
    *  installed, and report which one landed. Present INSTEAD of `textStyle`, never beside it. */
-  literalFont?: LiteralFont;
+  literalFont?: LiteralFont & {
+    /** The text style whose SIZE the face takes (#5730, `LiteralFont.followsType`): the part's own `type`, resolved. An
+     *  executor binds the variable that style's size binds, so a size that changes with the brand or the script moves both. */
+    sizeStyle?: string;
+  };
   /** A LINEAR GRADIENT fill (#1318) — a box's `fill` at a coordinate its `PartDef.gradient` names. A SIXTH
    *  API shape, and its own field for the reason `paints` is: a gradient is a `GradientPaint` whose STOPS
    *  carry the variable bindings (`ColorStop.boundVariables.color`, via `createVariableAlias`), and
@@ -2186,7 +2190,9 @@ export const figmaAnatomyPlan = (
       literal = def.literal!.entries[key];
       if (!literal) throw new Error(`${def.id}: anatomy part '${name}' reads literal '${p.literal}' at ${JSON.stringify(paintCoord)}, and the literal record has no entry '${key}'`);
     }
-    const literalFont = p.literal === 'label' ? literal?.font : undefined;
+    const ownFont = p.literal === 'label' ? literal?.font : undefined;
+    if (ownFont?.followsType && !p.type) throw new Error(`${def.id}: anatomy part '${name}' has a literal font that follows its type, and binds no 'type'`);
+    const literalFont = ownFont?.followsType ? { ...ownFont, sizeStyle: figmaTextStyleName(resolveKey(p.type!, 'type')) } : ownFont;
     const literalTint = p.literal === 'mark' ? literal?.markTint : undefined;
     let textStyle: string | undefined;
     // A literal font REPLACES the type binding at this member: the provider fixes the face. A TEXT part only (#3783):
@@ -4039,9 +4045,9 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   return grouped.sort((a, b) => at(a) - at(b));
 };
 
-/** Every Figma text style a plan applies. */
+/** Every Figma text style a plan applies, or reads a size from (#5730). */
 export const planTextStyles = (n: FigmaNodePlan): string[] =>
-  [...(n.textStyle ? [n.textStyle] : []), ...n.children.flatMap(planTextStyles)];
+  [...(n.textStyle ? [n.textStyle] : []), ...(n.literalFont?.sizeStyle ? [n.literalFont.sizeStyle] : []), ...n.children.flatMap(planTextStyles)];
 
 /** Every Figma effect style a plan applies. Its own walker, matching `planTextStyles` — see
  *  `FigmaNodePlan.effectStyle` for why the three namespaces stay apart. */

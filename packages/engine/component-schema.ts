@@ -452,6 +452,11 @@ export type LiteralFont = {
   size: number;
   /** px. */
   lineHeight: number;
+  /** THE SIZE FOLLOWS THE PART'S OWN `type` (#5730, owner decision 2026-12-26: the words are one size for every provider). The
+   *  label is then as large as the text style the part binds, in every brand, size and script, and its line height keeps the
+   *  published `lineHeight` to `size` proportion. `size` and `lineHeight` stay what the provider publishes. Absent, the pair
+   *  is written as it is. */
+  followsType?: true;
   fallback: { family: string; style: string };
 };
 

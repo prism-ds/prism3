@@ -246,11 +246,11 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
     ...radiusModes.map((mode) => ({ $collection: 'radius', $mode: mode, variables: radiusVarsFor(mode) })),
   ].map((f) => withCodeSyntax(tree, f)); // #4667
 
-  // size — nested { <tShirt>: { height } }, plus `md.min-height`. Emit one FLOAT per leaf, aliasing
+  // size — nested { <tShirt>: { height } }, plus `sm.min-height` and `md.min-height`. Emit one FLOAT per leaf, aliasing
   // dimension. No padding: a component binds its spacing from `space/*` (the spacing model).
   const sizeVars: FigmaVar[] = [];
   for (const t of byNumericKey(Object.keys(brand.size))) {
-    // `min-height` (#1437) is the interactive target-size floor, present on `md` only; the `if (!leaf)`
+    // `min-height` is a floor, present on `md` (#1437, the target size) and `sm` (#5730, the sign-in button) only; the `if (!leaf)`
     // guard skips it on the other rungs. It is a HEIGHT (aliases the dimension grid), like `height`.
     for (const prop of ['height', 'min-height']) {
       const leaf = brand.size[t][prop];
@@ -260,7 +260,7 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
         name: ns(`size/${t}/${prop}`),
         resolvedType: 'FLOAT',
         scopes: SIZE_HEIGHT_SCOPES,
-        description: figmaSizeDescription(prop, pxFromValue(tree, leaf.$value)),
+        description: figmaSizeDescription(prop, pxFromValue(tree, leaf.$value), t),
         value: pxFromValue(tree, leaf.$value),
         alias: isAlias ? { type: 'VARIABLE_ALIAS', name: aliasFigName(leaf.$value) } : null,
       });
