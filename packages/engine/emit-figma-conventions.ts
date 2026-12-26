@@ -41,7 +41,7 @@
  *
  * STATED LIMITS. A def's code-only PROPS are not listed: the schema has no field that links a prop to the Figma
  * property that carries it, and `anatomy.codeOnly` admits them in prose. The file lists the code-only axes and
- * states, which the schema does link, and points at each def's component doc for the rest. Mode names are the
+ * states, which the schema does link, and points at each def's component doc, which lists all of its props. Mode names are the
  * default theme's: a brand that opts out of a mode (dark, high contrast) emits fewer.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -88,7 +88,7 @@ const src = (p: string, anchorText: string): string => {
 /* ── pages ───────────────────────────────────────────────────────────────────────────────────────────── */
 
 const pages = () => ({
-  rule: `The cover page comes first. Each section is a native page divider, then an empty header page named for the section, then its component pages. A component page's name starts with "${NEST_PREFIX}"; the cover and the section headers have no prefix.`,
+  rule: `The cover page comes first. Each section is a native page divider, then an empty header page named for the section, then its pages. The name of each page under a header starts with "${NEST_PREFIX}"; the cover and the section headers have no prefix.`,
   source: src(TAXONOMY_SRC, 'export const TAXONOMY'),
   cover: TAXONOMY.cover,
   prefix: NEST_PREFIX,
@@ -170,7 +170,7 @@ const components = () => ({
     source: src(TAXONOMY_SRC, 'export const leafForDef'),
   },
   codeOnly: {
-    rule: 'An axis or state listed under a component\'s `codeOnly` exists in code and has no Figma variant; the component doc says why. Code-only props are named in the same doc, not here.',
+    rule: 'An axis or state listed under a component\'s `codeOnly` exists in code and has no Figma variant on that component. Code-only props are not listed here; the component doc lists all of its props.',
     source: src(SCHEMA_SRC, 'codeOnly: CodeOnlyEntry[]'),
   },
   list: componentDefs.map(component),
@@ -183,7 +183,7 @@ const icons = () => {
   const glyphs = plans.map((p) => String(p.coord.name ?? '')).filter(Boolean);
   const placed = leafForDef(ICON_DEF_ID);
   return {
-    rule: `Each glyph is its own component named "${iconComponentName('<glyph>')}". A glyph inside another component is an instance of one of them; where a part wraps it in a frame, the instance's layer is named "${ICON_INSET_CHILD}".`,
+    rule: `Each glyph is its own component named "${iconComponentName('<glyph>')}". An icon inside another component is an instance of one of them; where a part wraps it in a frame, the instance's layer is named "${ICON_INSET_CHILD}". A component's own drawings, such as the spinner's ring, are vectors in that component, not icons.`,
     source: src(ANATOMY_SRC, 'export const iconComponentName'),
     namespace: iconComponentName(''),
     insetLayer: ICON_INSET_CHILD,
@@ -195,7 +195,7 @@ const icons = () => {
 /* ── native slots ────────────────────────────────────────────────────────────────────────────────────── */
 
 const nativeSlots = () => ({
-  rule: 'A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part, with a leading ↳ where a switch shows the slot; the layer keeps the plain name. Its default content is a placeholder, and text inside it is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma\'s defaults: no child limit, any content, default content shown.',
+  rule: 'A native slot is a region a designer fills in place on an instance. The set has one SLOT property named for the part, with a leading ↳ where a switch shows the slot, and Figma names the slot\'s layer after the property, arrow included. What a slot holds by default, such as placeholder text or item instances, is there to be replaced. Text placed directly in a slot is literal: Figma accepts no component property on a slot sublayer. Settings left out take Figma\'s defaults: no child limit, any content, default content shown.',
   source: src(SCHEMA_SRC, 'contentSlot?: true'),
   slots: componentDefs.flatMap((d) => planSetProperties(plansOf.get(d.id)!).flatMap((p) => p.type === 'SLOT'
     ? [{ component: d.id, property: p.name, ...(p.slotSettings ? { settings: p.slotSettings } : {}), ...(p.preferred?.length ? { preferred: p.preferred } : {}) }]
@@ -244,13 +244,13 @@ const furniture = () => ({
     { name: BACKDROP_COMPONENT, binds: `<root>/${BACKDROP_VARIABLE}`, source: src(TEMPLATES_SRC, 'export const BACKDROP_COMPONENT') },
   ],
   aboutFrame: {
-    rule: `An Update draws one "${ABOUT_NAME}" frame on the Cover page, beside the file's thumbnail: the engine and token contract versions, the date it was drawn, and what changed in the latest release. A later Update redraws it when it changes a set, or finds the frame missing or drawn for another engine or token contract. It carries shared plugin data under namespace "${ABOUT_NS}", key "${ABOUT_KEY}", so a reader can skip it; a copy a designer edited is renamed "${ABOUT_NAME} (edited)" and loses the tag.`,
+    rule: `An Update draws one "${ABOUT_NAME}" frame on the Cover page, beside the file's thumbnail: the engine and token contract versions, the date it was drawn, and what changed in the latest release. A later Update redraws it when it saves a named version before changing sets or pages, or finds the frame missing or drawn for another engine or token contract; a run that stops part way leaves it. It carries shared plugin data under namespace "${ABOUT_NS}", key "${ABOUT_KEY}", so a reader can skip it; a copy a designer edited is renamed "${ABOUT_NAME} (edited)" and loses the tag.`,
     name: ABOUT_NAME,
     tag: { namespace: ABOUT_NS, key: ABOUT_KEY },
     source: src(ABOUT_SRC, 'export const ABOUT_KEY'),
   },
   coverFrame: {
-    rule: `Once a cover is added in Docs, the Cover page carries one 1920 × 1080 "${COVER_NAME}" frame, the library cover, set as the file thumbnail while the file has none of its own: the library's name centered, a subtitle under it, the engine version it was last updated with at bottom-left, and an empty "${LOGO_NAME}" slot at top-right. Its fill binds <root>/${GROUND_VARIABLE}, the name binds <root>/${NAME_INK_VARIABLE}, and the subtitle and version bind <root>/${TEXT_INK_VARIABLE}. It carries shared plugin data under namespace "${COVER_NS}", key "${COVER_KEY}"; its parts carry key "${COVER_PART_KEY}": "brand" (the name), "subtitle", "version" or "logo". Every Update sets the version text while it is there; a cover a designer edited keeps every other layer as they left it, and anything placed in the logo slot is never an edit.`,
+    rule: `Once a cover is added in Docs, the Cover page carries one 1920 × 1080 "${COVER_NAME}" frame, the library cover, set as the file thumbnail while the file has none of its own: the library's name centered, a subtitle under it, the engine version it was last updated with at bottom-left, and an empty "${LOGO_NAME}" slot at top-right. Its fill binds <root>/${GROUND_VARIABLE}, the name binds <root>/${NAME_INK_VARIABLE}, and the subtitle and version bind <root>/${TEXT_INK_VARIABLE}. It carries shared plugin data under namespace "${COVER_NS}", key "${COVER_KEY}"; its parts carry key "${COVER_PART_KEY}": "brand" (the name), "subtitle", "version" or "logo". Unless the cover is switched off in Docs, every Update sets the version text while it is there; a cover a designer edited keeps every other layer as they left it, and anything placed in the logo slot is never an edit.`,
     name: COVER_NAME,
     tag: { namespace: COVER_NS, key: COVER_KEY },
     parts: { key: COVER_PART_KEY, values: ['brand', 'subtitle', 'version', 'logo'] },
@@ -269,7 +269,7 @@ const furniture = () => ({
     },
   },
   fileTemplates: {
-    rule: 'Page headers are instances of these sets. They live on the Sandbox section\'s file components page with the furniture templates, and their names start with "_" so a library leaves them out.',
+    rule: `Page headers are instances of "${SECTION_HEADER_SET}"; "${HEADINGS_SET}" is a labeling set a designer places by hand. Both live on the Sandbox section's file components page with the furniture templates, and their names start with "_" so a library leaves them out.`,
     names: [SECTION_HEADER_SET, HEADINGS_SET],
     source: src(FILE_COMPONENTS_SRC, 'export const SECTION_HEADER_SET'),
   },
