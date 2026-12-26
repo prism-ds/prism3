@@ -30,8 +30,10 @@
 import { subscribe } from '../state/store';
 import { SAVE_FIRST } from '../state/leave-guard';
 import { RESET_COPY } from '../state/reset-brand';
-import { glyph, h, hook, isLeaving, leave, pageHead, setBusy, tile, unleave } from './dom';
+import { glyph, h, hook, isLeaving, leave, pageHead, setBusy, solidGlyph, tile, unleave } from './dom';
+import { LEVELS } from './message-cards';
 import { must } from '../must';
+import { infoTip } from '../ui/lever-kit';
 import { afterFrame } from '../ui/next-task';
 
 /** The brand menu's state, read from `main.ts` on every repaint. */
@@ -44,8 +46,8 @@ export type BarView = {
    *  belongs to. Empty on an empty file (no brand has been chosen yet), which lists none and offers no "Add a brand…". */
   readonly brands: readonly { readonly key: string; readonly label: string; readonly hex: string; readonly current: boolean; readonly desc: string }[];
   /** A "New project…" waiting on the overwrite confirm (#160, #722, #1033), beneath that item. `text` is `main.ts`'s sentence,
-   *  which names both origins. */
-  readonly confirm: { readonly text: string } | null;
+   *  which names both origins. `failed` (#6258): the last of its two downloads pressed made no file. */
+  readonly confirm: { readonly text: string; readonly failed: boolean } | null;
   /** Whether the Export area's content is drawn: while the area is open (`main.ts`). */
   readonly exportOpen: boolean;
   /** #2879: a home shows in place of the studio (`shell/home.ts`). The bar then names it, the library's name with its
@@ -74,6 +76,8 @@ export type ExportRow = {
       readonly key: string; readonly label: string; readonly desc: string;
       readonly options: readonly { readonly value: string; readonly label: string; readonly on: boolean }[];
     }[];
+    /** Whether any of them isn't at its default. */
+    readonly changed: boolean;
     readonly cap: string;
     readonly files: readonly string[];
     readonly sampleCap: string;
@@ -226,6 +230,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
    *  page keeps its scroll, and a row that failed is not announced again because another one moved. */
   let expNode: HTMLElement | null = null;
   const expDrawn = new Map<string, { key: string; node: HTMLElement }>();
+  /** The token files' options and their sample, open while the page is: a setting redraws the row, and must not close them. */
+  let optionsOpen = false, sampleOpen = false;
   const drawExport = (x: ExportView): HTMLElement => {
     const parts = new Map<string, readonly [unknown, () => HTMLElement]>([['note', [x.note, () => exportNote(x.note)]]]);
     for (const row of x.groups.flatMap((g) => g.rows)) parts.set(row.id, [row, () => exportRow(row)]);
@@ -279,7 +285,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     if (want.length !== root.children.length || want.some((n, i) => root.children[i] !== n)) root.replaceChildren(...want);
 
     // #2909: Export is an area: its content is drawn into the area's page. Only what changed is redrawn (#2487 A10).
-    if (!v.exportOpen) { expNode = null; expDrawn.clear(); }
+    if (!v.exportOpen) { expNode = null; expDrawn.clear(); optionsOpen = sampleOpen = false; }
     const page = v.exportOpen ? [drawExport(lend.exportView())] : [];
     if (page.length !== placed.exportPage.children.length || page.some((n, i) => placed.exportPage.children[i] !== n)) placed.exportPage.replaceChildren(...page);
 
@@ -337,7 +343,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     np.onclick = () => act.newProject();
     menu.append(np);
     // Beneath the item it belongs to, so the sentence sits where the click was.
-    if (v.confirm) menu.append(confirmBox(v.confirm.text));
+    if (v.confirm) menu.append(confirmBox(v.confirm));
     menu.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); act.closeMenu(); sel.focus(); return; }
       if (!(e.target instanceof HTMLElement) || !e.target.matches('.p3-menu-item')) return;
@@ -353,9 +359,19 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     return menu;
   };
 
+  /** A download that made no file (#5913 Q1): the words Export and the replace question share. DRAFT. */
+  const failedLine = (role: string): HTMLElement => {
+    const line = hook(h('p', 'p3-export-failed'), role);
+    line.setAttribute('role', 'alert');
+    // The message rules' look (#5484, Q6258.1 A): the words in the page's ink, the level on the icon alone.
+    line.dataset.level = 'warning';
+    line.append(solidGlyph(LEVELS.warning.d, null), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
+    return line;
+  };
+
   /** The overwrite confirm (#160, #722, #1033): its sentence, the two downloads (#3982, Q-WS1 A), then Replace brand
    *  and Cancel. A download leaves the confirm as it is: the designer saves, then answers. */
-  const confirmBox = (text: string): HTMLElement => {
+  const confirmBox = ({ text, failed }: NonNullable<BarView['confirm']>): HTMLElement => {
     const box = h('div', 'p3-confirm');
     box.append(hook(h('p', 'p3-confirm-line', text), 'overwrite-confirm'));
     const save = h('div', 'p3-confirm-row');
@@ -370,6 +386,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       save.append(b);
     }
     box.append(save);
+    // #6258: under the button pressed, and above the one that loses the work.
+    if (failed) box.append(failedLine('overwrite-failed'));
     const row = h('div', 'p3-confirm-row');
     const rep = hook(h('button', 'p3-btn p3-btn-primary', 'Replace brand'), 'overwrite-replace');
     rep.type = 'button';
@@ -430,12 +448,24 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     if (r.busy) setBusy(go, true);
     go.disabled = r.off;
     go.onclick = () => act.download(r.id);
-    row.append(text, go);
+    const acts = h('div', 'p3-export-acts');
+    const box = r.options && exportOptions(r.options);
+    if (r.options && box) {
+      const more = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink', 'Options'), 'export-options-toggle');
+      more.type = 'button';
+      more.setAttribute('aria-controls', box.id);
+      more.setAttribute('aria-label', `Options for ${r.name}${r.options.changed ? ', changed' : ''}`);
+      if (r.options.changed) more.append(hook(h('span', 'p3-dot p3-export-mark'), 'export-options-mark'));
+      const show = (): void => { box.hidden = !optionsOpen; more.setAttribute('aria-expanded', String(optionsOpen)); };
+      more.onclick = () => { optionsOpen = !optionsOpen; show(); };
+      show();
+      acts.append(more);
+    }
+    acts.append(go);
+    row.append(text, acts);
     if (r.failed) {
       const wrong = h('div', 'p3-export-wrong');
-      const line = hook(h('p', 'p3-export-failed'), 'export-failed');
-      line.setAttribute('role', 'alert');
-      line.append(glyph('warn'), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
+      const line = failedLine('export-failed');
       const again = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink', 'Try again'), 'export-again');
       again.type = 'button';
       again.setAttribute('aria-label', `Try again: ${r.name}`);
@@ -444,18 +474,22 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       wrong.append(line, again);
       row.append(wrong);
     }
-    if (r.options) row.append(exportOptions(r.options));
+    if (box) row.append(box);
     return row;
   };
   /** The token files' settings (#723), the files they make and a sample of them. */
   const exportOptions = (x: NonNullable<ExportRow['options']>): HTMLElement => {
     const box = hook(h('div', 'p3-export-options'), 'export-options');
+    box.id = 'p3-export-options';
     // #3337: the settings are one list, a grid at the row rhythm (`.p3-export-sets`).
     const sets = h('div', 'p3-export-sets');
     for (const s of x.settings) {
       const row = h('div', 'p3-export-set');
+      const head = h('div', 'p3-export-sethead');
       const lab = h('div', 'p3-export-lab', s.label);
       lab.id = `p3-export-lab-${s.key}`;
+      const about = infoTip(`p3-export-tip-${s.key}`, s.label, s.desc);
+      head.append(lab, about.button);
       const sseg = h('div', 'p3-seg p3-export-oseg');
       sseg.dataset.key = s.key;   // #3553 Q-UI7 A: the Token names options alone are set in mono (`chrome.css`)
       // #4221: a radio group named by its label, one Tab stop, the arrow keys between options, as the levers' choices
@@ -482,23 +516,28 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
         // #4465: after the frame, since focus() can scroll.
         afterFrame(() => document.querySelector<HTMLElement>(`.p3-export-oseg[data-key="${CSS.escape(s.key)}"] [aria-checked="true"]`)?.focus());
       });
-      row.append(lab, sseg, h('p', 'p3-bardlg-note', s.desc));
+      row.append(head, sseg, about.tip);
       sets.append(row);
     }
     // Every name, up to a point, then a count; `title` keeps the full list one hover away.
     const files = hook(h('p', 'p3-export-files', x.files.length <= 4 ? x.files.join('\n') : `${x.files.slice(0, 3).join('\n')}\n+${x.files.length - 3} more`), 'export-list');
     files.title = x.files.join('\n');
     const made = h('div', 'p3-export-made');
-    made.append(h('div', 'p3-menu-cap', x.cap), files, h('div', 'p3-menu-cap', x.sampleCap));
+    made.append(h('div', 'p3-menu-cap', x.cap), files);
+    const sample = hook(h('details', 'p3-export-sample'), 'export-sample');
+    sample.open = sampleOpen;
+    sample.ontoggle = () => { sampleOpen = sample.open; };
+    sample.append(h('summary', undefined, 'See a sample'), h('div', 'p3-menu-cap', x.sampleCap));
+    made.append(sample);
     // One block per file, its name above it when there are several: the text has to stay the bytes the download writes.
     for (const f of x.sample) {
-      if (x.sample.length > 1) made.append(h('div', 'p3-export-pname', f.name));
+      if (x.sample.length > 1) sample.append(h('div', 'p3-export-pname', f.name));
       // A scroll region, so it is a Tab stop rather than one Chromium adds behind its back.
       const pre = hook(h('pre', 'p3-export-pre', f.text), 'export-preview');
       pre.tabIndex = 0;
-      made.append(pre);
+      sample.append(pre);
     }
-    box.append(sets, made);
+    box.append(h('p', 'p3-bardlg-note', 'Most builds need none of these.'), sets, made);
     return box;
   };
 

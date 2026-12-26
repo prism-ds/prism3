@@ -336,10 +336,10 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    element, beside shadcn's `.dark` (`brandRules`, `packages/engine/web-themes.ts`). They set only what differs. A radius,
    font or easing two brands don't share is read from `--<key>-value`, as shadows are (#4309), because Tailwind writes a
    literal into each utility. Light inside dark stays out, as in stock shadcn, and so does high contrast, which those
-   themes don't carry (Q-WB1, #4472 comment 7984629868, open; built as recommended). A file with one brand ships the same bytes.
+   themes don't carry (§4.10). A file with one brand ships the same bytes.
    `theme_brand` and `export_theme` take `brands`, a list added to `brand` by `addBrandAsModes`. The result lists every brand
-   with its modes and what the file kept, and each contrast failure carries `brand` and `appearance` (Q-WB2, same comment,
-   open; built as recommended). A call with one brand returns what it did.
+   with its modes and what the file kept, and each contrast failure carries `brand` and `appearance` (§4.11).
+   A call with one brand returns what it did.
    Gates: `lint-brand-css.ts` [THEME] compiles both themes in stock Tailwind and compares each nested element with the token
    CSS; `lint-shadcn-contrast.ts` measures Brand B; `test.ts` #4472 MCP brands (a) to (e).
 9. **Guides and skills.** `prism3-theme`, `prism3-build-ui`, and a public guide.
@@ -464,6 +464,19 @@ Clean up, which removes one only on the designer's confirm and keeps one a layer
 expects to rebuild the Prism3 template, which clears its extra modes there.
 
 **Not built when recorded.** The run log named an old mode only where its name matched a brand in the file (#5356).
+
+### 4.10 Decided (2026-12-24, #4472): the shadcn theme keeps shadcn's own dark rule, so a light section inside a dark page stays out
+
+Q-WB1 A. The shadcn/ui and Tailwind themes switch dark on shadcn's `.dark` alone. An element inside `.dark` can change brand
+and can't go back to light, and neither theme carries high contrast. The token CSS does both (§3 step 8).
+
+**Built in #6138.**
+
+### 4.11 Decided (2026-12-24, #4472): the MCP takes a `brands` list beside `brand`
+
+Q-WB2 A. `theme_brand` and `export_theme` take the added brands as `brands`. A call with one brand returns exactly what it did.
+
+**Built in #6138.**
 
 ---
 

@@ -292,7 +292,6 @@ export const NUIA_CLEAN_BY_TSCONFIG: readonly { tsconfig: string; clean: readonl
     'apps/studio/src/preview/layout.ts',
     'apps/studio/src/preview/sections/button-layout.ts',
     'apps/studio/src/preview/sections/interactive.ts',
-    'apps/studio/src/preview/sections/motion-transitions.ts',
     'apps/studio/src/preview/sections/radius.ts',
     'apps/studio/src/preview/sections/weights-by-face.ts',
     'apps/studio/src/preview/shape.ts',

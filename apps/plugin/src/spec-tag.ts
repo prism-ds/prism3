@@ -56,6 +56,19 @@ export const nameCopies = (n: unknown, key: string): void => {
   }
 };
 
+/** NAME WHAT NOBODY CAN TELL FROM A COPY (#5977): the live panels of `defId` on `parent` with no id, two or more of them, whose set
+ *  is gone. Prism3 leaves each now, since either may be the original (`surelyOwn`). Once one moves away the other would read as
+ *  Prism3's, so each is given another's id and stays the designer's. */
+export const nameLeft = (parent: unknown, defId: string, sets: ReadonlySet<string>, key: string): void => {
+  const left = ((parent as { children?: readonly Tagged[] } | null | undefined)?.children ?? []).filter((c) => {
+    try {
+      const t = JSON.parse(c.getSharedPluginData?.(SPEC_PANEL_NS, key) || '{}') as Partial<SpecTag>;
+      return t.state === 'live' && t.def === defId && t.id === undefined && !sets.has(String(t.set));
+    } catch { return false; }
+  });
+  for (const c of left) nameCopies(c, key);
+};
+
 /** REMOVE PRISM3'S OWN PANEL, its copies named first (`nameCopies`). */
 export const removeOwn = (n: unknown, key: string): void => { nameCopies(n, key); (n as { remove?(): void }).remove?.(); };
 

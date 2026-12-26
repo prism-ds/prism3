@@ -17,6 +17,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { releases, unreleased } from './docs-data/releases.mjs';
+import { drawnPages } from './docs-route.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = join(REPO, 'docs/public/releases');
@@ -53,6 +54,23 @@ const declared = (c: string): number => notes.filter((f) => readFileSync(join(RE
 const classes = ['minor', 'patch', 'major'];
 ok(Object.keys(pending.byClass).every((c) => classes.includes(c)) && classes.every((c) => (pending.byClass[c] ?? 0) === declared(c)), 'the unreleased changes are counted by the class each note declares', `got ${JSON.stringify(pending.byClass)}, the notes declare ${classes.map((c) => `${c} ${declared(c)}`).join(', ')}`);
 ok(pending.since === newestFirst[0], 'unreleased means since the newest release', `got ${pending.since}`);
+
+// The page that shows them (Q-DS5), as the site serves it: every note's words, whole, once, under the heading its header asks for.
+const page = drawnPages().find((p: { path: string }) => p.path === 'releases/unreleased.html')?.html ?? '';
+const bare = (t: string): string => t.replace(/<\/?(?:[a-z][a-z0-9]*)(?: [^>]*)?>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const under = new Map([...page.matchAll(/<section class="sec" aria-labelledby="(\w+)">([\s\S]*?)<\/section>/g)].map((m) => [m[1], (/<ul class="changes">([\s\S]*)<\/ul><\/div>/.exec(m[2])?.[1] ?? '').split(/<li>(?=<details>|<p>)/).slice(1).map(bare)]));
+const lost = notes.filter((f) => {
+  const [, header, text] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readFileSync(join(REPO, f), 'utf8')) ?? ['', '', ''];
+  const kind = /^(token|component)-contract: breaking/m.test(header) ? 'breaking' : /^engine: (\w+)/m.exec(header)?.[1] ?? '';
+  const words = text.replace(/\]\([^)]*\)/g, ']').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return !(under.get(kind) ?? []).includes(words);
+});
+// The words above are compared without their signs, so this holds the signs: a span cut in two leaves its mark as text.
+const loose = [...(/<main[\s\S]*<\/main>/.exec(page)?.[0] ?? '').replace(/<code>[\s\S]*?<\/code>/g, '').matchAll(/.{0,40}(?:`|\*\*(?!\.)).{0,40}/g)].map((m) => m[0]);
+ok(loose.length === 0, 'the Unreleased page leaves no mark of bold or code standing as text', `${loose.length}: ${loose.slice(0, 3).join(' | ')}`);
+const rows = [...under.values()].reduce((n, l) => n + l.length, 0);
+ok(rows === notes.length && lost.length === 0, `the Unreleased page shows each of the ${notes.length} notes whole, once, under its class`, `${rows} rows; not found: ${lost.length}: ${lost.slice(0, 5).join(', ')}`);
+ok(page.includes(`<a href="${newestFirst[0]}.html">${newestFirst[0]}</a>`) && page.includes(`<li>Changes <b>${notes.length}</b></li>`), 'the Unreleased page says since when, and how many');
 
 console.log(`\n${executed - failed}/${executed} passed`);
 if (failed) process.exit(1);

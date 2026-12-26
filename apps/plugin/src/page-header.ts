@@ -200,6 +200,8 @@ export const ensurePageHeader = async (
   api: PageHeaderApi,
   page: HeaderPage,
   copy: HeaderCopy,
+  /** Nodes that sit under a header of their own, so this one isn't measured over them (#5510: the right-to-left sets). */
+  apart: (n: HNode) => boolean = () => false,
 ): Promise<PageHeaderOutcome> => {
   // Exact case first, then any case (#1733 net): a file holding both `_Section-header` and a user's
   // `_section-header` keeps the plugin-built one, as before the case-insensitive match.
@@ -233,7 +235,7 @@ export const ensurePageHeader = async (
   // A FIRST BUILD: measure the VISIBLE content before anything is added to the page (a hidden scratch node
   // must not widen or move the header, #1711 net), the blocks with headers of their own left out (#3172).
   const blocks = Object.keys(leafForDef(copy.primary)?.leaf.blockHeaders ?? {}).flatMap((d) => blockOf(top, d));
-  const shown = top.filter((n) => n.visible !== false && !tagOf(n) && !blocks.includes(n));
+  const shown = top.filter((n) => n.visible !== false && !tagOf(n) && !blocks.includes(n) && !apart(n));
   return placeOver(api, page, set, shown, copy);
 };
 
@@ -328,11 +330,11 @@ const blockCopy = (def: string, title: string, defs: readonly { id: string; summ
  * THE HEADER A BUILD OF `defId` LABELS ITS PAGE WITH: the block's own (#3172) for a def that has one, else the page's.
  * `key` is how a run keeps one label per header: the page's name, and the def beside it for a block's.
  */
-export const headerFor = (defId: string, pageName: string, defs: readonly { id: string; name: string; summary: string }[]): { key: string; label(api: PageHeaderApi, page: HeaderPage): Promise<PageHeaderOutcome> } | null => {
+export const headerFor = (defId: string, pageName: string, defs: readonly { id: string; name: string; summary: string }[], apart?: (n: HNode) => boolean): { key: string; label(api: PageHeaderApi, page: HeaderPage): Promise<PageHeaderOutcome> } | null => {
   const title = blockHeaderTitle(defId);
   if (title) return { key: `${pageName}\u0000${defId}`, label: (api, page) => ensureBlockHeader(api, page, defId, blockCopy(defId, title, defs)) };
   const copy = pageHeaderCopy(defId, defs);
-  return copy ? { key: pageName, label: (api, page) => ensurePageHeader(api, page, copy) } : null;
+  return copy ? { key: pageName, label: (api, page) => ensurePageHeader(api, page, copy, apart) } : null;
 };
 
 /** Refresh a found header's placeholder text, as the page's header is refreshed on a rebuild. */
@@ -354,12 +356,15 @@ const refresh = async (api: PageHeaderApi, page: HeaderPage, n: HNode, copy: Hea
  * Ensure `def`'s block on `page` carries its own header (#3172): found by its tag anywhere on the page and only its
  * placeholder text refreshed, else placed over the block by the page header's rule and tagged.
  */
-export const ensureBlockHeader = async (api: PageHeaderApi, page: HeaderPage, def: string, copy: HeaderCopy): Promise<PageHeaderOutcome> => {
+export const ensureBlockHeader = (api: PageHeaderApi, page: HeaderPage, def: string, copy: HeaderCopy): Promise<PageHeaderOutcome> =>
+  ensureHeaderOver(api, page, def, copy, () => blockOf(page.children as readonly HNode[], def));
+/** The header tagged `tag` on `page`, refreshed, or placed over the visible nodes among `block`'s. */
+export const ensureHeaderOver = async (api: PageHeaderApi, page: HeaderPage, tag: string, copy: HeaderCopy, block: () => readonly HNode[]): Promise<PageHeaderOutcome> => {
   const set = headerSet(api);
   if (!set) return { page: page.name, status: 'skipped', reason: 'no-set' };
-  const found = allOn(page).find((n) => tagOf(n) === def);
+  const found = allOn(page).find((n) => tagOf(n) === tag);
   if (found) return refresh(api, page, found, copy);
-  return placeOver(api, page, set, blockOf(page.children as readonly HNode[], def).filter((n) => n.visible !== false), copy, def);
+  return placeOver(api, page, set, block().filter((n) => n.visible !== false), copy, tag);
 };
 
 /** A block header Update owes (#3172): the def, its title, the page by full name, and `from`, the former page whose

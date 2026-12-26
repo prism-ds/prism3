@@ -2,15 +2,14 @@
  * Motion, the preview (#4571, owner decision Q-ME3 A: split from the Depth & motion preview, UI redesign S9.2).
  *
  * WHAT IT SHOWS, in the legacy Style guide's markup: one section, **Motion**, headed and described as the lever section
- * it pairs with (Q23): the brand's curves with the roles that use each; the durations, with the spinner's turn apart as a
- * loop (T9), the stagger and the millisecond building blocks; springs; and the presets traced, with Play or Replay and a
- * Slow motion choice (D7 A, D9 A). All of it in the previewed mode only. A Presets edit on the levers re-times the traces.
+ * it pairs with, holding the stage. The curves, durations, building blocks and springs are under All details on the settings
+ * (`domains/motion-reference.ts`; Q-MO7 A, #5484, which ends Q23's pairing for Motion).
  *
- * WHEN THE TRACES PLAY (owner decision D9 A): once after any Motion edit, and on Play or Replay, at real speed unless a
- * Slow motion divisor is chosen. A Motion edit is a repaint from the `brand` topic that changes what the traces draw in
- * the same mode (a duration or a preset's curve); a mode change or a mount plays nothing. With reduced motion on they
- * never play by themselves, and the section says "Reduced motion is on: playing once on request."; Play still plays
- * them once. The Slow motion choice is view state, kept here across repaints, and never written to the brand (#574).
+ * WHEN IT PLAYS (owner decision D9 A): once after any Motion edit, and on Play or Replay, at real speed unless a Slow
+ * motion divisor is chosen. A Motion edit is a repaint from the `brand` topic that changes what the stage could draw in
+ * the same mode; a mode change or a mount plays nothing. With reduced motion on it never plays by itself, and the section
+ * says "Reduced motion is on: playing once on request."; Play still plays it once. The Slow motion choice is view state,
+ * kept here across repaints, and never written to the brand (#574).
  *
  * WHAT THE STAGE SHOWS (#5484): the preset last edited on the levers or chosen on the stage (`state/motion-view.ts`).
  *
@@ -29,18 +28,13 @@
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier.
  */
 import { redrawKept } from '../ui/lever-kit';
-import { lastGoodInput, rebuild, subscribe, theme } from '../state/store';
+import { lastGoodInput, subscribe, theme } from '../state/store';
 import { motionBeforeInput, motionDefaultInput } from '../state/motion-default';
-import { homePattern, motionView, onView } from '../state/motion-view';
-import { everywhereReach, presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
-import { isDerived } from '../state/verdict';
+import { choosePattern, homePattern, motionView, onView } from '../state/motion-view';
 import { h, hook } from '../shell/dom';
 import { PRESET_SAYS } from '../ui/motion-words';
 import { DOMAINS, type PageData } from '../shell/pages';
-import {
-  durationRampSection, motionCurvesSection, motionStageSection, motionTransitionsSection, presetCurveOf, springsSection,
-  type CompareWith, type DurationsCopy, type StageCopy, type TransitionsCopy,
-} from './sections/index';
+import { motionStageSection, type CompareWith, type StageCopy } from './sections/index';
 import { brandTheme, type BrandInput, type Theme } from '@prism3/engine';
 import { SG_SURFACES, ground, palSection } from './sections/kit';
 import { motionContext, sideOf } from './motion-context';
@@ -67,32 +61,6 @@ export const patternLabel = (name: string): string => {
 };
 
 export const MOTION_PREVIEW_COPY = {
-  curves: { title: 'Curves', desc: 'The six curves are fixed. Each role picks one.' },   // title DRAFT (concept v6's)
-  durations: {
-    title: 'Durations',
-    desc: 'Each duration at this tempo, and its reduced-motion value.',
-    head: ['Step', 'Duration', 'Reduced motion'],                     // DRAFT
-    eliminated: 'none',                                               // DRAFT
-    stagger: 'Between items that animate one after another.',         // DRAFT
-    spinTitle: 'spin',                                                // the token's own name
-    spinNote: 'A loop, not a step: the same at every tempo.',
-    perTurn: (ms: number) => `${ms}ms per turn`,                       // DRAFT
-    // #4693: approved by the owner (2026-12-05, decision A) as written.
-    reducedTurn: (ms: number) => `reduced ${ms}ms`,
-    // #2790: approved by the owner (2026-12-04, decision A) as written.
-    sweepTitle: 'Progress sweep',
-    sweepNote: 'The same at every tempo. Under reduced motion it sweeps slower, never stops.',
-    perSweep: (ms: number) => `${ms}ms per sweep`,
-    blocksTitle: 'Building blocks',
-    blocksDesc: 'Every millisecond value the durations use.',
-  } satisfies DurationsCopy,
-  springs: { title: 'Springs', desc: 'For platforms that animate with springs. Read-only.' },
-  transitions: {
-    title: 'Presets',                                                 // DRAFT (#2857, for the owner)
-    desc: 'Each preset at this tempo, along its easing curve.',   // DRAFT (#2857, for the owner)
-    play: 'Play', replay: 'Replay', slow: 'Slow motion', off: 'Off',
-    reduced: 'Reduced motion is on: playing once on request.',
-  } satisfies TransitionsCopy,
   /** #4571 PR 3: the stage. The owner approved these on #4665 (2026-11-28): the delay suffix B, and the Used by chips in
    *  human labels as in wireframe A. Its own title and description went with #5484: the stage opens the section. */
   stage: {
@@ -114,19 +82,6 @@ export const MOTION_PREVIEW_COPY = {
     changed: 'changed',
     was: (ms: number) => `was ${ms}ms`,                                 // DRAFT (#5484)
     kind: { fade: 'fades instead', off: 'off' },
-    /** #4571 PR 5: the track editor. DRAFT, in the PR's "Strings for owner approval"; the question is wireframe B's. */
-    track: {
-      preset: 'Preset', distance: 'Distance', px: 'px', scale: 'Start scale', reduced: 'Reduced',
-      dflt: (v: string) => `${v} (default)`,
-      self: 'its own size',
-      // The track by its timeline label (`toast · transform`), an exit half as the preset rows title it (`fade exit`).
-      ask: (track: string, preset: string) => `Change ${track} only, or ${preset} everywhere it plays?`,
-      only: (track: string) => `${track} only`,
-      everywhere: (preset: string, n: number) => `${preset} everywhere · ${n} ${n === 1 ? 'pattern' : 'patterns'}`,
-      cancel: 'Cancel',
-      reset: 'Reset',
-      brandWide: 'Tracks are brand-wide. Preview Light to edit them.',
-    },
     /** #4693: approved by the owner (2026-12-04, decision A). */
     loops: 'Loops',
   } satisfies StageCopy,
@@ -142,9 +97,6 @@ let slowmo = 1;
  *  itself. */
 let reducedView = false;
 let compare: CompareWith = 'off';
-/** The open track on the stage's timeline (#4571 PR 5), by its key: view state, closed when the pattern changes. */
-let stageTrack: string | null = null;
-
 /** A baseline: the engine run again on `make(lastGoodInput)`, once per input. */
 const baseline = (make: (now: BrandInput) => BrandInput): (() => Theme) => {
   let kept: { input: BrandInput; theme: Theme } | null = null;
@@ -177,12 +129,11 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   });
   fit.observe(stack);
   cleanups.push(() => fit.disconnect());
-  /** Whether the traces have played on this visit: Play becomes Replay. */
+  /** Whether the stage has played on this visit: Play becomes Replay. */
   let played = false;
-  /** What the traces drew last, and in which mode: a change in the same mode is a Motion edit. */
+  /** What the stage drew from last, and in which mode: a change in the same mode is a Motion edit. */
   let lastDrawn: string | null = null;
   let lastMode: string | null = null;
-  let play: () => void = () => {};
   let playStage: () => void = () => {};
   /** Whether the stage plays again each time it ends (#5484). Off on every visit, so nothing loops unasked. */
   let loop = false;
@@ -200,48 +151,31 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
     const mot = copyOf('Motion');
     const m = palSection(mot.title, mot.desc);
     const reduced = reducedMotion();
-    const traces = motionTransitionsSection(mo, cur, {
-      slowmo, reduced, played,
-      onSlowmo: (v) => { slowmo = v; paint('mode'); },
-      onPlay: () => { played = true; },
-    }, C.transitions);
     const base = sideOf(compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme());
     const stage = motionStageSection(c, sideOf(theme), base, cur, {
         preset: motionView.preset, pattern: motionView.pattern ?? homePattern(mo.patterns ?? [], motionView.preset), slowmo, reduced, played, narrow, reducedView, compare, loop: loop && !reduced,
-        onPick: (pattern) => { motionView.pattern = pattern; stageTrack = null; paint('mode'); },
+        onPick: (pattern) => choosePattern(mo.patterns ?? [], pattern, false),
         says: PRESET_SAYS[motionView.preset] ?? '',
         onLoop: (on) => { loop = on; if (on) played = true; paint('mode'); },
         onSlowmo: (v) => { slowmo = v; paint('mode'); },
         onPlay: () => { played = true; },
         onReducedView: (on) => { reducedView = on; paint('mode'); },
         onCompare: (on) => { compare = on; paint('mode'); },
-        // #4571 PR 5: the track editor's writes, brand-wide, so in Light only (§4.1). Each rebuilds, and the brand
-        // repaint plays the edit once (D9 A).
         shadow,
-        track: stageTrack, onTrack: (k) => { stageTrack = k; paint('mode'); },
-        edits: cur === 'light' && !isDerived(cur) ? {
-          set: trackSet,
-          field: (p, k, f, v) => { setTrackField(p, k, f, v); rebuild(); },
-          everywhere: (from, to) => { presetEverywhere(mo, from, to); rebuild(); },
-          reach: (from, to) => everywhereReach(mo, from, to).length,
-          reset: (p, k) => { resetTrack(p, k); rebuild(); },
-        } : null,
       }, C.stage);
     playStage = stage.play;
-    play = () => { traces.play(); stage.play(); };
-    m.append(stage.node, motionCurvesSection(mo, cur, C.curves), durationRampSection(mo, cur, C.durations), springsSection(mo.spring, C.springs), traces.node);
+    m.append(stage.node);
 
     const secs = [m];
     // Q24: each section's container on the levers panel's gray, as the other previews' are.
     for (const s of secs) s.classList.add('p3-sgsec');
     card.replaceChildren(...secs.map((s) => ground(c, s, page)));
 
-    // D9: a Motion edit plays the traces once, at the chosen speed, unless reduced motion is on.
-    const drawn = JSON.stringify([mo.motionByMode?.[cur]?.duration ?? mo.duration, mo.presets, mo.patterns, mo.presets.map((p) => presetCurveOf(mo, cur, p))]);
+    // D9: a Motion edit plays the stage once, at the chosen speed, unless reduced motion is on.
+    const drawn = JSON.stringify([mo.motionByMode?.[cur]?.duration ?? mo.duration, mo.presets, mo.patterns, mo.easing, mo.easingRolesByMode?.[cur], mo.easingRoles]);
     if (why === 'brand' && lastDrawn !== null && lastMode === cur && drawn !== lastDrawn && !reduced) {
       played = true;
-      play();
-      card.querySelector<HTMLElement>('[data-p3="motion-play"]')!.textContent = C.transitions.replay;
+      playStage();
       card.querySelector<HTMLElement>('[data-p3="motion-stage-play"]')!.textContent = C.stage.replay;
     }
     // A repaint draws a new stage, so a stage that was looping picks up again on it.
@@ -252,10 +186,9 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   cleanups.push(subscribe('brand', () => paint('brand')), subscribe('mode', () => paint('mode')));
   // #5484: a tile chosen on the settings is a request to see it, so the stage draws it and plays it once (D9 A), never by
   // itself under reduced motion.
-  cleanups.push(onView(() => {
-    stageTrack = null;
+  cleanups.push(onView((play) => {
     paint('mode');
-    if (!loop && !reducedMotion()) {
+    if (play && !loop && !reducedMotion()) {
       played = true;
       playStage();
       card.querySelector<HTMLElement>('[data-p3="motion-stage-play"]')!.textContent = MOTION_PREVIEW_COPY.stage.replay;

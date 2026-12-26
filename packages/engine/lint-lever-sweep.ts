@@ -207,6 +207,8 @@ const BINDING_DEFECTS: BindingDefect[] = [];
 // ── REFUSALS: a setting the engine is RIGHT to reject on a brand, matched by message ─────────────────
 type Refusal = { brand: BrandId; lever: string; value: Value; message: RegExp; reason: string };
 const REFUSALS: Refusal[] = [
+  { brand: 'harbor', lever: 'brandColors', value: [], message: /^surfaces\.light\.base: palette 'sand' is not a declared palette /,
+    reason: "harbor's light page is on its own `sand` (#5976), so a brand with no colors has no page. Studio takes the page back to white when it removes one" },
   { brand: 'harbor', lever: 'typography.titleFloor', value: 16, message: /titleFloor 16 is incompatible with typeScale 'compact'/,
     reason: 'harbor runs the compact type scale, which already places a title at 16px (the lever description says so)' },
   // #3077: the seed's title ramp starts at a 20px title.2xs (titleFloor 16), so compact is refused for that pairing,

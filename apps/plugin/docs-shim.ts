@@ -10,7 +10,10 @@
  *     refers to it; a text it writes needs its font loaded, as writing `characters` does;
  *   · a text style needs its font loaded;
  *   · a layer inside an instance keeps what its component gives it (fills, pinned modes) until it is written;
- *   · a removed node, and everything in it, throws when it is read.
+ *   · a removed node, and everything in it, throws when it is read;
+ *   · a note takes its words one way, plain or as Markdown, and reads back both; `reactions` is written by its own call; a
+ *     link is on a run of a text's characters, and goes when they are written; a Dev Mode link is refused where its address
+ *     is there already (#6524).
  * It counts host calls and property writes (`writes`), so a test can say what one row costs. It lays nothing out: the
  * picture tool hands that to a browser, and a test reads the sizing asked for.
  */
@@ -44,6 +47,10 @@ export class DocsHost {
   /** Properties read off nodes by the code under test: what the host reads for itself (`quiet`) is not counted. */
   reads = 0;
   private quiet<T>(f: () => T): T { const had = this.reads; try { return f(); } finally { this.reads = had; } }
+  /** Links added in Dev Mode, how often they were asked for, and whether the host won't say. */
+  dev: { url: string; name: string; nodeId: string; inheritedNodeId?: string }[] = []; devReads = 0; noDev = false;
+  /** A note the host refuses. */
+  badNote: ((n: Any) => boolean) | null = null;
   /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
   failInstance = Infinity;
   /** On: an instance lists none of its component's properties, as Figma does until the turn after the part was made (#4900). */
@@ -117,7 +124,31 @@ export class DocsHost {
       setEffectStyleIdAsync: async (id: string) => { const s = host.effects.find((x) => x.id === id); if (!s) throw new Error(`in setEffectStyleIdAsync: no style ${id}`); host.writes++; Object.assign(own, { effectStyleId: id, effects: s.effects }); },
       setFillStyleIdAsync: async (id: string) => { const s = host.paints.find((x) => x.id === id); if (!s) throw new Error(`in setFillStyleIdAsync: no style ${id}`); host.writes++; Object.assign(own, { fillStyleId: id, fills: s.paints }); },
       applyAnimationStyle: (id: string) => { if (!host.animations.some((x) => x.id === id)) throw new Error(`in applyAnimationStyle: no style ${id}`); host.writes++; own.animationStyleId = id; return id; },
-      getStyledTextSegments: () => [{ fontName: own.fontName, start: 0, end: String(own.characters).length }],
+      getStyledTextSegments: (f: string[] = []) => {
+        const end = String(own.characters).length, links = (own._links ?? []) as { start: number; end: number; to: Any }[];
+        if (!f.includes('hyperlink')) return [{ fontName: own.fontName, start: 0, end }];
+        const cuts = [...new Set([0, end, ...links.flatMap((l) => [l.start, l.end])])].sort((a, b) => a - b);
+        return cuts.slice(1).map((e, i) => ({ start: cuts[i], end: e, characters: String(own.characters).slice(cuts[i], e), hyperlink: links.find((l) => l.start <= cuts[i] && e <= l.end)?.to ?? null }));
+      },
+      get hyperlink() { const runs = type === 'TEXT' ? raw.getStyledTextSegments(['hyperlink']) : []; return type !== 'TEXT' ? undefined : runs.every((r: Any) => !r.hyperlink) ? null : runs.length === 1 ? runs[0].hyperlink : Symbol('mixed'); },
+      setRangeHyperlink: (start: number, end: number, to: Any) => {
+        if (type !== 'TEXT' || start < 0 || end <= start || end > String(own.characters).length) throw new Error('in setRangeHyperlink: no such range');
+        host.writes++;
+        own._links = [...((own._links ?? []) as Any[]).filter((l) => l.end <= start || l.start >= end), ...(to ? [{ start, end, to: { ...to } }] : [])];
+        if (host.instanceAbove(self, true)) raw._over.add('hyperlink');
+      },
+      getRangeTextDecoration: () => own.textDecoration ?? 'NONE',
+      setRangeTextDecoration: (_s: number, _e: number, v: string) => { self.textDecoration = v; },
+      get annotations() { return ((own._notes ?? []) as Any[]).map((n) => ({ ...n, ...(n.labelMarkdown ? { label: n.labelMarkdown.replace(/[*_#]/g, '') } : n.label ? { labelMarkdown: n.label } : {}) })); },
+      set annotations(v: Any) {
+        for (const n of v) { if (n.label && n.labelMarkdown) throw new Error('in set_annotations: Only one of label and labelMarkdown can be set'); if (host.badNote?.(n)) throw new Error('in set_annotations: Property "annotations" failed validation'); }
+        own._notes = v.map((n: Any) => ({ ...n }));
+        if (host.instanceAbove(self, true)) raw._over.add('annotations');
+      },
+      get reactions() { return (own._moves ?? []) as Any[]; },
+      setReactionsAsync: async (v: Any[]) => { host.writes++; own._moves = v; if (host.instanceAbove(self, true)) raw._over.add('reactions'); },
+      addDevResourceAsync: async (url: string, name?: string) => { if (host.dev.some((d) => d.nodeId === raw.id && d.url === url)) throw new Error('in addDevResourceAsync: the node has a dev resource with this url'); host.writes++; host.dev.push({ url, name: name ?? url, nodeId: raw.id }); },
+      getDevResourcesAsync: async () => { host.devReads++; if (host.noDev) throw new Error('in getDevResourcesAsync: not here'); const ids = new Set([raw.id, ...host.quiet(() => raw.findAll(() => true)).map((n: Any) => n.id)]); return host.dev.filter((d) => ids.has(d.nodeId)); },
       getMainComponentAsync: async () => raw.mainComponent,
       // The grid the old tables are drawn in: a cell's place, and nothing of its tracks' widths.
       appendChildAt: (c: Any, r: number, col: number) => { raw.appendChild(c); c.gridRowAnchorIndex = r; c.gridColumnAnchorIndex = col; },
@@ -174,8 +205,13 @@ export class DocsHost {
         if (k === 'fontName' ) host.needFont(v, 'set_fontName');
         if (/^layoutSizing/.test(String(k)) && v === 'FILL' && !['HORIZONTAL', 'VERTICAL', 'GRID'].includes(raw.parent?.layoutMode)) throw new Error('in set_layoutSizing: FILL can only be set on children of auto-layout frames');
         if (/^layoutSizing/.test(String(k)) && v === 'HUG' && type !== 'TEXT' && !['HORIZONTAL', 'VERTICAL', 'GRID'].includes(String(own.layoutMode))) throw new Error('in set_layoutSizing: HUG can only be set on auto-layout frames');
+        if (k === 'annotations') { raw.annotations = v; return true; }
+        // These two stand for a person's own hand in a test; the plugin's calls are setReactionsAsync and setRangeHyperlink.
+        if (k === 'reactions') { own._moves = v; return true; }
+        if (k === 'hyperlink') { if (type === 'TEXT') raw.setRangeHyperlink(0, Math.max(1, String(own.characters).length), v); return true; }
         if (k in t && !['parent'].includes(String(k))) throw new Error(`in set_${String(k)}: no setter for property`);
         (own as Any)[k] = v;
+        if (k === 'characters') delete own._links;
         if (type === 'TEXT' && k === 'textAutoResize' && v !== 'NONE') own.height = Math.round(Number(own.fontSize) * 1.5);
         if (host.instanceAbove(self, true)) raw._over.add(String(k));
         // A word retyped in an instance is written into the property the layer is tied to, as Figma writes it.

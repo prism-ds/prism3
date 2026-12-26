@@ -1290,6 +1290,79 @@
       }
     },
     {
+      "from": "number-input",
+      "to": "flush-icon-button",
+      "part": "decrement",
+      "partKind": "nest",
+      "relation": "nest-exposed",
+      "variant": {
+        "shape": "flush",
+        "size": "medium",
+        "surface": "default",
+        "tone": "neutral",
+        "state": "rest"
+      },
+      "follow": [
+        "size"
+      ],
+      "expose": [
+        "state"
+      ]
+    },
+    {
+      "from": "number-input",
+      "to": "flush-icon-button",
+      "part": "increment",
+      "partKind": "nest",
+      "relation": "nest-exposed",
+      "variant": {
+        "shape": "flush",
+        "size": "medium",
+        "surface": "default",
+        "tone": "neutral",
+        "state": "rest"
+      },
+      "follow": [
+        "size"
+      ],
+      "expose": [
+        "state"
+      ]
+    },
+    {
+      "from": "number-input",
+      "to": "field-label",
+      "part": "label",
+      "partKind": "nest",
+      "relation": "nest-exposed",
+      "variant": {
+        "size": "medium",
+        "emphasis": "primary",
+        "weight": "regular",
+        "state": "rest"
+      },
+      "follow": [
+        "size"
+      ],
+      "expose": [
+        "emphasis",
+        "weight"
+      ]
+    },
+    {
+      "from": "number-input",
+      "to": "field-message",
+      "part": "message",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "status": "default"
+      },
+      "follow": [
+        "status"
+      ]
+    },
+    {
       "from": "page-nav",
       "to": "nav-item",
       "part": "item1",
@@ -2781,6 +2854,7 @@
         "choice-tile-group",
         "code-input",
         "counter",
+        "number-input",
         "password-field",
         "radio-group",
         "search-field",
@@ -2796,6 +2870,7 @@
         "choice-tile-group",
         "code-input",
         "counter",
+        "number-input",
         "password-field",
         "radio-group",
         "search-field",
@@ -2816,6 +2891,7 @@
         "choice-tile-group",
         "code-input",
         "counter",
+        "number-input",
         "password-field",
         "progress",
         "radio-group",
@@ -2831,6 +2907,7 @@
         "choice-tile-group",
         "code-input",
         "counter",
+        "number-input",
         "password-field",
         "progress",
         "radio-group",
@@ -2854,6 +2931,7 @@
         "breadcrumb-item",
         "counter",
         "dialog",
+        "number-input",
         "popover",
         "toast"
       ],
@@ -2863,6 +2941,7 @@
         "breadcrumbs",
         "counter",
         "dialog",
+        "number-input",
         "popover",
         "toast"
       ],
@@ -2925,6 +3004,7 @@
         "menu-group",
         "menu-item",
         "nav-item",
+        "number-input",
         "page-nav",
         "pagination",
         "pagination-item",
@@ -3115,6 +3195,22 @@
       "affectedByChange": [
         "page-nav"
       ],
+      "inheritedBy": []
+    },
+    "number-input": {
+      "nests": [
+        "field-label",
+        "field-message",
+        "flush-icon-button"
+      ],
+      "nestsTransitively": [
+        "field-label",
+        "field-message",
+        "flush-icon-button",
+        "focus-ring"
+      ],
+      "nestedBy": [],
+      "affectedByChange": [],
       "inheritedBy": []
     },
     "page-nav": {
@@ -3661,6 +3757,7 @@
     "menu-group": 2,
     "menu-item": 1,
     "nav-item": 1,
+    "number-input": 2,
     "page-nav": 2,
     "pagination": 2,
     "pagination-item": 1,

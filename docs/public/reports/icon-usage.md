@@ -36,6 +36,8 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | chevronGlyph | `chevron-right` | icon set | drawn | type: submenu |
 | nav-item | collapsedGlyph | `chevron-down` | icon set | drawn | expansion: collapsed |
 |  | expandedGlyph | `chevron-up` | icon set | drawn | expansion: expanded |
+| number-input | decrement | `minus` | icon set | nested | always |
+|  | increment | `plus` | icon set | nested | always |
 | pagination-item | gapGlyph | `more-horizontal` | icon set | drawn | type: ellipsis |
 |  | nextGlyph | `chevron-right` | icon set | drawn | type: next |
 |  | previousGlyph | `chevron-left` | icon set | drawn | type: previous |
@@ -80,6 +82,7 @@ Parts that take any icon from the set. The file nominates the default unless the
 | list-item | icon |
 | menu-item | leadingVisual |
 | nav-item | leadingVisual |
+| number-input | leadingVisual |
 | password-field | leadingVisual |
 | search-field | leadingVisual, trailingVisual |
 | segmented-control-segment | leadingVisual |
@@ -105,12 +108,12 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `close` | banner, dialog, popover, tag, toast |
 | `image-empty` | image |
 | `image-unavailable` | image |
-| `minus` | _accordion-indicator, checkbox-control, counter |
+| `minus` | _accordion-indicator, checkbox-control, counter, number-input |
 | `more-horizontal` | breadcrumb-item, pagination-item |
 | `organization` | avatar |
 | `person` | avatar |
-| `placeholder` | button, button-destructive, button-neutral, card-number-field, choice-tile, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, password-field, segmented-control-segment, select, tab-item, tag, text-field, toggle-button, toggle-icon-button |
-| `plus` | _accordion-indicator, counter |
+| `placeholder` | button, button-destructive, button-neutral, card-number-field, choice-tile, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, number-input, password-field, segmented-control-segment, select, tab-item, tag, text-field, toggle-button, toggle-icon-button |
+| `plus` | _accordion-indicator, counter, number-input |
 | `progress-arc-determinate-medium` | progress |
 | `progress-arc-determinate-small` | progress |
 | `progress-arc-indeterminate-medium` | progress |

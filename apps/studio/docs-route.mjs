@@ -12,12 +12,18 @@
  * Drawn pages (#3176, Q3176.3 A; #5983): the home page is `index.html`'s content in the shell, `_page.html`, and
  * `<section>/<name>.html`, for a guide, a release note or a report, is not a file.
  * Both hosts draw it from `<section>/<name>.md` with `renderPage` (`docs-markdown.mjs`): `serveDocs` on request, and the
- * site build through `drawnPages()`, so the two answer the same bytes. The agent entry points (#5171) are drawn the same way, from `llms.txt`: `agentEntryPoints()`.
+ * site build through `drawnPages()`, so the two answer the same bytes. `components/` is drawn from the engine's markdown
+ * (`docs-components.mjs`), which is served beside its pages. The agent entry points (#5171) are drawn the same way, from `llms.txt`: `agentEntryPoints()`.
  * A file whose name starts with `_` (the page template) is neither served nor copied.
  */
 import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMPONENT_PAGES, componentMarkdown, componentPictures } from './docs-components.mjs';
+import { searchIndex } from './docs-data/search.mjs';
+import { UNRELEASED_PAGE } from './docs-unreleased.mjs';
+import { TOKEN_PAGES } from './docs-tokens.mjs';
+import { REFERENCE_PAGES } from './docs-reference.mjs';
 import { SECTIONS, renderHome, renderMissing, renderPage } from './docs-markdown.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -34,6 +40,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.woff2': 'font/woff2',
 };
 export const contentType = (file) => TYPES[extname(file)] ?? 'application/octet-stream';
 
@@ -47,13 +54,48 @@ export const docsFiles = () => readdirSync(DOCS_DIR, { recursive: true, withFile
 /** The site's 404 page. Vercel serves the root's `404.html` for any address nothing is at. */
 export const missingPage = () => renderMissing(DOCS_DIR);
 
+/** The pages drawn from the engine's output and the generated reference, by address: `(docsDir) => html`. */
+const GENERATED = { ...TOKEN_PAGES, ...COMPONENT_PAGES, ...UNRELEASED_PAGE, ...REFERENCE_PAGES };
+
 /** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: the home page, then one
  *  per `<section>/<name>.md`. */
 export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR) }, ...SECTIONS.flatMap((section) => readdirSync(join(DOCS_DIR, section))
   .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
   .map((f) => f.slice(0, -3))
   .sort()
-  .map((name) => ({ path: `${section}/${name}.html`, html: renderPage(DOCS_DIR, section, name) })))];
+  .map((name) => ({ path: `${section}/${name}.html`, html: renderPage(DOCS_DIR, section, name) }))),
+...Object.entries(GENERATED).map(([path, draw]) => ({ path, html: draw(DOCS_DIR) }))];
+
+/** The engine's markdown for each component, served beside its page: `{ path, file }`, `path` relative to `docs/public/`. */
+export const engineDocs = componentMarkdown;
+
+/** The component pictures' values, as `/docs/components/pictures.css` holds them. */
+export { componentPictures };
+
+/** The two faces the docs are set in (#5983, Q-DS11 A), and their licenses: Studio's own files, served at `/docs/fonts/`. */
+const FONTS = join(root, 'chrome/fonts');
+export const docsFonts = () => readdirSync(FONTS).sort().map((f) => ({ path: `fonts/${f}`, file: join(FONTS, f) }));
+
+/** Every page the site serves, as `{ path, html }`: the ones drawn, then the hand-written ones no drawing replaces. */
+export const sitePages = () => {
+  const drawn = drawnPages(), paths = new Set(drawn.map((p) => p.path));
+  return [...drawn, ...docsFiles().filter((f) => f.endsWith('.html') && !paths.has(f)).map((path) => ({ path, html: readFileSync(join(DOCS_DIR, path), 'utf8') }))];
+};
+
+/** The site's public address, which a sitemap must give in full. */
+const SITE = 'https://prism3-ds.vercel.app';
+/** `sitemap.xml` and the `robots.txt` that names it (#5983), at the site root: Studio, then every page of the docs, a folder's
+ *  index by the folder's address. */
+export const crawlFiles = () => {
+  const pages = ['/', ...sitePages().map((p) => `${DOCS_ROUTE}${p.path.replace(/(^|\/)index\.html$/, '$1')}`)].sort();
+  return [
+    { path: 'sitemap.xml', text: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('\n')}\n</urlset>\n` },
+    { path: 'robots.txt', text: `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` },
+  ];
+};
+
+/** The search index (#5983), as `/docs/search.json` holds it. */
+export const searchFile = () => JSON.stringify(searchIndex(sitePages()));
 
 const LINK = /\]\(([^)\s]+)\)/g;
 const isRelative = (url) => !/^([a-z]+:|\/)/i.test(url);
@@ -85,7 +127,7 @@ export const agentEntryPoints = () => {
 const drawnPage = (urlPath) => {
   if (/^\/docs\/(index\.html)?$/.test(urlPath.split('?')[0])) return renderHome(DOCS_DIR);
   const m = /^\/docs\/([\w-]+)\/(?:([\w.-]+)\.html)?$/.exec(decodeURIComponent(urlPath.split('?')[0]));
-  return m ? renderPage(DOCS_DIR, m[1], m[2] ?? 'index') : null;
+  return m ? GENERATED[`${m[1]}/${m[2] ?? 'index'}.html`]?.(DOCS_DIR) ?? renderPage(DOCS_DIR, m[1], m[2] ?? 'index') : null;
 };
 
 /** What a request path names under `docs/public/`, or null when it is outside the route or outside the directory. */
@@ -134,9 +176,11 @@ export const serveDocs = (req, res) => {
   if (!readable(path)) { res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }); res.end('bad request: that address can\'t be read\n'); return true; }
   const moved = docsRedirect(req.url);
   if (moved) { res.writeHead(301, { location: moved }); res.end(); return true; }
+  if (path === `${DOCS_ROUTE}search.json`) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }); res.end(searchFile()); return true; }
+  if (path === `${DOCS_ROUTE}components/pictures.css`) { res.writeHead(200, { 'content-type': TYPES['.css'], 'cache-control': 'no-store' }); res.end(componentPictures()); return true; }
   const page = drawnPage(req.url);
   if (page !== null) { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(page); return true; }
-  const file = docsPath(req.url);
+  const file = docsPath(req.url) ?? [...engineDocs(), ...docsFonts()].find((e) => path === `${DOCS_ROUTE}${e.path}`)?.file;
   if (!file && !/\.(?!html$)\w+$/.test(path)) { res.writeHead(404, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(missingPage()); return true; }
   if (!file) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`not found: ${path}\n`); return true; }
   res.writeHead(200, { 'content-type': contentType(file), 'cache-control': 'no-store' });

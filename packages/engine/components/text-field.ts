@@ -105,6 +105,10 @@ export const FOCUS_EDGE_STATUS_NOTE =
  *     `aspectLock`), as tall as the icon rung (`size.{size}.mark-height`, the field's only added keys), keeping the
  *     mark's own colors (`fixedPaint`: no host ink, the provider's rule), and starting at the provider-logo the caller
  *     names (`mark.start`, the generic tile). Its presence is the `card mark` switch, built shown.
+ * The Number input (#2606) adds a fourth edge:
+ *   · `steppers` — the box's trailing cell is a minus and a plus, two nested flush icon buttons, each with its state
+ *     exposed. The buttons are behind the `steppers` switch and are left out of read-only. It also draws a unit beside
+ *     the number (`prefix` before it, `suffix` after it, each its own switch, off), and floors the box at 160px.
  * Everything else a field says about itself (props, the code-only list, accessibility, docs, the agent fields)
  * is the caller's, because that is where two fields differ. `test.ts` pins that TextField is byte-identical to
  * the def it was before the factory, and that Password binds TextField's token block plus `toggle.pad-block`.
@@ -113,11 +117,13 @@ export type FieldSpec = Pick<ComponentDef, 'id' | 'name' | 'tileGlyph' | 'summar
   aliases: string[];
   props: PropDef[];
   /** The field's edge action — see the factory's header. */
-  edge: 'trailing-glyph' | 'toggle' | 'mark';
+  edge: 'trailing-glyph' | 'toggle' | 'mark' | 'steppers';
   /** `edge: 'mark'` only (#2343 PR 4): the provider-logo the tile slot starts at, by its name in the mark set. */
   mark?: { start: string };
   /** The `value` text's Figma default, the copy the filled members show. */
   valueDefault: string;
+  /** The `placeholder` text's Figma default. Absent, "Placeholder". */
+  placeholderDefault?: string;
   codeOnly: CodeOnlyEntry[];
   /** The Search field's three (#2888): the glyph each icon slot's swap starts at (`PartDef.swapDefault`), whether the
    *  leading one is built shown, and a Figma-only `label` switch over the nested label. Absent, the field is TextField's. */
@@ -128,9 +134,28 @@ export type FieldSpec = Pick<ComponentDef, 'id' | 'name' | 'tileGlyph' | 'summar
   levers?: ComponentDef['levers'];
 };
 
+/** The Number input's two buttons (`edge: 'steppers'`, #2606): Counter's stepper, always flush. Each nests
+ *  FlushIconButton (neutral) at the field's size with its `state` exposed, so a designer sets one to disabled at a limit. On
+ *  a disabled field both start disabled, in the ink measured on the disabled fill (Q-FL1 A). That ink is pushed at
+ *  `disabled` alone, because the field also keys `icon` for its leading glyph. */
+const stepper = {
+  kind: 'nest' as const,
+  nests: 'flush-icon-button',
+  nesting: {
+    kind: 'nest-exposed' as const,
+    variant: { shape: 'flush', size: 'medium', surface: 'default', tone: 'neutral', state: 'rest' },
+    expose: ['state'],
+    follow: ['size'],
+    variantWhen: { state: { disabled: { state: 'disabled' } } },
+  },
+  hostInk: 'icon' as const,
+  hostInkStates: ['disabled'],
+};
+
 export const makeTextField = (spec: FieldSpec): ComponentDef => {
   const toggle = spec.edge === 'toggle';
   const markEdge = spec.edge === 'mark';
+  const steppers = spec.edge === 'steppers';
   if (markEdge !== (spec.mark !== undefined)) throw new Error(`makeTextField(${spec.id}): 'mark' is required with edge 'mark' and refused with any other edge`);
   // The Search field's switches (#2888). Each spreads nothing when absent, so TextField and the Password field are
   // byte-identical to the defs they were before (`test.ts`).
@@ -390,6 +415,17 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     // THE SHOW/HIDE BUTTON'S BLOCK PADDING (`edge: 'toggle'` only, #3347): zero on the nested instance, so the label row
     // is the label's line (Q380 A). See the `toggle` part.
     ...(toggle ? { 'toggle.pad-block': 'space.0' } : {}),
+    // THE STEPPERS (`edge: 'steppers'` only, #2606). `stepper-pitch` is the 44px between the two buttons' centers (Q296 A),
+    // so their hit areas meet and never overlap. It is fixed, not density spacing: the pitch is a hit area's width. With
+    // the 8px gap, `stepper-pad` keeps the minus button's 44px hit area off the number at the default density.
+    // The unit text is quieter than the number, in the placeholder's ink, and takes the disabled ink on the disabled fill.
+    ...(steppers ? {
+      'stepper-pitch': 'space.550',
+      'stepper-pad': 'space.075',
+      'stepper-pad-none': 'space.0',
+      'indicator': 'color.text.secondary',
+      'disabled.indicator.on-fill': 'color.disabled.on-fill',
+    } : {}),
   },
 
   // ── ANATOMY (#1494) — a column composing the two nested field parts around the input control ─────
@@ -529,7 +565,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         // does not widen it: it clips at `content`'s edge (#1758, below). A LITERAL, not a token — a projection
         // default in 8px increments, not a semantic `field.width` role (#1343 owner decision) — so no emitted
         // token NAME moves.
-        minWidth: 120,
+        // The Number input's buttons take about 90px, so its floor is 160, which leaves room for about five digits (#2606).
+        minWidth: steppers ? 160 : 120,
         radius: 'radius',
         // The edge weight (#1266's field), per state (#3399): the 1px hairline, and the 2px focus edge at both focus
         // states. Bound rather than left to the executors' fallback, so a brand re-runging either rung moves it.
@@ -540,7 +577,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         gap: 'size.{size}.gap',
         // No focus ring (#3399): the control's own border is the focus edge. The underline Field style adds the
         // outside ring back (`applyFieldStyle`, #2695 Q3), since that edge has no side border to thicken.
-        children: toggle ? ['content'] : markEdge ? ['content', 'cardMark'] : ['content', 'trailingVisual'],
+        children: toggle ? ['content'] : markEdge ? ['content', 'cardMark'] : steppers ? ['content', 'suffix', 'steppers'] : ['content', 'trailingVisual'],
       },
       // THE VALUE ROW — leading glyph + value text. Grows across the control on both surfaces (#1751): FIXED
       // and `layoutGrow` in Figma, `flex: 1` in code, so the trailing affix sits at the trailing edge.
@@ -552,7 +589,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         // it is cut at this frame's edge, with no ellipsis, rather than drawing over the trailing affix.
         clipsContent: true,
         gap: 'size.{size}.gap',
-        children: ['leadingVisual', 'entry'],
+        children: steppers ? ['leadingVisual', 'prefix', 'entry'] : ['leadingVisual', 'entry'],
       },
       // THE OPTIONAL LEADING GLYPH. A swap slot whose PRESENCE is a node-visibility BOOLEAN (#1331): the node
       // is emitted at every member with `visible: false` and the `leading icon` switch toggles it. `optional:
@@ -651,7 +688,73 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         note: 'The card network\'s tile at the trailing edge, in its own colors: the generic tile until the network is known, then that network\'s. As tall as an icon, with the tile\'s own proportion. Decorative; the network is stated in text.',
       },
       } satisfies Record<string, PartDef> : {}),
-      ...(toggle || markEdge ? {} : {
+      // THE UNIT AND THE STEPPERS (`edge: 'steppers'` only, #2606, the owner's seven As of 2026-12-22).
+      ...(steppers ? {
+      prefix: {
+        kind: 'text',
+        type: 'size.{size}.type',
+        paintSlot: 'indicator',
+        optional: true,
+        note: 'A unit or currency symbol before the number, such as $. Quieter than the number, and off by default.',
+      },
+      suffix: {
+        kind: 'text',
+        type: 'size.{size}.type',
+        paintSlot: 'indicator',
+        optional: true,
+        note: 'A unit after the number, such as kg, at the end of the box before the buttons. Off by default.',
+      },
+      // THE PAIR. One switch, and no node at read-only: the box ends at its own padding there, as with the switch off, so
+      // neither leaves a gap. A gated wrapper around a switched pair would: a frame whose children are all hidden keeps
+      // its size on the host (#5424).
+      steppers: {
+        kind: 'box',
+        role: 'presentation',
+        optional: true,
+        layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
+        padding: { block: 'stepper-pad-none', inlineLabel: 'stepper-pad', inlineEnd: 'stepper-pad-none' },
+        presentWhen: { state: ['rest', 'hover', 'pending', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled', 'empty'] },
+        children: ['decrementSpan', 'incrementCell'],
+        // No `note`: the Anatomy list names the two buttons themselves, as it does Select's chevron rather than its cell.
+      },
+      // THE CENTERS, WITH NO NEW VALUE. Each button is centered in a cell as wide as a field's icon, where a trailing icon
+      // sits, so the plus button lines up with the icons and carets above and below it at every size (#4017). The 20, 20
+      // and 24px buttons reach past the 16, 18 and 20px cells evenly, as Slider's halo does its frame. The first cell sits
+      // at the start of a 44px span, so the second begins exactly 44px after it.
+      decrementSpan: {
+        kind: 'box',
+        role: 'presentation',
+        width: 'stepper-pitch',
+        height: 'size.{size}.icon',
+        layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
+        children: ['decrementCell'],
+      },
+      decrementCell: {
+        kind: 'box',
+        role: 'presentation',
+        size: 'size.{size}.icon',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fixed', y: 'fixed' } },
+        children: ['decrement'],
+      },
+      incrementCell: {
+        kind: 'box',
+        role: 'presentation',
+        size: 'size.{size}.icon',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fixed', y: 'fixed' } },
+        children: ['increment'],
+      },
+      decrement: {
+        ...stepper,
+        overrides: { swaps: { icon: 'minus' } },
+        note: 'The minus button, a bare glyph 44px before the plus button, center to center. A read-only field has neither. Its state is the designer\'s to set: disabled at the lowest number.',
+      },
+      increment: {
+        ...stepper,
+        overrides: { swaps: { icon: 'plus' } },
+        note: 'The plus button, a bare glyph at the end of the box. Its state is the designer\'s to set: disabled at the highest number.',
+      },
+      } satisfies Record<string, PartDef> : {}),
+      ...(toggle || markEdge || steppers ? {} : {
       trailingVisual: {
         kind: 'slot',
         optional: true,
@@ -698,8 +801,12 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     // panel: `placeholder` drives the placeholder layer and `entered text` (#5577) the value layer, each with its own default.
     // "Entered text" is a generic scaffold in the field-message precedent, never a real product's copy.
     texts: {
-      placeholder: { part: 'placeholder', default: 'Placeholder' },
+      placeholder: { part: 'placeholder', default: spec.placeholderDefault ?? 'Placeholder' },
       value: { part: 'value', default: spec.valueDefault, figmaName: 'entered text' },
+      ...(steppers ? {
+        prefix: { part: 'prefix', default: '$', figmaName: '↳ prefix text' },
+        suffix: { part: 'suffix', default: 'kg', figmaName: '↳ suffix text' },
+      } : {}),
     },
     // THREE NODE-VISIBILITY BOOLEANS (#1331/#1412/#1494), none a variant axis — each toggles a part's
     // `visible` in place, so none multiplies the set (still 84 members).
@@ -713,7 +820,13 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
       // the label in the accessibility tree where the switch removes it from the member (the case is in `codeOnly`).
       ...(spec.labelSwitch ? { showLabel: { part: 'label', figmaName: 'label', default: false, figmaOnly: true } } : {}),
       leadingIcon: { part: 'leadingVisual', figmaName: 'leading icon', default: spec.leading?.shown ?? false },
-      ...(toggle || markEdge ? {} : { trailingIcon: { part: 'trailingVisual', figmaName: 'trailing icon', default: false } }),
+      ...(toggle || markEdge || steppers ? {} : { trailingIcon: { part: 'trailingVisual', figmaName: 'trailing icon', default: false } }),
+      // The unit's two switches, off, and the buttons', on (#2606, 3 A and 6 A).
+      ...(steppers ? {
+        prefix: { part: 'prefix', default: false },
+        suffix: { part: 'suffix', default: false },
+        showSteppers: { part: 'steppers', figmaName: 'steppers', default: true },
+      } : {}),
       // The tile's presence (`edge: 'mark'`), built shown: the field shows the generic tile before it knows the network.
       ...(markEdge ? { showCardMark: { part: 'cardMark', figmaName: 'card mark', default: true } } : {}),
       showMessage: { part: 'message', figmaName: 'message', default: false },
@@ -723,7 +836,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     // Figma properties each: a presence boolean and a content swap).
     swaps: {
       leadingIcon: { part: 'leadingVisual', figmaName: '↳ swap leading icon' },
-      ...(toggle || markEdge ? {} : { trailingIcon: { part: 'trailingVisual', figmaName: '↳ swap trailing icon' } }),
+      ...(toggle || markEdge || steppers ? {} : { trailingIcon: { part: 'trailingVisual', figmaName: '↳ swap trailing icon' } }),
       ...(markEdge ? { brand: { part: 'cardMark', figmaName: '↳ swap card mark' } } : {}),
     },
   },
@@ -748,14 +861,14 @@ export const textField: ComponentDef = withMirrors(makeTextField({
   aliases: ['text-input', 'input', 'textbox', 'formfield'],
   summary: 'Single-line text field: label, input, and helper or validation message.',
   description:
-    'A single-line control for free-form, non-enumerable text — names, emails, SKUs, short queries. A composed host: label + input + helper/validation message, with the accessibility wiring (id generation, aria-describedby chain, aria-invalid) handled internally. Not multi-line (Textarea), not a known set (Select, or a combobox), not numeric-formatted (a number field), not suggestion-backed (a combobox). The combobox and number field are not built yet.',
+    'A single-line control for free-form, non-enumerable text — names, emails, SKUs, short queries. A composed host: label + input + helper/validation message, with the accessibility wiring (id generation, aria-describedby chain, aria-invalid) handled internally. Not multi-line (Textarea), not a known set (Select, or a combobox, not built yet), not numeric-formatted (NumberInput), not suggestion-backed (a combobox, not built yet).',
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The visible, persistent label (rendered as FieldLabel). Required — a visually-hidden label is the only label-less case, and it still exists in the DOM. Never the placeholder.' },
     { name: 'value', type: 'string', required: false, description: 'Controlled value; pair with onChange. A controlled value with no onChange is read-only by accident.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value — preferred for form-library ergonomics.' },
     { name: 'onChange', type: 'function', required: false, description: 'Change handler (also onBlur / onFocus).' },
-    { name: 'type', type: "enum: 'text' | 'email' | 'url' | 'tel' | 'search' | 'password'", values: ['text', 'email', 'url', 'tel', 'search', 'password'], default: 'text', required: false, description: 'Attribute-only variants (mobile keyboard + autofill). Not number: numeric input needs a number field (not built yet). search / password are better served by their thin specializations.' },
+    { name: 'type', type: "enum: 'text' | 'email' | 'url' | 'tel' | 'search' | 'password'", values: ['text', 'email', 'url', 'tel', 'search', 'password'], default: 'text', required: false, description: 'Attribute-only variants (mobile keyboard + autofill). Not number: numeric input needs NumberInput. search / password are better served by their thin specializations.' },
     { name: 'placeholder', type: 'string', required: false, description: 'An example only ("name@example.com"); vanishes on input; nothing load-bearing lives here.' },
     { name: 'helpText', type: 'string | node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the field as a FieldMessage in its default status. Show the format before failure.' },
     // #1623 sign-off (C1/TF-5) — validation is the `validation` + `validationMessage` pair, select's exact
@@ -922,7 +1035,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     ],
     dont: [
       'Use the placeholder as the label, or put load-bearing text in it',
-      'Use `type="number"` for numeric input — use a number field, not built yet (email/url/tel stay as type here)',
+      'Use `type="number"` for numeric input — use NumberInput (email/url/tel stay as type here)',
       'Bake a validation engine or timing into the field — render the error you are handed',
       'Signal error with the border color alone — the message carries the text + icon',
     ],
@@ -932,7 +1045,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
   ai: {
     primaryPurpose: 'Capture a single line of free-form, non-enumerable text with an associated label and helper/validation message.',
     whenToUse: 'Names, emails, titles, SKUs, identifiers, short queries — any single-line text the system cannot offer as a fixed set.',
-    avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — a suggestion list makes it a combobox, which has a different ARIA contract).',
+    avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is a number (NumberInput), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — a suggestion list makes it a combobox, which has a different ARIA contract).',
     commonPartners: ['field-label', 'field-message', 'icon', 'button', 'spinner', 'tooltip', 'slider'],
     triggerKeywords: ['text field', 'text input', 'input', 'form field', 'textbox', 'email field', 'search field'],
     generationPriority: 2,
@@ -942,9 +1055,9 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     // What the anatomy nests (#1700). The glyph, clear button and pending spinner fill slots or swap in at
     // runtime, so they are partners in `ai.commonPartners`, not parts.
     composesWith: ['field-label', 'field-message'],
-    alternativeTo: ['textarea', 'select', 'checkbox-row', 'switch-row', 'password-field', 'search-field', 'counter', 'card-number-field', 'slider', 'code-input'],
+    alternativeTo: ['textarea', 'select', 'checkbox-row', 'switch-row', 'password-field', 'search-field', 'counter', 'card-number-field', 'slider', 'code-input', 'number-input'],
     replacesPatterns: ['bare input without label wiring', 'placeholder-as-label', '`type=number` for formatted numeric'],
-    planned: ['form', 'combobox', 'number-field', 'date-picker'],
+    planned: ['form', 'combobox', 'date-picker'],
   },
 
   // KB text-field brief §8.

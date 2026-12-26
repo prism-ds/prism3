@@ -182,6 +182,8 @@ Object.assign(shim, {
   getLocalPaintStylesAsync: empty,
   getLocalGridStylesAsync: empty,
 });
+// No collections, as a file with no theme: the style-guide tables are read from them (#6134).
+shim.variables.getLocalVariableCollectionsAsync = empty;
 // What the sets swap to (the icon swap target, the focus ring's own name), as live components on a page of their own.
 const deps = mkPage('Dependencies');
 deps.parent = root;
@@ -437,6 +439,32 @@ const outs = (r: any) => (r.result?.result?.data?.update?.outcomes ?? []).map((o
 ok(same(ac, fileCheck.result?.result?.data?.updateFile) && aliasRun.busy && aliasRun.result?.ok === true && same(outs(aliasRun), outs(fileRun)) && outs(aliasRun).length > 0
   && aliasRun.result?.result?.verdict?.headline === fileRun.result?.result?.verdict?.headline,
   `#5309 alias/runs: the alias's confirm is announced and runs update-file's update, outcomes and headline alike (${JSON.stringify({ alias: outs(aliasRun), file: outs(fileRun), headlines: [aliasRun.result?.result?.verdict?.headline, fileRun.result?.result?.verdict?.headline], error: aliasRun.result?.error ?? fileRun.result?.error })})`);
+
+// #6134: Figma refuses the read the style-guide tables are listed from. The check says they were left out, and a confirmed run
+// that is otherwise done is a warning, with Figma's words in the cause alone. With style guides kept at None nothing is owed, so
+// nothing is said. (mutations: the catch keeping no error → `check`, `run`; the choice not asked → `None`; the run left ✓ → `run`)
+{
+  const LINE = 'Style guides were left out, because Prism3 couldn’t read the file’s variables and styles. Run update-file again.';
+  // The grid styles: only the tables' read asks for them, so the check itself still reads the file.
+  const host = shim as unknown as { getLocalGridStylesAsync: () => Promise<unknown> }, read = host.getLocalGridStylesAsync;
+  const refuse = async <T>(run: () => Promise<T>): Promise<T> => { host.getLocalGridStylesAsync = async () => { throw new Error('figma-refused-the-read'); }; try { return await run(); } finally { host.getLocalGridStylesAsync = read; } };
+  const verdict = (r: any): { ok?: boolean; headline?: string; summary?: string; completed?: boolean } => r.result?.result?.verdict ?? {};
+  const said = (r: any): string => String(verdict(r).summary ?? '');
+  const was = readDocSettings(root as never);
+  holdSpinner();
+  const check = await refuse(() => agent({ choices: CHOICE }));
+  ok(said(check).includes(LINE) && !said(check).includes('figma-refused'), `#6134 check: a refused read is said, in Prism3's words (${JSON.stringify(verdict(check)).slice(0, 700)})`);
+  const run = await refuse(() => agent({ confirm: true, previewHash: check.result?.result?.data?.updateFile?.previewHash, choices: CHOICE }));
+  ok(outs(run).join() === 'spinner' && said(run).includes(LINE) && String(verdict(run).headline).startsWith('⚠') && verdict(run).ok === false && verdict(run).completed === true, `#6134 run: a run that updated its sets is a warning that says it (${JSON.stringify(verdict(run)).slice(0, 700)})`);
+  const last = (await agent({ limit: 1 }, undefined, 'activity')).result?.result?.data?.runs?.[0];
+  ok(JSON.stringify(last?.causes ?? []).includes('figma-refused') && !String(last?.summary).includes('figma-refused'), `#6134 cause: Figma's own words are in the run's cause alone (${JSON.stringify(last?.causes)})`);
+  writeDocSettings(root as never, { ...was, styleGuide: { choice: 'none' } } as never);
+  holdSpinner();
+  const none = await refuse(() => agent({ choices: CHOICE }));
+  const noneRun = await refuse(() => agent({ confirm: true, previewHash: none.result?.result?.data?.updateFile?.previewHash, choices: CHOICE }));
+  ok(outs(noneRun).join() === 'spinner' && !said(none).includes('Style guides') && !said(noneRun).includes('Style guides') && String(verdict(noneRun).headline).startsWith('✓'), `#6134 None: a file that keeps no style guides is told nothing, and its run is ✓ (${verdict(noneRun).headline})`);
+  writeDocSettings(root as never, was as never);
+}
 
 /* ── EVERY ROW ───────────────────────────────────────────────────────────────────────────────────────────── */
 // #5402: each kind of row the Queue draws, listed by the panel and by the agent, in files where each kind is there and

@@ -198,6 +198,7 @@ if (brands.length === 0)
 
 const notes: string[] = [];
 let rungsChecked = 0;
+const inputs = JSON.parse(readFileSync(new URL('./schema/example-brands.json', import.meta.url), 'utf8')) as Record<string, { typography?: { responsive?: { fluid?: boolean } } } | undefined>;
 let brandsWithFluid = 0;
 
 for (const brand of brands) {
@@ -205,7 +206,9 @@ for (const brand of brands) {
   const dPath = join(dir, 'type-sets.desktop.json');
   const mPath = join(dir, 'type-sets.mobile.json');
   // A brand with responsive OFF emits no type-sets files at all — legitimately, so absence is not a
-  // failure. But if one endpoint file exists the other must, or the join is half-blind.
+  // failure there. Off is read from the brand's INPUT, never from the absence itself (#4546): a brand whose input leaves it
+  // on, or that has no input in `example-brands.json`, has lost its files. If one endpoint file exists the other must, or the join is half-blind.
+  if (!existsSync(dPath) && !existsSync(mPath) && inputs[brand]?.typography?.responsive?.fluid !== false) { failures.push(`${brand}: both type-sets.{desktop,mobile}.json are missing, and its input does not turn responsive type off, so its type ramp was not checked (#4546)`); continue; }
   if (!existsSync(dPath) && !existsSync(mPath)) { notes.push(`${brand}: no fluid type set (responsive off) — nothing to check`); continue; }
   if (!existsSync(dPath) || !existsSync(mPath)) { failures.push(`${brand}: only one of type-sets.{desktop,mobile}.json exists — the endpoint join cannot be built`); continue; }
   const readVals = (p: string): Map<string, number> => {

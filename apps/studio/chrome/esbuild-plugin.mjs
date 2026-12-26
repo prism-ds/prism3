@@ -90,8 +90,9 @@ const PAIRS = [...MOCKUP_PAIRS, ...PRODUCT_PAIRS];
  *  with where it is set. They are custom properties, so `test:chrome`'s inline-value check lets them through, as it
  *  does every custom property; the [variables] check still fails one `chrome.css` never reads, and one the map
  *  defines too.
- *   None since #4992 S4: `activity-h`, the Activity drawer's dragged height, went with the drawer. */
-export const RUNTIME_VARS = [];
+ *   `dock-h` (#5484): the height of what docks under a small window, set by `shell/message-cards.ts`, for the room and the
+ *   scroll stop under it where the frame scrolls as one. */
+export const RUNTIME_VARS = ['dock-h'];
 
 /** The only roles an INACTIVE variable may read (F1 A): the engine's cross-cutting disabled family. Typed here, not
  *  read from `spec.mjs`, so the list that grants the exemption cannot also set what qualifies for it. */
@@ -269,7 +270,8 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  *
  * Entries: [name, { light, dark } path, [[selector, property], ...], what the owner decided, shares]. `shares` names the
  * variables, if any, that may resolve to the same step by an earlier decision of their own, each typed here: the rail's
- * blue icon (#5135) draws the steps the focus ring (#2144) draws, Prism3's primary 600 and 450, by the owner's R1.
+ * blue icon (#5135) draws the steps the focus ring (#2144) draws, Prism3's primary 600 and 450, by the owner's R1; and the held
+ * fill (#4803) and Prism3's own disabled fill (#6025) are both neutral 750 in dark.
  */
 export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
 const TOP_TAB = ':is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="true"]';
@@ -279,15 +281,17 @@ const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], [
   ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
 export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark';
 const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
+/** #5484: the dot before a value or a choice a person changed. */
+const CHANGED_DOT = '.p3-pick:is([data-changed="true"], [data-set="true"]) > .p3-btn-label::before, :is(.p3-lever-name, .p3-lsec-title)[data-changed="true"]::before, .p3-titalic[data-changed="true"] .p3-fill-label::before';
 export const SCOPED_ALLOW = [
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color'], ...PROGRESS_FILLS],
     '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline; Q5484.4 A, the owner, 2026-12-23: every page\'s tabs in that row; #5825, the owner, 2026-12-22: the progress fills'],
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.750' }, [[HELD_SELECTED, 'background-color']],
-    '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment (dark one step lighter with its track, #5792)'],
+    '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment (dark one step lighter with its track, #5792); Prism3\'s disabled fill is neutral 750 in dark by a decision of its own (#6025, owner Q6025.1 A, 2026-12-26)', ['disabled-fill']],
   ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
     '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark owner-approved 2026-12-07; light on primary 050, item 8 on #5205, 2026-12-09)'],
-  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color']],
-    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s icon', ['focus-ring']],
+  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color'], [CHANGED_DOT, 'background']],
+    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s icon; #5484, the owner\'s Q-CT21 A, 2026-12-26: the "changed" dot', ['focus-ring']],
 ];
 
 /**
@@ -378,7 +382,9 @@ const ACCENT_ROW = '.p3-upd-lead-mark > .p3-spin::before { border-top-color: var
 const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); } ${ACCENT_BARS} ${ACCENT_RING} ${ACCENT_ROW}`;
 const HELD_ONE = `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`;
 const RAIL_FILL_ONE = `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); }`;
-const RAIL_INK_ONE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); }`;
+const RAIL_ICO_RULE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); }`;
+const RAIL_DOT_RULE = `${CHANGED_DOT} { background: var(--p3-rail-sel-ink); }`;
+const RAIL_INK_ONE = `${RAIL_ICO_RULE}\n${RAIL_DOT_RULE}`;
 const RAIL_HOVER = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:hover > .p3-tile-mark';
 export const SCOPED_CANARIES = [
   // #4810's cases, on the tool accent.
@@ -416,10 +422,13 @@ export const SCOPED_CANARIES = [
   ['the rail tint on the hover rule too', 'rail-sel-fill', `${RAIL_FILL_ONE}\n${RAIL_HOVER} { background: var(--p3-rail-sel-fill); }`, RAIL_HOVER],
   ['the rail tint on every rail tile', 'rail-sel-fill', '.p3-rail .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }', '.p3-rail .p3-tile-mark'],
   ['the rail tint read as the mark\'s edge too', 'rail-sel-fill', `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); border-color: var(--p3-rail-sel-fill); }`, RAIL_SEL_MARK],
-  ['the rail icon\'s one rule', 'rail-sel-ink', RAIL_INK_ONE, undefined],
+  ['the rail icon\'s rule and the changed dot\'s', 'rail-sel-ink', RAIL_INK_ONE, undefined],
   ['the rail icon\'s blue on the label too', 'rail-sel-ink', `${RAIL_INK_ONE}\n${RAIL_SEL_MARK.replace('.p3-tile-mark', '.p3-tile-label')} { color: var(--p3-rail-sel-ink); }`, RAIL_SEL_MARK.replace('.p3-tile-mark', '.p3-tile-label')],
   ['the rail icon\'s blue on a tab', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-nav .p3-tab[aria-selected="true"] { color: var(--p3-rail-sel-ink); }`, '.p3-nav .p3-tab[aria-selected="true"]'],
-  ['the rail icon\'s rule dropped', 'rail-sel-ink', `${RAIL_SEL_ICO} { color: var(--p3-icon-2); }`, RAIL_SEL_ICO],
+  ['the rail icon\'s rule dropped', 'rail-sel-ink', `${RAIL_DOT_RULE}\n${RAIL_SEL_ICO} { color: var(--p3-icon-2); }`, RAIL_SEL_ICO],
+  // #5484 (Q-CT21 A): the changed dot, and not the count beside it.
+  ['the changed dot back in ink', 'rail-sel-ink', `${RAIL_ICO_RULE}\n${CHANGED_DOT} { background: var(--p3-text); }`, CHANGED_DOT],
+  ['the rail blue on a section\'s count too', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-changed-n { color: var(--p3-rail-sel-ink); }`, '.p3-changed-n'],
 ];
 /**
  * THE PATH BINDING'S OWN CANARIES: literal map rows ({ light, dark }), resolved in the hand-typed trees below and
@@ -457,6 +466,7 @@ export const SCOPED_PATH_CANARIES = [
   ['a second variable on the held fill\'s dark step only', pathRows({ 'chip-gray': ['core.palette.neutral.200', 'core.palette.neutral.750'] }), '--p3-chip-gray reads core.palette.neutral.750 in dark'],
   ['a second variable on the tool accent\'s two steps', pathRows({ 'tab-mark': ['core.palette.accent.600', 'core.palette.accent.300'] }), '--p3-tab-mark reads core.palette.accent.600 in light'],
   ['a second variable on a semantic alias that resolves to the held fill\'s steps', pathRows({ 'seg-gray': ['color.foreground.tertiary', 'color.foreground.tertiary'] }), '--p3-seg-gray reads color.foreground.tertiary, which resolves to core.palette.neutral.150, in light'],
+  ['Prism3\'s disabled fill on the held fill\'s dark step, which it shares by name (#6025)', pathRows({ 'disabled-fill': ['core.palette.neutral.200', 'core.palette.neutral.750'] }), undefined],
   ['a semantic alias on another step passes', pathRows({ 'seg-ink': ['color.text.primary', 'color.text.primary'] }), undefined],
   // #5135: the rail's rows type a role, so the binding is to the step the role resolves to; the focus ring shares the
   // icon's steps by name (`shares`), and nothing else does.

@@ -102,6 +102,8 @@ EXCLUDED=(
 # under an entry here.
 # --- begin excluded paths
 EXCLUDED_PATHS=(
+  # The docs' Unreleased page (#5983) does read these. They stay skipped so a merge that carries nothing else for the site
+  # doesn't deploy: the page catches up at the next deploy.
   'packages/engine/changes/**'
   'packages/engine/test-arms/**'
   'packages/engine/lint-*.ts'
@@ -135,6 +137,8 @@ for p in "${EXCLUDED_PATHS[@]}"; do PATHS+=(":(exclude,glob)$p"); done
 # previous SHA this clone does not have (a shallow clone, a force-push), there is nothing to compare with,
 # so it builds. A build skipped here still counts against the daily deployment quota (Vercel's docs), so
 # building more often costs build minutes, not quota.
+# A previous SHA equal to HEAD is an empty diff, so it SKIPS (#1959). That is right for a redundant push.
+# Whether Vercel runs this step on a dashboard Redeploy, which would then be skipped too, isn't confirmed.
 BASE="${VERCEL_GIT_PREVIOUS_SHA:-}"
 [ -n "$BASE" ] || exit 1
 git cat-file -e "${BASE}^{commit}" 2>/dev/null || exit 1

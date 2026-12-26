@@ -107,6 +107,7 @@ Write to the length given; past it, the last column says what the component does
 - Let the group own the value array, required and validation — a row inside a group never manages its own
 - Derive each row's checked state from the group's value array; never wire checked on a row in a group
 - Keep required and error at the group level, announced once: "required" in the group's accessible name, and the error message in its aria-describedby
+- For a required group, put ", required" in the label as visually hidden text, so the name the group takes from its label includes it. The marker stays hidden from assistive technology
 - Prefer role="group" + aria-labelledby over fieldset/legend for the layout freedom
 
 ### Props

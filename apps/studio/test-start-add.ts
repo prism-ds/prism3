@@ -21,6 +21,7 @@ import { factsPagesSnapshot, scanFileFacts, sourceFromSnapshot } from '@prism3/e
 import * as store from './src/state/store';
 import { validateDesignMd } from './src/state/start-input';
 import { addToFile, droppedLines } from './src/state/start-add';
+import { setSurfaceBase } from './src/state/fills-input';
 import { START_COPY, pressUse, reviewOfReport } from './src/state/start-review';
 
 let executed = 0, failed = 0;
@@ -48,6 +49,26 @@ ok(JSON.stringify(before) === JSON.stringify(file()), 'design.md: the file passe
 ok(d.added.updated.length === 0, 'design.md: a first add updates no mode');
 const again = addToFile(d.added.input, parsed.input);
 ok('added' in again && again.added.updated.length === 2 && again.added.modes.length === 2, 'design.md: adding the same brand again updates its two modes in place, never four', 'added' in again ? again.added : again);
+
+// #5976: Harbor's page is on a color of its own, `harbor-sand` in the file. Changing the page in Studio left that color with nothing
+// naming it, and the next add took it for a stranger's.
+const harbor = structuredClone((exampleBrands as Record<string, BrandInput>).harbor!);
+const pageOf = (b: BrandInput): string => JSON.stringify((b.surfaces as Record<string, { base?: unknown }>)['harbor-light']?.base);
+const first = addToFile(file(), harbor);
+if (!('added' in first)) { console.error(`  ✗ Harbor is added (${JSON.stringify(first)})`); process.exit(1); }
+for (const page of ['white', '50']) {
+  store.initSession(structuredClone(first.added.input), { kind: 'example', id: 'prism3' });
+  store.rebuild();
+  setSurfaceBase('harbor-light', page);
+  const edited = structuredClone(store.brandState) as BrandInput, r = addToFile(edited, harbor);
+  ok(!pageOf(edited).includes('harbor-sand') && 'added' in r && r.added.updated.length === 2 && pageOf(r.added.input) === '{"palette":"harbor-sand","step":25}', `#5976 a brand is added again after its page is set to ${page} in Studio, and gets its page back`, 'added' in r ? pageOf(r.added.input) : r);
+}
+const { brandColors: _c, surfaces: _s, ...noPage } = harbor;
+const mid = addToFile(first.added.input, noPage as BrandInput), back = 'added' in mid ? addToFile(mid.added.input, harbor) : mid;
+ok('added' in back && pageOf(back.added.input) === '{"palette":"harbor-sand","step":25}', '#5976 a brand is added again after a version of it with no page', back);
+const bare = addToFile(file(), noPage as BrandInput);
+const hand = 'added' in bare ? addToFile({ ...bare.added.input, brandColors: [...(bare.added.input.brandColors ?? []), { name: 'harbor-sand', oklch: { l: 0.6, c: 0.1, h: 20 } }] }, harbor) : bare;
+ok('refused' in hand && hand.refused.startsWith("the file already has a color named 'harbor-sand'"), '#5976 a color made by hand under that name is refused, not taken over', hand);
 
 console.log('\n2. scan: a scan\'s reviewed draft is added the same way');
 const report = JSON.parse(JSON.stringify(await scanFileFacts(sourceFromSnapshot(factsPagesSnapshot())))) as FileFactsReport;

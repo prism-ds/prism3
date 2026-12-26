@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "pds3/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 0.21568627655506134,
+        "g": 0.21960784494876862,
+        "b": 0.22745098173618317,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/foreground/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-selected)"
+      }
+    },
+    {
       "name": "pds3/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -866,9 +888,9 @@
       ],
       "description": "Success border — 3:1 on background/secondary",
       "value": {
-        "r": 0.26274511218070984,
-        "g": 0.5137255191802979,
-        "b": 0.27843138575553894,
+        "r": 0.3019607961177826,
+        "g": 0.5686274766921997,
+        "b": 0.3176470696926117,
         "a": 1
       },
       "alias": {
@@ -887,9 +909,9 @@
       ],
       "description": "Warning border — 3:1 on background/secondary",
       "value": {
-        "r": 0.6235294342041016,
-        "g": 0.41960784792900085,
-        "b": 0,
+        "r": 0.6823529601097107,
+        "g": 0.4627451002597809,
+        "b": 0.05098039284348488,
         "a": 1
       },
       "alias": {
@@ -908,9 +930,9 @@
       ],
       "description": "Danger border — 3:1 on background/secondary",
       "value": {
-        "r": 0.7882353067398071,
-        "g": 0.2980392277240753,
-        "b": 0.2666666805744171,
+        "r": 0.8784313797950745,
+        "g": 0.4117647111415863,
+        "b": 0.3686274588108063,
         "a": 1
       },
       "alias": {
@@ -2773,6 +2795,72 @@
       }
     },
     {
+      "name": "pds3/color/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral hover wash — 10% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/interactive/neutral/overlay/hover"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/interactive/neutral/overlay/pressed"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral selected wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/interactive/neutral/overlay/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-selected)"
+      }
+    },
+    {
       "name": "pds3/color/interactive/neutral/subtle-fill/hover",
       "resolvedType": "COLOR",
       "scopes": [
@@ -2859,9 +2947,9 @@
       ],
       "description": "Disabled control fill — one muted neutral, any intent",
       "value": {
-        "r": 0.25882354378700256,
-        "g": 0.26274511218070984,
-        "b": 0.27450981736183167,
+        "r": 0.21568627655506134,
+        "g": 0.21960784494876862,
+        "b": 0.22745098173618317,
         "a": 1
       },
       "alias": {
@@ -2882,9 +2970,9 @@
       ],
       "description": "Label, icon or mark on a disabled fill — muted, 3:1",
       "value": {
-        "r": 0.5529412031173706,
-        "g": 0.5568627715110779,
-        "b": 0.5647059082984924,
+        "r": 0.501960813999176,
+        "g": 0.5098039507865906,
+        "b": 0.5176470875740051,
         "a": 1
       },
       "alias": {
@@ -3209,9 +3297,9 @@
       ],
       "description": "Form field border — 3:1 on background/secondary",
       "value": {
-        "r": 0.45490196347236633,
-        "g": 0.4627451002597809,
-        "b": 0.47058823704719543,
+        "r": 0.501960813999176,
+        "g": 0.5098039507865906,
+        "b": 0.5176470875740051,
         "a": 1
       },
       "alias": {
@@ -3230,9 +3318,9 @@
       ],
       "description": "Form field hover border — 3:1 on background/secondary; pair it with a second cue",
       "value": {
-        "r": 0.6509804129600525,
-        "g": 0.6549019813537598,
-        "b": 0.6627451181411743,
+        "r": 0.7529411911964417,
+        "g": 0.7568627595901489,
+        "b": 0.7607843279838562,
         "a": 1
       },
       "alias": {
@@ -5744,6 +5832,72 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral hover wash on inverse — 10%, opposite polarity to the page wash",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/hover"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed wash on inverse — 20%, opposite polarity to the page wash",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/pressed"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral selected wash on inverse — 20%, opposite polarity to the page wash",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/dark/color/inverse/interactive/neutral/overlay/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-selected)"
       }
     },
     {

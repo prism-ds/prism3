@@ -296,6 +296,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `nestTexts` | the older way to set a nested instance's text. A new def uses `overrides` |
 | `nestPaddingBlock` | the nested instance's own block padding, overridden in Figma only (Password field's Show) |
 | `hostInk` | a nested glyph that takes the host's icon ink, because the host lays a ground under it |
+| `hostInkStates` | the states `hostInk` is pushed at, for a host that also keys `icon` at rest (Number input: `disabled`) |
 | `fixedPaint` | content that keeps its own colors, such as a provider's logo |
 | `aspectLock` | a slot or nest whose width follows its content's proportion (a payment tile) |
 | `swapDefault` | the icon a slot's swap starts at |
@@ -432,14 +433,14 @@ default. `packages/engine/components/badge.ts` is the worked example.
 "can this hold a 60-character heading, and what happens at 200?". It is keyed by prop name and carries only what the
 def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`, `items`, `region`), a `budget`
 (`{ unit: 'words' | 'chars' | 'sentences', target, max? }`, text kinds only) and `overflow` (text: `wrap`, `clamp`,
-`truncate`, `grow`; items: `wrap`, `scroll`, `collapse`, `stack`; region: `grow`, `scroll`). Never restate `required`,
+`truncate`, `grow`, `scroll`; `richText` takes only `wrap` and `clamp`; items: `wrap`, `scroll`, `collapse`, `stack`; region: `grow`, `scroll`). Never restate `required`,
 `anyOf`, `minItems`/`maxItems` or the text part: the emitter joins them from `props` and `figmaProperties.texts`
 (`joinContentModel`). A `region` names its native slot box in `part`, since nothing else links `children` to it.
 
 - **A budget comes from the brief or the def's own prose, never a guess.** "≤3 words" is `{ unit: 'words', target: 3 }`.
   No number stated, no budget: the number is the owner's.
-- **Overflow is held against the anatomy.** `wrap` needs the text part to wrap, `truncate` and `grow` need it not to,
-  `clamp` needs `lines`, a scrolling region needs `scroll: 'vertical'` and `clipsContent`. A label that wraps in code
+- **Overflow is held against the anatomy.** `wrap` needs the text part to wrap, `truncate`, `grow` and `scroll` need it not to,
+  `scroll` is for a native single-line input only, `clamp` needs `lines`, a scrolling region needs `scroll: 'vertical'` and `clipsContent`. A label that wraps in code
   while the file holds one line (Button, Breadcrumb.Item) is an admission in `packages/engine/test.ts`, with its reason.
 - **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
 - **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model.** `packages/engine/test.ts`

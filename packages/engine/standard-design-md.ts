@@ -120,13 +120,13 @@ export const isStandardDesignMd = (std: StandardDesignMd): boolean =>
 // colours into anchors, derive the type families, and apply the optional x-prism3
 // levers. Pure; the caller owns validation + emit.
 
-const LETTERS: Readonly<Record<string, string>> = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' };
+const LETTERS: Readonly<Record<string, string>> = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i', ħ: 'h', ŋ: 'n' };
 /** Slug a brand `name` into an emit id (`Joe's Diner` → `joes-diner`, `Acme Corp` →
  *  `acme-corp`). The standard format carries no `id`; the engine needs one. */
 export const idFromName = (name: string): string =>
   // An accented letter keeps its letter (#6210): `Église` was `glise`. NFD splits off the accent; LETTERS holds the Latin
   // letters it can't split.
-  name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[ßæœøłđðþı]/g, (c) => LETTERS[c]!).replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
+  name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, (c) => LETTERS[c] ?? c).replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'brand';
 
 /** Which face each Prism3 CATEGORY draws from, read off a standard spec's per-token `fontFamily`.
  *

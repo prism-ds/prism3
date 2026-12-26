@@ -270,6 +270,10 @@ export const PRODUCT_PAIRS = [
   // icon on its hover wash. Each label sits on the page below its mark, so `text` and `text-2` on `bg-page` hold them.
   ['rail-sel-ink', 'rail-sel-fill', 3, 'the rail\'s current tile\'s icon on its tint (#5135)'],
   ['icon', 'levers-bg', 3, 'a rail tile\'s icon on its hover wash (#5135)'],
+  // #5484 (Q-CT21 A): the "changed" dot, a graphic in the rail's blue, on each ground it is drawn on: a picker's button
+  // and the pages' panels (`bg-page`), the levers panel (`levers-bg`). A button's hover changes its edge, not its fill.
+  ['rail-sel-ink', 'bg-page', 3, 'the changed dot on a row\'s button and the page (#5484)'],
+  ['rail-sel-ink', 'levers-bg', 3, 'the changed dot on the levers panel (#5484)'],
   // #5484: everything a message card draws on its ground.
   ['text', 'card-bg', 4.5, 'a message card\'s words'], ['text-2', 'card-bg', 4.5, 'a message card\'s Details'],
   ['bad-bar', 'card-bg', 3, 'a Critical card\'s bar'], ['warn-bar', 'card-bg', 3, 'a Warning card\'s bar'],
@@ -382,7 +386,8 @@ export const INACTIVE = ['disabled-fill', 'disabled-edge', 'disabled-ink', 'disa
 //   forced colors the platform drops it, and the tip's own edge takes over. Only while open (`:popover-open`), so
 //   a closed tip carries none for `test:chrome`'s T5 sweep, which reads every element, drawn or not, to find. `test:chrome` #4872 holds it down, in the scrim.
 // · The message card and its "2 more" (#5484, the drawing the owner approved, 2026-12-24): a card floating over the page. The
-//   drawing's 8px down and 24px blur, drawn in 4px as the tip's is, since the scrim is darker than the drawing's black.
+//   drawing's 8px down and 24px blur, drawn in 4px as the tip's is, since the scrim is darker than the drawing's black. Docked
+//   in a small window it casts none, and opened over the page from its line it casts one up.
 // The product build lets each recorded rule through the raw scan word for word (`esbuild-plugin.mjs`).
 export const SANCTIONED_SHADOWS = [
   {
@@ -394,7 +399,11 @@ export const SANCTIONED_SHADOWS = [
     why: 'the owner, on #4880 (2026-12-03): the ⓘ\'s floating tip is a floating layer over content',
   },
   {
-    rule: '.p3-msgcard, .p3-btn.p3-cards-more { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
+    rule: '.p3-cards:not([data-dock]) :is(.p3-msgcard, .p3-cards-more) { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
     why: 'the owner, on #5484 (2026-12-24, Q-MS13 A and Q-MS16 A): the message card floats over the page, drawn with a shadow',
+  },
+  {
+    rule: '.p3-cards[data-dock="over"] > .p3-cards-dock { box-shadow: 0 calc(-1 * var(--p3-space-100)) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
+    why: 'the owner, on #5484 (2026-12-24, Q-MS17 A): in a small window the card opens over the page from its line, drawn with a shadow above it',
   },
 ];

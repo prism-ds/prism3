@@ -917,8 +917,10 @@ export const CONTRACT_VERSION = '19.0.0';
  *   sets whose filled button draws an edge, each with its weight. A brand whose buttons draw none has no key.
  * 8.2.0 (the contract, MINOR): Provider logo's `name` gains four white social marks, `social/<provider>-white` for
  *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
+ * 1.12.0 (the schema, MINOR): `prism3-component-defs/1.12`, the optional `spec.hitTarget` added
+ *   (#3917). A def with no `hit-target` token has no key.
  */
-export const COMPONENT_SCHEMA_VERSION = '1.11.0';
+export const COMPONENT_SCHEMA_VERSION = '1.12.0';
 export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */

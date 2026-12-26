@@ -11,7 +11,8 @@
  * Mutations this fails by name: `--title` cut to 64 → `the site's title is the look's 72/76 at 700`; `--line` given the
  * secondary border's value → `--line is color.border.primary in light`; `.sec` ruled in `--quiet` → `every hairline is the
  * look's line`; the section label set in `--heading` → `.sec-h h2 is set in section`; a rule with a size of its own →
- * `every text takes a role`.
+ * `every text takes a role`; the bold stand-in removed → `weight 700 has a stand-in the device already holds`;
+ * `"Inter stand-in"` dropped from `--face` → `the stand-in is the face text takes while Inter loads`.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -67,6 +68,20 @@ for (const [selector, role] of USES) ok(declared('font', '', selector) === `var(
 const roles = Object.values(TYPE).map((t) => `var(${t.site})`);
 const loose = rules.flatMap((r) => r.decls.filter(([k, v]) => (k === 'font' && v !== 'inherit' && !roles.includes(v)) || (k === 'font-size' && v !== '0.875em')).map(([k, v]) => `${r.selector} { ${k}: ${v} }`));
 ok(loose.length === 0, 'every text takes a role, and inline code is 0.875 of what it sits in', loose.join('; '));
+
+// ── The stand-in for Inter (Q5983-F1 A) ──────────────────────────────────────────────────────────────
+// Inter's own measurements, typed from its hhea table (units per em 2048, ascender 1984, descender 494).
+const INTER = { ascent: (1984 / 2048) * 100, descent: (494 / 2048) * 100 };
+ok((declared('--face', '', ':root') ?? '').startsWith('"Inter", "Inter stand-in", '), 'the stand-in is the face text takes while Inter loads', `--face is ${declared('--face', '', ':root')}`);
+const standIns = rules.filter((r) => r.selector === '@font-face').map((r) => Object.fromEntries(r.decls)).filter((f) => f['font-family'] === '"Inter stand-in"');
+/** The weights the site's text roles use, each of which needs a face of its own width. */
+for (const weight of [...new Set(Object.values(TYPE).map((t) => t.weight))].sort()) {
+  const f = standIns.find((x) => { const [lo, hi] = x['font-weight'].split(' ').map(Number); return weight >= lo && weight <= hi; });
+  const size = parseFloat(f?.['size-adjust'] ?? '');
+  const off = (key: string, want: number): boolean => !(Math.abs((parseFloat(f?.[key] ?? '') * size) / 100 - want) < 0.05);
+  ok(!!f && /^local\(/.test(f.src) && !f.src.includes('url(') && (weight < 600) === !/Bold/.test(f.src), `weight ${weight} has a stand-in the device already holds`, f?.src ?? 'no face');
+  ok(!!f && !off('ascent-override', INTER.ascent) && !off('descent-override', INTER.descent) && f['line-gap-override'] === '0%', `the stand-in at ${weight} stands as tall as Inter`, JSON.stringify(f ?? null));
+}
 
 // ── Color ────────────────────────────────────────────────────────────────────────────────────────────
 type Token = { $value: unknown; $extensions?: { prism3?: { modes?: Record<string, { $value: unknown }> } } };

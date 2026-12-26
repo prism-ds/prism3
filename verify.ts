@@ -882,6 +882,13 @@ export const GATES: Gate[] = [
     cmd: [...TSX, 'apps/studio/lint-messages.ts'],
   },
   {
+    // Folds what is pending in a `$TMPDIR` clone and runs the suites that read a folded tree there, so a note or a case
+    // that would fail the release PR fails in the PR that brings it.
+    id: 'lint-folded-tree',
+    ciStep: 'The next fold passes the suites that read it (#6617)',
+    cmd: engine('lint-folded-tree.ts'),
+  },
+  {
     id: 'typecheck-plugin',
     ciStep: 'Typecheck plugin',
     cmd: ws('@prism3/plugin', 'typecheck'),

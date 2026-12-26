@@ -80,7 +80,7 @@ const wrongIn = (f: File, s: Any): string[] => {
   const f = committed('harbor'), r = await run(f, { types: ['color'] }), s = section(f, 'Colors in every mode');
   eq([r.misses, r.unbound], [[], 0], '1: nothing is missed');
   eq(named(f.sem, 'Style guide — Modes').children[1].children[1].children.map((n: Any) => n.name), ['Style guide — Colors in every mode'], '1: one section on its sheet');
-  eq(heading(blocks(s)[1]), ['Foreground', '14 roles'], '1: a block for each family');
+  eq(heading(blocks(s)[1]), ['Foreground', '15 roles'], '1: a block for each family');   // #5483 added the selected segment's fill
   eq([shownText(blocks(s)[0].children[1]), blocks(s)[0].children[2].name], [['Light', 'Dark', 'HC light', 'HC dark'], 'hds/color/background/primary'], '1: under a head that names the modes, with no line of brands');
   const row = rowOf(s, 'color/text/brand');
   eq([shownText(row)[0], cells(row).map((c) => c.explicitVariableModes['VariableCollectionId:color']), cells(row).map((c) => [c.width, c.paddingLeft])], ['text/brand', ['color:0', 'color:1', 'color:2', 'color:3'], [[300, 0], [300, 0], [300, 0], [300, 0]]], '1: a role is a row of four swatches, each pinned to its mode, across the section');

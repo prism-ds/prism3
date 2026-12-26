@@ -144,6 +144,7 @@ npm run -w @prism3/studio test:export-parity
 npm run -w @prism3/studio test:plays-the-data
 npm run -w @prism3/studio lint:contrast
 npx tsx apps/studio/lint-messages.ts
+npx tsx packages/engine/lint-folded-tree.ts
 npm run -w @prism3/studio lint:live-css
 npm run -w @prism3/studio check:live-css-accept
 npm run -w @prism3/plugin typecheck

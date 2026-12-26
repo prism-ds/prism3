@@ -349,8 +349,8 @@ export type SetDue = { readonly state: 'current' | 'unrecorded' }
   | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: Moved }
   /** #2956 (owner decisions 2026-11-17): the set's updates are off (`updates-off.ts`), and who turned them off. Update
-   *  file leaves it as it is, so it is never due, and the badge never counts it, whatever its entry says. */
-  | { readonly state: 'off'; readonly by: 'auto' | 'designer' };
+   *  file leaves it as it is, so it is never due, and the badge never counts it, whatever its entry says. `list` (#5510, owner decision L8 A): a right-to-left set the brand no longer lists. */
+  | { readonly state: 'off'; readonly by: 'auto' | 'designer' | 'list' };
 
 /** #5918: whether the words `was`'s usage panel was checked with are not today's. An entry that doesn't name them can't
  *  say, so it is read as moved when its def moved under the same version, or, since the panel shows the Do and Don't items of
@@ -384,7 +384,7 @@ export const needsPrint = (ledger: Ledger, present: readonly string[], now: (def
  */
 export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: string) => LedgerEntry | null, print: (def: string) => PlanPrint | null = () => null,
   /** #2956: the present sets whose updates are off, read off each set node (`updates-off.ts`), by def id. */
-  off: Readonly<Record<string, 'auto' | 'designer'>> = {},
+  off: Readonly<Record<string, 'auto' | 'designer' | 'list'>> = {},
   /** #4809: the present lead sets the read's panel census found with no usage panel, while usage panels are added. */
   unpaneled: readonly string[] = [],
   /** #5012: the present sets the read found moved away from their labels, backdrop or usage panel (`set-moved.ts`). */

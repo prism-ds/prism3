@@ -178,7 +178,7 @@ It is a default. A brand that sets `actionPalette`, `roleColors.action`, `action
 
 Each state used to turn round on its own at the end of a ramp (L-01), so a near-black button got darker on hover and then much lighter when pressed. Owner decision Q-R10.11 B: where there is no room for both states one way, both go the other. It covers the solid fill and the outline and text label of every button column, with the icon, border and selection mark that follow the label, on the page and the inverse band. `modes.ts` `statePair` holds it. Where neither side has the full two steps per state, both take the side with two different colors, away from the page first.
 
-It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links keep their own spacing (#1486); the owner chose to give them the same rule as a follow-up (Q-BL2.6 A).
+It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links take the same rule (Q-BL2.6 A): where the ramp runs out and hover and pressed would split, all three link states take one side, spaced to be seen where there is room (#1486). Where neither side has that room, the steps furthest apart win, on either side, so hover still shows; a side with only two gives them to hover and pressed, and visited comes from the other. A brand that spaces its link states itself (`linkStateRungs`) keeps them.
 
 ### 8.3 Decided (2026-11-18, #1043): the scrim's steps are declared taste, not a derivation
 
@@ -378,7 +378,7 @@ The bounded inverse set (§9.8) needed a component-tier convention, and this set
 
 ## 10. Levers (brand inputs)
 
-- **`outlineInteraction`** — `overlay-neutral` · `overlay-tint` (the colour's hue at low alpha) · `solid-tint` · `none`. How an outline/text control expresses hover (the "what do we fill it with" question, answered per brand). *(inc-2: `overlay-neutral` (default) generates the neutral washes + composited-contrast gate; `solid-tint`/`none` opt out. `overlay-tint` is scheduled — needs per-colour alpha ramps.)*
+- **`outlineInteraction`** — `overlay-neutral` · `overlay-tint` (the colour's hue at low alpha) · `solid-tint` · `none`. How an outline/text control expresses hover (the "what do we fill it with" question, answered per brand). *(inc-2: `overlay-neutral` (default) generates the neutral washes + composited-contrast gate; `none` opts out, and `solid-tint` keeps the wash for the neutral column alone, at 10% and 20% (#5483). `overlay-tint` is scheduled — needs per-colour alpha ramps.)*
 - **`neutralEmphasis`** — `subtle` (light-grey, the default) · `strong` (bold near-black neutral). The neutral button's boldness.
 - **`interactivePalettes`** — the extensible set of opt-in interactive columns (§3a); each promotes a declared palette to a full `interactive.<name>.*` family with an optional `anchorStep`. `accentPalette` is the retained one-column back-compat alias. `actionAnchorStep` / `destructiveAnchorStep` override the built-in primary/destructive fill anchors.
 - ~~**`inverse`**~~ — **removed in #895.** The inverse surface-context (§9) is unconditional. It was a toggle whose off-state deleted 79 contract-guaranteed paths, which is not a lever so much as a way to break the contract from a control. What remains configurable is the inverse surface's own *value* — the `background.inverse.primary` override — which moves colors without removing names.

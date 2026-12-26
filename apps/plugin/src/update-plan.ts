@@ -43,10 +43,11 @@
  * of the set DANGLES, which, like a drawn fault, makes the member "to update" whatever its record says. Its blind spots are this module's (`anatomy-readback.ts` lists them). A member whose stamp
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
-import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
+import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef, type ScriptModeRef } from '@prism3/engine/components';
 import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
-import { planTargets } from './build-deps';
+import { planTargets, setNameOf, sourceIdOf } from './build-deps';
 import { ledgerDropsAxis, ledgerNames, madeNameOf, madeOn } from './made-properties';
+import { bareName, twinsOn } from './own-links';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
 import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
@@ -61,7 +62,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, panelSpotBlockers } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
 import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -873,11 +874,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   type Landing = { m: HostMember; from: string; target: string; exact: boolean; merged: boolean; reused: boolean };
   // #3392: an axis the ledger declares merged into one value. Its `into` member is the exact one, whatever the set's
   // default, and every other member it collapses merges into it rather than blocking the set.
-  const mergeInto = new Map(ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.def === defId && r.kind === 'merge').map((r) => [r.axis, r.into] as const));
+  const mergeInto = new Map(ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.def === sourceIdOf(defId) && r.kind === 'merge').map((r) => [r.axis, r.into] as const));
   const landings: Landing[] = [];
   // #5928: an axis on the set that neither the plan has nor the ledger says Prism3 took away is someone's own.
   const ownAxes = new Map<string, Set<string>>(), hadAxes = new Set<string>();
-  const axisRenames = ledger.filter((r) => r.def === defId && r.kind === 'axis' && hostAxes.includes((r as { from: string }).from)).map((r) => ({ from: (r as { from: string }).from, to: (r as { to: string }).to }));
+  const axisRenames = ledger.filter((r) => r.def === sourceIdOf(defId) && r.kind === 'axis' && hostAxes.includes((r as { from: string }).from)).map((r) => ({ from: (r as { from: string }).from, to: (r as { to: string }).to }));
   for (const [k, ms] of byKey) {
     let renamed: string;
     const mine = ledgerForMember(defId, k, Number(ms[0].snap.width), (x) => byKey.has(x), ledger);
@@ -1207,7 +1208,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // #5895: Prism3's own by its record, or, with no record, by the ledger. `twins`: a name two properties have, not both
     // Prism3's. The recorded one is the plan's.
     const ours = new Set<string>(), recordedAs = new Set<string>(), renamedFrom = new Map<string, string>(), twins: string[] = [];
-    for (const [k, d] of Object.entries(host.definitions)) {
+    // #5930: which of two is Prism3's, by the record, then by the set's own layers. Prism3's is read first, so its default is
+    // the one compared.
+    const slotIsOurs = !host.made || read.members.some((m) => m.updating != null);
+    const sorted = twinsOn(host.members.map((m) => ({ name: m.name, root: m.snap })), host.definitions, wanted, plans, host.made, () => !slotIsOurs);
+    const own = new Set([...sorted.values()].map((t) => t.own));
+    for (const [k, d] of Object.entries(host.definitions).sort(([a], [b]) => Number(own.has(b)) - Number(own.has(a)))) {
       if (d.type === 'VARIANT') continue;
       const name = k.replace(/#[^#]*$/, '');
       // A recorded slot back under its layer's name is still the plan's (#5577): a build stopped before the rename.
@@ -1223,19 +1229,24 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // and it merges a second slot property under a slot's name, or its layer's, into the plan's and deletes it (#5577). On a
     // set with a record the other one is known to be someone's own, so the set is refused with its name. A slot can also be
     // what a build that didn't finish left, made for a layer and not merged yet: with no record, or with a member still
-    // marked in progress, the merge goes on and is named.
-    const slotIsOurs = !host.made || read.members.some((m) => m.updating != null);
+    // marked in progress, the merge goes on and is named. #5930: only of one Prism3's own slot layers point at, as the build
+    // does. Any other is kept, and named so.
+    const slots = [...sorted].flatMap(([name, t]) => (wanted.some((w) => w.name === name && w.type === 'SLOT') ? [t] : []));
+    if (slotIsOurs) {
+      mergedSlots.push(...new Set(slots.flatMap((t) => t.leftover).map(bareName)));
+      keptProperties.push(...new Set(slots.flatMap((t) => t.theirs).map(bareName)));
+    }
     for (const name of new Set(twins)) {
       const w = wanted.find((x) => x.name === name);
       if (!w) keptProperties.push(name);
-      else if (w.type === 'SLOT' && slotIsOurs) mergedSlots.push(name);
+      else if (w.type === 'SLOT' && slotIsOurs) continue;
       else if (host.made) blockers.push(twinBlocker(name));
       else keptProperties.push(name);
     }
     for (const [name, h] of have) {
       const slot = h.type === 'SLOT' && !ours.has(name) ? asSlot(name) : undefined;
       if (slot === undefined) continue;
-      if (!slotIsOurs) blockers.push(twinBlocker(name)); else if (have.has(slot)) mergedSlots.push(name);
+      if (!slotIsOurs) blockers.push(twinBlocker(name));
     }
     // A PROPERTY RENAMED IN THE LEDGER (#2759): the set's property under its old name, where the plan wants the new
     // name and the set has none, is renamed in place, so every instance keeps the value a designer gave it. Its old
@@ -1565,7 +1576,9 @@ export type UpdateHost = {
   /** `children` and `insertChild` are the document's pages, for the page order (#2568). A host without them (a test's
    *  shim) has no page order to check. */
   root: { findAllWithCriteria(c: { types: string[] }): readonly unknown[]; readonly children?: readonly PageLike[]; insertChild?(index: number, child: PageLike): void };
-  variables: { getLocalVariablesAsync(): Promise<readonly { id: string; name: string }[]> };
+  variables: { getLocalVariablesAsync(): Promise<readonly { id: string; name: string }[]>;
+    /** Read only for a target with a script mode (#5510). */
+    getLocalVariableCollectionsAsync?(): Promise<readonly { name: string; modes: readonly { name: string }[] }[]> };
   getLocalTextStylesAsync(): Promise<readonly { id: string; name: string; fontName?: { family: string; style: string } }[]>;
   getLocalEffectStylesAsync(): Promise<readonly { id: string; name: string }[]>;
   /** The dry run loads every font a set's text needs, so a font that will not load blocks the set there (#2601). */
@@ -1601,7 +1614,9 @@ export type UpdateTarget = {
   single?: boolean;
   /** #846 — the def itself, for its usage panel (`docPanelDue`), and each component's display name for its chips.
    *  Absent, the dry run reads no panel: given only for a family's lead (#2927), whose set carries the family's. */
-  doc?: { def: ComponentDef; names?: (id: string) => string };
+  doc?: { def: ComponentDef; names?: (id: string) => string; rtl?: HasRtl };
+  /** #5510 — the script mode a right-to-left set is measured in and left in. Absent for every other set. */
+  scriptMode?: ScriptModeRef;
   /** #5556 — what the brand's Sizes setting leaves out of the def (`sizesLeftOut`). Absent when nothing. */
   sizes?: SizesLeftOut;
 };
@@ -1753,7 +1768,7 @@ export const readSingleView = async (host: UpdateHost, t: UpdateTarget, breathe?
   const axis = first ? coordPairs(first)[0][0] : 'name';
   const known = new Set(t.plans.map((p) => String(p.coord[axis])));
   for (const r of ledger) {
-    if (r.def !== t.def) continue;
+    if (r.def !== sourceIdOf(t.def)) continue;
     if (r.kind === 'value' && r.axis === axis) known.add(r.from);
     if (r.kind === 'drop' && r.axis === axis && r.value !== undefined) known.add(r.value);
   }
@@ -2112,8 +2127,10 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // #5629: a combined def this run leaves out, whose id is still on an old set: the component itself is not in the file yet,
   // so a set nesting it is refused by name rather than written with nothing in its place.
   const waits: string[] = [];
-  for (const c of ledger) if (c.kind === 'combine' && !targets.some((t) => t.def === c.def)
-    && (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]).some((s) => (s as { name?: unknown }).name === c.def && !hasAxis(s, c.axis))) { have.delete(c.def); waits.push(c.def); }
+  if (ledger.some((r) => r.kind === 'combine')) for (const s of host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]) {
+    const id = String((s as { name?: unknown }).name ?? ''), c = combineOf(id, ledger);
+    if (c && !waits.includes(id) && !targets.some((t) => t.def === id) && !hasAxis(s, c.axis)) { have.delete(id); waits.push(id); }
+  }
   // Its old name → its new one, so a set nesting it reads an instance of it as the planned set's, not the wrong one.
   const renames = new Map(viewed.flatMap(({ v }) => (v.kind === 'found' && v.from ? [[v.from, v.name] as const] : [])));
   // A single-component def's nodes are `<id>/<value>` (#3148): an instance of `<old id>/<value>` is the renamed one's.
@@ -2145,6 +2162,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const told = (preview: SetPreview | null): void => progress?.({ done: i + 1, total, next: order[i + 1]?.t.def ?? null, set: { def: t.def, preview } });
     if (spot.kind === 'missing') { out.missing.push(t.def); told(null); continue; }
     if (spot.kind === 'refused') { out.refused.push({ def: t.def, reason: spot.reason }); told(null); continue; }
+    // #5510: a right-to-left name can be a person's own set, which gains no variant and no script mode.
+    if (t.scriptMode && !t.single && !setBuiltByPrism3(spot.set)) { out.refused.push({ def: t.def, reason: notPrism3s(spot.from ?? spot.name) }); told(null); continue; }
     const v = await viewOf(spot, breathe, ports.drawVars, kept) as Extract<Viewed, { kind: 'found' }>;
     // #2956: the mark read off the live set every check, never from a kept view (#3313): turning updates off or back on
     // writes plugin data only, which a kept view need not see.
@@ -2175,7 +2194,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     // (`prebuildDependencies`); an update does not build other components.
     // #3313's names, read once, plus what an unblocked target earlier in this run adds (#3343): no host read per set.
     const had = preview.blockers.length;
-    const lacks = await fileBlockers(host, t.plans, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
+    const lacks = await fileBlockers(host, t, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
     preview.blockers.push(...lacks.lines);
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
@@ -2183,7 +2202,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     // A NESTED OR SWAPPED COMPONENT A THEME-BLOCKED TARGET ADDS: the set lacks only what Theme writes, once that target
     // has run after Theme. Its blockers stay the file's as it is now (the hash, and the reasons with Theme unticked).
     else if (!had && lacks.lines.length > lacks.theme && addedAfterTheme.size) {
-      const after = await fileBlockers(host, t.plans, v.set, new Set([...have, ...addedThisRun, ...addedAfterTheme]));
+      const after = await fileBlockers(host, t, v.set, new Set([...have, ...addedThisRun, ...addedAfterTheme]));
       if (after.theme === after.lines.length) preview.themeBlocked = true;
     }
     if (!preview.blockers.length) for (const n of providedNames(t, v.name)) addedThisRun.add(n);
@@ -2197,7 +2216,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       // THE USAGE PANEL (#846): due when missing, drawn from another plan, or not where the set puts it, unless its last
       // draw was blocked by what still sits there. Then it is due only if this update moves every blocker (below).
       if (t.doc) {
-        const plan = planDocPanel(t.doc.def, { modes: (await modes()).modes, names: t.doc.names });
+        const plan = planDocPanel(t.doc.def, { modes: (await modes()).modes, names: t.doc.names, rtl: t.doc.rtl });
         const panels = docPanelDue(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, true), v.set as unknown as PNode, plan);
         if (panels) due.panels = panels;
         else {
@@ -2424,6 +2443,14 @@ const absentNests = (have: ReadonlySet<string>, plans: readonly AnatomyPlan[]): 
   return [...want].filter((w) => !have.has(w)).sort();
 };
 
+/** Whether the file has a script mode, which Apply Theme writes with the script's type (#5510). */
+export const hasScriptMode = async (host: Pick<UpdateHost, 'variables'>, at: ScriptModeRef): Promise<boolean> =>
+  ((await host.variables.getLocalVariableCollectionsAsync?.()) ?? []).some((c) => c.name === at.collection && c.modes.some((m) => m.name === at.mode));
+/** The owner's words (Q-RC11 A, 2026-12-24) for a right-to-left set in a file Theme has written no Arabic type to. */
+export const WAITS_FOR_THEME = 'Waits for Theme: this file has no Arabic type yet';
+/** Why a right-to-left set is left alone (review of #6521): Prism3 built no variant of it, so it is somebody's own. DRAFT. */
+export const notPrism3s = (name: string): string => `The set named ${name} isn't one Prism3 built, so it was left as it is. Rename it to have Prism3 build its own`;
+
 /**
  * WHAT THE FILE LACKS FOR A SET'S PLANS (#2601), each a blocker. These were the apply's preflight alone, so a confirmed
  * apply could refuse a set its dry run had listed with no blocker. Now the dry run makes every check, and the apply
@@ -2440,19 +2467,20 @@ const firstFew = (xs: readonly string[]): string => `${xs.slice(0, 3).join(', ')
  *  (the part before `/`), grouped by set, then how many more sets. Studio names one set per entry (`setNames`), so the
  *  count has to be sets for "Icon, Button, and 1 more" to mean one more set, never one more Icon target. */
 const firstFewSets = (xs: readonly string[]): string => {
-  const setOf = (x: string): string => x.split('/')[0];
-  const sets = [...new Set(xs.map(setOf))];
-  return `${sets.slice(0, 3).flatMap((s) => xs.filter((x) => setOf(x) === s)).join(', ')}${sets.length > 3 ? `, and ${sets.length - 3} more` : ''}`;
+  const sets = [...new Set(xs.map(setNameOf))];
+  return `${sets.slice(0, 3).flatMap((s) => xs.filter((x) => setNameOf(x) === s)).join(', ')}${sets.length > 3 ? `, and ${sets.length - 3} more` : ''}`;
 };
 const REUSED = renameMap().variables.filter((r) => r.reused);
-const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set: LiveSet, have: ReadonlySet<string>, waits: readonly string[] = []): Promise<{ lines: string[]; theme: number }> => {
+const fileBlockers = async (host: UpdateHost, { plans, scriptMode }: Pick<UpdateTarget, 'plans' | 'scriptMode'>, set: LiveSet, have: ReadonlySet<string>, waits: readonly string[] = []): Promise<{ lines: string[]; theme: number }> => {
   const out: string[] = [];
   // #3421: how many of `out` are a variable or a text or effect style the plans name: what Apply Theme writes.
   let theme = 0;
+  // #5510: measured in Latin, its reserved lines would stay wrong, so an update waits as a build does.
+  if (scriptMode && !await hasScriptMode(host, scriptMode)) { theme++; out.push(WAITS_FOR_THEME); }
   const lacks = absentNests(have, plans);
   const absent = lacks.filter((a) => !waits.includes(a));
   for (const a of lacks) if (waits.includes(a)) out.push(`It nests ${a}, which this file holds as an earlier component. Update ${a} in the same run`);
-  if (absent.length) out.push(`Not in this file: ${absent.join(', ')}. Build ${[...new Set(absent.map((a) => a.split('/')[0]))].join(', ')} first, then run Update file again`);
+  if (absent.length) out.push(`Not in this file: ${absent.join(', ')}. Build ${[...new Set(absent.map(setNameOf))].join(', ')} first, then run Update file again`);
   const roots = plans.map((x) => x.root);
   const local = await host.variables.getLocalVariablesAsync();
   const vars = new Set(local.map((v) => tailOf(v.name)).filter(Boolean) as string[]);
@@ -2580,7 +2608,9 @@ const noChanges = (p: SetPreview): boolean => p.counts.current + p.counts.revisi
  *  single-component def's components. A node counts as Prism3's only on a set Prism3 built (some member stamped), or,
  *  for a single-component def, where that component is stamped: an unbuilt node is never written. */
 const descriptionDue = (t: UpdateTarget, set: LiveSet, p: SetPreview): { due: SetPreview['description'] | null; kept: number } => {
-  const def = componentDefs.find((d) => d.id === t.def);
+  const from = componentDefs.find((d) => d.id === sourceIdOf(t.def));
+  // A right-to-left set's description is its component's (#5510), under its own name for a component built alone.
+  const def = from && from.id !== t.def ? { ...from, id: t.def } : from;
   // #4886: the composed description (summary, then the Use when / Avoid when lines), the text the build writes.
   const to = def && componentDescription(def);
   if (!def || !to) return { due: null, kept: 0 };

@@ -314,6 +314,17 @@ for (const m of NETWORK_ONLY) {
   }
 }
 
+// #4869: a release shortens internal names and keeps each function's own beside it, so an error's trace still says where it
+// happened. The names are typed here, one for each part of the main thread an error is read from, and `dist/`, which shortens
+// nothing, must still declare each. BY-NAME MUTATION: `keepNames` off in `build.mjs` → `[function-names]`, for each name.
+const TRACED = ['assertNever', 'applyTheme', 'figmaAnatomySet', 'resolveAllModes', 'brandTheme'];
+for (const n of TRACED) {
+  ok(new RegExp(`\\b(?:function|var|let|const)\\s+${n}\\b|\\b${n} = `).test(dev['main.js']), `[function-names] dist/main.js declares ${n}, so its name in a release means something`,
+    'the function was renamed or left the main thread: name another in TRACED');
+  for (const [name, rel] of rels) ok(rel['main.js'].includes(`"${n}")`), `[function-names] ${name}/main.js keeps the name ${n}, so an error's trace still prints it`,
+    'names are shortened without `keepNames` (`build.mjs`)');
+}
+
 // The paste shell (#5000): its own output carries every marker, and no plugin build carries any.
 const controlDef = componentDefs.find((d) => d.id === PASTE_CONTROL);
 ok(!!controlDef, `PASTE IN BUNDLE: the control def '${PASTE_CONTROL}' exists`, 'pick another def whose set prefers the icons (an INSTANCE_SWAP with preferIcons) and update PASTE_CONTROL');

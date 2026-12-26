@@ -189,7 +189,7 @@ The update saves a version and writes the sets first, so components point at the
 - is published, because files that use the library may hold instances this file can't see;
 - has no record of how Prism3 built it, or is a copy of another icon. <!-- src: apps/plugin/src/icon-retire.ts@"export const RETIRE_COPY".."skipped:"#a321809b -->
 
-An icon someone turned, locked, gave a blend mode, or added a property, an export setting or a link to counts as edited. One whose glyph isn't where Prism3 draws it, or isn't that size, is kept as well, because its record can't say who changed it.
+An icon someone turned, locked, gave a blend mode, or added a property, an export setting or a link to counts as edited. One whose glyph isn't where Prism3 draws it, or isn't that size, is kept as well, because its record can't say who changed it. The delete can't see a comment, a dev resource, a timeline or another plugin's data on an icon, so none of those keeps it.
 
 The result names each icon removed, and each one kept with why. If you stop the update, the icons it hasn't removed yet stay. An icon Prism3 didn't build is never listed or removed, whatever its name. To bring a removed icon back, restore the version saved before the update. That also undoes everything else the update did, and any change made since.
 

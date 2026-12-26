@@ -557,7 +557,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope':
     // #5563: Remap's scan goes to its page (`shell/remap.ts`).
-    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'remap-saved':
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'layer-scan-changed': case 'remap-saved': case 'remap-left':
       return s;
     case 'style-guide-tables':
       // The `style-guide-progress` rule: accepted only while the panel's own run is pending.
@@ -607,7 +607,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // the ledger's a full one. Before, the read after open always landed first; now it yields, so a request can win.
       if (m.atOpen && s.fileSets && !s.fileSets.atOpen) return s;
       if (m.partial && s.fileSets && !s.fileSets.partial) return s;
-      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, ...(m.newer ? { newer: true as const } : {}), due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
+      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, ...(m.newer ? { newer: true as const } : {}), due: m.due, ...(m.noArabicType ? { noArabicType: true as const } : {}), ...(m.rtlSets ? { rtlSets: m.rtlSets } : {}), ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
@@ -697,7 +697,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'file-setup-result': return ['host', 'host:detail', 'host:filesetup'];
     case 'override-result': return ['host'];
     case 'layer-edits-result': case 'remap-result': return ['host'];
-    case 'remap-saved': return [];
+    case 'remap-saved': case 'remap-left': return [];
     case 'remap-progress': return next === prev ? [] : ['host:progress'];
     case 'style-guide-result': return ['host', 'host:detail', 'host:styleguide'];
     case 'component-progress': return next === prev ? [] : ['host:progress'];
@@ -706,7 +706,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'run-progress': return [];
     case 'style-guide-catalog': return ['host:sgpage'];
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope': return [];
-    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': return [];
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'layer-scan-changed': return [];
     case 'style-guide-cleanup-result': return ['host:sgpage'];
     case 'style-guide-tables': return next === prev ? [] : ['host:sgpage'];
     case 'style-guide-table': return next === prev ? [] : ['host:sgpage'];

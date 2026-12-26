@@ -230,7 +230,7 @@ const exportFrom = async (host, id, metadataOn = false, theme = null, source = n
       .locator('[data-p3="export-setting"]').filter({ hasText: new RegExp(`^${word}$`) });
     const off = metaOpt('Off');
     const metadataDefault = (await off.count()) === 1 ? await off.getAttribute('aria-checked') : 'absent';
-    if (metadataOn) await hooks.click(metaOpt('On'));
+    if (metadataOn) { await hooks.click(page.locator('[data-p3="export-options-toggle"]')); await hooks.click(metaOpt('On')); }
     const note = await page.evaluate(() => [...document.querySelectorAll('[data-p3="export-light-only-note"]')].map((n) => n.textContent).join(' / ') || null);   // #5978
     // A list, not a map by name, so a second download of the same file is seen too (#5889 review).
     const got = [];
@@ -388,13 +388,13 @@ for (const theme of Object.keys(WEB_THEMES)) {
 }
 
 // ── the component specs, and a brand named outside ASCII (#4303) ─────────────────────────────────────────────────
-// The specs' files are not committed, so what is held is rule 1 and rule 1b: the three names, typed here, one ZIP, the
+// The specs' files are not committed, so what is held is rule 1 and rule 1b: the two names, typed here, one ZIP, the
 // same bytes from both hosts (the web's exporter arrives as a chunk, the plugin's is in its bundle). The brand is made
 // up, and pasted, so its names inside the ZIP have to survive an unpacking by a tool that is not ours.
 {
   const id = 'Größe-日本';
   const text = `---\nid: "${id}"\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\n---\n`;
-  const want = { 'component-specs': ['component-contracts', 'component-defs', 'component-defs.specs'].map((k) => `${id}.${k}.json`), shadcn: Object.keys(WEB_THEMES.shadcn.files(id)) };
+  const want = { 'component-specs': ['component-contracts', 'component-defs.specs'].map((k) => `${id}.${k}.json`), shadcn: Object.keys(WEB_THEMES.shadcn.files(id)) };
   for (const kind of Object.keys(want)) {
     let web, figma;
     const run = (host) => exportFrom(host, id, false, kind === 'shadcn' ? kind : null, { text }, kind === 'shadcn' ? null : kind);
@@ -434,6 +434,7 @@ for (const theme of Object.keys(WEB_THEMES)) {
     await hooks.need(page, '[data-p3="frame"]');
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
+    await hooks.click(page.locator('[data-p3="export-options-toggle"]'));
     await hooks.click(page.locator('.p3-export-set').filter({ has: page.locator('.p3-export-lab', { hasText: /^Files$/ }) })
       .locator('[data-p3="export-setting"]').filter({ hasText: /^One per group$/ }));
     const listed = (await page.locator('[data-p3="export-list"]').getAttribute('title')).split('\n');

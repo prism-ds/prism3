@@ -31,7 +31,7 @@
  * `brand-def.ts` precedent). Here the whole loop — resolve, order, build, re-check — is importable, and
  * `test-write-components.ts` drives it against the real executor and the host shim.
  */
-import { formerDefIds } from '@prism3/engine';
+import { formerDefIds, sourceIdOf } from '@prism3/engine';
 import type { AnatomyPlan, ComponentDef } from '@prism3/engine/components';
 
 /** The one host call this module makes — the executor's own criteria search. */
@@ -55,6 +55,16 @@ export const planTargets = (plans: readonly AnatomyPlan[]): string[] => {
 /** The def that builds `name`, or `undefined` for a name this catalogue does not produce. */
 export const defForTarget = (name: string, defs: readonly ComponentDef[]): ComponentDef | undefined =>
   defs.find((d) => d.id === name || (!!d.figmaProperties?.emitAsComponents && name.startsWith(`${d.id}/`)));
+
+/** The set that supplies a component name, as a blocker line names it: the part before the `/` (`icon/close` → `icon`). A
+ *  right-to-left set's own name has one (#5510: `rtl/text-field`, `_rtl/field-label`), so there it's the first two parts. */
+export const setNameOf = (name: string): string => /^(?:_?rtl\/)?[^/]*/.exec(name)![0];
+
+/** The component a set comes from: a right-to-left set's own, whose page, canvas labels and records rules it shares
+ *  (#5510: `rtl/text-field` → `text-field`, `_rtl/icon` → `icon`), and any other id itself. Whether a brand HAS a set is
+ *  the catalog's to say (`catalog.ts`), never this name's: it also reads a set a brand has since taken off its list. The
+ *  rename ledger holds the one copy, since it reads a set's entries by it (#6529). */
+export { sourceIdOf };
 
 /** A snapshot of every COMPONENT and COMPONENT_SET name in the file — one document-wide search. */
 export const presentNames = (host: DepHost): Set<string> =>
@@ -167,11 +177,6 @@ export const labelAfterBuilds = async <P, T>(
 /** The summary item naming what was built first, without its joining `. ` (#2177) — empty when nothing was. */
 export const alsoBuiltItem = (built: readonly BuiltDependency[]): string =>
   built.length ? `Also built: ${built.map((b) => (b.misses > 0 ? `${b.id} (${b.misses} misses)` : b.id)).join(', ')}` : '';
-/** The summary clause naming what was built first — empty when nothing was. */
-export const alsoBuiltNote = (built: readonly BuiltDependency[]): string => {
-  const item = alsoBuiltItem(built);
-  return item ? `. ${item}` : '';
-};
 
 /**
  * The component set's placeholder swap target — a component NAME resolved in the FILE, not a def field.

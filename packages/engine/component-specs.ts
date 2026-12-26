@@ -34,9 +34,10 @@
  * the placed specimen), and per-mode values (a token name follows the mode).
  *
  * WHAT THE PLAN CANNOT CARRY, READ FROM THE DEF (#3506, owner Q142 A on #3408): a code generator reads this file and
- * `component-defs.json` only, so two bindings the design file does not hold come from the materialized def: `focusRing`
+ * `component-contracts.json` only, so two bindings the design file does not hold come from the materialized def: `focusRing`
  * (each part nesting the shared ring: the host's offset token and the ring's own width and style), and `motion` (each
- * `tokens` binding to a `motion.*` token). The corner (`radius`) and stroke (`strokeWidth`) are redlines, from the plan.
+ * `tokens` binding to a `motion.*` token). #3917 adds `hitTarget` the same way (each `tokens` binding that sizes the
+ * area a press reaches, which the design file draws only as the visible box). The corner (`radius`) and stroke (`strokeWidth`) are redlines, from the plan.
  *
  * Phase 2 (the Figma sheet on the component page, and Generate specs in a separate file) and phase 3 (the docs-site
  * Specs section, #846) read this model; neither exists yet.
@@ -124,6 +125,10 @@ export type ComponentSpec = {
   /** The def's motion bindings (#3506): each `tokens` key whose token is a `motion.*` one. The design file draws no
    *  motion, so the plan cannot carry them. Absent on a def with none. */
   motion?: Record<string, string>;
+  /** The smallest area a press reaches (#3917): each `tokens` key that ends in `hit-target`, with its px for a brand.
+   *  It is code's, drawn outside the visible box, so no redline holds it. A size the brand turned off has no entry.
+   *  Absent on a def with no such token. */
+  hitTarget?: Record<string, SpecValue>;
 };
 
 // ---- names ------------------------------------------------------------------------------------
@@ -215,7 +220,8 @@ const literalGeometry = (n: FigmaNodePlan, isRoot: boolean, def: ComponentDef, a
   // frame whose stroke is out of layout at this member (#4599: a focused field, a selected tag) pads by its padding + its
   // rest border, the reserve that holds the content where it sits at rest.
   const reserve = !n.strokeInLayout && ['strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'].some((k) => n.bound?.[k]);
-  for (const [k, v] of Object.entries(n.paddingPx ?? {})) out.push([k as SpecProperty, { px: v as number, source: 'derived', rule: reserve ? 'padding + border' : 'padding + icon + gap' }]);
+  // A literal 0 is a padding the plan clears (#5906), not one the component has, so it is no row.
+  for (const [k, v] of Object.entries(n.paddingPx ?? {})) if (v) out.push([k as SpecProperty, { px: v as number, source: 'derived', rule: reserve ? 'padding + border' : 'padding + icon + gap' }]);
   return out;
 };
 
@@ -421,6 +427,10 @@ export const componentSpec = (authored: ComponentDef, opts: { def?: ComponentDef
     return { part: n.part, offset, width: ringStroke.width, style: ringStroke.style };
   });
   const motion = Object.fromEntries(Object.entries(def.tokens ?? {}).filter(([, ref]) => ref.startsWith('motion.')));
+  // HIT TARGET (#3917), read from the def for the same reason: it is not in the plan. A brand's size setting narrows the
+  // size axis and leaves `def.tokens` whole, so a `size.<x>.` key is kept only for a size the axis has.
+  const sizes = new Set(axes.find((a) => a.name === 'size')?.values);
+  const hitTarget = Object.fromEntries(Object.entries(def.tokens ?? {}).filter(([key]) => /(^|[.-])hit-target$/.test(key) && (!key.startsWith('size.') || sizes.has(key.split('.')[1]!))).map(([key, token]) => [key, withPx({ token })]));
 
   const projected = new Set(fp.stateAxis?.values ?? []);
   return {
@@ -441,6 +451,7 @@ export const componentSpec = (authored: ComponentDef, opts: { def?: ComponentDef
     ...(authored.literal ? { literal: JSON.parse(JSON.stringify(authored.literal)) as { key: string; entries: Record<string, unknown> } } : {}),
     ...(focusRing.length ? { focusRing } : {}),
     ...(Object.keys(motion).length ? { motion } : {}),
+    ...(Object.keys(hitTarget).length ? { hitTarget } : {}),
   };
 };
 

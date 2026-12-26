@@ -40,7 +40,7 @@
  * `ok`), or after the step running when Stop is asked for. `main.ts` starts each step and reports its verdict here.
  */
 import type { Catalog } from './component-catalog';
-import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
+import { displayNameOf, inListOrder, isPrivate, ltrIdOf, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
@@ -71,6 +71,9 @@ export type FileSets = { readonly present: readonly string[]; readonly setUp: bo
   readonly atOpen?: boolean;
   /** #3308 (Q3308.3 A): the file has no `_Doc-block`, and these are the sets it is built from that the file lacks. */
   readonly docBlockLacks?: readonly string[];
+  /** #5510: the file has no Arabic type yet, and the right-to-left sets of the brand it was measured against (`waitsForTheme`). */
+  readonly noArabicType?: true;
+  readonly rtlSets?: readonly string[];
   /** #3467 (Q3 A, Q4 A): what Set up file would build on this file now, by name (the host's `setup-incomplete.ts`). Beside
    *  `setUp`, which is unchanged; while it lists anything, the checklist offers Set up file (`setupOfferedOf`). */
   readonly setupIncomplete?: readonly string[];
@@ -144,6 +147,25 @@ export const panelsAlsoOf = (catalog: Catalog, first: readonly string[] | null, 
   first && !queued.length ? inListOrder(catalog, first.filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
 /** #2956: the quiet reason line under an Updates off set: only when it turned off by itself (`auto`), else null. */
 export const offReasonOf = (d: SetDueView | undefined): string | null => (d?.state === 'off' && d.by === 'auto' ? UPDATE_COPY.offReason : null);
+/** #5510 (owner decision Q-RC11 A): why a right-to-left set waits for a later update while Theme isn't in this one, or null
+ *  when it doesn't: the file has no Arabic type yet, or its saved brand, which a build reads, doesn't list the set (review of
+ *  #6604). Theme writes both. */
+export const waitsForTheme = (f: Pick<FileSets, 'noArabicType' | 'rtlSets'>, id: string, theme: boolean): string | null =>
+  theme || ltrIdOf(id) === id ? null : f.noArabicType ? UPDATE_COPY.waitsForTheme : f.rtlSets?.includes(id) ? null : UPDATE_COPY.waitsForList;
+/** A row under Updates off: its quiet reason line, and whether "Turn updates back on" is offered. */
+export type OffRow = { readonly id: string; readonly line: string | null; readonly turnOn: boolean };
+/** #2956: the sets whose updates are off. #5510 (owner decision L8 A):
+ *  then the right-to-left sets the file holds that a brand doesn't list, the one on screen or the one the file was measured
+ *  against. Without Theme those can differ (review of #6604), and one only the file's leaves out waits for Theme. Neither can be
+ *  turned on from here, and their parts go unnamed. */
+export const offRowsOf = (catalog: Catalog, f: Pick<FileSets, 'present' | 'due' | 'noArabicType' | 'rtlSets'>): OffRow[] => {
+  const has = (id: string): boolean => catalog.some((e) => e.id === id), byList = (id: string): boolean => { const d = f.due[id]; return d?.state === 'off' && d.by === 'list'; };
+  const unlisted = f.present.filter((id) => ltrIdOf(id) !== id && (byList(id) || !has(id)));
+  return [
+    ...offSetsOf(catalog, f).filter((id) => !unlisted.includes(id)).map((id) => ({ id, line: offReasonOf(f.due[id]), turnOn: true })),
+    ...unlisted.filter((id) => !isPrivate(id)).map((id) => ({ id, line: has(id) ? waitsForTheme(f, id, false) : UPDATE_COPY.offUnlisted, turnOn: false })),
+  ];
+};
 /** #3421: the per-set choices the update step carries (`UpdateChoices.sets`): one for each Kept edits set it runs. */
 export const keptChoicesOf = (t: Pick<Ticks, 'kept'>, defs: readonly string[]): Record<string, HandEditChoice> =>
   Object.fromEntries([...t.kept].filter(([id, c]) => c !== 'keep' && defs.includes(id)));
@@ -194,9 +216,11 @@ export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue |
   if (live && !live.error) return { add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides), specs: !!live.specs?.length, cover: !!live.cover };
   return { add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: false, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides), specs: !!f && !f.error && !!f.specs?.length, cover: !!f && !f.error && !!f.cover };
 };
+/** The parts as one count: the number in the Updates button's circle (#5950). */
+export const badgeSum = (p: BadgeParts): number =>
+  p.add + p.due + [p.theme, p.panels, p.guides, p.specs, p.cover].filter(Boolean).length;
 export const badgeCount = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null = null, guides: number | null = null): number => {
-  const p = badgeParts(catalog, f, live, queue, guides);
-  return p.add + p.due + (p.theme ? 1 : 0) + (p.panels ? 1 : 0) + (p.guides ? 1 : 0) + (p.specs ? 1 : 0) + (p.cover ? 1 : 0);
+  return badgeSum(badgeParts(catalog, f, live, queue, guides));
 };
 /** How long the panel waits after the last change before it asks for the recount (#3081): one ask for a burst of
  *  edits, such as a slider drag or typing, never one a keystroke. */
@@ -453,6 +477,9 @@ export const UPDATE_COPY = {
   /** #4992 S1 (approved, 2026-12-06; board B6): the empty Queue, then the last check's result and Check again. */
   empty: 'Nothing queued',
   emptyLead: 'What you choose on Components and in Docs is listed here.',
+  /** #6646 (owner decision, 2026-12-26; DRAFT words, the owner's): the Queue while no brand is chosen. */
+  chooseBrand: 'Choose a brand on Start first. Then this lists what Prism3 will add to the file.',
+  goToStart: 'Go to Start',
   lastCheck: 'Last check',
   setsUpToDate: (n: number): string => `${plural(n)} up to date`,
   setsOutOfDate: (n: number): string => `${plural(n)} out of date`,
@@ -523,6 +550,12 @@ export const UPDATE_COPY = {
    *  the update turned it off by itself. The group's line and the actions' accessible names are DRAFT. */
   off: 'Updates off',
   offReason: 'Turned off when an update couldn’t apply around your edits.',
+  /** DRAFT (#5510): a right-to-left set the brand no longer lists. */
+  offUnlisted: 'Not in this brand’s right-to-left list any more, so it isn’t updated.',
+  /** The owner's words (Q-RC11 A). */
+  waitsForTheme: 'Waits for Theme: this file has no Arabic type yet.',
+  /** DRAFT (#5510, Q-RC16): the file has the type, and its saved brand doesn't list the set. */
+  waitsForList: 'Waits for Theme: this file’s brand doesn’t list it yet.',
   turnOff: 'Turn off updates',
   turnOn: 'Turn updates back on',
   /** DRAFT: the line under the Updates off group's title. */

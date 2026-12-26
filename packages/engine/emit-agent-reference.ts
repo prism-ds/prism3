@@ -108,7 +108,7 @@ const bridgeSdk = (): string => {
 const listedOnce = (t: Tool): Tool => {
   if (t.name !== 'figma_run') return t;
   const text = JSON.stringify(t);
-  const swaps = [[AGENT_COMMANDS.join(', '), 'every one in agentLink.commands below'], [argsDescription(AGENT_COMMANDS), 'The args type of the command, in agentLink.commands below.']];
+  const swaps = [[AGENT_COMMANDS.join(', '), 'every one in agentLink.commands'], [argsDescription(AGENT_COMMANDS), 'The args type of the command, in agentLink.commands below.']];
   return JSON.parse(swaps.reduce((s, [from, to]) => {
     const quoted = JSON.stringify(from).slice(1, -1);
     if (s.split(quoted).length !== 2) throw new Error(`emit-agent-reference: figma_run no longer says "${from.slice(0, 60)}…" once, so the reference cannot point to agentLink.commands instead`);

@@ -35,6 +35,7 @@
  * (the member names, which are what a set's axes are), never by stubbing the executor.
  *
  * #5984: the build's `recordLateLinks` call dropped → `#5984/recorded`.
+ * #5930: the build's `record` as `recordable` alone, or given no `leftover` → `#5930/left recorded`; for every set → `#5930/none recorded`.
  *
  * Mutation this fails by name: `completed: true` hard-coded on `main.ts`'s success-path post →
  * `C1: a build the executor refused (#1780) posts completed: false`. The template line dropped from the build's post
@@ -1528,6 +1529,28 @@ ok(tagBuilt?.ok === false && tagCause?.kind === 'warn' && tagCause.what === 'bui
   ok(layers.length > 0 && JSON.stringify(layers.map((n) => JSON.stringify(n.componentPropertyReferences))) === JSON.stringify(had) && now !== without,
     `#5984 premise: a second build adds the ${layers.length} linked layer(s)' links back`);
   ok(JSON.stringify(readBaseline(late)?.nodes) === now, '#5984/recorded: the build that adds a missing link records it on the member, so it is no hand edit');
+}
+
+// 11. #5930: an Accordion from before Prism3 recorded its properties, with a second slot property an unfinished run left. Where Figma
+// refuses to delete it, the build says whose it is. Where Figma deletes it, the set gets no record, as before.
+for (const refuse of [false, true]) {
+  const under = (n: any): any[] => (n.children ?? []).flatMap((c: any) => [c, ...under(c)]);
+  await build('accordion');
+  const set = pages.flatMap((p) => under(p)).find((n) => n.type === 'COMPONENT_SET' && n.name === 'accordion') as any;
+  const slots = (): string[] => Object.entries(set.componentPropertyDefinitions as Record<string, { type: string }>).filter(([, d]) => d.type === 'SLOT').map(([k]) => k);
+  const last = under(set).filter((n) => n.type === 'SLOT').at(-1) as any, refs = { ...last.componentPropertyReferences }, ours = slots()[0];
+  last.componentPropertyReferences = {}; last.name = 'content';
+  set._slotProp(last);
+  const extra = last.componentPropertyReferences.slotContentId as string;
+  last.componentPropertyReferences = { ...refs, slotContentId: extra };
+  set.setSharedPluginData('prism3', 'madeProperties', '');
+  const real = set.deleteComponentProperty;
+  if (refuse) set.deleteComponentProperty = () => { throw new Error('Figma refused'); };
+  await build('accordion');
+  set.deleteComponentProperty = real;
+  const record = JSON.parse(set.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[];
+  if (refuse) ok(slots().includes(extra) && record.includes(extra) && record.includes(ours), `#5930/left recorded: a build that couldn't delete Prism3's second slot property records it as Prism3's (${record.join(', ') || 'no record'}; ${extra})`);
+  else ok(slots().join() === ours && !record.length, `#5930/none recorded: with nothing left, a build still gives an older set no record (${slots().join(', ')}; ${record.join(', ') || 'no record'})`);
 }
 
 console.log(`\n${executed - failed}/${executed} build-completed assertions passed.`);

@@ -153,6 +153,10 @@ export const FACE_NOTE = {
 /** How one line draws a brand face: the weight CSS is given, whether synthesis is off, and the note, if any. */
 export type FaceDraw = { readonly weight: number; readonly noSynthesis: boolean; readonly fallback: boolean; readonly note: string | null };
 
+/** Whether a text style is drawn italic in `mode`: the mode's own choice, as an added brand's modes hold it, else the file's
+ *  (#6464). */
+export const italicIn = (comp: { readonly italicDefault?: boolean; readonly italicDefaultByMode?: Readonly<Record<string, boolean>> }, mode: string): boolean =>
+  comp.italicDefaultByMode?.[mode] ?? !!comp.italicDefault;
 /** Decide how a line asking for `family` at `weight` (italic or not) draws on this host. Asks the web-font loader for
  *  a family this frame can't paint, as a side effect; a load that lands repaints on `fonts`. */
 export const faceDraw = (family: string | undefined, weight: number, italic: boolean, fonts: HostFonts): FaceDraw => {

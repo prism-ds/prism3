@@ -1042,10 +1042,10 @@ const TWO_BRANDS = { ...REF_LEGACY_BRAND, modes: ['light', 'dark'], customModes:
 {
   const { page } = await openPanel();
   await post(page, { type: 'restore-input', input: { ...TWO_BRANDS, modeLevers: { 'second-light': { tempo: 'snappy' } } } });
-  await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.checkVisibility(), null, { timeout: 5000 }).catch(() => {});
-  const said = await page.evaluate(() => document.querySelector('[data-p3="error-bar"]')?.textContent ?? '');
-  ok(said.includes("This file's saved brand didn't resolve.") && said.includes('must hold the same non-color settings'),
-    `#5734 plugin: a file whose added brand's modes disagree is not opened, and the strip says why (${JSON.stringify(said.slice(0, 80))})`);
+  await hooks.need(page, '[data-p3="message-card"]', { timeout: 5000 }).catch(() => {});
+  const said = await page.evaluate(() => document.querySelector('[data-p3="message-dock"]')?.textContent ?? '');
+  ok(said.includes("This file's brand couldn't be opened") && said.includes('must hold the same non-color settings'),
+    `#5734 plugin: a file whose added brand's modes disagree is not opened, and the card says why (${JSON.stringify(said.slice(0, 80))})`);
   await page.close();
 }
 
@@ -2177,7 +2177,9 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     if (narrow) await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'motion');
     else await hooks.click(page.locator('[data-p3="tab-motion"]'));
     await hooks.need(page, '[data-p3="motion-levers"]');
-    // (1) the file's edits, as the levers draw them.
+    // (1) the file's edits, as All details draws them (#5484, Q-MO7 A).
+    await hooks.click(page.locator('[data-p3="motion-details"]'));
+    await hooks.need(page, '[data-p3="motion-details-back"]');
     const levers = await page.evaluate(() => {
       const row = document.querySelector('[data-p3="preset-row"][data-preset="surface"]');
       const curve = document.querySelector('[data-p3="curve-row"]');
@@ -2210,6 +2212,7 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(picks.length >= 40 && picks.every((p) => !p.cut), `${at}: every preset and easing picker shows its token and value whole (${picks.length} pickers; cut: ${JSON.stringify(picks.filter((p) => p.cut).map((p) => p.text))})`);
     ok((await hOverflow(page)) <= 0, `${at}: the levers scroll no page sideways (${await hOverflow(page)}px)`);
     // The preview, its own pane up to an 820px window (Q5484.7 A): the stage on toast enter, whose transform the file plays on pop.
+    await hooks.click(page.locator('[data-p3="motion-details-back"]'));
     await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
     if (vp.width <= 820) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="pop"]');
@@ -2228,10 +2231,13 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     const nSides = await page.locator('[data-p3="motion-side-cap"]').count();
     ok(nSides === 2 && Array.isArray(sides) && sides.length === 0, `${at}: with Compare on, both sides sit inside the stage (${nSides} sides; ${JSON.stringify(sides)})`);
     await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'off');
-    // The track panel, and its question.
-    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.opacity"] [data-p3="motion-timeline-edit"]'));
-    await hooks.need(page, '[data-p3="motion-track-panel"]');
-    await hooks.selectOption(page.locator('[data-p3="motion-track-preset"]'), 'pop');
+    ok((await hOverflow(page)) <= 0, `${at}: the preview scrolls no page sideways (${await hOverflow(page)}px)`);
+    // The track panels under All details, on the pattern the stage shows, and the question.
+    if (vp.width <= 820) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+    await hooks.click(page.locator('[data-p3="motion-details"]'));
+    await hooks.need(page, '[data-p3="motion-track-panel"][data-motion-track="toast.opacity"]');
+    const op = page.locator('[data-p3="motion-track-panel"][data-motion-track="toast.opacity"]');
+    await hooks.selectOption(op.locator('[data-p3="motion-track-preset"]'), 'pop');
     await hooks.need(page, '[data-p3="motion-track-everywhere"]');
     const ask = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-only"], [data-p3="motion-track-everywhere"], [data-p3="motion-track-cancel"]')].map((b) => b.textContent));
     ok(JSON.stringify(ask) === '["toast · opacity only","fade everywhere · 8 patterns","Cancel"]', `${at}: the track panel asks this element or everywhere, in the approved words — ${JSON.stringify(ask)}`);
@@ -2239,12 +2245,10 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(Array.isArray(panel) && panel.length === 0, `${at}: every control and line of the track panel sits inside it, the question asked (${JSON.stringify(panel)})`);
     // The transform track's panel, which also holds a Distance (the file's track plays on pop).
     await hooks.click(page.locator('[data-p3="motion-track-cancel"]'));
-    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
-    await hooks.need(page, '[data-p3="motion-track-distance"]');
     // Each of the panel's selects shows its choice whole, or, where the choice is longer than the panel is wide, takes the
     // panel's whole width (Q-ME7.3: the Distance select at the narrowest sizes). A select squeezed by its label fails.
     const selects = await page.evaluate(() => {
-      const box = document.querySelector('[data-p3="motion-track-panel"]');
+      const box = document.querySelector('[data-p3="motion-track-panel"][data-motion-track="toast.transform"]');
       const bs = getComputedStyle(box);
       const inner = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
       const ctx = document.createElement('canvas').getContext('2d');
@@ -2256,26 +2260,27 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
       });
     });
     ok(selects.length === 3 && selects.every((x) => x.ok), `${at}: each of the track panel's selects shows its choice whole, or takes the panel's width (${JSON.stringify(selects)})`);
-    ok((await hOverflow(page)) <= 0, `${at}: the preview scrolls no page sideways (${await hOverflow(page)}px)`);
+    ok((await hOverflow(page)) <= 0, `${at}: All details scrolls no page sideways (${await hOverflow(page)}px)`);
     ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
 }
 
-// ── §10a — Motion: a curve name that is refused marks its field, and the timeline's names are full targets (#6335, #6334) ──
+// ── §10a — Motion: a curve name that is refused marks its field, and the timeline holds no small target (#6335, #6334) ──
 //
-// EXPECTED is typed here: the field invalid and described by the message drawn under it, and 24px (WCAG 2.5.8) for a target.
-// ACTUAL is Chromium's accessibility tree for the field, and the boxes of the timeline's name buttons. The message's words
+// EXPECTED is typed here: the field invalid and described by the message drawn under it, and no target on the timeline.
+// ACTUAL is Chromium's accessibility tree for the field, and what the timeline's rows hold. The message's words
 // aren't held: they are the owner's (#5484, Q-AX3).
 //
 // MUTATIONS, each failing here by name: `mark(true)` dropped (`domains/motion.ts`) → `#6335 a refused curve name …`; `mark`
-// left on after a name is taken → `#6335 a name that is taken …`; `min-height` dropped (`styles.css`) → `#6334 …`.
-console.log('\n10a. Motion: the curve name field and the timeline targets (#6335, #6334)');
+// left on after a name is taken → `#6335 a name that is taken …`; a track's name a button again (`preview/sections/motion-stage.ts`) → `#6334 …`.
+console.log('\n10a. Motion: the curve name field and the timeline (#6335, #6334)');
 {
   const { page, errors } = await openPanel();
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   await waitStart(page, false);
   await hooks.click(page.locator('[data-p3="tab-motion"]'));
+  await hooks.click(page.locator('[data-p3="motion-details"]'));   // the brand's curves are under All details (#5484, Q-MO7 A)
   await hooks.need(page, '[data-p3="curve-add"]');
   const field = async () => {
     const cdp = await page.context().newCDPSession(page);
@@ -2296,9 +2301,10 @@ console.log('\n10a. Motion: the curve name field and the timeline targets (#6335
   await hooks.need(page, '[data-p3="curve-remove"]');
   const taken = await field();
   ok(taken.invalid !== 'true' && taken.shown === null, `#6335 a name that is taken clears the mark — ${JSON.stringify(taken)}`);
-  const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-timeline-edit"]')].map((n) => n.getBoundingClientRect()).filter((b) => b.height).map((b) => ({ top: b.top, bottom: b.bottom, h: b.height })));
-  const overlap = boxes.some((b, i) => i > 0 && b.top < boxes[i - 1].bottom - 0.5);
-  ok(boxes.length >= 2 && boxes.every((b) => b.h >= 24) && !overlap, `#6334 each name on the timeline is a target at least 24px high, and none overlap — ${JSON.stringify(boxes.map((b) => [b.top.toFixed(1), b.h.toFixed(1)]))}`);
+  // #5484 (Q-MO7 A): the names are text, since All details holds the tracks' settings, so there is no target to be too small.
+  const line = await page.evaluate(() => { const rows = [...document.querySelectorAll('[data-p3="motion-timeline-row"]')];
+    return { rows: rows.length, targets: rows.flatMap((r) => [...r.querySelectorAll('button, a, [role="button"], [tabindex]')]).length }; });
+  ok(line.rows >= 2 && line.targets === 0, `#6334 the timeline's names are text, with no target too small to press — ${JSON.stringify(line)}`);
   ok(errors.length === 0, `#6335: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -2515,7 +2521,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
       if (role === 'start-import') await openPaste(hooks, page);
       await hooks.need(page, `[data-p3="${role}"]`);
       const was = await switcherText(page);
-      const banner = () => page.evaluate(() => /saved brand (didn't resolve|couldn't be read)/.test(document.body.innerText));
+      const banner = () => page.evaluate(() => !!document.querySelector('[data-message^="file-brand-"]'));   // the card (#5484 step 7)
       const press = async () => {
         if (role === 'start-import') await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nid: lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\n---\n');
         await hooks.click(page.locator(`[data-p3="${role}"]`).first());
@@ -2703,6 +2709,19 @@ console.log('\n12. focus stays on the page after the last row goes and after the
     await press(page, 'column-remove', 0);
     const last = await landed(page, 'column-add-open#0');
     ok(sets === 2 && next === 'column-remove#0' && last === 'column-add-open#0', `#6372 the last button set removed: focus goes to Add button set, and before that to the other set's Remove — ${next}, then ${last} (${sets} sets)`);
+    // #6422: the same with the form open. MUTATION: `keepFocus` back to the box's first button → `#6422 …`.
+    await press(page, 'column-add-open');
+    await hooks.need(page, '[data-p3="column-promote"]');
+    await press(page, 'column-promote');
+    await hooks.need(page, '[data-p3="column-remove"]');
+    await press(page, 'column-add-open');
+    await hooks.need(page, '[data-p3="column-promote"]');
+    await press(page, 'column-remove', 0);
+    const open = await landed(page, 'column-promote-select#0');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    const after = await page.locator('[data-p3="column-remove"]').count();
+    ok(open === 'column-promote-select#0' && after === 0, `#6422 the last button set removed with the form open: focus goes to its color menu, and Enter adds nothing — ${open}, ${after} sets`);
     ok(errors.length === 0, `#6372: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
@@ -2723,6 +2742,241 @@ console.log('\n12. focus stays on the page after the last row goes and after the
     ok(errors.length === 0, `#6324 ${how}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
+}
+
+// ── §13 — a component's details show its picture, in the brand's light mode (#5484 round two, PR B) ────────────
+// Typed from the owner's decision (2026-12-24) and from `out/aurora.tokens.json`, never read from the drawing code: Aurora's
+// page is white in light and #171719 in Dark, and its primary button is #007cbb. The tool is in its own dark theme here.
+console.log('\n13. a component\'s details show its picture');
+{
+  const aurora = JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8')).aurora;
+  const seen = (page) => page.evaluate(() => {
+    const el = document.querySelector('[data-p3="component-picture"]');
+    if (!el) return null;
+    const pic = el.firstElementChild, a = el.getBoundingClientRect(), b = pic?.getBoundingClientRect();
+    return { set: el.dataset.set, role: el.getAttribute('role'), label: el.getAttribute('aria-label'), page: getComputedStyle(el).backgroundColor, focusable: el.querySelectorAll('a,button,input,[tabindex]').length,
+      inside: !!b && b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1, w: b?.width ?? 0, h: b?.height ?? 0,
+      line: pic ? (parseFloat(getComputedStyle(pic).zoom) || 1) * parseFloat(getComputedStyle(pic).getPropertyValue('--pv-border-width-hairline')) : 0,
+      fills: [...el.querySelectorAll('span')].map((x) => getComputedStyle(x).backgroundColor), tool: document.documentElement.dataset.theme };
+  });
+  for (const width of [1280, 760, 380]) {
+    const { page, errors } = await openPanel({ width, height: 900 });
+    await post(page, { type: 'restore-input', input: aurora });
+    await post(page, { type: 'theme-pref', pref: 'dark' });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    for (const [name, set] of [['Dialog', 'dialog'], ['Tabs', 'tabs'], ['Radio', 'radio-group'], ['Image', 'image']]) {
+      await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: new RegExp(`^${name}`) }).first());
+      await page.waitForFunction((x) => document.querySelector('[data-p3="component-picture"]')?.dataset.set === x, set, { timeout: 4000 }).catch(() => {});
+      if (width < 820) await hooks.click(page.getByText('Preview', { exact: true }).first());
+      // The stage is fitted a frame after it first has a width, so wait for the fit before reading it.
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-p3="component-picture"]'), b = el?.firstElementChild?.getBoundingClientRect();
+        return !!b && b.width > 0 && b.right <= el.getBoundingClientRect().right + 1;
+      }, null, { timeout: 4000 }).catch(() => {});
+      const s = await seen(page);
+      ok(s?.set === set && s.w > 20 && s.h > 20 && s.inside, `picture at ${width}: ${name} shows ${set}, whole, inside its box — ${s && [s.set, Math.round(s.w), Math.round(s.h), s.inside]}`);
+      ok(s?.page === 'rgb(255, 255, 255)' && s.tool === 'dark', `picture at ${width}: ${name} stands on the brand's light page while the tool is dark — ${s && [s.page, s.tool]}`);
+      ok((s?.line ?? 0) >= 0.99, `picture at ${width}: ${name} keeps a 1px line however far it is shrunk — ${s?.line}`);
+      ok(s?.role === 'img' && !!s.label?.startsWith('Picture of ') && s.label.includes(name) && s.focusable === 0, `picture at ${width}: ${name} is one named image with nothing to tab to — ${s && [s.role, s.label, s.focusable]}`);
+      if (name === 'Dialog') ok(s?.fills.includes('rgb(0, 124, 187)'), `picture at ${width}: Dialog's Save button is the brand's #007cbb`);
+      if (width < 820) await hooks.click(page.getByText('Settings', { exact: true }).first());
+    }
+    ok(errors.length === 0, `picture at ${width}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+
+  // Every family's details, not four, every set the switch reaches, and every state beside it: each picture is named,
+  // no two on a page alike, with something in it. A logo whose outline the build dropped has a path with no size, which is
+  // how Wallet button came to be a black box. Buttons shows its specimen, which `preview/sections` draws.
+  {
+    const { page, errors } = await openPanel();
+    await post(page, { type: 'restore-input', input: aurora });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    const names = page.locator('[data-p3="cp-name"]');
+    const done = new Set(), blank = [], unmet = [];
+    let sets = 0, pictures = 0;
+    // A box is fitted a frame after it is on the page, and Divider has no width until then.
+    const read = async () => {
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="component-preview"] [data-p3="component-picture"]')].every((el) => {
+        const b = el.firstElementChild?.getBoundingClientRect();
+        return !!b && b.width >= 1 && b.height >= 1;
+      }), null, { timeout: 4000 }).catch(() => {});
+      return page.evaluate(() => {
+        const all = [...document.querySelectorAll('[data-p3="component-preview"] [data-p3="component-picture"]')];
+        const labels = all.map((el) => el.getAttribute('aria-label')).filter(Boolean);
+        const why = all.flatMap((el) => {
+          const none = el.querySelector('[data-p3="component-picture-none"]');
+          if (none) return [none.textContent];
+          const b = el.firstElementChild?.getBoundingClientRect();
+          if (el.getAttribute('role') !== 'img' || !el.getAttribute('aria-label')) return [`not a named image: ${el.dataset.set}`];
+          if (!b || b.width < 1 || b.height < 1) return [`${el.getAttribute('aria-label')}: empty`];
+          const hollow = [...el.querySelectorAll('svg path')].filter((p) => !p.getAttribute('d')).length;
+          return hollow ? [`${el.getAttribute('aria-label')}: ${hollow} paths with no outline`] : [];
+        });
+        if (new Set(labels).size !== labels.length) why.push(`two pictures share a name: ${labels.join(' | ')}`);
+        return { n: all.length, why, set: all[0]?.dataset.set };
+      });
+    };
+    for (let i = 0; i < await names.count(); i++) {
+      await hooks.click(names.nth(i));
+      const title = await page.locator('[data-p3="components-detail-title"]').textContent();
+      if (done.has(title) || title === 'Buttons') continue;
+      done.add(title);
+      const listed = await page.locator('[data-p3="component-set"]').evaluateAll((els) => els.map((el) => el.dataset.set));
+      const radios = page.locator('[data-p3="component-preview-set"] [role="radio"]');
+      const n = await radios.count();
+      const reached = new Set();
+      for (let j = 0; j < Math.max(n, 1); j++) {
+        if (n) await hooks.click(radios.nth(j));
+        const got = await read();
+        reached.add(got.set);
+        pictures += got.n;
+        if (!got.n) blank.push(`${title}: no picture`);
+        blank.push(...got.why);
+      }
+      sets += reached.size;
+      if (listed.some((id) => !reached.has(id))) unmet.push(`${title}: ${listed.filter((id) => !reached.has(id))}`);
+    }
+    // The floors are typed: a list that stopped short would pass with an empty `blank`.
+    ok(done.size >= 44 && sets >= 68 && unmet.length === 0, `picture: every set in every family can be reached — ${done.size} families, ${sets} sets; ${unmet.join('; ') || 'all reached'}`);
+    // The one state with no picture at the set's sample: a page number is never disabled (a previous or next arrow is).
+    ok(pictures >= 200 && blank.join('; ') === 'Pagination item, Disabled has no picture here.', `picture: every set and state is a whole, named picture, or says it has none — ${pictures} read; ${blank.join('; ') || 'none blank'}`);
+    ok(errors.length === 0, `picture: no console errors across every family (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+
+  // The brand's settings reach the picture. Control shape is Boxed `radius.none`, Pill `radius.capsule` (#3765).
+  const corners = [];
+  for (const controlShape of ['boxed', 'pill']) {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: { ...aurora, controlShape } });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: /^Toggle button/ }).first());
+    corners.push(await page.evaluate(() => Math.max(...[...document.querySelector('[data-p3="component-picture"]').querySelectorAll('span')].map((x) => parseFloat(getComputedStyle(x).borderTopLeftRadius) || 0))));
+    await page.close();
+  }
+  ok(corners[0] === 0 && corners[1] >= 20, `picture: Control shape reaches the picture, Boxed square and Pill round — ${corners}`);
+
+  // A set that can't be drawn says so. The fault: the drawing of Dialog's title throws.
+  {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: aurora });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    await page.evaluate(() => {
+      const real = String.prototype.replace;
+      String.prototype.replace = function (...a) { if (String(this) === 'Dialog title') throw new Error('cannot draw'); return real.apply(this, a); };
+    });
+    await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: /^Dialog/ }).first());
+    const said = await page.evaluate(() => {
+      const el = document.querySelector('[data-p3="component-picture"]');
+      return el && { role: el.getAttribute('role'), line: el.querySelector('[data-p3="component-picture-none"]')?.textContent, sets: document.querySelectorAll('[data-p3="component-set"]').length };
+    });
+    ok(said?.line === 'Dialog has no picture here.' && said.role === null && said.sets > 0, `picture: a set that can't be drawn says so, and the details still show — ${JSON.stringify(said)}`);
+    await page.close();
+  }
+}
+
+// ── §13b — a component's states, its family's sets and the brand's modes (#5484 round two, PR C; Q-CP10 A) ───────────
+// The words, the order and which set leads are typed from the approved drawings; Icon button's lead and order are the
+// Figma page's (Q-PIC4 A). The colors are typed from `out/aurora.tokens.json`: the checked box is #007cbb, hovered #006194
+// in light and #006ea7 in Dark.
+console.log('\n13b. a component\'s states, sets and modes');
+{
+  const brands = JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8'));
+  const boot = async (brand, width = 1280) => {
+    const opened = await openPanel({ width, height: 900 });
+    await post(opened.page, { type: 'restore-input', input: brand });
+    await hooks.click(opened.page.locator('[data-p3="rail-components"]'));
+    return opened;
+  };
+  const open = async (page, name) => { await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: new RegExp(`^${name}`) }).first()); await page.waitForTimeout(50); };
+  const seen = (page) => page.evaluate(() => {
+    const el = document.querySelector('[data-p3="component-preview"]');
+    if (!el) return null;
+    const fills = (n) => [...n.querySelectorAll('span')].map((x) => getComputedStyle(x).backgroundColor);
+    const mode = el.querySelector('[data-p3="component-preview-mode"]');
+    const pics = [...el.querySelectorAll('[data-p3="component-picture"]')];
+    return {
+      name: el.getAttribute('aria-label'), set: pics[0]?.dataset.set, labels: pics.map((x) => x.getAttribute('aria-label')),
+      sets: [...el.querySelectorAll('[data-p3="component-preview-set"] [role="radio"]')].map((b) => `${b.textContent}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`),
+      states: [...el.querySelectorAll('[data-p3="component-preview-states"] > li')].map((li) => ({ key: li.dataset.state, fills: fills(li) })),
+      words: [...el.querySelectorAll('.p3-pv-word')].map((w) => w.textContent),
+      modes: !mode ? [] : mode.tagName === 'SELECT' ? [...mode.options].map((o) => o.textContent) : [...mode.querySelectorAll('[role="radio"]')].map((b) => b.textContent), modeTag: mode?.tagName ?? null,
+      page: getComputedStyle(pics[0]).backgroundColor, pages: new Set(pics.map((x) => getComputedStyle(x).backgroundColor)).size,
+      focus: document.activeElement?.closest('[role="radiogroup"]')?.getAttribute('data-p3') ?? document.activeElement?.getAttribute('data-p3') ?? null,
+      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  const radio = (page, group) => page.locator(`[data-p3="${group}"] [role="radio"][aria-checked="true"]`);
+  const { page, errors } = await boot(brands.aurora);
+  await open(page, 'Button');
+  ok(await seen(page) === null && await page.locator('[data-p3="components-style-guide"] [data-sg-section="button-layout"]').count() === 1, 'details: Buttons shows its specimen and no pictures, as before (Q-PIC3)');
+  await open(page, 'Checkbox');
+  let s = await seen(page);
+  ok(s?.name === 'Preview of Checkbox group' && s.sets.join(', ') === 'Checkbox control, Checkbox group*, Checkbox row' && s.states.length === 0, `details: Checkbox opens on the group, with a switch for its three sets and no states — ${s && [s.name, s.sets.join(', '), s.states.length]}`);
+  await radio(page, 'component-preview-set').focus();
+  await page.keyboard.press('ArrowLeft');
+  s = await seen(page);
+  ok(s?.set === 'checkbox-control' && s.name === 'Preview of Checkbox control' && s.focus === 'component-preview-set', `details: the arrow key moves to the set before, and focus stays on the switch — ${s && [s.set, s.focus]}`);
+  ok(s?.words.join(', ') === 'Rest, Hover, Pressed, Focus, Disabled', `details: Checkbox control's states stand side by side, in order — ${s?.words.join(', ')}`);
+  ok(s?.labels.join(' | ') === ['', ', Rest', ', Hover', ', Pressed', ', Focus', ', Disabled'].map((x) => `Picture of Checkbox control${x}`).join(' | '), `details: each picture is named for its set and its state — ${s?.labels.join(' | ')}`);
+  const hover = (x) => x?.states.find((y) => y.key === 'hover')?.fills ?? [];
+  ok(hover(s).includes('rgb(0, 97, 148)'), 'details: the hover picture is Aurora\'s hover color, #006194');
+  ok(s?.modes.join(', ') === 'Light, Dark, HC light, HC dark' && s.modeTag === 'SELECT', `details: a brand with four modes has a select of those four — ${s?.modes.join(', ')}`);
+  await page.locator('[data-p3="component-preview-mode"]').focus();
+  await page.keyboard.press('ArrowDown');
+  s = await seen(page);
+  ok(s?.page === 'rgb(23, 23, 25)' && s.pages === 1 && hover(s).includes('rgb(0, 110, 167)') && s.focus === 'component-preview-mode', `details: the arrow key on the select picks Dark: the brand's dark page and dark hover color, #006ea7 — ${s && [s.page, s.focus]}`);
+  await hooks.selectOption(page.locator('[data-p3="component-preview-mode"]'), 'hc-light');
+  s = await seen(page);
+  ok(s?.page === 'rgb(255, 255, 255)' && s.pages === 1 && !hover(s).includes('rgb(0, 97, 148)') && !hover(s).includes('rgb(0, 110, 167)'), `details: HC light is its own values — ${s && [s.page, hover(s).join(' ')]}`);
+  await hooks.selectOption(page.locator('[data-p3="component-preview-mode"]'), 'dark');
+  await radio(page, 'component-preview-set').focus();
+  await page.keyboard.press('ArrowRight');
+  s = await seen(page);
+  ok(s?.set === 'checkbox-group' && s.page === 'rgb(23, 23, 25)', `details: the mode stays when the set changes — ${s && [s.set, s.page]}`);
+  // The brand loses the mode that was picked: what is shown goes back to light, and no switch is left.
+  const restore = async (input) => {
+    await post(page, { type: 'restore-input', input });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    await open(page, 'Checkbox');
+  };
+  await restore({ ...brands.aurora, modes: ['light'] });
+  s = await seen(page);
+  ok(s?.page === 'rgb(255, 255, 255)' && s.modes.length === 0, `details: a brand that drops Dark is shown in light, with no mode switch — ${s && [s.page, s.modes.join(', ')]}`);
+  await restore(brands.aurora);
+  await open(page, 'Tag');
+  s = await seen(page);
+  ok(s?.set === 'tag' && s.states.length === 5, `details: Tag opens on Tag, not the group that nests it — ${s && [s.set, s.states.length]}`);
+  await open(page, 'Icon button');
+  s = await seen(page);
+  ok(s?.set === 'icon-button' && s.sets.join(', ') === 'Icon button*, Icon button destructive, Icon button neutral, Flush icon button', `details: Icon button opens on Icon button, its four sets in the Figma page's order (Q-PIC4) — ${s && [s.set, s.sets.join(', ')]}`);
+  await open(page, 'Text field');
+  s = await seen(page);
+  ok(s?.sets.length === 0 && s.words.join(', ') === 'Rest, Hover, Focus, Disabled', `details: Text field, a set on its own, has no set switch and only the states it has — ${s?.words.join(', ')}`);
+  ok(errors.length === 0, `details: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+
+  for (const [modes, want] of [[['light'], ''], [['light', 'dark'], 'Light, Dark']]) {
+    const o = await boot({ ...brands.aurora, modes });
+    await open(o.page, 'Tag');
+    let t = await seen(o.page);
+    ok(t?.modes.join(', ') === want && t.modeTag !== 'SELECT', `details: a brand with ${modes.join(' and ')} ${want ? 'has a switch of the two' : 'has no mode switch'} — ${t?.modes.join(', ') || 'none'}`);
+    if (want) {
+      await radio(o.page, 'component-preview-mode').focus();
+      await o.page.keyboard.press('ArrowRight');
+      t = await seen(o.page);
+      ok(t?.page === 'rgb(23, 23, 25)' && t.focus === 'component-preview-mode', `details: the arrow key on the two-way switch picks Dark — ${t && [t.page, t.focus]}`);
+    }
+    await o.page.close();
+  }
+  const n = await boot(brands.aurora, 380);
+  await open(n.page, 'Checkbox');
+  await hooks.click(n.page.getByText('Preview', { exact: true }).first());
+  await hooks.click(n.page.locator('[data-p3="component-preview-set"] [role="radio"]').first());
+  const small = await seen(n.page);
+  ok(small?.over <= 0 && small.words.length === 5, `details at 380: nothing runs off the side — ${small?.over}px`);
+  await n.page.close();
 }
 
 await browser.close();

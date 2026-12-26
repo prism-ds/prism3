@@ -392,6 +392,9 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
   'menu-item|default.icon': 'intent `default` maps to the neutral interactive family: a plain menu action takes the neutral ink, and the token tier has no `default` family (#4007)',
   'menu-item|default.icon.hover': 'intent `default` maps to the neutral interactive family: a plain menu action takes the neutral ink, and the token tier has no `default` family (#4007)',
   'menu-item|default.icon.pressed': 'intent `default` maps to the neutral interactive family: a plain menu action takes the neutral ink, and the token tier has no `default` family (#4007)',
+  'menu-item|default.indicator.hover': 'the description and shortcut take the label\'s own ink on the highlight (#6035 row 8, owner 2026-12-26), and a plain action\'s label is the neutral family (#4007)',
+  'menu-item|default.indicator.pressed': 'the description and shortcut take the label\'s own ink on the highlight (#6035 row 8, owner 2026-12-26), and a plain action\'s label is the neutral family (#4007)',
+  'menu-item|default.indicator.focus-visible': 'the description and shortcut take the label\'s own ink on the highlight (#6035 row 8, owner 2026-12-26), and a plain action\'s label is the neutral family (#4007)',
   // Banner (#3225, owner Q-BN3.1 A): the neutral tone has no `neutral` color family to draw from. Its surface is the
   // page's secondary ground and its edge the neutral edge contracted at the non-text bar on every ground.
   'banner|neutral.fill':
@@ -551,6 +554,21 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
   'card-number-field|error.border.filled':
     "status `error` maps to the `danger` border role — text-field's filled coordinate, through the shared field factory",
   'card-number-field|error.border.focus-visible-filled':
+    "status `error` maps to the `danger` border role — text-field's focused filled coordinate, through the shared field factory",
+  // `number-input` (#2606) binds text-field's token block too, through the same factory.
+  'number-input|error.border.rest':
+    "status `error` maps to the `danger` border role — text-field's rest coordinate, through the shared field factory",
+  'number-input|error.border.hover':
+    "status `error` maps to the `danger` border role — text-field's hover coordinate, through the shared field factory",
+  'number-input|error.border.focus-visible':
+    "status `error` maps to the `danger` border role — text-field's focus-visible coordinate, through the shared field factory",
+  'number-input|error.border.read-only':
+    "status `error` maps to the `danger` border role — text-field's read-only coordinate, through the shared field factory",
+  'number-input|error.border.empty':
+    "status `error` maps to the `danger` border role — text-field's empty coordinate, through the shared field factory",
+  'number-input|error.border.filled':
+    "status `error` maps to the `danger` border role — text-field's filled coordinate, through the shared field factory",
+  'number-input|error.border.focus-visible-filled':
     "status `error` maps to the `danger` border role — text-field's focused filled coordinate, through the shared field factory",
   // `code-input-cell` (Q-CC1 A, #3554): error left the cell's state axis for the fields' `status` axis (Q354), so its one
   // danger border became Text field's status-led keys, at each of the cell's five non-disabled states.
@@ -1474,6 +1492,8 @@ const PAINT_KIND_EXCEPTIONS: readonly KindException[] = [
       'search-field/container/control/content/entry/caretEnd | fill | field.caret',
       'card-number-field/container/control/content/entry/caret | fill | field.caret',
       'card-number-field/container/control/content/entry/caretEnd | fill | field.caret',
+      'number-input/container/control/content/entry/caret | fill | field.caret',
+      'number-input/container/control/content/entry/caretEnd | fill | field.caret',
       'code-input-cell/container/content/caret | fill | field.caret',
     ],
   },

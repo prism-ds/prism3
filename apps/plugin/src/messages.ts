@@ -132,8 +132,12 @@ export type UiToMain =
   | { type: 'remap-apply'; name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[]; /** What to keep in the file when it has changed something. */ keep: SavedMatch[] }
   /** #5563: stop the running Remap after the layer in hand. What has changed stays. */
   | { type: 'remap-stop' }
-  /** #5563: read the file's saved matches; answered with `remap-saved`. A READ, never refused by the run guard. */
+  /** #5563: read the file's saved matches; answered with `remap-saved`, and the first time in a session with `remap-left` too. A
+   *  READ, never refused by the run guard. */
   | { type: 'remap-saved-read' }
+  /** #5563 (R5 A): matches made and not applied, kept on this computer for this file, as `keep-edits` keeps the panel's unsaved
+   *  work: this session's own, by key, and the offers that have been answered. Nothing in the file is written. */
+  | { type: 'remap-keep'; own: Readonly<Record<string, unknown>>; gone: readonly string[] }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
    *  to stop. */
   | { type: 'scan-stop' }
@@ -673,6 +677,10 @@ export type MainToUi =
    *  matched to (`match-targets.ts`), or null when no brand was named. */
   | { type: 'layer-scan-result'; scan: LayerScan; own: string[]; targets: MatchTargets | null }
   | { type: 'layer-scan-error'; message: string }
+  /** #5563: what the last layer scan read has changed since (`scan-changed.ts`). Said once a scan. */
+  | { type: 'layer-scan-changed' }
+  /** #5563 (R5 A): what other sessions left unapplied here (`KeptOffer`), and the key this session's own start with. */
+  | { type: 'remap-left'; file: string; session: string; sets: readonly unknown[] }
   /** #5563: how far a Remap run is, in layers, and the version it saved first. Non-terminal. */
   | { type: 'remap-progress'; done: number; total: number; version: string }
   /** #5563: the matches kept in the file (`remap-saved.ts`): asked for, and sent again before each scan's result and after a run. */
@@ -888,6 +896,12 @@ export type MainToUi =
       /** #3308 (Q3308.3 A): on a full read of a file with no `_Doc-block`, the sets the template is built from that the
        *  file lacks (none when it holds them all). Absent when the file holds the template, and on the ledger's read. */
       docBlockLacks?: string[];
+      /** #5510 (owner decision Q-RC11 A): the file has no Arabic type yet, so without Theme each queued right-to-left set
+       *  waits. Sent when the brand lists one, or the file holds or queues one. Absent otherwise, and on the ledger's read. */
+      noArabicType?: true;
+      /** #5510: the right-to-left sets of the brand this was measured against, with what they nest. Without Theme that is the
+       *  file's saved brand, which a build reads too, so one it doesn't list waits. Absent when none, and on the ledger's read. */
+      rtlSets?: string[];
       /** #3467 (Q3 A, Q4 A): on a full read, what Set up file would build on this file now, by name (`setup-incomplete.ts`):
        *  the `↳ File Components` page, a page-furniture template, or `_Doc-block` once it can be built and Docs keeps a
        *  usage panel or a spec (#5826). Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */

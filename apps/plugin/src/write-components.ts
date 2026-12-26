@@ -60,8 +60,10 @@ import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
+import { keepShown, notKept, showingNested, type KeepNode, type KeptDefault } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
+import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
@@ -107,7 +109,16 @@ export interface CompSetRef { id: string; name: string; children?: readonly Comp
  *  map, where every set's `size=small` shares one key. `type` because a set's child is only instantiable
  *  when Figma says it is a COMPONENT; `createInstance` optional because the port cannot promise it of a
  *  child that is not. */
-export interface CompMemberRef { name?: string; type?: string; createInstance?(): CompNode }
+export interface CompMemberRef { id?: string; name?: string; type?: string; createInstance?(): CompNode }
+
+/** #6121 — Where a set's child was last found, and which node it was. */
+type Seat = { at: number; id: unknown };
+/** The child at `was`, if it is still that node under that name. Its id as well as its name: a copy somebody made can stand
+ *  in its place under the same name. */
+const stillAt = <C extends { id?: unknown; name?: unknown }>(kids: readonly C[], was: Seat, name: string): C | undefined => {
+  const c = kids[was.at];
+  return c && c.id === was.id && c.name === name ? c : undefined;
+};
 
 /** The four PER-SIDE stroke-weight keys the real host binds a `strokeWeight` variable onto (#1332). */
 const STROKE_WEIGHT_SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
@@ -218,7 +229,7 @@ export interface CompNode {
    *  plan's `nestTexts` names, then written through `setProperties`, the one way the host takes an instance's
    *  property override. */
   readonly componentProperties?: Record<string, { type?: string; value?: unknown }>;
-  setProperties?(properties: Record<string, string>): void;
+  setProperties?(properties: Record<string, string | boolean>): void;
   /** THE #865 SURFACE — properties this executor writes only to state Figma's default EXPLICITLY, so
    *  that nothing a built node carries is a default nobody decided. None of these existed on the port
    *  before, and their absence is why the defect was invisible from inside the type: a port that cannot
@@ -678,6 +689,9 @@ export type ComponentApplyOptions = {
    *  member, so the two executors cannot drift (design note §3): the member node, every child the plan still has
    *  and the set itself keep their identity. Built by `update-apply.ts`, never by hand. */
   update?: ComponentUpdate;
+  /** #5930 — the keys the set's record says Prism3 made (`readMade`), or nothing where it has none. Read only where the set
+   *  holds two properties of one name. */
+  made?: readonly string[] | null;
 };
 
 /** What `ComponentApplyOptions.update` names. */
@@ -691,6 +705,9 @@ export type ComponentUpdate = {
   /** Members the plan no longer has, kept in the set and marked deprecated (Q2). The layout pass leaves them
    *  where they are, as it leaves any child it has no cell for, and does not report them as strays. */
   retained?: ReadonlySet<string>;
+  /** #4421: where a nested part's switch the update moved is kept on placed copies (`showingNested`). `kept` and `missed`
+   *  are told as each happens, so a run that ends anywhere still says both. `drawn`: what Prism3 draws itself. */
+  nested?: { kept: (k: KeptDefault) => void; missed: (lines: readonly string[]) => void; drawn: (n: unknown) => boolean };
   /** #5890: what a person changes while the pass runs (`run-edits.ts`), holding how each member read as the pass started, and
    *  the members it may add. A member it doesn't hold is never written, and a missing one it may not add was deleted since. */
   during?: { edits: RunEdits; adds: ReadonlySet<string>; /** The set itself, wherever it is now: looked for on its page, one moved meanwhile reads as missing and is built again. */ set?: unknown };
@@ -2077,13 +2094,15 @@ const writeComponentSet = async (
   // guarantees every result is a `CompRef` (see the port's note on why the port itself cannot say so).
   // #4160 — each whole-file search for components or sets runs with hidden instance children skipped (`searchComponents`).
   const comps = searchComponents(['COMPONENT'], () => api.root.findAllWithCriteria({ types: ['COMPONENT'] })) as readonly CompRef[];
-  const compByName = new Map(comps.map((c) => [c.name, c] as const));
+  // #6121: each name read off the host once. A file holding every component has thousands here, on every set built.
+  const compNames = comps.map((c) => c.name);
+  const compByName = new Map(comps.map((c, i) => [compNames[i], c] as const));
   // HOW MANY plain components carry each name (#1796). A nest or swap target resolves only when exactly ONE does:
   // `compByName` keeps the last of several, which is document order picking, so the targets read `oneComp`, and
   // `twice` sends a name held more than once to the AMBIGUOUS row of the shared advice (the paste payload's twin:
   // `compN` / `oneComp` in `anatomy-figma.ts`).
   const compCount = new Map<string, number>();
-  for (const c of comps) compCount.set(c.name, (compCount.get(c.name) ?? 0) + 1);
+  for (const name of compNames) compCount.set(name, (compCount.get(name) ?? 0) + 1);
   const twice = (name: string): boolean => (compCount.get(name) ?? 0) > 1;
   const oneComp = (name: string): CompRef | undefined => (compCount.get(name) === 1 ? compByName.get(name) : undefined);
   // The SET map (#681). A second criteria call rather than a widened one — see the port's note on why
@@ -2095,6 +2114,24 @@ const writeComponentSet = async (
   // an ambiguity to report, not a tie to break by document order. `resolveNestMember` filters it by exact
   // name per nest, so a set renamed aside (`__old__checkbox-row`) never answers for `checkbox-row`.
   const compSets = searchComponents(['COMPONENT_SET'], () => api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] })) as readonly CompSetRef[];
+  /** #6121 — A NEST'S MEMBER, SEARCHED FOR ONCE A BUILD. Every variant asks for the same few, and each search reads every
+   *  set's name and every member's. What is remembered is WHERE the member was, never that it is right: somebody can rename,
+   *  move or delete it between two variants, so it is used only while its set still has the target's name and `stillAt`
+   *  finds it there. Anything else is searched for again, and only a member found is remembered: a miss is asked each time. */
+  const nestSeats = new Map<string, Seat & { set: CompSetRef; name: string }>();
+  const nestOf = (target: string, variant: Record<string, string>): ReturnType<typeof resolveNestMember<CompMemberRef>> => {
+    const key = JSON.stringify([target, variant]);
+    const was = nestSeats.get(key);
+    const same = was && was.set.name === target ? stillAt(was.set.children ?? [], was, was.name) : undefined;
+    if (same) return { member: same };
+    const res = resolveNestMember(compSets, target, variant, nestVariantMatch, nestVariantMissAdvice);
+    if (res && res.miss === undefined) {
+      // One set has the name, or the search would have been a miss.
+      const set = compSets.find((s) => s.name === target)!, name = String(res.member.name);
+      nestSeats.set(key, { set, name, id: res.member.id, at: (set.children ?? []).findIndex((c) => c.name === name) });
+    }
+    return res;
+  };
 
   /** WHAT THE FILE HOLDS under a name `compByName` came back empty for (#1280 PR-C). The same second
    *  search the nest path runs, and on the same terms: by name, every type, on the FAILURE PATH ONLY —
@@ -2246,7 +2283,7 @@ const writeComponentSet = async (
       // set's member at the same coordinate when the file has that set, else `nestTarget` below, with no miss — the part
       // needs `nestTarget` and only prefers this one. A set of that name that cannot yield the member is named once the
       // instance is made (below), and it falls back the same way. Worded byte-identically to the paste payload's twin.
-      const pre = n.nestPrefer && n.nestVariant ? resolveNestMember(compSets, n.nestPrefer, n.nestVariant, nestVariantMatch, nestVariantMissAdvice) : null;
+      const pre = n.nestPrefer && n.nestVariant ? nestOf(n.nestPrefer, n.nestVariant) : null;
       const preMember = pre && pre.miss === undefined ? pre.member : undefined;
       const nested = !preMember && n.nestTarget ? oneComp(n.nestTarget) : undefined;
       // #1796 — TWO OR MORE PLAIN COMPONENTS under the target's exact name: reported by name, nothing nested from
@@ -2269,7 +2306,7 @@ const writeComponentSet = async (
       // `nestTarget` — the FILE is the problem), the FIFTH MISS (the def's coordinate matches no member, or
       // more than one — `nestVariantMatch` refuses both, #656), and a matched child that is not a COMPONENT.
       // Nothing is nested in any of them: a valid wrong member looks like a success.
-      const res = preMember ? { member: preMember } : !nested && n.nestTarget && n.nestVariant ? resolveNestMember(compSets, n.nestTarget, n.nestVariant, nestVariantMatch, nestVariantMissAdvice) : null;
+      const res = preMember ? { member: preMember } : !nested && n.nestTarget && n.nestVariant ? nestOf(n.nestTarget, n.nestVariant) : null;
       if (res && res.miss !== undefined) {
         misses.push(`${n.name}${res.miss}`);
         return null;
@@ -2330,16 +2367,38 @@ const writeComponentSet = async (
       if (node) instanceValuesWritten.add(node);
       // The preference that did not resolve (#2661), named once per instance: `toSlots` visits a slot's items twice.
       if (node && firstVisit && pre && pre.miss !== undefined) misses.push(`${n.name}.nestPrefer -> ${n.nestPrefer} (in this file, but it did not resolve: ${pre.miss.slice(1)}; made from ${n.nestTarget} instead)`);
+      // #4421: a switch about to move is read on the placed copies first, and written back onto them in the same turn as
+      // the set's own write below, with no wait between, so a run stopped anywhere leaves each as it looked.
+      const moving: { prop: string; key: string; was: boolean; list: Map<KeepNode, KeepNode>; unread: string[] }[] = [];
+      const nestedKeep = opts.update?.nested;
+      if (node && ex && firstVisit && nestedKeep && !kept)
+        for (const o of n.nestOverrides ?? []) {
+          if (o.type !== 'BOOLEAN') continue;
+          const key = Object.keys(node.componentProperties ?? {}).find((k) => k.split('#')[0] === o.property);
+          if (!key || node.componentProperties![key].value !== !o.value) continue;
+          const unread: string[] = [];
+          moving.push({ prop: o.property, key, was: !o.value, unread, list: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (who, why) => unread.push(notKept(component, who, `${n.name} ${o.property}`, !o.value, why)))) });
+          if (changed()) break;
+        }
       if (node && firstVisit && n.nestOverrides && !kept)
         // #3828: the swap value read through `oneComp`, as the nest and swap targets are (#1796), and a name two plain
         // components hold named in the shared AMBIGUOUS words, never picked by document order.
         for (const m of applyNestOverrides(node as Parameters<typeof applyNestOverrides>[0], n.nestOverrides, (name) => { const c = oneComp(name); return c?.id ? String(c.id) : null; }, (name) => (twice(name) ? nestMissAdvice('AMBIGUOUS', name) : null)))
           misses.push(`${n.name}${m}`);
+      if (!kept) for (const { prop, key, was, list, unread } of moving) {
+        // The set didn't move, so no copy did. One that can't be read may have, so its copies are kept.
+        try { if (node.componentProperties?.[key]?.value === was) continue; } catch { /* kept below */ }
+        nestedKeep!.missed(unread);
+        if (!list.size) continue;
+        const r = keepShown(component, `${n.name} ${prop}`, key, was, [...list.keys()], (i) => list.get(i)!);
+        nestedKeep!.kept(r.kept);
+        nestedKeep!.missed(r.misses);
+      }
       // THE HOST'S PREFERENCE FOR THE NESTED COMPONENT'S DEFAULT ITEMS (#2661, owner decision Q418): Dialog's group has its
       // Cancel swapped to Button.Neutral when the file has it. Once per instance like the overrides, and not onto an
       // instance a designer changed by hand (`kept`). `applyNestItemPrefers` is shared with the paste payload, decision and wording.
       if (node && firstVisit && n.nestItemPrefer && !kept)
-        for (const m of applyNestItemPrefers(node as Parameters<typeof applyNestItemPrefers>[0], n.nestItemPrefer, (set, variant) => resolveNestMember(compSets, set, variant, nestVariantMatch, nestVariantMissAdvice)))
+        for (const m of applyNestItemPrefers(node as Parameters<typeof applyNestItemPrefers>[0], n.nestItemPrefer, nestOf))
           misses.push(`${n.name}${m}`);
       // THE NESTED INSTANCE'S OWN TEXT (#2317). A set has one default per text property, so the Password field's
       // nested Button would read its set's "Button"; the plan's `nestTexts` names what this instance says instead,
@@ -3428,6 +3487,14 @@ const writeComponentSet = async (
   const builtByUs = (): boolean => !!set && (set.children ?? []).some((c) => !!(c as CompNode).getSharedPluginData?.(NS, STAMP_KEY));
   let setBuiltByUs = builtByUs();
 
+  // #5930 — WHICH PROPERTY IS PRISM3'S, where the set holds two of one name, read before this run writes a layer (`own-links.ts`).
+  // Asked again where another person's build made the set meanwhile and this run joins it (#5894).
+  const defsNow = (): Record<string, { type?: string }> => { try { return set?.componentPropertyDefinitions ?? {}; } catch { return {}; } };
+  const twinsNow = (): ReturnType<typeof twinsOn> => twinsOn(((set?.children ?? []) as CompNode[]).map((c) => ({ name: String(c.name ?? ''), root: c as LinkNode })), defsNow(), props, plans, opts.made,
+    () => !opts.update && !(set?.children ?? []).some((c) => !!(c as CompNode).getSharedPluginData?.(NS, UPDATING_KEY)));
+  const theirsIn = (t: ReturnType<typeof twinsOn>): Set<string> => new Set([...t.values()].flatMap((x) => x.theirs));
+  let defsAtStart = defsNow(), twins = twinsNow(), theirs = theirsIn(twins);
+
   // CHUNKED (#684). The yield is on the CELL index, not on `fresh.length`, because `fresh.length` is not
   // monotonic with the loop — a run that skips every member by name leaves it at 0 for all 648 cells, so
   // `0 % chunkSize === 0` is true every time: it would yield on every single iteration and report `0 of
@@ -3662,7 +3729,7 @@ const writeComponentSet = async (
     // The set itself, where another person's build made it meanwhile, on the same axes: this run joins it.
     const now = dest.findOne((n) => n.type === 'COMPONENT_SET' && n.name === component) as CompSet | null;
     const planned = axes.split(',').slice().sort().join(',');
-    if (now && memberAxisLists(now).every((l) => l.join(',') === planned)) { set = now; setBuiltByUs = builtByUs(); }
+    if (now && memberAxisLists(now).every((l) => l.join(',') === planned)) { set = now; setBuiltByUs = builtByUs(); defsAtStart = defsNow(); twins = twinsNow(); theirs = theirsIn(twins); }
   }
   there = { count: -1, keys: null };
   const onPage = opts.emitAsComponents ? new Set(((dest.children ?? []) as CompNode[]).filter((c) => c.type === 'COMPONENT' && !fresh.includes(c)).map((c) => String(c.name))) : null;
@@ -4058,22 +4125,26 @@ const writeComponentSet = async (
   // made on a member already in a set (an update that gains one, or rebuilds one) gets a property of its own, so
   // fifteen members gaining a `content` slot leave fifteen `content` properties. Re-pointing a slot's
   // `slotContentId` at another SLOT property is accepted, and the property it leaves can be deleted, with a
-  // designer's content kept across a switch (also measured). So: the first property of each name is kept, every
-  // slot of that name points at it, and the rest are deleted. A no-op on a fresh build, which the combine merged.
+  // designer's content kept across a switch (also measured). So: one property of each name is kept, every slot layer of
+  // Prism3's points at it, and the rest of Prism3's are deleted. A no-op on a fresh build, which the combine merged.
   // Where the property's name is not the layer's (`layer`, #5577), one named for the layer counts as the same property,
   // the one already under the plan's name is kept, and the kept one is then renamed in place, so it keeps its id.
+  // #5930: of two that were there before this run, the kept one is the one Prism3's own slot layers pointed at. Another goes
+  // only if this run made it or Prism3's slots pointed at it, and no layer points at it any longer. Any other is somebody's.
+  const slotKept = new Map<string, string>();
   if (readable) {
     let consolidated = false;
+    const slotsOf = ownLayers(plans);
     for (const p of props) {
       if (p.type !== 'SLOT') continue;
-      const layer = p.layer ?? p.name;
-      const named = (k: string, name: string): boolean => defs[k].type === 'SLOT' && k.split('#')[0] === name;
-      const keys = Object.keys(defs).filter((k) => named(k, p.name));
-      if (layer !== p.name) keys.push(...Object.keys(defs).filter((k) => named(k, layer)));
+      const layer = p.layer ?? p.name, twin = twins.get(p.name);
+      const keys = keysFor(defs, p);
       if (!keys.length) continue;
-      const keep = keys[0];
+      const before = keys.filter((k) => k in defsAtStart);
+      const keep = twin && keys.includes(twin.own) ? twin.own : before[0] ?? keys[0];
+      slotKept.set(p.name, keep);
       const rename = (): void => {
-        if (named(keep, p.name)) return;
+        if (bareName(keep) === p.name) return;
         const edit = liveSet().editComponentProperty;
         if (!edit) { misses.push(`property ${p.name} -> NOT RENAMED from ${layer} (this host cannot edit a component property)`); return; }
         try { edit.call(liveSet(), keep, { name: p.name }); consolidated = true; }
@@ -4081,14 +4152,18 @@ const writeComponentSet = async (
       };
       if (keys.length < 2) { rename(); continue; }
       for (const m of (liveSet().children ?? []) as CompNode[])
-        for (const n of [m, ...((m.findAll?.(() => true) ?? []) as CompNode[])]) {
-          if (n.type !== 'SLOT' || layerPart(n) !== layer) continue;
+        for (const { nodes } of slotsOf(m as LinkNode, String(m.name ?? ''), p.name)) {
+          const on = (x: LinkNode): string => String((x.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId);
+          const n = (nodes.length > 1 ? nodes.find((x) => !theirs.has(on(x))) : nodes[0]) as CompNode | undefined;
+          if (n?.type !== 'SLOT') continue;
           const r = (n.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
           if (r?.slotContentId === keep) continue;
           try { wr(n).componentPropertyReferences = { ...(r ?? {}), slotContentId: keep }; }
           catch (err) { misses.push(`${String(m.name)}/${p.name}.slot -> NOT RE-POINTED at ${keep}, REFUSED (${failureDetail(err)})`); }
         }
-      for (const k of keys.slice(1)) {
+      const used = linkCounts((liveSet().children ?? []) as LinkNode[]);
+      for (const k of keys) {
+        if (k === keep || used.has(k) || (k in defsAtStart && !twin?.leftover.includes(k))) continue;
         try { liveSet().deleteComponentProperty?.(k); consolidated = true; }
         catch (err) { misses.push(`property ${k} -> a second SLOT property named ${p.name}, NOT DELETED (${failureDetail(err)})`); }
       }
@@ -4105,6 +4180,12 @@ const writeComponentSet = async (
   // just made. A re-run would double every property and wire the refs to the copies.
   const byBareName = new Map<string, string>();
   for (const k of Object.keys(defs)) if (defs[k].type !== 'VARIANT') byBareName.set(k.split('#')[0], k);
+  // #5930: of two of one name, Prism3's, by its id. A slot's may have just been renamed.
+  for (const p of props) {
+    const own = slotKept.get(p.name) ?? twins.get(p.name)?.own, id = own?.slice(bareName(own).length);
+    const k = own && Object.keys(defs).find((x) => x.endsWith(id!) && bareName(x) === p.name);
+    if (k) byBareName.set(p.name, k);
+  }
   const propIds = new Map<string, string>();
   // #1679 review — the property ids that were on the set BEFORE this run (see `refsRelinked`).
   const preexistingProps = new Set<string>();
@@ -4323,8 +4404,27 @@ const writeComponentSet = async (
   // inside `liveSet()`, and TS drops control-flow narrowing for a `let` written from a closure. It reads
   // whatever `set` currently names, which is the LIVE set — the property phase's `liveSet()` calls have
   // already repointed it if the combine-time handle went stale.
-  const liveMember = (name: string): CompNode | undefined =>
-    ((set as CompSet).children ?? []).find((c) => c.name != null && String(c.name) === name);
+  // #6121 — AND STILL READ AT EVERY CALL, but not from the top. Reading names until one matched was about half the set per
+  // lookup, 956,022 reads on Button's 576 variants. `memberSeats` says where each name last was, and the child there is
+  // used only while `stillAt` finds it: a settled handle, or a variant somebody renamed, moved, replaced or deleted, sends
+  // the lookup back to all the names. Where two variants then have one name, the one this found before is kept, and
+  // otherwise the first, as ever.
+  let memberSeats = new Map<string, Seat>();
+  const liveMember = (name: string): CompNode | undefined => {
+    const kids = (set as CompSet).children ?? [];
+    const was = memberSeats.get(name), same = was && stillAt(kids, was, name);
+    if (same) return same;
+    const names = kids.map((c) => (c.name == null ? null : String(c.name)));
+    if (!names.includes(name)) return undefined;
+    const seats = new Map<string, Seat>();
+    names.forEach((n, at) => {
+      if (n === null) return;
+      const id = kids[at].id;
+      if (!seats.has(n) || (id != null && id === memberSeats.get(n)?.id)) seats.set(n, { at, id });
+    });
+    memberSeats = seats;
+    return kids[seats.get(name)!.at];
+  };
   mark = phaseStart = Date.now();
   const toWire = readable ? members : [];
   for (let i = 0; i < toWire.length; i++) {
@@ -4748,7 +4848,8 @@ const writeComponentSet = async (
   // ONE: a DUPLICATE name is accepted silently and RENAMED (`children` → `children2`, no throw), so the
   // check is that each declared name came back VERBATIM, not that the count matches.
   const bare = new Map<string, string>();
-  for (const k of Object.keys(defs)) if (defs[k].type !== 'VARIANT') bare.set(k.split('#')[0], k);
+  // #5930: somebody's own of Prism3's name isn't the plan's, so it is never read as one of Prism3's nothing points at.
+  for (const k of Object.keys(defs)) if (defs[k].type !== 'VARIANT' && !theirs.has(k)) bare.set(k.split('#')[0], k);
   // #1574 — THE EXPECTED SET IS THE PLAN, NOT `propIds`. This read stood as
   // `if (propIds.has(p.name) && !bare.has(p.name))` — gated on the executor's own record of what it
   // SUCCEEDED in creating, which is `docs/34` shape 1 exactly: a property that was never created is

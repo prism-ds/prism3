@@ -313,7 +313,7 @@
  * Run: `npx tsx apps/plugin/test-update-apply.ts`
  */
 import './fast-yield';
-import { applyIconMap, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { applyIconMap, applyTagStyle, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey, parseDesignMd, type BrandInput } from '@prism3/engine';
 import { createHash } from 'node:crypto';
 import { adoptions, applyComponentPlan, lifts, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
@@ -484,6 +484,25 @@ section('keys — a plan change is written in place: every key and id stays');
   // not tell it from a copy.
   const ids = membersOf(w.set()).map((m) => [String(m.id), JSON.parse((m.getSharedPluginData as (a: string, b: string) => string)(NS, BASELINE_KEY) || '{}').id] as const);
   ok(ids.every(([id, rec]) => rec === id), `keys/record id: every updated member's record names its own node (${ids.filter(([id, rec]) => rec !== id).length} do not)`);
+}
+
+/* ── underline tag ─────────────────────────────────────────────────────────────────────────────────── */
+// #5906: an Underline tag built before it laid its line out on some members and held 1px of bottom padding on the others
+// (selected, hover, pressed). The update has to clear both, or that Tag stays 1px taller than code's. The older plan is
+// typed here over the current one: the 1px and the flag, as the build wrote them.
+section("underline tag — an update clears the 1px an older file's Underline tag holds (#5906)");
+{
+  const next = figmaAnatomySet(applyTagStyle(componentDefs.find((d) => d.id === TAG)!, 'underline'), { swapTarget: SWAP_TARGET });
+  const older = next.map((p): AnatomyPlan => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    if (q.root.bound.strokeBottomWeight === 'border-width/thick') { q.root.paddingPx = { paddingBottom: 1 }; } else { delete q.root.paddingPx; q.root.strokeInLayout = true; }
+    return q;
+  });
+  const w = await world(TAG, older);
+  const tall = () => membersOf(w.set()).filter((m) => m.paddingBottom !== 0 || m.strokesIncludedInLayout !== false).length;
+  ok(tall() === older.length && older.length > 0, `underline tag/premise: every member of the older set is 1px taller (${tall()} of ${older.length})`);
+  const { res } = await confirm(w, [{ def: TAG, plans: next }]);
+  ok(applyVerdict(res).ok && tall() === 0, `underline tag/update: every member lays out no line and no padding after the update (${tall()} left; ${applyVerdict(res).headline})`);
 }
 
 /* ── fixed ─────────────────────────────────────────────────────────────────────────────────────────── */
@@ -8585,10 +8604,10 @@ section('segmented control — sets built with the tinted, outlined look (#2418)
   ok(sres.pre.sets[0].counts.update === 30 && applyVerdict(sres.res).ok, `seg/updated: all 30 options read out of date and are updated in place (${JSON.stringify(sres.pre.sets[0].counts)}; ${applyVerdict(sres.res).headline})`);
   const stillEdged = membersOf(ws.set()).filter((m) => stroked(ind(m))).map((m) => String(m.name));
   ok(stillEdged.length === 0, `seg/border removed: no option's indicator keeps a stroke (${stillEdged.length} still outlined${stillEdged.length ? `, e.g. ${stillEdged[0]}` : ''})`);
-  // Typed here: the pill is the page surface at every selected state, disabled included.
+  // Typed here: the pill is its own role at every selected state, disabled included.
   const pills = await Promise.all(membersOf(ws.set()).filter(selected).map(async (m) => [String(m.name), await filledWith(ws, ind(m))] as const));
-  const offPill = pills.filter(([, v]) => v !== 'color/foreground/primary');
-  ok(pills.length === 15 && offPill.length === 0, `seg/pill: every selected option's indicator is filled with color/foreground/primary (#5185) (${offPill.length} off${offPill.length ? `, e.g. ${offPill[0].join(' → ')}` : ''})`);
+  const offPill = pills.filter(([, v]) => v !== 'color/foreground/selected');
+  ok(pills.length === 15 && offPill.length === 0, `seg/pill: every selected option's indicator is filled with color/foreground/selected (#5483) (${offPill.length} off${offPill.length ? `, e.g. ${offPill[0].join(' → ')}` : ''})`);
   const segAfter = identityOf(ws.set());
   const segMoved = [...segBefore.members].filter(([name, b]) => segAfter.members.get(name)?.key !== b.key || segAfter.members.get(name)?.kids.get('indicator#0') !== b.kids.get('indicator#0')).map(([n]) => n);
   ok(segMoved.length === 0, `seg/kept: every option keeps its key and its indicator's node id (${segMoved.slice(0, 2).join(', ') || 'none moved'})`);
@@ -8727,9 +8746,9 @@ section('label leads — every field host built with its FieldLabel at emphasis=
   // `<host> leads/verdict` too, because the apply's verify now reads each nested instance's member off the host
   // (`nestedMemberFaults`); the `kept` check dropped from the nested-instance path → `<host> leads/hand edit kept`; the
   // verify's hand-edit test dropped from `nestedMemberFaults` → `<host> leads/verdict` (the kept label is listed).
-  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'segmented-control', 'slider'];
+  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'segmented-control', 'slider'];
   const LABEL_MEMBERS = plansOf('field-label').map(planComponentName);
-  const HARNESS_LIMITED = ['card-number-field', 'code-input', 'counter', 'slider'];
+  const HARNESS_LIMITED = ['card-number-field', 'code-input', 'counter', 'number-input', 'slider'];
   const atSecondary = (n: PlanNode): PlanNode => ({
     ...n,
     ...((n as { nestTarget?: string }).nestTarget === 'field-label' ? { nestVariant: { ...(n as { nestVariant: Record<string, string> }).nestVariant, emphasis: 'secondary' } } : {}),
