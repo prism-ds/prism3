@@ -38454,6 +38454,23 @@ arm: {
   const got = [ar('size/body/md').alias.name, ar('line-height/body/md').value, ar('line-height/body/lg').value, ar('style/body/strong').value, ar('style/label/emphasis').value,
     rowIn('type-sets.desktop.json', 'script-fluid/arabic/size/title/xl').value, rowIn('type-sets.mobile.json', 'script-fluid/arabic/size/title/xl').value];
   ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/size/20', 32, 32, 'Bold', 'Medium', 48, 40]), `#5510(c) a brand's own Arabic size, line height and weight replace the engine's (${JSON.stringify(got)})`);
+  // #5730 (owner decision, 2026-12-26): a medium Arabic label a brand sets under 14px is built at 14, in the token files and in
+  // Figma, and one note says so. 14 is typed here. NOTHING ELSE MOVES: every other size is read back at the number the brand set,
+  // 10px included, Latin keeps its files, and a brand at 14, over it or silent gets no note. No example brand sets Arabic.
+  // Mutations: the clamp out of `checkScripts`, or put on every label → `#5730 Arabic label`; the note not pushed, or pushed for
+  // any set size → `#5730 Arabic label note`.
+  {
+    const label = (sizes: unknown): BrandInput => withScripts({ arabic: { font: 'Noto Sans Arabic', ...(sizes ? { sizes } : {}) } });
+    const SET = { label: { sm: 10, md: 12, lg: 12 }, body: { md: 12 }, caption: { md: 10 } }, WANT: Record<string, number> = { 'label/sm': 10, 'label/md': 14, 'label/lg': 12, 'body/md': 12, 'caption/md': 10 };
+    const figma = files(label(SET)), vars: any[] = JSON.parse(figma.get('script.arabic.json')!).variables;
+    const inFigma = Object.fromEntries(Object.keys(WANT).map((k) => [k, vars.find((v) => v.name === `pds3/script/font/size/${k}`)?.value]));
+    const treeOf = (b: BrandInput): string => JSON.stringify(buildTree(brandTheme(b)).tree, (k, v) => (k === 'decisions' ? undefined : v));
+    const inTree = treeOf(label(SET)) === treeOf(label({ ...SET, label: { ...SET.label, md: 14 } })) && treeOf(label(SET)) !== treeOf(label({ ...SET, label: { ...SET.label, md: 16 } }));
+    ok(JSON.stringify(inFigma) === JSON.stringify(WANT) && inTree, `#5730 Arabic label: a medium label set at 12px is built at 14 in Figma and in the token files, and no other size a brand sets moves (${JSON.stringify(inFigma)}; token files as at 14: ${inTree})`);
+    const said = (md?: number): string[] => brandTheme(label(md ? { label: { md } } : undefined)).notes.filter((n) => /Arabic label/.test(n));
+    ok(said(12).length === 1 && said(12)[0]!.startsWith('typography: Arabic label.md is 14px, not the 12px the brand sets.') && said(10)[0]!.includes('not the 10px') && [said(14), said(16), said()].every((n) => !n.length),
+      `#5730 Arabic label note: a brand that sets it lower is told what it is built at and why, once, and no other brand is (${said(12).join(' | ') || 'nothing said'}; at 14: ${said(14).length})`);
+  }
   // (d) THE FONT IS A TYPEFACE TOKEN, one spelling with any other place that names it, whatever modes the brand has.
   const spelled = brandTheme(withScripts({ arabic: { font: 'noto sans arabic' } }, { typefaceLibrary: ['Noto Sans Arabic'] }));
   const faces = (buildTree(spelled).tree as any).pds3.core.font.typeface;
