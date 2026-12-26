@@ -993,14 +993,14 @@
       ],
       "description": "Success border — 3:1 on background/secondary",
       "value": {
-        "r": 0.054901961237192154,
-        "g": 0.5098039507865906,
-        "b": 0.26274511218070984,
+        "r": 0.32156863808631897,
+        "g": 0.5960784554481506,
+        "b": 0.40392157435417175,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/green/500"
+        "name": "refds/core/palette/green/400"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-success)"
@@ -1014,14 +1014,14 @@
       ],
       "description": "Warning border — 3:1 on background/secondary",
       "value": {
-        "r": 0.7019608020782471,
-        "g": 0.3843137323856354,
-        "b": 0.0117647061124444,
+        "r": 0.729411780834198,
+        "g": 0.4470588266849518,
+        "b": 0.19607843458652496,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/amber/500"
+        "name": "refds/core/palette/amber/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-warning)"
@@ -1035,14 +1035,14 @@
       ],
       "description": "Danger border — 3:1 on background/secondary",
       "value": {
-        "r": 0.8352941274642944,
-        "g": 0.239215686917305,
-        "b": 0.2666666805744171,
+        "r": 0.8549019694328308,
+        "g": 0.33725491166114807,
+        "b": 0.34117648005485535,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/red/500"
+        "name": "refds/core/palette/red/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-border-danger)"
@@ -3218,14 +3218,14 @@
       ],
       "description": "Disabled control fill — one muted neutral, any intent",
       "value": {
-        "r": 0.24705882370471954,
-        "g": 0.2666666805744171,
-        "b": 0.2862745225429535,
+        "r": 0.20392157137393951,
+        "g": 0.21960784494876862,
+        "b": 0.23529411852359772,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/700"
+        "name": "refds/core/palette/neutral/750"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-disabled-fill)"
@@ -3241,14 +3241,14 @@
       ],
       "description": "Label, icon or mark on a disabled fill — muted, 3:1",
       "value": {
-        "r": 0.5372549295425415,
-        "g": 0.5607843399047852,
-        "b": 0.5764706134796143,
+        "r": 0.4901960790157318,
+        "g": 0.5137255191802979,
+        "b": 0.529411792755127,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/400"
+        "name": "refds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-disabled-on-fill)"
@@ -3590,14 +3590,14 @@
       ],
       "description": "Form field border — 3:1 on background/secondary",
       "value": {
-        "r": 0.43921568989753723,
-        "g": 0.4627451002597809,
-        "b": 0.48627451062202454,
+        "r": 0.4901960790157318,
+        "g": 0.5137255191802979,
+        "b": 0.529411792755127,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/500"
+        "name": "refds/core/palette/neutral/450"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-field-border-rest)"
@@ -3611,14 +3611,14 @@
       ],
       "description": "Form field hover border — 3:1 on background/secondary; pair it with a second cue",
       "value": {
-        "r": 0.6392157077789307,
-        "g": 0.658823549747467,
-        "b": 0.6705882549285889,
+        "r": 0.7450980544090271,
+        "g": 0.7568627595901489,
+        "b": 0.7686274647712708,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/300"
+        "name": "refds/core/palette/neutral/200"
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-field-border-hover)"

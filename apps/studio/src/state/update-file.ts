@@ -477,6 +477,9 @@ export const UPDATE_COPY = {
   /** #4992 S1 (approved, 2026-12-06; board B6): the empty Queue, then the last check's result and Check again. */
   empty: 'Nothing queued',
   emptyLead: 'What you choose on Components and in Docs is listed here.',
+  /** #6646 (owner decision, 2026-12-26; DRAFT words, the owner's): the Queue while no brand is chosen. */
+  chooseBrand: 'Choose a brand on Start first. Then this lists what Prism3 will add to the file.',
+  goToStart: 'Go to Start',
   lastCheck: 'Last check',
   setsUpToDate: (n: number): string => `${plural(n)} up to date`,
   setsOutOfDate: (n: number): string => `${plural(n)} out of date`,

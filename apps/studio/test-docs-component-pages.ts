@@ -14,7 +14,7 @@
  * Mutations this fails by name: the Avoid when line not drawn → `button's page says all the engine says`; the Do list cut
  * at the first item → the same; a section moved → `button's page has the approved sections, in order`; a building block
  * given an address → the module stops; a category left out of
- * CATEGORIES → the module stops; the italic rule as it was before #6609 → `radio-control's page keeps the * in every name that has one`; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
+ * CATEGORIES → the module stops; an axis left out of the examples → `button is drawn at every value it has`; every value in a row drawn as its first → `button's drawings in a row differ from each other, but for the matches listed here`; the inverse row drawn with the ordinary members → `button's inverse drawings differ from its pale ones`; the italic rule as it was before #6609 → `radio-control's page keeps the * in every name that has one`; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
  */
 import { readFileSync } from 'node:fs';
 import { createServer, get } from 'node:http';
@@ -25,11 +25,41 @@ import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/components');
-const SECTIONS = ['When to use', 'Anatomy', 'Styles', 'Usage', 'Content', 'Accessibility', 'Props', 'Related', 'Specs'];
+const SECTIONS = ['Examples', 'When to use', 'Anatomy', 'Styles', 'Usage', 'Content', 'Accessibility', 'Props', 'Related', 'Specs'];
 /** A component with nothing to vary has no Styles section. */
 const NO_STYLES = ['scrim'];
 const GROUPS: [string, string][] = [['form', 'Forms and actions'], ['navigation', 'Navigation'], ['overlay', 'Overlays'], ['feedback', 'Feedback'], ['foundations', 'Media and building blocks'], ['data', 'Lists'], ['layout', 'Layout']];
 const BLOCKS: Record<string, string> = { '_accordion-indicator': 'AccordionIndicator', '_breadcrumb-separator': 'BreadcrumbSeparator', '_slider-thumb': 'SliderThumb' };
+/** What the engine lists and the Figma set has no axis for, so there is no member to draw: a width set by hand on the instance,
+ *  a color inherited from the parent, a style with one value, and a row's state, which its control shows. The surface has a
+ *  ground of its own, checked apart. */
+const FIELD_STYLE = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input-cell', 'number-input'];
+const NOT_PICTURED: Record<string, string[]> = {
+  '*': ['surface'], icon: ['tone'], 'focus-ring': ['offset'], button: ['width'], 'button-destructive': ['width'], 'button-neutral': ['width'],
+  'checkbox-row': ['state'], 'radio-row': ['state'], 'switch-row': ['state'], ...Object.fromEntries(FIELD_STYLE.map((f) => [f, ['style']])),
+};
+/** The drawings that are the same on purpose, by their row and the words under them (#6625 review, finding 2). Typed here, each
+ *  with why, and never worked out from the drawings: a list read off them would agree with whatever they show. A row holds
+ *  these matches and no other, so one that stops matching is taken off this list. */
+const FIELD_MATCH = [['filled', 'read-only']]; // read-only keeps the editable field's edge and full-strength value
+const MARK_MATCHES = [
+  ['button / apple-pay-white', 'button / apple-pay-white-outline'], // one artwork: the outline is the wallet button's edge
+  ['button / paypal-black', 'button / paypal-blue'], // one artwork: the ground under it is the wallet button's
+  ['button / paypal-gold', 'button / paypal-silver', 'button / paypal-white'], // the same
+];
+const SAME_IN_ROW: Record<string, string[][]> = {
+  'Icon: name': [['clear', 'close']], // the icon set draws `clear` as its `close`
+  'ProviderLogo: name': MARK_MATCHES,
+  'ProviderLogo: inverse': MARK_MATCHES,
+  'FlushIconButton: size': [['medium', 'small']], // both take the small icon size
+  'SegmentedControl.Segment: state': [['rest', 'hover', 'pressed']], // the selected segment is drawn, and it doesn't change
+  'TextField: state': FIELD_MATCH, 'Textarea: state': FIELD_MATCH, 'Select: state': FIELD_MATCH,
+  'PasswordField: state': FIELD_MATCH, 'SearchField: state': FIELD_MATCH, 'CardNumberField: state': FIELD_MATCH,
+};
+/** A provider's mark keeps its own colors, so its drawing on the inverse ground is the one on the pale ground. */
+const SAME_ON_BOTH_GROUNDS = ['provider-logo'];
+/** A drawing without the number the build puts on its ids, which differs between two drawings of one thing. */
+const unnumbered = (html: string): string => html.replace(/( id="[^"]+)-\d+"/g, '$1"').replace(/(url\(#[^)]+)-\d+\)/g, '$1)');
 /** Shown nowhere on the page, on purpose: the purpose line says again what the line under the title says. */
 const NOT_DRAWN = ['ai.primaryPurpose'];
 
@@ -37,6 +67,8 @@ let failed = 0;
 let executed = 0;
 /** Names with a `*` in them, `control.size.*`, over every page: with none, that check would hold nothing. */
 let starred = 0;
+/** The rows of `SAME_IN_ROW` found on a page, so a row that is renamed or gone can't leave its entry unread. */
+const matched = new Set<string>();
 const ok = (cond: boolean, label: string, detail = ''): void => {
   executed++;
   if (cond) console.log(`  ✓ ${label}`);
@@ -106,6 +138,33 @@ try {
     const unlinked = names.filter((n) => (n in BLOCKS ? links.has(n) || !words(page).includes(BLOCKS[n]) : links.get(n) !== nameOf.get(n)));
     ok(unlinked.length === 0, `${c.id} links the components it names, and names a building block without a link`, unlinked.join(', '));
 
+    // The pictures (Q-DS2): every value the engine lists for the component, and every state its Figma set has, is drawn with
+    // that value under it, and no picture is empty.
+    const stages = [...page.matchAll(/<ul class="stage([^"]*)"[^>]*>([\s\S]*?)<\/ul>/g)].map((x) => ({ inverse: x[1].includes('inverse'), label: / aria-label="([^"]*)"/.exec(x[0])?.[1] ?? '', cells: [...x[2].matchAll(/<li><span class="pic" aria-hidden="true">([\s\S]*?)<\/span><span>([^<]*)<\/span><\/li>/g)].map((y) => ({ html: y[1], value: y[2] })) }));
+    const cells = stages.flatMap((x) => x.cells), values = new Set(cells.map((x) => x.value.split(' / ').pop()));
+    const codeOnly = new Set([...(/^Code-only states, with no design-file member: (.*)$/m.exec(readFileSync(join(OUT, `${c.id}.md`), 'utf8'))?.[1] ?? '').matchAll(/`([^`]+)`/g)].map((x) => x[1]));
+    const listed = [...Object.entries(c.variants).filter(([k]) => !(NOT_PICTURED[c.id] ?? []).includes(k) && !NOT_PICTURED['*'].includes(k)).flatMap(([k, v]) => v.values.map((x) => [k, x])), ...(c.states.length > 1 && !(NOT_PICTURED[c.id] ?? []).includes('state') ? c.states.filter((x) => !codeOnly.has(x)).map((x) => ['state', x]) : [])];
+    const undrawn = listed.filter(([, x]) => !values.has(String(x).split('/').pop() ?? '') && !(x === 'true' && values.has('with')) && !(x === 'false' && values.has('without')));
+    ok(cells.length > 0 && cells.every((x) => /style="/.test(x.html)) && undrawn.length === 0, `${c.id} is drawn at every value it has (${cells.length} pictures)`, `not drawn: ${undrawn.map((x) => x.join('=')).slice(0, 8).join(', ')}`);
+    ok((c.variants.surface?.values.includes('inverse') ?? false) === stages.some((x) => x.inverse && x.cells.every((y) => / inverse$|, inverse$/.test(y.value))) && page.includes("It isn't a coded component."), `${c.id} is shown on the inverse ground if it has one, and says it is a drawing`);
+
+    const wrong = stages.flatMap((row) => {
+      const alike = new Map<string, string[]>();
+      for (const x of row.cells) { const h = unnumbered(x.html); alike.set(h, [...(alike.get(h) ?? []), x.value]); }
+      const got = JSON.stringify([...alike.values()].filter((v) => v.length > 1)), want = JSON.stringify(SAME_IN_ROW[row.label] ?? []);
+      if (row.label in SAME_IN_ROW) matched.add(row.label);
+      return got === want ? [] : [`${row.label}: the same drawing under ${got}, listed ${want}`];
+    });
+    ok(wrong.length === 0, `${c.id}'s drawings in a row differ from each other, but for the matches listed here`, wrong.slice(0, 3).join('\n      '));
+    for (const row of stages.filter((x) => x.inverse)) {
+      // The pale row it answers is the page's first, matched by the words under each drawing.
+      const pale = new Map(stages[0].cells.map((x) => [x.value, unnumbered(x.html)]));
+      const pairs = row.cells.map((x) => [x.value, unnumbered(x.html), pale.get(x.value.replace(/, inverse$/, ''))] as const);
+      const same = SAME_ON_BOTH_GROUNDS.includes(c.id);
+      const off = pairs.filter(([, html, was]) => was === undefined || (html === was) !== same).map(([v]) => v);
+      ok(!stages[0].inverse && off.length === 0, `${c.id}'s inverse drawings ${same ? 'are its pale ones' : 'differ from its pale ones'}`, `${off.length} of ${pairs.length}: ${off.slice(0, 5).join('; ')}`);
+    }
+
     ok(ragged(page) === 0 && ragged(main(s.body)) === 0, `${c.id}'s tables are whole`, `${ragged(page)} and ${ragged(main(s.body))} with rows of different lengths`);
     const source = readFileSync(join(OUT, `${c.id}.md`), 'utf8');
     const specs = source.slice(source.indexOf('\n## Specs\n') + 10).replace(/\n---\n[\s\S]*$/, '').replace(/^\|[ |:-]+\|$/gm, '').replace(/\\/g, '');
@@ -120,6 +179,8 @@ try {
       `${c.id} is the current page in the rail, with its group of ${group} open`);
   }
 
+  const unread = Object.keys(SAME_IN_ROW).filter((k) => !matched.has(k));
+  ok(unread.length === 0, 'every row listed with matching drawings is on a page', unread.join(', '));
   ok(starred >= 4, `the component pages hold ${starred} names with a * in them (floor 4)`);
   // Four token names to a row run a table off the page unless each long one can break (`docs.css`, `.tw.wrap`).
   const tables = [...main((await fetchText('/docs/components/button-specs.html')).body).matchAll(/<table>[\s\S]*?<\/table>/g)].map((m) => m[0]).join('');

@@ -9,7 +9,8 @@
  * nest it, so "Build all" should make it; it still lands on its own page). Part sets such as Checkbox.Control stay in
  * their family (call 12 A).
  *
- * ORDER (note 2): rows alphabetical by their label in each section; a family's sets alphabetical by component name.
+ * ORDER (note 2): rows alphabetical by their label in each section; a family's sets alphabetical by component name, but for
+ * the pages in `PAGE_ORDERED`, which keep the Figma page's order.
  *
  * LABELS (call 14 A): a row by its page's name in sentence case ("Text field", "Field label"); a set inside a family by
  * its component name ("Button.Destructive"). A row whose page is not a component page (Icon, on "Icons & assets") takes
@@ -185,12 +186,17 @@ const words = (name: string): string => sentenceCase(name.replace(/\./g, ' ').re
  *  first: "CodeInput.Cell" → "Code input cell", "PageNav" → "Page nav". The code name stays on the detail pane. */
 export const listNameOf = (name: string): string => words(name);
 
+/** The pages whose sets the list holds in the Figma page's order, not alphabetically, so the set that stands for the family
+ *  comes first (Q-PIC4 A, owner decision 2026-12-26: Icon button, its destructive and neutral, then the flush icon button).
+ *  That order is the catalog's own; `test-component-groups.ts` holds it to the plugin's page taxonomy. */
+const PAGE_ORDERED: readonly string[] = ['Icon button'];
+
 /** The component a set is listed with (#5510): a right-to-left set's own (`rtl/text-field` → `text-field`), so it sits in
  *  that component's section; any other id itself. */
 export const ltrIdOf = (id: string): string => id.replace(/^_?rtl\//, '');
 
 /** The sections, in order: those with settings (`SETTING_SECTIONS`), Other components, Subcomponents. Rows alphabetical
- *  in each, sets alphabetical in each family. A section with no rows is dropped. */
+ *  in each, sets alphabetical in each family but for `PAGE_ORDERED`'s. A section with no rows is dropped. */
 export const groupsOf = (catalog: Catalog): GroupSection[] => {
   const byKey = new Map<string, { kind: GroupKind; page: string | null; section: string | null; ids: string[] }>();
   for (const e of catalog) {
@@ -203,7 +209,8 @@ export const groupsOf = (catalog: Catalog): GroupSection[] => {
   const nameOf = (id: string): string => catalog.find((e) => e.id === id)?.name ?? id;
   const rows: GroupRow[] = [...byKey].map(([key, g]) => {
     // #5510: a right-to-left set comes after the set it is made from, so a family still opens on a left-to-right one.
-    const ids = [...g.ids].sort((a, b) => nameOf(ltrIdOf(a)).localeCompare(nameOf(ltrIdOf(b)), 'en') || +(a !== ltrIdOf(a)) - +(b !== ltrIdOf(b)));
+    const ids = g.page !== null && PAGE_ORDERED.includes(g.page) ? g.ids
+      : [...g.ids].sort((a, b) => nameOf(ltrIdOf(a)).localeCompare(nameOf(ltrIdOf(b)), 'en') || +(a !== ltrIdOf(a)) - +(b !== ltrIdOf(b)));
     const pageIsComponents = g.section === 'Components' || g.section === 'Subcomponents';
     const label = g.page && (pageIsComponents || ids.length > 1) ? sentenceCase(g.page) : words(nameOf(must(ids[0], `${key}'s first id`)));
     return { key, label, page: g.page, kind: g.kind, ids, family: ids.length > 1 };

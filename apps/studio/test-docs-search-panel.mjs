@@ -12,7 +12,10 @@
  * Mutations this fails by name: a name ranked no higher than a summary → `"button" finds Button first`; a heading's result
  * sent to the page's top → `"plain css" lands on a section`; focus not returned → `Escape closes it and gives focus back`;
  * the index's failure not caught → `it says so when the index can't be fetched`; `/` taken while typing → `a slash in the field is typed`; the forced-colors outline removed → `in forced
- * colors the row search lands on is still marked`.
+ * colors the row search lands on is still marked`; `.stage` left out of what docs.js watches → `a row of drawings is a Tab stop
+ * only while it has something to scroll`.
+ *
+ * It also holds the one other thing docs.js does that only a browser shows: which rows of drawings Tab stops at (#6625).
  */
 import { createServer } from 'node:http';
 import { chromium } from 'playwright';
@@ -120,6 +123,15 @@ try {
   await offline.keyboard.press('/');
   await offline.waitForFunction(() => /couldn't load/.test(document.querySelector('.search-say').textContent), null, { timeout: 5000 }).catch(() => {});
   ok(/couldn't load/.test(await offline.textContent('.search-say')), 'it says so when the index can\'t be fetched', await offline.textContent('.search-say'));
+  // Divider's rows run past the box at this width and Button's don't, so both answers are seen. Read after two frames, when
+  // the script has been told each box's size.
+  const boxes = [];
+  for (const path of ['components/divider.html', 'components/button.html']) {
+    const p = await open(path);
+    boxes.push(...await p.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done([...document.querySelectorAll('.stage')].map((s) => ({ at: s.getAttribute('aria-label'), scrolls: s.scrollWidth > s.clientWidth, stop: s.tabIndex === 0 }))))))));
+  }
+  const wrong = boxes.filter((b) => b.stop !== b.scrolls);
+  ok(boxes.some((b) => b.scrolls) && boxes.some((b) => !b.scrolls) && wrong.length === 0, 'a row of drawings is a Tab stop only while it has something to scroll', JSON.stringify(wrong.length ? wrong : boxes).slice(0, 300));
   ok(errors.length === 0, 'no page raised an error', errors.join('; '));
 } finally {
   await browser.close();
