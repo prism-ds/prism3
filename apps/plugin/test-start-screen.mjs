@@ -1006,10 +1006,10 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
   const WRITES = ['apply-theme', 'file-setup', 'update-sets', 'build-components', 'style-guide', 'draw-specs'];
   // The file is not set up until the brand arrives, so a Queue drawn without one has something ticked to run.
   const FILE = { type: 'file-sets', present: [], setUp: false };
-  const boot = async () => {
+  const boot = async (setUp = false) => {
     const { page, errors } = await openPanel();
     await page.evaluate((file) => { window.__p = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; if (m.type === 'restore-input') file.setUp = true; window.__p.push(JSON.parse(JSON.stringify(m)));
-      if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { ...file, seq: m.seq } }, '*'); }); }, FILE);
+      if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { ...file, seq: m.seq } }, '*'); }); }, { ...FILE, setUp });
     return { page, errors };
   };
   const got = (page, types) => page.evaluate((t) => window.__p.filter((m) => t.includes(m.type)), types);
@@ -1069,7 +1069,7 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
   }
   {
     // The file's brand can't be read: nothing may write the placeholder. An agent's brand then ends that.
-    const { page } = await boot();
+    const { page } = await boot(true);
     await openUpdates(page);
     await post(page, { type: 'restore-input-error', message: 'unreadable' });
     await till(page, () => !document.querySelector('[data-p3="update-checking"]'));
