@@ -15,7 +15,7 @@
  * IN A SMALL WINDOW (Q-MS17 A, under 480px) a card doesn't float. It docks under the page, which gets that much shorter. Where that
  * would leave under 120px of page, it arrives as one line, and pressing it opens the card over the page, as a menu opens: Esc,
  * a press outside or focus moving on closes it to the line again. Where the page gets shorter, a control that has keyboard
- * focus is scrolled back into what is left.
+ * focus and was in sight before is scrolled back into what is left. One the person had scrolled away from stays where it is.
  *
  * SEVERAL AT ONCE (Q-MS3 A): the worst shows, the newest of its level first, and "2 more" opens the rest above it.
  *
@@ -141,21 +141,29 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     const counts = [...held.values()].some((x) => x.m.level === 'info' && !x.away);
     if (counts && timer === null) { ticked = Date.now(); timer = setInterval(tick, TICK_MS); }
     if (!counts && timer !== null) { clearInterval(timer); timer = null; }
+    const was = saw === document.activeElement;
     fit();
-    if (!node.dataset.dock) clear(document.activeElement);
+    if (was && !node.dataset.dock) clear(document.activeElement);
   };
   /** Opened over the page, from the line or because what was opened in a docked card left too little page. */
   let over = false;
   /** Where the dock's top was at the last fit. It moving up is the page losing room. */
   let dockTop = Infinity;
+  /** The focused control, if it was in sight when last looked at. Looked at before a message changes a card, on a scroll,
+   *  and after a fit: so at the next one it says where the control was before the page's room changed. A resize and an
+   *  opened Details are only heard of afterwards. */
+  let saw: Element | null = null;
+  const look = (): void => { const n = document.activeElement; saw = n && inSight(n) ? n : null; };
+  document.addEventListener('scroll', look, true);
   const fit = (): void => {
     const frame = node.parentElement;
     place();
     // What the dock holds at the foot of a frame that scrolls as one, for the room and the scroll stop under it (CSS).
     if (node.dataset.dock) frame?.style.setProperty('--p3-dock-h', `${node.offsetHeight}px`); else frame?.style.removeProperty('--p3-dock-h');
     const top = node.dataset.dock ? node.getBoundingClientRect().top : Infinity;
-    if (top < dockTop) clear(document.activeElement);
+    if (top < dockTop && saw === document.activeElement) clear(saw);
     dockTop = top;
+    look();
   };
   const place = (): void => {
     if (node.hidden || innerWidth >= DOCK_UNDER) { over = false; delete node.dataset.dock; return; }
@@ -194,18 +202,33 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     for (const [id, x] of held) if (x.m.level === 'info' && !x.away && x.el.isConnected && (x.left -= gone) <= 0) putAway(id);
   };
 
-  /** A dock makes the page shorter, so what had focus may be past its end: each box that scrolls round it brings it back. It
-   *  stays put where it is in sight, and never goes past the box's head. */
-  const reveal = (n: Element): void => {
+  /** Each box round a control that cuts it, the innermost first, and between what heights that box shows it: its own scroll
+   *  padding is what stands over its ends, and what is stuck there itself needs none. */
+  function* round(n: Element): Generator<{ s: Element; scrolls: boolean; high: number; low: number }> {
     for (let s = n.parentElement, stuck = false, at: Element = n; s; at = s, s = s.parentElement) {
       stuck ||= getComputedStyle(at).position === 'sticky';
       const cs = getComputedStyle(s);
-      if (!/auto|scroll/.test(cs.overflowY)) continue;
-      const r = n.getBoundingClientRect(), box = s.getBoundingClientRect();
-      // The box's own scroll padding is what stands over its ends; what is stuck there itself needs none.
-      const low = Math.min(box.bottom, innerHeight) - (stuck ? 0 : parseFloat(cs.scrollPaddingBottom) || 0);
+      if (cs.overflowY === 'visible') continue;
+      const box = s.getBoundingClientRect(), pad = (v: string): number => (stuck ? 0 : parseFloat(v) || 0);
+      yield { s, scrolls: /auto|scroll/.test(cs.overflowY), high: Math.max(box.top, 0) + pad(cs.scrollPaddingTop), low: Math.min(box.bottom, innerHeight) - pad(cs.scrollPaddingBottom) };
+    }
+  }
+
+  /** Whether any of a control shows. */
+  const inSight = (n: Element): boolean => {
+    const r = n.getBoundingClientRect();
+    for (const { high, low } of round(n)) if (r.bottom <= high || r.top >= low) return false;
+    return r.bottom > 0 && r.top < innerHeight;
+  };
+
+  /** A dock makes the page shorter, so what had focus may be past its end: each box that scrolls round it brings it back. It
+   *  stays put where it is in sight, and never goes past the box's head. */
+  const reveal = (n: Element): void => {
+    for (const { s, scrolls, high, low } of round(n)) {
+      if (!scrolls) continue;
+      const r = n.getBoundingClientRect();
       if (r.bottom + RING <= low) continue;
-      const by = Math.min(r.bottom + CLEAR - low, r.top - CLEAR - Math.max(box.top, 0) - (parseFloat(cs.scrollPaddingTop) || 0));
+      const by = Math.min(r.bottom + CLEAR - low, r.top - CLEAR - high);
       if (by > 0) s.scrollBy({ top: by, behavior: 'instant' });
     }
   };
@@ -222,7 +245,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     for (let s = n.parentElement; s; s = s.parentElement) if (/auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight) { s.scrollBy({ top: by, behavior: 'instant' }); return; }
   };
   // On the next frame: the browser's own scroll to what took focus comes first.
-  const onFocus = (e: FocusEvent): void => { const n = e.target; if (over && !node.contains(n as Node)) foldTo(false); requestAnimationFrame(() => { if (n === document.activeElement) clear(n as Element); }); };
+  const onFocus = (e: FocusEvent): void => { const n = e.target; if (over && !node.contains(n as Node)) foldTo(false); requestAnimationFrame(() => { if (n === document.activeElement) { clear(n as Element); look(); } }); };
   document.addEventListener('focusin', onFocus);
 
   /** After a change, focus that was in the cards and has nowhere to be: back where it came from, or to what is still here. */
@@ -237,6 +260,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   const change = (id: MessageId, act: () => void): void => {
     const at = document.activeElement;
     const had = node.contains(at), name = at instanceof HTMLElement ? at.dataset.p3 : undefined;
+    look();
     act();
     draw();
     settle(had, name, held.get(id)?.el);
@@ -250,7 +274,7 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   });
   const putAway = (id: MessageId): void => { const x = held.get(id); if (x) change(id, () => { x.away = true; }); };
 
-  cleanups.push(() => { document.removeEventListener('focusin', onFocus); document.removeEventListener('pointerdown', onPress); if (timer !== null) clearInterval(timer); held.clear(); node.remove(); alert.remove(); status.remove(); });
+  cleanups.push(() => { document.removeEventListener('focusin', onFocus); document.removeEventListener('scroll', look, true); document.removeEventListener('pointerdown', onPress); if (timer !== null) clearInterval(timer); held.clear(); node.remove(); alert.remove(); status.remove(); });
   return {
     node, lines: [alert, status], fit,
     put: (m) => {

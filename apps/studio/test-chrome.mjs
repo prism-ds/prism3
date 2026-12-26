@@ -37973,7 +37973,10 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // dropped → `docked`; the line's `over = true` dropped → `opens`; the Escape listener dropped → `Esc`; `foldTo` never called on a
 // press → `outside`; `cards.fit()` dropped from the frame's `render` → `page change`; `reveal` never called → `focus first`;
 // `fit` no longer calling `clear` → `focus first, grows` and `focus first, one line`; `reveal` scrolling what is in sight →
-// `in sight already`; `foldTo` dropped from `onFocus` → `focus on`.
+// `in sight already`; `foldTo` dropped from `onFocus` → `focus on`; `fit` calling `clear` for a control that wasn't in sight
+// → `scrolled away`; the look in `change` dropped → `scrolled off as the message
+// arrives`; the scroll listener dropped →
+// `scrolled away … Details`; `fit` looking before it decides → `focus first, one line`.
 const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
 const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
@@ -38163,8 +38166,84 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     await smallPut(page, SMALL);
     const still = await smallFocus(page);
     ok(high?.seen && JSON.stringify(still) === JSON.stringify(high), `${where}: in sight already: nothing scrolls (${JSON.stringify([high, still])})`);
+    // From the second review of #6590: a control the reader has scrolled away from stays where it is, and so does the page,
+    // whether the message arrives, the card grows, or the window turns it into a line. Below: the last control of the page,
+    // with the page back at its head. Above: a control near the head, with the page at its end.
+    const GROWN = { ...SMALL, body: `${SMALL.body} ${SMALL.body} ${SMALL.body}` };
+    /** Scrolls the focused control out of sight, `below` or `above`, then puts `m` in the same task, if there is one. Returns what every box round the control has scrolled to, before the put. */
+    const away = (to, m) => page.evaluate(([to, m]) => {
+      const n = document.activeElement, boxes = [];
+      for (let s = n.parentElement; s; s = s.parentElement) boxes.push(s);
+      for (const s of boxes) if (/auto|scroll/.test(getComputedStyle(s).overflowY)) s.scrollTop = to === 'below' ? 0 : s.scrollHeight;
+      const r = n.getBoundingClientRect(), own = boxes.find((s) => /auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight)?.getBoundingClientRect();
+      const out = !!own && (to === 'below' ? r.top >= Math.min(own.bottom, innerHeight) : r.bottom <= own.top);
+      const at = boxes.map((s) => Math.round(s.scrollTop)).join();
+      if (m) window.__prism3Messages.put(m);
+      return { out, at };
+    }, [to, m]);
+    const scrolled = () => page.evaluate(() => { const at = []; for (let s = document.activeElement.parentElement; s; s = s.parentElement) at.push(Math.round(s.scrollTop)); return at.join(); });
+    const openDetails = async () => { await page.evaluate(() => { document.querySelector('[data-p3="message-detail"]').open = true; }); await settle(page); };
+    const dockNow = () => page.evaluate(() => { const c = document.querySelector('[data-p3="message-cards"]'); return [c.dataset.dock, Math.round(c.getBoundingClientRect().top)]; });
+    /** Tab from the rail: the first press lands on what is at the page's head, and Shift+Tab from there back round to its end. */
+    const farControl = async (to) => {
+      await smallTop(page);
+      for (let i = 0; i < 40; i += 1) {
+        await page.keyboard.press(to === 'below' ? 'Shift+Tab' : 'Tab'); await settle(page);
+        if (await smallFocus(page) && (await away(to, null)).out) { await settle(page); return true; }
+      }
+      return false;
+    };
+    for (const to of ['below', 'above']) {
+      for (const h of [640, 420, 300]) {
+        step = `scrolled away ${to} ${h}`;
+        await drop(); await page.setViewportSize({ width: 380, height: h }); await settle(page);
+        let found = await farControl(to);
+        const came = found && await away(to, null);
+        await settle(page);
+        if (found) await smallPut(page, ONE);
+        const form = (await dockNow())[0], after = found && await scrolled();
+        ok(came?.out && after === came.at, `${where}: scrolled away ${to} ${h}, a message arrives (${form}): the page doesn't move (${JSON.stringify([came, after])})`);
+        // Again, with the control in sight until the same task that scrolls it away and puts the message: no scroll is heard
+        // between the two.
+        await drop();
+        await page.evaluate(() => document.activeElement.scrollIntoView({ block: 'center', behavior: 'instant' })); await settle(page);
+        const shown = found && (await smallFocus(page))?.seen, once = found && await away(to, ONE);
+        await settle(page);
+        const after1 = found && await scrolled();
+        ok(shown && once.out && after1 === once.at, `${where}: scrolled away ${to} ${h}, scrolled off as the message arrives: the page doesn't move (${JSON.stringify([shown, once, after1])})`);
+        const grew = found && await away(to, GROWN);
+        await settle(page);
+        const after2 = found && await scrolled();
+        ok(grew?.out && after2 === grew.at, `${where}: scrolled away ${to} ${h}, the card grows: the page doesn't move (${JSON.stringify([grew, after2])})`);
+      }
+      step = `scrolled away ${to}, Details`;
+      await drop(); await page.setViewportSize({ width: 380, height: 640 }); await settle(page);
+      await smallPut(page, ONE);
+      let found = await farControl(to);
+      const shut = await dockNow(), at = found && await scrolled();
+      await openDetails();
+      const opened = await dockNow(), at2 = found && await scrolled();
+      ok(found && opened[0] === 'card' && opened[1] < shut[1] && at2 === at, `${where}: scrolled away ${to}, Details opens: the card grows and the page doesn't move (${JSON.stringify([shut, opened, at, at2])})`);
+      step = `scrolled away ${to}, one line`;
+      await drop(); await smallPut(page, ONE);
+      found = await farControl(to);
+      const held = found && await scrolled();
+      await page.setViewportSize({ width: 380, height: 420 }); await settle(page);
+      const line = await dockNow(), held2 = found && await scrolled();
+      ok(found && line[0] === 'line' && held2 === held, `${where}: scrolled away ${to}, a window that turns the card into a line: the page doesn't move (${JSON.stringify([line, held, held2])})`);
+    }
+    step = 'focus first, Details';
+    await drop(); await page.setViewportSize({ width: 380, height: 640 }); await settle(page);
+    await smallPut(page, ONE);
+    const low = await lowest();
+    const shutAt = await dockNow();
+    await openDetails();
+    const openAt = await dockNow(), kept = await smallFocus(page);
+    ok(low && openAt[0] === 'card' && openAt[1] < shutAt[1] && kept?.name === low && kept.seen, `${where}: focus first, Details: opened, it leaves the focused control in sight (${JSON.stringify([low, shutAt, openAt, kept])})`);
+    await drop();
     step = 'focus on';
     await page.setViewportSize({ width: 380, height: 420 }); await settle(page);
+    await smallPut(page, SMALL);
     await hooks.click(page.locator('[data-p3="message-line"]')); await settle(page);
     const up = await smallRead(page);
     await page.locator('[data-p3="rail-theme"]').focus(); await settle(page);
