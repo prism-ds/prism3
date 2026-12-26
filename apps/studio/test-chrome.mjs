@@ -30806,6 +30806,104 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 6631-hand
+// #6631, the third review: EVERY WAY A SET GETS INTO WHAT UPDATE FILE SENDS, with the person's untick over it. Each case is a
+// file, what the person presses, and what the run sends, every step of it, typed here. The host has usage panels added and
+// lists the sets with none (`unpaneled`), which the sections above never gave it. Mutations are beside the case they fail.
+if (runs('6631-sent')) {
+console.log(`\n#6631 — what Update file sends holds no set the person took out\n${'='.repeat(78)}`);
+const DUE = { state: 'due', reason: 'definition' }, CUR = { state: 'current' }, NEW = { state: 'unrecorded' }, KEPT = { state: 'kept', held: { members: 1, changes: ['padding-x → space/3'] } };
+const LACKS = ['badge', 'tag', 'list-item', 'divider'];
+/** `name`; `file`: `due`, `stored` (against the file's own brand), `queued`, `hands`, `extra`; `theme`: Theme is due; `act`: a
+ *  row pressed, `theme` (read again), `master`, or `[set, choice]`; `rows`: lines read before the press, each `[selector, text]`; `sent`. */
+const CASES = [
+  // Due.
+  { name: 'a due set with no usage panel, unticked, gets neither its update nor a panel', file: { due: { button: DUE, tag: DUE, badge: CUR }, extra: { unpaneled: ['tag', 'badge'], panelLeads: 3 } }, act: ['tag'], sent: ['update button,badge'] },
+  // Found by the check.
+  { name: 'a set the check found, unticked, is not sent for its usage panel', file: { due: { button: DUE, tag: NEW }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: ['tag'], sent: ['update button'] },
+  { name: 'nor with its hand edits set to Overwrite first', file: { due: { button: DUE, tag: NEW }, hands: ['tag'], extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [['tag', 'overwrite'], 'tag'], sent: ['update button'] },
+  { name: 'ticked, it is sent once, with its choice', file: { due: { button: DUE, tag: NEW }, hands: ['tag'], extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [['tag', 'overwrite']], sent: ['update button,tag {"tag":"overwrite"}'] },
+  { name: 'ticked, in a file that lacks the usage panel template, the template is built first', file: { due: { button: DUE, tag: NEW }, extra: { unpaneled: ['tag'], panelLeads: 2, docBlockLacks: ['badge', 'list-item', 'divider'] } }, act: [], sent: ['build badge', 'build divider', 'build list-item', 'update button,tag'] },
+  { name: 'unticked there, nothing is built for it', file: { due: { button: DUE, tag: NEW }, extra: { unpaneled: ['tag'], panelLeads: 2, docBlockLacks: ['badge', 'list-item', 'divider'] } }, act: ['tag'], sent: ['update button'] },
+  { name: 'the list cleared, then Usage panels ticked: only a set nothing else lists is sent for a panel', file: { due: { button: DUE, tag: NEW, badge: CUR }, extra: { unpaneled: ['tag', 'badge'], panelLeads: 3 } }, act: ['master', 'panels'], sent: ['update badge'] },
+  // Usage panels.
+  { name: 'Usage panels unticked sends no set for a panel', file: { due: { button: DUE, tag: CUR }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: ['panels'], sent: ['update button'] },
+  // Kept edits.
+  { name: 'a Kept edits set with no usage panel, on Keep, is sent for the panel with its edits kept', file: { due: { button: DUE, tag: KEPT }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button,tag'] },
+  { name: 'a set whose choice has no row now is sent for its panel without it', theme: true, file: { due: { button: DUE, tag: DUE }, stored: { tag: CUR }, hands: ['tag'], extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [['tag', 'overwrite'], 'theme'], sent: ['update button,tag'] },
+  // Updates off: the plugin leaves the set as it is, whatever is sent (`update-apply.ts`, `updatesOff`; #2956).
+  { name: 'a set with its updates off and no usage panel is sent for the panel, for the plugin to leave', file: { due: { button: DUE, tag: { state: 'off', by: 'designer' } }, extra: { unpaneled: ['tag'], panelLeads: 2 } }, act: [], sent: ['update button,tag'] },
+  // Queued.
+  { name: 'a queued set, unticked, is not built', file: { due: { button: DUE }, queued: ['badge', 'divider'] }, act: ['badge'], sent: ['update button', 'build divider'] },
+  { name: 'a queued set, unticked, that a ticked one nests is named on that row', file: { due: { button: DUE }, queued: ['icon', 'tag'] }, act: ['icon'], rows: [['[data-id="tag"] [data-p3="update-add-needs"]', '+ Focus ring, Icon']], sent: ['update button', 'build tag'] },
+  { name: 'a queued set, unticked, that the usage panel template needs is named under Usage panels', file: { due: { button: CUR, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
+  { name: 'and with Usage panels unticked too, it is not built', file: { due: { button: DUE, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge', 'panels'], sent: ['update button'] },
+  // Docs.
+  { name: 'Cover unticked: the update is told to leave it', file: { due: { button: DUE }, extra: { cover: 'stale' } }, act: ['cover'], sent: ['update button holdCover'] },
+  { name: 'Cover unticked on a new file: Set up file and the last step are told to leave it', theme: true, file: { due: {}, extra: { setUp: false, cover: 'missing' } }, act: ['cover'], sent: ['file-setup holdCover', 'apply-theme', 'update  holdCover'] },
+  { name: 'Specs unticked draws none', file: { due: { button: DUE }, extra: { specs: ['button'] } }, act: ['specs'], sent: ['update button'] },
+  // Right to left.
+  { name: 'a right-to-left copy waiting for Theme is not built, nor its due left-to-right set once unticked', rtl: true, theme: true, file: { due: { button: DUE, 'text-field': DUE }, queued: ['rtl/text-field'], extra: { noArabicType: true } }, act: ['text-field', 'theme'], sent: ['update button'] },
+  { name: 'a due right-to-left copy, unticked, is not sent, and its left-to-right set is', rtl: true, file: { due: { 'text-field': DUE, 'rtl/text-field': DUE }, extra: { unpaneled: ['rtl/text-field'], panelLeads: 2, rtlSets: ['rtl/text-field'] } }, act: ['rtl/text-field'], sent: ['update text-field'] },
+  // Last: the host's list of style guides stays for every case after it.
+  { name: 'Style guides unticked draws none', guides: true, file: { due: { button: DUE } }, act: ['guides'], sent: ['update button'] },
+];
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6631 sent ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  const setHost = (fn, arg) => page.evaluate(`(${fn})(window.__h, ${JSON.stringify(arg ?? null)})`);
+  const close = async () => { if (await page.locator('[data-p3="update-drawer"]').count()) { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT); } };
+  await pHost(page, ['button']);
+  // Every write the run posts, answered as done so the next step starts.
+  await page.evaluate(() => {
+    const H = window.__h;
+    H.sent = [];
+    const says = { 'apply-theme': 'apply-result', 'build-components': 'component-result', 'update-sets': 'component-update-result', 'draw-specs': 'component-update-result', 'file-setup': 'file-setup-result', 'style-guide': 'style-guide-result' };
+    window.addEventListener('message', (e) => {
+      const m = e.data?.pluginMessage;
+      if (!says[m?.type]) return;
+      H.sent.push(m.type === 'update-sets' ? `update ${m.defs.join(',')}${m.sets ? ` ${JSON.stringify(m.sets)}` : ''}${m.holdCover ? ' holdCover' : ''}` : m.type === 'build-components' ? `build ${m.def}` : `${m.type}${m.holdCover ? ' holdCover' : ''}`);
+      setTimeout(() => H.post({ type: says[m.type], ok: true, completed: true, headline: '✓ done', summary: 's', lines: ['done'], ...(m.type === 'update-sets' ? { sets: m.defs.length, results: m.defs.map((def) => ({ def, did: 'updated' })) } : {}) }), 0);
+    });
+  });
+  await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null, specs: { choice: 'all', chosen: [] } } });
+  for (const c of CASES) {
+    let step = 'open';
+    try {
+      await close();
+      if (c.guides) await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
+      if (c.rtl) await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field'] } });
+      await setHost((h, x) => { h.due = x.due; h.stored = x.stored ?? {}; h.queued = x.queued ?? []; h.hands = x.hands ?? []; h.extra = x.extra ?? {}; h.theme = x.theme; h.sent.length = 0; h.counted(); }, { ...c.file, theme: !!c.theme });
+      await settle(page);
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      await pRest(page);
+      for (const a of c.act) {
+        step = JSON.stringify(a);
+        if (Array.isArray(a)) await hooks.selectOption(page.locator(`[data-key="hand=${a[0]}"], [data-key="kept=${a[0]}"]`), a[1]);
+        else {
+          const k = await page.evaluate(() => window.__h.reads);
+          await hooks.click(a === 'master' ? page.locator('[data-p3="update-master"]') : pBox(page, a), WAIT);
+          if (a === 'theme') await page.waitForFunction((x) => window.__h.reads > x, k, WAIT);
+        }
+        await pRest(page);
+      }
+      step = 'the rows';
+      const rows = await page.evaluate((l) => l.map(([sel]) => document.querySelector(`[data-p3="update-drawer"] ${sel}`)?.textContent ?? null), c.rows ?? []);
+      step = 'Update file';
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-receipt-done"]'), null, WAIT);
+      const sent = await page.evaluate(() => window.__h.sent);
+      ok(JSON.stringify([rows, sent]) === JSON.stringify([(c.rows ?? []).map((x) => x[1]), c.sent]), `${where}: ${c.name} (${JSON.stringify([rows, sent])})`);
+      await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+      await pRest(page).catch(() => {});
+    } catch (e) {
+      ok(false, `${where}: ${c.name}: stopped at ${step} — ${stopped(e)}`);
+    }
+  }
+  ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+} // 6631-sent
 
 // =============================================================================================
 // #4100 — THE OPT-IN ICON DELETE IN THE QUEUE (owner decisions #3076 Q4 A, #5052 Q6 A)

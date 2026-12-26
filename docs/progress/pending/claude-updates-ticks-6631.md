@@ -45,3 +45,15 @@ over. `ticksWith` now drops the choice of a set the person took out wherever the
 row is unticked wasn't enough: the unticked row still has its select, so choosing after unticking wrote the set too. On a Kept
 edits row the choice is now recorded as the row's own tick, or untick for Keep. Section 6631-hand holds it, with a host that
 answers by brand; the one in 6631 gave the same answer whichever brand it was asked about.
+
+**Usage panels brought a set back too (third review).** The update has no way to draw a panel alone: a set sent for its panel is
+updated whole. A set the check found has a row of its own, but it was also still on Usage panels' list, so unticking the row sent it
+all the same, with its Overwrite choice. It now leaves that list while it's unticked. The review's version took every found set off
+the list, ticked ones too. That stopped a file with no usage panel template from building the template first, so a ticked set would
+have been updated with no panel. Section 6631-sent holds both, and drives every other way a set reaches the run, with what's sent
+typed for each. Two more came out of it:
+
+- A hand-edit choice is sent only with a set whose own row shows it. A set due with Theme in, set to Overwrite, can have no row once
+  Theme goes out. Usage panels then sent it with that Overwrite.
+- A queued set left unticked is still built when a ticked one nests it, which it can't be built without. The ticked row now names it
+  in its "+ " line. It used to leave it out because the set had a row.

@@ -1031,7 +1031,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // Due and the queue. `kept` (#3421, Q39 A): the sets whose last update kept hand edits over changes the plan makes.
     // `off` (#2956): the sets whose updates are off; never due, never in the check.
     const listed0 = queueListOf(r.catalog, f, r.queue);
-    const { notChecked: unrec, panels: panelSets, kept: keptSets, off: offSets } = listed0;
+    const { notChecked: unrec, kept: keptSets, off: offSets } = listed0;
+    // #6631: a set the check found has a row of its own, and its update draws its panel. Unticked there, it leaves Usage panels
+    // too, which has no update of a panel alone. Ticked, it stays, so a file with no template still builds it first (#4809).
+    const panelSets = listed0.panels.filter((id) => !found.has(id) || t.update.has(id));
     const due = [...listed0.due, ...unrec.filter((id) => found.has(id))];
     const own = (id: string, on: boolean): void => { picks = withPick(picks, [id], on); };
     /** #2956: turn a set's updates off or back on. The file is read again, as a Theme removal reads it (#3713 4 of 4):
@@ -1294,8 +1297,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         // Where it lands, when its name is not its page's (a part set, or a set on a shared page).
         const page = rowsAll.find((x) => x.ids.includes(id))?.page ?? null;
         const where = page && sentenceCase(page) !== name ? hook(h('span', 'p3-cp-where p3-upd-where', GROUPS_COPY.page(page)), 'update-add-page') : null;
-        // #3306 Q3306.5 A, board B1: the sets this one nests that the file lacks and the queue doesn't hold, "+ Badge".
-        const needs = inListOrder(r.catalog, [...neededOf(r.catalog, [id], f.present).keys()].filter((n) => !isPrivate(n) && !queue.includes(n))).map(nameOf);
+        // #3306 Q3306.5 A, board B1: the sets this one nests that the file lacks and no ticked row adds, "+ Badge". #6631: one
+        // whose own row is unticked is built with this one all the same, so it's named.
+        const needs = inListOrder(r.catalog, [...neededOf(r.catalog, [id], f.present).keys()].filter((n) => !isPrivate(n) && !runQueue.includes(n))).map(nameOf);
         const key = `pick-add=${id}`;
         // The ⋯ menu's Remove from queue is a queue write, as Components' boxes are, so a teammate sees it.
         const menu = more(id, name, [{ role: 'update-remove', key: `remove=${id}`, label: UPDATE_COPY.removeFromQueue, desc: UPDATE_COPY.removeFromQueueSub, act: () => {
@@ -1690,8 +1694,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #4992 S2 (board B2): the drawer stays open, the Queue becomes the run, and focus moves to Stop, which takes Update
       // file's place in the foot.
       refocus = 'stop';
+      // #6631: a hand-edit choice goes only with a set whose own row shows it, never with one sent for its usage panel alone.
       lend.run(steps, steps.includes('sets') ? runSets : [],
-        (updatable.length || retireOn) && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable), ...(retireOn ? { retire: icons!.offer.map((x) => x.id) } : {}), ...(sizesOn ? { dropSizes: sizeOffer.map((x) => x.def) } : {}) } : null, !!f.cover && !t2.cover);
+        (updatable.length || retireOn) && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable.filter((id) => t2.update.has(id) || keptSets.includes(id))), ...(retireOn ? { retire: icons!.offer.map((x) => x.id) } : {}), ...(sizesOn ? { dropSizes: sizeOffer.map((x) => x.def) } : {}) } : null, !!f.cover && !t2.cover);
       paint();
     };
     // #5198 slice 1: Cancel closes the drawer, as its sidebar control and Escape do; the holds go with the opening.
