@@ -998,16 +998,17 @@ console.log('\n4d, on Start. An agent writes a brand before anything is chosen (
 // With no brand chosen, Updates runs nothing (#6646); a brand an agent writes then loads, is told to the host as taken, and
 // is what Update file posts. EXPECTED: typed brands and message types, read from what the panel posts.
 // Mutations that fail here BY NAME: `noBrand()` dropped from `runApply` and `run`, and the Queue drawn without it → `#6009+#6646
-// Updates open`; `brandless` never set → the same arm's "lists"; `postBrandTaken` dropped from the restore → `#6009+#6646
-// Updates closed`; `heldRestore` loaded at once (`late` false) → `#6009+#6646 late`; a refused brand taken → `#6009+#6646 refused`.
+// Updates open`, `typed` and `refused`; `postBrandTaken` dropped from the restore → `#6009+#6646
+// Updates closed`; `heldRestore` loaded at once (`late` false) → `#6009+#6646 late`.
 console.log('\n4d, with Updates. A brand arrives while Updates is open or closed (#6009, #6646)');
 {
   const AGENT = { type: 'restore-input', input: { ...REF_LEGACY_BRAND, id: 'agent-brand' }, sent: 1 };
   const WRITES = ['apply-theme', 'file-setup', 'update-sets', 'build-components', 'style-guide', 'draw-specs'];
-  const FILE = { type: 'file-sets', present: [], setUp: true };
+  // The file is not set up until the brand arrives, so a Queue drawn without one has something ticked to run.
+  const FILE = { type: 'file-sets', present: [], setUp: false };
   const boot = async () => {
     const { page, errors } = await openPanel();
-    await page.evaluate((file) => { window.__p = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; window.__p.push(JSON.parse(JSON.stringify(m)));
+    await page.evaluate((file) => { window.__p = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; if (m.type === 'restore-input') file.setUp = true; window.__p.push(JSON.parse(JSON.stringify(m)));
       if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { ...file, seq: m.seq } }, '*'); }); }, FILE);
     return { page, errors };
   };
@@ -1016,6 +1017,7 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
   const openUpdates = async (page) => { await hooks.click(page.locator('[data-p3="update-file"]')); await hooks.need(page, '[data-p3="update-drawer"]'); };
   /** Nothing to run: no Update file to press, and the keys that could press one post no write. */
   const idle = async (page) => {
+    await page.waitForTimeout(150);
     const go = await page.locator('[data-p3="update-go"]:not([disabled])').count();
     if (go) await hooks.click(page.locator('[data-p3="update-go"]'));
     else for (const k of ['Enter', 'Control+Enter']) await page.keyboard.press(k);
