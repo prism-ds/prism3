@@ -30525,6 +30525,113 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5510 with #6631: a brand's right-to-left rows, which wait for Theme while the file has no Arabic type or its saved brand
+// doesn't list them, under the same ticks. The rows and the waiting line are typed here.
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6631 right to left ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'open';
+  const TF = 'rtl/text-field', CB = 'rtl/checkbox-group', WAITS = 'Waits for Theme: this file has no Arabic type yet.';
+  const brand = (list) => postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: list } });
+  const again = async (act) => { const k = await page.evaluate(() => window.__h.reads); await act(); await page.waitForFunction((x) => window.__h.reads > x, k, WAIT); await pRest(page); return pRead(page); };
+  const press = async (id) => { await hooks.click(pBox(page, id), WAIT); await settle(page); };
+  const agent = (id) => page.evaluate(async (x) => { window.__h.post({ type: 'agent-started', id: x, cmd: 'update-file', apply: true, busy: true }); await new Promise((r) => setTimeout(r, 60)); window.__h.post({ type: 'agent-finished', id: x, cmd: 'update-file' }); }, id);
+  const setHost = (fn, arg) => page.evaluate(`(${fn})(window.__h, ${JSON.stringify(arg ?? null)})`);
+  const openIt = async () => { await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); await pRest(page); };
+  const closeIt = async () => { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT); };
+  /** The file as each case starts, read as the drawer opens. */
+  const start = async (due, queued, extra) => {
+    if (await page.locator('[data-p3="update-drawer"]').count()) await closeIt();
+    await setHost((h, x) => { h.due = x.due; h.queued = x.queued; h.extra = x.extra; }, { due, queued, extra });
+    await openIt();
+    return pRead(page);
+  };
+  const waitsRow = (id) => page.evaluate((x) => { const r = document.querySelector(`[data-p3="update-drawer"] .p3-upd-pick[data-id="${x}"]`), b = r?.querySelector('[role="checkbox"]'); return r ? [b.getAttribute('aria-checked'), b.disabled, r.querySelector('.p3-upd-setline')?.textContent ?? null] : null; }, id);
+  const held = (x) => JSON.stringify(x) === JSON.stringify(['false', true, WAITS]);
+  const is = (r, ids) => JSON.stringify([...r.on].sort()) === JSON.stringify([...ids].sort());
+  const say = (r) => JSON.stringify([r.on, r.n]);
+  const DUE = { state: 'due', reason: 'definition' }, NONE = { noArabicType: true };
+  try {
+    await pHost(page, ['button']);
+    await brand(['text-field', 'checkbox-group']);
+    await setHost((h) => h.post({ type: 'file-sets', present: Object.keys(h.due), setUp: true, due: h.due, queued: [] }));
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+
+    step = 'left alone';
+    // MUTATION: `runQueue` and the row reading `pickedOf` alone, the wait dropped → this arm, by name.
+    const a0 = await start({ button: DUE }, [TF, 'badge'], NONE);
+    const a1 = await again(() => press('theme'));
+    const a1w = await waitsRow(TF);
+    const a2 = await again(() => press('theme'));
+    ok(is(a0, ['theme', TF, 'badge', 'button']) && is(a1, ['badge', 'button']) && held(a1w) && is(a2, ['theme', TF, 'badge', 'button']), `${where}: a set left alone waits while Theme is out, and joins with it (${say(a0)}, ${say(a1)}, ${JSON.stringify(a1w)}, ${say(a2)})`);
+
+    step = 'unticked by hand';
+    // MUTATION: a row joining by its wait alone (`on = !wait`) → this arm, by name.
+    await press(TF);
+    const b1 = await again(() => press('theme'));
+    const b1w = await waitsRow(TF);
+    await again(() => agent('r1'));
+    const b2 = await again(() => press('theme'));
+    ok(is(b1, ['badge', 'button']) && held(b1w) && is(b2, ['theme', 'badge', 'button']), `${where}: a set unticked by hand stays out when Theme joins (${say(b1)}, ${JSON.stringify(b1w)}, ${say(b2)})`);
+
+    step = 'Theme and the set alone';
+    // MUTATION: the last untick read as a clear while a ticked set waits for Theme → this arm, by name.
+    const c0 = await start({}, [TF], NONE);
+    const c1 = await again(() => press('theme'));
+    const c1w = await waitsRow(TF);
+    const c2 = await again(() => press('theme'));
+    ok(is(c0, ['theme', TF]) && is(c1, []) && held(c1w) && is(c2, ['theme', TF]), `${where}: Theme unticked where only the set waits with it: the set still joins with Theme (${say(c0)}, ${say(c1)}, ${say(c2)})`);
+    await press(TF);
+    await again(() => press('theme'));
+    await setHost((h) => { h.queued.push('badge'); });
+    const c3 = await again(() => agent('r2'));
+    ok(is(c3, []) && c3.n === 3, `${where}: with the set unticked too, the list is clear, and a new row arrives unticked (${say(c3)})`);
+
+    step = 'cleared by hand';
+    // MUTATION: the master leaving `cleared` as it was → this arm, by name.
+    await start({ button: DUE }, [TF, 'badge'], NONE);
+    const d1 = await again(() => hooks.click(page.locator('[data-p3="update-master"]'), WAIT));
+    const d1w = await waitsRow(TF);
+    await setHost((h) => { h.queued.push('rtl/checkbox-group'); });
+    const d2 = await again(() => agent('r3'));
+    const d2w = await waitsRow(CB);
+    ok(is(d1, []) && held(d1w) && is(d2, []) && held(d2w) && d2.n === d1.n + 1, `${where}: cleared by hand, a right-to-left set that appears leaves it clear (${say(d1)}, ${say(d2)}, ${JSON.stringify(d2w)})`);
+    await setHost((h) => { h.extra = { rtlSets: ['rtl/text-field', 'rtl/checkbox-group'] }; });
+    const d3 = await again(() => agent('r4'));
+    const d3w = [await waitsRow(TF), await waitsRow(CB)];
+    await setHost((h) => { h.extra = { noArabicType: true }; });
+    await again(() => agent('r5'));
+    const d4 = await again(() => press('theme'));
+    ok(is(d3, []) && d3w.every((x) => x?.[0] === 'false' && x[1] === false) && is(d4, ['theme']), `${where}: cleared by hand, it stays clear when a wait ends, in the file or with Theme (${say(d3)}, ${JSON.stringify(d3w)}, ${say(d4)})`);
+
+    step = 'taken off the list';
+    // MUTATION: every set a check found ticked at each reading, recorded or not → this arm, by name.
+    const e0 = await start({ button: DUE, [TF]: { state: 'unrecorded' } }, [], { rtlSets: [TF] });
+    await hooks.click(page.locator('[data-p3="update-check-unrecorded"]'), WAIT);
+    await pRest(page);
+    const e1 = await pRead(page);
+    await press(TF); await press(TF);
+    await setHost((h) => { h.due['rtl/text-field'] = { state: 'off', by: 'list' }; h.extra = {}; });
+    const e2 = await again(() => agent('r6'));
+    ok(is(e0, ['theme', 'button']) && is(e1, ['theme', 'button', TF]) && is(e2, ['theme', 'button']) && e2.n === 2, `${where}: a set ticked by hand, then off the file's list, has no row in the update (${say(e0)}, ${say(e1)}, ${say(e2)})`);
+    // MUTATION: the ticks not drawn again when the brand's list changes (`shownCat` unread) → this arm, by name.
+    const f0 = await start({ button: DUE, [TF]: DUE }, [], { rtlSets: [TF] });
+    await press(TF); await press(TF);
+    await brand(['checkbox-group']);
+    await settle(page);
+    await pRest(page);
+    const f1 = await pRead(page);
+    if (f1.on.includes('theme')) await again(() => press('theme'));
+    await setHost((h) => { h.writes.length = 0; });
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'update-sets'), null, WAIT);
+    const sent = await page.evaluate(() => window.__h.writes.filter((m) => m.type === 'update-sets').map((m) => m.defs));
+    ok(is(f0, ['theme', 'button', TF]) && is(f1, ['theme', 'button']) && f1.n === 2 && JSON.stringify(sent) === '[["button"]]', `${where}: a set ticked by hand, then taken off the brand's list, leaves the update, and the run doesn't write it (${say(f0)}, ${say(f1)}, ${JSON.stringify(sent)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 6631
 
 // =============================================================================================

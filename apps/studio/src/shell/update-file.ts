@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, NO_PICKS, pickedOf, picksAfter, ticksWith, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, NO_PICKS, pickedOf, picksAfter, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
@@ -407,6 +407,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #3713 (4 of 4): the file's reading the Queue last drew, so a Theme removal's re-read draws it again, in place, with
    *  the foot's progress, rather than blanking the drawer to "Checking the file…". Cleared as the drawer opens. */
   let shownFile: FileSets | null = null;
+  /** #6631: the catalog the ticks were drawn over. The brand's right-to-left list changes it with no new reading (#5510). */
+  let shownCat: Catalog | null = null;
   /** #4992 S2: the rows Update file checked out, in their groups, each with the step that writes it and the sets it
    *  covers, kept from the press until the run ends, so the list the person checked out is the list they watch run. */
   let plan: readonly { readonly title: string; readonly rows: readonly PlanRow[] }[] | null = null;
@@ -1000,11 +1002,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (!rereading && awaitingRead(f, asked)) { queueN = 0; const rd0 = readingEl(); return { body: [...(rd0 ? [rd0] : []), hook(h('p', 'p3-upd-line', UPDATE_COPY.checking), 'update-checking')], foot: [] }; }
     if (!f || f.error) { queueN = 0; return { body: [hook(h('p', 'p3-sg-error', f?.newer && f.error ? f.error : UPDATE_COPY.readError), 'update-read-error')], foot: [] }; }
     // #6631: each new reading draws its own defaults under the person's choices. Theme's tick is the one the file was read for.
-    if (!rereading && (!ticks || f !== shownFile)) {
-      const now = ticksWith(defaultTicks(r.catalog, f, r.queue, liveAtOpen, r.guides), picks, [...dueSetsOf(r.catalog, f), ...found]);
+    // A set a check found is listed only while nothing records it: not once it's updated, turned off or off the brand's list.
+    if (!rereading && (!ticks || f !== shownFile || r.catalog !== shownCat)) {
+      const now = ticksWith(defaultTicks(r.catalog, f, r.queue, liveAtOpen, r.guides), picks, [...dueSetsOf(r.catalog, f), ...unrecordedOf(r.catalog, f).filter((id) => found.has(id))]);
       ticks = ticks ? { ...now, theme: ticks.theme } : now;
     }
-    if (!rereading) { asked = undefined; shownFile = f; rechecking = false; }
+    if (!rereading) { asked = undefined; shownFile = f; shownCat = r.catalog; rechecking = false; }
     if (!ticks) return { body: [], foot: [] };
     // #4762: until it is pressed, the Style guides row follows whether it is listed: a listing can land after the Queue.
     const guidesOn = pickedOf(picks, 'item=guides', guidesTickedOf(r.guides));
@@ -1553,8 +1556,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // one is in, mixed while some are, and a press puts every one in, or, all in, holds every one.
     const k = counted.filter(Boolean).length;
     const n = counted.length;
-    // #6631: the last tick unticked by hand clears the list, as the master does.
-    if (pressed && n > 0 && k === 0) picks = { ...picks, cleared: true };
+    // #6631: the last tick unticked by hand clears the list, as the master does. A set that waits for Theme with its tick kept
+    // is still to come, so unticking Theme over it is no clear.
+    if (pressed && n > 0 && k === 0 && !queue.some((id) => waits(id) && pickedOf(picks, id))) picks = { ...picks, cleared: true };
     pressed = false;
     if (n > 0) {
       const state = masterOf(k, n);
