@@ -30197,6 +30197,260 @@ const S5_CHECK = { type: 'update-check', previewHash: 'H-5198-S5', missing: [], 
 }
 } // 5198-S5
 // =============================================================================================
+// #6631 — A PERSON'S TICKS AND UNTICKS ARE KEPT THROUGH EVERY RE-CHECK
+// =============================================================================================
+// The plugin at 1280 and 380, light and dark, on a file with 70 sets due and Theme due. A stand-in host answers each of the
+// panel's reads as `main.ts` does, so a re-check is a real one: the panel asks, and the ticks are read after the answer. The
+// expected rows are typed here. Each arm's line names the way the file was read again. Mutations, each failing by name, are
+// beside the arm they fail.
+if (runs('6631')) {
+console.log(`\n#6631 — a person's ticks and unticks are kept through every re-check\n${'='.repeat(78)}`);
+const P_DUE = ['icon', 'provider-logo', 'focus-ring', 'button', 'button-destructive', 'button-neutral', 'wallet-button', 'sign-in-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
+  'flush-icon-button', 'toggle-button', 'toggle-icon-button', 'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row',
+  'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row', 'select', 'veil', 'scrim', 'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider',
+  'accordion', 'list-item', 'list', 'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'password-field', 'toast', 'breadcrumb-item', 'breadcrumbs', 'counter',
+  'pagination-item', 'pagination', 'progress', 'search-field', 'card-number-field', 'number-input', 'banner', 'slider', 'code-input-cell', 'code-input', 'nav-item', 'page-nav', 'skeleton', 'popover',
+  'step-item', 'steps', 'menu-item'];
+/** The host's side, in the page: what the file holds, and an answer to each read the panel asks for. `hold` keeps the
+ *  scoped check's answer back until `free`. */
+const pHost = (page, due) => page.evaluate((ids) => {
+  const H = window.__h = { due: Object.fromEntries(ids.map((id) => [id, { state: 'due', reason: 'definition' }])), queued: [], theme: true, extra: {}, hold: false, held: [], reads: 0, brand: false, checks: 0, writes: [], seq: 0, count: true };
+  const post = (m) => window.postMessage({ pluginMessage: m }, '*');
+  const file = () => ({ present: Object.keys(H.due), due: { ...H.due }, queued: [...H.queued], ...H.extra });
+  H.post = post;
+  H.counted = () => { H.count = true; post({ type: 'file-due', seq: H.seq, theme: H.theme, ...file() }); };
+  H.free = () => { H.hold = false; for (const m of H.held.splice(0)) post(m); };
+  window.addEventListener('message', (e) => {
+    const m = e.data?.pluginMessage;
+    if (m?.type === 'file-sets-request') { H.reads++; H.brand = !!m.input; post({ type: 'file-sets', seq: m.seq, setUp: true, ...file() }); }
+    else if (m?.type === 'due-request') { H.seq = m.seq; if (H.count) post({ type: 'file-due', seq: m.seq, theme: H.theme, ...file() }); }
+    else if (m?.type === 'update-check-request') {
+      H.checks++;
+      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) };
+      if (H.hold) H.held.push(a); else post(a);
+    } else if (m?.type === 'updates-off' && !m.ok) { H.due[m.def] = m.off ? { state: 'off', by: 'designer' } : { state: 'due', reason: 'definition' }; post({ ...m, ok: true }); }
+    else if (['update-sets', 'apply-theme', 'update-stop'].includes(m?.type)) H.writes.push(m);
+  });
+}, due);
+const pRead = (page) => page.evaluate(() => {
+  const rows = [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-pick')].map((x) => [x.dataset.id, x.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null]).filter((x) => x[1] !== null);
+  return { on: rows.filter((x) => x[1] === 'true').map((x) => x[0]), n: rows.length, focus: document.activeElement?.closest('.p3-upd-pick')?.dataset.id ?? document.activeElement?.dataset.key ?? null,
+    top: Math.round(document.querySelector('[data-p3="update-body"]')?.scrollTop ?? -1), go: document.querySelector('[data-p3="update-go"]')?.disabled === false };
+});
+/** The last read asked for has been answered and drawn, the scoped check after it too. */
+const pRest = async (page) => {
+  await page.waitForFunction(() => document.querySelector('[data-p3="update-master"]') && !document.querySelector('[data-p3="update-checking"]') && !document.querySelector('[data-p3="update-check-progress"]'), null, WAIT);
+  await settle(page);
+};
+const pBox = (page, id) => page.locator(`[data-p3="update-drawer"] .p3-upd-pick[data-id="${id}"] [role="checkbox"]`);
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dark', 380]]) {
+  const where = `6631 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'open';
+  const reads = () => page.evaluate(() => window.__h.reads);
+  /** Do `act`, which reads the file again, and wait for that reading to be drawn. */
+  const again = async (act) => { const k = await reads(); await act(); await page.waitForFunction((x) => window.__h.reads > x, k, WAIT); await pRest(page); return pRead(page); };
+  const press = async (id) => { await hooks.click(pBox(page, id), WAIT); await settle(page); };
+  const master = async () => { await hooks.click(page.locator('[data-p3="update-master"]'), WAIT); await settle(page); };
+  const agent = (id) => page.evaluate(async (x) => { window.__h.post({ type: 'agent-started', id: x, cmd: 'update-file', apply: true, busy: true }); await new Promise((r) => setTimeout(r, 60)); window.__h.post({ type: 'agent-finished', id: x, cmd: 'update-file' }); }, id);
+  const setHost = (fn, arg) => page.evaluate(`(${fn})(window.__h, ${JSON.stringify(arg ?? null)})`);
+  const openIt = async () => { await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); await pRest(page); };
+  const closeIt = async () => { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT); };
+  const is = (r, ids) => JSON.stringify([...r.on].sort()) === JSON.stringify([...ids].sort());
+  const say = (r) => JSON.stringify([r.on.length, r.on.slice(0, 4), r.n]);
+  try {
+    await pHost(page, P_DUE);
+    await setHost((h) => h.post({ type: 'file-sets', present: Object.keys(h.due), setUp: true, due: h.due, queued: [] }));
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+    await openIt();
+    const o = await pRead(page);
+    ok(o.on.length === 71 && o.n === 71, `${where}: opens with all 70 sets and Theme ticked (${say(o)})`);
+
+    step = 'cleared, then two ticked';
+    // MUTATION: `ticksWith` reading each set as in (`update: new Set(sets)`), the defect as found → this arm, by name.
+    const c0 = await again(master);
+    ok(is(c0, []) && c0.n === 71, `${where}: cleared: the re-check that clearing Theme starts leaves every row unticked (${say(c0)})`);
+    const c1 = await again(() => press('theme'));
+    await press('badge');
+    const c2 = await pRead(page);
+    ok(is(c1, ['theme']) && is(c2, ['theme', 'badge']), `${where}: cleared, then Theme and Badge ticked: only those two are in after the re-check (${say(c1)}, ${say(c2)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6631-two-${theme}-${w}.png`) });
+
+    step = 'focus and scroll';
+    // MUTATION: the body's scroll not put back (`bodyEl.scrollTop = scrolled` dropped) → this arm, by name.
+    const f0 = await pRead(page);
+    const f1 = await again(() => agent('a1'));
+    ok(f0.top > 0 && f1.top === f0.top && f0.focus === 'badge' && f1.focus === 'badge' && is(f1, ['theme', 'badge']), `${where}: an agent's write: the two ticks, focus and the scroll position are kept (${JSON.stringify([f0.focus, f0.top, f1.focus, f1.top])}; ${say(f1)})`);
+
+    step = 'a new row, after a clear';
+    // MUTATION: `pickedOf` without `!p.cleared` → this arm, by name.
+    await setHost((h) => { h.due.menu = { state: 'due', reason: 'definition' }; });
+    const n1 = await again(() => agent('a2'));
+    ok(is(n1, ['theme', 'badge']) && n1.n === 72, `${where}: cleared: a row new since the last check arrives unticked (${say(n1)})`);
+
+    step = 'gone and back';
+    // MUTATION: `withPick` forgetting a set that is not listed → this arm, by name.
+    await setHost((h) => { h.due.badge = { state: 'current' }; });
+    const g1 = await again(() => agent('a3'));
+    await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
+    const g2 = await again(() => agent('a4'));
+    ok(is(g1, ['theme']) && is(g2, ['theme', 'badge']), `${where}: a row that went away and came back has the tick it was left with (${say(g1)}, ${say(g2)})`);
+
+    step = 'the keyboard, and Theme out';
+    // Theme out and in again, by keyboard: each press reads the file again.
+    await pBox(page, 'theme').focus();
+    const k1 = await again(() => page.keyboard.press('Space'));
+    const k2 = await again(() => page.keyboard.press('Space'));
+    ok(is(k1, ['badge']) && is(k2, ['theme', 'badge']) && k1.focus === 'theme' && k2.focus === 'theme', `${where}: Theme out and in with Space: Badge alone, then both, focus on Theme (${say(k1)}, ${say(k2)}, ${JSON.stringify([k1.focus, k2.focus])})`);
+
+    step = 'the whole list back in';
+    // MUTATION: the master leaving `cleared` as it was → this arm, by name.
+    await master(); await pRest(page);
+    await press('tag');
+    await setHost((h) => { h.due.tooltip = { state: 'due', reason: 'definition' }; });
+    const w1 = await again(() => agent('a5'));
+    ok(w1.n === 73 && w1.on.length === 72 && !w1.on.includes('tag') && w1.on.includes('tooltip'), `${where}: all in, less Tag: Tag stays out, and a new row arrives ticked (${say(w1)}; tag ${w1.on.includes('tag')}, tooltip ${w1.on.includes('tooltip')})`);
+
+    step = 'updates off, and back on';
+    await hooks.click(page.locator('[data-key="more=tag"]'), WAIT);
+    const u1 = await again(() => hooks.click(page.locator('[data-key="turn-off=tag"]'), WAIT));
+    const u2 = await again(() => hooks.click(page.locator('[data-key="turn-on=tag"]'), WAIT));
+    ok(u1.n === 72 && u1.on.length === 72 && u2.n === 73 && u2.on.length === 72 && !u2.on.includes('tag'), `${where}: Tag's updates off and back on: it returns unticked, as it was left (${say(u1)}, ${say(u2)})`);
+
+    step = 'a queued set';
+    // MUTATION: the queued set's press not kept (`own(id, !on)` dropped from its row) → this arm, by name.
+    await setHost((h) => { h.queued = ['title']; });
+    const q1 = await again(() => agent('a6'));
+    await press('title');
+    const q2 = await again(() => agent('a7'));
+    ok(q1.on.includes('title') && !q2.on.includes('title') && q2.n === 74 && q2.on.length === 72, `${where}: a queued set arrives ticked, and unticked by hand it stays out (${say(q1)}, ${say(q2)})`);
+
+    step = 'cleared during the check';
+    await closeIt();
+    await setHost((h) => { h.queued = []; h.hold = true; });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-check-progress"]', WAIT);
+    await hooks.need(page, '[data-p3="update-master"]', WAIT);
+    const d0 = await pRead(page);
+    // MUTATION: `picks` kept as the drawer closes → this arm, by name.
+    ok(d0.n === 73 && d0.on.length === 73, `${where}: opened again, the list starts from its defaults (${say(d0)})`);
+    await master(); await settle(page);
+    await press('theme');
+    await press('provider-logo');
+    await setHost((h) => h.free());
+    await pRest(page);
+    const d1 = await pRead(page);
+    ok(is(d1, ['theme', 'provider-logo']) && d1.go, `${where}: cleared while the first check runs, then two ticked: only those two are in when it ends (${say(d1)})`);
+
+    step = 'a run, stopped after Theme';
+    // MUTATION: `picks = NO_PICKS` as a run ends → this arm, by name. `picksAfter` not called → this arm (Theme stays in).
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'apply-theme'), null, WAIT);
+    await hooks.click(page.locator('[data-key="stop"]'), WAIT);
+    await setHost((h) => { h.theme = false; h.post({ type: 'apply-result', ok: true, headline: '✓ applied', summary: 's', lines: ['Applied.'] }); });
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    await pRest(page);
+    const r1 = await pRead(page);
+    ok(is(r1, ['provider-logo']) && r1.n >= 72, `${where}: a run stopped after Theme: Theme's tick is used up, Provider logo keeps its own, and every untick stays (${say(r1)})`);
+
+    step = 'a run that ends';
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'update-sets'), null, WAIT);
+    const sent = await page.evaluate(() => window.__h.writes.filter((m) => m.type === 'update-sets').map((m) => m.defs));
+    await setHost((h) => { h.due['provider-logo'] = { state: 'current' }; h.post({ type: 'component-update-result', ok: true, completed: true, headline: '✓ updated 1 set', summary: 's', lines: ['done'], sets: 1, results: [{ def: 'provider-logo', did: 'updated' }] }); });
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    await pRest(page);
+    const r2 = await pRead(page);
+    ok(JSON.stringify(sent) === '[["provider-logo"]]' && is(r2, []) && r2.n === 72, `${where}: a run that ends updates Provider logo alone, and leaves every other row unticked (${JSON.stringify(sent)}; ${say(r2)})`);
+
+    step = 'folded to the rail';
+    // MUTATION: `show` clearing `picks` whether or not the rail was up → this arm, by name.
+    await press('avatar');
+    await page.evaluate(() => window.__h.post({ type: 'agent-started', id: 'b1', cmd: 'update-file', apply: true, busy: true }));
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
+    await page.evaluate(() => window.__h.post({ type: 'agent-finished', id: 'b1', cmd: 'update-file' }));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-agent-row"]'), null, WAIT);
+    await pRest(page);
+    const x1 = await pRead(page);
+    ok(is(x1, ['avatar']), `${where}: folded to the rail during an agent's write and expanded: Avatar alone is still in (${say(x1)})`);
+
+    step = 'not recorded yet';
+    // MUTATION: `due` without the sets a check found → this arm, by name.
+    await closeIt();
+    await setHost((h) => { h.due = { button: { state: 'due', reason: 'definition' }, tag: { state: 'unrecorded' } }; });
+    await openIt();
+    await hooks.click(page.locator('[data-p3="update-check-unrecorded"]'), WAIT);
+    await pRest(page);
+    const v0 = await pRead(page);
+    await press('button');
+    const v1 = await again(() => agent('a8'));
+    await press('tag');
+    const v2 = await again(() => agent('a9'));
+    ok(is(v0, ['button', 'tag']) && is(v1, ['tag']) && v1.go && is(v2, []) && v2.n === 3, `${where}: a set the check found: its tick, then its untick, are kept, and it stays listed (${say(v0)}, ${say(v1)}, ${say(v2)})`);
+    // MUTATION: the last untick not read as a clear (`pressed` never set) → this arm, by name.
+    await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
+    const v3 = await again(() => agent('a10'));
+    ok(is(v3, []) && v3.n === 4, `${where}: every row unticked by hand clears the list too: a new row arrives unticked (${say(v3)})`);
+    step = 'another brand';
+    // The brand changes, and its count is still out as the drawer opens: Theme's tick is the count's to set, until a person
+    // presses a checkbox. After a run, Theme, due and never pressed, is ticked, and the sets are read against that brand.
+    await closeIt();
+    await setHost((h) => { h.due = { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } }; h.theme = false; h.count = false; h.writes.length = 0; });
+    const seq0 = await page.evaluate(() => window.__h.seq);
+    await goPlace(page, 'shape');
+    await hooks.click(page.locator('[data-p3="density-choice-compact"]'), WAIT);
+    await page.waitForFunction((x) => window.__h.seq > x, seq0, WAIT);
+    await openIt();
+    await press('tag');
+    await setHost((h) => { h.theme = true; h.counted(); });
+    await pRest(page);
+    const b1 = await pRead(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => { const h = window.__h; return h.writes.some((m) => m.type === 'update-sets'); }, null, WAIT);
+    await setHost((h) => { h.due.button = { state: 'current' }; h.post({ type: 'component-update-result', ok: true, completed: true, headline: '✓ updated 1 set', summary: 's', lines: ['done'], sets: 1, results: [{ def: 'button', did: 'updated' }] }); });
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    await pRest(page);
+    const b2 = await pRead(page);
+    // MUTATION: the end-of-run read in the drawer not asked again (`lend.check` dropped) → this arm, by name.
+    ok(is(b1, ['button']) && b1.n === 3 && is(b2, ['theme']) && b2.n === 2 && await page.evaluate(() => window.__h.brand),
+      `${where}: another brand's count leaves Tag unticked, through a run too; Theme, never pressed, is then ticked and the sets read against that brand (${say(b1)}, ${say(b2)}, brand ${await page.evaluate(() => window.__h.brand)})`);
+    // Theme unticked now, and Tag run: Theme is still due after it, and stays out.
+    await again(() => press('theme'));
+    await press('tag');
+    const seq1 = await page.evaluate(() => { window.__h.writes.length = 0; return window.__h.seq; });
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => { const h = window.__h; return h.writes.some((m) => m.type === 'update-sets'); }, null, WAIT);
+    await setHost((h) => { h.due.tag = { state: 'current' }; h.due.badge = { state: 'due', reason: 'definition' }; h.post({ type: 'component-update-result', ok: true, completed: true, headline: '✓ updated 1 set', summary: 's', lines: ['done'], sets: 1, results: [{ def: 'tag', did: 'updated' }] }); });
+    await page.waitForFunction((x) => window.__h.seq > x, seq1, WAIT);
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    await pRest(page);
+    const b3 = await pRead(page);
+    ok(is(b3, []) && b3.n === 2, `${where}: Theme unticked by hand stays out through a run and the count after it (${say(b3)})`);
+    // Folded to the rail during an agent's write, the brand edited on the page, and expanded while the count is out.
+    // MUTATION: `takeCount` ticking Theme by the count alone → this arm, by name.
+    await page.evaluate(() => { window.__h.count = false; window.__h.post({ type: 'agent-started', id: 'b2', cmd: 'update-file', apply: true, busy: true }); });
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    const seq2 = await page.evaluate(() => window.__h.seq);
+    await hooks.click(page.locator('[data-p3="density-choice-spacious"]'), WAIT);
+    await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
+    await page.evaluate(() => window.__h.post({ type: 'agent-finished', id: 'b2', cmd: 'update-file' }));
+    await page.waitForFunction((x) => window.__h.seq > x && !document.querySelector('[data-p3="update-agent-row"]'), seq2, WAIT);
+    await setHost((h) => h.counted());
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-theme-counting"]'), null, WAIT);
+    await pRest(page);
+    const b4 = await pRead(page);
+    ok(is(b4, []) && b4.n === 2, `${where}: a brand edited beside the folded drawer: its count leaves Theme unticked (${say(b4)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6631
+
+// =============================================================================================
 // #4100 — THE OPT-IN ICON DELETE IN THE QUEUE (owner decisions #3076 Q4 A, #5052 Q6 A)
 // =============================================================================================
 // The plugin at 1280 and 380, on a file with no set due that holds icons nothing builds any more. The row names every
@@ -30904,11 +31158,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const asked2 = await sent();
     ok(w2.open && w2.rows.length === 0 && w2.busy === null && w2.focus === 'receipt-done',
       `${where}: the stopped run ends: its rows go and focus waits on the receipt's Done (${JSON.stringify([w2.open, w2.rows.length, w2.busy, w2.focus])})`);
-    // #3023 Q701 B, #3422 Q44 A: the run's own read measures against the brand it left (stored); the Queue's defaults tick
-    // the due Theme, so the Queue is read again against the panel's brand, as an opening reads it.
-    // MUTATION: the end-of-run read in the drawer not asked again (`lend.check` dropped) → this arm, by name.
-    ok(JSON.stringify(asked2) === '["file-sets-request","file-sets-request+brand"]',
-      `${where}: after a run that skipped a due Theme, the Queue is read again against the brand Theme's default picks (${JSON.stringify(asked2)})`);
+    // #3023 Q701 B: the run's own read measures against the brand it left (stored). #6631: Theme was unticked by hand, and
+    // stays so after the run, so no second read asks for the panel's brand. Section 6631 holds the one that does.
+    // MUTATION: `picks = NO_PICKS` as a run ends → this arm, by name.
+    ok(JSON.stringify(asked2) === '["file-sets-request"]',
+      `${where}: after a run that skipped a due Theme, unticked by hand, the Queue is read against the file's own brand alone (${JSON.stringify(asked2)})`);
     await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
     // #5083: the two reads are told apart by the `seq` each was asked with, so either may land first: the run's does in
     // light, the Queue's own in dark. The run's lists no set as due and the Queue's own lists them, as they do when

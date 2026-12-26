@@ -142,6 +142,28 @@ export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks
  *  unnamed. Empty with a queue, whose To add line already names them, or with `first` null. */
 export const panelsAlsoOf = (catalog: Catalog, first: readonly string[] | null, queued: readonly string[]): string[] =>
   first && !queued.length ? inListOrder(catalog, first.filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
+/** #6631: WHAT THE PERSON CHOSE IN THE QUEUE, held apart from the ticks drawn, so a new reading of the file never undoes it.
+ *  `own`: each row whose checkbox they pressed, by set id or `item=<row>`, whether or not the row is listed now. `cleared`:
+ *  they cleared the list, so a row they never pressed is out, one that arrives later included. `kept`: `Ticks.kept`. */
+export type Picks = { readonly cleared: boolean; readonly own: ReadonlyMap<string, boolean>; readonly kept: Ticks['kept'] };
+export const NO_PICKS: Picks = { cleared: false, own: new Map(), kept: new Map() };
+/** Whether a row is in: as the person left it, else its default, else out once they cleared the list. */
+export const pickedOf = (p: Picks, key: string, byDefault = true): boolean => p.own.get(key) ?? (byDefault && !p.cleared);
+export const withPick = (p: Picks, ids: readonly string[], on: boolean | null): Picks => {
+  const own = new Map(p.own);
+  for (const id of ids) if (on === null) own.delete(id); else own.set(id, on);
+  return { ...p, own };
+};
+/** After a run: the ticks it carried out are used up, so none writes the same row again. Every untick stays, and so does the
+ *  tick of a row the run never reached or that failed. */
+export const picksAfter = (p: Picks, done: readonly string[]): Picks =>
+  ({ ...p, own: new Map([...p.own].filter(([k, on]) => !on || !done.includes(k))), kept: new Map([...p.kept].filter(([k]) => !done.includes(k))) });
+/** The ticks a reading of the file draws: its defaults (`defaultTicks`) under the person's choices, over the sets it lists. */
+export const ticksWith = (d: Ticks, p: Picks, sets: readonly string[]): Ticks => {
+  const item = (k: 'setup' | 'theme' | 'guides' | 'panels' | 'specs' | 'cover'): boolean => pickedOf(p, `item=${k}`, d[k]);
+  return { ...d, setup: item('setup'), theme: item('theme'), guides: item('guides'), panels: item('panels'), specs: item('specs'), cover: item('cover'),
+    update: new Set(sets.filter((id) => pickedOf(p, id))), kept: p.kept };
+};
 /** #2956: the quiet reason line under an Updates off set: only when it turned off by itself (`auto`), else null. */
 export const offReasonOf = (d: SetDueView | undefined): string | null => (d?.state === 'off' && d.by === 'auto' ? UPDATE_COPY.offReason : null);
 /** #3421: the per-set choices the update step carries (`UpdateChoices.sets`): one for each Kept edits set it runs. */
