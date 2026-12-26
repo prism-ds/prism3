@@ -386,7 +386,8 @@ export const INACTIVE = ['disabled-fill', 'disabled-edge', 'disabled-ink', 'disa
 //   forced colors the platform drops it, and the tip's own edge takes over. Only while open (`:popover-open`), so
 //   a closed tip carries none for `test:chrome`'s T5 sweep, which reads every element, drawn or not, to find. `test:chrome` #4872 holds it down, in the scrim.
 // · The message card and its "2 more" (#5484, the drawing the owner approved, 2026-12-24): a card floating over the page. The
-//   drawing's 8px down and 24px blur, drawn in 4px as the tip's is, since the scrim is darker than the drawing's black.
+//   drawing's 8px down and 24px blur, drawn in 4px as the tip's is, since the scrim is darker than the drawing's black. Docked
+//   in a small window it casts none, and opened over the page from its line it casts one up.
 // The product build lets each recorded rule through the raw scan word for word (`esbuild-plugin.mjs`).
 export const SANCTIONED_SHADOWS = [
   {
@@ -398,7 +399,11 @@ export const SANCTIONED_SHADOWS = [
     why: 'the owner, on #4880 (2026-12-03): the ⓘ\'s floating tip is a floating layer over content',
   },
   {
-    rule: '.p3-msgcard, .p3-btn.p3-cards-more { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
+    rule: '.p3-cards:not([data-dock]) :is(.p3-msgcard, .p3-cards-more) { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
     why: 'the owner, on #5484 (2026-12-24, Q-MS13 A and Q-MS16 A): the message card floats over the page, drawn with a shadow',
+  },
+  {
+    rule: '.p3-cards[data-dock="over"] > .p3-cards-dock { box-shadow: 0 calc(-1 * var(--p3-space-100)) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }',
+    why: 'the owner, on #5484 (2026-12-24, Q-MS17 A): in a small window the card opens over the page from its line, drawn with a shadow above it',
   },
 ];

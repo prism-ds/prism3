@@ -520,7 +520,8 @@ export type Theme = {
   // (docs/20 §10). 'overlay-neutral' (default): a translucent neutral wash that
   // composites over any surface — the `interactive.<color>.overlay.*` tokens are
   // generated. 'solid-tint': the control's own fill at an opacity-scale step instead
-  // (`interactive.<color>.subtle-fill.{hover,pressed,selected}`, #1614), no overlays.
+  // (`interactive.<color>.subtle-fill.{hover,pressed,selected}`, #1614); neutral controls keep
+  // the neutral wash at 10% and 20% (#5483).
   // 'opaque-fill' (#3071): an opaque palette step per state (`interactive.<color>.hover-fill.{hover,pressed}`), the
   // step from `outlineHoverFill` or the default rule, with the label and icon measured and clamped on it; the wash is
   // still emitted, for the controls that keep it (Tag, Segmented control, Pagination).
@@ -773,7 +774,8 @@ export type BrandInput = {
   /** How an outline/text interactive control expresses hover (docs/20 §10). Default
    *  'overlay-neutral' (generate translucent `interactive.<color>.overlay.*` washes);
    *  'solid-tint' uses the control's own fill at an opacity-scale step instead
-   *  (`interactive.<color>.subtle-fill.{hover,pressed,selected}`, #1614); 'opaque-fill' (#3071) an opaque palette
+   *  (`interactive.<color>.subtle-fill.{hover,pressed,selected}`, #1614), except on neutral controls, which keep the
+   *  neutral wash at 10% and 20% (#5483); 'opaque-fill' (#3071) an opaque palette
    *  step (`interactive.<color>.hover-fill.{hover,pressed}`, picked by `outlineHoverFill`), keeping the wash for
    *  Tag, Segmented control and Pagination; 'none' omits both. */
   outlineInteraction?: OutlineInteraction;

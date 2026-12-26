@@ -55,6 +55,7 @@
     "color.foreground.primary": "color",
     "color.foreground.raised": "color",
     "color.foreground.secondary": "color",
+    "color.foreground.selected": "color",
     "color.foreground.success": "color",
     "color.foreground.success-subtle": "color",
     "color.foreground.tertiary": "color",
