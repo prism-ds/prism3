@@ -172,6 +172,7 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .tw .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tw code { overflow-wrap: normal; }
 .tw td:first-child code { white-space: nowrap; }
+.tw small { display: block; margin-top: 2px; font: var(--note); color: var(--quiet); }
 
 /* The home page's three doors: where to start, by what you came to do. */
 .doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; padding: 48px 0; border-bottom: 1px solid var(--line); }
@@ -266,6 +267,17 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 @media (forced-colors: active) { .tw tr:target { outline: 2px solid; outline-offset: -2px; } .tw tr:target td:first-child { padding-left: 8px; } }
 @media (forced-colors: active) and (max-width: 520px) { .tw tr:target { padding-inline: 8px; } .tw tr:target td:first-child { padding-left: 0; } }
 
+/* A long list of names, in two columns. Each item is one line of a row, so the hairlines meet. */
+.sec-b .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; padding: 0; list-style: none; font: var(--small); }
+.sec-b .cols li { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line); }
+
+/* Unreleased: a change a row, its first sentence opening to the rest. */
+.sec-b .changes { padding: 0; list-style: none; font: var(--small); }
+.sec-b .changes > li { max-width: none; margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.changes summary, .changes > li > p { padding: 4px 0 4px 16px; }
+.changes summary { list-style-position: outside; margin-left: 16px; padding-left: 0; }
+.changes details > :not(summary) { margin: 8px 0 8px 16px; color: var(--quiet); }
+
 .uimsg { max-width: 680px; padding: 16px 24px; border-radius: 4px; background: var(--stage); }
 .uimsg figcaption { font: var(--note); color: var(--quiet); }
 .uimsg blockquote { margin-top: 4px; font: var(--code); }
@@ -343,6 +355,7 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .sec-b .rows li, .sec-b .names li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .do-dont, .side, .doors { grid-template-columns: minmax(0, 1fr); }
   .sec-b .ramp { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sec-b .cols { grid-template-columns: minmax(0, 1fr); }
   /* A table restacks: one block a row, each value beside its header's words. */
   .tw thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tw table, .tw tbody, .tw tr, .tw td { display: block; }

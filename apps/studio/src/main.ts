@@ -25,7 +25,7 @@ import { componentSpecsFileNames, downloadComponentSpecs } from './state/compone
 import { exportState, forgetFailed, runExport } from './state/export-run';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
-import type { PruneHold, SetResult } from '../../plugin/src/messages';
+import type { PruneHold, SetResult, StyleGuideOptions } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
 import { afterFrame } from './ui/next-task';
@@ -456,7 +456,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
   if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
-  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'remap-progress' || m.kind === 'remap-saved' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'layer-scan-changed' || m.kind === 'remap-left' || m.kind === 'remap-progress' || m.kind === 'remap-saved' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
@@ -1131,7 +1131,7 @@ const mountView = (view: RootView): void => {
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
         remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids),
-          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(), readSaved: () => commit.readSaved(),
+          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap(), readSaved: () => commit.readSaved(), keepLeft: (own, gone) => commit.keepRemap(own, gone),
           // The Updates rail shows a run while this page doesn't, so it is told as the page comes and goes.
           shown: () => { if (host.remapState === 'pending') queueMicrotask(() => invalidate('host:run')); } } : null,
         start: startLend(),
@@ -2208,7 +2208,20 @@ const runRefused = (message: string): void => {
  *  same variables an apply writes, so overlapping the two would race a delete against a create. */
 const pruneBlocked = (): boolean => pruneBusy() || applyBusy();
 
-/** The Build style guides page's reads and writes (S11.2), lent to the shell (`shell/style-guides.ts`). */
+/** Draw the style guides `o` names: Update file's step (#2909). */
+const drawGuides = (o: StyleGuideOptions): void => {
+  // The previous run's list goes with the state, so the next one's starts empty (P1).
+  setHost({ styleGuideState: 'pending', styleGuideProgress: null, styleGuideRun: null, openDetail: null });
+  hostChanged();
+  commit.postStyleGuide(o);
+};
+/** Remove the tables confirmed in Updates › Clean up, by node id (Q412 A). */
+const cleanUpGuides = (ids: readonly string[]): void => {
+  setHost({ styleGuideCleanup: 'pending' });
+  hostChanged();
+  commit.cleanUpStyleGuide(ids);
+};
+/** Documentation › Style guides' reads and writes, lent to the shell (`shell/style-guides.ts`). */
 const styleGuidesLend: StyleGuidesLend = {
   read: () => ({
     catalog: host.styleGuideCatalog,
@@ -2216,28 +2229,10 @@ const styleGuidesLend: StyleGuidesLend = {
     state: host.styleGuideState,
     busy: host.styleGuideState === 'pending' || agentRunning('styleguide'),
     progress: host.styleGuideState === 'pending' ? host.styleGuideProgress : null,
-    setupBusy: fileSetupBusy(),
     writes: [host.applyState, host.fileSetupState],
     off: writeOff(),
-    retired: host.styleGuideRetired,
-    cleanup: host.styleGuideCleanup,
   }),
   request: () => commit.requestStyleGuideCatalog(),
-  draw: (o) => {
-    // The previous run's list goes with the state, so the next one's starts empty (P1).
-    setHost({ styleGuideState: 'pending', styleGuideProgress: null, styleGuideRun: null, openDetail: null });
-    hostChanged();
-    commit.postStyleGuide(o);
-  },
-  cancel: () => commit.cancelStyleGuide(),
-  cleanUp: (ids) => {
-    setHost({ styleGuideCleanup: 'pending' });
-    hostChanged();
-    commit.cleanUpStyleGuide(ids);
-  },
-  setUp: () => runFileSetup(),
-  // Documentation's tab draws no Close (#2909); kept for the lend's shape.
-  close: () => setPage(pageOfTab('brand')),
   showResult: () => { setHost({ openDetail: 'styleguide' }); hostChanged(); },
 };
 
@@ -2450,7 +2445,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     const rec = readSaved(host.docSettings?.styleGuide);
     const o = guidesDrawOptions(m.catalog, rec);
     guidesDrawn = o.tables ?? m.catalog.tables.map((t) => t.key);
-    styleGuidesLend.draw(o);
+    drawGuides(o);
     return;
   }
   if (step === 'guides' && !guidesWait && m.kind === 'style-guide-result') {
@@ -2679,7 +2674,7 @@ const updateFileLend: UpdateFileLend = {
   },
   pruneCheck: () => runPrune(),
   pruneDelete: deletePrune,
-  cleanUp: (ids) => styleGuidesLend.cleanUp(ids),
+  cleanUp: cleanUpGuides,
   countGuides: () => { if (commit.isFigma) commit.requestStyleGuideCatalog(); },
 };
 

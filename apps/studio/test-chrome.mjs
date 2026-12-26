@@ -6524,21 +6524,21 @@ for (const host of ['web', 'figma']) {
     strayRows: [...document.querySelectorAll('[data-p3="levers-pane"] .p3-fillrow')].map((n) => n.dataset.role).filter((r) => !roles.includes(r)),
     fieldRows: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="field-rows"] .p3-fillrow')].map((n) => n.dataset.role),
     scrim: { rows: document.querySelectorAll('[data-p3="levers-pane"] [data-p3="scrim-row"]').length, read: document.querySelector('[data-p3="levers-pane"] [data-p3="scrim-readout"]')?.textContent ?? null,
-      controls: document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="scrim-row"] :is(${q})`).length,
+      controls: [...document.querySelectorAll(`[data-p3="levers-pane"] [data-p3="scrim-row"] :is(${q})`)].filter((n) => !n.closest('[data-p3="lever-info"]')).length,
       // QA-B10: which lever section holds it, by that section's own title.
       section: document.querySelector('[data-p3="levers-pane"] [data-p3="scrim-row"]')?.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.textContent ?? null,
       inBackground: [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec')].filter((x) => x.querySelector('.p3-lsec-title')?.textContent === 'Page background fills')
         .some((x) => !!x.querySelector('[data-p3="scrim-row"], [data-role="scrim.default"]') || x.textContent.includes('scrim.default')) },
     // QA-B1: Background fills' rows, in order, each with its name, its token and its picker.
     surfRows: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="lever-surfaces"] [data-p3="surface-row"]')].map((r) => ({
-      role: r.dataset.role, label: r.querySelector('.p3-fill-label')?.textContent ?? null, token: r.querySelector('.p3-fill-tok')?.textContent ?? null,
+      role: r.dataset.role, label: r.querySelector('.p3-fill-label')?.textContent ?? null, token: r.querySelector('.p3-fill-name')?.dataset.role ?? null, drawn: !!r.querySelector('.p3-fill-tok'),
       swatch: !!r.querySelector('.p3-fill-sw'), pick: r.querySelector('.p3-pick')?.getAttribute('data-p3') ?? null })),
     surfSubs: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="lever-surfaces"] .p3-rows-sub')].map((n) => n.textContent),
     // Q50: the icon rows, as drawn while the default theme's icons match text.
     icons: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="icon-rows"] .p3-fillrow [data-p3="fill-pick"]')].map((b) => ({ role: b.dataset.role, disabled: b.disabled, text: b.querySelector('.p3-btn-label')?.textContent ?? '' })),
     pairNote: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-paired"] p')?.textContent ?? null,
     unpair: document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]')?.textContent ?? null,
-    focus: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="focus-row"]')].map((n) => ({ role: n.dataset.role, controls: n.querySelectorAll(q).length })),
+    focus: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="focus-row"]')].map((n) => ({ role: n.dataset.role, controls: [...n.querySelectorAll(q)].filter((x) => !x.closest('[data-p3="lever-info"]')).length })),
     jumps: [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="fills-jump-link"]')].map((a) => ({ text: a.textContent, to: document.querySelector(a.getAttribute('href'))?.querySelector('.p3-lsec-title')?.textContent ?? null })),
   }), [FILLS_LEVERS.map(([, hk]) => hk), [...SURFACE_ROW_ROLES, ...FOREGROUND_ROW_ROLES, ...FILL_ROW_ROLES, ...TEXT_ROW_ROLES, ...BORDER_ROW_ROLES, ...ICON_ROW_ROLES, ...FIELD_ROW_ROLES, ...READONLY_ROW_ROLES, ...SUBTLE_INK_ROW_ROLES], DERIVED_CONTROL_QUERY]);
   // The scrim, read-only (S4c): one row, no control, its primitive and opacity in Light, from the emission's own
@@ -6552,7 +6552,7 @@ for (const host of ['web', 'figma']) {
   ok(c.scrim.section === 'Scrim' && !c.scrim.inBackground,
     `${host}: QA-B10: the scrim is in its own Scrim section, not in Background fills — in ${JSON.stringify(c.scrim.section)}${c.scrim.inBackground ? ', and still drawn inside Background fills' : ''}`);
   // QA-B1, QA-B3, QA-B7 (APPROVED): the two sub-headings, then the rows in the Foreground rows' pattern (a swatch, the name
-  // with its token under it, the step picker), the page tiers named Primary (was "Page"), Secondary, Tertiary, then the
+  // alone since #5484, the step picker), the page tiers named Primary (was "Page"), Secondary, Tertiary, then the
   // contrast floor (no token: a setting); the inverse fill's three tiers. The inverse names are the brief's (DRAFT).
   const WANT_SURF_ROWS = [
     ['background.primary', 'Primary', 'background.primary', 'surface-base-pick'], ['background.secondary', 'Secondary', 'background.secondary', 'surface-secondary-pick'],
@@ -6560,7 +6560,7 @@ for (const host of ['web', 'figma']) {
     ['inverse.background.primary', 'Inverse primary', 'inverse.background.primary', 'surface-band-step-pick'],
     ['inverse.background.secondary', 'Inverse secondary', 'inverse.background.secondary', 'surface-inverse-secondary-pick'],
     ['inverse.background.tertiary', 'Inverse tertiary', 'inverse.background.tertiary', 'surface-inverse-tertiary-pick'],
-  ].map(([role, label, token, pick]) => ({ role, label, token, swatch: true, pick }));
+  ].map(([role, label, token, pick]) => ({ role, label, token, drawn: false, swatch: true, pick }));
   ok(JSON.stringify(c.surfRows) === JSON.stringify(WANT_SURF_ROWS), `${host}: QA-B1/QA-B3: Background fills draws its rows in the Foreground pattern, Primary first — read ${JSON.stringify(c.surfRows)}`);
   // BG1 A (#2181, approved 2026-10-06) shortened QA-B7's "Default background fills" and "Inverse background fills".
   // #3366 (Q3366.1 A) gave the contrast floor its own sub-heading between the two; #4804 (the owner, 2026-12-02) moved it
@@ -6575,9 +6575,10 @@ for (const host of ['web', 'figma']) {
   ok(JSON.stringify(c.focus) === JSON.stringify([{ role: 'border.focus', controls: 0 }, { role: 'inverse.border.focus', controls: 0 }]), `${host}: Border shows border.focus and inverse.border.focus read-only — read ${JSON.stringify(c.focus)}`);
   // Q50, paired (the default theme's iconContrast is "text"): every icon row is disabled and says which text role it
   // follows, the twin named by the engine's rule (\`text\` for \`icon\`), restated here; the note and the button, APPROVED copy.
-  const twin = (r) => r.replace(/(^|\.)icon\./, '$1text.');
+  // By its plain name since #5484: "primary text", "text on brand". `test-fills-input.ts` holds the role itself.
+  const twin = (r) => { const k = r.split('.').pop(), side = r.startsWith('inverse.') ? ', inverse' : ''; return (k.startsWith('on-') ? `text on ${k.slice(3)}` : k.endsWith('-subtle') ? `${k.slice(0, -'-subtle'.length)} text, subtle` : `${k} text`) + side; };
   const badLock = ICON_ROW_ROLES.filter((r) => { const b = c.icons.find((x) => x.role === r); return !b || !b.disabled || b.text !== `Follows ${twin(r)}`; });
-  ok(c.icons.length === ICON_ROW_ROLES.length && badLock.length === 0, `${host}: paired, each of the ${ICON_ROW_ROLES.length} icon rows is locked and reads "Follows text.X"${badLock.length ? ` — not: ${badLock.slice(0, 4).map((r) => `${r} ${JSON.stringify(c.icons.find((x) => x.role === r))}`).join(', ')}` : ''}`);
+  ok(c.icons.length === ICON_ROW_ROLES.length && badLock.length === 0, `${host}: paired, each of the ${ICON_ROW_ROLES.length} icon rows is locked and names its text color${badLock.length ? ` — not: ${badLock.slice(0, 4).map((r) => `${r} ${JSON.stringify(c.icons.find((x) => x.role === r))}`).join(', ')}` : ''}`);
   ok(c.pairNote === 'Icons follow their text color. Unpair them to set icons on their own.' && c.unpair === 'Unpair icons from text', `${host}: the Icon section's note and button are the approved copy — read ${JSON.stringify([c.pairNote, c.unpair])}`);
   // Jump links (Q49): one per section, each to its own section, in order.
   ok(JSON.stringify(c.jumps.map((j) => j.text)) === JSON.stringify(c.jumps.map((j) => j.to)) && c.jumps.length === 10, `${host}: a jump link to each of the 10 sections, each naming its target — read ${JSON.stringify(c.jumps)}`);
@@ -6600,13 +6601,13 @@ for (const host of ['web', 'figma']) {
     modeHeads: document.querySelectorAll('[data-p3="fills-levers"] .p3-modegroup-title').length,
     fgLabels: [...document.querySelectorAll('[data-p3="fills-levers"] [data-p3="foreground-rows"] .p3-fillrow')].map((n) => [n.dataset.role, n.querySelector('.p3-fill-label')?.textContent]),
     subs: [...document.querySelectorAll('[data-p3="fills-levers"] .p3-rows-sub')].map((n) => n.textContent),
-    // The token a surface control names, read off the label its select is named by (`for`), so it is the
+    // The token a surface control is for (its mark, `data-role`; no row draws it since #5484), read off the label its select is named by (`for`), so it is the
     // control's own label and not text elsewhere in the block.
     tokens: Object.fromEntries(['surface-base-pick', 'surface-secondary-pick', 'surface-tertiary-pick', 'surface-band-step-pick', 'surface-band-palette', 'surface-inverse-secondary-pick',
       'surface-inverse-tertiary-pick'].map((hk) => {
       const sel = document.querySelector(`[data-p3="fills-levers"] [data-p3="${hk}"]`);
       const lab = sel?.id ? document.querySelector(`[data-p3="fills-levers"] label[for="${sel.id}"]`) : null;
-      return [hk, lab?.querySelector('.p3-fill-tok')?.textContent ?? null];
+      return [hk, lab?.dataset.role ?? null];
     })),
     // The four tiers' names, their tokens under them (S4e; QA-B2 puts the name first).
     tierNames: ['surface-secondary-pick', 'surface-tertiary-pick', 'surface-inverse-secondary-pick', 'surface-inverse-tertiary-pick'].map((hk) => {
@@ -6758,10 +6759,9 @@ const GLASS_PROBE = () => {
     strays,
     fields: row.querySelectorAll('input[type="text"], input:not([type])').length,
     shipLabel: { text: ship.querySelector('.p3-fill-label')?.textContent, box: box(ship.querySelector('.p3-fill-label')), type: type(ship.querySelector('.p3-fill-label')) },
-    shipTok: { text: ship.querySelector('.p3-fill-tok')?.textContent, box: box(ship.querySelector('.p3-fill-tok')), type: type(ship.querySelector('.p3-fill-tok')) },
     shipSw: box(ship.querySelector('.p3-fill-sw')),
     label: { text: nm?.querySelector('.p3-fill-label')?.textContent, box: box(nm?.querySelector('.p3-fill-label')), type: type(nm?.querySelector('.p3-fill-label')) },
-    tok: { text: nm?.querySelector('.p3-fill-tok')?.textContent, box: box(nm?.querySelector('.p3-fill-tok')), type: type(nm?.querySelector('.p3-fill-tok')) },
+    tok: { text: nm?.dataset.role, drawn: !!nm?.querySelector('.p3-fill-tok') },
     sw: box(sw), name: box(nm), rm: box(rm), rmIcon: !!rm?.querySelector('.p3-ico, svg'), rmText: rm?.textContent.trim() ?? null,
     rmName: rm?.getAttribute('aria-label') ?? null,
     pick: (() => { const s = row.querySelector('[data-p3="glass-role-source"]'); return s ? { v: s.value, l: s.selectedOptions[0]?.textContent ?? null } : null; })(),
@@ -6842,11 +6842,11 @@ if (runs('18')) {
       `#3106 (1): a fill's remove control is a small square icon button named "Remove glass fill card", on its name's line and right of the name, not a full-width box (${JSON.stringify({ rm: g?.rm, name: g?.name, icon: g?.rmIcon, text: g?.rmText })})`);
     ok(g?.swatches === 1 && g.strays.length === 0 && !!g.sw && g.sw.t < g.name.b && g.sw.b > g.name.t,
       `#3106 (2): the row draws one swatch, on its name's line, and nothing else left of the name (strays ${JSON.stringify(g?.strays)}, swatches ${g?.swatches})`);
-    ok(g?.label.text === 'Glass card' && g.tok.text === 'glass.card' && g.fields === 0 && g.label.type?.transform === 'none'
-      && JSON.stringify(g.label.type) === JSON.stringify(g.shipLabel.type) && JSON.stringify(g.tok.type) === JSON.stringify(g.shipTok.type)
-      && close(g.label.box?.l, g.shipLabel.box?.l) && close(g.tok.box?.l, g.shipTok.box?.l) && close(g.sw?.l, g.shipSw?.l) && close(g.sw?.w, g.shipSw?.w)
+    ok(g?.label.text === 'Glass card' && g.tok.text === 'glass.card' && !g.tok.drawn && g.fields === 0 && g.label.type?.transform === 'none'
+      && JSON.stringify(g.label.type) === JSON.stringify(g.shipLabel.type)
+      && close(g.label.box?.l, g.shipLabel.box?.l) && close(g.sw?.l, g.shipSw?.l) && close(g.sw?.w, g.shipSw?.w)
       && close(g.label.box?.t - g.sw.t, g.shipLabel.box?.t - g.shipSw.t),
-      `#3106 (3): the fill's name is the shipped glass's row: "Glass card" over glass.card, no field, no capitals, in Glass surface's type and on its left edges and baseline (${JSON.stringify({ label: g?.label, tok: g?.tok, ship: g?.shipLabel, shipTok: g?.shipTok, fields: g?.fields })})`);
+      `#3106 (3): the fill's name is the shipped glass's row: "Glass card", for glass.card (not drawn since #5484), no field, no capitals, in Glass surface's type and on its left edges and baseline (${JSON.stringify({ label: g?.label, tok: g?.tok, ship: g?.shipLabel, fields: g?.fields })})`);
 
     // (4) The picker reads the stored role: after Page color, after Card color, after a pick made while an opacity
     // commit is pending (the redraw replaces the select under the open menu, #3106's cause), and after a reload.
@@ -6899,7 +6899,7 @@ if (runs('18')) {
     await hooks.need(fig.page, '[data-p3="levers-pane"] [data-p3="glass-role-row"]');
     const f = await fig.page.evaluate(GLASS_PROBE);
     ok(f?.role === 'glass.card' && f.label.text === 'Glass card' && f.tok.text === 'glass.card' && f.pick?.l === 'Card color' && f.pick.v === 'role:foreground.primary' && f.fields === 0,
-      `#3106 (3), (4): figma: a file whose input holds glassRoles.card (the reference brand's) shows "Glass card" over glass.card, its picker on Card color (${JSON.stringify({ role: f?.role, label: f?.label.text, tok: f?.tok.text, pick: f?.pick })})`);
+      `#3106 (3), (4): figma: a file whose input holds glassRoles.card (the reference brand's) shows "Glass card", for glass.card, its picker on Card color (${JSON.stringify({ role: f?.role, label: f?.label.text, tok: f?.tok.text, pick: f?.pick })})`);
     ok(fig.errors.length === 0, `#3106 Glass figma: 0 console errors${fig.errors.length ? ` — ${fig.errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `#3106 Glass figma: the case stopped at a step that threw — ${stopped(e)}`);
@@ -7111,8 +7111,8 @@ for (const host of ['web', 'figma']) {
     ['icon-brand-subtle', '[data-p3="fill-row-icon-brand-subtle"]'], ['text-brand-subtle', '[data-p3="fill-row-text-brand-subtle"]'],
     ['inverse-icon-danger-subtle', '[data-p3="fill-row-inverse-icon-danger-subtle"]'],
   ].map(([r, sel]) => [r, document.querySelector(`[data-p3="levers-pane"] ${sel} .p3-fill-label`)?.textContent ?? null])));
-  ok(JSON.stringify(labels) === JSON.stringify({ 'icon-brand-subtle': 'Brand, subtle', 'text-brand-subtle': 'Brand ink, subtle', 'inverse-icon-danger-subtle': 'Danger, subtle' }),
-    `${host}: the subtle rows are labeled "Brand, subtle", "Brand ink, subtle", "Danger, subtle" (Q57) — read ${JSON.stringify(labels)}`);
+  ok(JSON.stringify(labels) === JSON.stringify({ 'icon-brand-subtle': 'Brand, subtle', 'text-brand-subtle': 'Brand text, subtle', 'inverse-icon-danger-subtle': 'Danger, subtle' }),
+    `${host}: the subtle rows are labeled "Brand, subtle", "Brand text, subtle", "Danger, subtle" (Q57) — read ${JSON.stringify(labels)}`);
   const fillNames = await page.evaluate(() => ({
     step: document.querySelector('[data-p3="levers-pane"] [data-p3="surface-band-step-pick"]')?.getAttribute('aria-label') ?? null,
     palette: document.querySelector('[data-p3="levers-pane"] [data-p3="surface-band-palette"]')?.getAttribute('aria-label') ?? null,
@@ -9539,13 +9539,12 @@ for (const host of ['web', 'figma']) {
       const fams = [...pane.querySelectorAll('[data-p3="family-row"]')].map((row) => {
         const name = row.querySelector('.p3-fill-name');
         const sel = row.querySelector('[data-p3="family-select"]');
-        return { group: row.dataset.group, first: name?.firstElementChild?.className ?? null, tok: name?.querySelector('.p3-fill-tok')?.textContent ?? null,
-          tokFont: name?.querySelector('.p3-fill-tok') ? getComputedStyle(name.querySelector('.p3-fill-tok')).fontFamily : null,
+        return { group: row.dataset.group, first: name?.firstElementChild?.className ?? null, tok: name?.dataset.role ?? null, drawn: !!name?.querySelector('.p3-fill-tok'),
           label: name?.querySelector('.p3-fill-label')?.textContent ?? null, labelFor: name?.getAttribute('for') === sel?.id,
           value: sel?.selectedOptions[0]?.textContent ?? null, options: sel ? [...sel.options].map((o) => o.textContent) : [] };
       });
       const lib = [...pane.querySelectorAll('[data-p3="face-row"]')].map((row) => ({ slug: row.dataset.slug, first: row.querySelector('.p3-fill-name')?.firstElementChild?.className ?? null,
-        tok: row.querySelector('.p3-fill-name .p3-fill-tok')?.textContent ?? null }));
+        tok: row.querySelector('.p3-fill-name')?.dataset.role ?? null, drawn: !!row.querySelector('.p3-fill-tok') }));
       const lsecs = [...pane.querySelectorAll('[data-p3="lever-section"]')].slice(0, 2);
       const prev = [...document.querySelectorAll('[data-p3="type-style-guide"] .psec')].find((x) => x.querySelector('.psec-t')?.textContent === 'Font families');
       return {
@@ -9561,13 +9560,13 @@ for (const host of ['web', 'figma']) {
     ok(JSON.stringify(r.fams.map((f) => f.group)) === JSON.stringify(TYPE_FACES.map(([g]) => g)), `${host}: a face select per text type, in order — drew ${JSON.stringify(r.fams.map((f) => f.group))}`);
     for (const [g, label] of TYPE_FACES) {
       const f = r.fams.find((x) => x.group === g);
-      ok(!!f && f.first === 'p3-fill-label' && f.tok === `font.family.${g}` && f.label === label && f.labelFor && /JetBrains Mono|P3 Chrome Mono/.test(f.tokFont ?? ''),
-        `QA-B2: ${host}: the ${g} select is named "${label}" first, then font.family.${g} in mono — read ${JSON.stringify(f && { first: f.first, tok: f.tok, label: f.label, labelFor: f.labelFor, font: f.tokFont })}`);
+      ok(!!f && f.first === 'p3-fill-label' && f.tok === `font.family.${g}` && f.label === label && f.labelFor && !f.drawn,
+        `QA-B2: ${host}: the ${g} select is named "${label}" alone, for font.family.${g}, which it doesn't draw (#5484) — read ${JSON.stringify(f && { first: f.first, tok: f.tok, label: f.label, labelFor: f.labelFor, drawn: f.drawn })}`);
       ok(f?.value === (g === 'code' ? TYPE_FACE_OF('code') : TYPE_FACE_OF(g)), `${host}: in Light the ${g} select shows the emission's face ${TYPE_FACE_OF(g)} (shows ${f?.value})`);
     }
     const code = r.fams.find((x) => x.group === 'code');
     ok(!!code && code.options.includes('None — no code styles'), `Q75: ${host}: code's select offers "None — no code styles" (${JSON.stringify(code?.options)})`);
-    ok(r.lib.length >= 3 && r.lib.every((x) => x.first === 'p3-fill-label' && x.tok === `font.typeface.${x.slug}`), `QA-B2: ${host}: every library face is named first, its token under it (${JSON.stringify(r.lib)})`);
+    ok(r.lib.length >= 3 && r.lib.every((x) => x.first === 'p3-fill-label' && x.tok === `font.typeface.${x.slug}` && !x.drawn), `QA-B2: ${host}: every library face is named, its token not drawn (#5484) (${JSON.stringify(r.lib)})`);
     ok(r.tabs === 0, `${host}: the four-tab bar (Primitives · Semantics · Text styles · Preview) is gone (${r.tabs} drawn)`);
     ok(r.lent === 0, `${host}: the levers draw no lent legacy region (S6.3 retired it; ${r.lent} drawn)`);
     ok(JSON.stringify(r.leverCopy) === JSON.stringify(TY1_TITLES) && JSON.stringify(r.previewCopy) === JSON.stringify(FACES_COPY),
@@ -10343,10 +10342,10 @@ for (const host of ['web', 'figma']) {
     ok(r.folds.length === 0 && r.adv === 'true', `#3079: ${host}: Type has one Show advanced settings switch, on, and no Show advanced fold (folds ${JSON.stringify(r.folds)}, switch ${r.adv})`);
     ok(JSON.stringify(r.cards) === JSON.stringify(TYPE_CARDS.map((g) => [g, true, true])), `#3079: ${host}: one card per text type, in order ${TYPE_CARDS.join(', ')}, each with a Line height and a Letter spacing menu (${JSON.stringify(r.cards)})`);
     const WANT_NAMES = {
-      weight: [['p3-fill-label', 'Strong'], ['p3-fill-tok', 'font.weight-role.strong']], lh: [['p3-fill-label', 'normal'], ['p3-fill-tok', 'font.line-height-role.normal']],
+      weight: [['p3-fill-label', 'Strong']], lh: [['p3-fill-label', 'normal']],
     };
-    for (const [k, want] of Object.entries(WANT_NAMES)) ok(JSON.stringify(r.names[k]) === JSON.stringify(want), `QA-B2: ${host}: the ${k} control reads its label first and its token under it, ${JSON.stringify(want)} (${JSON.stringify(r.names[k])})`);
-    ok(r.names.size?.[0]?.[0] === 'p3-fill-label' && /^type\.title\./.test(r.names.size?.[1]?.[1] ?? ''), `QA-B2: ${host}: a heading size reads its label first and its type.title.* token under it (${JSON.stringify(r.names.size)})`);
+    for (const [k, want] of Object.entries(WANT_NAMES)) ok(JSON.stringify(r.names[k]) === JSON.stringify(want), `QA-B2: ${host}: the ${k} control reads its label and no token (#5484), ${JSON.stringify(want)} (${JSON.stringify(r.names[k])})`);
+    ok(r.names.size?.length === 1 && r.names.size[0][0] === 'p3-fill-label' && /^Title /.test(r.names.size[0][1]), `QA-B2: ${host}: a heading size reads its label and no token (#5484) (${JSON.stringify(r.names.size)})`);
     ok(errors.length === 0, `${host} Type S6.3 levers: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S6.3 represented ${host}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -11739,9 +11738,7 @@ const readNames = (page) => page.evaluate(() => [...document.querySelectorAll('[
     // S4f (QA-B1): Background fills' controls are rows now, inside the surfaces lever; a name in a `.p3-field` is the
     // shape they had before.
     : n.closest('[data-p3="lever-surfaces"] .p3-fillrow') ? 'background-row' : n.closest('.p3-fillrow') ? 'fill-row' : n.closest('.p3-field') ? 'fill-field' : 'other';
-  return { kind, role: n.closest('.p3-fillrow')?.dataset.role ?? null, token: tok?.textContent ?? null, label: lab?.textContent ?? null, below: !!L && !!T && T.top >= L.bottom - 0.5,
-    // #2217: a label stacked over its control may carry its token flush right on its own line, after it.
-    after: !!L && !!T && T.left >= L.right && T.top < L.bottom,
+  return { kind, role: n.closest('.p3-fillrow')?.dataset.role ?? null, mark: n.dataset.role ?? null, token: tok?.textContent ?? null, label: lab?.textContent ?? null, below: !!L && !!T && T.top >= L.bottom - 0.5,
     labTop: L ? Math.round(L.top) : null, tokTop: T ? Math.round(T.top) : null, tokFont: tok ? getComputedStyle(tok).fontFamily : null };
 }));
 /** Every select and step-picker button drawn in the levers pane: height, font size, alignment and where its caret is. */
@@ -11820,33 +11817,28 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
         return { place: p, found: true, bg: cs.backgroundColor, ink: getComputedStyle(lab ?? b).color, edge: cs.borderTopColor, text: b.textContent };
       }, place));
     }
-    // QA-B2: each row type is represented, and in each the token sits below its label, in mono.
+    // QA-B2: each row type is represented, and a token, where a row draws one, sits below its label, in mono.
     // S4f: Surfaces & fills' Background fills controls, which were fields, are rows (QA-B1): that kind is required in their place.
     const kinds = ['fill-row', 'background-row', 'interactive-row', 'type-family', 'type-face', 'type-size', 'type-weight', 'type-line-height', 'type-letter-spacing', 'layout-row'];
     const missing = kinds.filter((k) => !names.some((n) => n.kind === k));
-    ok(missing.length === 0, `QA-B2: ${where}: every row type draws a name and token (fill rows, Background fills rows, Interactive rows, Type families and faces, and Type's sizes, weights, line heights and letter spacings) — missing ${JSON.stringify(missing)}`);
+    ok(missing.length === 0, `QA-B2: ${where}: every row type draws a name (fill rows, Background fills rows, Interactive rows, Type families and faces, and Type's sizes, weights, line heights and letter spacings) — missing ${JSON.stringify(missing)}`);
     // S4f: Background fills' rows (QA-B1), the Scrim row (QA-B10) and the Fields rows are among those read, by token.
     const S4F_TOKENS = ['background.primary', 'background.secondary', 'background.tertiary', 'inverse.background.primary', 'inverse.background.secondary',
       'inverse.background.tertiary', 'scrim.default', 'field.fill', 'field.border.rest', 'inverse.field.placeholder'];
-    const notRead = S4F_TOKENS.filter((t) => !names.some((n) => n.place === 'color-fills' && n.token === t));
-    ok(notRead.length === 0, `QA-B2: ${where}: Surfaces & fills' Background fills, Scrim and Fields rows are read as name-and-token rows${notRead.length ? ` — not read: ${notRead.join(', ')}` : ''}`);
+    const notRead = S4F_TOKENS.filter((t) => !names.some((n) => n.place === 'color-fills' && n.mark === t));
+    ok(notRead.length === 0, `QA-B2: ${where}: Surfaces & fills' Background fills, Scrim and Fields rows are read, by the token each is for${notRead.length ? ` — not read: ${notRead.join(', ')}` : ''}`);
     // The contrast floor row is a setting with no token (S4f): the one name drawn without one, by role. The arms below
     // read only names that have a token.
     // #3116 (Q3116.3 A): so does each button set's Outline & text hover Rest row (outline and text buttons have no fill at
     // rest, so it has no token), one per built-in set on Interactive; section 3116 holds what it draws.
-    const tokenless = names.filter((n) => n.token === null);
-    const restRows = tokenless.filter((n) => n.place === 'color-interactive' && n.role === null && n.label === 'Rest');
-    const others = tokenless.filter((n) => !restRows.includes(n));
-    // Under the default theme's Hover fill None (#4604) the group is its one line, with no Rest row.
-    ok(others.every((n) => n.role === 'surfaces.floorStep') && others.length <= 1 && restRows.length === (DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 3 : 0),
-      `QA-B2: ${where}: only the contrast floor row and the ${DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 3 : 0} Outline & text hover Rest rows draw a name with no token under it — read ${JSON.stringify(tokenless.map((n) => [n.place, n.role, n.label]))}`);
+    // #5484 (Q-CT3 A): no row of Color or Type draws a token; its details do. Layout's rows still do.
     const tokened = names.filter((n) => n.token !== null);
-    // #2217 (heading pass 2): Type's family and italic rows, stacked over their control, carry the token on the label's line,
-    // after it (or under it, when the two don't fit); every other row keeps it under its label.
-    const ONLINE = new Set(['type-family', 'type-italic']);
-    const above = tokened.filter((n) => !(n.below || (ONLINE.has(n.kind) && n.after)));
+    const strays = tokened.filter((n) => n.place !== 'layout');
+    ok(strays.length === 0 && tokened.length > 0 && names.filter((n) => n.place === 'layout').every((n) => n.token !== null),
+      `QA-B2: ${where}: a Color or Type row's name has no token under it, and a Layout row's does — read ${JSON.stringify(strays.slice(0, 3).map((n) => [n.place, n.role, n.label]))}, ${tokened.length} on Layout`);
+    const above = tokened.filter((n) => !n.below);
     ok(names.length >= 20 && above.length === 0,
-      `QA-B2: ${where}: in every row type the token sits below its label (or after it on its line, #2217), so the label is read first (${names.length} read)${above.length ? ` — ${JSON.stringify(above.slice(0, 3))}` : ''}`);
+      `QA-B2: ${where}: where a row draws its token, it sits below its label, so the label is read first (${names.length} read)${above.length ? ` — ${JSON.stringify(above.slice(0, 3))}` : ''}`);
     // …and the two are the right way round: the mono line reads as a token path (dotted, no spaces), the label
     // above it does not. A call that hands the label and the token in the wrong order fails here.
     const PATH = /^[a-z0-9*-]+(\.[a-z0-9*-]+)+$/;
@@ -16848,10 +16840,7 @@ console.log('\n29d. #2214: the bar cuts the brand name, by a measured fit');
 //     — read ["type-scale","type-scale-clash","type-scale-unresolved"]` (40); · the missing-styles group in the state line →
 //     `… outside ["type-unresolved"] …` (32); · the count's pull-up dropped → `… the pinned count sits space-050 4 under the
 //     control — read 8` (8); · the between-groups space dropped → `… each warning group sits space-150 12 … "clash":8 …` (8);
-//   · the family rows without `onLine` → `#2217 … family row "Display family" / font.family.display: the token sits on the
-//     label's line, flush right — same line false …` (28); · the narrow tier's grid dropped → `#2217 TY2 A web light 380 / type:
-//     … the token sits under its label, at its left edge — under false, 148 from the label's left` (56); · the library rows
-//     given `onLine` → `HP6 … face row "Inter" / font.typeface.inter: the token sits under its label … under false …` (12).
+//   (#2217 and HP6, where a token sat against its label, went in #5484: no Type row draws one.)
 //
 // THE BUILD STYLE GUIDES PAGE (#2215; SH1 A, owner 2026-10-06), on the figma host only (the web host has no such page): its
 // card titles are L1, its option group titles L2, its lever names (a lever inside a group, held decision 7) and field names
@@ -16948,7 +16937,7 @@ const EXPECT_HEADINGS = {
     // #5480 (owner decision, option 1): Text button hover, the settings card's third lever, and the group's title follows it:
     // "Outline hover" under the default, Text & icon only (approved, Q5480.3 A).
     L2: ['Hover fill', ...(DEFAULT_WASH ? ['Wash opacity'] : []), 'Text button hover', 'Primary action palette', 'Neutral emphasis', 'Link palette', 'Link states',
-      'Fill', DEFAULT_TEXT_WASH ? 'Outline & text hover' : 'Outline hover', 'Fill · inverse', 'Text', 'Text · inverse', 'Border', 'Border · inverse', 'On-fill text', 'On-fill text · inverse'],
+      'Fill', DEFAULT_TEXT_WASH ? 'Outline & text hover' : 'Outline hover', 'Fill · inverse', 'Text', 'Text · inverse', 'Border', 'Border · inverse', 'Label on fill', 'Label on fill · inverse'],
     L3: [...(DEFAULT_WASH ? ['Wash color', 'Hover', 'Pressed'] : []), 'Hover', 'Pressed', 'Visited'],
   },
   // #4804: the contrast floor, Strict interactive contrast (its lever named once, by the section) and Disabled, with
@@ -17006,7 +16995,7 @@ const EXPECT_HEADINGS = {
     L3: ['Button icons', 'Medium button label & icon', 'Control label weight', 'Button minimum width', 'Field style', 'Search field style', 'Tag style', 'Dialog title size', 'Banner style', 'Radio dot size', 'Current page indicator'],
   },
   // #2215: the plugin's Build style guides page, with SG_RING_CATALOG posted (every kind selected, so every option group
-  // draws). Its page title is not a level (HEADING_EXEMPT).
+  // draws).
   'style-guides': {
     L1: ['What to draw', 'Options'],
     L2: ['All tables', 'Color', 'Spacing and size', 'Font variables', 'Text styles'],
@@ -17044,9 +17033,8 @@ const HEADING_FLOOR = {
 /** Elements a sweep may find with a heading's tag or a heading's weight or size that are not one of the levels, each with
  *  the reason it is not (a selector, then the reason; the reason is held to 20 characters or more). Empty when pass 1
  *  landed: every heading element and every heading-styled text in the levers pane was one of the three levels or a table
- *  header. #2215 adds the Build style guides page's own title, the one page title the sweep reaches. */
+ *  header. #4497 took the Build style guides page's own title off the list: nothing drew it. */
 const HEADING_EXEMPT = [
-  ['h1.p3-sg-title', 'a page title, not a section level: the rule (TY2 A) sets the levels inside a page and leaves page titles (the preview\'s, the dialogs\') as they are'],
   ['.p3-mo-dtitle', 'the title of Motion\'s second view, over its sections as a page title is over a page\'s'],
   // #5484 (Q-MO7 A): the tables lent to Motion's All details keep the Style guide's own headings, as they do in every preview.
   ['[data-p3="motion-reference"] *', 'a preview\'s own headings, on the brand\'s page: legacy markup lent to the settings pane, outside the chrome\'s levels'],
@@ -17111,10 +17099,6 @@ const TY1_SECTIONS = [
   ['Font family for each text type', 'lever-typography-families', 'lever-typography-typeface-library'],
 ];
 const HP2_GONE = ['Font families', 'The brand’s font families, and which text type uses each.'];
-/** #2217: the rows whose label is stacked over its control put the token on the label's line (family, italic); HP6: the
- *  library's rows (face) keep it under the name, since their right edge holds a status. Literal floors, on Type. */
-const TOKEN_LINE = new Set(['family', 'italic']);
-const TOKEN_FLOOR = { type: { family: 7, italic: 7, face: 3 } };
 /** The space after a heading, read in the page: from the bottom of the heading's row content (its padding and border
  *  excluded) to the top of the outermost box that starts below it and follows it in document order. Each level's row,
  *  by class: an L2 lever name's is its head, a group title's is its head row, a breakpoint name's is its legend. */
@@ -17160,8 +17144,7 @@ const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
   for (const n of pane.querySelectorAll('.p3-icol-title')) if (vis(n)) add('L2', n, 'group title', n.closest('.p3-icol-head'));
   for (const n of pane.querySelectorAll('.p3-lgrid-name > b')) if (vis(n)) add('L2', n, 'breakpoint name', n.parentElement);
   for (const n of pane.querySelectorAll('.p3-field-label')) if (vis(n)) { const th = !!n.closest(TABLE_HEADS); add(th ? 'TH' : 'L3', n, th ? 'table header' : 'field label', n.closest('.p3-slider-head') ?? n); }
-  // The Build style guides page (#2215): a card's title is L1, an option group's title L2, a field's name L3. Its page
-  // title (`.p3-sg-title`) is not a level: it is in HEADING_EXEMPT, with its reason.
+  // The Build style guides page (#2215): a card's title is L1, an option group's title L2, a field's name L3.
   for (const n of pane.querySelectorAll('.p3-sg-sec-title')) if (vis(n)) add('L1', n, 'card title', n);
   for (const n of pane.querySelectorAll('.p3-sg-ogroup-title')) if (vis(n)) add('L2', n, 'option group title', n);
   for (const n of pane.querySelectorAll('.p3-sg-field-name')) if (vis(n)) add('L3', n, 'field label', n);
@@ -17205,7 +17188,7 @@ const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
   const skips = [];
   for (let i = 1; i < ranked.length; i++) if (ranked[i][1] > ranked[i - 1][1] + 1) skips.push(`${label(ranked[i - 1][0])} h${ranked[i - 1][1]} then ${label(ranked[i][0])} h${ranked[i][1]}`);
   // HEADING PASS 2. Each section, its title, the headings drawn inside it, and its title row (BG1 A, HP5); the subgroup
-  // labels; and every token name's place against its label (#2217, HP6).
+  // labels.
   const norm = (t) => (t ?? '').replace(/\s+/g, ' ').trim();
   const sections = [...pane.querySelectorAll('.p3-lsec')].filter(vis).map((sec) => {
     const title = sec.querySelector(':scope > .p3-lsec-head .p3-lsec-title');
@@ -17225,15 +17208,7 @@ const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
         sw: sw ? { name: sw.getAttribute('aria-label'), endGap: r2(rr.right - swr.right), dy: r2((swr.top + swr.bottom) / 2 - (tr.top + tr.bottom) / 2), inRow: row.contains(sw) } : null } : null,
     };
   });
-  const tokenLines = [...pane.querySelectorAll('.p3-fill-name')].filter(vis).map((nm) => {
-    const lab = nm.querySelector('.p3-fill-label'), tok = nm.querySelector('.p3-fill-tok');
-    if (!lab || !tok || !vis(tok)) return null;
-    const lr = lab.getBoundingClientRect(), kr = tok.getBoundingClientRect(), nr = nm.getBoundingClientRect();
-    const where = nm.closest('[data-p3="family-row"]') ? 'family' : nm.closest('[data-p3="italic-row"]') ? 'italic' : nm.closest('[data-p3="face-row"]') ? 'face' : 'other';
-    return { where, label: norm(lab.textContent), token: norm(tok.textContent), labelFirst: !!(lab.compareDocumentPosition(tok) & Node.DOCUMENT_POSITION_FOLLOWING),
-      sameLine: kr.top < lr.bottom - 1 && kr.bottom > lr.top + 1, under: kr.top >= lr.bottom - 0.5, flushRight: r2(nr.right - kr.right), leftAligned: r2(kr.left - lr.left) };
-  }).filter(Boolean);
-  return { found, heads, tokenLabels, infos, swept: headingEls.length, unclassified, skips, sections, tokenLines };
+  return { found, heads, tokenLabels, infos, swept: headingEls.length, unclassified, skips, sections };
 };
 /** The hint lines (`.p3-state-hint`) and every drawn ⓘ glyph outside a button, in the levers pane. The ⓘ glyph is known by
  *  its drawing, typed here: Tabler's `info-circle` ring, dot and stem (`glyph('info')`, #3083). Inside the probe, which
@@ -17370,17 +17345,6 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
           // HP2: the old "Font families" title and its description are gone from the levers.
           const old = m.sections.filter((x) => x.title === HP2_GONE[0] || x.descs.includes(HP2_GONE[1]));
           ok(old.length === 0, `HP2 ${at}: no levers section draws the old "${HP2_GONE[0]}" title or its description — read ${JSON.stringify(old.map((x) => [x.title, x.descs]))}`);
-        }
-        // #2217: a stacked label's token on its line, flush right, wide; under it at the narrow tier. HP6: the library's
-        // rows keep the token under the name. Every other token sits under its label, as before. Label first in the DOM.
-        const tl = (k) => m.tokenLines.filter((t) => t.where === k);
-        for (const [k, floor] of Object.entries(TOKEN_FLOOR[place] ?? {})) ok(tl(k).length >= floor, `#2217 ${at}: ${tl(k).length} ${k} rows with a token name (floor ${floor})`);
-        for (const t of m.tokenLines) {
-          const stackedRow = TOKEN_LINE.has(t.where);
-          const name = `${t.where} row "${t.label}" / ${t.token}`;
-          ok(t.labelFirst, `#2217 ${at}: ${name}: the label comes before its token in the DOM`);
-          if (stackedRow && w > 560) ok(t.sameLine && near(t.flushRight, 0), `#2217 ${at}: ${name}: the token sits on the label's line, flush right — same line ${t.sameLine}, ${t.flushRight} from the right edge`);
-          else ok(t.under && near(t.leftAligned, 0), `${stackedRow ? '#2217' : t.where === 'face' ? 'HP6' : '#2217'} ${at}: ${name}: the token sits under its label, at its left edge — under ${t.under}, ${t.leftAligned} from the label's left`);
         }
         // L3 token labels: the level's type (their token line sits under them, space-025, as before).
         for (const t of m.tokenLabels) {
@@ -19585,15 +19549,15 @@ for (const host of ['web', 'figma']) {
 //   · #4807: an unchecked weight or link check draws no check and keeps no room for one: its width is its label's plus
 //     the chip's two paddings and two hairline edges, nothing more; every weight and link check, checked or not, is as
 //     tall as every italic chip, at the chip height, with the italic chip's type size and weight;
-//   · #4811: every token name under a lever label (`.p3-fill-tok`), and Type's picker rung (`.p3-pick-tok`), is drawn at
-//     10px, and a fill row's name block (label over token) still sits centered on its swatch.
+//   · #4811: Type's picker rung (`.p3-pick-tok`) is drawn at 10px, and a fill row's name (the label alone since #5484)
+//     sits centered on its swatch.
 // INDEPENDENCE (docs/34). The geometry is typed here from the chrome's scale as the owner's decisions name it, never read
 // from `chrome.css` or `chrome/spec.mjs`: the chip's side padding `space.150` (12px), the hairline edge (1px), the chip
 // height `size.xs.height` (28px), and the step under 12px, `core.font.size.10` (10px).
 // Mutations, each in a `wip:` commit, each failing by name (the PR records the lines): (a) the unchecked check's
 // `display: none` dropped (the old `visibility: hidden`) → `#4807 … an unchecked … check keeps no room for a check`;
 // (b) the tship's `min-height: var(--p3-ctl-h-xs)` back to `--p3-hit-min` → `#4807 … as tall as every italic chip`;
-// (c) `.p3-fill-tok`'s `--p3-fs-10` back to `--p3-fs-12` → `#4811 … every lever token name is drawn at 10px`.
+// (c) `.p3-pick-tok`'s `--p3-fs-10` back to `--p3-fs-12` → `#4811 … is drawn at 10px`.
 if (runs('4813')) {
 const QF_PAD = 12, QF_EDGE = 1, QF_CHIP_H = 28, QF_TOK_PX = '10px';
 console.log(`\n#4813: quick visual fixes (#4807 chips, #4811 token names)\n${'='.repeat(78)}`);
@@ -19631,16 +19595,15 @@ for (const host of ['web', 'figma']) {
         const tok = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-fill-tok, .p3-pick-tok)')].filter((n) => n.getClientRects().length)
           .map((n) => ({ cls: n.className, text: n.textContent, fs: getComputedStyle(n).fontSize })));
         const big = tok.filter((t) => t.fs !== QF_TOK_PX);
-        ok(tok.length >= 10 && big.length === 0, `#4811 ${where}: every lever token name is drawn at ${QF_TOK_PX} on Type (${tok.length} read, floor 10)${big.length ? ` — ${JSON.stringify(big.slice(0, 3))}` : ''}`);
+        ok(tok.length >= 7 && big.length === 0, `#4811 ${where}: every line height and letter spacing name in a menu's button is drawn at ${QF_TOK_PX} on Type (${tok.length} read, floor 7)${big.length ? ` — ${JSON.stringify(big.slice(0, 3))}` : ''}`);
         step = 'color-fills';
         await goPlace(page, 'color-fills');
-        await hooks.need(page, '[data-p3="levers-pane"] .p3-fillrow .p3-fill-tok');
-        const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-fillrow')].filter((r) => r.getClientRects().length && r.querySelector(':scope > .p3-fill-sw') && r.querySelector(':scope > .p3-fill-name .p3-fill-tok'))
-          .map((r) => { const sw = r.querySelector(':scope > .p3-fill-sw').getBoundingClientRect(), nm = r.querySelector(':scope > .p3-fill-name').getBoundingClientRect(), t = r.querySelector('.p3-fill-tok');
-            return { tok: t.textContent, fs: getComputedStyle(t).fontSize, off: (nm.top + nm.height / 2) - (sw.top + sw.height / 2), nameH: nm.height, swH: sw.height }; }));
-        const rbig = rows.filter((r) => r.fs !== QF_TOK_PX), skew = rows.filter((r) => Math.abs(r.off) > 0.5);
-        ok(rows.length >= 10 && rbig.length === 0, `#4811 ${where}: every lever token name is drawn at ${QF_TOK_PX} on Surfaces & fills (${rows.length} rows, floor 10)${rbig.length ? ` — ${JSON.stringify(rbig.slice(0, 3))}` : ''}`);
-        ok(skew.length === 0, `#4811 ${where}: each fill row's label and token sit centered on its swatch${skew.length ? ` — ${JSON.stringify(skew.slice(0, 3))}` : ''}`);
+        await hooks.need(page, '[data-p3="levers-pane"] .p3-fillrow .p3-fill-name');
+        const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-fillrow')].filter((r) => r.getClientRects().length && r.querySelector(':scope > .p3-fill-sw') && r.querySelector(':scope > .p3-fill-name'))
+          .map((r) => { const sw = r.querySelector(':scope > .p3-fill-sw').getBoundingClientRect(), nm = r.querySelector(':scope > .p3-fill-name').getBoundingClientRect();
+            return { role: r.dataset.role, off: (nm.top + nm.height / 2) - (sw.top + sw.height / 2), nameH: nm.height, swH: sw.height }; }));
+        const skew = rows.filter((r) => Math.abs(r.off) > 0.5);
+        ok(rows.length >= 10 && skew.length === 0, `#4811 ${where}: each of the ${rows.length} fill rows' name sits centered on its swatch${skew.length ? ` — ${JSON.stringify(skew.slice(0, 3))}` : ''}`);
         ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
       } catch (e) {
         ok(false, `${where}: the case stopped at a step that threw (${step}) — ${stopped(e)}`);
@@ -34239,6 +34202,148 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     ok((await at()).matched === '0 of 3 matched', `${where}: Clear matches clears the saved ones from this list too`);
     if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
     await hooks.click(page.locator('[data-p3="remap-change"]'));
+    // UNAPPLIED MATCHES (R5 A). What fits and what is kept is `test-remap-left.ts`'s, the storage `test-kept-edits.ts`'s; the numbers are
+    // typed here. MUTATIONS (`shell/remap.ts`): `keepLeft` not called as a match is made → the kept arm; Continue reading the selection →
+    // the same-layers arm; `leftBack` not used → the back arm; `sayChanged` not called → the changed arm; Scan again starting afresh → the
+    // stay arm; the entry not dropped by a run → the applied arm.
+    step = 'unapplied matches';
+    ok(await text('remap-not-applied') === null, `${where}: with nothing left unapplied there is no card for it`);
+    // The panel posts to its own window, so what it sent lands a task later. A message of the test's own, sent after, is heard after it:
+    // each reading waits for that, on a machine of any speed.
+    const landed = () => page.evaluate(() => new Promise((done) => { const f = (e) => { if (e.data !== '5563-landed') return; window.removeEventListener('message', f); done(); }; window.addEventListener('message', f); window.postMessage('5563-landed', '*'); }));
+    const kept = async () => { await landed(); return page.evaluate(() => window.__k.splice(0).pop() ?? null); };
+    const scans = async () => { await landed(); return page.evaluate(() => window.__s.splice(0)); };
+    await page.evaluate(() => { window.__k = []; window.__s = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'remap-keep') window.__k.push({ own: Object.entries(m.own).map(([k, l]) => [k, l.name, l.count, l.matches.map((x) => [x.value, x.role])]), gone: m.gone }); if (m?.type === 'layer-scan') window.__s.push(m.scope); }); });
+    const entry = (key, name, over = {}) => ({ key, sure: true, v: 1, at: Date.now() - 864e5, file: 'Shop', name, scope: 'selection', read: { from: 'ids', ids: ['9:7'] }, include: { hidden: false, locked: false }, off: [], auto: false, skips: [], count: 2,
+      matches: [{ group: 'space', value: 16, answer: 'exact|space/200', role: 'b/space/200', gave: ['16'] }, { group: 'space', value: 99, answer: 'none|', role: 'b/space/200', gave: ['16'] }], ...over });
+    await postMsg(page, { type: 'remap-left', file: 'Shop', session: 's1', sets: [entry('s0.1', LONG), entry('s0.2', 'Payment', { at: Date.now() - 2 * 864e5, sure: false, read: { from: 'ids', ids: ['9:8'] }, count: 1 })] });
+    await hooks.need(page, '[data-p3="remap-not-applied"]', WAIT);
+    const offered = await page.evaluate(() => ({ rows: [...document.querySelectorAll('[data-p3="remap-left-row"]')].map((n) => n.textContent), name: document.querySelector('[data-p3="remap-continue"]').getAttribute('aria-label'), fits: (() => { const p = document.querySelector('[data-p3="remap-page"]'); return p.scrollWidth <= p.clientWidth; })() }));
+    ok(offered.rows.length === 2 && offered.rows[0] === `${LONG}2 matches · yesterdayDiscardContinue` && /^Payment1 match · .+ · may be from another file named “Shop”Not nowContinue$/.test(offered.rows[1]) && offered.name === `Continue, ${LONG}` && offered.fits, `${where}: matches left unapplied are offered, newest first, and one that may be another file's says so (${JSON.stringify(offered)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-left-${theme}-${w}.png`) });
+    await hooks.click(page.locator('[data-p3="remap-discard"]').nth(1));
+    const off1 = [(await kept())?.gone, await text('remap-undo-discard'), await page.evaluate(() => document.activeElement?.closest('[data-p3="remap-left-row"], [data-p3="page-head"]') !== null)];
+    await hooks.click(page.locator('[data-p3="remap-undo-discard"]'));
+    ok(JSON.stringify([...off1, (await kept())?.gone]) === JSON.stringify([['s0.2'], 'Undo', true, []]), `${where}: one put aside is let go at once, can be undone, and keeps focus in reach (${JSON.stringify(off1)})`);
+    // A SCAN STOPPED before it reached the 16px (the review of #6549). MUTATIONS (`shell/remap.ts`): `unread` always NONE → the stopped arm;
+    // what was kept dropped by a run of the shorter list → the shorter run arm. (`state/remap-left.ts`): unreached matches counted
+    // only where ticked → the unticking arm.
+    step = 'a stopped scan';
+    await postMsg(page, { type: 'remap-left', file: 'Shop', session: 's1', sets: [entry('s0.3', 'Account', { at: Date.now(), read: { from: 'ids', ids: ['9:6'] } })] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="remap-left-row"]').length === 3, null, WAIT).catch(() => {});
+    const goOn = async () => { await hooks.click(page.locator('[data-p3="remap-continue"]').first()); await hooks.need(page, '[data-p3="remap-stop"]', WAIT); };
+    const cutScan = { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'ids', ids: ['9:6'] }, partial: true, coverage: { pages: 1, pagesRead: 1, layers: 1, open: 1, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'm1', place: 0 }], values: [row('color', 'text', '#111111', { kind: 'raw' }, [0]), row('space', 'gap', 40, { kind: 'raw' }, [0])] } };
+    await goOn();
+    await postMsg(page, cutScan);
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    const cutSays = [await text('remap-lost'), await text('remap-unreached')];
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-stopped-${theme}-${w}.png`) });
+    await kept();
+    await hooks.click(page.locator('[data-p3="remap-group-space"]'));
+    const cutOff = (await kept())?.own;
+    ok(cutOff?.length === 1 && cutOff[0][2] === 2 && JSON.stringify(cutOff[0][3].map((x) => x[0]).sort()) === '[16,99]' && await text('remap-unreached') === cutSays[1], `${where}: unticking their category keeps the matches it didn't reach (${JSON.stringify(cutOff)})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    if (await page.locator('[data-p3="remap-use"]').count()) await hooks.click(page.locator('[data-p3="remap-use"]').first());
+    const cutKept = (await kept())?.own;
+    ok(JSON.stringify(cutSays) === JSON.stringify([null, "2 matches weren't reached before the scan stopped, so they're still kept."]) && cutKept?.length === 1 && cutKept[0][2] === 3 && JSON.stringify(cutKept[0][3].map((x) => x[0]).sort()) === '["#111111",16,99]', `${where}: a stopped scan says which matches it didn't reach, and one answer keeps them (${JSON.stringify([cutSays, cutKept])})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    const cutRun = (await kept())?.own;
+    ok(cutRun?.length === 1 && JSON.stringify(cutRun[0][3].map((x) => x[0]).sort()) === '[16,99]', `${where}: and a run of the shorter list leaves them kept, their category unticked (${JSON.stringify(cutRun)})`);
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const cutRow = await text('remap-left-row');
+    ok(/^Account2 matches · today/.test(cutRow ?? ''), `${where}: and the first page counts them (${cutRow})`);
+    await hooks.click(page.locator('[data-p3="remap-discard"]').first());
+    await scans();
+    await kept();
+    await goOn();
+    const again1 = await scans();
+    ok(JSON.stringify(again1) === '[{"from":"ids","ids":["9:7"]}]', `${where}: Continue reads the same layers again, whatever is selected (${JSON.stringify(again1)})`);
+    const sevens = (extra = []) => ({ type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'ids', ids: ['9:7'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 2, open: 2, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'm0', place: 0 }, { id: 'm1', place: 0 }],
+      values: [row('space', 'gap', 16, { kind: 'raw' }, [0]), row('color', 'text', '#111111', { kind: 'raw' }, [1]), ...extra] } });
+    await postMsg(page, sevens());
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    const lost = await text('remap-lost'), early = await kept();
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const picksOf = async () => (await at()).rows.map((x) => [x[0], x[2]]);
+    const back3 = await picksOf();
+    ok(lost === '1 match no longer fits these layers, so it was left out.' && early === null && JSON.stringify(back3) === JSON.stringify([['#111111', SKIP], ['16px', 'space/200']]), `${where}: the matches that still fit are back, the ones that don't are counted, and what was kept waits for an answer (${JSON.stringify([lost, early, back3])})`);
+    await hooks.click(page.locator('[data-p3="remap-auto"]'));
+    if (await page.locator('[data-p3="remap-use"]').count()) await hooks.click(page.locator('[data-p3="remap-use"]').first());
+    const kept1 = await kept();
+    // The 99 that has gone from the frame is kept too: nobody answered it again, and a scan takes nothing out of the record.
+    ok(kept1?.own.length === 1 && kept1.own[0][1] === LONG && kept1.own[0][2] === 3 && kept1.own[0][3].some((x) => x[0] === 99) && JSON.stringify(kept1.gone) === '["s0.3","s0.1"]', `${where}: each match is kept as it is made, in place of what it went on from (${JSON.stringify(kept1)})`);
+    // The canvas moves on. The menu that is open stays, and Scan again keeps the matches.
+    await hooks.click(page.locator('[data-p3="remap-pick"]').first());
+    await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
+    await postMsg(page, { type: 'layer-scan-changed' });
+    await hooks.need(page, '[data-p3="remap-changed"]', WAIT);
+    const since = [await text('remap-changed'), await page.evaluate(() => [...document.querySelectorAll('[data-p3="remap-menu"]')].some((n) => n.getClientRects().length > 0)), (await at()).fits,
+      await page.evaluate(() => { const a = document.querySelector('[data-p3="remap-since"]').getBoundingClientRect(), b = document.querySelector('[data-p3="remap-match"]').getBoundingClientRect(); return a.bottom <= b.top && a.height <= 110 && b.height >= 100; })];
+    ok(JSON.stringify(since) === JSON.stringify(['Changed since the scan. Your matches stay.', true, true, true]), `${where}: layers changed since the scan are said over the list, over none of it, and an open menu stays open (${JSON.stringify(since)})`);
+    await page.keyboard.press('Escape');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-changed-${theme}-${w}.png`) });
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    ok(await text('remap-changed') !== null, `${where}: and still are on coming back to the page`);
+    await scans();
+    const were = await picksOf();
+    await hooks.click(page.locator('[data-p3="remap-again-changed"]'));
+    await hooks.need(page, '[data-p3="remap-stop"]', WAIT);
+    const again2 = await scans();
+    await postMsg(page, sevens([row('space', 'padding', 24, { kind: 'raw' }, [1])]));
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const stay = await picksOf();
+    ok(JSON.stringify(again2) === '[{"from":"ids","ids":["9:7"]}]' && await text('remap-changed') === null && were.every((x) => stay.some((y) => JSON.stringify(x) === JSON.stringify(y))) && stay.length === 3, `${where}: Scan again reads the same layers, and the matches stay (${JSON.stringify([again2, were, stay])})`);
+    // EVERY TICK TAKEN OFF, then Scan again, stopped before it reached the matches (the review of #6549 at 0e4a8bfa). MUTATIONS: the entry let go
+    // with a category (`leftOf`, `state/remap-left.ts`), the page's `wide` empty, or the unreached dropped as the scan lands (`shell/remap.ts`) → these arms.
+    step = 'unticked, then a stopped scan';
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    const withHidden = sevens([row('space', 'padding', 24, { kind: 'raw' }, [1]), row('space', 'gap', 32, { kind: 'raw' }, [2])]);
+    withHidden.scan = { ...withHidden.scan, places: [...withHidden.scan.places, { page: 'p', modes: {}, marks: ['hidden'] }], layers: [...withHidden.scan.layers, { id: 'm2', place: 1 }], coverage: { ...withHidden.scan.coverage, layers: 3, marks: { ...withHidden.scan.coverage.marks, hidden: 1 } } };
+    const readAll = async (scan) => { await hooks.click(page.locator('[data-p3="remap-again"]')); await hooks.need(page, '[data-p3="remap-stop"]', WAIT); await postMsg(page, scan); await hooks.need(page, '[data-p3="remap-found"]', WAIT); };
+    const TICKS = { 'include-hidden': '[data-p3="remap-include-hidden"]', 'group-color': '[data-p3="remap-group-color"]', 'group-space': '[data-p3="remap-group-space"]' };
+    const tick = (which) => hooks.click(page.locator(TICKS[which]));
+    await readAll(withHidden);
+    await tick('include-hidden');
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-pick"][aria-label^="32px"]'));
+    await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
+    await hooks.click(page.locator('[data-p3="remap-row"]:has([data-p3="remap-pick"][aria-label^="32px"]) [data-p3="remap-role"]').first());
+    const made = await picksOf();
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    await kept();
+    await tick('include-hidden');
+    const noHidden = (await kept())?.own;
+    await tick('group-color');
+    await tick('group-space');
+    await landed();
+    const offKept = await page.evaluate(() => window.__k.at(-1)?.own ?? null) ?? noHidden;
+    ok(made.length === 4 && made.some((x) => x[0] === '32px' && x[1] !== SKIP) && noHidden?.[0]?.[2] === 4 && offKept.length === 1 && offKept[0][2] === 4 && offKept[0][3].some((x) => x[0] === 32), `${where}: matches stay kept when hidden layers, and then every category, are unticked (${JSON.stringify([made, noHidden, offKept])})`);
+    await kept();
+    await readAll({ ...cutScan, scan: { ...cutScan.scan, scope: { from: 'ids', ids: ['9:7'] }, values: [row('space', 'gap', 40, { kind: 'raw' }, [0])] } });
+    const offCut = [await text('remap-unreached'), await text('remap-lost'), await kept()];
+    await readAll(withHidden);
+    const offLost = await text('remap-lost');
+    await tick('include-hidden');
+    await tick('group-color');
+    await tick('group-space');
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const offBack = await picksOf();
+    ok(JSON.stringify(offCut) === JSON.stringify(["4 matches weren't reached before the scan stopped, so they're still kept.", null, null]) && offLost === '1 match no longer fits these layers, so it was left out.' && JSON.stringify(offBack) === JSON.stringify(made), `${where}: and a stopped Scan again says what it didn't reach and keeps it, and a whole one has it all back (${JSON.stringify([offCut, offLost, offBack])})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await kept();
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 2, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    const kept2 = await kept();
+    ok(JSON.stringify(kept2?.own.map((x) => x.slice(2))) === JSON.stringify([[1, [[99, 'b/space/200']]]]), `${where}: matches that were applied are no longer kept as unapplied, and the one that no longer fits still is (${JSON.stringify(kept2)})`);
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    ok(await page.locator('[data-p3="remap-left-row"]').count() === 2 && await page.locator('[data-p3="remap-left-row"]', { hasText: LONG }).filter({ hasText: '1 match' }).count() === 1, `${where}: and are off the list, which has that one and the other frame's`);
     // Another write holds the file: nothing was written, and the matches are kept.
     await hooks.click(page.locator('[data-p3="remap-scan"]'));
     await postMsg(page, { type: 'layer-scan-result', own: [], targets, scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 1, open: 1, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [{ page: 'p', modes: {}, marks: [] }], layers: [{ id: 'n0', place: 0 }], values: [row('space', 'gap', 16, { kind: 'raw' }, [0])] } });
@@ -34247,10 +34352,14 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await hooks.click(page.locator('[data-p3="remap-auto"]'));
     if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
     await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'layer-scan-changed' });
     await postMsg(page, { type: 'refused', code: 'busy', cmd: 'remap', agent: false, held: 'build-components', message: 'Build set is already running. Try again when it finishes.' });
     await hooks.need(page, '[data-p3="remap-not-run"]', WAIT);
     const why = await text('remap-not-run');
+    // A change heard during the run is said once: it is over the list on the way back. MUTATION: taken in the found state only → this arm.
+    const quiet = await text('remap-changed');
     await hooks.click(page.locator('[data-p3="remap-back"]'));
+    ok(await text('remap-changed') === 'Changed since the scan. Your matches stay.', `${where}: a change heard while a refused run was starting is said on the way back to the matches (${JSON.stringify([quiet, await text('remap-changed')])})`);
     ok(why === 'Build set is already running. Try again when it finishes.' && await text('remap-apply') === 'Apply 1 match', `${where}: a run refused while another write holds the file says why, and the matches are still there (${why})`);
     // Away from the page, the end of a run is said by the toast. MUTATION: `quiet` always set, or never (`main.ts`) → the two toast arms.
     await hooks.click(page.locator('[data-p3="remap-apply"]'));
@@ -34263,6 +34372,102 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await postMsg(page, { type: 'remap-result', ok: true, headline: 'Cart · 1 layer changed', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
     await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
     ok(/^Remap finished\./.test(await toast() ?? ''), `${where}: from another page, a toast says the run has finished (${await toast()})`);
+    // ONE ROW OVER TWO MODES (the review of #6549 at 9df542fe). MUTATIONS (`shell/remap.ts`): `had` empty on the page → both arms; left out of
+    // what Apply sends → the second. The numbers are typed: the role is 16 in one mode and 24 in the other, and 40 is near neither.
+    step = 'one row over two modes';
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    const duo = { ...targets, collections: [{ id: 'c', defaultModeId: 'm', modes: [{ modeId: 'm', name: 'one' }, { modeId: 'n', name: 'two' }] }], variables: [{ ...role('space/200', ['GAP'], 16), valuesByMode: { m: 16, n: 24 } }] };
+    const upTo = (n) => ({ type: 'layer-scan-result', own: [], targets: duo, scan: { scope: { from: 'ids', ids: ['9:9'] }, partial: n < 2, coverage: { pages: 1, pagesRead: 1, layers: n, open: n, marks: { instance: 0, hidden: 0, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: ['m', 'n'].map((c) => ({ page: 'p', modes: { c }, marks: [] })), layers: [0, 1].map((place) => ({ id: `d${place}`, place })), values: [row('space', 'gap', 40, { kind: 'raw' }, [0, 1].slice(0, n))] } });
+    await postMsg(page, upTo(2));
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-pick"]'));
+    await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
+    await hooks.click(page.locator('[data-p3="remap-role"]').first());
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    await readAll(upTo(1));
+    await readAll(upTo(1));
+    await readAll(upTo(2));
+    const duoSays = [await text('remap-lost'), await text('remap-unreached')];
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const duoRow = await picksOf();
+    ok(JSON.stringify([duoSays, duoRow]) === JSON.stringify([[null, null], [['40px', 'space/200']]]), `${where}: a match on one row over two modes is there after two stopped scans and a whole one (${JSON.stringify([duoSays, duoRow])})`);
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    await readAll(upTo(1));
+    if (!side) { await hooks.click(page.locator('[data-p3="remap-next"]')); await hooks.click(page.locator('[data-p3="remap-next"]')); }
+    await page.evaluate(() => { window.__a = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'remap-apply') window.__a.push(m.keep.map((x) => [x.value, x.gave])); }); });
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await landed();
+    const duoKeep = await page.evaluate(() => window.__a);
+    ok(JSON.stringify(duoKeep) === '[[[40,["16","24"]]]]', `${where}: and a run of the shorter list keeps it in the file for the layers it didn't reach (${JSON.stringify(duoKeep)})`);
+    // A HIDDEN LAYER THAT CAN'T TAKE THE ROLE (the review of #6549 at 48993495): an icon's role goes on a shape and not on a frame, and the two are one row.
+    // MUTATIONS (`state/remap-left.ts`): the match let go at the tick (`ticked`) → both arms; `lost` left out of what a run leaves (`afterRun`) → the second.
+    step = "a hidden layer that can't take the role";
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    const picky = { type: 'layer-scan-result', own: [], targets: { ...targets, variables: [role('color/icon/brand', ['SHAPE_FILL', 'FRAME_FILL'], [221, 0, 68]), role('space/200', ['GAP'], 16)] }, scan: { scope: { from: 'ids', ids: ['9:5'] }, partial: false, coverage: { pages: 1, pagesRead: 1, layers: 3, open: 2, marks: { instance: 0, hidden: 1, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [], places: [[], ['hidden']].map((marks) => ({ page: 'p', modes: {}, marks })), layers: [0, 1, 0].map((place, i) => ({ id: `h${i}`, place })), values: [row('color', 'shape', '#ff0055', { kind: 'raw' }, [0]), row('color', 'frame', '#ff0055', { kind: 'raw' }, [1]), row('space', 'gap', 40, { kind: 'raw' }, [2])] } };
+    await postMsg(page, picky);
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    const pickFirst = async (value) => {
+      if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+      await hooks.click(page.locator(`[data-p3="remap-pick"][aria-label^="${value}"]`));
+      await hooks.need(page, '[data-p3="remap-menu"]', WAIT);
+      await hooks.click(page.locator(`[data-p3="remap-row"]:has([data-p3="remap-pick"][aria-label^="${value}"]) [data-p3="remap-role"]`).first());
+      if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    };
+    /** What the page says of matches it doesn't list, and how many are kept on this computer in all. */
+    const says = async () => { await landed(); return [await text('remap-lost'), await text('remap-unreached'), await page.evaluate(() => window.__k.at(-1)?.own.at(-1)?.[2] ?? null)]; };
+    await pickFirst('#ff0055');
+    const pickyOn = await says();
+    await tick('include-hidden');
+    const pickyOff = await says();
+    await readAll(picky);
+    const pickyAgain = await says();
+    await tick('include-hidden');
+    const pickyBack = await says();
+    if (!side) await hooks.click(page.locator('[data-p3="remap-next"]'));
+    const pickyRows = await picksOf();
+    if (!side) await hooks.click(page.locator('[data-p3="remap-back"]'));
+    const NO_FIT = '1 match no longer fits these layers, so it was left out.';
+    ok(JSON.stringify([pickyOn, pickyOff, pickyAgain, pickyBack, pickyRows.find((x) => x[0] === '#ff0055')]) === JSON.stringify([[null, null, 1], [NO_FIT, null, 1], [NO_FIT, null, 1], [null, null, 1], ['#ff0055', 'icon/brand']]), `${where}: a match a hidden layer can't take is said to no longer fit while that layer is in, stays kept, and is back once it is out (${JSON.stringify([pickyOn, pickyOff, pickyAgain, pickyBack, pickyRows])})`);
+    await tick('include-hidden');
+    await pickFirst('40px');
+    if (!side) { await hooks.click(page.locator('[data-p3="remap-next"]')); await hooks.click(page.locator('[data-p3="remap-next"]')); }
+    await hooks.click(page.locator('[data-p3="remap-apply"]'));
+    await postMsg(page, { type: 'remap-result', ok: true, headline: 'x', summary: 'done', causes: [], result: { version: 'v', changed: 1, left: 0, unchanged: 0, partly: 0, notReached: 0, stopped: false, kept: 0, misses: [] } });
+    await hooks.need(page, '[data-p3="remap-result"]', WAIT);
+    await landed();
+    const pickyRan = await page.evaluate(() => window.__k.at(-1)?.own.at(-1)?.slice(2) ?? null);
+    ok(JSON.stringify(pickyRan) === JSON.stringify([1, [['#ff0055', 'b/color/icon/brand']]]), `${where}: and a run of another match leaves it kept (${JSON.stringify(pickyRan)})`);
+    // A FRESH SCAN WHILE MATCHES WAIT (the review of #6549 at eae405f3): the file's own match is on the list, and a tick shows it on one layer more.
+    // MUTATIONS (`state/remap-left.ts`): the file's matches not marked as its own (`landed`, `ticked`) and an entry replaced with none made (`keep`), which it takes both of → the first
+    // arm; an answer not marked as made now (`answered`) → the second.
+    step = 'a fresh scan while matches wait';
+    await hooks.click(page.locator('[data-p3="remap-next"]'));
+    await postMsg(page, { type: 'remap-saved', saved: { count: 1, runs: [], matches: [{ group: 'space', value: 40, answer: 'none|', role: 'b/space/200', gave: ['16'] }] } });
+    await postMsg(page, { type: 'remap-left', file: 'Shop', session: 's1', sets: [entry('s0.9', 'Waiting', { at: Date.now() + 1000, read: { from: 'ids', ids: ['9:4'] } })] });
+    await page.waitForFunction(() => /^Waiting/.test(document.querySelector('[data-p3="remap-left-row"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    /** Whether the entry is still offered, by what the panel last asked this computer to let go. */
+    const waits = async () => { await landed(); return page.evaluate(() => [window.__k.at(-1)?.gone.includes('s0.9') ?? false, window.__k.at(-1)?.own.some((x) => x[3].some((y) => y[0] === 40)) ?? false]); };
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    const beside = upTo(2);
+    await postMsg(page, { ...beside, scan: { ...beside.scan, scope: { from: 'ids', ids: ['9:4'] }, places: [beside.scan.places[0], { ...beside.scan.places[1], marks: ['hidden'] }], coverage: { ...beside.scan.coverage, open: 1, marks: { ...beside.scan.coverage.marks, hidden: 1 } } } });
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    await tick('include-hidden');
+    const ticked1 = await waits();
+    await hooks.click(page.locator('[data-p3="remap-change"]'));
+    const still = await text('remap-left-row');
+    ok(JSON.stringify(ticked1) === '[false,false]' && /^Waiting2 matches/.test(still ?? ''), `${where}: ticking hidden layers on a fresh scan leaves the matches waiting for that frame as they were (${JSON.stringify([ticked1, still])})`);
+    await hooks.click(page.locator('[data-p3="remap-scan"]'));
+    await postMsg(page, { ...beside, scan: { ...beside.scan, scope: { from: 'ids', ids: ['9:4'] } } });
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    await pickFirst('40px');
+    const madeNow = await waits();
+    ok(JSON.stringify(madeNow) === '[true,true]', `${where}: and a match made on a fresh scan takes their place (${JSON.stringify(madeNow)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -35597,6 +35802,176 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
 }
 } // 5484
 
+if (runs('5484-names')) {
+console.log(`\n#5484 — a Color or Type row leads with its plain name, and its token is one step away\n${'='.repeat(78)}`);
+// Q-CT3 A. No row of these pages draws a token name. Each token a row is for is at the foot of the picker the row opens,
+// behind the row's ⓘ when it opens nothing, or in the preview's list. EXPECTED: the token is typed for the three rows
+// pressed here; for the sweep it is the row's own `data-role`, looked for everywhere but on the row.
+// MUTATIONS → by name: `plainLabel` keeping the token (lever-kit.ts) → `draws no token`; `token` left out of a picker
+// (color-interactive.ts) → `has its token at its foot`; an icon row that follows its text back to `plainLabel` (color-fills.ts) → `every token … can be found`.
+const tokenish = String.raw`(?:^|\s)(?:inverse\.)?(?:background|foreground|text|icon|border|field|interactive|disabled|scrim|glass|type|font)\.[a-z0-9*-]+`;
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-names ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    await page.evaluate(() => { window.__copied = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied.push(t); } } }); });
+    for (const [place, sel, name, token] of [
+      ['color-fills', '[data-p3="fill-pick"][data-role="border.primary"]', 'Primary border', 'color.border.primary'],
+      ['color-interactive', '[data-p3="int-pick"][data-role="interactive.primary.fill.hover"]', 'Primary fill, hover', 'color.interactive.primary.fill.hover'],
+      ['type', '[data-p3="type-size-desktop"][data-group="display"][data-variant="xl"]', 'Display xl, Desktop', 'type.display.xl.max'],
+    ]) {
+      step = place;
+      await goPlace(page, place);
+      if (place === 'type') await hooks.click(page.locator('[data-p3="type-advanced"]'));
+      const r = await page.evaluate((src) => {
+        const re = new RegExp(src), pane = document.querySelector('[data-p3="levers-pane"]'), prev = document.querySelector('[data-p3="preview-body"]');
+        const inPreview = prev.textContent + [...prev.querySelectorAll('[data-copy]')].map((n) => n.dataset.copy).join(' ');
+        const rows = [...pane.querySelectorAll('.p3-fill-name[data-role]')].filter((n) => n.checkVisibility());
+        const drawn = rows.map((n) => (n.closest('.p3-fillrow, .p3-tsizes-row, .p3-field, .p3-tspace, .p3-tweight, .p3-facerow, .p3-tpin, .p3-titalic') ?? n).innerText).filter((t) => re.test(t));
+        // A size that is off makes no token, and a font style is set for every size at once, so neither has one name to find.
+        const lost = rows.filter((n) => !n.closest('.p3-textra, .p3-tpin') && !n.closest('.p3-fillrow, .p3-tsizes-row, .p3-tspace, .p3-tweight')?.querySelector('.p3-pick:not(:disabled)')
+          && !n.querySelector('.p3-tip')?.textContent.includes(n.dataset.role) && !inPreview.includes(n.dataset.role)).map((n) => n.dataset.role);
+        return { rows: rows.length, drawn: [...new Set(drawn)], lost };
+      }, tokenish);
+      ok(r.rows >= 60 && r.drawn.length === 0, `${where}: #5484 on ${place} no row draws a token name (${r.rows} rows; ${JSON.stringify(r.drawn.slice(0, 3))})`);
+      ok(r.lost.length === 0, `${where}: #5484 on ${place} every token a row no longer draws can be found from it or in the preview (${r.lost.join(', ') || 'none lost'})`);
+      await hooks.click(page.locator(sel));
+      const line = page.locator('[data-p3="levers-pane"] [data-p3="token-line"]');
+      const got = await page.evaluate(() => { const l = document.querySelector('[data-p3="token-line"]'), b = l?.closest('.p3-picker'); return l && { name: b.querySelector('.p3-picker-role').textContent, token: l.firstElementChild.textContent, last: b.lastElementChild === l, cut: l.scrollWidth > l.clientWidth, copy: l.querySelector('[data-p3="token-copy"]').getAttribute('aria-label') }; });
+      ok(JSON.stringify(got) === JSON.stringify({ name, token, last: true, cut: false, copy: `Copy ${token}` }), `${where}: #5484 on ${place} an open row says its plain name and has its token at its foot, whole (${JSON.stringify(got)})`);
+      await hooks.click(line.locator('[data-p3="token-copy"]'));
+      await page.waitForFunction(() => document.querySelector('[data-p3="token-copy"]')?.dataset.copied === 'true', null, { timeout: 3000 }).catch(() => {});
+      const copied = await page.evaluate(() => ({ last: window.__copied.at(-1), said: getComputedStyle(document.querySelector('[data-p3="token-copy"]'), '::after').content }));
+      ok(copied.last === token && copied.said === '"Copied"', `${where}: #5484 on ${place} Copy copies the token and says so (${JSON.stringify(copied)})`);
+    }
+    step = 'a row that opens nothing';
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('[data-p3="focus-row"][data-role="border.focus"] [data-p3="lever-info"]'));
+    const tip = page.locator('.p3-tip:popover-open');
+    ok((await tip.locator('.p3-tip-text').textContent()) === 'color.border.focus', `${where}: #5484 the focus ring's ⓘ says its token`);
+    await hooks.click(tip.locator('[data-p3="token-copy"]'));
+    ok((await page.evaluate(() => window.__copied.at(-1))) === 'color.border.focus' && await tip.isVisible(), `${where}: #5484 its Copy copies the token and leaves the note open`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-names
+
+if (runs('5484-sweep')) {
+console.log(`\n#5484 — every Color and Type row: no doubled word, no shared title, every copied name a real token\n${'='.repeat(78)}`);
+// EXPECTED, from outside the code that builds a row (docs/34): a token is a leaf with a `$value` in the COMMITTED emission
+// `out/prism3.tokens.json`, under its root; the pages show the Prism3 example brand. Every row that opens is opened, and
+// every ⓘ pressed. States a default page doesn't draw are reached by their own controls: icons unpaired, Solid hover
+// fill (with Text button hover on each setting), advanced Type, and a second mode (Dark).
+// MUTATIONS → by name: `pickerName` adding the kind after the first word again → `no name repeats a word`; a Solid fill
+// row titled from its group's key → `says the heading over it`; the surface rows named by their label alone → `says which
+// it is`; that and the foreground kind both dropped → `no two rows open under one title`; `core.` dropped from a Type token,
+// or a size row's Copy naming its group → `every name Copy gives`; the note's two width rules dropped → `the note holds`.
+// Solid hover fill emits roles the committed brand (a tinted wash) has none of, so that state is read against the CLI's own
+// emission of the same brief with `opaque-fill`, written to a folder of its own.
+const EMITTED = JSON.parse(readFileSync(join(REPO, 'packages/engine/out/prism3.tokens.json'), 'utf8'));
+const SOLID = (() => {
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-5484-')), brief = join(dir, 'brief.md');
+  const src = readFileSync(join(REPO, 'packages/engine/examples/prism3.design.md'), 'utf8');
+  writeFileSync(brief, src.replace('outlineInteraction: solid-tint', 'outlineInteraction: opaque-fill'));
+  const r = spawnSync('npx', ['tsx', join(REPO, 'packages/engine/cli.ts'), brief, '--out', dir], { cwd: REPO, encoding: 'utf8' });
+  try { return src.includes('outlineInteraction: solid-tint') && r.status === 0 ? JSON.parse(readFileSync(join(dir, 'prism3.tokens.json'), 'utf8')) : {}; }
+  finally { rmSync(dir, { recursive: true, force: true }); }
+})();
+const ROOT = Object.keys(EMITTED).find((k) => !k.startsWith('$'));
+const isToken = (name, from = EMITTED) => { let n = from[ROOT]; for (const k of name.split('.')) n = n?.[k]; return !!n && n.$value !== undefined; };
+ok(isToken('color.interactive.primary.hover-fill.hover', SOLID) && !isToken('color.interactive.primary.hover-fill.hover'), '#5484 premise: the Solid hover fill emission was made');
+ok(isToken('color.border.focus') && !isToken('font.weight-role.strong') && !isToken('type.display.xl'), '#5484 premise: the emitted file is read leaf by leaf');
+const DOUBLED = /(?:^|[^\p{L}\p{N}])(\p{L}+)[^\p{L}\p{N}]+\1(?![\p{L}\p{N}])/iu;
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-sweep ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'opening';
+  try {
+    const pane = page.locator('[data-p3="levers-pane"]');
+    const PICKS = '[data-p3="levers-pane"] .p3-pick[aria-expanded]:not(:disabled)';
+    const bad = { doubled: new Set(), shared: new Set(), unreal: new Set(), note: new Set(), noName: new Set(), heading: new Set(), kind: new Set() };
+    const counts = { opened: 0, notes: 0, names: 0, kinds: 0 };
+    const sweep = async (state, from = EMITTED) => {
+      step = state;
+      const titles = new Map();
+      const said = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-fill-label, .p3-field-label, .p3-lsec-title, h3)')].filter((n) => n.checkVisibility()).map((n) => n.textContent));
+      for (const t of said) if (DOUBLED.test(t)) bad.doubled.add(`${state}: "${t}"`);
+      // By index, pressed to open and again to close: a press redraws the pane, so no handle outlives it.
+      const n = await page.locator(PICKS).count();
+      for (let i = 0; i < n; i++) {
+        const pick = page.locator(PICKS).nth(i);
+        const row = await pick.evaluate((b) => b.id || b.getAttribute('data-role'));
+        await hooks.click(pick);
+        const got = await page.evaluate((id) => {
+          const pk = document.querySelector('[data-p3="levers-pane"] :is([data-p3="step-picker"], [data-p3="value-picker"])');
+          if (!pk) return { row: id, title: null };
+          return {
+            row: id, title: pk.querySelector('.p3-picker-role')?.textContent ?? null,
+            spoken: pk.getAttribute('aria-label'), heading: pk.closest('[data-p3="int-group"]')?.querySelector('.p3-icol-title')?.textContent ?? '', token: pk.querySelector('[data-p3="token-line"] > span')?.textContent ?? null,
+            copy: pk.querySelector('[data-p3="token-copy"]')?.dataset.copy ?? null,
+          };
+        }, row);
+        await hooks.click(page.locator(PICKS).nth(i));
+        if (!got?.title) { bad.noName.add(`${state}: ${got?.row ?? i}`); continue; }
+        counts.opened++;
+        // A background row and a foreground row share their labels, so each title says which it is. Expected by the row's id.
+        const kind = /^p3-surf-(?!floor)/.test(got.row) ? 'background' : /^p3-pick-(inverse-)?foreground-(primary|secondary|tertiary)$/.test(got.row) ? 'foreground' : null;
+        if (kind) { counts.kinds++; if (!got.title.toLowerCase().includes(kind)) bad.kind.add(`${state}: "${got.title}" (${got.row}) does not say ${kind}`); }
+        // An Interactive picker names the heading over its row, as it reads on screen.
+        if (!got.title.toLowerCase().includes(got.heading.toLowerCase())) bad.heading.add(`${state}: "${got.title}" under "${got.heading}"`);
+        for (const t of [got.title, got.spoken]) if (t && DOUBLED.test(t)) bad.doubled.add(`${state}: "${t}"`);
+        if (titles.has(got.title) && titles.get(got.title) !== got.row) bad.shared.add(`${state}: "${got.title}" (${titles.get(got.title)}, ${got.row})`);
+        titles.set(got.title, got.row);
+        if (got.token !== null) { counts.names++; if (got.copy !== got.token || !isToken(got.copy ?? '', from)) bad.unreal.add(`${got.copy}`); }
+      }
+      const infos = await pane.locator('[data-p3="lever-info"][aria-controls^="p3-tok-"]').count();
+      for (let i = 0; i < infos; i++) {
+        const b = pane.locator('[data-p3="lever-info"][aria-controls^="p3-tok-"]').nth(i);
+        if (!await b.isVisible()) continue;
+        await hooks.click(b);
+        const tip = await page.evaluate(() => {
+          const t = document.querySelector('.p3-tip:popover-open');
+          if (!t) return null;
+          const box = t.getBoundingClientRect();
+          const out = [...t.children].filter((c) => { const r = c.getBoundingClientRect(); return r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5; }).map((c) => c.getAttribute('data-p3') ?? c.className);
+          return { token: t.querySelector('.p3-tip-text').textContent, copy: t.querySelector('[data-p3="token-copy"]')?.dataset.copy ?? null, out,
+            off: box.left < 0 || box.right > document.documentElement.clientWidth || t.querySelector('.p3-tip-text').scrollWidth > t.querySelector('.p3-tip-text').clientWidth + 1, x: !!t.querySelector('[data-p3="tip-close"]') };
+        });
+        if (!tip) { bad.noName.add(`${state}: ⓘ ${i}`); continue; }
+        counts.notes++; counts.names++;
+        if (tip.copy !== tip.token || !isToken(tip.copy ?? '', from)) bad.unreal.add(`${tip.copy}`);
+        if (tip.out.length || tip.off || !tip.x) bad.note.add(`${tip.token}: ${tip.out.join(' ')}${tip.off ? ' off the window' : ''}`);
+        await page.keyboard.press('Escape');
+      }
+    };
+    const advanced = async () => { await goPlace(page, 'type'); const a = page.locator('[data-p3="type-advanced"]'); if (await a.getAttribute('aria-checked') !== 'true') await hooks.click(a); };
+    await goPlace(page, 'color-fills'); await sweep('fills');
+    await hooks.click(page.locator('[data-p3="icons-unpair"]')); await sweep('fills, icons unpaired');
+    await goPlace(page, 'color-contrast'); await sweep('contrast');
+    await goPlace(page, 'color-palettes'); await sweep('palettes');
+    await goPlace(page, 'color-interactive'); await sweep('interactive');
+    await hooks.click(page.locator('[data-p3="outline-method-chips"] [data-value="solid"]').first()); await sweep('interactive, solid hover fill', SOLID);
+    const textHover = page.locator('[data-p3="levers-pane"] [data-p3="button-text-hover-chips"] [data-value="fill"]').first();
+    await hooks.click(textHover); await sweep('interactive, text buttons fill', SOLID);
+    await advanced(); await sweep('type, advanced');
+    ok(counts.opened >= 150 && counts.notes >= 20, `${where}: #5484 the sweep opened the rows (${JSON.stringify(counts)})`);
+    ok(bad.noName.size === 0, `${where}: #5484 every row that opens says a title (${[...bad.noName].slice(0, 6).join(' | ') || 'all do'})`);
+    ok(bad.doubled.size === 0, `${where}: #5484 no name repeats a word side by side (${[...bad.doubled].slice(0, 8).join(' | ') || 'none'})`);
+    ok(bad.shared.size === 0, `${where}: #5484 no two rows open under one title (${[...bad.shared].slice(0, 8).join(' | ') || 'none'})`);
+    ok(bad.heading.size === 0, `${where}: #5484 an open row says the heading over it (${[...bad.heading].slice(0, 6).join(' | ') || 'all do'})`);
+    ok(counts.kinds >= 12 && bad.kind.size === 0, `${where}: #5484 a background or foreground title says which it is (${counts.kinds} read; ${[...bad.kind].slice(0, 6).join(' | ') || 'all do'})`);
+    ok(bad.unreal.size === 0, `${where}: #5484 every name Copy gives is a token the engine emits (${bad.unreal.size}: ${[...bad.unreal].slice(0, 30).join(', ') || 'all real'})`);
+    ok(bad.note.size === 0, `${where}: #5484 the note holds its Copy and its close (${[...bad.note].slice(0, 6).join(' | ') || 'all do'})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-sweep
+
 if (runs('5484-starter')) {
 console.log(`\n#5484 — the starter set, offered in Updates and on Components while the file holds no component\n${'='.repeat(78)}`);
 // Q-FR3 A (the owner, 2026-12-24). EXPECTED is typed here: the twelve sets by id, offered beside Add all in a file that isn't set
@@ -36442,13 +36817,13 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
 } // 6349
 
 if (runs('4187')) {
-console.log(`\n#4187 — Color levers at 1280: one picker column, a name that cuts from its start, a ratio on every row of its group\n${'='.repeat(78)}`);
+console.log(`\n#4187 — Color levers at 1280: one picker column, a plain name that is whole, a ratio on every row of its group\n${'='.repeat(78)}`);
 // Owner decisions of 2026-11-20 (A, A, A). EXPECTED is literal: every picker button in one row list starts at one x (a list
-// is a `.p3-fillrows` box, or an Interactive column); a token that cuts keeps its END in view and its full name in `title`;
+// is a `.p3-fillrows` box, or an Interactive column); a row's plain name is whole (it draws no token since #5484, whose cut 4187.2 was about);
 // and Foreground's Inverse group, which has one row with a contrast target, shows a ratio on all three of its rows while the
 // page group, which has none, shows none. ACTUAL is the page at 1280 × 800.
 // MUTATION: delete the `.p3-fillrow:has(> .p3-btn.p3-pick)` rule in chrome.css → the picker-column arms fail by list name;
-// `tokenLabel` without `direction: rtl` → the name arm; `rows('foreground', …, true)` without its flag → the ratio arm;
+// `.p3-fill-label` given `white-space: nowrap; overflow: hidden; width: 20px` → the name arm; `rows('foreground', …, true)` without its flag → the ratio arm;
 // the fallback ratio measured on `#ffffff` instead of the group's ground → the ratio-value arm, in Dark;
 // the picker button's `aria-label` built from `ratio` instead of `shownRatio` → the spoken-ratio arm.
 for (const theme of ['light', 'dark']) {
@@ -36461,17 +36836,13 @@ for (const theme of ['light', 'dark']) {
         const pane = document.querySelector('[data-p3="levers-pane"]');
         return [...pane.querySelectorAll('.p3-fillrows, [data-p3="interactive-column"]')].filter((b) => b.offsetParent).map((b) => {
           const lefts = [...b.querySelectorAll('.p3-fillrow > .p3-btn.p3-pick')].filter((x) => x.offsetParent).map((x) => Math.round(x.getBoundingClientRect().left * 2) / 2);
-          const cut = [...b.querySelectorAll('.p3-fill-name > .p3-fill-tok')].filter((t) => t.offsetParent && t.scrollWidth > t.clientWidth + 1).map((t) => {
-            const inner = t.firstElementChild.getBoundingClientRect(), box = t.getBoundingClientRect();
-            return { full: t.firstElementChild.textContent, title: t.title, endShown: inner.right <= box.right + 1 && inner.right >= box.right - 2, dir: getComputedStyle(t).direction };
-          });
+          const cut = [...b.querySelectorAll('.p3-fill-name .p3-fill-label')].filter((t) => t.offsetParent && t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent);
           return { name: b.dataset.p3 + (b.dataset.column ? `:${b.dataset.column}` : ''), n: lefts.length, distinct: [...new Set(lefts)].length, cut };
         });
       });
       for (const l of lists.filter((x) => x.n > 1)) ok(l.distinct === 1, `${where} ${place} ${l.name}: its ${l.n} pickers start at one x (read ${l.distinct} different)`);
       const cuts = lists.flatMap((l) => l.cut);
-      ok(cuts.length > 0, `${where} ${place}: at least one token name has to cut here, so the cut is read (read ${cuts.length})`);
-      ok(cuts.every((c) => c.dir === 'rtl' && c.endShown && c.title === c.full), `${where} ${place}: every cut token keeps its end in view and its full name in title (${JSON.stringify(cuts.filter((c) => !(c.dir === 'rtl' && c.endShown && c.title === c.full)).slice(0, 2))})`);
+      ok(cuts.length === 0, `${where} ${place}: every row's plain name is whole (cut: ${JSON.stringify(cuts.slice(0, 3))})`);
       ok(await page.evaluate(() => { const p = document.querySelector('[data-p3="levers-pane"]'); return p.scrollWidth <= p.clientWidth + 1; }), `${where} ${place}: the levers pane does not overhang`);
     }
     await goPlace(page, 'color-fills');
@@ -37028,6 +37399,53 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
   } finally { await ctx.close(); }
 }
 } // 6065
+
+if (runs('5761')) {
+console.log(`\n#5761 — Italic styles, with an added brand picked, is that brand's own\n${'='.repeat(78)}`);
+// Prism3's Brand B sets Display and Title italic, and Body ships both for the whole file. EXPECTED, typed. The reason is DRAFT.
+// MUTATIONS: `own` null in `italicRow` (type.ts) → every arm; `refuse` without its whole-file reason → the first.
+const WHOLE_5761 = 'Upright + italic is set for the whole file. Pick the main brand to change it.';
+for (const host of ['web', 'figma']) {
+  const where = `5761 ${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const rowOf = (g) => page.evaluate((x) => { const r = document.querySelector(`[data-p3="levers-pane"] [data-p3="italic-row"][data-group="${x}"]`), c = [...r.querySelectorAll('.p3-chip')];
+      return { on: c.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.value), off: c.filter((b) => b.disabled).map((b) => b.dataset.value), why: [...r.querySelectorAll('[data-p3="italic-refused"]')].map((n) => n.textContent) }; }, g);
+    const chip = (g, v) => page.locator(`[data-p3="levers-pane"] [data-p3="italic-row"][data-group="${g}"] [data-value="${v}"]`);
+    await goPlace(page, 'type');
+    if (!(await page.locator('[data-p3="italic-row"]').count())) await hooks.click(page.locator('[data-p3="type-advanced"]').first());
+    await hooks.need(page, '[data-p3="italic-row"]');
+    const main = await rowOf('display');
+    // #6464: the preview draws the picked brand's italics: the sample, the scale and the styles table. MUTATION: `italicIn`
+    // (ui/fonts.ts) reading `italicDefault` alone → this arm.
+    const drawn = () => page.evaluate(() => { const st = (n) => (n ? getComputedStyle(n).fontStyle : null);
+      return [st(document.querySelector('[data-p3="type-sample-line"][data-group="display"] .tsm-text')), st(document.querySelector('[data-p3="type-scale-row"][data-style^="display."] .mtbl-spec-t')),
+        document.querySelector('[data-p3="styles-preview-row"][data-group="display"] [data-p3="styles-preview-italic"]')?.textContent, st(document.querySelector('[data-p3="type-sample-line"][data-group="label"] .tsm-text'))]; });
+    const mainDrawn = await drawn();
+    step = 'Brand B';
+    await pickMode(page, 'brand-b-light');
+    await page.waitForFunction(() => document.querySelector('[data-p3="italic-row"][data-group="display"] [data-value="only"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const [disp, label, body] = [await rowOf('display'), await rowOf('label'), await rowOf('body')];
+    ok(canon([main.on, disp.on, disp.off, disp.why, label.on, label.off]) === canon([['upright'], ['only'], ['both'], [WHOLE_5761], ['upright'], ['both']]) && canon([body.on, body.off, body.why]) === canon([['both'], ['upright', 'only'], [WHOLE_5761]]),
+      `${where}: #5761 shown: Brand B's own choice, with Upright + italic held and why (${JSON.stringify({ main, disp, label, body })})`);
+    const brandDrawn = await drawn();
+    ok(canon(mainDrawn) === canon(['normal', 'normal', 'Upright', 'normal']) && canon(brandDrawn) === canon(['italic', 'italic', 'Italic only', 'normal']), `${where}: #6464 preview: Brand B's Display is drawn italic, and the main brand's upright (${JSON.stringify([mainDrawn, brandDrawn])})`);
+    step = 'an edit';
+    await hooks.click(chip('display', 'upright'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="italic-row"][data-group="display"] [data-value="upright"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const edited = await rowOf('display');
+    await pickMode(page, 'light');
+    await page.waitForFunction(() => document.querySelector('[data-p3="italic-row"][data-group="body"] [data-value="upright"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const back = await rowOf('display');
+    ok(canon([edited.on, back.on]) === canon([['upright'], ['upright']]), `${where}: #5761 an edit: Upright on Brand B's Display takes, and the main brand reads as it did (${JSON.stringify({ edited, back })})`);
+    if (host === 'web') { const b = await persisted(page); ok(canon([b.typography?.italicDefault ?? null, b.modeLevers['brand-b-light'].italicDefault, b.modeLevers['brand-b-dark'].italicDefault]) === canon([null, ['title'], ['title']]), `${where}: #5761 stored: both of Brand B's modes, never the main brand's list (${JSON.stringify([b.typography?.italicDefault, b.modeLevers])})`); }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5761 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5761
 
 if (runs('6212')) {
 console.log(`\n#6212 — the frame list is released when the write ends, and says nothing over an empty list\n${'='.repeat(78)}`);

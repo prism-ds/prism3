@@ -225,7 +225,7 @@ export const promoteLever = (section: HTMLElement, b: LeverBlock): void => {
  *  its own note (S4f, QA-B6: Surfaces & fills' contrast floor row). The same classes and the same hook as the
  *  lever's (`lever-info`): it opens help and edits nothing. The caller places the tip, right after the button in reading
  *  order; since #4872 it opens as a floating tip (`floatingTip`) over the page, so where it sits moves nothing. */
-export const infoTip = (id: string, label: string, text: string): { button: HTMLButtonElement; tip: HTMLElement } => {
+export const infoTip = (id: string, label: string, text: string, tools?: () => HTMLElement): { button: HTMLButtonElement; tip: HTMLElement } => {
   const button = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-info'), 'lever-info');
   button.type = 'button';
   button.setAttribute('aria-label', `About ${label}`);
@@ -236,7 +236,7 @@ export const infoTip = (id: string, label: string, text: string): { button: HTML
   tip.id = id;
   const say = h('p', 'p3-tip-text', text);
   tip.append(say);
-  floatingTip(button, tip, say);
+  floatingTip(button, tip, say, tools);
   return { button, tip };
 };
 
@@ -278,16 +278,20 @@ export const paintSwatch = (sw: HTMLElement, fill: { hex: string; alpha?: number
   sw.append(wsh);
 };
 
-/** A control's name and the token it sets (the owner's QA-B2, 2026-10-02): the label first, so it is read first,
- *  and the token under it, in mono. Every fill row, every Surfaces & fills field and every Type family row draws
- *  its name through this one helper, so the order is decided once. It reverses #1980's "token first" (and Type's
- *  Q68 order with it). A `forId` makes it the control's `<label>`. `onLine` (#2217, heading pass 2): a label stacked
- *  over its control, with nothing on its right, puts the token flush right on its own line, wrapping under it when the
- *  two do not fit (and always at the narrow tier); the DOM order stays label, then token. */
-export const tokenLabel = (token: string, label: string, forId?: string, opts: { onLine?: boolean; wrap?: boolean } = {}): HTMLElement => {
-  const l = h(forId ? 'label' : 'div', opts.onLine ? 'p3-fill-name p3-fill-name-online' : 'p3-fill-name');
+/** A control's plain name, alone: every Color and Type row (#5484, Q-CT3 A). `token` marks the row (`data-role`) and is drawn
+ *  one step away, in what the row opens (`ui/token-line.ts`) or in the preview's list. A `forId` makes it the control's
+ *  `<label>`. */
+export const plainLabel = (token: string, label: string, forId?: string): HTMLElement => {
+  const l = h(forId ? 'label' : 'div', 'p3-fill-name');
   if (forId && l instanceof HTMLLabelElement) l.htmlFor = forId;
   l.dataset.role = token;
+  l.append(h('b', 'p3-fill-label', label));
+  return l;
+};
+/** A control's name with the token it sets under it, in mono (the owner's QA-B2, 2026-10-02): the label first, so it is read
+ *  first. Motion's and Layout's rows. */
+export const tokenLabel = (token: string, label: string, forId?: string, opts: { wrap?: boolean } = {}): HTMLElement => {
+  const l = plainLabel(token, label, forId);
   // `wrap` (#3553 M3 A): the token wraps at its dots rather than ellipsizing, with a `<wbr>` after each dot (the Style
   // guide pills' pattern), which adds nothing to `textContent`.
   const tok = h('span', opts.wrap ? 'p3-fill-tok p3-fill-tok-wrap' : 'p3-fill-tok');
@@ -296,7 +300,7 @@ export const tokenLabel = (token: string, label: string, forId?: string, opts: {
   // name is the `title`.
   if (!opts.wrap) { const nm = h('span', undefined, token); nm.dir = 'ltr'; tok.append(nm); tok.title = token; }
   if (opts.wrap) token.split('.').forEach((seg, i, all) => { tok.append(i < all.length - 1 ? `${seg}.` : seg); if (i < all.length - 1) tok.append(h('wbr')); });
-  l.append(h('b', 'p3-fill-label', label), tok);
+  l.append(tok);
   return l;
 };
 
