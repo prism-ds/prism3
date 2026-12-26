@@ -1,6 +1,6 @@
 {
   "componentContractVersion": "8.2.0",
-  "componentSchemaVersion": "1.11.0",
+  "componentSchemaVersion": "1.12.0",
   "note": "Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. `components` is the component-contract surface: per component, its name and status, its props (type, required, default, values), states, variant axes and values, and slots; for a component built as standalone components, each one's name; and any deprecated names that still resolve. `schema.shape` is the component schema: the shape of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.",
   "schema": {
     "source": "packages/engine/schema/component-defs.schema.json",
@@ -567,6 +567,9 @@
       "#/$defs/spec/properties/focusRing/items/properties/style $ref=\"#/$defs/token\"",
       "#/$defs/spec/properties/focusRing/items/properties/width",
       "#/$defs/spec/properties/focusRing/items/properties/width $ref=\"#/$defs/token\"",
+      "#/$defs/spec/properties/hitTarget",
+      "#/$defs/spec/properties/hitTarget type=\"object\"",
+      "#/$defs/spec/properties/hitTarget/additionalProperties $ref=\"#/$defs/value\"",
       "#/$defs/spec/properties/id",
       "#/$defs/spec/properties/id $ref=\"#/$defs/id\"",
       "#/$defs/spec/properties/literal",
