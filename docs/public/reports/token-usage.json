@@ -7892,16 +7892,18 @@
         },
         "menu-item": {
           "keys": [
+            "destructive.icon.focus-visible",
             "destructive.icon.hover"
           ],
           "parts": {
             "checkGlyph": {
-              "members": 1,
+              "members": 2,
               "where": {
                 "intent": [
                   "destructive"
                 ],
                 "state": [
+                  "focus-visible",
                   "hover"
                 ],
                 "type": [
@@ -7910,12 +7912,13 @@
               }
             },
             "leadingVisual": {
-              "members": 1,
+              "members": 2,
               "where": {
                 "intent": [
                   "destructive"
                 ],
                 "state": [
+                  "focus-visible",
                   "hover"
                 ],
                 "type": [
@@ -8144,13 +8147,12 @@
           ],
           "parts": {
             "checkGlyph": {
-              "members": 2,
+              "members": 1,
               "where": {
                 "intent": [
                   "destructive"
                 ],
                 "state": [
-                  "focus-visible",
                   "rest"
                 ],
                 "type": [
@@ -8159,13 +8161,12 @@
               }
             },
             "leadingVisual": {
-              "members": 2,
+              "members": 1,
               "where": {
                 "intent": [
                   "destructive"
                 ],
                 "state": [
-                  "focus-visible",
                   "rest"
                 ],
                 "type": [
@@ -8445,16 +8446,50 @@
         },
         "menu-item": {
           "keys": [
+            "destructive.indicator.focus-visible",
+            "destructive.indicator.hover",
+            "destructive.label.focus-visible",
             "destructive.label.hover"
           ],
           "parts": {
-            "label": {
-              "members": 1,
+            "description": {
+              "members": 2,
               "where": {
                 "intent": [
                   "destructive"
                 ],
                 "state": [
+                  "focus-visible",
+                  "hover"
+                ],
+                "type": [
+                  "action"
+                ]
+              }
+            },
+            "label": {
+              "members": 2,
+              "where": {
+                "intent": [
+                  "destructive"
+                ],
+                "state": [
+                  "focus-visible",
+                  "hover"
+                ],
+                "type": [
+                  "action"
+                ]
+              }
+            },
+            "shortcut": {
+              "members": 2,
+              "where": {
+                "intent": [
+                  "destructive"
+                ],
+                "state": [
+                  "focus-visible",
                   "hover"
                 ],
                 "type": [
@@ -8494,10 +8529,39 @@
         },
         "menu-item": {
           "keys": [
+            "destructive.indicator.pressed",
             "destructive.label.pressed"
           ],
           "parts": {
+            "description": {
+              "members": 1,
+              "where": {
+                "intent": [
+                  "destructive"
+                ],
+                "state": [
+                  "pressed"
+                ],
+                "type": [
+                  "action"
+                ]
+              }
+            },
             "label": {
+              "members": 1,
+              "where": {
+                "intent": [
+                  "destructive"
+                ],
+                "state": [
+                  "pressed"
+                ],
+                "type": [
+                  "action"
+                ]
+              }
+            },
+            "shortcut": {
               "members": 1,
               "where": {
                 "intent": [
@@ -8549,13 +8613,12 @@
           ],
           "parts": {
             "label": {
-              "members": 2,
+              "members": 1,
               "where": {
                 "intent": [
                   "destructive"
                 ],
                 "state": [
-                  "focus-visible",
                   "rest"
                 ],
                 "type": [
@@ -11202,10 +11265,33 @@
         },
         "menu-item": {
           "keys": [
+            "default.indicator.hover",
             "default.label.hover"
           ],
           "parts": {
+            "description": {
+              "members": 2,
+              "where": {
+                "intent": [
+                  "default"
+                ],
+                "state": [
+                  "hover"
+                ]
+              }
+            },
             "label": {
+              "members": 2,
+              "where": {
+                "intent": [
+                  "default"
+                ],
+                "state": [
+                  "hover"
+                ]
+              }
+            },
+            "shortcut": {
               "members": 2,
               "where": {
                 "intent": [
@@ -11499,10 +11585,33 @@
         },
         "menu-item": {
           "keys": [
+            "default.indicator.pressed",
             "default.label.pressed"
           ],
           "parts": {
+            "description": {
+              "members": 2,
+              "where": {
+                "intent": [
+                  "default"
+                ],
+                "state": [
+                  "pressed"
+                ]
+              }
+            },
             "label": {
+              "members": 2,
+              "where": {
+                "intent": [
+                  "default"
+                ],
+                "state": [
+                  "pressed"
+                ]
+              }
+            },
+            "shortcut": {
               "members": 2,
               "where": {
                 "intent": [
@@ -11814,9 +11923,21 @@
         },
         "menu-item": {
           "keys": [
+            "default.indicator.focus-visible",
             "default.label"
           ],
           "parts": {
+            "description": {
+              "members": 2,
+              "where": {
+                "intent": [
+                  "default"
+                ],
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            },
             "label": {
               "members": 4,
               "where": {
@@ -11826,6 +11947,17 @@
                 "state": [
                   "focus-visible",
                   "rest"
+                ]
+              }
+            },
+            "shortcut": {
+              "members": 2,
+              "where": {
+                "intent": [
+                  "default"
+                ],
+                "state": [
+                  "focus-visible"
                 ]
               }
             }
@@ -19098,23 +19230,17 @@
           ],
           "parts": {
             "description": {
-              "members": 12,
+              "members": 3,
               "where": {
                 "state": [
-                  "focus-visible",
-                  "hover",
-                  "pressed",
                   "rest"
                 ]
               }
             },
             "shortcut": {
-              "members": 12,
+              "members": 3,
               "where": {
                 "state": [
-                  "focus-visible",
-                  "hover",
-                  "pressed",
                   "rest"
                 ]
               }

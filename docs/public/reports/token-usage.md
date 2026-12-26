@@ -875,8 +875,8 @@ Type: color. Bound by 3 component(s).
 | button-destructive | `outline.icon.hover`, `text.icon.hover` | leadingVisual | appearance: outline, text · leading: true · state: hover · surface: default (18 of 576) |
 |  |  | trailingVisual | appearance: outline, text · state: hover · surface: default · trailing: true (18 of 576) |
 | icon-button-destructive | `ghost.icon.hover`, `outline.icon.hover` | icon | appearance: ghost, outline · state: hover · surface: default (12 of 216) |
-| menu-item | `destructive.icon.hover` | checkGlyph | intent: destructive · state: hover · type: action (1 of 15) |
-|  |  | leadingVisual | intent: destructive · state: hover · type: action (1 of 15) |
+| menu-item | `destructive.icon.focus-visible`, `destructive.icon.hover` | checkGlyph | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
+|  |  | leadingVisual | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
 
 ### `color.interactive.destructive.icon.pressed`
 
@@ -901,8 +901,8 @@ Type: color. Bound by 3 component(s).
 |  |  | trailingVisual | appearance: outline, text · state: focus-visible, pending, rest · surface: default · trailing: true (45 of 576) |
 | icon-button-destructive | `ghost.icon`, `outline.icon` | icon | appearance: ghost, outline · state: focus-visible, rest · surface: default (24 of 216) |
 |  |  | spinner | appearance: ghost, outline · state: pending · surface: default (12 of 216) |
-| menu-item | `destructive.icon` | checkGlyph | intent: destructive · state: focus-visible, rest · type: action (2 of 15) |
-|  |  | leadingVisual | intent: destructive · state: focus-visible, rest · type: action (2 of 15) |
+| menu-item | `destructive.icon` | checkGlyph | intent: destructive · state: rest · type: action (1 of 15) |
+|  |  | leadingVisual | intent: destructive · state: rest · type: action (1 of 15) |
 
 ### `color.interactive.destructive.on-fill`
 
@@ -942,7 +942,9 @@ Type: color. Bound by 2 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.label.hover`, `text.label.hover` | label | appearance: outline, text · state: hover · surface: default (36 of 576) |
-| menu-item | `destructive.label.hover` | label | intent: destructive · state: hover · type: action (1 of 15) |
+| menu-item | `destructive.indicator.focus-visible`, `destructive.indicator.hover`, `destructive.label.focus-visible`, `destructive.label.hover` | description | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
+|  |  | label | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
+|  |  | shortcut | intent: destructive · state: focus-visible, hover · type: action (2 of 15) |
 
 ### `color.interactive.destructive.text.pressed`
 
@@ -951,7 +953,9 @@ Type: color. Bound by 2 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.label.pressed`, `text.label.pressed` | label | appearance: outline, text · state: pressed · surface: default (36 of 576) |
-| menu-item | `destructive.label.pressed` | label | intent: destructive · state: pressed · type: action (1 of 15) |
+| menu-item | `destructive.indicator.pressed`, `destructive.label.pressed` | description | intent: destructive · state: pressed · type: action (1 of 15) |
+|  |  | label | intent: destructive · state: pressed · type: action (1 of 15) |
+|  |  | shortcut | intent: destructive · state: pressed · type: action (1 of 15) |
 
 ### `color.interactive.destructive.text.rest`
 
@@ -960,7 +964,7 @@ Type: color. Bound by 2 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | button-destructive | `outline.label`, `text.label` | label | appearance: outline, text · state: focus-visible, pending, rest · surface: default (108 of 576) |
-| menu-item | `destructive.label` | label | intent: destructive · state: focus-visible, rest · type: action (2 of 15) |
+| menu-item | `destructive.label` | label | intent: destructive · state: rest · type: action (1 of 15) |
 
 ### `color.interactive.neutral.border.hover`
 
@@ -1220,7 +1224,9 @@ Type: color. Bound by 10 component(s).
 | choice-tile | `checked.indicator.hover`, `checked.label.hover`, `unchecked.indicator.hover`, `unchecked.label.hover` | description | state: hover (24 of 120) |
 |  |  | label | state: hover (24 of 120) |
 | link | `neutral.label.hover` | label | state: hover · surface: default · tone: neutral (16 of 256) |
-| menu-item | `default.label.hover` | label | intent: default · state: hover (2 of 15) |
+| menu-item | `default.indicator.hover`, `default.label.hover` | description | intent: default · state: hover (2 of 15) |
+|  |  | label | intent: default · state: hover (2 of 15) |
+|  |  | shortcut | intent: default · state: hover (2 of 15) |
 | nav-item | `label.hover` | label | state: hover (12 of 48) |
 |  |  | labelReserve | state: hover (12 of 48) |
 | pagination-item | `unselected.next.label.hover`, `unselected.page.label.hover`, `unselected.previous.label.hover` | label | labeled: false · selection: unselected · state: hover · style: border · type: page (3 of 87) |
@@ -1244,7 +1250,9 @@ Type: color. Bound by 10 component(s).
 | choice-tile | `checked.indicator.pressed`, `checked.label.pressed`, `unchecked.indicator.pressed`, `unchecked.label.pressed` | description | state: pressed (24 of 120) |
 |  |  | label | state: pressed (24 of 120) |
 | link | `neutral.label.pressed` | label | state: pressed · surface: default · tone: neutral (16 of 256) |
-| menu-item | `default.label.pressed` | label | intent: default · state: pressed (2 of 15) |
+| menu-item | `default.indicator.pressed`, `default.label.pressed` | description | intent: default · state: pressed (2 of 15) |
+|  |  | label | intent: default · state: pressed (2 of 15) |
+|  |  | shortcut | intent: default · state: pressed (2 of 15) |
 | nav-item | `label.pressed` | label | state: pressed (12 of 48) |
 |  |  | labelReserve | state: pressed (12 of 48) |
 | pagination-item | `unselected.next.label.pressed`, `unselected.page.label.pressed`, `unselected.previous.label.pressed` | label | labeled: false · selection: unselected · state: pressed · style: border · type: page (3 of 87) |
@@ -1269,7 +1277,9 @@ Type: color. Bound by 11 component(s).
 | choice-tile | `checked.indicator`, `checked.label`, `unchecked.label` | description | selection: checked · state: focus-visible, rest (24 of 120) |
 |  |  | label | state: focus-visible, rest (48 of 120) |
 | link | `neutral.label` | label | state: focus-visible, rest · surface: default · tone: neutral (32 of 256) |
-| menu-item | `default.label` | label | intent: default · state: focus-visible, rest (4 of 15) |
+| menu-item | `default.indicator.focus-visible`, `default.label` | description | intent: default · state: focus-visible (2 of 15) |
+|  |  | label | intent: default · state: focus-visible, rest (4 of 15) |
+|  |  | shortcut | intent: default · state: focus-visible (2 of 15) |
 | nav-item | `label` | label | state: focus-visible, rest (24 of 48) |
 |  |  | labelReserve | state: focus-visible, rest (24 of 48) |
 | pagination-item | `selected.page.label`, `unselected.next.label`, `unselected.page.label`, `unselected.previous.label` | label | labeled: false · state: focus-visible, rest · type: page (18 of 87) |
@@ -2304,8 +2314,8 @@ Type: color. Bound by 22 component(s).
 |  |  | label | emphasis: secondary · state: rest (6 of 24) |
 | field-message | `default.label` | label | status: default (1 of 4) |
 | menu-group | `label` | heading | every member (1 of 1) |
-| menu-item | `indicator` | description | state: focus-visible, hover, pressed, rest (12 of 15) |
-|  |  | shortcut | state: focus-visible, hover, pressed, rest (12 of 15) |
+| menu-item | `indicator` | description | state: rest (3 of 15) |
+|  |  | shortcut | state: rest (3 of 15) |
 | number-input | `indicator`, `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
 |  |  | prefix | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |
 |  |  | suffix | state: filled, focus-visible, focus-visible-filled, hover, read-only, rest (72 of 84) |

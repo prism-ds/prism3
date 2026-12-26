@@ -24811,6 +24811,37 @@ arm: {
         `#4123 K2 reader: the #4007 K2 arm reads a DTCG 2025.10 color object (srgb components + alpha), and every committed panel, wash and ring it read was one (got ${JSON.stringify(typed)}; ${committedObjectReads} object reads over ${cells} cells)`);
       ok(cells >= 20 && best < 3, `#4007 K2: the item highlight (neutral hover wash over the raised panel) stays under 3:1 against the panel in every brand and mode, so the ring is drawn (best ${best.toFixed(2)}:1 over ${cells} cells; no wash to measure: ${noWash.join(', ') || 'none'})`);
       ok(cells >= 20 && ringLow >= 3, `#5483 menu-item ring on the highlight: the focus ring is at least 3:1 on the item's own highlight in every brand and mode (lowest ${ringLow.toFixed(2)}:1, ${ringAt})`);
+      // #6035 row 8 (owner A, 2026-12-26): on the highlight the shortcut and the description take the label's color, a
+      // destructive item takes its hover color with keyboard focus too, and every word clears 4.5:1 there. The colors are read
+      // off the built members and the ratios off the resolved hexes; the bar and the two fixed links are typed here.
+      // MUTATIONS: `default.indicator.hover` removed → `description` is not the label's color, and 3.65:1 in ref-legacy light;
+      // `destructive.label.focus-visible` removed → the destructive focus line, and 4.19:1 in ref-legacy dark.
+      {
+        type Pn = AnatomyPlan['root'];
+        const named = (n: Pn, name: string): Pn | undefined => n.name === name ? n : n.children.map((k) => named(k, name)).find(Boolean);
+        const plans = figmaAnatomySet(item, { swapTarget: 'placeholder' });
+        const inkAt = (p: AnatomyPlan, part: string) => (named(p.root, part) as { paints?: Record<string, string> } | undefined)?.paints?.fills ?? 'none';
+        const lit = plans.filter((p) => ['hover', 'pressed', 'focus-visible'].includes(p.coord.state!)), apart: string[] = [], low6035: string[] = [];
+        for (const p of plans) for (const part of ['description', 'shortcut']) {
+          const want = lit.includes(p) ? inkAt(p, 'label') : p.coord.state === 'rest' ? 'color/text/secondary' : 'color/disabled/text';
+          if (inkAt(p, part) !== want) apart.push(`${planComponentName(p)} ${part} ${inkAt(p, part)}`);
+        }
+        const themes = [...corpus(), { id: 'prism3', theme: exampleTheme('#6035 prism3', () => brandTheme(readExampleBrand('./examples/prism3.design.md'))) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
+        let words = 0, lowest = Infinity;
+        for (const { id, theme } of themes) for (const m of resolveAllModes(theme)) for (const p of plans.filter((q) => q.coord.state !== 'disabled')) {
+          const R = m.roles as Record<string, { hex: string; alpha?: number }>, role = (v: string) => R[v.replace(/^color\//, '').replace(/\//g, '.')];
+          const wash = role((p.root as { paints?: Record<string, string> }).paints?.fills ?? 'none'), panel = hexToRgb(R['foreground.raised']!.hex);
+          const under = wash ? composite(panel, hexToRgb(wash.hex), wash.alpha ?? 1) : panel;
+          for (const part of ['label', 'description', 'shortcut']) {
+            const x = contrast(hexToRgb(role(inkAt(p, part))!.hex), under); words++; lowest = Math.min(lowest, x);
+            if (x < 4.5) low6035.push(`${id.split(' ')[0]} ${m.mode} ${planComponentName(p)} ${part} ${x.toFixed(2)}`);
+          }
+        }
+        ok(lit.length === 9 && apart.length === 0, `#6035 menu-item: on the highlight the shortcut and description take the label's color, and secondary text at rest (${lit.length} highlighted members; off: ${apart.slice(0, 4).join('; ') || 'none'})`);
+        const red = lit.filter((p) => p.coord.intent === 'destructive' && p.coord.state !== 'pressed').map((p) => `${p.coord.state} ${inkAt(p, 'label')}`).join(', ');
+        ok(red === 'hover color/interactive/destructive/text/hover, focus-visible color/interactive/destructive/text/hover', `#6035 menu-item: a destructive label takes its hover color under the pointer and with keyboard focus (got ${red})`);
+        ok(words >= 1500 && low6035.length === 0, `#6035 menu-item: the label, description and shortcut clear 4.5:1 on the panel and on the highlight, in every brand and mode, across ${words} (lowest ${lowest.toFixed(2)}:1; under: ${low6035.slice(0, 4).join('; ') || 'none'})`);
+      }
       const ring = item.anatomy.parts.focusRing;
       ok(ring?.kind === 'absolute' && ring.nests === 'focus-ring' && ring.when === 'focus-visible' && item.tokens['default.overlay.focus-visible'] === 'color.interactive.neutral.overlay.hover',
         '#4007 K2 A: a focus-visible item shows the highlight and the shared focus ring');
@@ -44437,7 +44468,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6035 space-acts', ['menu', 'menu-item'], 'Enter and Space act on the item'],
     ['#6035 veil-each-mode', ['veil'], 'the veil is the same in light and dark, but text colors flip'],
     ['#6035 heading-takes-focus', ['banner', 'dialog'], 'given tabindex="-1"'],
-    ['#6035 highlight-contrast', ['menu-item'], 'on the highlight a destructive label, the description and the shortcut can fall below it'],
+    ['#6035 highlight-contrast', ['menu-item'], 'the label, description and shortcut clear 4.5:1 on the panel and on the highlight'],
     ['#6035 #6034 long-words', ['badge', 'banner', 'dialog', 'progress', 'slider', 'tag', 'toast', 'tooltip'], 'Set overflow-wrap: anywhere on the text'],
     ['#6034 group-holds-focus', ['tag-group'], 'The group takes tabindex="-1" so it can hold that focus, and shows the focus ring while it does'],
     ['#6034 disabled-tag', ['tag', 'tag-group'], 'give a disabled tag aria-disabled="true", not the native disabled attribute'],
@@ -44462,7 +44493,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6038 tag-type', ['tag'], 'Set type="button" on every button in it'],
   ];
   const GONE: [id: string, phrase: string][] = [
-    ['dialog', 'the only part that scrolls'], ['dialog', 'need not stay pinned'], ['code-input', 'auto: each cell at its size. full'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
+    ['dialog', 'the only part that scrolls'], ['dialog', 'need not stay pinned'], ['code-input', 'auto: each cell at its size. full'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'on the highlight a destructive label, the description and the shortcut can fall below it'],
     ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
