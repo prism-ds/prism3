@@ -15114,8 +15114,8 @@ for (const host of ['web', 'figma']) {
         `#2931 Q579 A, #2905 Q10 A: ${host} ${w}: Tag options: its drafted title and description, and Tag style's chips (${JSON.stringify(r.to)})`);
       const B = r.buttons, F = r.fields;
       ok(!!B && !!F && JSON.stringify(B.ids) === JSON.stringify(['button', 'button-destructive', 'button-group', 'button-neutral'])
-        && JSON.stringify(F.ids) === JSON.stringify(['card-number-field', 'code-input', 'code-input-cell', 'password-field', 'search-field', 'select', 'text-field', 'textarea']) && B.folds + B.families + F.folds + F.families === 0,
-        `#2905 Q8 A: ${host} ${w}: Buttons lists its four sets and Fields its eight sets (Code input since Q-2789.3 A, its cell beside it since #2989, Card number field since #2343 PR 4), each a row, with no family row and no fold (${JSON.stringify({ b: B?.ids, f: F?.ids, folds: [B?.folds, F?.folds], families: [B?.families, F?.families] })})`);
+        && JSON.stringify(F.ids) === JSON.stringify(['card-number-field', 'code-input', 'code-input-cell', 'number-input', 'password-field', 'search-field', 'select', 'text-field', 'textarea']) && B.folds + B.families + F.folds + F.families === 0,
+        `#2905 Q8 A: ${host} ${w}: Buttons lists its four sets and Fields its nine sets (Code input since Q-2789.3 A, its cell beside it since #2989, Card number field since #2343 PR 4, Number input since #2606), each a row, with no family row and no fold (${JSON.stringify({ b: B?.ids, f: F?.ids, folds: [B?.folds, F?.folds], families: [B?.families, F?.families] })})`);
       ok(!r.other.some((t) => /^(Buttons|Button|Card number field|Code input|Text field|Password field|Search field|Select|Textarea|Tag|Dialog|Banner|Radio)$/.test(t)) && r.other.includes('Badge') && r.other.includes('Toast'),
         `#2905 Q6 A: ${host} ${w}: every other component is in Other components, and none of the grouped ones (${r.other.join(', ')})`);
       for (const [name, e] of [['Buttons', B], ['Fields', F], ['Tag', T], ['Dialog', D], ['Banner', BN], ['Radio', RD]]) {
@@ -23454,11 +23454,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: Q833 A, #4940: a row's box turned on queues its set in the file with one add-queue write marked add, ticks, and the badge counts it (${JSON.stringify(one)})`);
     await hooks.click(page.locator('[data-p3="cp-box"][data-key="sec=fields"]'));
     const rest = await lastQ();
-    ok(canon(rest) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell'], on: true, add: true }),
+    ok(canon(rest) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell', 'number-input'], on: true, add: true }),
       `${where}: call 8, #4940: a mixed section box queues the rest, and only the rest, marked add (${JSON.stringify(rest)})`);
     await hooks.click(page.locator('[data-p3="cp-box"][data-key="sec=fields"]'));
     const off = await lastQ();
-    ok(canon(off) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell', 'password-field', 'search-field', 'textarea'], on: false }),
+    ok(canon(off) === canon({ type: 'add-queue', ids: ['card-number-field', 'code-input', 'code-input-cell', 'number-input', 'password-field', 'search-field', 'textarea'], on: false }),
       `${where}: call 8, #4940: an all-on section box takes every set it could add out of the queue, never one the file holds, unmarked (${JSON.stringify(off)})`);
     step = 'a family partly in the file';
     // R5: Radio's control in the file and nothing of Radio queued: the family's box queues its two missing parts.

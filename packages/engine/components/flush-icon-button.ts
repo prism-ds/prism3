@@ -295,7 +295,7 @@ export const flushIconButton: ComponentDef = {
     primaryPurpose: 'Trigger an action inside another component, with a bare glyph that sits flush with the content edge or a glyph in a light circle.',
     whenToUse: 'The minus and plus of a counter, a card\'s close, or any icon action inside a component. `shape=flush` where the glyph must line up with the content edge; `shape=round` where the buttons stand on their own beside a value. `tone=neutral` for most; `tone=primary` where the action carries the brand.',
     avoidWhen: 'It stands on its own in a toolbar or a header (use IconButton or IconButton.Neutral, which has a visible box). The action needs the destructive color (use IconButton.Destructive). It would sit inside an element that is already a button, such as an accordion header or a tab. You cannot supply an accessible name.',
-    commonPartners: ['icon', 'focus-ring', 'counter', 'dialog', 'toast', 'breadcrumb-item', 'banner', 'popover'],
+    commonPartners: ['icon', 'focus-ring', 'counter', 'number-input', 'dialog', 'toast', 'breadcrumb-item', 'banner', 'popover'],
     triggerKeywords: ['flush icon button', 'bare icon button', 'round icon button in a counter', 'counter plus minus', 'card close icon', 'stepper button', 'primary flush icon button', 'inline add button'],
     generationPriority: 4,
   },
@@ -303,7 +303,7 @@ export const flushIconButton: ComponentDef = {
   composition: {
     composesWith: ['focus-ring'],
     alternativeTo: ['icon-button-neutral', 'icon-button'],
-    planned: ['number-field', 'card'],
+    planned: ['card'],
     replacesPatterns: ['an `<svg>` with a click handler and no button', 'an IconButton with its padding overridden to zero'],
   },
 

@@ -4899,6 +4899,7 @@ it03: {
       // #2317: the Password field binds text-field's token block exactly, through the shared field factory.
       'password-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2888: the Search field too.
+      'number-input': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       'search-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
       // #2343 PR 4: the Card number field too.
       'card-number-field': { keys: ['pad-x', 'pad-y', 'gap'], sizes: ['small', 'medium', 'large'] },
@@ -4955,6 +4956,7 @@ it03: {
       'text-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       'password-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       'search-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
+      'number-input': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       // Apple and Facebook move one step with density, Button's numbers; Google stays at 12 / 12 and an 8 gap at
       // every density, and its block padding (third of its four) steps 4 · 8 · 8 from comfortable.
       'sign-in-button': {
@@ -5109,6 +5111,7 @@ it03: {
       'password-field': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       // #2888: the Search field, TextField's gap through the shared field factory.
       'search-field': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
+      'number-input': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       // #2343 PR 4: the Card number field, TextField's gap through the shared field factory.
       'card-number-field': ['size.small.gap', 'size.medium.gap', 'size.large.gap'],
       'sign-in-button': ['small', 'medium', 'large'].flatMap((v) => ['apple', 'google', 'facebook'].map((p) => `size.${v}.${p}.gap`)),
@@ -5165,6 +5168,7 @@ it03: {
       'password-field': { prefix: 'sized', lt: [['gap', 'pad-x']] },
       'search-field': { prefix: 'sized', lt: [['gap', 'pad-x']] },
       'card-number-field': { prefix: 'sized', lt: [['gap', 'pad-x']] },
+      'number-input': { prefix: 'sized', lt: [['gap', 'pad-x']] },
       // #2343 PR 5: Apple and Facebook carry Button's #326 rule; Google sets 12 at both sides (its own rule), so its
       // icon side equals its label side and only the gap is ordered under each.
       'sign-in-button': { prefix: 'sized', lt: [
@@ -10735,7 +10739,7 @@ arm: {
     const FOCUS_FIELDS: [string, string, string, string][] = [
       ['text-field', 'border', 'fill', 'border.focus-visible'], ['textarea', 'border', 'fill', 'border.focus-visible'],
       ['select', 'border', 'fill', 'border.focus-visible'], ['password-field', 'border', 'fill', 'border.focus-visible'],
-      ['search-field', 'border', 'fill', 'border.focus-visible'], ['card-number-field', 'border', 'fill', 'border.focus-visible'],
+      ['search-field', 'border', 'fill', 'border.focus-visible'], ['card-number-field', 'border', 'fill', 'border.focus-visible'], ['number-input', 'border', 'fill', 'border.focus-visible'],
       ['code-input-cell', 'border', 'fill', 'border.focus-visible'], ['counter', 'outline.border', 'outline.fill', 'outline.border.focus-visible'],
     ];
     const low: string[] = [];
@@ -22719,7 +22723,7 @@ arm: {
       const all = (n: any): any[] => [n, ...(n.children ?? []).flatMap(all)];
       // The field family on main (Q332: Text field, Textarea, Select, Password field; Number and Code input are not built),
       // and the Search field (#2888), drawn here as `applyFieldStyle` draws it; which style it is given is `fieldStyleFor`'s.
-      const FIELDS = ['card-number-field', 'password-field', 'search-field', 'select', 'text-field', 'textarea'];
+      const FIELDS = ['card-number-field', 'number-input', 'password-field', 'search-field', 'select', 'text-field', 'textarea'];
       // Code input's cell (#2428; #2719, Q332 A and Q12 A): a field box per character, so the lever reaches it. Its own
       // arm is below: 28 members on a `state` grid with no `status` axis, so the 84-member loop over FIELDS does not fit it.
       const FIELD_CELLS = ['code-input-cell'];
@@ -24325,7 +24329,7 @@ arm: {
         // What each draws. Compact is 28, and the two larger lines stand 1 to 2px over it.
         const FIT: Record<string, Record<string, number>> = {
           compact: { latin: 28, touch: 30, arabic: 29 }, comfortable: { latin: 36, touch: 36, arabic: 36 }, spacious: { latin: 44, touch: 44, arabic: 44 } };
-        const WITH_ICONS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'select'];
+        const WITH_ICONS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input', 'select'];
         const TRAILING: Record<string, string> = { 'text-field': 'trailingVisual', 'search-field': 'trailingVisual', select: 'chevronCell' };
         const off: Record<'icons' | 'start' | 'center' | 'height' | 'fit', string[]> = { icons: [], start: [], center: [], height: [], fit: [] };
         const seen = { icons: 0, carets: 0, start: 0, center: 0, height: 0, buttons: 0, fit: 0 };
@@ -24396,17 +24400,17 @@ arm: {
           }
         }
         const wrong = (l: string[]): string => l.length ? ` — WRONG (${l.length}): ${l.slice(0, 3).join('; ')}` : '';
-        // 5 defs x 84 members, plus the trailing slot on Text and Search field, in 3 densities x every brand.
+        // 6 defs x 84 members (Number input joins with #2606), plus the trailing slot on Text and Search field, in 3 densities x every brand.
         const runs = trees.length * 3;
-        ok(trees.length >= 5 && seen.icons === runs * 84 * 7 && seen.carets === runs * 84 && off.icons.length === 0,
+        ok(trees.length >= 5 && seen.icons === runs * 84 * 8 && seen.carets === runs * 84 && off.icons.length === 0,
           `#4017 field icon sizes: every field's and Select's icons are 16/18/20px at small/medium/large, and Select's caret 18/20/24px (${seen.icons} icons, ${seen.carets} carets)${wrong(off.icons)}`);
-        ok(seen.start === runs * (84 * 5 + 336) && off.start.length === 0,
+        ok(seen.start === runs * (84 * 6 + 336) && off.start.length === 0,
           `#4017 field start line: the text or leading icon of every field, Select and Textarea starts 17px from the edge (13 compact, 21 spacious) at every size (${seen.start} members)${wrong(off.start)}`);
         ok(seen.center === runs * 84 * 3 && off.center.length === 0,
           `#4017 trailing center: Select's caret and a field's trailing icon share one center, 25/26/27px from the end edge at small/medium/large (${seen.center} members)${wrong(off.center)}`);
-        ok(seen.height === runs * 28 * 5 && seen.buttons > 0 && off.height.length === 0,
+        ok(seen.height === runs * 28 * 6 && seen.buttons > 0 && off.height.length === 0,
           `#4017 small height: a small field, Select and Button are one height, 36px (28 compact, 44 spacious) (${seen.height} fields, ${seen.buttons} buttons)${wrong(off.height)}`);
-        ok(seen.fit === runs * 28 * 5 * 3 && off.fit.length === 0,
+        ok(seen.fit === runs * 28 * 6 * 3 && off.fit.length === 0,
           `#4017 small fit: one line of a small field stays inside 36px at the default density in Latin, in the 16px text touch draws, and in Arabic; at compact the two larger lines stand 1 to 2px over 28 (${seen.fit} checked)${wrong(off.fit)}`);
       }
 
@@ -26266,7 +26270,7 @@ arm: {
     //     default. The expected `false` is the owner's answer, not a value read off any def (docs/34).
     {
       // Textarea left the list with #5424: its message is a `footer` value, not a switch, held off by default below.
-      const MESSAGE_OFF_FAMILY = ['card-number-field', 'code-input', 'counter', 'password-field', 'search-field', 'select', 'slider', 'text-field'];
+      const MESSAGE_OFF_FAMILY = ['card-number-field', 'code-input', 'counter', 'number-input', 'password-field', 'search-field', 'select', 'slider', 'text-field'];
       const withMsg = componentDefs.filter((d) => d.figmaProperties?.booleans?.showMessage).map((d) => d.id).sort();
       ok(JSON.stringify(withMsg) === JSON.stringify(MESSAGE_OFF_FAMILY),
         `#2926 the defs with a showMessage boolean are exactly the message-off family ${JSON.stringify(MESSAGE_OFF_FAMILY)} (got ${JSON.stringify(withMsg)}) — a new one joins the list and takes its default`);
@@ -27065,7 +27069,7 @@ arm: {
       scrim: 3,
       button: 1,
       'button-destructive': 2, 'button-neutral': 2, 'wallet-button': 2, 'sign-in-button': 2, 'icon-button': 2, 'icon-button-neutral': 2, icon: 2,
-      'text-field': 2, textarea: 2, 'password-field': 2, 'code-input': 2, 'search-field': 2, 'card-number-field': 2, select: 2, 'checkbox-row': 2, 'checkbox-group': 2, 'tag-group': 2,
+      'text-field': 2, textarea: 2, 'password-field': 2, 'code-input': 2, 'search-field': 2, 'card-number-field': 2, 'number-input': 2, select: 2, 'checkbox-row': 2, 'checkbox-group': 2, 'tag-group': 2,
       'radio-group': 2, 'switch-row': 2, counter: 2, 'button-group': 2, tabs: 2, accordion: 2, list: 2, link: 2, dialog: 2, popover: 2, menu: 2, 'menu-item': 9, 'menu-group': 3, banner: 2, toast: 2, pagination: 2, slider: 2,
       'icon-button-destructive': 3, 'segmented-control': 3, badge: 3, tag: 3, divider: 3, spinner: 3, progress: 3, skeleton: 3, veil: 3, image: 3,
       // Tooltip (#4009, generation priority 3, decided in Q-FL2): supports another component, as Badge does.
@@ -27813,7 +27817,7 @@ arm: {
     const SH_MODES = ['light', 'dark', 'hc-light', 'hc-dark'];
     const SH_GROUNDS = ['background.primary', 'background.secondary'];
     // #2709: Password field joins: the same field factory as Text field, so the same status borders.
-    const SH_DEFS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field'];
+    const SH_DEFS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'number-input'];
     const CHOICE_ERR = 'a choice control (or the row or group that only follows it): status is [default, error] only (Q354), the danger edge is one flat `color.border.danger` at every state, so there is no status hover step to measure, and a row or group paints nothing by it';
     // Defs with a status axis that are NOT a framed field, with the reason. The converse below reads the axis off
     // every def, so a new status-bearing def fails by name until it is pinned or excused here.
@@ -28072,7 +28076,7 @@ arm: {
     const RO_GROUNDS = ['background.primary', 'background.secondary'];
     // Pinned by name, independent of the discovery below: the three field defs #1710 names (select's
     // read-only member landed with #1699/#1709), and Password field (#2709), which joined after.
-    const RO_PINNED = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field'];
+    const RO_PINNED = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'number-input'];
     // The STATES swept. `read-only` is #1710's subject; `rest`, `hover` and `filled` are swept too because the
     // three defs' SC 1.4.11 line claims "the rest, hover and read-only borders are gated on
     // `background.secondary`" — and before this sweep nothing gated a def's HOVER binding at all (the review of
@@ -28444,7 +28448,7 @@ arm: {
     // Q-CC8 A (#3554): CodeInput surfaces the nested FieldLabel's required marker, so it takes the field family's
     // `required` prop: a boolean, off by default as the marker is, in TextField's words. The literal list is the fields
     // that surface the marker and carry the prop; Counter's `required` is decided separately and is not listed.
-    for (const id of ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input']) {
+    for (const id of ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'number-input', 'code-input']) {
       const r = componentDefs.find((d) => d.id === id)?.props.find((p) => p.name === 'required');
       ok(r?.type === 'boolean' && r.default === false && r.default === flDefault('required') && r.description.startsWith('Sets required / aria-required, and turns on the FieldLabel\'s required marker.'),
         `Q-CC8 ${id} declares the field family's required prop, a boolean off by default like the label's marker (got ${r ? `${r.type} ${String(r.default)}` : 'none'})`);
@@ -30090,6 +30094,10 @@ arm: {
       { def: componentDefs.find((d) => d.id === 'password-field')!, part: 'value', axes: { size: 3 }, at: { state: 'filled' } },
       // #2888: the Search field's are TextField's too.
       { def: componentDefs.find((d) => d.id === 'search-field')!, part: 'placeholder', axes: { size: 3 } },
+      { def: componentDefs.find((d) => d.id === 'number-input')!, part: 'placeholder', axes: { size: 3 } },
+      { def: componentDefs.find((d) => d.id === 'number-input')!, part: 'value', axes: { size: 3 }, at: { state: 'filled' } },
+      { def: componentDefs.find((d) => d.id === 'number-input')!, part: 'prefix', axes: { size: 3 } },
+      { def: componentDefs.find((d) => d.id === 'number-input')!, part: 'suffix', axes: { size: 3 } },
       { def: componentDefs.find((d) => d.id === 'search-field')!, part: 'value', axes: { size: 3 }, at: { state: 'filled' } },
       // #2343 PR 4: the Card number field's are TextField's too.
       { def: componentDefs.find((d) => d.id === 'card-number-field')!, part: 'placeholder', axes: { size: 3 } },
@@ -36275,7 +36283,7 @@ arm: {
           const FOCUS_CONTROLS: [string, string, Record<string, string>, string[]][] = [
             ['text-field', 'control', {}, ['focus-visible', 'focus-visible-filled']], ['textarea', 'control', {}, ['focus-visible', 'focus-visible-filled']],
             ['select', 'control', {}, ['focus-visible', 'focus-visible-filled']], ['password-field', 'control', {}, ['focus-visible', 'focus-visible-filled']],
-            ['search-field', 'control', {}, ['focus-visible', 'focus-visible-filled']], ['card-number-field', 'control', {}, ['focus-visible', 'focus-visible-filled']],
+            ['search-field', 'control', {}, ['focus-visible', 'focus-visible-filled']], ['card-number-field', 'control', {}, ['focus-visible', 'focus-visible-filled']], ['number-input', 'control', {}, ['focus-visible', 'focus-visible-filled']],
             ['code-input-cell', 'container', {}, ['focus-visible', 'focus-visible-filled']], ['counter', 'control', { appearance: 'outline' }, ['focus-visible']],
           ];
           const walkN = (n: Record<string, unknown>): Record<string, unknown>[] => [n, ...(((n.children as Record<string, unknown>[]) ?? []).flatMap(walkN))];
@@ -36348,7 +36356,7 @@ arm: {
         // the field by the control offset plus its own stroke, compensated outward (2 + 2 = 4px on every side, at the
         // pinned values below). Mutation: `applyFieldStyle` stops adding the ring → this line fails by name.
         {
-          const UNDERLINE_FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input-cell'];
+          const UNDERLINE_FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'number-input', 'code-input-cell'];
           const OFFSET = 2;
           const RING = 2;
           const OUT = OFFSET + RING;
@@ -37460,7 +37468,7 @@ arm: {
       'icon:tone', 'focus-ring:offset', 'tag:read-only',
       'text-field:style', 'text-field:pending', 'text-field:empty', 'password-field:style', 'password-field:pending', 'password-field:empty',
       'search-field:style', 'search-field:pending', 'search-field:empty',
-      'card-number-field:style', 'card-number-field:pending', 'card-number-field:empty',
+      'card-number-field:style', 'card-number-field:pending', 'card-number-field:empty', 'number-input:style', 'number-input:pending', 'number-input:empty',
       'textarea:style', 'textarea:pending', 'textarea:empty', 'select:style', 'select:pending', 'select:empty', 'code-input:pending', 'code-input-cell:style',
       'checkbox-row:read-only', 'radio-row:read-only', 'choice-tile:read-only', 'switch-row:read-only', 'switch-row:pending',
       'sign-in-button:pending', 'sign-in-button:disabled',
@@ -38277,7 +38285,7 @@ arm: {
   // `lineHeights.body` to 1.55, where the same sum must come to 46, so an unread line height can't pass.
   // Mutation: body back to 1.55 in `SCRIPT_LINE_HEIGHT` → `#5510(g) medium field height`, naming each field.
   {
-    const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'counter', 'search-field', 'card-number-field'];
+    const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'counter', 'search-field', 'card-number-field', 'number-input'];
     const PX: Record<string, number> = { 'space/0': 0, 'space/050': 4, 'space/075': 6, 'space/100': 8, 'border-width/none': 0, 'border-width/hairline': 1, 'focus/ring/width': 2, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'control/size/md/line-box': 24 };
     type Node = AnatomyPlan['root'];
     const inside = (n: Node): Node[] => n.children.flatMap((c) => [c, ...inside(c)]);
@@ -41633,7 +41641,7 @@ arm: {
   // `checkbox-group` and `radio-group` since #2751: each gates its nested message on `status=error`.
   // `pagination-item` joins (#2665, Q381, Q404 A): its number and its ellipsis icon are gated on `type`, its underline on
   // `selection` and `style`.
-  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'choice-tile', 'choice-tile-group', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
+  const GATED_EXPECTED = ['skeleton', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-group', 'radio-control', 'radio-group', 'choice-tile', 'choice-tile-group', 'select', 'badge', 'tag', '_accordion-indicator', 'accordion', 'list-item', 'link', 'nav-item', 'button-group', 'dialog', 'password-field', 'progress', 'search-field', 'card-number-field', 'number-input', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', 'code-input-cell', 'pagination-item', 'pagination', 'slider', 'divider', 'counter', 'avatar', 'step-item', 'menu-item', 'tooltip', 'image'];
   ok(GATED_EXPECTED.every((n) => gatedDefs.some((d) => d.id === n)) && gatedDefs.length === GATED_EXPECTED.length,
     `#910 the presentWhen projection rule below covers exactly [${GATED_EXPECTED.join(', ')}] — a def gaining a variant-gated part must be represented here, and a def losing one is a stale claim (found: ${gatedDefs.map((d) => d.id).join(', ') || 'none'})`);
   for (const def of gatedDefs) {
@@ -41780,7 +41788,7 @@ arm: {
   // variables: a fixed column one line tall.
   // Pagination.Item's balance (Q537) binds a zero width under its 2px height: the frame above the underlined number that
   // must not set the label box's width. Two different variables, so it joins on the rule's own terms.
-  const WIDTH_EXPECTED = ['text-field', 'textarea', 'switch-control', 'divider', 'list-item', 'password-field', 'search-field', 'card-number-field', 'code-input-cell', 'pagination-item', 'step-item'];
+  const WIDTH_EXPECTED = ['text-field', 'textarea', 'switch-control', 'divider', 'list-item', 'password-field', 'search-field', 'card-number-field', 'number-input', 'code-input-cell', 'pagination-item', 'step-item'];
   ok(WIDTH_EXPECTED.every((n) => widthDefs.some((d) => d.id === n)) && widthDefs.length === WIDTH_EXPECTED.length,
     `#990 the width projection rule below covers exactly [${WIDTH_EXPECTED.join(', ')}] — a def gaining a deliberately non-square box must be represented here, and a def losing one is a stale claim (found: ${widthDefs.map((d) => d.id).join(', ') || 'none'})`);
   const grownWidth: string[] = [];
@@ -43191,7 +43199,7 @@ arm: {
 {
   const { iconUsage } = await import('./emit-analysis-reports');
   const usage = iconUsage();
-  const NESTED = ['banner.close: close', 'breadcrumb-item.overflow: more-horizontal', 'counter.decrement: minus', 'counter.increment: plus',
+  const NESTED = ['banner.close: close', 'breadcrumb-item.overflow: more-horizontal', 'counter.decrement: minus', 'counter.increment: plus', 'number-input.decrement: minus', 'number-input.increment: plus',
     'dialog.close: close', 'popover.close: close', 'toast.close: close'];
   const rows = Object.entries(usage.components).flatMap(([id, c]) => c.glyphs.filter((u) => u.how === 'nested').map((u) => `${id}.${u.part}: ${u.glyph}`)).sort();
   const lost = NESTED.filter((r) => !rows.includes(r)), added = rows.filter((r) => !NESTED.includes(r));
@@ -43199,8 +43207,8 @@ arm: {
     `#5179: icon usage lists exactly the seven icons set on a nested component (missing: ${lost.join(', ') || 'none'}; extra: ${added.join(', ') || 'none'})`);
   const USED: Record<string, string[]> = {
     close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
-    minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
-    plus: ['_accordion-indicator', 'counter'],
+    minus: ['_accordion-indicator', 'checkbox-control', 'counter', 'number-input'],
+    plus: ['_accordion-indicator', 'counter', 'number-input'],
     'more-horizontal': ['breadcrumb-item', 'pagination-item'],
     'status-info-solid': ['banner'],
   };
@@ -43246,13 +43254,13 @@ const bannerWithHuggingBody = (): ComponentDef => {
   ok(typeof onePass === 'function' && typeof perKey === 'function', '#4229: emit-analysis-reports exports keysNotDrawn (one pass) and keysNotDrawnPerKey (the oracle)');
   if (typeof onePass === 'function' && typeof perKey === 'function') {
     const byId = new Map((componentDefs as Def[]).map((d) => [(d as { id: string }).id, d]));
-    const FIELD_RESERVE = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field'];
+    const FIELD_RESERVE = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'number-input'];
     // Every def whose answer is not empty is compared, the button family and the fields included (#4278 review): leaving
     // one out leaves a ref-comparing rule that moves only its answer to a report diff, which `regen.ts` rewrites and no
     // gate reads.
     for (const id of ['divider', 'checkbox-row', 'radio-row', 'icon', 'tag', 'badge', 'wallet-button',
       'button', 'button-destructive', 'button-neutral', 'text-field', 'textarea', 'select', 'password-field',
-      'search-field', 'card-number-field', 'banner', 'banner with a hugging body']) {
+      'search-field', 'card-number-field', 'number-input', 'banner', 'banner with a hugging body']) {
       const def = id === 'banner with a hugging body' ? bannerWithHuggingBody() as Def : byId.get(id);
       if (!def) { ok(false, `#4229: ${id} is a def, so the one-pass probe can be compared on it`); continue; }
       const want = [...perKey(def)].sort().join(', ');
@@ -43407,6 +43415,10 @@ const bannerWithHuggingBody = (): ComponentDef => {
     'password-field.entry':
       "the Password field's entry row is text-field's, from the shared field factory: the single-line placeholder or masked value does not wrap, so the caret centred against its one line sits where a native caret sits (as text-field.entry).",
     // #2888: the Search field's entry row is TextField's too.
+    'number-input.content':
+      "the prefix and the leading icon sit beside a single-line number that does not wrap, so centring them on its one line is where a native input draws them (as text-field.entry).",
+    'number-input.entry':
+      "the Number input's entry row is text-field's, from the shared field factory: the single-line placeholder or number does not wrap, so the caret centred against its one line sits where a native caret sits (as text-field.entry).",
     'search-field.entry':
       "the Search field's entry row is text-field's, from the shared field factory: the single-line placeholder or query does not wrap, so the caret centred against its one line sits where a native caret sits (as text-field.entry).",
     // #2343 PR 4: the Card number field's entry row is TextField's too.
@@ -44232,7 +44244,9 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     'divider', 'menu-item', 'provider-logo', 'sign-in-button', 'toggle-button', 'toggle-icon-button', 'wallet-button',
     'title',
     // #3102: the choice tile and its group.
-    'choice-tile', 'choice-tile-group'];
+    'choice-tile', 'choice-tile-group',
+    // #2606: Number input's build rules ship as implementation from the start.
+    'number-input'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
   ok(JSON.stringify(got) === JSON.stringify([...WITH].sort()), `#2778 the defs carrying docs.implementation are the ${WITH.length} the move named (got ${got.length}: ${JSON.stringify(got.filter((x) => !WITH.includes(x)))} extra, ${JSON.stringify(WITH.filter((x) => !got.includes(x)))} missing)`);
   const both = componentDefs.flatMap((d) => (d.docs.implementation ?? []).filter((l) => (d.docs.do ?? []).includes(l)).map((l) => `${d.id}: ${l.slice(0, 50)}`));
@@ -49759,7 +49773,7 @@ arm: {
     'flush-icon-button', 'checkbox-control', 'checkbox-row',
     'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'switch-control', 'switch-row', 'tag', 'tab-item', 'tabs',
     '_accordion-indicator', 'accordion', 'list-item', 'list', 'segmented-control-segment', 'segmented-control', 'link',
-    'text-field', 'textarea', 'select', 'password-field', 'search-field', 'pagination-item', 'pagination',
+    'text-field', 'textarea', 'select', 'password-field', 'search-field', 'number-input', 'pagination-item', 'pagination',
     // Not `dialog`: its `size` is a code prop only since #3392 A, so Figma has no size member to insert.
   ];
   // NO SET, NO DEFAULT MEMBER: a def that materializes each value as its own component is never inserted as a set.
@@ -51033,7 +51047,7 @@ arm: {
   // Counter's ghost block weight to border-width.hairline fails the one-line arm at 2px over; a field's `pad-y` to space.200
   // fails it too; `height` fixed again fails the growth arm; `align: 'start'` on the control fails the centered arm.
   {
-    const FIELDS = ['text-field', 'password-field', 'search-field', 'card-number-field'];
+    const FIELDS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input'];
     type By = Record<string, Record<string, number>>;
     const FIELD_FLOOR: By = { compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
     const COUNTER_FLOOR: By = { compact: { small: 28, medium: 36, large: 44 }, comfortable: { small: 36, medium: 44, large: 56 }, spacious: { small: 44, medium: 56, large: 68 } };
@@ -51110,12 +51124,12 @@ arm: {
       }
     }
     const say = (off: string[]): string => off.length ? ` — WRONG (${off.length}): ${off.slice(0, 3).join('; ')}` : '';
-    // 84 members x 4 fields x 2 field styles, and Counter's 18.
-    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 4 * 2 + 18) && oneOff.length === 0,
-      `#1758 one-line field height: every member of the four fields and Counter stands at its size's height, in every committed brand, density and field style (${brands.length} brands, ${checked} checked)${say(oneOff)}`);
+    // 84 members x 5 fields x 2 field styles, and Counter's 18.
+    ok(brands.length >= 5 && checked === brands.length * 3 * (84 * 5 * 2 + 18) && oneOff.length === 0,
+      `#1758 one-line field height: every member of the five fields and Counter stands at its size's height, in every committed brand, density and field style (${brands.length} brands, ${checked} checked)${say(oneOff)}`);
     ok(growOff.length === 0, `#1758 field growth: one line at 200% text grows every field, and Counter where two line boxes pass its minimum (${checked} checked)${say(growOff)}`);
     ok(centerOff.length === 0, `#1758 field centering: the glyphs, the value, the caret after it and Counter's buttons center in the box at any height (${checked} checked)${say(centerOff)}`);
-    ok(carets === brands.length * 3 * 4 * 2 * 24 && caretOff.length === 0, `#1758 field caret: both carets are one line of the field's text tall (${carets} checked)${say(caretOff)}`);
+    ok(carets === brands.length * 3 * 5 * 2 * 24 && caretOff.length === 0, `#1758 field caret: both carets are one line of the field's text tall (${carets} checked)${say(caretOff)}`);
   }
 
   // Q404 A (superseding Q396): the gap marker is an icon, so the item has no `mark` prop, and the ellipsis no TEXT
@@ -51869,6 +51883,7 @@ arm: {
     'flush-icon-button': ONE,
     'sign-in-button': { mark: 'never' },
     'text-field': BOTH, 'password-field': LEAD, 'search-field': { leadingVisual: 'never' },
+    'number-input': { ...LEAD, value: 'never' },   // #2606: the digits stay left to right
     'card-number-field': { ...LEAD, value: 'never', cardMark: 'never' },   // #5510: the digits and the tile's artwork are never turned around
     select: { ...LEAD, chevronGlyph: 'never' }, tag: LEAD, textarea: { gripGlyph: 'mirrors' },
     'field-message': { errorGlyph: 'never', warningGlyph: 'never', successGlyph: 'never' },
@@ -53559,8 +53574,8 @@ arm: {
     ok(shapedBad.length === 0, `Q-CS5 B levers: every capsuled def, materialized under each shape, still validates its levers (${shapedBad.join(' | ') || 'clean'})`);
     // The reach of each setting, typed: the defs that carry each entry (was the eight tables in anatomy-figma.ts). Code input's cell joins Control shape in #3765.
     const REACH: Record<string, string[]> = {
-      controlShape: ['button', 'button-destructive', 'button-neutral', 'card-number-field', 'checkbox-control', 'code-input-cell', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'password-field', 'search-field', 'select', 'sign-in-button', 'text-field', 'textarea', 'toggle-button', 'toggle-icon-button', 'wallet-button'],
-      fieldStyle: ['card-number-field', 'code-input-cell', 'password-field', 'search-field', 'select', 'text-field', 'textarea'],
+      controlShape: ['button', 'button-destructive', 'button-neutral', 'card-number-field', 'checkbox-control', 'code-input-cell', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'number-input', 'password-field', 'search-field', 'select', 'sign-in-button', 'text-field', 'textarea', 'toggle-button', 'toggle-icon-button', 'wallet-button'],
+      fieldStyle: ['card-number-field', 'code-input-cell', 'number-input', 'password-field', 'search-field', 'select', 'text-field', 'textarea'],
       tagStyle: ['tag'], buttonLabelWeight: ['tag'], dialogTitleSize: ['dialog'], bannerStyle: ['banner'], currentIndicator: ['nav-item'],
       outlineInteraction: ['button', 'button-destructive', 'button-neutral', 'flush-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral'],
     };
@@ -54524,7 +54539,7 @@ arm: {
   // (7) THE CARET BINDS ITS OWN ROLE, AND NOTHING MOVED (#5564, owner D3 and the name, 2026-12-21).
   // (a) BINDINGS: every projected node painted by a caret slot, listed by hand, fills with `color/field/caret`, and no
   //     other node does. MUTATION: put `caret` back on `color.text.primary` in one def and this arm names it.
-  const CARETS = ['card-number-field caret', 'card-number-field caretEnd', 'code-input-cell caret', 'password-field caret', 'password-field caretEnd',
+  const CARETS = ['card-number-field caret', 'card-number-field caretEnd', 'code-input-cell caret', 'number-input caret', 'number-input caretEnd', 'password-field caret', 'password-field caretEnd',
     'search-field caret', 'search-field caretEnd', 'text-field caret', 'text-field caretEnd', 'textarea caret'];
   const onCaret = new Set<string>();
   for (const d of componentDefs) for (const p of figmaAnatomySet(d, { swapTarget: 'placeholder' })) walkShapes(p.root, (n) => {
@@ -54532,7 +54547,7 @@ arm: {
     else if (/^caret(End)?$/.test(n.name)) onCaret.add(`${d.id} ${n.name} fills ${n.paints?.fills ?? 'nothing'}`);
   });
   ok(JSON.stringify([...onCaret].sort()) === JSON.stringify(CARETS),
-    `#5564 the caret's 10 nodes, and only they, fill with color.field.caret (${onCaret.size} of ${CARETS.length}; ${[...onCaret].filter((x) => !CARETS.includes(x)).join('; ') || 'none'} off)`);
+    `#5564 the caret's 12 nodes, and only they, fill with color.field.caret (${onCaret.size} of ${CARETS.length}; ${[...onCaret].filter((x) => !CARETS.includes(x)).join('; ') || 'none'} off)`);
 
   // (b) VALUE AND CONTRACT, over the contract corpus and the example brands, every mode, page and inverse. The value
   //     oracle is `text.primary`'s own resolved color; the floors are typed here (7:1, 15:1 in high contrast) and the
@@ -56519,7 +56534,7 @@ import { resolveHexAnchors } from './hex-anchors';
     ['_accordion-indicator', 'icon/add'], ['_accordion-indicator', 'icon/subtract'],
     ['checkbox-control', 'icon/checkmark'], ['checkbox-control', 'icon/subtract'],
     ['list-item', 'icon/checkmark'], ['search-field', 'icon/close'], ['tag', 'icon/checkmark'],
-    ['counter', 'icon/add'], ['counter', 'icon/subtract'],
+    ['counter', 'icon/add'], ['counter', 'icon/subtract'], ['number-input', 'icon/add'], ['number-input', 'icon/subtract'],
   ];
   for (const [id, target] of WANT) ok(got.get(target)?.has(id) === true, `#3076 ${id} instances ${target} under the map`);
   // The icon set: each mapped name gone, each brand glyph built from the brand's art, a redrawn Prism3 name kept (Q5 A).
@@ -56896,7 +56911,7 @@ import { resolveHexAnchors } from './hex-anchors';
     'status-info-solid': ['banner'], 'status-success-solid': ['banner', 'toast'], 'status-warning-solid': ['banner'], 'status-danger-solid': ['banner'],
     clear: ['search-field'],
     close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
-    minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
+    minus: ['_accordion-indicator', 'checkbox-control', 'counter', 'number-input'],
     'more-horizontal': ['breadcrumb-item', 'pagination-item'],
     edit: [],
   };
@@ -56916,7 +56931,7 @@ import { resolveHexAnchors } from './hex-anchors';
   }
   ok(!Object.keys(slotsDoc.slots ?? {}).some((k) => k.startsWith('icon.') || k.startsWith('provider-logo.') || k.startsWith('progress.')),
     '#5123 step 4: icon-slots.json lists no slot for the icon set itself, a provider logo or a component-owned glyph');
-  // Every slot, with its kind, typed (#5173 review S1): 29 drawn, 7 nested, 29 slots, 65 in all. A sample would let one
+  // Every slot, with its kind, typed (#5173 review S1): 29 drawn, 9 nested, 28 slots, 66 in all. A sample would let one
   // slot go missing; a count alone would pass a swap of one key for another, so the whole set is compared by key.
   const DRAWN = ['_accordion-indicator.chevronDownGlyph', '_accordion-indicator.chevronUpGlyph', '_accordion-indicator.minusGlyph', '_accordion-indicator.plusGlyph',
     '_breadcrumb-separator.chevronGlyph', '_breadcrumb-separator.slashGlyph', 'avatar.organizationGlyph', 'avatar.personGlyph',
@@ -56926,9 +56941,9 @@ import { resolveHexAnchors } from './hex-anchors';
     'pagination-item.gapGlyph', 'pagination-item.nextGlyph', 'pagination-item.previousGlyph', 'select.chevronGlyph',
     'step-item.checkGlyph', 'step-item.errorGlyph',
     'tag.checkGlyph', 'tag.closeGlyph', 'textarea.gripGlyph', 'toast.successGlyph'];
-  const NESTED = ['banner.close', 'breadcrumb-item.overflow', 'counter.decrement', 'counter.increment', 'dialog.close', 'popover.close', 'toast.close'];
+  const NESTED = ['banner.close', 'breadcrumb-item.overflow', 'counter.decrement', 'counter.increment', 'dialog.close', 'number-input.decrement', 'number-input.increment', 'popover.close', 'toast.close'];
   const HOLDS = ['button-destructive.leadingVisual', 'button-destructive.trailingVisual', 'button-neutral.leadingVisual', 'button-neutral.trailingVisual',
-    'button.leadingVisual', 'button.trailingVisual', 'card-number-field.leadingVisual', 'choice-tile.visual',
+    'button.leadingVisual', 'button.trailingVisual', 'card-number-field.leadingVisual', 'number-input.leadingVisual', 'choice-tile.visual',
     'flush-icon-button.icon',
     'icon-button-destructive.icon', 'icon-button-neutral.icon', 'icon-button.icon', 'link.trailingVisual', 'list-item.icon',
     'menu-item.leadingVisual', 'nav-item.leadingVisual', 'password-field.leadingVisual', 'search-field.leadingVisual', 'search-field.trailingVisual',
@@ -56938,8 +56953,8 @@ import { resolveHexAnchors } from './hex-anchors';
   const gotSlots: Record<string, { kind?: string }> = slotsDoc.slots ?? {};
   const slotsMissing = Object.keys(ALL_SLOTS).filter((k) => !(k in gotSlots)), slotsExtra = Object.keys(gotSlots).filter((k) => !(k in ALL_SLOTS));
   const slotsKind = Object.keys(ALL_SLOTS).filter((k) => k in gotSlots && gotSlots[k]!.kind !== ALL_SLOTS[k]).map((k) => `${k}: ${gotSlots[k]!.kind}, not ${ALL_SLOTS[k]}`);
-  ok(Object.keys(ALL_SLOTS).length === 63 && Object.keys(gotSlots).length === 63 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
-    `#5123 step 4: icon-slots.json lists exactly the 63 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
+  ok(Object.keys(ALL_SLOTS).length === 66 && Object.keys(gotSlots).length === 66 && !slotsMissing.length && !slotsExtra.length && !slotsKind.length,
+    `#5123 step 4: icon-slots.json lists exactly the 66 typed slots, each with its kind (got ${Object.keys(gotSlots).length}; missing: ${slotsMissing.join(', ') || 'none'}; extra: ${slotsExtra.join(', ') || 'none'}; wrong kind: ${slotsKind.join('; ') || 'none'})`);
 
   // THE COVERAGE REPORT. A brand that draws close and status-info, and maps plus to its own add.
   const ART = 'M4 4h16v16H4z', ART2 = 'M6 6h12v12H6z';
@@ -58091,8 +58106,8 @@ import { resolveHexAnchors } from './hex-anchors';
     ok(contestedErrs(entry).length === 0, `#4390 contested keeps an entry that is still open: "${entry}" (got ${contestedErrs(entry).join(' | ') || 'no refusal'})`);
   const evolutionOf = (id: string) => componentDefs.find((d) => d.id === id)?.notes?.evolution ?? [];
   const MOVED: [string, RegExp][] = [
-    ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field'].map((id): [string, RegExp] => [id, /owner decision Q22\.1 A/]),
-    ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'counter', 'code-input-cell'].map((id): [string, RegExp] => [id, /owner decision Q3399\.1 A/]),
+    ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'number-input'].map((id): [string, RegExp] => [id, /owner decision Q22\.1 A/]),
+    ...['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'number-input', 'counter', 'code-input-cell'].map((id): [string, RegExp] => [id, /owner decision Q3399\.1 A/]),
     ['field-label', /^Where the Figma name wraps/], ['switch-control', /^THE OFF FILL HOLDS ITS REST VALUE/],
     ['provider-logo', /^Whether to keep marks with no recorded permission/],
   ];
@@ -59568,7 +59583,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /^Never the native hard maxlength, which silently truncates pasted overflow with no signal/, /the native maxlength attribute, which is one line of code and silently truncates pasted overflow/),
     ...admit('spinner', 'a text ellipsis as a low-frequency loading indicator, not cut-off text', /low-frequency text ellipsis/),
     ...admit('menu-item', 'a trailing "…" on a label that opens a follow-up step, not cut-off text', /^Add an ellipsis only when the action opens/),
-    ...admit('text-field password-field search-field card-number-field', NATIVE_INPUT, /^a long one clips at the value row's edge\.$/),
+    ...admit('text-field password-field search-field card-number-field number-input', NATIVE_INPUT, /^a long one clips at the value row's edge\.$/),
     ...admit('text-field', NATIVE_INPUT, /and a long value clips at `content`'s edge instead of widening the field/, /^A long value or placeholder CLIPS at `content`'s edge in Figma \(`clipsContent`, #1758\)/),
     ...admit('code-input', 'names the native maxlength that cuts pasted input, as the rejected option; not displayed text', /^The input carries no native `maxlength`: a browser cuts pasted text/),
     ...admit('tab-item segmented-control-segment nav-item', RESERVE, /^A zero-height frame that clips the bold copy of the label: it takes the bold width/, /^overflow: hidden \}\) in a column with the label/),
@@ -59778,8 +59793,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 {
   const text = (id: string) => JSON.stringify(componentDefs.find((d) => d.id === id) ?? null);
   const CASES: { id: string; why: string; has?: string[]; lacks?: string[] }[] = [
-    { id: 'text-field', why: '#4530 text-field marks a combobox, a number field and a date picker as not built yet',
-      has: ['(a date picker, not built yet)', '(a number field, not built yet)', 'or a combobox, not built yet)', '(a combobox, not built yet \u2014 a suggestion list makes it a combobox'] },
+    { id: 'text-field', why: '#4530 text-field marks a combobox and a date picker as not built yet',
+      has: ['(a date picker, not built yet)', 'or a combobox, not built yet)', '(a combobox, not built yet \u2014 a suggestion list makes it a combobox'] },
     { id: 'progress', why: '#4530 progress marks a meter as not built yet', has: ['That is a meter, which is not built yet', '(a meter, not built yet)'] },
     { id: 'list-item', why: '#4530 list-item names Select for a choice, not an unbuilt listbox', has: ['a choice the user makes (Select)'], lacks: ['a listbox'] },
     { id: 'textarea', why: '#4530 textarea describes the composer generically', has: ['its own specialization, a message composer'], lacks: ['MessageComposer', 'ChatInput'] },
@@ -59809,7 +59824,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // The fields it must reach are typed here, so a renamed prop or state cannot empty the scan (docs/34). Mutation: delete
 // Select's emptyPattern -> the arm names select.
 {
-  const FIELDS4018 = ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'select'];
+  const FIELDS4018 = ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'number-input', 'select'];
   const holds = componentDefs.filter((d) => d.props.some((p) => p.name === 'placeholder') && (d.states as readonly string[]).includes('empty'));
   const unreached = FIELDS4018.filter((id) => !holds.some((d) => d.id === id));
   const silent = holds.filter((d) => !d.content?.emptyPattern?.trim()).map((d) => d.id);
@@ -59880,8 +59895,116 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#4527 CodeInput.Cell says it has no label of its own and the code input's label names the code (got: "${cellLabel}")`);
 }
 
+// ---- #2606 NUMBER INPUT (owner decisions 2026-12-22, A on all seven questions of the proposal) ----
+// Every expected value is typed from the approved proposal and the owner's decisions, never read off the def. Mutations,
+// each failing here by name: `read-only` added to the steppers' `presentWhen` → "read-only has no buttons"; `showSteppers`
+// default false → "switches"; `stepper-pitch` to `space.500` → "44px between centers"; `incrementCell`'s width to
+// `icon.size.sm` → "plus button's center"; `hostInkStates` dropped → "disabled ink"; `expose` dropped → "a limit"; the
+// steppers put in a wrapper gated on the state → "no gap"; `minWidth` 120 → "160px floor".
+{
+  const def = componentDefs.find((d) => d.id === 'number-input')!;
+  const text = componentDefs.find((d) => d.id === 'text-field')!;
+  const select = componentDefs.find((d) => d.id === 'select')!;
+  type Node = AnatomyPlan['root'];
+  const walk = (n: Node): Node[] => [n, ...n.children.flatMap(walk)];
+  const setOf = (d: ComponentDef) => figmaAnatomySet(d, { swapTarget: 'placeholder' }).map((p) => ({ name: planComponentName(p), root: p.root, nodes: walk(p.root), at: Object.fromEntries(planComponentName(p).split(', ').map((kv) => kv.split('=') as [string, string])) }));
+  const members = setOf(def);
+  const wrong = (bad: { name: string }[]): string => (bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 3).map((m) => m.name).join('; ')}` : '');
+  const node = (m: { nodes: Node[] }, name: string) => m.nodes.find((n) => n.name === name);
+  const control = (m: { nodes: Node[] }) => node(m, 'control')!;
+
+  ok(members.length === 84 && members[0]!.at.size === 'medium' && members[0]!.at.status === 'default' && members[0]!.at.state === 'rest',
+    `#2606 number-input: 84 members, 3 sizes × 4 statuses × 7 states, medium first; the buttons, units, icon and message add none (got ${members.length})`);
+
+  // 2 A: none at read-only; one minus and one plus, in that order, everywhere else.
+  const badPair = members.filter((m) => {
+    const got = m.nodes.filter((n) => n.nestTarget === 'flush-icon-button').map((n) => `${n.name}:${n.nestVariant?.shape}/${n.nestVariant?.tone}/${n.nestVariant?.size}`).join();
+    return got !== (m.at.state === 'read-only' ? '' : `decrement:flush/neutral/${m.at.size},increment:flush/neutral/${m.at.size}`);
+  });
+  ok(badPair.length === 0 && members.filter((m) => m.at.state === 'read-only').length === 12, `#2606 number-input read-only has no buttons, and every other state has a flush neutral minus and plus at the field's size${wrong(badPair)}`);
+
+  // 3 A, 6 A: the switches, and what each one hides.
+  const SWITCHES = { leadingIcon: { part: 'leadingVisual', figmaName: 'leading icon', default: false }, prefix: { part: 'prefix', default: false }, suffix: { part: 'suffix', default: false },
+    showSteppers: { part: 'steppers', figmaName: 'steppers', default: true }, showMessage: { part: 'message', figmaName: 'message', default: false } };
+  ok(JSON.stringify(def.figmaProperties?.booleans) === JSON.stringify(SWITCHES) && def.props.find((p) => p.name === 'showSteppers')?.default === true
+    && members.every((m) => node(m, 'prefix')?.visible === false && node(m, 'suffix')?.visible === false && (m.at.state === 'read-only' || node(m, 'steppers')!.visible !== false)),
+  '#2606 number-input switches: the buttons on, the prefix, suffix, leading icon and message off');
+  ok(members.every((m) => { const c = node(m, 'content')!.children.map((n) => n.name).join(), b = control(m).children.map((n) => n.name).join(); return c === 'leadingVisual,prefix,entry' && b === (m.at.state === 'read-only' ? 'content,suffix' : 'content,suffix,steppers'); })
+    && !(componentDefs.filter((d) => d.id !== 'number-input' && d.anatomy && ('prefix' in d.anatomy.parts || 'suffix' in d.anatomy.parts)).length),
+  '#2606 number-input units: the prefix right before the number, the suffix at the end before the buttons, and drawn on this field only');
+
+  // 1 A: nothing painted between or beside the buttons.
+  ok(members.every((m) => ['steppers', 'decrementSpan', 'decrementCell', 'incrementCell'].every((n) => !node(m, n) || !Object.keys(node(m, n)!.paints ?? {}).length)),
+    '#2606 number-input has no line between the buttons: their cells paint nothing');
+
+  // 3 A with 2 A: NO GAP. With the switch off, or at read-only, the box ends as Text field's does. The host keeps a frame at
+  // its size when all its children are hidden (#5424), so no frame left standing may hold only switched parts.
+  const only = members.filter((m) => m.nodes.some((n) => n.children.length > 0 && n.children.every((c) => c.visible === false || c.name === 'steppers')));
+  ok(only.length === 0 && members.every((m) => m.at.state === 'read-only' || control(m).children.some((c) => c.name === 'steppers')),
+    `#2606 number-input leaves no gap: the switched pair is a cell of the box itself, in no frame it could leave empty${wrong(only)}`);
+
+  // The centers (#4017, Q296 A). The numbers are the comfortable values of the names, typed here.
+  const PX: Record<string, number> = { 'space/200': 16, 'space/550': 44, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20 };
+  const px = (n?: string): number => (n ? PX[n] ?? NaN : NaN);
+  const CENTER: Record<string, number> = { small: 24, medium: 25, large: 26 };
+  // At focus the 2px edge is drawn inside, and the padding is a literal that holds the 1px rest border too (#4599).
+  const endCenter = (m: { nodes: Node[] }, cell: string): number => (control(m).paddingPx?.paddingRight !== undefined ? control(m).paddingPx!.paddingRight! - 1 : px(control(m).bound.paddingRight)) + px(node(m, cell)?.bound.width) / 2;
+  const shown = members.filter((m) => m.at.state !== 'read-only');
+  const centered = (n?: Node): boolean => n?.layoutMode === 'HORIZONTAL' && n.primaryAxisAlignItems === 'CENTER' && n.primaryAxisSizingMode === 'FIXED';
+  const badEnd = shown.filter((m) => endCenter(m, 'incrementCell') !== CENTER[m.at.size!] || !centered(node(m, 'incrementCell')) || node(m, 'steppers')!.bound.paddingRight !== 'space/0' || node(m, 'steppers')!.children.at(-1)?.name !== 'incrementCell');
+  const family = [...setOf(text).map((m) => ({ m, cell: 'trailingVisual' })), ...setOf(select).map((m) => ({ m, cell: 'chevronCell' }))].filter(({ m, cell }) => node(m, cell) && endCenter(m, cell) !== CENTER[m.at.size!]);
+  ok(badEnd.length === 0 && family.length === 0, `#2606 number-input plus button's center is 24, 25 and 26px from the box's end at small, medium and large, where Text field's trailing icon and Select's chevron center (#4017)${wrong(badEnd)}`);
+  const badPitch = shown.filter((m) => px(node(m, 'decrementSpan')?.bound.width) !== 44 || node(m, 'decrementSpan')?.primaryAxisAlignItems !== 'MIN' || node(m, 'decrementSpan')?.children[0]?.name !== 'decrementCell'
+    || node(m, 'decrementCell')?.bound.width !== node(m, 'incrementCell')?.bound.width || !centered(node(m, 'decrementCell')) || node(m, 'steppers')?.bound.itemSpacing !== undefined || node(m, 'steppers')?.children.map((c) => c.name).join() !== 'decrementSpan,incrementCell');
+  ok(badPitch.length === 0, `#2606 number-input has 44px between centers: equal centered cells, the second starting 44px after the first${wrong(badPitch)}`);
+
+  // A limit: each button's state is the designer's, and a disabled field starts both disabled.
+  const step = (n: 'decrement' | 'increment') => def.anatomy!.parts[n] as { nesting?: { kind: string; expose?: string[] }; overrides?: { swaps?: Record<string, string> } };
+  ok((['decrement', 'increment'] as const).every((n) => step(n).nesting?.kind === 'nest-exposed' && JSON.stringify(step(n).nesting?.expose) === '["state"]' && step(n).overrides?.swaps?.icon === (n === 'decrement' ? 'minus' : 'plus'))
+    && shown.every((m) => ['decrement', 'increment'].every((n) => node(m, n)?.nestVariant?.state === (m.at.state === 'disabled' ? 'disabled' : 'rest'))),
+  '#2606 number-input a limit: minus and plus each expose their state, and both start disabled on a disabled field alone');
+
+  // The disabled ink (Q-FL1 A), pushed at disabled and nowhere else, so a button set to disabled at a limit looks it.
+  const badInk = shown.filter((m) => ['decrement', 'increment'].some((n) => node(m, n)?.descendantFills !== (m.at.state === 'disabled' ? 'color/disabled/on-fill' : undefined)));
+  ok(badInk.length === 0, `#2606 number-input disabled ink: both glyphs take color/disabled/on-fill on the disabled field, and their own ink in every other state${wrong(badInk)}`);
+
+  // One field definition: TextField's tokens, plus the five this field adds, and the family's heights.
+  const added = Object.keys(def.tokens).filter((k) => !(k in text.tokens)).sort();
+  const moved = Object.keys(text.tokens).filter((k) => def.tokens[k] !== text.tokens[k]);
+  ok(moved.length === 0 && JSON.stringify(added) === JSON.stringify(['disabled.indicator.on-fill', 'indicator', 'stepper-pad', 'stepper-pad-none', 'stepper-pitch']),
+    `#2606 number-input binds TextField's token block key for key, plus five of its own (added: ${added.join(', ')}; moved: ${moved.join(', ') || 'none'})`);
+  const HEIGHT: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
+  ok(members.every((m) => control(m).bound.minHeight === HEIGHT[m.at.size!] && control(m).minWidth === 160), '#2606 number-input heights are the field family\'s, on a 160px floor');
+
+  // The contract the owner settled, in the fields that ship.
+  const prop = (id: string, n: string) => componentDefs.find((d) => d.id === id)!.props.find((p) => p.name === n);
+  ok(['min', 'max', 'step', 'largeStep', 'formatOptions'].every((n) => prop('number-input', n) && prop('slider', n)?.type === prop('number-input', n)?.type)
+    && ['decrementLabel', 'incrementLabel'].every((n) => prop('counter', n)?.type === prop('number-input', n)?.type) && prop('number-input', 'step')?.default === 1
+    && prop('number-input', 'min')?.default === undefined && prop('number-input', 'max')?.default === undefined,
+  '#2606 number-input props: limits, steps and format as on Slider, button names as on Counter, no limit by default');
+  const shipped = JSON.stringify([def.props, def.docs, def.accessibility, def.content]).replace(/\\"/g, '"'), code = codeOnlyText(def.anatomy!.codeOnly).join('\n');
+  ok(/outside them stays as typed, with an error/.test(shipped) && /`tabindex="-1"`/.test(shipped) && /The arrow keys work with the buttons turned off/.test(shipped) && /formatted when the field is left, never while the user types/.test(shipped)
+    && /gives 0, or the limit nearest 0/.test(code) && /400ms with a mouse or 600ms by touch, then every 60ms/.test(code) && /never changes on a mouse wheel/.test(code) && /nothing is blocked, moved into range or rounded/.test(code),
+  '#2606 number-input rules: a typed number is kept, the buttons are no Tab stops, no wheel, 0 first, holding repeats, separators on leaving');
+  ok(/`dir="ltr"` on the input/.test(code) && /`text-align: -webkit-match-parent` and then `text-align: match-parent`/.test(code),
+    '#2606 number-input right to left: the number is set left to right and keeps the row\'s alignment');
+
+  // THE SCHEMA'S TWO NEW RULES. A switch may sit on a part a state leaves out while the resting member keeps it.
+  const withPart = (n: string, patch: Record<string, unknown>): ComponentDef => ({ ...def, anatomy: { ...def.anatomy!, parts: { ...def.anatomy!.parts, [n]: { ...def.anatomy!.parts[n]!, ...patch } } } }) as unknown as ComponentDef;
+  const errs = (d: ComponentDef): string => [...validateComponentDef(d).errors, ...figmaPropertyErrors(d)].join(' | ');
+  ok(errs(def) === '', `#2606 number-input validates (${errs(def) || 'no errors'})`);
+  for (const [why, d, want] of [
+    ['a switch on a part the resting member leaves out', withPart('steppers', { presentWhen: { state: ['hover', 'filled'] } }), /booleans\.showSteppers → part 'steppers' also declares presentWhen on 'state'.*leaves it out/],
+    ['hostInkStates without hostInk', withPart('decrement', { hostInk: undefined }), /'decrement' declares 'hostInkStates' without 'hostInk'/],
+    ['an empty hostInkStates', withPart('decrement', { hostInkStates: [] }), /'decrement' declares an empty 'hostInkStates'/],
+    ['a hostInkStates state the def does not declare', withPart('decrement', { hostInkStates: ['pressed'] }), /'decrement' declares hostInkStates 'pressed', which is not one of the def's states/],
+    ['a hostInkStates list of a state no member is built at', withPart('decrement', { hostInkStates: ['pending'] }), /'decrement' declares hostInkStates \[pending\], none of which is a state the part is drawn at/],
+    ['a hostInkStates list the part\'s own state rule leaves out', withPart('decrement', { presentWhen: { state: ['hover'] }, hostInkStates: ['disabled'] }), /'decrement' declares hostInkStates \[disabled\], none of which is a state the part is drawn at/],
+  ] as const) ok(want.test(errs(d)), `#2606 schema refuses ${why} (${errs(d) || 'no error'})`);
+}
+
 // ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
-// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219, then -52 more with #3102's 156, then -4 with its one-column 12; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
+// The oracles are literals: the measured member counts (lg off = -1,524 of 5,219, then -52 more with #3102's 156, then -4 with its one-column 12, then -28 with #2606's 84; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
 // each component may turn off, and the nests the plan listed. None is read back from the resolver.
 {
   const members = (defs: readonly ComponentDef[]): number => defs.reduce((n, d) => n + figmaVariantCount(d), 0);
@@ -59910,6 +60033,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'password-field': { on: ['medium'], off: ['small', 'large'] },
     'search-field': { on: ['medium'], off: ['small', 'large'] },
     'card-number-field': { on: ['medium'], off: ['small', 'large'] },
+    // #2606, held for the owner on the PR: as every field.
+    'number-input': { on: ['medium'], off: ['small', 'large'] },
     'textarea': { on: ['medium'], off: ['small', 'large'] },
     'checkbox-control': { on: ['medium'], off: ['small', 'large'] },
     'checkbox-row': { on: ['medium'], off: ['small', 'large'] },
@@ -59952,9 +60077,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5360, `componentSizes: the catalog projects 5,360 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629) — got ${base}`);
+  ok(base === 5444, `componentSizes: the catalog projects 5,444 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
-  ok(members(narrowed(largeOff)) - base === -1560, `componentSizes: large off everywhere removes 1,560 members — got ${members(narrowed(largeOff)) - base}`);
+  ok(members(narrowed(largeOff)) - base === -1588, `componentSizes: large off everywhere removes 1,588 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.
   const allOff = Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((x) => !c.droppable.includes(x))]));
   const plan = resolveComponentSizes(allOff, componentDefs);
@@ -59965,7 +60090,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(plan.kept['flush-icon-button']?.includes('small') === true && plan.kept['button-neutral']?.join() === 'medium',
     'componentSizes: Flush icon button keeps small; Button neutral, which Banner only prefers, drops it');
   const allOffDefs = componentDefs.map((d) => applySizePlan(d, plan));
-  ok(members(allOffDefs) - base === -3102, `componentSizes: every size that can go off, off, removes 3,102 members — got ${members(allOffDefs) - base}`);
+  ok(members(allOffDefs) - base === -3158, `componentSizes: every size that can go off, off, removes 3,158 members — got ${members(allOffDefs) - base}`);
   const btn = allOffDefs.find((d) => d.id === 'button')!;
   ok(figmaVariantCount(btn) === 192 + 24, `componentSizes: Button with small off keeps 192 medium + 24 nested small text members — got ${figmaVariantCount(btn)}`);
   // #5701: the 24 are the ones Banner, Toast and Password field nest: text, no icon on either side, both surfaces, both

@@ -629,7 +629,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'size',
     values: ['medium', 'small', 'large'],
-    defs: ['_accordion-indicator', 'accordion', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'tag', 'tag-group', 'tab-item', 'tabs', 'segmented-control-segment', 'segmented-control', 'text-field', 'select', 'textarea', 'password-field', 'counter', 'search-field', 'card-number-field', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'wallet-button', 'sign-in-button'],
+    defs: ['_accordion-indicator', 'accordion', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'tag', 'tag-group', 'tab-item', 'tabs', 'segmented-control-segment', 'segmented-control', 'text-field', 'select', 'textarea', 'password-field', 'counter', 'search-field', 'card-number-field', 'number-input', 'pagination-item', 'pagination', '_slider-thumb', 'slider', 'wallet-button', 'sign-in-button'],
     relation: 'canonical',
     reason:
       'The three-rung ladder, led by `medium` (#2752, owner decision Q1 B, 2026-10-16). Canonical on weight of use: '
@@ -797,7 +797,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'style',
     values: ['outline'],
-    defs: ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'select', 'code-input-cell'],
+    defs: ['text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'number-input', 'select', 'code-input-cell'],
     relation: 'canonical',
     reason:
       'An axis of ONE, declared rather than dropped. Underline is a BRAND choice since #2695 (the Field style '
@@ -940,7 +940,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
   {
     axis: 'status',
     values: ['default', 'error', 'warning', 'success'],
-    defs: ['field-message', 'select', 'text-field', 'textarea', 'password-field', 'search-field', 'card-number-field'],
+    defs: ['field-message', 'select', 'text-field', 'textarea', 'password-field', 'search-field', 'card-number-field', 'number-input'],
     relation: 'canonical',
     reason:
       'A form field\'s VALIDATION OUTCOME. RENAMED from `tone` to `status` in #1334 (the owner\'s split of '

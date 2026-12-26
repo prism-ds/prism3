@@ -368,6 +368,7 @@ const FIELD_ICON_DEFS: Record<string, string> = {
   'password-field': 'icon.size.*',
   'search-field': 'icon.size.*',
   'card-number-field': 'icon.size.*',
+  'number-input': 'icon.size.*',
   select: 'icon.size.*',
 };
 /** A def with a second icon ladder beside its icons (#4017): the key tail that holds it, which becomes a family of its
@@ -545,6 +546,7 @@ const DEFAULT_FIRST: Record<string, string> = {
   'password-field': 'the Figma default is `medium`, the field family\'s order from the shared field factory (#2317)',
   'search-field': 'the Figma default is `medium`, the field family\'s order from the shared field factory (#2888)',
   'card-number-field': 'the Figma default is `medium`, the field family\'s order from the shared field factory (#2343 PR 4, #2429 Q4 b)',
+  'number-input': 'the Figma default is `medium`, the field family\'s order from the shared field factory (#2606)',
   // #2752 (owner decision Q1 B, 2026-10-16): every size ladder leads with medium, so Figma inserts the code default.
   avatar: Q1B,
   button: Q1B,
@@ -662,7 +664,7 @@ const MUST_COVER = [
   '_accordion-indicator', 'accordion',
   'list-item', 'list',
   'segmented-control-segment', 'segmented-control', 'link',
-  'dialog', 'password-field', 'search-field', 'card-number-field',
+  'dialog', 'password-field', 'search-field', 'card-number-field', 'number-input',
   'pagination-item', 'pagination',
   'breadcrumb-item', 'breadcrumbs',
   'code-input-cell', 'code-input',

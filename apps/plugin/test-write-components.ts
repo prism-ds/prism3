@@ -6647,9 +6647,9 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
 // its header (#3203 mutation E) → `#3200 label leads`, EMPTY on every brand's slider cell, since the label of the Text
 // field Slider's value input nests is not Slider's own (#3222).
 {
-  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'choice-tile-group', 'segmented-control', 'slider'];
+  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'choice-tile-group', 'segmented-control', 'slider'];
   // The hosts that draw a placeholder layer, typed here: an empty field shows it in the quieter ink.
-  const WITH_PLACEHOLDER = ['card-number-field', 'password-field', 'search-field', 'select', 'text-field', 'textarea'];
+  const WITH_PLACEHOLDER = ['card-number-field', 'number-input', 'password-field', 'search-field', 'select', 'text-field', 'textarea'];
   // The corpus: every example brand the engine emits, the public three (`exampleBrands`) and the two client fixtures.
   const brands = readdirSync(new URL('../../packages/engine/examples/', import.meta.url)).filter((f) => f.endsWith('.design.md')).sort()
     .map((f) => [f.replace(/\.design\.md$/, ''), parseDesignMd(readFileSync(new URL(`../../packages/engine/examples/${f}`, import.meta.url), 'utf8')).input] as const);
@@ -6701,6 +6701,44 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
     `#3200 label leads: in every corpus brand, every host member's nested FieldLabel at rest is the emphasis=primary member and its label inks color.text.primary (${leadChecked} labels; ${leadCells.size - leadEmpty.length}/${brands.length * HOSTS.length} brand/host cells read at least one${leadEmpty.length ? `; EMPTY: ${leadEmpty.join(', ')}` : ''}${leadOff.length ? `; WRONG on ${leadOff.length}: ${leadOff.slice(0, 3).join(' | ')}` : ''})`);
   ok([...phSeen].sort().join() === WITH_PLACEHOLDER.join() && phOff.length === 0,
     `#3200 placeholder stays secondary: every shown placeholder inks color.text.secondary, under the primary label (hosts with one: ${[...phSeen].sort().join(', ')}${phOff.length ? `; WRONG on ${phOff.length}: ${phOff.slice(0, 3).join(' | ')}` : ''})`);
+}
+
+// ── #2606: THE NUMBER INPUT LEAVES NO GAP WHERE ITS BUTTONS AREN'T ──────────────────────────────────────────────────
+// The built field, laid out as the host lays it out (`layoutModel`: a frame whose children are all hidden keeps its size,
+// #5424). The room its number has is Text field's own, both with the steppers switched off and at read-only, at every size.
+// MUTATION, run below: the pair back in a wrapper that read-only drops, which is the shape the proposal expected. With the
+// switch off the wrapper stays, and the room comes up short by name. (The shim holds a hidden-only frame's height, not its
+// width, so it shows the 8px gap; the host keeps the width as well.)
+{
+  const sizePx = { 'space/100': 8, 'space/200': 16, 'space/075': 6, 'space/0': 0, 'space/550': 44, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'border-width/hairline': 1, 'focus/ring/width': 2 };
+  const project = (id: string) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP }).map((p) => structuredClone(p));
+  const nodesOf = (n: Node): Node[] => [n, ...((n.children as Node[] | undefined) ?? []).flatMap(nodesOf)];
+  type Plan = ReturnType<typeof project>[number];
+  const rooms = async (plans: Plan[], off: boolean): Promise<Map<string, number>> => {
+    const page: Page = { children: [] };
+    await run(plans, { ...fullFor(plans), page, liveRoot: true, layoutModel: true, varPx: sizePx });
+    const out = new Map<string, number>();
+    for (const m of ((page.children.find((c) => c.type === 'COMPONENT_SET')?.children as Node[] | undefined) ?? [])) {
+      const all = nodesOf(m);
+      if (off) for (const s of all.filter((n) => n.name === 'steppers')) s.visible = false;
+      const at = Object.fromEntries(String(m.name).split(', ').map((kv) => kv.split('=') as [string, string]));
+      if (at.status === 'default') out.set(`${at.size}/${at.state}`, all.find((n) => n.name === 'content')!.width as number);
+    }
+    return out;
+  };
+  const text = await rooms(project('text-field'), false), shown = await rooms(project('number-input'), false), off = await rooms(project('number-input'), true);
+  const gaps = [...text].filter(([k, w]) => off.get(k) !== w).map(([k, w]) => `${k}: ${String(off.get(k))}, Text field ${w}`);
+  ok(text.size === 21 && [...text.values()].every((w) => w > 200) && gaps.length === 0,
+    `#2606 no gap: with the steppers switched off, all ${text.size} of 21 size and state members give the number the room Text field gives it${gaps.length ? ` — ${gaps.length} short: ${gaps.slice(0, 3).join('; ')}` : ''}`);
+  const ro = [...text].filter(([k, w]) => k.endsWith('/read-only') && shown.get(k) !== w), narrower = [...text].filter(([k, w]) => !k.endsWith('/read-only') && !(shown.get(k)! < w - 60));
+  ok(ro.length === 0 && narrower.length === 0, `#2606 no gap: read-only gives the same room with the switch on, and the buttons take theirs everywhere else (${ro.length} read-only off, ${narrower.length} others not narrower)`);
+  const wrapped = project('number-input');
+  for (const p of wrapped) {
+    const control = p.root.children.find((c) => c.name === 'control')!, i = control.children.findIndex((c) => c.name === 'steppers');
+    if (i >= 0) control.children[i] = { ...structuredClone(control.children[i]!), name: 'stepperWrap', bound: {}, propRefs: undefined, children: [control.children[i]!] } as (typeof control.children)[number];
+  }
+  const wrapOff = await rooms(wrapped, true);
+  ok([...text].some(([k, w]) => (wrapOff.get(k) ?? w) < w), `#2606 no gap MUTATION: a wrapper around the switched pair still takes a cell and its gap, so the room comes up short (medium rest ${String(wrapOff.get('medium/rest'))}, Text field ${String(text.get('medium/rest'))})`);
 }
 
 // ── #3048: NO LITERAL WRITTEN OVER A BOUND CORNER, READ BACK OFF EVERY BUILT MEMBER ────────────────────────────────

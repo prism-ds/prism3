@@ -68,7 +68,7 @@ does not carry the code default.
 
 ### label-visibility
 
-- **Must:** show the label at all times on a field the user types a form entry into (Text field, Textarea, Password field, Card number field). A value control that can hide it takes the code prop `hideLabel` and a Figma-only `label` switch (Slider's `header` axis does the same job), and the hidden label stays as the accessible name.
+- **Must:** show the label at all times on a field the user types a form entry into (Text field, Textarea, Password field, Card number field, Number input). A value control that can hide it takes the code prop `hideLabel` and a Figma-only `label` switch (Slider's `header` axis does the same job), and the hidden label stays as the accessible name.
 - **Mistake:** a `showLabel` prop, a hidden label with no accessible name, or `hideLabel` on a typed field. Once the user types, the placeholder is gone and nothing else names the value.
 - **Settled by:** #5577
 

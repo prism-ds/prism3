@@ -12,7 +12,7 @@
     "used": 312,
     "unusedSemantic": 310,
     "unusedPrimitive": 322,
-    "components": 76
+    "components": 77
   },
   "tokens": {
     "border-width.hairline": {
@@ -289,6 +289,52 @@
             "panel": {
               "members": 1,
               "where": {}
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "border-width.disabled",
+            "border-width.empty",
+            "border-width.filled",
+            "border-width.hover",
+            "border-width.pending",
+            "border-width.read-only",
+            "border-width.rest",
+            "caret-width"
+          ],
+          "keysNotDrawn": [
+            "border-width.empty",
+            "border-width.pending"
+          ],
+          "parts": {
+            "caret": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            },
+            "caretEnd": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "focus-visible-filled"
+                ]
+              }
+            },
+            "control": {
+              "members": 60,
+              "where": {
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
             }
           }
         },
@@ -1351,6 +1397,38 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "error.border.empty",
+            "error.border.filled",
+            "error.border.focus-visible",
+            "error.border.focus-visible-filled",
+            "error.border.hover",
+            "error.border.read-only",
+            "error.border.rest"
+          ],
+          "keysNotDrawn": [
+            "error.border.empty"
+          ],
+          "parts": {
+            "control": {
+              "members": 18,
+              "where": {
+                "state": [
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ],
+                "status": [
+                  "error"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "error.border.empty",
@@ -1639,6 +1717,26 @@
               "members": 1,
               "where": {
                 "surface": [
+                  "default"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "border.focus-visible",
+            "border.focus-visible-filled"
+          ],
+          "parts": {
+            "control": {
+              "members": 6,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "focus-visible-filled"
+                ],
+                "status": [
                   "default"
                 ]
               }
@@ -2068,6 +2166,38 @@
           }
         },
         "card-number-field": {
+          "keys": [
+            "success.border.empty",
+            "success.border.filled",
+            "success.border.focus-visible",
+            "success.border.focus-visible-filled",
+            "success.border.hover",
+            "success.border.read-only",
+            "success.border.rest"
+          ],
+          "keysNotDrawn": [
+            "success.border.empty"
+          ],
+          "parts": {
+            "control": {
+              "members": 18,
+              "where": {
+                "state": [
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ],
+                "status": [
+                  "success"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
           "keys": [
             "success.border.empty",
             "success.border.filled",
@@ -2675,6 +2805,38 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "warning.border.empty",
+            "warning.border.filled",
+            "warning.border.focus-visible",
+            "warning.border.focus-visible-filled",
+            "warning.border.hover",
+            "warning.border.read-only",
+            "warning.border.rest"
+          ],
+          "keysNotDrawn": [
+            "warning.border.empty"
+          ],
+          "parts": {
+            "control": {
+              "members": 18,
+              "where": {
+                "state": [
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ],
+                "status": [
+                  "warning"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "warning.border.empty",
@@ -3077,6 +3239,21 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "disabled.border"
+          ],
+          "parts": {
+            "control": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "disabled.border"
@@ -3450,6 +3627,21 @@
                 ],
                 "surface": [
                   "default"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "disabled.fill"
+          ],
+          "parts": {
+            "control": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
                 ]
               }
             }
@@ -4339,6 +4531,63 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "disabled.icon.on-fill",
+            "disabled.indicator.on-fill",
+            "disabled.label.on-fill"
+          ],
+          "parts": {
+            "decrement": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
+                ]
+              }
+            },
+            "increment": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
+                ]
+              }
+            },
+            "placeholder": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
+                ]
+              }
+            },
+            "prefix": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
+                ]
+              }
+            },
+            "suffix": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "disabled"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "disabled.icon.on-fill",
@@ -4987,6 +5236,24 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "border.hover"
+          ],
+          "parts": {
+            "control": {
+              "members": 3,
+              "where": {
+                "state": [
+                  "hover"
+                ],
+                "status": [
+                  "default"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "border.hover"
@@ -5207,6 +5474,27 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "border",
+            "border.read-only"
+          ],
+          "parts": {
+            "control": {
+              "members": 9,
+              "where": {
+                "state": [
+                  "filled",
+                  "read-only",
+                  "rest"
+                ],
+                "status": [
+                  "default"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "border",
@@ -5401,6 +5689,30 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "caret",
+            "caret-end"
+          ],
+          "parts": {
+            "caret": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            },
+            "caretEnd": {
+              "members": 12,
+              "where": {
+                "state": [
+                  "focus-visible-filled"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "caret",
@@ -5545,6 +5857,26 @@
                 ],
                 "state": [
                   "focus-visible",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "fill"
+          ],
+          "parts": {
+            "control": {
+              "members": 72,
+              "where": {
+                "state": [
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "read-only",
                   "rest"
                 ]
               }
@@ -6703,6 +7035,26 @@
               "where": {
                 "type": [
                   "icon"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "icon"
+          ],
+          "parts": {
+            "leadingVisual": {
+              "members": 72,
+              "where": {
+                "state": [
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "read-only",
+                  "rest"
                 ]
               }
             }
@@ -18275,6 +18627,23 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "label"
+          ],
+          "parts": {
+            "value": {
+              "members": 36,
+              "where": {
+                "state": [
+                  "filled",
+                  "focus-visible-filled",
+                  "read-only"
+                ]
+              }
+            }
+          }
+        },
         "pagination": {
           "keys": [
             "label"
@@ -18691,6 +19060,56 @@
                   "focus-visible",
                   "hover",
                   "pressed",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "indicator",
+            "label.empty",
+            "label.focus-visible",
+            "label.hover",
+            "label.rest"
+          ],
+          "keysNotDrawn": [
+            "label.empty"
+          ],
+          "parts": {
+            "placeholder": {
+              "members": 36,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "prefix": {
+              "members": 72,
+              "where": {
+                "state": [
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            },
+            "suffix": {
+              "members": 72,
+              "where": {
+                "state": [
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "read-only",
                   "rest"
                 ]
               }
@@ -19600,6 +20019,35 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "size.large.caret-height"
+          ],
+          "parts": {
+            "caret": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "large"
+                ],
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            },
+            "caretEnd": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "large"
+                ],
+                "state": [
+                  "focus-visible-filled"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "size.large.caret-height"
@@ -19995,6 +20443,35 @@
                 "type": [
                   "ordered",
                   "unordered"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.medium.caret-height"
+          ],
+          "parts": {
+            "caret": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            },
+            "caretEnd": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "focus-visible-filled"
                 ]
               }
             }
@@ -20465,6 +20942,35 @@
                 "type": [
                   "ordered",
                   "unordered"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.small.caret-height"
+          ],
+          "parts": {
+            "caret": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            },
+            "caretEnd": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "focus-visible-filled"
                 ]
               }
             }
@@ -21355,6 +21861,23 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "border-width.focus-visible",
+            "border-width.focus-visible-filled"
+          ],
+          "parts": {
+            "control": {
+              "members": 24,
+              "where": {
+                "state": [
+                  "focus-visible",
+                  "focus-visible-filled"
+                ]
+              }
+            }
+          }
+        },
         "pagination-item": {
           "keys": [
             "ring-width"
@@ -22055,6 +22578,69 @@
               "where": {
                 "orientation": [
                   "horizontal"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.small.icon"
+          ],
+          "parts": {
+            "decrementCell": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "decrementSpan": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "incrementCell": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
                 ]
               }
             }
@@ -23642,6 +24228,69 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "size.large.icon"
+          ],
+          "parts": {
+            "decrementCell": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "decrementSpan": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "incrementCell": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "large"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            }
+          }
+        },
         "pagination-item": {
           "keys": [
             "size.large.icon"
@@ -24424,6 +25073,69 @@
             "leadingVisual": {
               "members": 15,
               "where": {}
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.medium.icon"
+          ],
+          "parts": {
+            "decrementCell": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "decrementSpan": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "incrementCell": {
+              "members": 24,
+              "where": {
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "leadingVisual": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
             }
           }
         },
@@ -25477,6 +26189,17 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "radius"
+          ],
+          "parts": {
+            "control": {
+              "members": 84,
+              "where": {}
+            }
+          }
+        },
         "pagination-item": {
           "keys": [
             "radius"
@@ -26367,6 +27090,21 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "size.large.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            }
+          }
+        },
         "pagination-item": {
           "keys": [
             "size.large.height"
@@ -26802,6 +27540,21 @@
           "parts": {
             "container": {
               "members": 72,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.medium.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
               "where": {
                 "size": [
                   "medium"
@@ -27304,6 +28057,21 @@
           "parts": {
             "container": {
               "members": 72,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.small.height"
+          ],
+          "parts": {
+            "control": {
+              "members": 28,
               "where": {
                 "size": [
                   "small"
@@ -27920,6 +28688,26 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "stepper-pad-none"
+          ],
+          "parts": {
+            "steppers": {
+              "members": 72,
+              "where": {
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "page-nav": {
           "keys": [
             "gap"
@@ -28506,6 +29294,28 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "size.small.pad-y"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "pagination": {
           "keys": [
             "gap"
@@ -28955,6 +29765,42 @@
                 ],
                 "type": [
                   "unordered"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.medium.pad-y",
+            "stepper-pad"
+          ],
+          "parts": {
+            "control": {
+              "members": 20,
+              "where": {
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            },
+            "steppers": {
+              "members": 72,
+              "where": {
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
                 ]
               }
             }
@@ -29658,6 +30504,29 @@
             },
             "content": {
               "members": 48,
+              "where": {}
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "root-gap",
+            "size.large.gap",
+            "size.large.pad-y",
+            "size.medium.gap",
+            "size.small.gap"
+          ],
+          "parts": {
+            "container": {
+              "members": 84,
+              "where": {}
+            },
+            "content": {
+              "members": 84,
+              "where": {}
+            },
+            "control": {
+              "members": 84,
               "where": {}
             }
           }
@@ -30868,6 +31737,27 @@
             }
           }
         },
+        "number-input": {
+          "keys": [
+            "size.large.pad-x",
+            "size.medium.pad-x",
+            "size.small.pad-x"
+          ],
+          "parts": {
+            "control": {
+              "members": 60,
+              "where": {
+                "state": [
+                  "disabled",
+                  "filled",
+                  "hover",
+                  "read-only",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "password-field": {
           "keys": [
             "size.large.pad-x",
@@ -31537,6 +32427,26 @@
           ],
           "parts": {}
         },
+        "number-input": {
+          "keys": [
+            "stepper-pitch"
+          ],
+          "parts": {
+            "decrementSpan": {
+              "members": 72,
+              "where": {
+                "state": [
+                  "disabled",
+                  "filled",
+                  "focus-visible",
+                  "focus-visible-filled",
+                  "hover",
+                  "rest"
+                ]
+              }
+            }
+          }
+        },
         "toast": {
           "keys": [
             "action-hit-target"
@@ -31721,6 +32631,56 @@
                 ],
                 "type": [
                   "ordered"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.large.type"
+          ],
+          "parts": {
+            "placeholder": {
+              "members": 16,
+              "where": {
+                "size": [
+                  "large"
+                ],
+                "state": [
+                  "disabled",
+                  "focus-visible",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "prefix": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            },
+            "suffix": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            },
+            "value": {
+              "members": 12,
+              "where": {
+                "size": [
+                  "large"
+                ],
+                "state": [
+                  "filled",
+                  "focus-visible-filled",
+                  "read-only"
                 ]
               }
             }
@@ -32290,6 +33250,56 @@
                 ],
                 "type": [
                   "ordered"
+                ]
+              }
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.medium.type"
+          ],
+          "parts": {
+            "placeholder": {
+              "members": 16,
+              "where": {
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "disabled",
+                  "focus-visible",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "prefix": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "suffix": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "medium"
+                ]
+              }
+            },
+            "value": {
+              "members": 12,
+              "where": {
+                "size": [
+                  "medium"
+                ],
+                "state": [
+                  "filled",
+                  "focus-visible-filled",
+                  "read-only"
                 ]
               }
             }
@@ -33045,6 +34055,56 @@
             "shortcut": {
               "members": 15,
               "where": {}
+            }
+          }
+        },
+        "number-input": {
+          "keys": [
+            "size.small.type"
+          ],
+          "parts": {
+            "placeholder": {
+              "members": 16,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "disabled",
+                  "focus-visible",
+                  "hover",
+                  "rest"
+                ]
+              }
+            },
+            "prefix": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "suffix": {
+              "members": 28,
+              "where": {
+                "size": [
+                  "small"
+                ]
+              }
+            },
+            "value": {
+              "members": 12,
+              "where": {
+                "size": [
+                  "small"
+                ],
+                "state": [
+                  "filled",
+                  "focus-visible-filled",
+                  "read-only"
+                ]
+              }
             }
           }
         },
@@ -38485,6 +39545,70 @@
       "drawnNotDeclared": [
         "color.border.transparent"
       ]
+    },
+    "number-input": {
+      "members": 84,
+      "axes": {
+        "size": [
+          "large",
+          "medium",
+          "small"
+        ],
+        "state": [
+          "disabled",
+          "filled",
+          "focus-visible",
+          "focus-visible-filled",
+          "hover",
+          "read-only",
+          "rest"
+        ],
+        "status": [
+          "default",
+          "error",
+          "success",
+          "warning"
+        ]
+      },
+      "tokens": [
+        "border-width.hairline",
+        "color.border.danger",
+        "color.border.focus",
+        "color.border.success",
+        "color.border.warning",
+        "color.disabled.border",
+        "color.disabled.fill",
+        "color.disabled.on-fill",
+        "color.field.border.hover",
+        "color.field.border.rest",
+        "color.field.caret",
+        "color.field.fill",
+        "color.icon.primary",
+        "color.text.primary",
+        "color.text.secondary",
+        "control.size.lg.line-box",
+        "control.size.md.line-box",
+        "control.size.sm.line-box",
+        "focus.ring.width",
+        "icon.size.2xs",
+        "icon.size.sm",
+        "icon.size.xs",
+        "radius.md",
+        "size.lg.height",
+        "size.md.height",
+        "size.sm.height",
+        "space.0",
+        "space.050",
+        "space.075",
+        "space.100",
+        "space.200",
+        "space.550",
+        "type.body.lg.default",
+        "type.body.md.default",
+        "type.body.sm.default"
+      ],
+      "declaredNotDrawn": [],
+      "drawnNotDeclared": []
     },
     "page-nav": {
       "members": 1,

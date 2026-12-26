@@ -552,6 +552,21 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
     "status `error` maps to the `danger` border role — text-field's filled coordinate, through the shared field factory",
   'card-number-field|error.border.focus-visible-filled':
     "status `error` maps to the `danger` border role — text-field's focused filled coordinate, through the shared field factory",
+  // `number-input` (#2606) binds text-field's token block too, through the same factory.
+  'number-input|error.border.rest':
+    "status `error` maps to the `danger` border role — text-field's rest coordinate, through the shared field factory",
+  'number-input|error.border.hover':
+    "status `error` maps to the `danger` border role — text-field's hover coordinate, through the shared field factory",
+  'number-input|error.border.focus-visible':
+    "status `error` maps to the `danger` border role — text-field's focus-visible coordinate, through the shared field factory",
+  'number-input|error.border.read-only':
+    "status `error` maps to the `danger` border role — text-field's read-only coordinate, through the shared field factory",
+  'number-input|error.border.empty':
+    "status `error` maps to the `danger` border role — text-field's empty coordinate, through the shared field factory",
+  'number-input|error.border.filled':
+    "status `error` maps to the `danger` border role — text-field's filled coordinate, through the shared field factory",
+  'number-input|error.border.focus-visible-filled':
+    "status `error` maps to the `danger` border role — text-field's focused filled coordinate, through the shared field factory",
   // `code-input-cell` (Q-CC1 A, #3554): error left the cell's state axis for the fields' `status` axis (Q354), so its one
   // danger border became Text field's status-led keys, at each of the cell's five non-disabled states.
   'code-input-cell|error.border.rest':
@@ -1474,6 +1489,8 @@ const PAINT_KIND_EXCEPTIONS: readonly KindException[] = [
       'search-field/container/control/content/entry/caretEnd | fill | field.caret',
       'card-number-field/container/control/content/entry/caret | fill | field.caret',
       'card-number-field/container/control/content/entry/caretEnd | fill | field.caret',
+      'number-input/container/control/content/entry/caret | fill | field.caret',
+      'number-input/container/control/content/entry/caretEnd | fill | field.caret',
       'code-input-cell/container/content/caret | fill | field.caret',
     ],
   },
