@@ -847,6 +847,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     else if (!pageHeading.isConnected) head.insertBefore(pageHeading, nav);
     if (home) previewBody.dataset.view = home; else delete previewBody.dataset.view;
     fitSwitch();
+    cards.fit();
   };
 
   /** #5095 S2: the Tokens area, full width in the menu page: its heading, then the token list (`main.ts`), in a host
@@ -1011,6 +1012,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     fitBar();
     fitSwitch();
     syncSticky();
+    cards.fit();
   });
   ro.observe(root);
   ro.observe(head);

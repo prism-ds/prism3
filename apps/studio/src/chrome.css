@@ -2496,26 +2496,52 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   min-height: 0; max-height: min(100dvh - 2 * var(--p3-bar-h), max(50dvh, var(--p3-dlg-unit) * 2.5 + 2 * var(--p3-space-200))); padding: var(--p3-space-200); overflow: hidden auto;
 }
 .p3-cards[data-grip] > .p3-cards-dock { padding-bottom: var(--p3-space-300); }
+/* In a small window (Q-MS17 A; `fit`) they are the page's last row, so it is shorter by as much. `line`: one row in place of the
+   card. `over`: the row stays, and the card opens up from it over the page. */
+.p3-cards[data-dock] { position: relative; z-index: 34; inset: auto; grid-area: drawer; flex: none; display: block; border-top: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-fill-1); pointer-events: auto; }
+/* #6328: where the frame scrolls as one, the dock holds at the window's foot (the bar's way of standing at its head), with
+   its own height of room at the end of the scroll, and nothing scrolled to comes to rest under it. Not while focus is in the
+   cards: the browser would take what sits in the dock for something under that room, and scroll the page to move it. */
+.p3-frame[data-layout="panes"][data-short] > .p3-cards[data-dock] { position: sticky; bottom: 0; grid-area: 1 / 1 / -1; align-self: end; }
+.p3-frame[data-layout="panes"][data-short]:has(> .p3-cards[data-dock]:not([hidden])):not(:has(> .p3-cards:focus-within)) { scroll-padding-bottom: var(--p3-dock-h); }
+.p3-frame[data-layout="panes"][data-short]:has(> .p3-cards[data-dock]:not([hidden]))::after { content: ""; grid-area: drawer; height: var(--p3-dock-h); }
+.p3-cards[data-dock] > .p3-cards-dock { width: auto; padding: var(--p3-space-100); max-height: calc(100dvh - var(--p3-bar-h) - var(--p3-space-100)); }
+.p3-cards[data-dock][data-grip] > .p3-cards-dock { padding-bottom: var(--p3-space-250); }
+.p3-cards[data-dock="line"] > .p3-cards-dock { display: none; }
+.p3-cards[data-dock="over"] > .p3-cards-dock { position: absolute; right: 0; bottom: 0; left: 0; border-top: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-fill-1); }
+.p3-cards[data-dock="over"] > .p3-cards-dock { box-shadow: 0 calc(-1 * var(--p3-space-100)) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }
+.p3-cards-line { display: none; }
+.p3-cards:is([data-dock="line"], [data-dock="over"]) > .p3-cards-line {
+  position: relative; box-sizing: border-box; display: grid; grid-template-columns: var(--p3-icon-sm) minmax(0, 1fr) auto; column-gap: var(--p3-space-100); align-items: center; width: calc(100% - 2 * var(--p3-space-100)); height: var(--p3-swatch-h); margin: var(--p3-space-100);
+  padding: 0 var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-left: 0; border-radius: 0 var(--p3-radius-xl) var(--p3-radius-xl) 0; background: var(--p3-card-bg); color: var(--p3-text);
+  font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); text-align: start; cursor: pointer;
+}
+.p3-cards[data-dock][data-grip] > .p3-cards-line { margin-bottom: var(--p3-space-250); }
+.p3-cards[data-dock="over"] > .p3-cards-line { visibility: hidden; }
+.p3-cards-line:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
+.p3-cards-line > .p3-ico { width: var(--p3-icon-sm); height: var(--p3-icon-sm); }
+.p3-cards-line-text { overflow: hidden; font-weight: var(--p3-fw-strong); text-overflow: ellipsis; white-space: nowrap; }
+.p3-cards-line-show { color: var(--p3-text-2); font-weight: var(--p3-fw-emphasis); }
 /* Room at the end of the page under a card, so a control it lies on can always be scrolled out from under it. */
-.p3-frame:has(> .p3-cards:not([hidden])) :is(.p3-sgpage:not(:has(.p3-sg-actbar, .p3-export-page)), .p3-preview-body, .p3-levers, .p3-review-scroll, .p3-export-body)::after { content: ""; display: block; flex: none; height: calc(var(--p3-dlg-unit) * 2.5); }
-.p3-frame:has(> .p3-cards:not([hidden])) .p3-sg-actbar { margin-top: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-frame:has(> .p3-cards:not([hidden], [data-dock])) :is(.p3-sgpage:not(:has(.p3-sg-actbar, .p3-export-page)), .p3-preview-body, .p3-levers, .p3-review-scroll, .p3-export-body)::after { content: ""; display: block; flex: none; height: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-frame:has(> .p3-cards:not([hidden], [data-dock])) .p3-sg-actbar { margin-top: calc(var(--p3-dlg-unit) * 2.5); }
 .p3-cards-dock > * { flex: none; pointer-events: auto; }
 .p3-msgcard {
   position: relative; box-sizing: border-box; display: grid; grid-template-columns: var(--p3-icon-sm) minmax(0, 1fr); column-gap: var(--p3-space-150); align-items: start; padding: var(--p3-space-200); padding-left: calc(var(--p3-space-200) + var(--p3-space-050));
   border: var(--p3-bw-hairline) solid var(--p3-line-1); border-left: 0; border-radius: 0 var(--p3-radius-xl) var(--p3-radius-xl) 0; background: var(--p3-card-bg);
 }
-.p3-msgcard, .p3-btn.p3-cards-more { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }
+.p3-cards:not([data-dock]) :is(.p3-msgcard, .p3-cards-more) { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }
 /* The bar is a box of its own, not the left edge: an edge meets the hairlines on a slant, and its ends are straight. */
-.p3-msgcard::before { content: ""; position: absolute; inset: calc(-1 * var(--p3-bw-hairline)) auto calc(-1 * var(--p3-bw-hairline)) 0; width: var(--p3-space-050); }
+:is(.p3-msgcard, .p3-cards-line)::before { content: ""; position: absolute; inset: calc(-1 * var(--p3-bw-hairline)) auto calc(-1 * var(--p3-bw-hairline)) 0; width: var(--p3-space-050); }
 .p3-msgcard > .p3-ico { width: var(--p3-icon-sm); height: var(--p3-icon-sm); }
-.p3-msgcard[data-level="danger"]::before { background: var(--p3-bad-bar); }
-.p3-msgcard[data-level="warning"]::before { background: var(--p3-warn-bar); }
-.p3-msgcard[data-level="info"]::before { background: var(--p3-info-bar); }
-.p3-msgcard[data-level="success"]::before { background: var(--p3-ok-bar); }
-:is(.p3-msgcard, .p3-cards-more)[data-level="danger"] > .p3-ico { color: var(--p3-bad-icon); }
-:is(.p3-msgcard, .p3-cards-more)[data-level="warning"] > .p3-ico { color: var(--p3-warn-icon); }
-:is(.p3-msgcard, .p3-cards-more)[data-level="info"] > .p3-ico { color: var(--p3-info-icon); }
-:is(.p3-msgcard, .p3-cards-more)[data-level="success"] > .p3-ico { color: var(--p3-ok-icon); }
+:is(.p3-msgcard, .p3-cards-line)[data-level="danger"]::before { background: var(--p3-bad-bar); }
+:is(.p3-msgcard, .p3-cards-line)[data-level="warning"]::before { background: var(--p3-warn-bar); }
+:is(.p3-msgcard, .p3-cards-line)[data-level="info"]::before { background: var(--p3-info-bar); }
+:is(.p3-msgcard, .p3-cards-line)[data-level="success"]::before { background: var(--p3-ok-bar); }
+:is(.p3-msgcard, .p3-cards-more, .p3-cards-line)[data-level="danger"] > .p3-ico { color: var(--p3-bad-icon); }
+:is(.p3-msgcard, .p3-cards-more, .p3-cards-line)[data-level="warning"] > .p3-ico { color: var(--p3-warn-icon); }
+:is(.p3-msgcard, .p3-cards-more, .p3-cards-line)[data-level="info"] > .p3-ico { color: var(--p3-info-icon); }
+:is(.p3-msgcard, .p3-cards-more, .p3-cards-line)[data-level="success"] > .p3-ico { color: var(--p3-ok-icon); }
 .p3-msgcard-text { min-width: 0; }
 .p3-msgcard-says, .p3-msgcard-body { margin: 0; overflow-wrap: anywhere; }
 .p3-msgcard-says { font-weight: var(--p3-fw-strong); }
@@ -2529,7 +2555,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 }
 /* The action, then Dismiss as a text button right after it (Q-MS16 A): small, and on a second row when they don't fit. */
 .p3-msgcard-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); margin-top: var(--p3-space-150); }
-.p3-btn.p3-msgcard-btn { min-height: var(--p3-ctl-h-xs); max-width: 100%; padding: 0 calc(var(--p3-space-100) + var(--p3-space-025)); border-color: var(--p3-edge); font-size: var(--p3-fs-12); }
+/* A name longer than the card wraps in it. */
+.p3-btn.p3-msgcard-btn { min-height: var(--p3-ctl-h-xs); max-width: 100%; white-space: normal; overflow-wrap: anywhere; padding: 0 calc(var(--p3-space-100) + var(--p3-space-025)); border-color: var(--p3-edge); font-size: var(--p3-fs-12); }
 .p3-btn.p3-msgcard-btn.p3-btn-ghost { padding-inline: var(--p3-space-100); border-color: transparent; }
 /* Alone, its word starts where the sentence does. */
 .p3-btn.p3-msgcard-btn.p3-btn-ghost:only-child { margin-inline-start: calc(-1 * var(--p3-space-100)); }
@@ -2943,7 +2970,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
   .p3-toast, .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
   .p3-msgcard, .p3-btn.p3-cards-more { border-color: CanvasText; }
-  .p3-msgcard[data-level]::before { background: CanvasText; forced-color-adjust: none; }
+  :is(.p3-msgcard, .p3-cards-line)[data-level]::before { background: CanvasText; forced-color-adjust: none; }
   .p3-msgcard > .p3-ico { color: CanvasText; }
   .p3-export-failed[data-level] > .p3-ico { color: CanvasText; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
