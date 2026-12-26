@@ -31,7 +31,7 @@
  * `brand-def.ts` precedent). Here the whole loop — resolve, order, build, re-check — is importable, and
  * `test-write-components.ts` drives it against the real executor and the host shim.
  */
-import { formerDefIds } from '@prism3/engine';
+import { formerDefIds, sourceIdOf } from '@prism3/engine';
 import type { AnatomyPlan, ComponentDef } from '@prism3/engine/components';
 
 /** The one host call this module makes — the executor's own criteria search. */
@@ -62,8 +62,9 @@ export const setNameOf = (name: string): string => /^(?:_?rtl\/)?[^/]*/.exec(nam
 
 /** The component a set comes from: a right-to-left set's own, whose page, canvas labels and records rules it shares
  *  (#5510: `rtl/text-field` → `text-field`, `_rtl/icon` → `icon`), and any other id itself. Whether a brand HAS a set is
- *  the catalog's to say (`catalog.ts`), never this name's: it also reads a set a brand has since taken off its list. */
-export const sourceIdOf = (id: string): string => id.replace(/^_?rtl\//, '');
+ *  the catalog's to say (`catalog.ts`), never this name's: it also reads a set a brand has since taken off its list. The
+ *  rename ledger holds the one copy, since it reads a set's entries by it (#6529). */
+export { sourceIdOf };
 
 /** A snapshot of every COMPONENT and COMPONENT_SET name in the file — one document-wide search. */
 export const presentNames = (host: DepHost): Set<string> =>
