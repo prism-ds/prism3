@@ -41,7 +41,7 @@ Shown on the default member: status `upcoming`, orientation `horizontal`, size `
 
 ## Usage guidelines
 
-Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step's status in the indicator; never place a step on its own. Turn the line off on the last step.
+Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step's status in the indicator; never place a step on its own.
 
 **In RTL.** The layout mirrors: the start edge is on the right. The marker and check and error glyphs do not mirror.
 

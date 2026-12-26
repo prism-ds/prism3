@@ -7046,7 +7046,7 @@
         ],
         "unverified": [
           "Figma draws three milestone labels (the ends and one between) spaced evenly, so a middle value sits exactly only at the halfway point; code places one label under each value in milestones (Q550 d). A file that needs more labels between the ends has none to turn on.",
-          "The nested inputs in Figma show TextField's own label (\"Label\") and its message: a host can set a nested instance's text and swap properties, not a boolean or a property two levels down (#2781); in code the inputs are labeled \"Minimum\" and \"Maximum\" and carry no message."
+          "The nested inputs in Figma show TextField's own label (\"Label\"): a host cannot set a property two levels down (#2781); in code the inputs are labeled \"Minimum\" and \"Maximum\"."
         ],
         "evolution": [
           "2026-12-22 (#5577, owner decision): the label is hidden by default, so `hideLabel` defaults to true and the `header` axis leads with `value`. It led with `both`.",
@@ -7917,7 +7917,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The last step's line — Steps draws no line after the last step: it sets connector={false} on it. In Figma the designer turns the line off on the last step."
+          "description": "The last step's line — Steps draws no line after the last step: it sets connector={false} on it. In Figma the last of the three default steps has its line off, so a designer who adds a step after it turns that line on."
         },
         {
           "class": "responsive-layout",
@@ -7927,7 +7927,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "The narrow collapse — when the row does not fit, a container query swaps it for one line naming the current step and the count, \"Step 2 of 3: Payment\" (DRAFT copy, owner decision 6 on #3055), still inside the <nav>. responsive={false} turns it off. Figma has no member for it."
+          "description": "The narrow layout — when the row does not fit, a container query lays the same steps out as the vertical list, still inside the <nav>. responsive={false} turns it off. Figma has no member for it."
         },
         {
           "class": "static-placeholder",
@@ -7945,7 +7945,8 @@
         "unverified": [],
         "evolution": [
           "2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs' items-slot shape. No KB brief exists (decision 9).",
-          "Owner decision (2026-12-23, #6036): where the row does not fit, the vertical list replaces it. This replaces decision 6 on #3055, one line naming the current step, which lost the links to earlier steps and the error on a failed one."
+          "Owner decision (2026-12-23, #6036): where the row does not fit, the vertical list replaces it. This replaces decision 6 on #3055, one line naming the current step, which lost the links to earlier steps and the error on a failed one.",
+          "2026-12-26 (#4421): the last default step turns its line off, by the owner's decision on #4341. The step numbers moved to the same mechanism, so a number a designer typed on the set is kept by an update."
         ],
         "projection": []
       },

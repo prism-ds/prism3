@@ -64,7 +64,7 @@ import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
 import { withDocBlock } from './doc-block';
-import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
+import { docPanelReaches, isLivePanel, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
@@ -305,6 +305,9 @@ export type SetOutcome = {
   carriedNest?: NestTextOutcome;
   /** #5577 — the switches whose default moved and that placed instances kept, with how many. Absent when none. */
   keptDefaults?: KeptDefault[];
+  /** #4421: each placed copy the update could not keep as it was, by name. In `content` too, whose line shows three; the
+   *  console and the run log get them all (`updateLog`), as no later run can name them. */
+  notKept?: string[];
   /** #2831 — what this update broke for library consumers, as its dry run listed it (`breakingOf`). Absent for a set
    *  that is not published, or where nothing broke. */
   breaking?: Breaking[];
@@ -971,7 +974,7 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
   });
 };
 
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck }): Promise<SetOutcome> => {
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -1194,7 +1197,14 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     if (k) live.deleteComponentProperty?.(k);
     if (k && p.properties.remove.includes(x)) (out.removedProperties ??= []).push(x.name);
   }
-  const keepMisses: string[] = [];
+  // #4421: what the update keeps on placed copies and what it can't, on `out` as each happens: the next run finds the set
+  // already moved and has nothing to say, so whatever ends this one, it is said here or never.
+  opts.began?.(out);
+  const kept = (k: KeptDefault): void => {
+    const same = out.keptDefaults?.find((x) => x.property === k.property && x.value === k.value);
+    if (same) same.instances += k.instances; else if (k.instances) (out.keptDefaults ??= []).push(k);
+  };
+  const missed = (lines: readonly string[]): void => { if (lines.length) { out.content.push(...lines); (out.notKept ??= []).push(...lines); } };
   for (const x of p.properties.edit) {
     const k = keyByBare.get(x.name);
     if (!k || !asChecked(k)) continue;
@@ -1206,8 +1216,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     live.editComponentProperty?.(k, { defaultValue: want });
     if (shown.length) {
       const r = keepShown(p.set, x.name, k, keep!, shown);
-      if (r.kept.instances) (out.keptDefaults ??= []).push(r.kept);
-      keepMisses.push(...r.misses);
+      kept(r.kept);
+      missed(r.misses);
     }
   }
   for (const { name, to } of swaps) {
@@ -1295,7 +1305,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
       ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
-      update: { members: work.members, retained: new Set(retained), // With no member to write and none to add, there is nothing a person's edit could meet.
+      update: { members: work.members, retained: new Set(retained), nested: { kept, missed, drawn: (n) => isLivePanel(n as PNode) || isLiveSpecPanel(n) }, // With no member to write and none to add, there is nothing a person's edit could meet.
         ...(work.members.size || p.adds.length || edits.told() ? { during: { edits, adds: new Set(p.adds), ...(t.single ? {} : { set: live }) } } : {}) },
       made: madeBefore,
     });
@@ -1323,7 +1333,6 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // #5984: the pass adds a missing link on every member, and records only the ones it updated.
   if (r.refsRelinked) await recordLateLinks(t.def, live, t.plans);
   out.updated = r.updatedInPlace ?? [];
-  out.content.push(...keepMisses);
   out.added = r.added;
   // The build's notes on the members it was told to leave alone are this run's skips, already reported above. So is a
   // miss that names one (#2477): the build's footprint check comparing a designer's own member, which the update left
@@ -1924,7 +1933,13 @@ export const applyUpdate = async (
         await tick?.();
       }
     }
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed } }).finally(() => leaveMembers(marked, t, edits, opts.breathe));
+    let begun: SetOutcome | undefined;
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
+      // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
+      // recorded as built: its checks didn't finish.
+      if (begun?.keptDefaults || begun?.notKept) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
+      throw err;
+    });
     checked.delete(p);
     if (edits.told()) o.meanwhile = edits.told();
     for (const [from, to] of renamesOf(t, p)) renamed.set(from, to);
@@ -2109,6 +2124,12 @@ const unfinishedOf = (o: SetOutcome): { members: string[]; others: string[] } =>
 export const otherMisses = (r: ApplyResult): { set: string; lines: string[] }[] =>
   r.outcomes.map((o) => ({ set: o.set, lines: unfinishedOf(o).others })).filter((x) => x.lines.length);
 
+/** Each set's raw lines for the console and the run log: its misses (#4370), and every placed copy it couldn't keep (#4421). */
+export const updateLog = (r: ApplyResult): { set: string; lines: string[]; notKept: string[] }[] => {
+  const misses = new Map(otherMisses(r).map((x) => [x.set, x.lines] as const));
+  return r.outcomes.map((o) => ({ set: o.set, lines: misses.get(o.set) ?? [], notKept: o.notKept ?? [] })).filter((x) => x.lines.length || x.notKept.length);
+};
+
 /** #4068 (DRAFT wording for the owner): a part written in the fallback face its component declares. */
 export const fallbackLine = (set: string, f: FontFallback): string =>
   `${set}: ${f.face} isn't installed, so ${n(f.count, f.part)} ${f.count === 1 ? 'uses' : 'use'} ${f.used}, as the component allows.`;
@@ -2172,6 +2193,10 @@ export const setResults = (r: ApplyResult): SetResult[] => r.refusedAll ? [] : [
   ...r.refused.map((x): SetResult => ({ def: x.def, did: 'failed' })),
 ];
 
+/** The fields a set's update left different, as its line says them after the set's name. None where there are none. */
+const contentClause = (o: SetOutcome): string[] => o.content.length
+  ? [`${n(o.content.length, 'field')} still ${o.content.length === 1 ? 'differs' : 'differ'} from what Prism3 expects — ${o.content.slice(0, 3).join('; ')}${o.content.length > 3 ? '; …' : ''}.`] : [];
+
 /** #3711 (Q-UF3 A): `completed` is true when the run went through every set it was given: none stopped, none refused or
  *  left not updated, and no stop asked for. A run that wrote every set and left some to check is `completed` and not
  *  `ok`: Update file's run goes on past it as a warning, as a To add step with problems does (#3308). */
@@ -2227,9 +2252,12 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // for a stopped set too: a changed instance's saved copy is gone once this run ends.
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
     if (o.stopped) {
-      causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped]));
+      causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped, ...contentClause(o)]));
       if (o.meanwhile) lines.push(...meanwhileLines(o.set, o.meanwhile));
       lines.push(`${o.set}: stopped (${o.stopped}). ${n(o.updated.length, 'variant')} updated; the rest are unchanged and still read as out of date. Run Update file again to finish, or undo once to revert it.`);
+      // #4421: said now or never, as the next run finds the set already moved.
+      for (const k of o.keptDefaults ?? []) lines.push(keptDefaultLine(o.set, k));
+      lines.push(...contentClause(o).map((c) => `${o.set}: ${c}`));
       continue;
     }
     const parts = [
@@ -2306,7 +2334,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     for (const f of o.fallbacks ?? []) lines.push(fallbackLine(o.set, f));
     const at = lines.length;
     if (o.identity.length) lines.push(`${o.set}: component IDs changed — ${o.identity.slice(0, 3).join('; ')}${o.identity.length > 3 ? '; …' : ''}.`);
-    if (o.content.length) lines.push(`${o.set}: ${n(o.content.length, 'field')} still ${o.content.length === 1 ? 'differs' : 'differ'} from what Prism3 expects — ${o.content.slice(0, 3).join('; ')}${o.content.length > 3 ? '; …' : ''}.`);
+    lines.push(...contentClause(o).map((c) => `${o.set}: ${c}`));
     // DRAFT wording for the owner (#2477, the issue's option A): a member written but not finished, by name.
     const { members, others } = unfinishedOf(o);
     if (members.length) {

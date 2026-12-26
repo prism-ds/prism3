@@ -303,7 +303,7 @@ export const stepItem: ComponentDef = {
   },
 
   docs: {
-    usage: 'Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step\'s status in the indicator; never place a step on its own. Turn the line off on the last step.',
+    usage: 'Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step\'s status in the indicator; never place a step on its own.',
     do: [
       'Mark exactly one step as current, and leave it current when it has an error; show that error on the page',
       'Link a complete step only when going back to it keeps the person\'s work',
