@@ -23682,14 +23682,14 @@ arm: {
         ok(checked === 96 * 3 * files.length && bad.length === 0,
           `#1758 one-line sign-in button height: every provider hugs above the same bound minHeight, and one line fits under it at every size and density in every committed brand (${checked} checked)${bad.length ? ` — WRONG (${bad.length}): ${bad.slice(0, 4).join('; ')}` : ''}`);
         // #5730 — A STACK IS LEVEL IN ARABIC TOO. Its lines are taller and Google's keeps its own proportion, so each provider's one
-        // line is worked out from the emitted Arabic size and line height. MUTATION: Apple's and Facebook's small `padding-y` back to
+        // line is worked out from the emitted Arabic size and line height, in whole pixels, as Figma draws one (`emit-figma-script.ts`). MUTATION: Apple's and Facebook's small `padding-y` back to
         // Button's `space.075` → this row, at the default density, 37px against Google's 36.
         const arabicFiles = figmaArtifacts(brandTheme({ ...(exampleBrands()['prism3'] as BrandInput), typography: { ...(exampleBrands()['prism3'] as BrandInput).typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput)).artifacts.map((a) => JSON.parse(a.content as string));
         const arabic = new Map<string, number>(arabicFiles.find((f) => f.$collection === 'script' && f.$mode === 'arabic').variables.map((v: any) => [v.name.split('/').slice(1).join('/'), v.value]));
         const tall = new Map<string, Set<string>>();
         for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const p of figmaAnatomySet(applySpacingDensity(sb, density), {})) {
           const text = p.root.children.find((c) => c.type === 'TEXT')!, style = (text.textStyle ?? text.literalFont!.sizeStyle)!.split('/').slice(0, 2).join('/');
-          const line = text.literalFont ? arabic.get(`script/font/size/${style}`)! * 20 / 14 : arabic.get(`script/font/line-height/${style}`)!;
+          const line = text.literalFont ? Math.round(arabic.get(`script/font/size/${style}`)! * 20 / 14) : arabic.get(`script/font/line-height/${style}`)!;
           const high = Math.max(Math.max(FLOOR_PX[density]![p.size!]!, 36), 2 * EDGE + spacePx.get(p.root.bound.paddingTop!)! + spacePx.get(p.root.bound.paddingBottom!)! + line);
           const at = `${density} ${p.size}`;
           tall.set(at, (tall.get(at) ?? new Set()).add(high.toFixed(2)));
