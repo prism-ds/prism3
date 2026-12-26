@@ -434,7 +434,7 @@
 .p3-bardlg-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; overflow: hidden; }
 .p3-bardlg-col { display: flex; flex-direction: column; gap: var(--p3-space-150); min-width: 0; padding: var(--p3-space-200) var(--p3-space-300); overflow-y: auto; }
 .p3-bardlg-note { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); }
-.p3-export-oseg { align-self: flex-start; max-width: 100%; }
+.p3-export-oseg { max-width: 100%; }
 /* #3553 M8: the option rows wrap. */
 .p3-export-oseg { flex-wrap: wrap; }
 /* #3553 Q-UI7 A: the options are set in the chrome's Inter, as every other segmented control is; only Token names', whose
@@ -444,13 +444,14 @@
 .p3-export-sets { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-rhythm-row); }
 /* #3337 (Q3337.4 A): Export's settings join the rhythm: rows a row apart, an L3 label space-050 above its control, the
    control's note the hint rhythm under it. */
-.p3-export-set { display: grid; gap: var(--p3-rhythm-hint); }
-.p3-export-lab { font-weight: var(--p3-fw-emphasis); margin-block-end: calc(var(--p3-space-050) - var(--p3-rhythm-hint)); }
+.p3-export-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-050) var(--p3-space-150); }
+.p3-export-sethead { display: flex; align-items: center; gap: var(--p3-space-025); }
+.p3-export-lab { font-weight: var(--p3-fw-emphasis); }
 .p3-export-files { margin: 0; font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre-line; overflow-wrap: anywhere; }
 .p3-export-pname { color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); overflow-wrap: anywhere; }
 .p3-export-pre {
   margin: 0; overflow: auto; max-height: calc(var(--p3-l-col) * 4); padding: var(--p3-space-150); border-radius: var(--p3-radius-lg); border: var(--p3-bw-hairline) solid var(--p3-line-1);
-  background: var(--p3-levers-bg); color: var(--p3-text); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre;
+  background: var(--p3-bg-page); color: var(--p3-text); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre;
 }
 .p3-bardlg-foot {
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--p3-space-100); padding: var(--p3-space-150) var(--p3-space-300);
@@ -474,13 +475,20 @@
 .p3-export-what { display: grid; gap: var(--p3-space-025); min-width: 0; }
 .p3-export-name { margin: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); }
 .p3-export-what > .p3-export-files { color: var(--p3-text-2); }
-.p3-export-options { grid-column: 1 / -1; display: grid; gap: var(--p3-space-200); }
-.p3-export-made { display: grid; gap: var(--p3-space-075); min-width: 0; }
+.p3-export-acts { display: flex; align-items: center; gap: var(--p3-space-200); }
+.p3-export-acts > .p3-deplink { gap: var(--p3-space-050); }
+.p3-export-mark { background: var(--p3-text); }
+.p3-export-options { grid-column: 1 / -1; display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150); border-radius: var(--p3-radius-lg); background: var(--p3-levers-bg); }
+.p3-export-options[hidden] { display: none; }
+.p3-export-sample > summary { width: fit-content; min-height: var(--p3-hit-min); font-weight: var(--p3-fw-emphasis); cursor: pointer; }
+.p3-export-sample > summary:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); border-radius: var(--p3-radius-md); }
+.p3-export-sample > .p3-menu-cap { padding-inline: 0; }
+.p3-export-made { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-075); min-width: 0; }
 .p3-export-made > .p3-menu-cap { padding-inline: 0; }
 .p3-frame[data-w="narrow"] .p3-export-body { padding-inline: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-export-body { padding-block: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-export-options { padding-inline: var(--p3-space-100); }
 .p3-frame[data-w="narrow"] .p3-export-row { grid-template-columns: minmax(0, 1fr); }
-.p3-frame[data-w="narrow"] .p3-export-row > .p3-btn { justify-self: start; }
 
 /* ── the two panes (shown from the first moved page, S2) ─────────────────────────────────── */
 /* The tab row and the preview's title row share ONE grid row (Q2), so the two dividers sit at one y
@@ -1571,6 +1579,15 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-mcheck[aria-checked="true"] { border-color: var(--p3-ctl-edge); }
 .p3-btn.p3-mcheck[aria-checked="true"] > .p3-ico { visibility: visible; color: var(--p3-text); }
 .p3-btn.p3-pick[data-set="true"] { border-color: var(--p3-ctl-edge); }
+/* #5484 (Q-CT4 A): a value set by hand has a dot before it, in the rail's blue (`rail-sel-ink`, the owner's Q-CT21 A),
+   and its section a count, in ink. The color is never the only sign: the button names the value where the others read
+   "Automatic" and says "changed by you", and the section counts it. */
+.p3-pick:is([data-changed="true"], [data-set="true"]) > .p3-btn-label::before,
+:is(.p3-lever-name, .p3-lsec-title)[data-changed="true"]::before,
+.p3-titalic[data-changed="true"] .p3-fill-label::before { content: ''; display: inline-block; width: var(--p3-space-075); height: var(--p3-space-075); margin-right: var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-rail-sel-ink); vertical-align: middle; }
+.p3-changed-n { color: var(--p3-text); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-default); letter-spacing: normal; white-space: nowrap; }
+.p3-filters { display: grid; gap: var(--p3-space-100); }
+.p3-titalic-reset { justify-self: start; }
 /* A picker button whose value is long ("Auto: follows Light (160px)") wraps inside its cell rather than run past it. */
 :is(.p3-tsizes-cells, .p3-tweight, .p3-tspace-ctl) > .p3-btn.p3-pick { min-width: 0; white-space: normal; }
 /* #4571: the Motion page's preset rows. One row per preset, its name and where its easing comes from, then the three
@@ -2079,7 +2096,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    tint (`rail-sel-fill`), a blue icon (`rail-sel-ink`) and a bold label in full ink: three cues, so color is never the
    only one. The blue is Prism3's default primary, from the default theme the chrome is built from, never the loaded
    brand; the two rows are brand exceptions held to these rules alone (BRAND_ALLOW, `tokens.mjs`; SCOPED_ALLOW,
-   `esbuild-plugin.mjs`). */
+   `esbuild-plugin.mjs`). The same blue draws the "changed" dot (#5484, Q-CT21 A), named there too. */
 .p3-rail { display: none; }
 .p3-frame[data-shell="rail"] > .p3-rail {
   position: fixed; top: 0; bottom: 0; left: 0; z-index: 35; box-sizing: border-box; width: var(--p3-rail-w);

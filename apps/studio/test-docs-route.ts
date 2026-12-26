@@ -497,6 +497,13 @@ try {
   const apart: string[] = [];
   for (const f of componentFiles) { const at = join(HERE, 'public/docs/components', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/components/${f}`)).body)) apart.push(f); }
   ok(componentFiles.length > 1 && apart.length === 0, `the site build writes the components' ${componentFiles.length} files, byte for byte what the dev server answers`, apart.slice(0, 8).join(', '));
+  // For search engines: the sitemap lists Studio and every page the build wrote, at the address the README gives, once.
+  const at = /<(https:\/\/[^/>]+)\/>/.exec(readFileSync(join(REPO, 'README.md'), 'utf8'))?.[1] ?? 'no address in README.md';
+  const map = existsSync(join(HERE, 'public/sitemap.xml')) ? readFileSync(join(HERE, 'public/sitemap.xml'), 'utf8') : '';
+  const locs = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).sort();
+  const written = readdirSync(join(HERE, 'public/docs'), { recursive: true }).map((f) => String(f).split(sep).join('/')).filter((f) => f.endsWith('.html')).map((f) => `${at}/docs/${f === 'index.html' ? '' : f.replace(/\/index\.html$/, '/')}`);
+  ok(written.length >= 190 && JSON.stringify(locs) === JSON.stringify([`${at}/`, ...written].sort()), `the sitemap lists every page the site build writes, once (${locs.length}, floor 190)`, `missing: ${written.filter((w) => !locs.includes(w)).slice(0, 3).join(', ')}; extra: ${locs.filter((l) => l !== `${at}/` && !written.includes(l)).slice(0, 3).join(', ')}`);
+  ok(existsSync(join(HERE, 'public/robots.txt')) && readFileSync(join(HERE, 'public/robots.txt'), 'utf8').includes(`\nSitemap: ${at}/sitemap.xml\n`), 'robots.txt names the sitemap');
   // The fonts (Q-DS11 A): each file docs.css asks for is served and built, a real woff2, with its license beside it.
   const asked = [...readFileSync(join(REPO, 'docs/public/docs.css'), 'utf8').matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
   const faces = await Promise.all(asked.map(async (f) => { const r = await get(`/docs/${f}`), at = join(HERE, 'public/docs', f); return r.status === 200 && r.type === 'font/woff2' && r.body.subarray(0, 4).toString('latin1') === 'wOF2' && existsSync(at) && readFileSync(at).equals(r.body); }));

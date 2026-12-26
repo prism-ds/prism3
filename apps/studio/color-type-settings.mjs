@@ -165,7 +165,8 @@ for (const place of ['color-fills', 'color-interactive', 'color-contrast']) {
 export const PARTS = { color: ['color-palettes', 'color-fills', 'color-contrast'], interactive: ['color-interactive'], type: ['type'] };
 
 /** Controls that set nothing: help, the ways around the page, and a picker's own parts. */
-const NOT_SETTINGS = [at('lever-info'), at('palettes-advanced'), at('type-advanced'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *'];
+const NOT_SETTINGS = [at('lever-info'), at('palettes-advanced'), at('type-advanced'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
+  at('changed-filters') + ' *', at('italic-reset')];   // #5484: the filters only hide rows; Reset only takes a choice back
 const selectorsOf = (s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([, sel]) => sel.replace(/ option\[.*$/, ''));
 export const LISTED = [...new Set(STAGES.flatMap(selectorsOf)), ...NOT_SETTINGS];
 
