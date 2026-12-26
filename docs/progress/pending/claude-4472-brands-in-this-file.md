@@ -25,3 +25,7 @@ a brand named after itself, reads the same. Undo remove puts the record back wit
 
 A gradient set aside while the Gradients switch is off (#6058) isn't in the brand, so the palette tables don't see it. A renamed
 brand's colors are followed there too, and a color one of those gradients uses stays when its brand is removed.
+
+A rename moves the brand's colors through names nobody has. One at a time isn't safe, longest first included: with `blue` and
+`light-blue`, renaming Brand 2 to Brand 2 Light makes `brand-2-blue` into `brand-2-light-blue`, which the brand still had, and the
+two became one color. The review of 2026-12-25 found it. The gradients set aside move in one step (`moveAllKept`).

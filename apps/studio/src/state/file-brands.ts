@@ -14,7 +14,7 @@
  * EVERY WRITE IS ATOMIC (`commitAtomic`, #3697 M1): taken whole, or refused with the brand left as it was.
  */
 import { brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
-import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptGradients, moveKept, provenance, type ModesWere } from './store';
+import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptGradients, moveAllKept, provenance, type ModesWere } from './store';
 import { customModeLabel, modeLabel } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
@@ -176,19 +176,20 @@ export const renameBrand = (slug: string, typed: string, shownMain: string): { s
   if (next === slug) return stays(null);
   const colors = colorsOf(brandState, slug);
   if (!isFree(brandState, next, shownMain, colors.map((p) => p.slice(slug.length + 1)), slug)) return stays(BRANDS_COPY.taken(t, kept));
+  const renamedColor = (p: string): string => brandPaletteName(ref(next), p.slice(slug.length + 1));
   const why = commitAtomic((b) => {
     const to = new Map(owned(b).filter((c) => c.brand === slug).map((c) => [c.name, c.recorded ? brandModeName(ref(next), c.base as 'light' | 'dark') : next]));
     for (const [from, now] of to) renameMode(b, from, now);
     b.customModes = b.customModes!.map((c) => (to.has(c.name) ? { ...c, name: to.get(c.name)!, ...(c.brand !== undefined ? { brand: next } : {}) } : c));
-    for (const p of colors) {
-      const now = brandPaletteName(ref(next), p.slice(slug.length + 1));
-      b.brandColors!.find((c) => c.name === p)!.name = now;
-      renamePalette(b, p, now);
-    }
+    // Each through a name no color can have, since one's new name can be another's old one: with `blue` and `light-blue`,
+    // renaming `brand-2` to `brand-2-light` makes `brand-2-blue` into `brand-2-light-blue`.
+    const move = (p: string, to: string): void => { b.brandColors!.find((c) => c.name === p)!.name = to; renamePalette(b, p, to); };
+    colors.forEach((p, i) => move(p, `~${i}`));
+    colors.forEach((p, i) => move(`~${i}`, renamedColor(p)));
   });
   if (why === null) {
     modeRenamed(slug, next);   // #5828: so Update file renames the Figma mode, not adds one
-    for (const p of colors) moveKept(p, brandPaletteName(ref(next), p.slice(slug.length + 1)));   // #6058: as `renameBrandColor` does
+    moveAllKept(new Map(colors.map((p) => [p, renamedColor(p)])));   // #6058: as `renameBrandColor` does
   }
   // A color's name starts with a letter, so a brand with colors of its own can't be named from a digit.
   return why === null ? { slug: next, line: null } : stays(/^\d/.test(next) ? BRANDS_COPY.letterFirst : BRANDS_COPY.refused(kept));

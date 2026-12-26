@@ -385,11 +385,13 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
  *  each of those, newest first, so a Reset can find the name a color had in the brand it puts back (#6183). */
 export const keptGradients = new WeakMap<Provenance, { now: GradientInput[]; before: GradientInput[][] }>();
 /** A brand color is renamed or removed: the kept gradients drawn in `from` move to `to`. */
-export const moveKept = (from: string, to: string): void => {
-  const kept = keptGradients.get(provenance);
-  if (!kept?.now.some((g) => g.stops.some((s) => s.palette === from))) return;
+export const moveKept = (from: string, to: string): void => moveAllKept(new Map([[from, to]]));
+/** Several at once, for a brand's rename (#4472): one color's new name can be another's old one. */
+export const moveAllKept = (moves: ReadonlyMap<string, string>): void => {
+  const kept = keptGradients.get(provenance), stops = kept?.now.flatMap((g) => g.stops).filter((s) => moves.has(s.palette)) ?? [];
+  if (!kept || !stops.length) return;
   kept.before.unshift(structuredClone(kept.now));
-  for (const g of kept.now) for (const s of g.stops) if (s.palette === from) s.palette = to;
+  for (const s of stops) s.palette = moves.get(s.palette)!;
 };
 
 /**

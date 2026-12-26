@@ -262,5 +262,38 @@ console.log('\n7. A gradient kept aside while the switch is off (#6058)');
   ok(drawn() === '[["brand-b-primary","primary"]]' && names().includes('brand-b-primary') && says.some((l) => l.startsWith('brand-b-primary stays')), `#6058 removed: the color it uses stays, as one a shown gradient uses does, and the question says so (${drawn()}, ${J(says)})`);
 }
 
+console.log('\n8. A rename where one color\'s new name is another\'s old one (#4472, the review of 2026-12-25)');
+{
+  // Colors, names and the order they were added in are typed here. Mutation: the colors renamed one at a time → `#4472 rename
+  // adds the word` or `… drops it`, the brand's own arm and the set-aside gradient's; longest first passes one and fails the other.
+  const HUES: Record<string, number> = { blue: 255, 'light-blue': 200 };
+  const made = (order: string[], slug: string, aside: boolean): void => {
+    load({ ...alone(), brandColors: [...alone().brandColors!, ...order.map((name) => ({ name, oklch: { l: 0.65, c: 0.12, h: HUES[name]! } }))] } as BrandInput);
+    FB.addBrandCopy('Prism3'); store.rebuild();
+    if (slug !== 'brand-2' && FB.renameBrand('brand-2', slug, 'Prism3').slug !== slug) throw new Error(`premise: ${slug} refused`);
+    const step = Number(store.theme.palettes.find((x) => x.palette === `${slug}-blue`)!.steps[7]!.key);
+    store.brandState.gradients = [{ name: 'dawn', stops: [{ palette: `${slug}-blue`, step, position: 0 }, { palette: `${slug}-light-blue`, step, position: 1 }] }] as never;
+    if (aside) setGradientsOn(false);
+    store.rebuild();
+    if (store.lastError !== null) throw new Error(`premise: ${store.lastError}`);
+  };
+  /** The hue each of the brand's swaps draws, in light and dark. */
+  const hues = (slug: string): string => J(['light', 'dark'].map((a) => Object.entries(store.brandState.modePalettes?.[`${slug}-${a}`] ?? {}).filter(([k]) => k in HUES).sort()
+    .map(([k, v]) => `${k}:${(store.brandState.brandColors ?? []).filter((c) => c.name === v).map((c) => (c.oklch as { h: number }).h).join('+')}`)));
+  const WANT = '[["blue:255","light-blue:200"],["blue:255","light-blue:200"]]';
+  for (const [what, order, from, to] of [
+    ['adds the word', ['blue', 'light-blue'], 'brand-2', 'brand-2-light'], ['adds the word, listed the other way', ['light-blue', 'blue'], 'brand-2', 'brand-2-light'],
+    ['drops it', ['light-blue', 'blue'], 'brand-2-light', 'brand-2'], ['drops it, listed the other way', ['blue', 'light-blue'], 'brand-2-light', 'brand-2'],
+  ] as const) for (const aside of [false, true]) {
+    made([...order], from, aside);
+    const before = hues(from), all = names().length, r = FB.renameBrand(from, to, 'Prism3');
+    store.rebuild();
+    if (aside) { setGradientsOn(true); store.rebuild(); }
+    const stops = Array.isArray(store.brandState.gradients) ? store.brandState.gradients[0]!.stops.map((s) => s.palette) : [];
+    ok(r.slug === to && before === WANT && hues(to) === WANT && new Set(names()).size === all && J(stops) === J([`${to}-blue`, `${to}-light-blue`]) && store.lastError === null,
+      `#4472 rename ${what}${aside ? ', a gradient set aside' : ''}: each color stays its own (${before} → ${hues(to)}, stops ${stops.join(' ')}, ${store.lastError})`);
+  }
+}
+
 console.log(`\n${executed - failed}/${executed} file-brands assertions passed.`);
 if (failed) process.exit(1);
