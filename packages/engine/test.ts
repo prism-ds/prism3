@@ -29339,7 +29339,7 @@ arm: {
     const stepsDef = componentDefs.find((d) => d.id === 'steps');
     ok(!!itemDef && !!stepsDef, '#3055 steps: Steps and StepItem are registered');
     if (itemDef && stepsDef) {
-      type SN = { name: string; type: string; layoutMode?: string; nestTarget?: string; nestVariant?: Record<string, string>; nestExpose?: string[]; descendantFills?: string; textStyle?: string; characters?: string; paints?: { fills?: string; strokes?: string }; bound?: Record<string, string>; slotSettings?: Record<string, unknown>; slotPreferred?: string[]; children: SN[] };
+      type SN = { name: string; type: string; layoutMode?: string; nestTarget?: string; nestOverrides?: { property: string; type: string; value: unknown }[]; nestVariant?: Record<string, string>; nestExpose?: string[]; descendantFills?: string; textStyle?: string; characters?: string; paints?: { fills?: string; strokes?: string }; bound?: Record<string, string>; slotSettings?: Record<string, unknown>; slotPreferred?: string[]; children: SN[] };
       const all = (n: SN): SN[] => [n, ...n.children.flatMap(all)];
       const find = (n: SN, name: string): SN | undefined => all(n).find((x) => x.name === name);
       const co = (p: { coord: unknown }, k: string) => String((p.coord as Record<string, string>)[k]);
@@ -29412,9 +29412,10 @@ arm: {
           && JSON.stringify(s.slotSettings) === '{"minChildren":2,"allowPreferredValuesOnly":true}' && JSON.stringify(s.slotPreferred) === '["step-item"]'
           && JSON.stringify(s.children.map((c) => [c.nestTarget, c.nestVariant?.status, c.nestVariant?.orientation, c.nestVariant?.size])) === JSON.stringify(['complete', 'current', 'upcoming'].map((st) => ['step-item', st, p.orient, p.size]))
           // The discs read 2 and 3 (the complete step shows a check): StepItem's own default is "1" (#3055 review).
-          && JSON.stringify(s.children.map((c) => c.nestTexts?.number ?? null)) === JSON.stringify([null, '2', '3']));
+          // The last one's line is off (#4421): no step follows it.
+          && JSON.stringify(s.children.map((c) => (c.nestOverrides ?? []).map((o) => `${o.type} ${o.property}=${String(o.value)}`))) === JSON.stringify([[], ['TEXT number=2'], ['TEXT number=3', 'BOOLEAN connector=false']]));
       });
-      ok(slotOff.length === 0, `#3055 steps/slot: Steps holds a native items slot, at least 2, StepItem only, defaulting to complete, current, upcoming at its own orientation and size, the discs numbered 2 and 3 after the check, a row across and a column down${slotOff.length ? ` — OFF: ${slotOff.map((p) => `${p.orient}/${p.size}`).join(', ')}` : ''}`);
+      ok(slotOff.length === 0, `#3055 steps/slot: Steps holds a native items slot, at least 2, StepItem only, defaulting to complete, current, upcoming at its own orientation and size, the discs numbered 2 and 3 after the check and the last line off, a row across and a column down${slotOff.length ? ` — OFF: ${slotOff.map((p) => `${p.orient}/${p.size}`).join(', ')}` : ''}`);
 
       // IDENTITY AND WORDING (decisions 1, 8): the names and aliases, a navigation landmark around a list, aria-current
       // "step", and the four hidden status words (DRAFT copy, typed here so a rewording fails by name).
@@ -34527,6 +34528,9 @@ arm: {
           ['on a box part', withPart('container', { overrides: { texts: { value: '2.' } } }), /'container' declares 'overrides' but is kind 'box'/],
           ['an empty map', withPart('item1', { overrides: { texts: {} } }), /'item1' declares 'overrides' with an empty map/],
           ['an empty value', withPart('item1', { overrides: { texts: { value: ' ' } } }), /'item1' overrides 'value' with an empty value/],
+          // #4421. Mutations: the boolean loop dropped → `a switch given as text`; `booleans` left out of `maps` → `an empty switch map`.
+          ['an empty switch map', withPart('item1', { overrides: { texts: { number: '1.' }, booleans: {} } }), /'item1' declares 'overrides' with an empty map/],
+          ['a switch given as text', withPart('item1', { overrides: { booleans: { icon: 'false' } } }), /'item1' overrides boolean 'icon' with "false"/],
         ] as [string, ComponentDef, RegExp][]) { const r = refusedBy(d, re); ok(r === '', `#2645 validator: an override ${what} is refused ${r}`); }
         const lg = figmaAnatomySet(listDef, { swapTarget: 'placeholder' });
         // The items sit inside List's `items` slot (#2649), so a plan node is found at any depth.
@@ -34541,6 +34545,7 @@ arm: {
         for (const [what, patch, re] of [
           ['an unknown text key', { overrides: { texts: { nope: 'x' } } }, /overrides text 'nope', which 'list-item' does not declare/],
           ['an unknown swap key', { overrides: { swaps: { nope: 'check' } } }, /overrides swap 'nope', which 'list-item' does not declare/],
+          ['an unknown switch key (#4421)', { overrides: { booleans: { nope: false } } }, /overrides boolean 'nope', which 'list-item' does not declare/],
           ['a glyph the icon set does not draw', { overrides: { swaps: { icon: 'no-such-glyph' } } }, /swaps 'icon' to 'no-such-glyph', which is no glyph the icon set draws/],
         ] as [string, Record<string, unknown>, RegExp][]) { const r = throwsOn(withPart('item1', patch), re); ok(r === '', `#2645 projection: ${what} is refused, naming it ${r}`); }
         const swapDef = withPart('item1', { overrides: { swaps: { icon: 'check' } } });
@@ -34625,6 +34630,21 @@ arm: {
         const swaps = sMembers.map((m) => (find(m, 'item1')?.componentProperties as Record<string, { value: unknown }> | undefined)?.[SWAP]?.value);
         ok(sMembers.length === 12 && swaps.every((v) => v === '73:38') && !sRun.misses.some((m) => /nestOverrides/.test(m)),
           `#2645 paste: a swap override sets List.Item's swap to icon/check's id, 73:38 (${JSON.stringify([...new Set(swaps)])}${sRun.misses.length ? `; misses ${JSON.stringify(sRun.misses.filter((m) => /nestOverrides/.test(m)).slice(0, 2))}` : ''})`);
+        // #4421: A SWITCH, from the shipped def: Steps' last step has its line off, on the paste path as in the plugin
+        // (`apps/plugin/test-nested-switch.ts`). Mutation: `nestOverridesOf` not emitting booleans → `#4421 paste`.
+        {
+          const LINE = 'connector#7:3';
+          const steps = figmaAnatomySet(componentDefs.find((d) => d.id === 'steps')!, { swapTarget: 'placeholder' });
+          const page = { children: [] as Record<string, unknown>[] };
+          const run = await runPayload(planSetToPluginJs(steps), {
+            ...lOpts(true, ['step-item']), page, vars: [...new Set(steps.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
+            componentProps: { 'step-item': { [NUM]: { type: 'TEXT', defaultValue: '1' }, [LINE]: { type: 'BOOLEAN', defaultValue: true } } },
+          });
+          const members = ((page.children.find((c) => c.type === 'COMPONENT_SET') as Record<string, unknown> | undefined)?.children as Record<string, unknown>[] | undefined) ?? [];
+          const shown = members.map((m) => ['step1', 'step2', 'step3'].map((s) => (find(m, s)?.componentProperties as Record<string, { value: unknown }> | undefined)?.[LINE]?.value).join(' '));
+          ok(members.length === 4 && shown.every((x) => x === 'true true false') && !run.misses.some((m) => /nestOverrides/.test(m)),
+            `#4421 paste: the payload turns the last step's line off on all 4 Steps variants and leaves the others on (${shown.join(' | ')}; ${JSON.stringify(run.misses.slice(0, 2))})`);
+        }
         // TWO SAME-NAMED KEYS: an instance whose main declares two TEXT properties both named `number` is a named miss,
         // and NEITHER is written — picking one would be creation order deciding (#656). A hand-built instance, so the
         // expected answer is known in advance (docs/34); the writer is the one both executors call.
@@ -38454,6 +38474,23 @@ arm: {
   const got = [ar('size/body/md').alias.name, ar('line-height/body/md').value, ar('line-height/body/lg').value, ar('style/body/strong').value, ar('style/label/emphasis').value,
     rowIn('type-sets.desktop.json', 'script-fluid/arabic/size/title/xl').value, rowIn('type-sets.mobile.json', 'script-fluid/arabic/size/title/xl').value];
   ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/size/20', 32, 32, 'Bold', 'Medium', 48, 40]), `#5510(c) a brand's own Arabic size, line height and weight replace the engine's (${JSON.stringify(got)})`);
+  // #5730 (owner decision, 2026-12-26): a medium Arabic label a brand sets under 14px is built at 14, in the token files and in
+  // Figma, and one note says so. 14 is typed here. NOTHING ELSE MOVES: every other size is read back at the number the brand set,
+  // 10px included, Latin keeps its files, and a brand at 14, over it or silent gets no note. No example brand sets Arabic.
+  // Mutations: the clamp out of `checkScripts`, or put on every label → `#5730 Arabic label`; the note not pushed, or pushed for
+  // any set size → `#5730 Arabic label note`.
+  {
+    const label = (sizes: unknown): BrandInput => withScripts({ arabic: { font: 'Noto Sans Arabic', ...(sizes ? { sizes } : {}) } });
+    const SET = { label: { sm: 10, md: 12, lg: 12 }, body: { md: 12 }, caption: { md: 10 } }, WANT: Record<string, number> = { 'label/sm': 10, 'label/md': 14, 'label/lg': 12, 'body/md': 12, 'caption/md': 10 };
+    const figma = files(label(SET)), vars: any[] = JSON.parse(figma.get('script.arabic.json')!).variables;
+    const inFigma = Object.fromEntries(Object.keys(WANT).map((k) => [k, vars.find((v) => v.name === `pds3/script/font/size/${k}`)?.value]));
+    const treeOf = (b: BrandInput): string => JSON.stringify(buildTree(brandTheme(b)).tree, (k, v) => (k === 'decisions' ? undefined : v));
+    const inTree = treeOf(label(SET)) === treeOf(label({ ...SET, label: { ...SET.label, md: 14 } })) && treeOf(label(SET)) !== treeOf(label({ ...SET, label: { ...SET.label, md: 16 } }));
+    ok(JSON.stringify(inFigma) === JSON.stringify(WANT) && inTree, `#5730 Arabic label: a medium label set at 12px is built at 14 in Figma and in the token files, and no other size a brand sets moves (${JSON.stringify(inFigma)}; token files as at 14: ${inTree})`);
+    const said = (md?: number): string[] => brandTheme(label(md ? { label: { md } } : undefined)).notes.filter((n) => /Arabic label/.test(n));
+    ok(said(12).length === 1 && said(12)[0]!.startsWith('typography: Arabic label.md is 14px, not the 12px the brand sets.') && said(10)[0]!.includes('not the 10px') && [said(14), said(16), said()].every((n) => !n.length),
+      `#5730 Arabic label note: a brand that sets it lower is told what it is built at and why, once, and no other brand is (${said(12).join(' | ') || 'nothing said'}; at 14: ${said(14).length})`);
+  }
   // (d) THE FONT IS A TYPEFACE TOKEN, one spelling with any other place that names it, whatever modes the brand has.
   const spelled = brandTheme(withScripts({ arabic: { font: 'noto sans arabic' } }, { typefaceLibrary: ['Noto Sans Arabic'] }));
   const faces = (buildTree(spelled).tree as any).pds3.core.font.typeface;
