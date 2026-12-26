@@ -39,6 +39,8 @@ export type ActivityOp = 'apply' | 'components' | 'filesetup' | 'styleguide' | '
 
 /** One set that was not clean, and why. */
 export type ActivityProblem = { readonly set: string; readonly reasons: readonly string[] };
+/** The same as it is attached: `all` are reasons said once and never again (#4421), so they go first and none is cut. */
+export type ProblemIn = ActivityProblem & { readonly all?: readonly string[] };
 
 /** A cause, as the writer sent it (`Cause` in `messages.ts`): why the result is not clean, what stays, what to do. */
 export type ActivityCause = Cause;
@@ -179,8 +181,8 @@ export const createActivityLog = (o: { readonly now: () => Date; readonly commit
     /** #4875: what the drawer shows running now (`activity-running`), replacing the last list. */
     setRunning(rows: unknown): void { running = runningIn(rows); },
     /** Attach a build's per-set problems to the newest run of `op`. */
-    annotate(op: ActivityOp, problems: readonly ActivityProblem[]): void {
-      for (let i = runs.length - 1; i >= 0; i--) if (runs[i].op === op) { runs[i] = { ...runs[i], problems: problems.map((p) => ({ set: p.set, reasons: capReasons(p.reasons) })) }; return; }
+    annotate(op: ActivityOp, problems: readonly ProblemIn[]): void {
+      for (let i = runs.length - 1; i >= 0; i--) if (runs[i].op === op) { runs[i] = { ...runs[i], problems: problems.map((p) => ({ set: p.set, reasons: [...(p.all ?? []), ...capReasons(p.reasons)] })) }; return; }
     },
     /** The runs after `since` (a `seq`), newest first, at most `limit`. */
     list(a: { readonly since?: number; readonly limit?: number } = {}): { runs: ActivityRun[]; total: number; latest: number; running: ActivityRunning[] } {
