@@ -900,10 +900,10 @@ const TWO_BRANDS = { ...REF_LEGACY_BRAND, modes: ['light', 'dark'], customModes:
 {
   const { page } = await openPanel();
   await post(page, { type: 'restore-input', input: { ...TWO_BRANDS, modeLevers: { 'second-light': { tempo: 'snappy' } } } });
-  await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.checkVisibility(), null, { timeout: 5000 }).catch(() => {});
-  const said = await page.evaluate(() => document.querySelector('[data-p3="error-bar"]')?.textContent ?? '');
-  ok(said.includes("This file's saved brand didn't resolve.") && said.includes('must hold the same non-color settings'),
-    `#5734 plugin: a file whose added brand's modes disagree is not opened, and the strip says why (${JSON.stringify(said.slice(0, 80))})`);
+  await hooks.need(page, '[data-p3="message-card"]', { timeout: 5000 }).catch(() => {});
+  const said = await page.evaluate(() => document.querySelector('[data-p3="message-dock"]')?.textContent ?? '');
+  ok(said.includes("This file's brand couldn't be opened") && said.includes('must hold the same non-color settings'),
+    `#5734 plugin: a file whose added brand's modes disagree is not opened, and the card says why (${JSON.stringify(said.slice(0, 80))})`);
   await page.close();
 }
 
@@ -2379,7 +2379,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
       if (role === 'start-import') await openPaste(hooks, page);
       await hooks.need(page, `[data-p3="${role}"]`);
       const was = await switcherText(page);
-      const banner = () => page.evaluate(() => /saved brand (didn't resolve|couldn't be read)/.test(document.body.innerText));
+      const banner = () => page.evaluate(() => !!document.querySelector('[data-message^="file-brand-"]'));   // the card (#5484 step 7)
       const press = async () => {
         if (role === 'start-import') await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nid: lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\n---\n');
         await hooks.click(page.locator(`[data-p3="${role}"]`).first());
