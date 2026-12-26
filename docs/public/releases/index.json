@@ -472,9 +472,9 @@
       "from": "0.237.0",
       "date": "2026-11-15",
       "counts": {
-        "breaking": 24,
-        "new": 147,
-        "fix": 33
+        "breaking": 34,
+        "new": 139,
+        "fix": 20
       },
       "md": "0.238.0.md",
       "json": "0.238.0.json",
@@ -490,9 +490,9 @@
           "text": "`switch-control`: `state` no longer has the value `error`."
         },
         {
-          "component": "tab",
+          "component": "tab-item",
           "class": "breaking",
-          "text": "`tab` no longer builds. A set already in a file stays as it is."
+          "text": "`tab` is now called `tab-item`."
         },
         {
           "component": "_breadcrumb-separator",
@@ -705,11 +705,6 @@
           "text": "`switch-row` has a new property, `status`, with the values `default` and `error`."
         },
         {
-          "component": "tab-item",
-          "class": "new",
-          "text": "`tab-item` is a new component set, 30 variants."
-        },
-        {
           "component": "toast",
           "class": "new",
           "text": "`toast` is a new component set, 2 variants."
@@ -738,9 +733,9 @@
         {
           "class": "breaking",
           "area": "figma",
-          "kind": "set-removed",
-          "component": "tab",
-          "text": "`tab` no longer builds. A set already in a file stays as it is."
+          "kind": "set-renamed",
+          "component": "tab-item",
+          "text": "`tab` is now called `tab-item`."
         },
         {
           "class": "breaking",
@@ -1149,13 +1144,6 @@
           "kind": "axis-added",
           "component": "switch-row",
           "text": "`switch-row` has a new property, `status`, with the values `default` and `error`."
-        },
-        {
-          "class": "new",
-          "area": "figma",
-          "kind": "set-added",
-          "component": "tab-item",
-          "text": "`tab-item` is a new component set, 30 variants."
         },
         {
           "class": "new",
