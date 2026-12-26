@@ -189,4 +189,3 @@ export const createActivityLog = (o: { readonly now: () => Date; readonly commit
     },
   };
 };
-export type ActivityLog = ReturnType<typeof createActivityLog>;
