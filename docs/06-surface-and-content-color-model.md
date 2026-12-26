@@ -300,9 +300,13 @@ Owner decisions Q5792.1 B, .2 B and .3 B, after a review of nine published syste
 - **The page.** With no page declared, dark starts at `neutral.900`, not 950, and every tier above it moves one
   step. Seven of the nine systems start lighter than 950, and it left cards and shadows little room to show. A
   brand that declares `surfaces.dark.base` keeps its page.
-- **The gray fills follow it.** The gray button and the disabled fill sit two and four steps past the page (800 and
-  700), or they would be the card's own color. Over a 950 or black page they stay at 850 and 750.
+- **The gray fills follow it.** The gray button and the disabled fill sit two and three steps past the page (800 and
+  750), or they would be the card's own color. Over a 950 or black page they sit at 850 and 800.
   On a page a brand sets at 800 or lighter, the button stays at 850, or its pressed label would miss 4.5:1.
+  The disabled fill was one step lighter, the color of a hovered gray button, until #6025 (owner Q6025.1 A, 2026-12-26).
+- **Field and switch edges reach 3:1 on the grays too.** In dark, `field.border.rest` and the danger, warning and
+  success borders clear 3:1 on `foreground.secondary` and `foreground.tertiary` as well as on the page (#6283, owner
+  Q6283.1 A, 2026-12-26; a black page did first, #5976).
 - **Main text.** `text.primary`, `icon.primary` and the neutral button's ink are `neutral.050`, 14.8:1 on the page.
   The softened white of the inverse band and of labels on fills stays `neutral.025`.
 - **Supporting text** aims for 6:1 (above).

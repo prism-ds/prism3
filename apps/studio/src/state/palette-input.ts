@@ -11,7 +11,7 @@
  * A writer here edits `brandState` and calls nothing. The caller calls `rebuild()`, which re-resolves and
  * tells the `brand` topic, and every surface that reads the brand repaints from its subscription.
  */
-import { type BrandInput, brandTheme, isReservedPalette, ACHROMATIC_C, hex, oklchToRgb, hexToRgb, rgbToOklch, storedOklch, autoPlaceStep } from '@prism3/engine';
+import { type BrandInput, brandTheme, fitSrgb, isReservedPalette, ACHROMATIC_C, hex, oklchToRgb, hexToRgb, rgbToOklch, storedOklch, autoPlaceStep } from '@prism3/engine';
 import { brandState, keptGradients, lastGoodInput, moveKept, provenance, theme } from './store';
 import { commitAtomic, paletteRemovalEffects, removePalette, renamePalette } from './name-refs';
 import { resolvedModes } from './verdict';
@@ -22,7 +22,8 @@ export const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const;
 export type StatusRole = typeof STATUS_ROLES[number];
 type OKLCH = { l: number; c: number; h: number };
 
-export const hexOf = (o: OKLCH): string => hex(oklchToRgb(o));
+/** A brand color's hex as it ships: one too strong for sRGB is toned down, as on its ramp (#6106). */
+export const hexOf = (o: OKLCH): string => hex(oklchToRgb(fitSrgb(o)));
 /** A picked hex, in the stored form: a hue-less pick (a pure gray) is written with hue 0, never the converter's noise
  *  (#2241). */
 export const oklchOf = (h: string): OKLCH => storedOklch(rgbToOklch(hexToRgb(h)));
