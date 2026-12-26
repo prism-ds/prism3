@@ -23302,12 +23302,16 @@ arm: {
           // The walk: the label row is max(its floor, the line box, the check); centered inside it; the content row ends
           // on its block-end padding at the frame's end edge; the frame is max(its floor, each child).
           const lcH = Math.max(pxVar(lc?.bound?.minHeight), lineBox, check ? pxVar(check.bound?.height) : 0);
-          const inset = r.counterAxisAlignItems === 'MAX' ? pxVar(content?.bound?.paddingBottom) : NaN;
+          // What the frame itself lays out above and below its row (#5906): a border in layout, or the literal
+          // reserve a heavier line holds instead. Code's inset shadow takes neither, so both read 0.
+          const line = r.strokeInLayout ? pxVar(r.bound?.strokeBottomWeight) : 0;
+          const reserveTop = r.paddingPx?.paddingTop ?? 0, reserveBottom = r.paddingPx?.paddingBottom ?? 0;
+          const inset = r.counterAxisAlignItems === 'MAX' ? pxVar(content?.bound?.paddingBottom) + line + reserveBottom : NaN;
           const labelBottom = inset + (lcH - lineBox) / 2;
           // The × slot hugs too (#2945): its glyph plus its own block paddings, unless it binds a height.
           const slotGlyph = slot ? find(slot, 'closeGlyph') : undefined;
           const slotH = !slot ? 0 : slot.bound?.height ? pxVar(slot.bound.height) : pxVar(slotGlyph?.bound?.height) + pxVar(slot.bound?.paddingTop) + pxVar(slot.bound?.paddingBottom);
-          const frameH = Math.max(pxVar(r.bound?.minHeight), pxVar(r.bound?.height), lcH + pxVar(content?.bound?.paddingTop) + pxVar(content?.bound?.paddingBottom), slotH);
+          const frameH = Math.max(pxVar(r.bound?.minHeight), pxVar(r.bound?.height), Math.max(lcH + pxVar(content?.bound?.paddingTop) + pxVar(content?.bound?.paddingBottom), slotH) + line + reserveTop + reserveBottom);
           const checkBottom = check ? inset + (lcH - pxVar(check.bound?.height)) / 2 : undefined;
           const want = INSET_PX[size] + Math.max(0, icon - lineBox) / 2;
           measured++;
@@ -23332,6 +23336,19 @@ arm: {
       }
       ok(exampleThemes.length === 5 && measured === 5 * 9 && gap.length === 0,
         `#2887 underline label sits on its inset: in every example brand at every size, the label's line box ends inset + (glyph − line box) ÷ 2, or the inset where the line is the taller, above the frame's bottom, the tag hugs at 20 / 24 / 29px (30 in one brand; #2945, Q585 A; #4017) with no width floor and no inline inset, the × slot 16 / 18 / 20px wide and icon → label and label → × 6 / 8 / 8px on a dismissible tag (Q592 A, Q592.1 A, Q592.2 A), and the check clears a 2px line by ≥ 2px (${exampleThemes.length} brands, ${measured} members; ${gap.slice(0, 3).join('; ') || 'ok'})`);
+
+      // #5906: the line takes no layout at any member, rest or not, selected or not, so Figma's tag is as tall as code's,
+      // whose line is an inset shadow. The px walk above reads rest members only; this reads the whole set.
+      {
+        const members = figmaAnatomySet(uDef);
+        const laid = members.filter((m) => m.root.strokeInLayout || m.root.paddingPx?.paddingTop || m.root.paddingPx?.paddingBottom).map((m) => m.name);
+        const lined = members.filter((m) => !!m.root.bound.strokeBottomWeight).length;
+        const uncleared = members.filter((m) => m.root.paddingPx?.paddingBottom !== 0).length;
+        ok(members.length > 0 && uncleared === 0,
+          `#5906 tag underline: every member states a 0 bottom padding, which is what clears the 1px an older file holds (${uncleared} of ${members.length} do not)`);
+        ok(members.length > 0 && lined === members.length && laid.length === 0,
+          `#5906 tag underline: every member draws its line outside the layout, with no border in layout and no padding held for it (${lined} of ${members.length} members lined; ${laid.slice(0, 3).join('; ') || 'none laid'})`);
+      }
 
       // CONTRAST (SC 1.4.11): the line is the tag's only boundary, so every line that marks a state clears 3:1 against the
       // page in every mode of every example brand, plus the focus ring. Recomputed from the roles' own colors.

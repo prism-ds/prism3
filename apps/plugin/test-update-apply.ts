@@ -313,7 +313,7 @@
  * Run: `npx tsx apps/plugin/test-update-apply.ts`
  */
 import './fast-yield';
-import { applyIconMap, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { applyIconMap, applyTagStyle, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey, parseDesignMd, type BrandInput } from '@prism3/engine';
 import { createHash } from 'node:crypto';
 import { adoptions, applyComponentPlan, lifts, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
@@ -484,6 +484,25 @@ section('keys — a plan change is written in place: every key and id stays');
   // not tell it from a copy.
   const ids = membersOf(w.set()).map((m) => [String(m.id), JSON.parse((m.getSharedPluginData as (a: string, b: string) => string)(NS, BASELINE_KEY) || '{}').id] as const);
   ok(ids.every(([id, rec]) => rec === id), `keys/record id: every updated member's record names its own node (${ids.filter(([id, rec]) => rec !== id).length} do not)`);
+}
+
+/* ── underline tag ─────────────────────────────────────────────────────────────────────────────────── */
+// #5906: an Underline tag built before it laid its line out on some members and held 1px of bottom padding on the others
+// (selected, hover, pressed). The update has to clear both, or that Tag stays 1px taller than code's. The older plan is
+// typed here over the current one: the 1px and the flag, as the build wrote them.
+section("underline tag — an update clears the 1px an older file's Underline tag holds (#5906)");
+{
+  const next = figmaAnatomySet(applyTagStyle(componentDefs.find((d) => d.id === TAG)!, 'underline'), { swapTarget: SWAP_TARGET });
+  const older = next.map((p): AnatomyPlan => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    if (q.root.bound.strokeBottomWeight === 'border-width/thick') { q.root.paddingPx = { paddingBottom: 1 }; } else { delete q.root.paddingPx; q.root.strokeInLayout = true; }
+    return q;
+  });
+  const w = await world(TAG, older);
+  const tall = () => membersOf(w.set()).filter((m) => m.paddingBottom !== 0 || m.strokesIncludedInLayout !== false).length;
+  ok(tall() === older.length && older.length > 0, `underline tag/premise: every member of the older set is 1px taller (${tall()} of ${older.length})`);
+  const { res } = await confirm(w, [{ def: TAG, plans: next }]);
+  ok(applyVerdict(res).ok && tall() === 0, `underline tag/update: every member lays out no line and no padding after the update (${tall()} left; ${applyVerdict(res).headline})`);
 }
 
 /* ── fixed ─────────────────────────────────────────────────────────────────────────────────────────── */
