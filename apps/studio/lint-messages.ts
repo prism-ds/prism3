@@ -56,6 +56,7 @@ const RAW = 'TypeError: a → b in color.text.primary, says the engine';
 // ── one plain sample an entry, typed here: what its words are given ──
 const kept = { key: 'k', at: 0, file: 'Shop', sure: true, start: { paste: '---' } };
 const SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
+  'reset-gradients': [['dawn', 'dusk']],
   'file-brand-refused': ['A color is missing.'], 'file-brand-unreadable': ['It is damaged.'], 'file-brand-held': [], 'file-brand-updated': [['One link was added.']],
   'work-not-kept': [], 'review-not-kept': [], 'kept-work': [kept, null, 'Shop'], 'kept-work-cant-open': [kept], 'kept-work-discarded': [kept], 'kept-work-unread': [],
   'run-finished': ['File updated', 3, '0:48'], 'run-stopped': ['Button', '1 of 3 updated'], 'write-finished': ['Specs'], 'write-stopped': ['Specs'],

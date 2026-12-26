@@ -28,7 +28,9 @@ export type UndoLoad = { readonly input: BrandInput; readonly provenance: Proven
   /** The brand as an edit left it, where an edit made the offer. */
   readonly after?: BrandInput;
   /** The offer began as a brand removed from the file (#4472), so the browser keeps it across a reload until it ends. */
-  readonly removed?: true };
+  readonly removed?: true;
+  /** The gradients kept aside that a Reset put on primary, by name, where the saved brand hasn't a color they used (#4472). */
+  readonly fell?: readonly string[] };
 
 /** What to keep before a load replaces `current`: a copy, when the load `asked` first (`replaceAsks`; by default, when it
  *  would lose edits); else null. */

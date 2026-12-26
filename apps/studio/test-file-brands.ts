@@ -297,7 +297,7 @@ console.log('\n8. A rename where one color\'s new name is another\'s old one (#4
 
   // Reset after it (the review of 2026-12-26): the gradient set aside comes back in its own colors. The hues are typed here.
   // MUTATIONS: `resetToSaved` giving a stop the newest name it has had that the saved brand holds → `… adds the word …` and
-  // `… drops it …`; `colorAdded` dropped from `addBrandCopy` → `#4472 Reset takes back …`.
+  // `… drops it …`; the removed brand's names left in the record (`colorsNow`, `removeBrand`) → `#4472 Reset takes back …`.
   const drawn = (): string => { setGradientsOn(true); store.rebuild();
     return store.lastError ?? (Array.isArray(store.brandState.gradients) ? store.brandState.gradients[0]!.stops.map((s) => (store.brandState.brandColors ?? []).find((c) => c.name === s.palette)).map((c) => (c ? (c.oklch as { h: number }).h : 'primary')).join(' ') : 'none'); };
   const save = (): BrandInput => { store.modesPosted()('written'); return structuredClone(store.brandState); };
@@ -326,6 +326,30 @@ console.log('\n8. A rename where one color\'s new name is another\'s old one (#4
     setGradientsOn(true); store.brandState.gradients = [{ name: 'dusk', stops: [{ palette: 'brand-2-blue', step: 600, position: 0 }, { palette: 'primary', step: 600, position: 1 }] }] as never; store.rebuild();
     setGradientsOn(false); store.rebuild(); store.resetToSaved(saved, 'x');
     const r = drawn(); ok(again === 'brand-2' && r === 'primary primary', `#4472 Reset takes back a brand added under a removed one's name: a gradient made with its color falls to primary (${again}, ${r})`); }
+  // The review of 1718270d4: a brand removed and another renamed to its name; a Reset while Update file runs; another window that
+  // renamed and saved. MUTATION: `resetToSaved` placing a stop by name alone → `… another window …`; the record not carried over a Reset
+  // (`r.file = had.file` dropped) → `… Reset while Update file runs …`. The rest of the orders are `test-reset-orders.ts`.
+  const says = (u: { fell?: readonly string[] } | null): string => (u?.fell ?? []).join(' ') || 'nothing';
+  for (const again of [false, true]) {
+    made(['blue', 'light-blue'], 'brand-2', false); store.brandState.gradients = false; store.rebuild();
+    const s = FB.addBrandCopy('Prism3')!; to(s, 'summer');
+    for (const [n, h] of [['summer-blue', 30], ['summer-light-blue', 60]] as const) store.brandState.brandColors!.find((c) => c.name === n)!.oklch.h = h;
+    store.brandState.gradients = [{ name: 'dusk', stops: [{ palette: 'summer-blue', step: 600, position: 0 }, { palette: 'summer-light-blue', step: 600, position: 1 }] }] as never;
+    store.rebuild(); setGradientsOn(false); store.rebuild();
+    const saved = save(); setGradientsOn(true); store.rebuild();
+    FB.removeBrand('brand-2'); store.rebuild(); to('summer', 'brand-2'); if (again) to('brand-2', 'winter');
+    setGradientsOn(false); store.rebuild(); const u = store.resetToSaved(saved, 'x'), r = drawn();
+    ok(r === '30 60' && says(u) === 'nothing', `#4472 a brand removed and another renamed to its name${again ? ', then renamed again' : ''}, then Reset: its own colors (${r}, said ${says(u)})`);
+  }
+  made(['blue', 'light-blue'], 'brand-2', true);
+  { const first = save(); to('brand-2', 'brand-2-light'); const landed = store.modesPosted(), posted = structuredClone(store.brandState);
+    store.resetToSaved(first, 'x'); landed('written'); const u = store.resetToSaved(posted, 'x'), r = drawn();
+    ok(r === '255 200' && says(u) === 'nothing', `#4472 Reset while Update file runs, then Reset to what it wrote: its own colors (${r}, said ${says(u)})`); }
+  made(['blue', 'light-blue'], 'brand-2', true);
+  { const first = save(); to('brand-2', 'brand-2-light'); const theirs = structuredClone(store.brandState); store.resetToSaved(first, 'x');
+    const u = store.resetToSaved(theirs, 'x'), r = drawn();
+    ok(r === 'primary primary' && says(u) === 'dawn', `#4472 another window renames the brand and saves, then Reset: primary, and it says so (${r}, said ${says(u)})`);
+    store.restoreInput(u!.input, u!.provenance, u!.lastGood, true); const back = drawn(); ok(back === '255 200', `#4472 and Undo reset has the colors again (${back})`); }
 }
 
 console.log(`\n${executed - failed}/${executed} file-brands assertions passed.`);

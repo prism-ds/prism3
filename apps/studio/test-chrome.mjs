@@ -33278,6 +33278,39 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(err)}`);
   } finally { await ctx.close(); }
 }
+// #4472: A RESET THAT CAN'T PUT A GRADIENT'S COLOR BACK SAYS SO. The gradient is turned off in the panel, and the file's brand, saved
+// meanwhile by another window, has another color under its color's name. EXPECTED is typed here; ACTUAL is the drawn strip.
+{
+  const where = '#4472 Reset, a gradient turned off';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 380, h: 420 });
+  const strip = async () => { await settle(page); return page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? e.querySelector('.p3-errstrip-text')?.textContent ?? '' : null; }); };
+  const LINE = 'Reset changed a color to primary in a gradient you turned off. The saved brand doesn’t have a matching color. Undo reset brings it back until your next edit.';
+  let step = 'the brand';
+  try {
+    const colors = (h) => [...(BOOT_INPUT.brandColors ?? []), { name: 'sky', oklch: { l: 0.6, c: 0.1, h } }];
+    const mine = { ...BOOT_INPUT, brandColors: colors(250), gradients: [{ name: 'dawn', stops: [{ palette: 'sky', step: 600, position: 0 }, { palette: 'primary', step: 600, position: 1 }] }] };
+    await postMsg(page, { type: 'restore-input', input: mine });
+    await goPlace(page, 'color-fills');
+    step = 'the switch';
+    await turnSwitch(page, '[data-p3="gradients-switch"]');
+    for (const [saved, says] of [[{ ...mine, gradients: false, radiusScale: 1.5 }, null], [{ ...mine, gradients: false, brandColors: colors(30) }, LINE]]) {
+      step = `Reset, ${says ? 'another color saved' : 'the same color saved'}`;
+      await hooks.click(page.locator('[data-p3="bar-reset"]'), WAIT);
+      await postMsg(page, { type: 'saved-input', input: saved });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="undo-reset"]'), null, WAIT).catch(() => {});
+      const said = await strip();
+      // MUTATION: `undoLoad?.fell` dropped from `syncErrorBar` → the second, by name.
+      ok(said === says, `${where}: with ${says ? 'another' : 'its'} color saved under its name, the strip says ${says ? 'so' : 'nothing'} (${JSON.stringify(said)})`);
+      await hooks.click(page.locator(says ? '[data-p3="reset-gradients-undo"]' : '[data-p3="undo-reset"]'), WAIT);
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="bar-reset"]'), null, WAIT).catch(() => {});
+    }
+    const after = await strip();
+    ok(after === null, `${where}: Undo reset in the strip undoes it, and the line goes (${JSON.stringify(after)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5866-reset
 // #5823 (owner decision, 2026-12-22): THE RAIL SHOWS FOR ANY RUN WHILE THE DRAWER IS CLOSED, an agent's or a person's, and goes
 // with it. Held in the plugin at 1280 in both themes and at 380:

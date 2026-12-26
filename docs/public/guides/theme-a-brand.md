@@ -54,7 +54,7 @@ On **Palettes**, your colors are pinned as anchors on their ramps and never shif
 
 Under **Brand** › **Modes**, **Brands in this file** lists the main brand, then each brand you added. <!-- src: apps/studio/src/state/file-brands.ts@"label: 'Brands in this file'" -->
 
-- **Add a brand** starts a brand as a copy of the main brand's Light. <!-- src: apps/studio/src/state/file-brands.ts@"add: 'Add a brand'" --> It gets its own copy of the main brand's colors, so recoloring one never changes the other. Its Dark is generated, and you can edit it. Grays, status colors, type, corners and motion are shared until you change them for the new brand. <!-- src: apps/studio/src/state/file-brands.ts@"export const addBrandCopy".."return slug;\n};"#efc282b5 -->
+- **Add a brand** starts a brand as a copy of the main brand's Light. <!-- src: apps/studio/src/state/file-brands.ts@"add: 'Add a brand'" --> It gets its own copy of the main brand's colors, so recoloring one never changes the other. Its Dark is generated, and you can edit it. Grays, status colors, type, corners and motion are shared until you change them for the new brand. <!-- src: apps/studio/src/state/file-brands.ts@"export const addBrandCopy".."return slug;\n};"#8b6c8cb9 -->
 - Its colors are on **Palettes**, each named for the brand, such as `brand-2-primary`.
 - To start from a `design.md` instead, choose **Add a brand…** in the brand menu.
 - To edit a brand's settings, pick it in the brand menu first.

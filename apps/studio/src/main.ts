@@ -149,6 +149,8 @@ const syncErrorBar = (): void => {
   const fix = firstBreakpointFix(lastError);
   // The file's brand is the plugin's alone, and so are its messages.
   if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason]));
+  // #4472: said next, since the next edit ends it.
+  else if (undoLoad?.fell) globalErr.show(message('reset-gradients', [undoLoad.fell], () => undoLastLoad(), () => { if (undoLoad) undoLoad = { ...undoLoad, fell: undefined }; syncErrorBar(); }));
   // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
   else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
   // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
@@ -1464,6 +1466,7 @@ const resetWith = (saved: BrandInput | null): void => {
   undoLoad = keep;
   undoFailure = failed;
   undoBy = 'reset';
+  if ((keep as UndoLoad | null)?.fell) syncErrorBar();   // #4472
   lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
   // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
   if (saved && heldRestore) { heldRestore = null; heldMigrated = null; syncErrorBar(); }
@@ -1529,7 +1532,8 @@ const undoLastLoad = (): void => {
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).
 const endUndoOnEdit = (): void => {
-  if (undoLoad && !loading && !stillOffered(undoLoad, brandState, provenance)) { undoLoad = null; barChanged(); }
+  const said = undoLoad?.fell;
+  if (undoLoad && !loading && !stillOffered(undoLoad, brandState, provenance)) { undoLoad = null; barChanged(); if (said) syncErrorBar(); }
 };
 subscribe('brand', endUndoOnEdit);
 subscribe('identity', endUndoOnEdit);

@@ -498,6 +498,9 @@ brand's dark is generated, and can then be edited, as Brand B's can.
   settings and colors, and leaves a color something else in the file uses. Other unsaved edits stay.
 - **A rename** changes the brand's modes, settings and colors, so its names in code change. A name another brand, a mode or a
   generated mode has is refused, and the field says so. Names are stored as slugs, so a name's own capitals are not kept.
+- **Reset puts a gradient that was turned off back on its own colors**, or on primary, and then says so. It takes a color only
+  where the saved brand has it with the same name and the same value, so an order Studio didn't see (another window's save) can
+  cost a gradient a color, and never gives it another one. The line's words are DRAFT.
 - **In Figma** a rename made in the panel is followed: the brand's mode is renamed in place, so frames set to it stay on it
   (#5828, owner decision A, 2026-12-24, which supersedes `docs/44` §9.1 for an added mode). A brand removed and another added
   under its name are two: the old mode steps aside as `‹name›-2`. A rename the panel never saw, in a design.md opened there,

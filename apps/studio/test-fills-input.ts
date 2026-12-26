@@ -1194,8 +1194,8 @@ console.log('\n#6058 the Gradients switch');
   two(); { const s = asSaved(); name('sky', 'rose'); name('sea', 'sky'); store.resetToSaved(s, 'x'); back('sky sea', 'and the other way round'); }
   two(); { const s = asSaved(); name('sky', 'rose'); name('sea', 'sky'); name('rose', 'sea'); store.resetToSaved(s, 'x'); back('sky sea', 'two colors swap names, Reset: each stop has its own color'); }
   two(); { const s = asSaved(); name('sky', 'rose'); name('rose', 'sky'); store.resetToSaved(s, 'x'); back('sky sea', 'renamed and renamed back, Reset: nothing moved'); }
-  // Removed and saved, then a new color takes the name and is saved too: the stop was on neither. MUTATION: `modesPosted` skipping
-  // a removed color → this. A color added since the save isn't in it. MUTATION: `colorAdded` dropped from `addBrandColor` → the last.
+  // Removed and saved, then a new color takes the name and is saved too: the stop was on neither. A color
+  // added since the save isn't in it.
   two(); P.removeBrandColor(store.brandState.brandColors!.findIndex((c) => c.name === 'sky')); P.addBrandColor(); name(store.brandState.brandColors!.at(-1)!.name, 'sky');
   { const s = asSaved(); store.brandState.radiusScale = 1.5; store.rebuild(); store.resetToSaved(s, 'x'); back('primary sea', 'removed, another color takes the name, Update file, Reset: the stop stays on primary'); }
   two(); { const auto = P.addBrandColor(); store.rebuild(); const s = asSaved(); name(auto, 'rose'); P.removeBrandColor(store.brandState.brandColors!.findIndex((c) => c.name === 'sea')); store.rebuild();

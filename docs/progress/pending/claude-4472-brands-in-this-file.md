@@ -30,8 +30,17 @@ A rename moves the brand's colors through names nobody has. One at a time isn't 
 `light-blue`, renaming Brand 2 to Brand 2 Light makes `brand-2-blue` into `brand-2-light-blue`, which the brand still had, and the
 two became one color. The review of 2026-12-25 found it. The gradients set aside move in one step (`moveColors`).
 
-Reset had the same trap. It gave each stop of a gradient set aside the newest name its color had had that the saved brand holds,
-and after such a rename that name is another color's. The review of 2026-12-26 found it. Two single color renames could meet it
-before this change too. A name can't say which color it was, so the store now keeps what each color was called at the last save, as
-#5828 does for modes, and Reset reads that. Choosing the whole list by the names the brand had then was considered: it can't tell
-two colors that swapped names, or a gradient made after the save and set aside after the rename.
+Reset had the same trap: it found the color of a gradient set aside by its name, and three reviews each found one more order of
+rename, remove, save and Reset where that name was another color's. So the rule changed, not one more order. Each brand color has
+an identity for the session, a symbol a rename keeps and no other color is given (`colorsNow`, `store.ts`), and a set-aside stop
+holds that, not a name. At a save the record keeps each color's name and value, and Reset puts a stop back only where the brand it
+reads has both. Any other stop goes to primary, and the strip says so (`reset-gradients`, DRAFT words).
+
+Two rules were weighed. An identity stored in the brand is the only one that could follow another window's rename, but it adds a
+field to every brand and its file. Name and value alone can't follow this window's own renames. The identity here never leaves the
+session, and the name and value check covers what the session can't see. That check is why there is no next order: a stop is only
+ever put on a color that looks as its own did. The cost is that another window's rename or recolor sends a stop to primary, said.
+
+`test-reset-orders.ts` generates the orders, with a second window and an update that finishes, stops or is still out, against a
+model that numbers its colors. While only this window writes the file it asks for the right color, so always falling back fails too.
+A removed brand left in the record isn't caught there, since the value check hides it; `test-file-brands` section 8 catches that.

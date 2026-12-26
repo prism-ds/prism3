@@ -12,7 +12,7 @@
  * tells the `brand` topic, and every surface that reads the brand repaints from its subscription.
  */
 import { type BrandInput, brandTheme, isReservedPalette, ACHROMATIC_C, hex, oklchToRgb, hexToRgb, rgbToOklch, storedOklch, autoPlaceStep } from '@prism3/engine';
-import { brandState, colorAdded, keptGradients, lastGoodInput, moveColors, provenance, theme } from './store';
+import { brandState, keptNow, lastGoodInput, moveColors, theme } from './store';
 import { commitAtomic, paletteRemovalEffects, removePalette, renamePalette } from './name-refs';
 import { resolvedModes } from './verdict';
 import { stopNumber } from './named-stop';
@@ -72,7 +72,7 @@ export const cascadeRemove = (removed: string): void => removePalette(brandState
  *  its row: while one is held, the removal is refused (`removeBrandColor` is atomic, #3697 M1). */
 export const removalEffects = (name: string): string[] => {
   // #6058: gradients kept aside while the switch is off move too, so the confirm says so.
-  const kept = keptGradients.get(provenance)?.now;
+  const kept = keptNow();
   return paletteRemovalEffects(kept && !brandState.gradients ? { ...brandState, gradients: kept } : brandState, name);
 };
 
@@ -85,7 +85,6 @@ export const addBrandColor = (): string => {
   while (names.has(nm)) nm = `accent${++n}`;
   // #6408: 0.116 is the most chroma sRGB holds at this lightness and hue, so a fresh color carries no warning.
   arr.push({ name: nm, oklch: { l: 0.55, c: 0.116, h: 235 } });
-  colorAdded(nm);
   return nm;
 };
 /** #6145, DRAFT: why Studio refuses a brand color's name. The engine's own refusals keep its words. */

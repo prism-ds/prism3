@@ -14,7 +14,7 @@
  * EVERY WRITE IS ATOMIC (`commitAtomic`, #3697 M1): taken whole, or refused with the brand left as it was.
  */
 import { brandHighContrastModes, brandModeName, brandModeSlug, brandPaletteName, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
-import { brandState, colorAdded, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptGradients, moveColors, provenance, type ModesWere } from './store';
+import { brandState, earlierModeNames, modeAdded, modeForgotten, modeRenamed, keptNow, moveColors, type ModesWere } from './store';
 import { customModeLabel, modeLabel } from './mode-label';
 import { commitAtomic, copyMode, MODE_REFS, modeRemovalEffects, PALETTE_REFS, paletteRemovalEffects, removeMode, removePalette, renameMode, renamePalette } from './name-refs';
 
@@ -133,7 +133,6 @@ export const addBrandCopy = (shownMain: string): string | null => {
   });
   if (refused !== null) return null;
   modeAdded(slug);   // #5828: the file has no mode for it, whatever had this name before
-  for (const c of colors) colorAdded(brandPaletteName(ref(slug), c));
   return slug;
 };
 
@@ -144,7 +143,7 @@ const takeOut = (b: BrandInput, slug: string): { gone: string[]; stay: string[] 
   b.customModes = (b.customModes ?? []).filter((c) => !names.includes(c.name));
   if (!b.customModes.length) delete b.customModes;
   // A gradient kept aside while the switch is off uses its colors too (#6058): it comes back when the switch does.
-  const aside = keptGradients.get(provenance)?.now ?? [], used = (p: string): boolean => aside.some((g) => g.stops.some((s) => s.palette === p));
+  const aside = keptNow() ?? [], used = (p: string): boolean => aside.some((g) => g.stops.some((s) => s.palette === p));
   const stay = colors.filter((p) => paletteRemovalEffects(b, p).length || used(p)), gone = colors.filter((p) => !stay.includes(p));
   if (gone.length) b.brandColors = b.brandColors!.filter((c) => !gone.includes(c.name));
   if (!b.brandColors?.length) delete b.brandColors;
@@ -162,8 +161,9 @@ export const brandRemovalLines = (slug: string): string[] => {
 };
 /** Remove a brand whole. Null when it is gone, else the engine's refusal, with the brand left as it was. */
 export const removeBrand = (slug: string): string | null => {
-  const refused = commitAtomic((b) => { takeOut(b, slug); });
-  if (refused === null) modeForgotten(slug);
+  let gone: string[] = [];
+  const refused = commitAtomic((b) => { ({ gone } = takeOut(b, slug)); });
+  if (refused === null) { modeForgotten(slug); moveColors(new Map(gone.map((p) => [p, null]))); }
   return refused;
 };
 
