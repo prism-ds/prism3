@@ -32,7 +32,7 @@ export const PICTURE_COPY = {
 };
 
 /** `html` is what the box holds: undefined before the first drawing, null where there is nothing to draw. */
-type Stage = { readonly el: HTMLElement; readonly id: string; readonly name: string; readonly coord: Readonly<Record<string, string>>; html: string | null | undefined };
+type Stage = { readonly el: HTMLElement; readonly id: string; readonly name: string; readonly coord: Readonly<Record<string, string>>; readonly least: number; html: string | null | undefined };
 const stages = new WeakMap<Element, Stage>();
 const queue = new Set<Stage>();
 let ticking = false;
@@ -46,7 +46,7 @@ const fit = (s: Stage): void => {
   const w = s.el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   // Not `w <= 0`: a box not yet on the page has no computed padding, so its width is not a number.
   if (!(w > 0)) return;
-  s.el.style.setProperty('--pv-width', `${Math.max(w, LAID_OUT_AT_LEAST)}px`);
+  s.el.style.setProperty('--pv-width', `${Math.max(w, s.least)}px`);
   s.el.style.setProperty('--pv-height', `${TALLEST}px`);
   pic.style.removeProperty('--pv-border-width-hairline');
   pic.style.setProperty('zoom', '1');
@@ -106,13 +106,25 @@ const watchers = (): NonNullable<typeof watch> => (watch ??= {
   sized: new ResizeObserver((all) => { for (const e of all) { const s = stages.get(e.target); if (s) fit(s); } }),
 });
 
-/** One set's picture in its box, or null where this host draws none. `name` is the set's, for the picture's own name.
- *  `now` draws it at once, for the one picture a person just asked for. */
-export const pictureStage = (id: string, name: string, o: { coord?: Readonly<Record<string, string>>; now?: boolean } = {}): HTMLElement | null => {
+/** The modes pictures are shown in now, beside the brand's first: the details' switch asks for one with `showIn`. */
+let asked: string | null = null;
+let rewrite: (() => void) | null = null;
+/** The modes a picture can show for the brand being worked on, light first (`pictureModes`). */
+export const shownModes = (): readonly { readonly mode: string; readonly label: string }[] => pictureModes(rp.modes, theme.customModes, currentMode);
+/** Show these stages in one of the brand's modes. The markup is the same in every mode, so only the values change. */
+export const showIn = (els: Iterable<HTMLElement>, mode: string): void => {
+  const first = shownModes()[0]?.mode;
+  if (mode !== first && mode !== asked) { asked = mode; rewrite?.(); }
+  for (const el of els) { if (mode === first) delete el.dataset.mode; else el.dataset.mode = mode; }
+};
+
+/** One picture in its box, or null where this host draws none. `name` is what it shows, for its own name. `now` draws it
+ *  at once, for a picture a person just asked for; `least` is the narrowest it is laid out before it is scaled down. */
+export const pictureStage = (id: string, name: string, o: { coord?: Readonly<Record<string, string>>; now?: boolean; least?: number } = {}): HTMLElement | null => {
   if (!componentPictures(lastGoodInput, theme)) return null;
   const el = hook(h('div', 'p3-pic'), 'component-picture');
   el.dataset.set = id;
-  const s: Stage = { el, id, name, coord: o.coord ?? {}, html: undefined };
+  const s: Stage = { el, id, name, coord: o.coord ?? {}, least: o.least ?? LAID_OUT_AT_LEAST, html: undefined };
   stages.set(el, s);
   watchers().sized.observe(el);
   if (o.now) drawNow(s); else watchers().near.observe(el);
@@ -124,20 +136,22 @@ export const pictureStage = (id: string, name: string, o: { coord?: Readonly<Rec
 export const mountPictureValues = (cleanups: (() => void)[]): void => {
   const sheet = document.createElement('style');
   let frame = 0;
-  let wrote: unknown = null, wroteMode = '';
+  let wrote = '', wroteFor: unknown = null;
+  const rule = (at: string, mode: string): string =>
+    `.p3-pic${at}{${Object.entries(pictureVars(treeOf(theme), mode)).map(([k, x]) => `${k}:${x}`).join(';')};background:var(--pv-color-background-primary);color:var(--pv-color-text-primary);forced-color-adjust:none}`;
   const write = (): void => {
     frame = 0;
-    const mode = pictureModes(rp.modes, theme.customModes, currentMode)[0]?.mode ?? 'light';
-    if (wrote === theme && wroteMode === mode) return;
-    wrote = theme; wroteMode = mode;
-    const vars = pictureVars(treeOf(theme), mode);
-    sheet.textContent = `.p3-pic{${Object.entries(vars).map(([k, x]) => `${k}:${x}`).join(';')};background:var(--pv-color-background-primary);color:var(--pv-color-text-primary)}`;
+    const modes = shownModes().map((m) => m.mode), first = modes[0] ?? 'light', also = asked && modes.includes(asked) && asked !== first ? asked : null;
+    if (wroteFor === theme && wrote === `${first} ${also}`) return;
+    wroteFor = theme; wrote = `${first} ${also}`;
+    sheet.textContent = rule('', first) + (also ? rule(`[data-mode="${CSS.escape(also)}"]`, also) : '');
   };
   const later = (): void => { frame ||= requestAnimationFrame(write); };
+  rewrite = write;
   write();
   document.head.append(sheet);
   cleanups.push(
     subscribe('brand', later), subscribe('mode', later),
-    () => { cancelAnimationFrame(frame); sheet.remove(); },
+    () => { cancelAnimationFrame(frame); sheet.remove(); rewrite = null; asked = null; },
   );
 };

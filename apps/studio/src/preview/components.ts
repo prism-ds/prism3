@@ -5,8 +5,8 @@
  * bar are the levers pane's (`domains/components.ts`); this pane shows what a row holds:
  *   · its head: the family's label, its set count and members, its category and the page a build places it on (idea 12);
  *   · its preview: the Button specimen for Buttons, small, medium and large, each at its minimum width and widened with
- *     icons, in the brand's action colors on its page (#2049); for every other family, in the plugin, a picture of its
- *     leading set, drawn from that set's layout plan in the brand's light mode (#5484, `preview/picture.ts`);
+ *     icons, in the brand's action colors on its page (#2049); for every other family, in the plugin, its pictures: one set
+ *     at rest, its states, and a switch for its sets and the brand's modes (#5484, `preview/component-preview.ts`);
  *   · its sets: each one's summary, members, what it contains, its spacing at the brand's density and how its last build
  *     in this session went (G9), in the approved set view's own words (`setsView`).
  * With nothing focused, it shows Buttons, the one family with a preview (the wireframe's own default).
@@ -28,7 +28,7 @@ import { brandControlShape } from '../state/shape-input';
 import { buttonLayout } from '../state/button-input';
 import { componentCatalog, type Catalog } from '../state/component-catalog';
 import { componentsPage, watchComponentsPage } from '../state/components-page';
-import { costOf, entryOf, groupsOf, rootsOf, rowOfFocus, GROUPS_COPY, type GroupRow } from '../state/component-groups';
+import { costOf, entryOf, groupsOf, rowOfFocus, GROUPS_COPY, type GroupRow } from '../state/component-groups';
 import { leverManifest, sizeRefPx } from '@prism3/engine';
 import { h, hook } from '../shell/dom';
 import { modeLabel } from '../shell/preview';
@@ -36,7 +36,8 @@ import type { PageLends } from './brand';
 import { buttonLayoutSection, type ButtonLayoutCopy } from './sections/index';
 import { SG_SURFACES, el, ground, oppositeOf, palSection, sgContext, type SgRole } from './sections/kit';
 import { setsView, SETS_COPY } from './sections/component-sets';
-import { mountPictureValues, pictureStage } from './picture';
+import { mountPictureValues } from './picture';
+import { componentPreview } from './component-preview';
 
 /** The button specimen's row label (DRAFT, S8.2). */
 export const BUTTON_PREVIEW_COPY: ButtonLayoutCopy = {
@@ -96,16 +97,14 @@ const familyDetail = (row: GroupRow, o: { catalog: Catalog; plugin: boolean; len
   const meta = `${row.family ? `${GROUPS_COPY.sets(row.ids.length)} · ` : ''}${GROUPS_COPY.members(total, unit)}${cat ? ` · ${cat[0].toUpperCase()}${cat.slice(1)}` : ''}`;
   head.append(hook(h('p', 'p3-sub', meta), 'components-detail-meta'));
   if (row.page) head.append(hook(h('p', 'p3-sub p3-cp-where', GROUPS_COPY.page(row.page)), 'components-detail-page'));
+  // Buttons shows its specimen alone, as it did before the other families had pictures (Q-PIC3, the owner's, #6586).
+  const seen = PRISM3_HOST === 'figma' && row.page !== PREVIEW_DEFAULT_PAGE ? componentPreview(o.catalog, row) : null;
   const secs: HTMLElement[] = [];
-  // The preview. Its options are the list's (see the header).
+  // The Button specimen. Its options are the list's (see the header).
   if (row.page === PREVIEW_DEFAULT_PAGE) {
     const button = palSection(DETAIL_COPY.preview, '');
     button.append(buttonLayoutSection(buttonLayout(), theme, c, { shape: brandControlShape(), modes: theme.modes, copy: BUTTON_PREVIEW_COPY }));
     secs.push(button);
-  } else {
-    // The set nothing else in the family nests: Radio group stands for Radio, as Tabs does for Tabs.
-    const lead = rootsOf(o.catalog, row.ids)[0] ?? row.ids[0], pic = PRISM3_HOST === 'figma' && lead ? pictureStage(lead, row.label, { now: true }) : null;
-    if (pic) { const seen = palSection(DETAIL_COPY.preview, ''); seen.append(pic); secs.push(seen); }
   }
   // The sets: each one's own lines, from the approved set view (S8.2), so a set says here what it always said.
   const view = setsView(o.catalog, { density: theme.dims.density, spacePx: sizeRefPx(theme.dims.sizes), plugin: o.plugin, lastOf: o.lend.sets.lastOf })
@@ -136,7 +135,7 @@ const familyDetail = (row: GroupRow, o: { catalog: Catalog; plugin: boolean; len
   secs.push(sets);
   // Q24: each section's container on the levers panel's gray, as the other previews' are.
   for (const s of secs) s.classList.add('p3-sgsec');
-  card.replaceChildren(head, ...secs.map((s) => ground(c, s, SG_SURFACES[0])));
+  card.replaceChildren(head, ...(seen ? [seen] : []), ...secs.map((s) => ground(c, s, SG_SURFACES[0])));
   return card;
 };
 
