@@ -14,6 +14,7 @@
  * Escape and Close call `onClose()`; the host returns focus to the control that opened it.
  */
 import { glyph, h, hook } from '../shell/dom';
+import { tokenLine } from './token-line';
 
 export type PickerValue = {
   /** The value written when it is chosen. */
@@ -34,6 +35,8 @@ export type PickerValue = {
 export type ValuePickerOpts = {
   /** What is being picked, shown as the panel's title (`Display md, desktop`). */
   readonly name: string;
+  /** Its token, drawn under the values with Copy (#5484, Q-CT3 A), where the row itself doesn't show it. */
+  readonly token?: string;
   /** The mode, in words (`Light`). */
   readonly modeLabel: string;
   /** One line under the title: what the list holds. */
@@ -145,6 +148,7 @@ export const valuePicker = (o: ValuePickerOpts): { el: HTMLElement; focusCurrent
     o.onClose();
   });
   parts.push(list);
+  if (o.token) parts.push(tokenLine(o.token));
   el.append(...parts);
   return { el, focusCurrent: () => (buttons.find((b) => b.tabIndex === 0) ?? buttons[0])?.focus() };
 };

@@ -381,7 +381,12 @@ const main = async (): Promise<void> => {
   for (const def of componentDefs) {
     let plans: AnatomyPlan[];
     try { plans = figmaAnatomySet(def, { swapTarget: 'placeholder' }); }
-    catch { continue; }  // a def that projects no Figma set has no nodes to check
+    catch (e) {
+      // Every def projects a set today, so a throw is this gate not reading that def, and it says so by name (#1067). Skipped
+      // in silence, three defs left the sweep under a PASS.
+      failures.push(`A0 corpus-reach: ${def.id} could not be projected, so none of its nodes was checked: ${String((e as Error).message).split('\n')[0]}`);
+      continue;
+    }
     defsSwept++;
     nodes = [];
     const page = { children: [] as any[] };

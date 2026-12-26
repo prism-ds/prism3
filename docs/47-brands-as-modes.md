@@ -310,7 +310,7 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    orphans removed and a still-bound twin kept, a component family following the brand, both capacity refusals, and the
    fonts.
    **Not yet:** Add a brand called ready for designers (§4.4: high contrast per brand is built, and its check in Figma is
-   still to run). A brand is removed in Studio since §4.10.
+   still to run). A brand is removed in Studio since §4.12.
 7. **Studio.** The brand switcher (§2.8), Add a brand, and contrast per pair.
 8. **Consumers and MCP.** `data-brand` CSS, shadcn and Tailwind per brand, `theme_brand` taking brands, contrast
    failures keyed by brand and appearance.
@@ -335,10 +335,10 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    element, beside shadcn's `.dark` (`brandRules`, `packages/engine/web-themes.ts`). They set only what differs. A radius,
    font or easing two brands don't share is read from `--<key>-value`, as shadows are (#4309), because Tailwind writes a
    literal into each utility. Light inside dark stays out, as in stock shadcn, and so does high contrast, which those
-   themes don't carry (Q-WB1, #4472 comment 7984629868, open; built as recommended). A file with one brand ships the same bytes.
+   themes don't carry (§4.10). A file with one brand ships the same bytes.
    `theme_brand` and `export_theme` take `brands`, a list added to `brand` by `addBrandAsModes`. The result lists every brand
-   with its modes and what the file kept, and each contrast failure carries `brand` and `appearance` (Q-WB2, same comment,
-   open; built as recommended). A call with one brand returns what it did.
+   with its modes and what the file kept, and each contrast failure carries `brand` and `appearance` (§4.11).
+   A call with one brand returns what it did.
    Gates: `lint-brand-css.ts` [THEME] compiles both themes in stock Tailwind and compares each nested element with the token
    CSS; `lint-shadcn-contrast.ts` measures Brand B; `test.ts` #4472 MCP brands (a) to (e).
 9. **Guides and skills.** `prism3-theme`, `prism3-build-ui`, and a public guide.
@@ -362,7 +362,7 @@ The brand-layer rework raised five more (Q-BL1 to Q-BL5, PR #4696 comment 760506
 
 #5642 raised four more, on how `core` can still gain a second mode (investigation comment 7925145969). The owner answered
 all four on 2026-12-21 (comment 7926329647), each A: §4.6 to §4.9. None was built when they were recorded. Q-AM1, what
-Studio's Add custom mode becomes, was answered on 2026-12-23: §4.10.
+Studio's Add custom mode becomes, was answered on 2026-12-23: §4.12.
 
 ### 4.1 Decided (2026-12-11, #4472): the variable paths inside `brand` put appearance first, then mirror the variable they feed
 
@@ -437,7 +437,7 @@ its `[data-theme]` selector do too. What the code does with it:
   them, since they are the file's only copy (`unmovedModesOf`, `apps/plugin/src/prune-figma.ts`). A mode renamed for Q-HC2 is
   still renamed in place, then left beside its brand like the others.
 
-**Studio (#5642 PR 6):** Add custom mode is gone, and a brand is added as §4.10 says.
+**Studio (#5642 PR 6):** Add custom mode is gone, and a brand is added as §4.12 says.
 
 ### 4.7 Decided (2026-12-21, #5642): a font family is a token in the one `core` set
 
@@ -464,7 +464,20 @@ expects to rebuild the Prism3 template, which clears its extra modes there.
 
 **Not built when recorded.** The run log named an old mode only where its name matched a brand in the file (#5356).
 
-### 4.10 Decided (2026-12-23, #4472): Studio's custom modes list becomes "Brands in this file", one row per brand
+### 4.10 Decided (2026-12-24, #4472): the shadcn theme keeps shadcn's own dark rule, so a light section inside a dark page stays out
+
+Q-WB1 A. The shadcn/ui and Tailwind themes switch dark on shadcn's `.dark` alone. An element inside `.dark` can change brand
+and can't go back to light, and neither theme carries high contrast. The token CSS does both (§3 step 8).
+
+**Built in #6138.**
+
+### 4.11 Decided (2026-12-24, #4472): the MCP takes a `brands` list beside `brand`
+
+Q-WB2 A. `theme_brand` and `export_theme` take the added brands as `brands`. A call with one brand returns exactly what it did.
+
+**Built in #6138.**
+
+### 4.12 Decided (2026-12-23, #4472): Studio's custom modes list becomes "Brands in this file", one row per brand
 
 Q-AM1 A (question 7968275930, answer 7982724425). Brand › Modes lists the brands: each has its name and Remove, which removes
 the whole brand. The button is **Add a brand** and starts from a copy of the main brand's Light. "Start from" goes. The new
@@ -488,7 +501,8 @@ brand's dark is generated, and can then be edited, as Brand B's can.
 - **In Figma** a rename made in the panel is followed: the brand's mode is renamed in place, so frames set to it stay on it
   (#5828, owner decision A, 2026-12-24, which supersedes `docs/44` §9.1 for an added mode). A brand removed and another added
   under its name are two: the old mode steps aside as `‹name›-2`. A rename the panel never saw, in a design.md opened there,
-  still adds a brand and leaves the old mode. Update file's Theme row names each brand it adds or stops writing. With the last added brand gone, frames set to it show the main brand. With another left, they keep
+  still adds a brand and leaves the old mode. Update file's Theme row names each brand it adds or stops writing.
+  With the last added brand gone, frames set to it show the main brand. With another left, they keep
   their colors and fonts, and lose the weights, corners and motion only that brand differed on. The run log names the mode it
   left, and Undo remove takes that mode again. Clean up keeps the mode while a layer pins it, and since this change
   the colors that mode shows. `test-write-brand.ts` arm P holds these against the file.

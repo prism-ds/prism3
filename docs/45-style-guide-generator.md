@@ -173,6 +173,16 @@ Light and Dark are on every color sheet, and every other mode and brand is on on
 
 It shows colors only. A brand's own radii, fonts and shadows aren't on it. The sheet's words are DRAFT.
 
+### Decided (2026-12-24, #6524): a redrawn row keeps the notes and links on it
+
+A run draws every row of a sheet again. What people put on the old ones is written onto the new ones first (`style-guide-notes.ts`).
+
+- **What is kept.** An annotation with its formatting, category and pinned properties; a web or layer link on a text or part of it, with its underline; a prototype link; a link added in Dev Mode. On a row, on a layer in it, on a shape, a stage, a head or a block. Locks, added layers and recolors on a row aren't.
+- **A row is matched by what it shows,** never by its place or its layer's name: the token's id, and for a note on one swatch the mode, brand or palette step it stands for. Each block records that for its rows. A layer the record doesn't know, as on a copy, goes by its name, and one that can't be told is named if it holds a note. A row that has gone to another section takes its notes there, and the section it goes to is drawn first.
+- **Copied, not moved.** The old rows are only read, so a run Figma refuses, or one that is stopped or closed, leaves them as they were. Where the section a row goes to is refused, or is on the page but outside a run of chosen tables, the one it leaves isn't drawn either, and the result says why. Where rows swap sections, the old block a note is on stays beside the new ones until the note is written, so a run that ends between the two leaves it there for the next one.
+- **What can't be kept is named,** with its words, its row and why: the row is gone, its mode or brand is, its whole group is, the linked words are, or Figma refused it twice running. These words are DRAFT.
+- **A section with a note still reads as edited,** as before (#6316): that is what stops Prism3 from removing somebody's note with a table it no longer draws. The print leaves notes and links out, so the section reads as untouched as soon as they are taken off.
+
 ### Decided (2026-10-28, #3135): Effect styles and Gradient styles each in a group frame
 
 The owner ran Style guides on the template file and found the two style tables sitting loose on the page, outside the frame every other group uses. Each now has a group of its own in the engine table, titled as its guide is, Effect styles then Gradient styles, stacked last on the semantic page (after Fonts), 320 apart and left-aligned like the rest. A file whose tables an earlier build drew loose moves them into their groups on the next run, as #2801 does for any loose guide with no group record. Q6 A's rule still holds for any later type the table does not name.

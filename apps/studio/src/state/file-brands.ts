@@ -6,7 +6,7 @@
  * the older Add custom mode made, which the engine reads as a brand named after it (`modesAsBrands`, docs/47 §4.6). Both get
  * one row, both rename and both go whole. Names are the engine's: nothing here spells `<brand>-<appearance>`.
  *
- * WHAT A COPY TAKES (docs/47 §2.17, §4.10). Its own copy of the main brand's primary and brand colors, so recoloring one
+ * WHAT A COPY TAKES (docs/47 §2.17, §4.12). Its own copy of the main brand's primary and brand colors, so recoloring one
  * never recolors the other, and every per-mode setting Light holds, read from `MODE_REFS` so a field added there is copied
  * too. Its Dark is what the engine would generate, stored so it can be edited. It doesn't take Dark's own settings. Grays,
  * status colors, type, corners, density, shadow and motion stay the file's until the new brand sets its own.

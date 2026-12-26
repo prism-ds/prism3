@@ -56,7 +56,7 @@ import {
   TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices, modeFamilyChoices,
   setTypeScale, shapeBlocked, releasePinnedSizes, pinnedSizeCount, rowsOf, widestRowsOf, brandSizePin, modeSizePin, viewportPin,
   setSizePin, setMobileSize, setFluid, setResponsiveViewport, viewportRefusal, setDisplayCeiling, ceilingPx, ceilingBlocked, titleFloorBlocked, fluidBlocked, setTitleFloor, setCaptionFloor, setSizeFloor,
-  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, setFacePin,
+  setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, addedBrandItalics, setAddedBrandItalic, setFacePin,
   setCustomUnderline, setUnderlinePct,
   setRungBinding, setRepoint, type ItalicStyle, type RungField,
   CAPTION_SIZE_RUNGS, captionSizePin, captionFloorBlocked, setCaptionSize,
@@ -74,7 +74,7 @@ import { DOMAINS, pageOfTab, type PageData, type Section } from '../shell/pages'
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook, marked } from '../shell/dom';
 import { leverInUse } from '../state/lever-in-use';
-import { chipChoice, choice, jumpLabel, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, wordsOf, sayPersonality } from '../ui/lever-kit';
+import { chipChoice, choice, jumpLabel, leverBlock, leverOf, promoteLever, refuseOption, selectField, stateLine, subLine, switchButton, textField, plainLabel, type LeverBlock, keepFocus, pageEdit, wordsOf, sayPersonality } from '../ui/lever-kit';
 import type { PageLends } from '../preview/brand';
 import { scrollToStart } from '../preview/follow-edit';
 
@@ -219,6 +219,8 @@ export const S63 = {
   pinStale: (was: string, now: string): string => `Pinned to ${was}, but this text type now uses ${now}. Enter the style again to pin it to ${now}, or the pin is dropped at export.`,
   pinNone: 'No text type has a font family to pin a style to.',
   pinItalicOnly: (types: readonly string[]): string => `Not listed: ${types.join(' and ')}, set to Italic only. A pinned style would replace the italic.`,
+  /** #5761, DRAFT: why an added brand can't pick, or leave, Upright + italic. */
+  italicWholeFile: 'Upright + italic is set for the whole file. Pick the main brand to change it.',
   /** #5204: a text type another mode sets italic (`modeLevers.<mode>.italicDefault`), which the engine refuses a pin on
    *  too. Approved by the owner, 2026-12-14. */
   pinItalicInMode: (types: readonly string[]): string => `Not listed: ${types.join(' and ')}, set to italic in another mode. A pinned style would replace the italic there.`,
@@ -309,9 +311,6 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   const edit = pageEdit((k) => { lastEdited = k; });   // the shared edit (#2487 B5)
   const fonts = (): HostFonts => lend.fonts();
 
-  /** A plain name, and its token under it in mono (QA-B2, which reverses Q68's order), as Surfaces & fills' fields. */
-  const tokenName = tokenLabel;
-
   // ── the library ───────────────────────────────────────────────────────────────────────────────
   const library = (): Item => {
     const ty = theme.typography;
@@ -332,7 +331,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       row.dataset.slug = tf.slug;
       const st = faceStatus(tf.name, f);
       const by = used(tf.name);
-      const name = tokenName(`font.typeface.${tf.slug}`, tf.name);
+      const name = plainLabel(`font.typeface.${tf.slug}`, tf.name);
       const meta = h('span', 'p3-sub', by.length ? TYPE_COPY.usedBy(by) : TYPE_COPY.unused);
       name.append(meta);
       const stat = hook(h('span', 'p3-face-stat'), 'face-status');
@@ -449,7 +448,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
           line.append(reset);
         }
       }
-      fld.append(tokenName(`font.family.${g}`, FACE_NAME[g], id, { onLine: true }), line);
+      fld.append(plainLabel(`font.family.${g}`, FACE_NAME[g], id), line);
       rows.append(fld);
       out.push({ el: fld, said: `${FACE_NAME[g]} font.family.${g} ${g}`.toLowerCase(), key: `family:${g}` });
     }
@@ -667,7 +666,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const cur = String(value);
       const blocked = ceilingBlocked();
       const s2 = selectField('p3-type-ceiling', S63.ceilingLabel, 'type-ceiling', (v) => edit('typography.displayCeiling', () => setDisplayCeiling(v)));
-      const nameOf = (v: string): string => (px.get(v) ? `display.${v} · ${px.get(v)}px` : `display.${v}`);
+      const nameOf = (v: string): string => (px.get(v) ? `Display ${v} · ${px.get(v)}px` : `Display ${v}`);
       // #6062: a ceiling a personality word sets is shown as Auto, as Type's per-mode selects show theirs, so its own option
       // is there to choose: a select says nothing when the option it already shows is picked.
       s2.set([...(word ? [{ v: '', l: S63.ceilingAuto(nameOf(cur)) }] : []), ...opts.map((o) => {
@@ -716,7 +715,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const x = extraSwitch(g, v, px, false, refused, write);
     const cells = h('div', 'p3-tsizes-cells');
     cells.append(x.sw);
-    row.append(tokenLabel(`type.${g}.${v}`, TYPE_VIEW_COPY.addExtra(g, v, px), x.sw.id), cells);
+    row.append(plainLabel(`type.${g}.${v}`, TYPE_VIEW_COPY.addExtra(g, v, px), x.sw.id), cells);
     if (x.why) row.append(x.why);
     else if (note) row.append(hook(subLine(note), 'type-extra-note'));
     return row;
@@ -758,7 +757,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const row = hook(h('div', 'p3-tsizes-row'), 'type-size-row');
       row.dataset.group = g;
       row.dataset.variant = r.variant;
-      const nm = tokenLabel(`type.${g}.${r.variant}`, `${S63.groupName(g)} ${r.variant}`);
+      const nm = plainLabel(`type.${g}.${r.variant}`, `${S63.groupName(g)} ${r.variant}`);
       row.append(nm);
       if (!inRange.has(r.variant)) {
         row.dataset.off = 'true';
@@ -808,14 +807,15 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         return ladder.slice(a, z + 1);
       };
       const dPick = pickerFor(dKey, dId, {
+        token: styleToken(g, r.variant),
         name: `${S63.groupName(g)} ${r.variant}, ${S63.desktop}`,
         hint: S63.sizeHint,
         current: desk[i],
         values: window(lower ? lower.px : floor, upper ? upper.px : ladder[ladder.length - 1]).map((px) => ({
           v: px, label: `${px}px`, sample: sample(px),
           refuse: px < floor ? S63.belowFloor(S63.groupName(g), floor)
-            : lower && px <= lower.px ? S63.notAbove(`${g}.${lower.v}`, lower.px)
-              : upper && px >= upper.px ? S63.notBelow(`${g}.${upper.v}`, upper.px)
+            : lower && px <= lower.px ? S63.notAbove(`${S63.groupName(g)} ${lower.v}`, lower.px)
+              : upper && px >= upper.px ? S63.notBelow(`${S63.groupName(g)} ${upper.v}`, upper.px)
                 // A mobile size set individually may not end up larger than the desktop size (the engine refuses it).
                 : light && mPinned !== undefined && px < mPinned ? S63.underMobile(mPinned) : undefined,
         })),
@@ -832,15 +832,16 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         const lo = Math.max(floor, smaller?.px ?? floor);
         const hi = Math.min(base[i], larger?.px ?? base[i]);
         const mPick = pickerFor(mKey, mId, {
+          token: styleToken(g, r.variant),
           name: `${S63.groupName(g)} ${r.variant}, ${S63.mobile}`,
           hint: S63.mobileHint,
           current: mob[i],
           values: window(lo, base[i]).map((px) => ({
             v: px, label: `${px}px`, sample: sample(px),
             refuse: px < floor ? S63.belowFloor(S63.groupName(g), floor)
-              : smaller && px < smaller.px ? S63.notAboveMobile(`${g}.${smaller.v}`, smaller.px)
+              : smaller && px < smaller.px ? S63.notAboveMobile(`${S63.groupName(g)} ${smaller.v}`, smaller.px)
                 : px > base[i] ? S63.overDesktop(base[i])
-                  : larger && px > larger.px ? S63.notBelowMobile(`${g}.${larger.v}`, larger.px) : undefined,
+                  : larger && px > larger.px ? S63.notBelowMobile(`${S63.groupName(g)} ${larger.v}`, larger.px) : undefined,
           })).filter((x) => x.v <= Math.max(hi, base[i])),
           reset: { label: S63.followScale, enabled: viewportPin(g, r.variant, 'mobile') !== undefined },
           onPick: (px) => edit('typography.sizes', () => setMobileSize(g, r.variant, px)),
@@ -870,11 +871,13 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       row.dataset.variant = c.v;
       const cells = h('div', 'p3-tsizes-cells');
       cells.append(h('span', 'p3-tsizes-px', `${c.px}px`));
-      row.append(tokenLabel(`type.${g}.${c.v}`, `${S63.groupName(g)} ${c.v}`), cells);
+      row.append(plainLabel(`type.${g}.${c.v}`, `${S63.groupName(g)} ${c.v}`), cells);
       grp.append(row);
     }
     return grp;
   };
+  /** The token a size's Copy gives: the first text style at that size, since `type.<type>.<size>` alone is a group. */
+  const styleToken = (g: string, v: string): string => `type.${theme.typography.composites.find((c) => c.group === g && c.variant === v)!.path}`;
   /** A text type's sizes, largest first, one entry per size. */
   const sizesOf = (g: string): { v: string; px: number }[] => theme.typography.composites.filter((c) => c.group === g)
     .reduce((acc: { v: string; px: number }[], c) => (acc.some((a) => a.v === c.variant) ? acc : [...acc, { v: c.variant, px: c.sizePx }]), [])
@@ -902,19 +905,19 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       btn.dataset.variant = v;
       const cells = h('div', 'p3-tsizes-cells');
       cells.append(btn);
-      row.append(tokenLabel(`type.caption.${v}`, TYPE_PIN_COPY.captionName(v), id), cells);
+      row.append(plainLabel(`type.caption.${v}`, TYPE_PIN_COPY.captionName(v), id), cells);
       grp.append(row);
       const lower = i > 0 ? asc[i - 1] : null, upper = i + 1 < asc.length ? asc[i + 1] : null;
       const pk = pickerFor(key, id, {
-        name: TYPE_PIN_COPY.captionName(v),
+        name: TYPE_PIN_COPY.captionName(v), token: styleToken('caption', v),
         hint: TYPE_PIN_COPY.captionHint,
         current: cur,
         values: ty.sizesPx.filter((px) => px <= 18).map((px) => ({
           v: px, label: `${px}px`,
           sample: (e: HTMLElement) => { e.textContent = 'Ag'; e.style.fontFamily = stackOf('caption'); e.style.fontSize = `${px}px`; },
           refuse: px < CAPTION_SIZE_FLOOR ? S63.belowFloor('Caption', CAPTION_SIZE_FLOOR)
-            : lower && px <= lower.px ? S63.notAbove(`caption.${lower.v}`, lower.px)
-              : upper && px >= upper.px ? S63.notBelow(`caption.${upper.v}`, upper.px) : undefined,
+            : lower && px <= lower.px ? S63.notAbove(TYPE_PIN_COPY.captionName(lower.v), lower.px)
+              : upper && px >= upper.px ? S63.notBelow(TYPE_PIN_COPY.captionName(upper.v), upper.px) : undefined,
         })),
         reset: { label: S63.toDefault, enabled: pin !== undefined },
         onPick: (px) => edit('typography.sizes.caption', () => setCaptionSize(v, px)),
@@ -937,7 +940,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const sw = extraSwitch('caption', x.v, x.px, true, null, x.write);
       const cells = h('div', 'p3-tsizes-cells');
       cells.append(h('span', 'p3-tsizes-px', `${caps.find((c) => c.v === x.v)?.px ?? x.px}px`), sw.sw);
-      row.append(tokenLabel(`type.caption.${x.v}`, TYPE_PIN_COPY.captionName(x.v)), cells);
+      row.append(plainLabel(`type.caption.${x.v}`, TYPE_PIN_COPY.captionName(x.v)), cells);
       if (x.warn) row.append(hook(stateLine(x.warn, 'warn'), 'size-floor-warn'));
       grp.append(row);
     }
@@ -1049,31 +1052,31 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   /** Italic styles, three single-select chips (owner decision Q6; chips, not a segmented control, #2192): Upright,
    *  Upright + italic, Italic only. A text type that pins a font style cannot be Italic only (the engine refuses it):
    *  that chip is disabled with the reason. A text type another mode sets italic cannot be Upright + italic (#5204, the
-   *  engine refuses it too): that chip is disabled with its reason. Brand-wide. */
+   *  engine refuses it too): that chip is disabled with its reason. Brand-wide, but an added brand picks its own Upright or
+   *  Italic only (#5761), and Upright + italic is held there: the engine ships those styles for the whole file. */
   const italicRow = (g: string): HTMLElement => {
     const ty = theme.typography;
     const italicG = new Set(ty.composites.filter((c) => c.italic).map((c) => c.group));
-    const italicDefG = new Set(ty.composites.filter((c) => c.italicDefault).map((c) => c.group));
+    const own = addedBrandItalics(currentMode);
+    const italicDefG = own ?? new Set<string>(ty.composites.filter((c) => c.italicDefault).map((c) => c.group));
     const row = hook(h('div', 'p3-titalic'), 'italic-row');
     row.dataset.group = g;
-    const c = chipChoice(`${S63.groupName(g)}: ${S63.italicsLabel}`, 'italic-choice', ITALIC_CHIPS, (v) => edit(`type.${g}`, () => setItalicStyle(g, v, italicG, italicDefG)));
+    const c = chipChoice(`${S63.groupName(g)}: ${S63.italicsLabel}`, 'italic-choice', ITALIC_CHIPS, (v) => edit(`type.${g}`, () => (own ? setAddedBrandItalic(currentMode, g, v === 'only') : setItalicStyle(g, v, italicG, italicDefG))));
     c.el.dataset.group = g;
     const now = italicStyleOf(g, italicG, italicDefG);
     c.set(now);
     const pinned = Object.keys((getPath(brandState, `typography.faces.${g}`) as Record<string, unknown> | undefined) ?? {}).length > 0;
     // #2217: the row names its token on the label's line.
-    row.append(tokenLabel(`type.${g}`, S63.italicsLabel, undefined, { onLine: true }), c.el);
+    row.append(plainLabel(`type.${g}`, S63.italicsLabel), c.el);
     // RS1 A (#2451): the reason is also a hint line under the chips, describing the group.
-    if (pinned && now !== 'only') {
-      const id = `p3-italic-why-${g}`;
-      refuseOption(c.el, 'only', S63.italicPinned, id);
-      const line = hook(stateLine(S63.italicPinned), 'italic-refused');
-      line.id = id;
-      row.append(line);
-    } else if (now !== 'both' && ty.composites.some((c) => c.group === g && Object.values(c.italicDefaultByMode ?? {}).some(Boolean))) {
-      const id = `p3-italic-why-${g}`;
-      refuseOption(c.el, 'both', S63.italicInMode, id);
-      const line = hook(stateLine(S63.italicInMode), 'italic-refused');
+    const inMode = ty.composites.some((x) => x.group === g && Object.values(x.italicDefaultByMode ?? {}).some(Boolean));
+    const refuse: [ItalicStyle, string][] = own && now === 'both' ? [['upright', S63.italicWholeFile], ['only', S63.italicWholeFile]]
+      : [...(own ? [['both', S63.italicWholeFile] as [ItalicStyle, string]] : []), ...(pinned && now !== 'only' ? [['only', S63.italicPinned] as [ItalicStyle, string]]
+        : !own && now !== 'both' && inMode ? [['both', S63.italicInMode] as [ItalicStyle, string]] : [])];
+    for (const why of new Set(refuse.map(([, w]) => w))) {
+      const id = `p3-italic-why-${g}${why === S63.italicWholeFile ? '-file' : ''}`;
+      for (const [v, w] of refuse) if (w === why) refuseOption(c.el, v, why, id);
+      const line = hook(stateLine(why), 'italic-refused');
       line.id = id;
       row.append(line);
     }
@@ -1096,7 +1099,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const row = hook(h('div', 'p3-tpin'), 'pin-cut-row');
       row.setAttribute('data-cat', g);
       row.setAttribute('data-role', role);
-      const nm = tokenLabel(`type.${g}.*.${role}`, TYPE_VIEW_COPY.fontStyleFor(S63.weightName(role)), id);
+      const nm = plainLabel(`type.${g}.*.${role}`, TYPE_VIEW_COPY.fontStyleFor(S63.weightName(role)), id);
       nm.append(hook(h('span', 'p3-sub', fam), 'pin-cut-face'));
       const cur = getPath(brandState, `typography.faces.${g}.${role}`) as FacePin | undefined;
       const t = textField(id, 'pin-cut-input', {
@@ -1202,7 +1205,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
         (v) => edit('typography.links', () => setLinkSizes(g, v === 'all' ? 'all' : [rungs[0].v], entries)));
       sw.el.dataset.group = g;
       sw.set(now === 'all' ? 'all' : 'some');
-      row.append(tokenLabel(`type.${g}`, S63.groupName(g), undefined, { onLine: true }), sw.el);
+      row.append(plainLabel(`type.${g}`, S63.groupName(g)), sw.el);
       if (now !== 'all') {
         const chips = hook(h('div', 'p3-tships'), 'link-size-chips');
         chips.dataset.group = g;
@@ -1259,11 +1262,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const now = !light && ov === undefined ? S63.autoLight(String(lightV)) : `${value}${WEIGHT_NAME[value] ? ` · ${WEIGHT_NAME[value]}` : ''}`;
       const btn = pickButton(key, id, 'weight-pick', S63.weightName(w.role), now, ov !== undefined);
       btn.dataset.role = w.role;
-      row.append(tokenLabel(`font.weight-role.${w.role}`, S63.weightName(w.role), id), btn);
+      row.append(plainLabel(`font.weight-role.${w.role}`, S63.weightName(w.role), id), btn);
       rows.append(row);
       const prev = i > 0 ? roles[i - 1] : null, next = i + 1 < roles.length ? roles[i + 1] : null;
       const pk = pickerFor(key, id, {
-        name: S63.weightName(w.role),
+        name: S63.weightName(w.role), token: `core.font.weight-role.${w.role}`,
         hint: S63.weightHint,
         current: value,
         values: WEIGHT_STEPS.map((n) => ({
@@ -1371,7 +1374,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       btn.dataset.name = s.key;
       const ctl = h('div', 'p3-tspace-ctl');
       ctl.append(btn);
-      row.append(tokenLabel(`font.${lh ? 'line-height' : 'letter-spacing'}-role.${s.key}`, s.key, id), ctl);
+      row.append(plainLabel(`font.${lh ? 'line-height' : 'letter-spacing'}-role.${s.key}`, s.key, id), ctl);
       if (!light && !isDerived(mode)) {
         const ov = getModeLever(mode, `${field}.${s.key}`) as string | undefined;
         const sel = selectField(`${id}-swap`, `${s.key} in ${modeLabel(mode)}`, lh ? 'lh-swap' : 'ls-swap', (v) => edit(`typography.${field}`, () => setRepoint(mode, field, s.key, v)));
@@ -1383,7 +1386,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       rows.append(row);
       const lo = i > 0 ? steps[i - 1] : null, hi = i + 1 < steps.length ? steps[i + 1] : null;
       const pk = pickerFor(key, id, {
-        name: `${s.key}, ${lh ? S63.lhLabel : S63.lsLabel}`,
+        name: `${s.key}, ${lh ? S63.lhLabel : S63.lsLabel}`, token: `core.font.${lh ? 'line-height' : 'letter-spacing'}-role.${s.key}`,
         hint: S63.spaceHint,
         current: s.val,
         values: ladder.map((v) => ({

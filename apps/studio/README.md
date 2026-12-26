@@ -117,14 +117,14 @@ Two smaller traps worth inheriting rather than rediscovering:
   against `^[a-z][a-z0-9-]*$`), its **Personality**, and its **Modes**
   (`src/domains/brand.ts`). Light is always generated. Dark, High contrast light, High contrast
   dark and Wireframe are each a checkbox. **Brands in this file** lists the main brand, then a row per added brand with its
-  name and **Remove**; **Add a brand** copies the main brand's Light (`src/state/file-brands.ts`, docs/47 §4.10). The top
+  name and **Remove**; **Add a brand** copies the main brand's Light (`src/state/file-brands.ts`, docs/47 §4.12). The top
   bar's **Add a brand…** is the way in from a design.md or a scan. The checked modes
   set the preview's mode selector (`MODE_ROWS`, `src/state/brand-input.ts`).
 - ✅ **Export**, a rail area since #2909, is one list (#5484 Q-EX1 A): a card for each reader and a row for
   each download. **shadcn/ui theme**, **Tailwind theme** and **Token files** are for a developer; then **Brand brief** (the
   `design.md`, which imports back into Studio) and **Component specs** (`src/export-settings.ts`).
-  The last downloads `<brand>.component-contracts.json`, the brand's component contracts (#1325), the same
-  file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
+  The last downloads `<brand>.component-contracts.json` (the brand's component
+  contracts, #1325) and the Specs projection. The web Studio builds them from a
   separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429). Start's
   review (`dist/start-review.js`) and Theme's Motion page (`dist/motion.js`) are fetched once the page is idle (#4869):
   `on-demand.mjs` says how a page leaves `main.js`.
@@ -255,6 +255,11 @@ surface.
 
 In light, set `data-theme="light"` (or remove both), so the token CSS doesn't follow a dark system.
 A page that sets neither gets dark tokens and light components on a dark system.
+
+**A brand with no Dark mode** gets a theme with light colors only, and a comment in the file says so. With `.dark` on, a project
+shows whatever dark colors it already has. In a project with shadcn/ui's own, one pair is weak: `text-destructive-foreground` on
+`bg-destructive` is 2.88:1, because shadcn/ui's dark colors don't set `--destructive-foreground` and the brand's light one shows.
+Prism3 writes no dark color for such a brand. Set that text color in your own `.dark` block, or turn on Dark in the brand.
 
 The Tailwind theme points Tailwind's own `dark:` classes at the same `.dark` class, as a shadcn/ui project's stylesheet does, so the
 theme's colors and your `dark:` classes switch together. Without it Tailwind follows the system setting. To follow the

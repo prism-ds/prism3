@@ -64,7 +64,10 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
+import { AGENT_PROTOCOL_VERSION, parseCommand } from '../plugin/src/agent-protocol';
+import { comparePageNames } from '../plugin/src/file-setup';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
@@ -274,9 +277,100 @@ try {
       ok(JSON.stringify(pager) === JSON.stringify([turns[i - 1] ?? null, turns[i + 1] ?? null]), `${at}.html's Previous and Next follow ${section}/index.md's table`, `got ${pager.join(', ')}`);
       const count = (re: RegExp, s: string) => (s.match(re) ?? []).length;
       const want = { items: count(/^(?:-|\d+\.) /gm, md), rows: count(/^\|/gm, md) - count(/^\|[\s|:-]+\|$/gm, md), folds: count(/^<details>$/gm, md), headings: count(/^#{2,3} /gm, md) };
+      // What a release page adds to its markdown, held by the release arm below: a facts row, and a label over how to read it,
+      // which the index repeats under a label of its own, before one that points at Unreleased.
+      const added = section !== 'releases' ? { items: 0, headings: 0 } : n === 'index' ? { items: 3, headings: 3 } : { items: 5, headings: 1 };
+      want.items += added.items;
+      want.headings += added.headings;
       const drew = { items: count(/<li>/g, main), rows: count(/<tr>/g, main), folds: count(/<details><\/details>|<details>/g, main), headings: count(/<h[23] id=/g, main) };
       ok(JSON.stringify(drew) === JSON.stringify(want), `${at}.html draws every list item, table row, fold and heading`, `drew ${JSON.stringify(drew)}, the .md has ${JSON.stringify(want)}`);
     }
+  }
+
+  // Each release page, against the record its fold wrote: the date, the version before and the three counts, and every item's
+  // sentence under the class it is. Mutations: two counts swapped in `_page.html` → `states its own date, version before and
+  // counts`; `sections` cut to the first → `says each of its N changes under its own class`; the lede taken from the date line →
+  // `opens with where its notes come from`.
+  const records = readdirSync(join(REPO, 'docs/public/releases')).filter((f) => /^\d+\.\d+\.\d+\.json$/.test(f));
+  ok(records.length >= 7, `docs/public/releases holds ${records.length} release records (floor 7)`);
+  const flat = (html: string): string => text(html).replace(/\s+/g, ' ').trim();
+  for (const f of records) {
+    const r = JSON.parse(readFileSync(join(REPO, 'docs/public/releases', f), 'utf8')) as { version: string; from: string; date: string; items: { class: string; text: string }[] };
+    const html = (await get(`/docs/releases/${r.version}.html`)).body.toString('utf8');
+    const n = (c: string): number => r.items.filter((i) => i.class === c).length;
+    const facts = flat(/<ul class="facts">[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '');
+    ok(facts === `Date ${r.date} From ${r.from} Breaking ${n('breaking')} New ${n('new')} Fixes ${n('fix')}`, `releases/${r.version}.html states its own date, version before and counts`, `got "${facts}"`);
+    ok(flat(/<p class="lede">[\s\S]*?<\/p>/.exec(html)?.[0] ?? '').startsWith(`These notes are generated from the engine's own records at ${r.from} and at ${r.version}`), `releases/${r.version}.html opens with where its notes come from`);
+    const under = (id: string): string => flat(new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '');
+    const at: Record<string, string> = { breaking: under('breaking-changes'), new: under('new'), fix: under('fixes') };
+    const gone = r.items.filter((i) => !at[i.class]?.includes(i.text.replace(/`/g, '').replace(/\s+/g, ' ').trim()));
+    ok(gone.length === 0, `releases/${r.version}.html says each of its ${r.items.length} changes under its own class`, gone.slice(0, 3).map((i) => `${i.class}: ${i.text}`).join('; '));
+  }
+
+  // ── Commands (#5983) ─────────────────────────────────────────────────────────────────────────────
+  // The oracle is `commands.json`, which `emit-agent-reference.ts --check` holds to the code, read and counted here. Mutations:
+  // one command dropped before the table is drawn → `has a row for each of the N agent-link commands`; the refusal cell showing
+  // the last message → `says what each command writes, and its first refusal`.
+  {
+    type Command = { name: string; writes: string; refuses: { message?: string }[] };
+    const ref = JSON.parse(readFileSync(join(REPO, 'docs/public/reference/commands.json'), 'utf8')) as { agentLink: { commands: Command[] }; mcp: { server: string; run: string; tools: { name: string; description: string }[] }[]; cli: { file: string; usage: { text: string }[] }[] };
+    const r = await get('/docs/reference/commands.html');
+    const html = r.body.toString('utf8');
+    ok(r.status === 200 && r.type.startsWith('text/html'), 'GET /docs/reference/commands.html answers 200 text/html', `got ${r.status} ${r.type}`);
+    ok((await get('/docs/reference/commands.json')).body.equals(readFileSync(join(REPO, 'docs/public/reference/commands.json'))), 'GET /docs/reference/commands.json still answers the reference');
+    const said = (s: string): string => s.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+    const part = (id: string): string => new RegExp(`<section class="sec[^"]*" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '';
+    const rows = [...part('link').matchAll(/<tr><td><code>([^<]+)<\/code><\/td>([\s\S]*?)<\/tr>/g)].map((m) => ({ name: m[1], text: said(text(m[2])) }));
+    const { commands } = ref.agentLink;
+    ok(commands.length >= 35 && JSON.stringify(rows.map((x) => x.name)) === JSON.stringify(commands.map((c) => c.name)), `commands.html has a row for each of the ${commands.length} agent-link commands (floor 35)`, `got ${rows.length}`);
+    const wrong = commands.filter((c, i) => { const first = c.refuses.find((x) => x.message)?.message; return !rows[i]?.text.includes(said(c.writes)) || (first !== undefined && !rows[i].text.includes(said(first))) || (c.refuses.length > 1 && first !== undefined && !rows[i].text.endsWith(`and ${c.refuses.length - 1} more`)); });
+    ok(wrong.length === 0, 'commands.html says what each command writes, and its first refusal', wrong.map((c) => c.name).join(', '));
+    // The plugin's own parser is the oracle here: a row may say a command never refuses only if it accepts no args.
+    const needs = rows.filter((x) => x.text.endsWith('No refusal of its own.') && !parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'docs', cmd: x.name, args: {}, issuedAt: '2026-01-01T00:00:00Z' }).ok);
+    ok(rows.length > 0 && needs.length === 0, 'commands.html says no command never refuses when the plugin refuses it', needs.map((x) => x.name).join(', '));
+    const tools = ref.mcp.flatMap((s) => s.tools), mcpText = said(text(part('mcp')));
+    ok(tools.length >= 13 && tools.every((t) => mcpText.includes(said(t.description))) && ref.mcp.every((s) => mcpText.includes(s.run)), `commands.html describes each of the ${tools.length} MCP tools (floor 13), and how each server starts`);
+    const cli = [...part('cli').matchAll(/<h3><code>([^<]+)<\/code><\/h3>\n<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => [m[1], text(m[2])]);
+    ok(ref.cli.length >= 18 && JSON.stringify(cli) === JSON.stringify(ref.cli.map((c) => [c.file, c.usage.map((u) => u.text).join('\n')])), `commands.html shows each of the ${ref.cli.length} command-line entry points as written (floor 18)`, `got ${cli.length}`);
+  }
+
+  // ── Figma conventions (#5983) ────────────────────────────────────────────────────────────────────
+  // The oracle is `figma-conventions.json`, which `emit-figma-conventions.ts --check` holds to the code. Every `rule` in it is
+  // found by walking the file, so a rule in a part the page doesn't know fails too. Mutations: `components.codeOnly` left out →
+  // `states every rule the file holds`; the variant values dropped → `names each of the N components, its page and its variants`.
+  {
+    const ref = JSON.parse(readFileSync(join(REPO, 'docs/public/reference/figma-conventions.json'), 'utf8')) as Record<string, never> & {
+      pages: { sections: { header: string; order: string; pages: { name: string; usagePanelLead?: string }[] }[] }; components: { list: { figmaName: string; page: string; variantProperties: { name: string; values: string[] }[]; values?: string[]; codeOnly?: { axes?: string[]; states?: string[] } }[] };
+      canvasFurniture: { fileTemplates: { names: string[] } };
+      icons: { glyphs: string[] }; nativeSlots: { slots: { component: string; property: string }[] }; variables: { collections: { name: string; modes?: string[] }[] };
+    };
+    const r = await get('/docs/reference/figma-conventions.html');
+    const html = r.body.toString('utf8');
+    ok(r.status === 200 && r.type.startsWith('text/html'), 'GET /docs/reference/figma-conventions.html answers 200 text/html', `got ${r.status} ${r.type}`);
+    const said = (s: string): string => s.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+    const main = said(text(html));
+    const rules: string[] = [];
+    const walk = (o: unknown): void => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'rule' && typeof v === 'string') rules.push(v); else walk(v); } };
+    walk(ref);
+    const unsaid = rules.filter((x) => !main.includes(said(x)));
+    ok(rules.length >= 13 && unsaid.length === 0, `figma-conventions.html states every rule the file holds (${rules.length}, floor 13)`, unsaid.map((x) => x.slice(0, 80)).join('; '));
+    /** Each row of one section's table, as text. */
+    const rows = (id: string): string[] => [...(new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '').matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)].map((m) => said(text(m[1].replace(/<br>/g, ' '))));
+    const same = (id: string, want: string[]): boolean => JSON.stringify(rows(id)) === JSON.stringify(want.map(said));
+    const beside = (c: (typeof ref.components.list)[number]): string[] => [
+      ...c.variantProperties.map((v) => `${v.name} ${v.values.join(', ')}`),
+      ...(c.values ? [`values ${c.values.join(', ')}`] : []),
+      ...(c.codeOnly?.axes ? [`codeOnly.axes ${c.codeOnly.axes.join(', ')}`] : []),
+      ...(c.codeOnly?.states ? [`codeOnly.states ${c.codeOnly.states.join(', ')}`] : []),
+    ];
+    ok(ref.components.list.length >= 76 && same('sets', ref.components.list.map((c) => `${c.figmaName} ${c.page} ${beside(c).join(' ')}`)), `figma-conventions.html names each of the ${ref.components.list.length} components, its page, its variants and its code-only axes (floor 76)`);
+    // The order is the plugin's own comparison (`file-setup.ts`), not the taxonomy's list: an alphabetical section is sorted in the file.
+    const filed = (s: (typeof ref.pages.sections)[number]) => (s.order === 'alphabetical' ? [...s.pages].sort((a, b) => comparePageNames(a.name, b.name)) : s.pages);
+    ok(same('pages', ref.pages.sections.map((s) => `${s.header} ${filed(s).map((p) => `${p.name}${p.usagePanelLead ? ` usagePanelLead: ${p.usagePanelLead}` : ''}`).join(' ')}`)), "figma-conventions.html lists every section and its pages, in the file's order", rows('pages')[1]?.slice(0, 200));
+    ok(ref.canvasFurniture.fileTemplates.names.every((n) => html.includes(`<code>${n}</code>`)), 'figma-conventions.html names the page header sets');
+    ok(ref.variables.collections.length >= 16 && same('variables', ref.variables.collections.map((c) => `${c.name} ${(c.modes ?? []).join(', ')}`)), 'figma-conventions.html lists every variable collection and its modes');
+    ok(ref.nativeSlots.slots.length >= 18 && rows('slots').length === ref.nativeSlots.slots.length && ref.nativeSlots.slots.every((s, i) => rows('slots')[i].startsWith(`${s.component} ${s.property}`)), 'figma-conventions.html lists every native slot');
+    ok(ref.icons.glyphs.length >= 63 && ref.icons.glyphs.every((g) => html.includes(`<li><code>icon/${g}</code></li>`)), `figma-conventions.html lists every icon (${ref.icons.glyphs.length}, floor 63)`);
   }
 
   // A picture is drawn twice, light and dark, each a PNG no heavier than 100 KB, with its description on both.
@@ -297,22 +391,33 @@ try {
   const home = await get('/docs/');
   const landing = home.body.toString('utf8');
   const content = readFileSync(join(REPO, 'docs/public/index.html'), 'utf8').replace(/<!--[\s\S]*?-->\n?/g, '').trim();
-  ok(home.status === 200 && home.type.startsWith('text/html') && content.length > 0 && landing.includes(content), 'GET /docs/ is the page around docs/public/index.html, which it holds whole', `got ${home.status} ${home.type}`);
+  // What is filled in, counted and read here: a component is a file the engine writes, and the newest release leads its index.
+  const release = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string; date: string }[] }).releases[0];
+  const counted = readdirSync(join(REPO, 'packages/engine/out/components')).filter((f) => f.endsWith('.md') && !f.startsWith('_')).length;
+  const filled = content.replace('{{components}}', String(counted)).replace('{{version}}', release.version).replace('{{date}}', release.date);
+  ok(!/\{\{/.test(filled) && filled !== content, `the home page counts the ${counted} components and names release ${release.version}`);
+  ok(home.status === 200 && home.type.startsWith('text/html') && content.length > 0 && landing.includes(filled), 'GET /docs/ is the page around docs/public/index.html, which it holds whole', `got ${home.status} ${home.type}`);
   ok((await get('/docs/index.html')).body.equals(home.body), 'GET /docs/index.html answers the same page');
-  const landingGuides = [...content.matchAll(/href="guides\/([^"]+)"/g)].map((m) => m[1]).filter((h) => h !== 'features.html');
-  ok(JSON.stringify(landingGuides) === JSON.stringify(order), "the landing page lists the guide pages in index.md's order", `got ${landingGuides.join(', ')}`);
+  // The three doors and what is behind each, typed from the approved drawing (Q-DS9); "Working with AI" joins the third with its page.
+  const DOORS: [string, string[]][] = [['Design a brand in Figma', ['guides/start-here.html', 'guides/theme-a-brand.html', 'guides/update-a-file-safely.html']], ["Use a brand's tokens in an app", ['guides/use-tokens-in-an-app.html', 'guides/export-tokens.html', 'foundations/color.html']], ['Work with an AI agent', ['guides/agent-link.html', 'llms.txt']]];
+  const doors = [...(/<div class="doors">([\s\S]*?)<\/div>/.exec(landing)?.[1] ?? '').matchAll(/<section[^>]*>([\s\S]*?)<\/section>/g)].map((m) => [/<h2[^>]*>([^<]*)</.exec(m[1])?.[1], [...m[1].matchAll(/href="([^"]+)"/g)].map((l) => l[1])]);
+  ok(JSON.stringify(doors) === JSON.stringify(DOORS), 'the home page opens on its three doors', JSON.stringify(doors));
+  ok(content.includes('href="guides/index.html"'), 'the home page links the list of every guide');
   const lost404 = await get('/docs/no/such/page');
   ok(lost404.status === 404 && lost404.type.startsWith('text/html'), 'an address nothing is at answers 404 with a page', `got ${lost404.status} ${lost404.type}`);
   /** The rail below its guides, from this file: every link, and the pages each one stands for. */
-  const RAIL = ['guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html'];
+  const RAIL = [...['color', 'type', 'space', 'shape', 'motion'].map((p) => `foundations/${p}.html`), 'components/index.html', ...['form', 'navigation', 'overlay', 'feedback', 'foundations', 'data', 'layout'].map((g) => `components/index.html#${g}`), 'reference/commands.html', 'reference/figma-conventions.html', 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html', 'releases/unreleased.html'];
   const latest = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string }[] }).releases[0].version;
+  /** The guides under Get started, from the approved drawing (Q-DS6); the rest follow under Guides, in index.md's order. */
+  const START = ['start-here.html', 'theme-a-brand.html', 'use-tokens-in-an-app.html'];
   const shells: [string, string, string][] = [['index.html', landing, ''], ['404.html', lost404.body.toString('utf8'), '/docs/']];
+  drawnNames.push('reference/commands', 'reference/figma-conventions');
   for (const n of drawnNames) shells.push([`${n}.html`, (await get(`/docs/${n}.html`)).body.toString('utf8'), '../']);
   for (const [at, html, root] of shells) {
     const rail = /<nav class="rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
     const links = [...rail.matchAll(/<li><a href="([^"]+)"/g)].map((m) => m[1]);
-    const want = [...order.map((h) => `guides/${h}`), ...RAIL].map((h) => root + h);
-    ok(JSON.stringify(links) === JSON.stringify(want), `${at}'s rail lists the guides in index.md's order, then the reference pages`, `got ${links.join(', ')}`);
+    const want = [...[...START, ...order.filter((h) => !START.includes(h))].map((h) => `guides/${h}`), ...RAIL].map((h) => root + h);
+    ok(JSON.stringify(links) === JSON.stringify(want), `${at}'s rail lists Get started, the other guides in index.md's order, then the foundations, the components and the reference pages`, `got ${links.join(', ')}`);
     const current = [...rail.matchAll(/<li><a href="([^"]+)" aria-current="(\w+)"/g)].map((m) => `${m[1].slice(root.length)} ${m[2]}`);
     const [section, page] = at.split('/');
     const here = want.includes(root + at) ? [`${at} page`] : /^(releases|reports)$/.test(section) && page ? [`${section}/index.html true`] : [];
@@ -357,6 +462,16 @@ try {
     const served = (await get(`/docs/${n}.html`)).body;
     ok(existsSync(built) && readFileSync(built).equals(served), `public/docs/${n}.html is what GET /docs/${n}.html answers, byte for byte`);
   }
+  // Every component's pages and markdown, in one line: `test-docs-component-pages.ts` reads each by name.
+  // From the definitions, not from the folder the site is drawn from, so a component neither has is still missed.
+  const componentFiles = componentDefs.filter((d) => !d.id.startsWith('_')).flatMap(({ id }) => [`${id}.md`, `${id}.html`, `${id}-specs.html`]).concat('index.html');
+  const apart: string[] = [];
+  for (const f of componentFiles) { const at = join(HERE, 'public/docs/components', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/components/${f}`)).body)) apart.push(f); }
+  ok(componentFiles.length > 1 && apart.length === 0, `the site build writes the components' ${componentFiles.length} files, byte for byte what the dev server answers`, apart.slice(0, 8).join(', '));
+  const foundations = ['color', 'type', 'space', 'shape', 'motion'].flatMap((p) => ['', '-aurora', '-harbor'].map((b) => `foundations/${p}${b}.html`));
+  const off: string[] = [];
+  for (const f of foundations) { const at = join(HERE, 'public/docs', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/${f}`)).body)) off.push(f); }
+  ok(off.length === 0, `the site build writes the ${foundations.length} token pages, byte for byte what the dev server answers`, off.join(', '));
   for (const f of ['llms.txt', 'llms-full.txt', 'docs/llms.txt', 'docs/llms-full.txt']) {
     const built = join(HERE, 'public', f);
     ok(existsSync(built) && readFileSync(built).equals((await get(`/${f}`)).body), `#5171: the site build writes public/${f}, byte for byte what the dev server answers`);
@@ -403,11 +518,23 @@ try {
     }
   }
   // The page kinds a reader can open, typed here: a scan that lost one would report the rest as the whole site.
-  const lost = [' pages', 'docs pages', 'docs/guides pages', 'docs/releases pages', 'docs/reports pages', 'docs/guides text', 'docs/releases text', 'docs/reports text', ' text'].filter((k) => !kinds.has(k));
+  const lost = [' pages', 'docs pages', 'docs/guides pages', 'docs/components pages', 'docs/foundations pages', 'docs/releases pages', 'docs/reports pages', 'docs/reference pages', 'docs/guides text', 'docs/releases text', 'docs/reports text', ' text'].filter((k) => !kinds.has(k));
   ok(lost.length === 0 && read >= 600 && existsSync(join(SITE, 'docs/ecosystem/index.html')), `the link check read every page kind (${sources.length} files, ${read} links, floor 600)`, `no links read from: ${lost.join(', ')}`);
+  // A page is named in its tab and in its one heading. The ecosystem map draws its own heading in the browser.
+  const untitled = readdirSync(join(SITE, 'docs'), { recursive: true }).map(String).filter((f) => f.endsWith('.html')).filter((f) => {
+    const html = readFileSync(join(SITE, 'docs', f), 'utf8'), has = (re: RegExp): boolean => (re.exec(html)?.[1] ?? '').replace(/<[^>]+>/g, '').trim().length > 0;
+    return !has(/<title>([\s\S]*?)<\/title>/) || /<title>\s*·/.test(html) || (!f.startsWith('ecosystem') && !has(/<h1>([\s\S]*?)<\/h1>/));
+  });
+  ok(untitled.length === 0, 'every page of the built docs has a title and a heading', untitled.slice(0, 8).join(', '));
   ok(broken.length === 0, 'every link in the built docs resolves', broken.slice(0, 10).join('\n      '));
   ok(unsaid.length === 0, 'no page links markdown, JSON or text without saying so', unsaid.slice(0, 10).join('\n      '));
   ok(!existsSync(join(HERE, 'public/docs/_page.html')), 'the site build does not publish the _page.html template');
+  // Vercel answers a folder's address without its slash, where a page's relative links would resolve one level up, so docs.js
+  // adds it. Every folder the site build gives a drawn index must be on its list.
+  const slash = new RegExp(/if \(\/(\^[^\n]*?\$)\/\.test\(location\.pathname\)\)/.exec(readFileSync(join(REPO, 'docs/public/docs.js'), 'utf8'))?.[1] ?? '(?!)');
+  const folders = readdirSync(join(HERE, 'public/docs'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).filter((d) => { const at = join(HERE, 'public/docs', d, 'index.html'); return existsSync(at) && readFileSync(at, 'utf8').includes('docs.js'); });
+  const bare = folders.filter((d) => !slash.test(`/docs/${d}`));
+  ok(folders.length >= 4 && bare.length === 0 && slash.test('/docs') && !slash.test('/docs/'), `docs.js adds the slash to every folder with a page (${folders.join(', ')})`, `not on its list: ${bare.join(', ')}`);
 
   const other = await get('/index.html');
   ok(other.status === 418, 'a path outside /docs is passed on, not answered', `got ${other.status}`);

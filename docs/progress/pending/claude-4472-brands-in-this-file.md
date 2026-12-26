@@ -2,7 +2,7 @@
 
 **What changed.** Brand › Modes' custom modes list is "Brands in this file": the main brand, then one row per added brand with
 its name and Remove. Add a brand copies the main brand's Light; "Start from" is gone. Remove asks, and Undo remove puts the brand
-back. Update file's Theme row names the brands it adds or stops writing. The rules are docs/47 §4.10.
+back. Update file's Theme row names the brands it adds or stops writing. The rules are docs/47 §4.12.
 
 **Why / what a diff cannot show.** A copy has to bring its own colors. Palettes edits one primary, the file's, so a copy that
 shared it could only be recolored by recoloring the main brand. Its dark is stored with the values the engine would generate,

@@ -196,9 +196,11 @@ export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue |
   if (live && !live.error) return { add: queuedOf(catalog, live, queue).length, due: dueCount(catalog, { present: live.present, setUp: true, error: null, due: live.due }), theme: themeDueOf(live), panels: panelSetsOf(catalog, live, queue).length > 0, guides: guidesTickedOf(guides), specs: !!live.specs?.length, cover: !!live.cover };
   return { add: f && !f.error ? queuedOf(catalog, f, queue).length : 0, due: dueCount(catalog, f), theme: false, panels: !!f && !f.error && panelSetsOf(catalog, f, queue).length > 0, guides: guidesTickedOf(guides), specs: !!f && !f.error && !!f.specs?.length, cover: !!f && !f.error && !!f.cover };
 };
+/** The parts as one count: the number in the Updates button's circle (#5950). */
+export const badgeSum = (p: BadgeParts): number =>
+  p.add + p.due + [p.theme, p.panels, p.guides, p.specs, p.cover].filter(Boolean).length;
 export const badgeCount = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null = null, guides: number | null = null): number => {
-  const p = badgeParts(catalog, f, live, queue, guides);
-  return p.add + p.due + (p.theme ? 1 : 0) + (p.panels ? 1 : 0) + (p.guides ? 1 : 0) + (p.specs ? 1 : 0) + (p.cover ? 1 : 0);
+  return badgeSum(badgeParts(catalog, f, live, queue, guides));
 };
 /** How long the panel waits after the last change before it asks for the recount (#3081): one ask for a burst of
  *  edits, such as a slider drag or typing, never one a keystroke. */

@@ -555,7 +555,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope':
     // #5563: Remap's scan goes to its page (`shell/remap.ts`).
-    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'remap-saved':
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'layer-scan-changed': case 'remap-saved': case 'remap-left':
       return s;
     case 'style-guide-tables':
       // The `style-guide-progress` rule: accepted only while the panel's own run is pending.
@@ -695,7 +695,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'file-setup-result': return ['host', 'host:detail', 'host:filesetup'];
     case 'override-result': return ['host'];
     case 'layer-edits-result': case 'remap-result': return ['host'];
-    case 'remap-saved': return [];
+    case 'remap-saved': case 'remap-left': return [];
     case 'remap-progress': return next === prev ? [] : ['host:progress'];
     case 'style-guide-result': return ['host', 'host:detail', 'host:styleguide'];
     case 'component-progress': return next === prev ? [] : ['host:progress'];
@@ -704,7 +704,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'run-progress': return [];
     case 'style-guide-catalog': return ['host:sgpage'];
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope': return [];
-    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': return [];
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'layer-scan-changed': return [];
     case 'style-guide-cleanup-result': return ['host:sgpage'];
     case 'style-guide-tables': return next === prev ? [] : ['host:sgpage'];
     case 'style-guide-table': return next === prev ? [] : ['host:sgpage'];
