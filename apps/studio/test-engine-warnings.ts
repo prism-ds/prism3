@@ -61,6 +61,17 @@ store.rebuild();
 const fresh = store.brandState.brandColors!.find((c) => c.name === added)!;
 ok(store.lastError === null && gamutWarning(store.theme.notes, added, hexOf(fresh.oklch)) === null, `#6408 a color added with Add brand color starts on one screens can show (${added}, ${hexOf(fresh.oklch)})`);
 
+// #6353: no brand Start offers opens with a warning. Each is loaded as shipped, and every color it states is asked for its
+// line, and the raw notes for the engine's words. MUTATION: Aurora's accent back to chroma 0.15 → `#6353 aurora …`.
+const examples = Object.entries(exampleBrands as Record<string, BrandInput>);
+ok(examples.length >= 3 && examples.some(([id]) => id === 'aurora'), `#6353 scope: the example brands are read (${examples.map(([id]) => id).join(', ')})`);
+for (const [id, brand] of examples) {
+  const said = brandTheme(brand).notes;
+  const stated = [{ name: 'primary', oklch: brand.primary }, ...(brand.brandColors ?? [])];
+  const warned = stated.flatMap((c) => gamutWarning(said, c.name, hexOf(c.oklch)) ?? []);
+  ok(warned.length === 0 && !said.some((n) => /outside the sRGB gamut/.test(n)), `#6353 ${id}: every color it states can be shown, so it opens with no warning (${warned.join(' | ') || 'none'})`);
+}
+
 const d = dangerSubstitution(notes);
 ok(d.length >= 1 && d.every((x) => !x.startsWith('danger:')) && d.some((x) => /red/.test(x)), `danger: a primary that is not red gets the engine's substituted red, said under Danger (${d.join(' | ')})`);
 const own = brandTheme({ ...planted, status: { danger: { h: 20, chroma: 0.2 } } } as BrandInput).notes;

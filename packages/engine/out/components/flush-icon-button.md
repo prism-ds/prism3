@@ -75,7 +75,7 @@ Use inside another component where the icon is itself the control: the minus and
 
 - **Enter:** none (present on mount)
 - **Exit:** none
-- **Reduced motion:** The glyph color change, and the round shape's fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast.
+- **Reduced motion:** The glyph color change, and the round shape's fill, run on the motion.preset.state preset. A press runs its color change on the motion.preset.press preset, and the release runs on motion.preset.state. Under prefers-reduced-motion the color change stays, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise.
 
 ## Content guidelines
 
