@@ -8126,7 +8126,7 @@ arm: {
     const threeIn = addBrandAsModes(phIn, aurora).input, haIn = addBrandAsModes(harbor, aurora).input;
     // j1. The button fill, as each brand's own high contrast has it (the plan's table, #4472; HC dark's a step lighter for the added brands since #5792, to clear 7:1 on the raised surface).
     const FILL: Array<[string, string, string]> = [['hc-light', 'hc-dark', 'prism3'], ['brand-b-hc-light', 'brand-b-hc-dark', 'brand-b'], ['harbor-hc-light', 'harbor-hc-dark', 'harbor']];
-    const WANT: Record<string, string> = { prism3: '#003d97 #7eb0ff', 'brand-b': '#4a30a9 #afacfd', harbor: '#004b4b #7fbfbf' };   // #5976: the held ramps' steps
+    const WANT: Record<string, string> = { prism3: '#003d97 #7eb0ff', 'brand-b': '#4a30a9 #afacfd', harbor: '#004c4c #81bfbe' };   // #5976: the held ramps' steps; #6353: Harbor's from the color it states
     const fills = Object.fromEntries(FILL.map(([l, d, b]) => [b, [l, d].map((m) => rolesIn(threeIn, m)?.roles['interactive.primary.fill.rest']?.hex).join(' ')]));
     ok(JSON.stringify(fills) === JSON.stringify(WANT), `#4472 j1 each brand's button is its own color in HC light and HC dark (${JSON.stringify(fills)})`);
     // j2. Every role with a floor passes in every added brand's high contrast, its second grounds included.
@@ -8159,7 +8159,7 @@ arm: {
     const lightOnly = { ...prism3, modes: ['light', 'hc-light', 'hc-dark'] } as BrandInput;
     const noDark = addBrandAsModes(lightOnly, harbor).input;
     const hd = rolesIn(noDark, 'harbor-hc-dark');
-    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#7fbfbf'
+    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#81bfbe'
       && JSON.stringify(brandTheme(noDark).modePalettes?.['harbor-hc-dark']?.swaps) === JSON.stringify(noDark.modePalettes?.['harbor-light' as never]),
       `#4472 j4 a brand with no dark gets HC dark from its light (${hd?.roles['interactive.primary.fill.rest']?.hex})`);
     // j5. HC dark has shadows of its own: a file whose dark is softened keeps HC dark's, and only dark's twins move.
@@ -24811,6 +24811,37 @@ arm: {
         `#4123 K2 reader: the #4007 K2 arm reads a DTCG 2025.10 color object (srgb components + alpha), and every committed panel, wash and ring it read was one (got ${JSON.stringify(typed)}; ${committedObjectReads} object reads over ${cells} cells)`);
       ok(cells >= 20 && best < 3, `#4007 K2: the item highlight (neutral hover wash over the raised panel) stays under 3:1 against the panel in every brand and mode, so the ring is drawn (best ${best.toFixed(2)}:1 over ${cells} cells; no wash to measure: ${noWash.join(', ') || 'none'})`);
       ok(cells >= 20 && ringLow >= 3, `#5483 menu-item ring on the highlight: the focus ring is at least 3:1 on the item's own highlight in every brand and mode (lowest ${ringLow.toFixed(2)}:1, ${ringAt})`);
+      // #6035 row 8 (owner A, 2026-12-26): on the highlight the shortcut and the description take the label's color, a
+      // destructive item takes its hover color with keyboard focus too, and every word clears 4.5:1 there. The colors are read
+      // off the built members and the ratios off the resolved hexes; the bar and the two fixed links are typed here.
+      // MUTATIONS: `default.indicator.hover` removed → `description` is not the label's color, and 3.65:1 in ref-legacy light;
+      // `destructive.label.focus-visible` removed → the destructive focus line, and 4.19:1 in ref-legacy dark.
+      {
+        type Pn = AnatomyPlan['root'];
+        const named = (n: Pn, name: string): Pn | undefined => n.name === name ? n : n.children.map((k) => named(k, name)).find(Boolean);
+        const plans = figmaAnatomySet(item, { swapTarget: 'placeholder' });
+        const inkAt = (p: AnatomyPlan, part: string) => (named(p.root, part) as { paints?: Record<string, string> } | undefined)?.paints?.fills ?? 'none';
+        const lit = plans.filter((p) => ['hover', 'pressed', 'focus-visible'].includes(p.coord.state!)), apart: string[] = [], low6035: string[] = [];
+        for (const p of plans) for (const part of ['description', 'shortcut']) {
+          const want = lit.includes(p) ? inkAt(p, 'label') : p.coord.state === 'rest' ? 'color/text/secondary' : 'color/disabled/text';
+          if (inkAt(p, part) !== want) apart.push(`${planComponentName(p)} ${part} ${inkAt(p, part)}`);
+        }
+        const themes = [...corpus(), { id: 'prism3', theme: exampleTheme('#6035 prism3', () => brandTheme(readExampleBrand('./examples/prism3.design.md'))) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
+        let words = 0, lowest = Infinity;
+        for (const { id, theme } of themes) for (const m of resolveAllModes(theme)) for (const p of plans.filter((q) => q.coord.state !== 'disabled')) {
+          const R = m.roles as Record<string, { hex: string; alpha?: number }>, role = (v: string) => R[v.replace(/^color\//, '').replace(/\//g, '.')];
+          const wash = role((p.root as { paints?: Record<string, string> }).paints?.fills ?? 'none'), panel = hexToRgb(R['foreground.raised']!.hex);
+          const under = wash ? composite(panel, hexToRgb(wash.hex), wash.alpha ?? 1) : panel;
+          for (const part of ['label', 'description', 'shortcut']) {
+            const x = contrast(hexToRgb(role(inkAt(p, part))!.hex), under); words++; lowest = Math.min(lowest, x);
+            if (x < 4.5) low6035.push(`${id.split(' ')[0]} ${m.mode} ${planComponentName(p)} ${part} ${x.toFixed(2)}`);
+          }
+        }
+        ok(lit.length === 9 && apart.length === 0, `#6035 menu-item: on the highlight the shortcut and description take the label's color, and secondary text at rest (${lit.length} highlighted members; off: ${apart.slice(0, 4).join('; ') || 'none'})`);
+        const red = lit.filter((p) => p.coord.intent === 'destructive' && p.coord.state !== 'pressed').map((p) => `${p.coord.state} ${inkAt(p, 'label')}`).join(', ');
+        ok(red === 'hover color/interactive/destructive/text/hover, focus-visible color/interactive/destructive/text/hover', `#6035 menu-item: a destructive label takes its hover color under the pointer and with keyboard focus (got ${red})`);
+        ok(words >= 1500 && low6035.length === 0, `#6035 menu-item: the label, description and shortcut clear 4.5:1 on the panel and on the highlight, in every brand and mode, across ${words} (lowest ${lowest.toFixed(2)}:1; under: ${low6035.slice(0, 4).join('; ') || 'none'})`);
+      }
       const ring = item.anatomy.parts.focusRing;
       ok(ring?.kind === 'absolute' && ring.nests === 'focus-ring' && ring.when === 'focus-visible' && item.tokens['default.overlay.focus-visible'] === 'color.interactive.neutral.overlay.hover',
         '#4007 K2 A: a focus-visible item shows the highlight and the shared focus ring');
@@ -44437,7 +44468,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6035 space-acts', ['menu', 'menu-item'], 'Enter and Space act on the item'],
     ['#6035 veil-each-mode', ['veil'], 'the veil is the same in light and dark, but text colors flip'],
     ['#6035 heading-takes-focus', ['banner', 'dialog'], 'given tabindex="-1"'],
-    ['#6035 highlight-contrast', ['menu-item'], 'on the highlight a destructive label, the description and the shortcut can fall below it'],
+    ['#6035 highlight-contrast', ['menu-item'], 'the label, description and shortcut clear 4.5:1 on the panel and on the highlight'],
     ['#6035 #6034 long-words', ['badge', 'banner', 'dialog', 'progress', 'slider', 'tag', 'toast', 'tooltip'], 'Set overflow-wrap: anywhere on the text'],
     ['#6034 group-holds-focus', ['tag-group'], 'The group takes tabindex="-1" so it can hold that focus, and shows the focus ring while it does'],
     ['#6034 disabled-tag', ['tag', 'tag-group'], 'give a disabled tag aria-disabled="true", not the native disabled attribute'],
@@ -44462,7 +44493,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6038 tag-type', ['tag'], 'Set type="button" on every button in it'],
   ];
   const GONE: [id: string, phrase: string][] = [
-    ['dialog', 'the only part that scrolls'], ['dialog', 'need not stay pinned'], ['code-input', 'auto: each cell at its size. full'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
+    ['dialog', 'the only part that scrolls'], ['dialog', 'need not stay pinned'], ['code-input', 'auto: each cell at its size. full'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'on the highlight a destructive label, the description and the shortcut can fall below it'],
     ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
@@ -45010,7 +45041,7 @@ arm: {
   // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565), and prism3
   // 4.61 → 4.56 when that rule widened to white wherever white clears (#5792, black 4.608 → white 4.557).
   // On #5792's lighter page ref-standard and minimal step their fill one lighter, under a dark label (4.80 → 4.94, 4.63 → 4.72).
-  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.59, 'ref-standard': 4.95, minimal: 4.72, prism3: 4.56 };   // #5976: harbor and ref-standard sit on a held step
+  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.95, minimal: 4.72, prism3: 4.56 };   // #5976: harbor and ref-standard sit on a held step; #6353: harbor 4.59 → 4.58
   const cbRole = (key: string) => (checkboxControl.tokens[key] ?? '').replace(/^color\./, '');
   const darkWrong: string[] = [];
   let darkSeen = 0;
@@ -45026,7 +45057,7 @@ arm: {
     if (cb !== DARK_ON[short]) darkWrong.push(`${short} checkbox checked mark ${cb}:1 (want ${DARK_ON[short]})`);
   }
   ok(darkSeen === 6 && darkWrong.length === 0,
-    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.59, ref-standard 4.95, minimal 4.72, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
+    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.58, ref-standard 4.95, minimal 4.72, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
 
   // THE DARK-FAMILY WHITE LABEL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22): a dark-family mode takes WHITE
   // wherever white clears the floor; otherwise the higher ratio wins, and light modes are unchanged. (a) prism3 on its
@@ -45151,10 +45182,11 @@ arm: {
   // tertiary arm is the owner's option 2 (before it, dark tertiary read 2.71–2.86:1 in ref-legacy, harbor, ref-standard and
   // prism3). LITERALS per brand × mode, [P, S, T], read through EACH def's own binding, so a rebind of one of
   // the three is measured on its own; removing the tertiary gate in `modes.ts` fails the T column by name.
+  // Aurora and Harbor re-measured on the colors they state (#6353); their light rows did not move.
   const TIER: Record<string, [number, number, number]> = {
     'ref-legacy light': [5.62, 4.62, 4.08], 'ref-legacy dark': [3.92, 3.49, 3.03], 'ref-legacy hc-light': [10.03, 10.03, 10.03], 'ref-legacy hc-dark': [10.17, 10.17, 10.17],
-    'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [3.92, 3.52, 3.05], 'aurora hc-light': [10.03, 10.03, 10.03], 'aurora hc-dark': [9.98, 9.98, 9.98],
-    'harbor light': [6.37, 5.98, 5.58], 'harbor dark': [3.9, 3.5, 3.03], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [10.11, 10.11, 10.11],
+    'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [3.92, 3.52, 3.05], 'aurora hc-light': [9.74, 9.74, 9.74], 'aurora hc-dark': [10.18, 10.18, 10.18],
+    'harbor light': [6.37, 5.98, 5.58], 'harbor dark': [3.91, 3.5, 3.03], 'harbor hc-light': [9.82, 9.82, 9.82], 'harbor hc-dark': [10.13, 10.13, 10.13],
     'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.56, 4.06, 3.55], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [10.87, 10.87, 10.87],
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [4.36, 3.88, 3.39], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [9.89, 9.89, 9.89],
     // prism3 re-measured on its #026DFD primary (#5185 slice E); on #1E1EFF it read [7.82, 6.44, 5.65], [4.24, 3.91, 3.51], 9.38, 8.88.
@@ -45459,12 +45491,12 @@ arm: {
   const HELD_PRESSED: Record<string, number> = {
     'aurora solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'aurora solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.51,
-    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.51,
+    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.58,
+    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.58,
     'harbor solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.1,
     'harbor solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.1,
-    'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.55,
-    'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.55,
+    'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.56,
+    'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.56,
     'minimal solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
     'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
@@ -54308,7 +54340,7 @@ arm: {
 // ---- #3408 Q146 A: BUTTON'S STATE TRANSITION AND PRESS BIND MOTION TOKENS ----
 //
 // The brief's ~100–150ms state change and the 0.98 press were prose (Q-MD4 A), so nothing could read or gate them. The
-// three Button defs, the two ToggleButton defs and, since #5483, the three IconButton defs and SignInButton bind them in `tokens`, on the presets the `hover`, `pressed` and
+// three Button defs, the two ToggleButton defs and, since #5483, the three IconButton defs, SignInButton and, since #5967, FlushIconButton bind them in `tokens`, on the presets the `hover`, `pressed` and
 // `pressed/release` patterns name (#4625, owner decision 2026-11-30): the state change and the release on
 // `motion.preset.state`, the press on `motion.preset.press`, each with its own reduced duration. EXPECTED is typed here:
 // the six bindings, and prism3-motion R6's rule that a control's state change takes `instant` or `fast` (a literal set,
@@ -54330,11 +54362,15 @@ arm: {
     const v = ref.split('.').reduce((n: any, k) => n?.[k], t[root])?.$value;
     return typeof v === 'string' ? v.replace(/^\{[^.]+\./, '').replace(/\}$/, '') : String(v);
   };
-  for (const id of ['button', 'button-destructive', 'button-neutral', 'toggle-button', 'toggle-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'sign-in-button']) {
+  for (const id of ['button', 'button-destructive', 'button-neutral', 'toggle-button', 'toggle-icon-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'sign-in-button', 'flush-icon-button']) {
     // #5483: the prose a developer reads names the same two presets, their reduced durations and Button's 0.98, and no raw step.
     const prose = componentDefs.find((d) => d.id === id)?.motion?.reduceMotion ?? '';
-    const unsaid = ['motion.preset.state', 'motion.preset.press', 'motion.preset.state.duration-reduced', 'motion.preset.press.duration-reduced', '0.98'].filter((w) => !prose.includes(w));
-    ok(unsaid.length === 0 && !/motion\.duration(-reduced)?\./.test(prose), `#5483 ${id}: its motion text names Button's press and state presets and the 0.98 press (missing: ${unsaid.join(', ') || 'none'}${/motion\.duration(-reduced)?\./.test(prose) ? '; names a raw motion.duration step' : ''})`);
+    // #5967: the flush icon button takes the timing and not the shrink (its shrink is a separate question), so its text
+    // states no 0.98.
+    const shrinks = id !== 'flush-icon-button';
+    const unsaid = ['motion.preset.state', 'motion.preset.press', 'motion.preset.state.duration-reduced', 'motion.preset.press.duration-reduced', ...(shrinks ? ['0.98'] : [])].filter((w) => !prose.includes(w));
+    ok(unsaid.length === 0 && !/motion\.duration(-reduced)?\./.test(prose), `#5483 ${id}: its motion text names Button's press and state presets${shrinks ? ' and the 0.98 press' : ''} (missing: ${unsaid.join(', ') || 'none'}${/motion\.duration(-reduced)?\./.test(prose) ? '; names a raw motion.duration step' : ''})`);
+    if (!shrinks) ok(!/0\.98|\bscale\b/.test(prose), `#5967 ${id}: its motion text claims no shrink on press`);
     const tok = componentDefs.find((d) => d.id === id)?.tokens ?? {};
     const got = Object.fromEntries(Object.entries(tok).filter(([k]) => k.startsWith('motion.')));
     ok(JSON.stringify(got) === JSON.stringify(WANT), `#3408 Q146 A ${id}: binds the state transition and the press to the patterns' motion presets (${JSON.stringify(got)})`);
@@ -60755,6 +60791,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // #5976 (Q-R10.3 B, Q-BL1 C): three primary rows sit on the same steps of a ramp that now holds its color strength, so
 // their hexes are the held steps' (Brand B was #7269ca #5e4bc3 #5241af, Harbor #437f7f #297272 #006666, ref-standard
 // #d45859 #de8481 #e7aca8). The steps, the direction and every other row are the table's.
+// #6353 (Q6353.1 A): Aurora and Harbor state the color they already showed, so the other steps of those ramps follow it
+// (Aurora was #007cbb #006e99 #006188, Harbor #1d8284 #0c7375 #006666). The steps and the direction are the table's.
 //   (a) Each dark main and destructive fill is the table's. MUTATION: `darkFillStates` dropped from `iFill` → named; its
 //       `FILL_STATE_DE` to 0 → prism3 hover #026dfc, a blue no one can tell from rest.
 //   (b) Any dark brand: the label clears 4.5:1 in every state and never loses contrast from rest; hover and pressed can be
@@ -60767,8 +60805,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const TABLE: Array<[string, string, string, string, string, string]> = [
     ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
     ['prism3', 'brand-b-dark', 'primary', '#7463df', '#5e4bc3', '#543eb5'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['harbor', 'dark', 'primary', '#1d8284', '#0c7375', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
+    ['aurora', 'dark', 'primary', '#007cbb', '#006ea7', '#006194'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['harbor', 'dark', 'primary', '#208283', '#127374', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
     ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
     ['ref-standard', 'dark', 'primary', '#f23444', '#ff6f6e', '#fea29d'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
   ];

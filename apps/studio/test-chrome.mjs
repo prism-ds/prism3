@@ -5086,8 +5086,8 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   await page.waitForFunction((n) => document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]').length === n + 1, n0, { timeout: 5000 }).catch(() => {});
   const added = await page.evaluate(() => ({ n: document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]').length, focus: document.activeElement?.getAttribute('data-p3'), names: [...document.querySelectorAll('[data-p3="brand-color-name"]')].map((i) => i.value) }));
   ok(added.n === n0 + 1 && added.focus === 'brand-color-name', `edit: Add brand color adds a ramp to the preview and focuses the new color's name (${JSON.stringify(added)}, was ${n0})`);
-  // #6408: the color Studio starts it on is one a screen can show, so nothing warns about a choice nobody made (the example's
-  // own brand-b-accent keeps its line). MUTATION: the start back to chroma 0.15 (palette-input.ts) → this arm.
+  // #6408: the color Studio starts it on is one a screen can show, so nothing warns about a choice nobody made.
+  // MUTATION: the start back to chroma 0.15 (palette-input.ts) → this arm.
   const warned = await page.locator('[data-p3="gamut-note"]').allTextContents();
   ok(!warned.some((t) => t.includes(added.names.at(-1))), `#6408 a color added with Add brand color carries no warning (${JSON.stringify(warned)})`);
   const rm = page.locator('[data-p3="brand-color-remove"]').last();
@@ -22467,10 +22467,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.evaluate(() => window.__prism3TestEdit('status.danger', undefined));
       await page.waitForFunction(() => !!document.querySelector('[data-p3="palettes-levers"] [data-p3="gamut-note"]'), null, { timeout: 5000 }).catch(() => {});
       const gw = await page.evaluate(() => [...document.querySelectorAll('[data-p3="palettes-levers"] [data-p3="gamut-note"]')].map((n) => ({ text: n.textContent, lever: n.closest('[data-p3^="lever-"]')?.getAttribute('data-p3') ?? null })));
-      // #1729: the default theme's Brand B accent is Aurora's verbatim, which is outside sRGB too, so it carries its own.
-      const gwP = gw.filter((g) => g.lever === 'lever-primary'), gwOther = gw.filter((g) => g.lever !== 'lever-primary');
-      ok(gw.length === 2 && gwP.length === 1 && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gwP[0].text)
-        && gwOther.length === 1 && gwOther[0].text === 'Many screens can’t show brand-b-accent at full strength, so Prism3 uses #007CBB.',
+      // #6353: no color the default theme states is outside sRGB, so the planted primary's is the only line.
+      ok(gw.length === 1 && gw[0].lever === 'lever-primary' && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gw[0].text),
         `${where}: Q2909.7 A: Primary carries the gamut warning, in plain words (#6408), under its lever (${JSON.stringify(gw)})`);
       await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
       await hooks.need(page, '[data-p3="danger-hue-note"]');
