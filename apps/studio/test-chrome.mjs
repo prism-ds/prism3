@@ -3627,6 +3627,8 @@ const ITEM_ROW = { setup: '[data-p3="update-row-setup"]', theme: '[data-p3="upda
 const itemState = (page, k) => page.evaluate(([row, key]) => (document.querySelector(row) ? 'true'
   : document.querySelector(`[data-p3="update-left-row"][data-id="${key}"]`) ? 'false' : null), [ITEM_ROW[k], k]);
 const itemToggle = (page, k) => page.locator(`[data-key="remove-item=${k}"], [data-key="add-item=${k}"]`);
+/** Theme out of the update. #6631: one unticked before a run that ended with the drawer folded is out already. */
+const themeOut = async (page) => { if ((await itemState(page, 'theme')) === 'true') await hooks.click(itemToggle(page, 'theme'), WAIT); };
 /** #4992 S2: the Updates drawer stays open while its run goes (board B2), where the dialog it replaced closed as the run
  *  started (S1 kept that). A case written for that close collapses the drawer after Update file, by its collapse control,
  *  so what it reads next is read as before. Nothing to collapse, nothing pressed. */
@@ -4488,7 +4490,7 @@ for (const host of ['web', 'figma']) {
         // carries the host's words. Two sets queued (#3129, the file's add queue), the theme not; the first lands, the
         // second is refused.
         await openUpdate({ present: [], setUp: true, queued: ['badge', 'tag'] });
-        await hooks.click(itemToggle(page, 'theme'), WAIT);
+        await themeOut(page);
         await postMsg(page, { type: 'file-sets', present: [], setUp: true, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4518,7 +4520,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'doc-settings', settings: { panels, cover: true, styleGuide: null } });
           const lacks = { present: [], setUp: true, queued: ['link', 'badge'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
           await openUpdate(lacks);
-          await hooks.click(itemToggle(page, 'theme'), WAIT);
+          await themeOut(page);
           await postMsg(page, { type: 'file-sets', ...lacks });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4550,7 +4552,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
           const abLacks = { present: [], setUp: true, queued: ['link', 'badge', 'tag'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
           await openUpdate(abLacks);
-          await hooks.click(itemToggle(page, 'theme'), WAIT);
+          await themeOut(page);
           await postMsg(page, { type: 'file-sets', ...abLacks });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4576,7 +4578,7 @@ for (const host of ['web', 'figma']) {
         // A fresh file, so Set up file is ticked (Q2909.2 A); the theme is unticked here. Style guides open ticked, a table
         // being stale (`SG_DUE_CATALOG`, #4762).
         await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] }, SG_DUE_CATALOG);
-        await hooks.click(itemToggle(page, 'theme'), WAIT);
+        await themeOut(page);
         await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4605,7 +4607,7 @@ for (const host of ['web', 'figma']) {
         // (mutation R1: `results.every((x) => x.result !== 'failed')` → `true` in `main.ts`'s sets step → this arm, by name)
         await updatesClosed(page);
         await openUpdate({ present: [], setUp: false, queued: ['badge', 'tag'] }, SG_DUE_CATALOG);
-        await hooks.click(itemToggle(page, 'theme'), WAIT);
+        await themeOut(page);
         await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4640,7 +4642,7 @@ for (const host of ['web', 'figma']) {
           await updatesClosed(page);
           // #4762: a table stale (`SG_DUE_CATALOG`), so Style guides open ticked and this run draws them.
           await openUpdate({ present: [], setUp: false, queued: ['tag'] }, SG_DUE_CATALOG);
-          await hooks.click(itemToggle(page, 'theme'), WAIT);
+          await themeOut(page);
           await postMsg(page, { type: 'file-sets', present: [], setUp: false, queued: ['tag'] });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4759,7 +4761,7 @@ for (const host of ['web', 'figma']) {
         // other may start while the specs draw. The plugin builds through Update file's sets step (Q2909.5 A): with one set
         // queued (#3129, the file's add queue) and the theme unticked, its run posts no build and ends on the step's refusal.
         await openUpdate({ present: [], setUp: true, queued: ['badge'] });
-        await hooks.click(itemToggle(page, 'theme'), WAIT);
+        await themeOut(page);
         // #3028 (#3023 Q701 B): a Theme toggle asks the file again, so answer it before the sets step is drawn.
         await postMsg(page, { type: 'file-sets', present: [], setUp: true, queued: ['badge'] });
         await openComps(page, WAIT);
