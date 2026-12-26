@@ -37971,11 +37971,30 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // its height is read here from what is drawn between the last fixed control and the dock, not from the list the code keeps.
 // Mutations, each failing here by name: `DOCK_UNDER` 480 → 400 → `479 docks`; `PAGE_LEAST` 120 → 0 → `line`; `grid-area: drawer`
 // dropped → `docked`; the line's `over = true` dropped → `opens`; the Escape listener dropped → `Esc`; `foldTo` never called on a
-// press → `outside`; `cards.fit()` dropped from the frame's `render` → `page change`.
+// press → `outside`; `cards.fit()` dropped from the frame's `render` → `page change`; `reveal` never called → `focus first`;
+// `fit` no longer calling `clear` → `focus first, grows` and `focus first, one line`; `reveal` scrolling what is in sight →
+// `in sight already`; `foldTo` dropped from `onFocus` → `focus on`.
 const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
 const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
 const smallPut = async (page, ...ms) => { await page.evaluate((all) => { for (const m of all) window.__prism3Messages.put(m); }, ms); await settle(page); };
+/** The focused control: whether it is in sight with room for its ring (4), inside every box that cuts it and above what
+ *  docks; its name; and how far the boxes round it have scrolled. Null off the page (the rail, the top bar, the cards). */
+const smallFocus = (page) => page.evaluate(() => {
+  const n = document.activeElement, c = document.querySelector('[data-p3="message-cards"]');
+  if (!n || n === document.body || c.contains(n) || n.closest('[data-p3="rail"], .p3-bar')) return null;
+  const r = n.getBoundingClientRect(), scrolled = [];
+  let top = 0, bottom = c.checkVisibility() ? c.getBoundingClientRect().top : innerHeight;
+  for (let s = n.parentElement; s; s = s.parentElement) {
+    scrolled.push(Math.round(s.scrollTop));
+    if (getComputedStyle(s).overflowY === 'visible') continue;
+    const b = s.getBoundingClientRect(); top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom);
+  }
+  return { seen: r.height > 0 && r.top >= top - 0.5 && r.bottom + 4 <= bottom + 0.5, name: n.dataset.p3 ?? n.textContent.trim().slice(0, 30), scrolled: scrolled.join() };
+});
+/** Every box on the page back at its head, and focus on the rail, for a walk by Tab from the same place. */
+const smallTop = async (page) => { await page.evaluate(() => { for (const n of document.querySelectorAll('.p3-frame, .p3-frame *')) if (!n.closest('[data-p3="message-cards"]')) n.scrollTop = 0; }); await page.locator('[data-p3="rail-theme"]').focus(); await settle(page); };
+const smallDrop = async (page, ...ids) => { await page.evaluate((all) => { for (const id of all) window.__prism3Messages.drop(id); }, ids); await settle(page); };
 const smallRead = (page) => page.evaluate(() => {
   const at = (n) => { if (!n || !n.checkVisibility({ visibilityProperty: true })) return null; const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const root = document.querySelector('[data-p3="message-cards"]'), card = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1), box = root.getBoundingClientRect();
@@ -38077,6 +38096,81 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     for (let i = 0; i < 2; i += 1) { await page.locator('[data-p3="card-dismiss"]').last().focus(); await page.keyboard.press('Enter'); await settle(page); }
     const none = await page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').hidden, document.querySelector('.p3-levers').getBoundingClientRect().bottom, document.activeElement !== document.body]);
     ok(JSON.stringify(none) === JSON.stringify([true, 420, true]), `${where}: dismissed: the page has its height back, and focus is still on it (${JSON.stringify(none)})`);
+    // From the review of #6590: the message came second, onto a control that already had focus. Every control Tab reaches in
+    // sight, then the message, with one action and with two: it is still in sight, and still has focus.
+    step = 'focus first';
+    const drop = () => smallDrop(page, SMALL.id);
+    const ONE = { ...SMALL, actions: SMALL.actions.slice(0, 1) };
+    await drop(); await smallDrop(page, SMALL_INFO.id);
+    for (const h of [640, 420, 300]) {
+      await page.setViewportSize({ width: 380, height: h }); await settle(page);
+      for (const [acts, m] of [['one action', ONE], ['two actions', SMALL]]) {
+        await smallTop(page);
+        const lost = [], moved = [];
+        let tried = 0;
+        for (let i = 0; i < 30; i += 1) {
+          await page.keyboard.press('Tab'); await settle(page);
+          const before = await smallFocus(page);
+          if (!before?.seen) continue;
+          tried += 1;
+          await smallPut(page, m);
+          const after = await smallFocus(page);
+          if (after?.name !== before.name) moved.push(before.name);
+          else if (!after.seen) lost.push(before.name);
+          await drop();
+        }
+        ok(tried >= 5 && !lost.length && !moved.length, `${where}: focus first ${h}, ${acts}: every focused control stays in sight and keeps focus (${tried - lost.length - moved.length} of ${tried}; lost ${JSON.stringify(lost)}, moved ${JSON.stringify(moved)})`);
+      }
+    }
+    // The card is already there, and then takes more of the page: longer words, and a window that turns it into one line.
+    const lowest = async () => {
+      await smallTop(page);
+      for (let i = 0; i < 30; i += 1) {
+        await page.keyboard.press('Tab'); await settle(page);
+        const f = await smallFocus(page);
+        const low = f?.seen && await page.evaluate(() => document.querySelector('[data-p3="message-cards"]').getBoundingClientRect().top - document.activeElement.getBoundingClientRect().bottom < 40);
+        if (low) return f.name;
+      }
+      return null;
+    };
+    step = 'focus first, grows';
+    await page.setViewportSize({ width: 380, height: 640 }); await settle(page);
+    await smallPut(page, ONE);
+    const grown = await lowest();
+    await smallPut(page, { ...SMALL, body: `${SMALL.body} ${SMALL.body}` });
+    const g = await smallFocus(page);
+    ok(grown && g?.name === grown && g.seen, `${where}: focus first, grows: a card that grows leaves the focused control in sight (${JSON.stringify([grown, g])})`);
+    step = 'focus first, one line';
+    await drop(); await smallPut(page, ONE);
+    const shrunk = await lowest();
+    await page.setViewportSize({ width: 380, height: 420 }); await settle(page);
+    const s1 = await smallFocus(page);
+    ok(shrunk && s1?.name === shrunk && s1.seen && !!(await smallRead(page)).line, `${where}: focus first, one line: a window that turns the card into a line leaves it in sight (${JSON.stringify([shrunk, s1])})`);
+    step = 'in sight already';
+    await drop(); await page.setViewportSize({ width: 380, height: 640 }); await settle(page);
+    await smallTop(page);
+    let high = null;
+    // One well above where the card will stand, on a page already scrolled, so a scroll either way would show.
+    for (let i = 0; i < 30; i += 1) {
+      await page.keyboard.press('Tab'); await settle(page);
+      const set = await page.evaluate(() => {
+        const n = document.activeElement;
+        for (let s = n.parentElement; s; s = s.parentElement) if (/auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight) { s.scrollTop += n.getBoundingClientRect().top - 200; return s.scrollTop > 0 && Math.abs(n.getBoundingClientRect().top - 200) < 1; }
+        return false;
+      });
+      if (set) { high = await smallFocus(page); break; }
+    }
+    await smallPut(page, SMALL);
+    const still = await smallFocus(page);
+    ok(high?.seen && JSON.stringify(still) === JSON.stringify(high), `${where}: in sight already: nothing scrolls (${JSON.stringify([high, still])})`);
+    step = 'focus on';
+    await page.setViewportSize({ width: 380, height: 420 }); await settle(page);
+    await hooks.click(page.locator('[data-p3="message-line"]')); await settle(page);
+    const up = await smallRead(page);
+    await page.locator('[data-p3="rail-theme"]').focus(); await settle(page);
+    const gone = await smallRead(page);
+    ok(up.card && !up.line && !gone.card && gone.line && gone.focus === 'rail-theme', `${where}: focus on: focus moving off the opened card closes it to the line (${JSON.stringify([!!up.card, !!gone.line, gone.focus])})`);
+    await drop();
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
   } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();

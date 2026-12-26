@@ -14,7 +14,8 @@
  *
  * IN A SMALL WINDOW (Q-MS17 A, under 480px) a card doesn't float. It docks under the page, which gets that much shorter. Where that
  * would leave under 120px of page, it arrives as one line, and pressing it opens the card over the page, as a menu opens: Esc,
- * a press outside or focus moving on closes it to the line again.
+ * a press outside or focus moving on closes it to the line again. Where the page gets shorter, a control that has keyboard
+ * focus is scrolled back into what is left.
  *
  * SEVERAL AT ONCE (Q-MS3 A): the worst shows, the newest of its level first, and "2 more" opens the rest above it.
  *
@@ -51,8 +52,10 @@ const TICK_MS = 250;
 const DOCK_UNDER = 480, PAGE_LEAST = 120;
 /** What scrolls on the page that shows, the innermost first: the first drawn is the page a person has left. */
 const PAGES = ['.p3-review-scroll', '.p3-export-body', '.p3-home', '.p3-sgpage', '.p3-levers', '.p3-preview-body'];
-/** The room left between a focused control and the card it was scrolled clear of: its focus ring, and a little. */
+/** The room left between a focused control and what it was scrolled clear of: its focus ring, and a little. */
 const CLEAR = 8;
+/** What the focus ring takes outside its control: under this much room, the control isn't in sight. */
+const RING = 4;
 
 /** What a card draws of a message: the same, and the card is left as it is, with its Details as the person left them. */
 const drawnOf = (m: Message): string => JSON.stringify([m.level, m.title, m.body, m.detail, m.actions.map((a) => [a.hook, a.label]), m.dismiss?.label]);
@@ -139,15 +142,20 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     if (counts && timer === null) { ticked = Date.now(); timer = setInterval(tick, TICK_MS); }
     if (!counts && timer !== null) { clearInterval(timer); timer = null; }
     fit();
-    clear(document.activeElement);
+    if (!node.dataset.dock) clear(document.activeElement);
   };
   /** Opened over the page, from the line or because what was opened in a docked card left too little page. */
   let over = false;
+  /** Where the dock's top was at the last fit. It moving up is the page losing room. */
+  let dockTop = Infinity;
   const fit = (): void => {
     const frame = node.parentElement;
     place();
     // What the dock holds at the foot of a frame that scrolls as one, for the room and the scroll stop under it (CSS).
     if (node.dataset.dock) frame?.style.setProperty('--p3-dock-h', `${node.offsetHeight}px`); else frame?.style.removeProperty('--p3-dock-h');
+    const top = node.dataset.dock ? node.getBoundingClientRect().top : Infinity;
+    if (top < dockTop) clear(document.activeElement);
+    dockTop = top;
   };
   const place = (): void => {
     if (node.hidden || innerWidth >= DOCK_UNDER) { over = false; delete node.dataset.dock; return; }
@@ -186,9 +194,26 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     for (const [id, x] of held) if (x.m.level === 'info' && !x.away && x.el.isConnected && (x.left -= gone) <= 0) putAway(id);
   };
 
+  /** A dock makes the page shorter, so what had focus may be past its end: each box that scrolls round it brings it back. It
+   *  stays put where it is in sight, and never goes past the box's head. */
+  const reveal = (n: Element): void => {
+    for (let s = n.parentElement, stuck = false, at: Element = n; s; at = s, s = s.parentElement) {
+      stuck ||= getComputedStyle(at).position === 'sticky';
+      const cs = getComputedStyle(s);
+      if (!/auto|scroll/.test(cs.overflowY)) continue;
+      const r = n.getBoundingClientRect(), box = s.getBoundingClientRect();
+      // The box's own scroll padding is what stands over its ends; what is stuck there itself needs none.
+      const low = Math.min(box.bottom, innerHeight) - (stuck ? 0 : parseFloat(cs.scrollPaddingBottom) || 0);
+      if (r.bottom + RING <= low) continue;
+      const by = Math.min(r.bottom + CLEAR - low, r.top - CLEAR - Math.max(box.top, 0) - (parseFloat(cs.scrollPaddingTop) || 0));
+      if (by > 0) s.scrollBy({ top: by, behavior: 'instant' });
+    }
+  };
+
   /** Keyboard focus never stays under a card: the page scrolls it out, by just as much as it is under. */
   const clear = (n: Element | null): void => {
-    if (node.hidden || node.dataset.dock || !n || dock.contains(n) || !n.matches(':focus-visible')) return;
+    if (node.hidden || !n || node.contains(n) || !n.matches(':focus-visible')) return;
+    if (node.dataset.dock) { reveal(n); return; }
     const r = n.getBoundingClientRect(), d = dock.getBoundingClientRect();
     // Clear of the whole stack over it, not of the one it is under: past the card, it could come to rest under "2 more".
     const beside = [...dock.children].map((c) => c.getBoundingClientRect()).filter((c) => r.left < c.right && r.right > c.left);
