@@ -7594,12 +7594,13 @@ section('groups — a set built before #5843, or #6509 for choice tiles, takes t
 // whether a real file's placed copies stay put is the live check on the PR. Mutation: the switch on by default →
 // `groups5843/structure`, `groups5843/property`. The choice tile group is held to the same at its 48 members (#6509), as
 // `groups6509/…`; moving its own gap to close the space above the description → `groups6509/unmoved`.
-for (const [GROUP, ISSUE, MEMBERS] of [['checkbox-group', '5843', 6], ['radio-group', '5843', 6], ['choice-tile-group', '6509', 48]] as const) {
+// The old set's own gap is typed here, not read off today's def, or a moved gap would be on both sides.
+for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 'space.0'], ['radio-group', '5843', 6, 'space.0'], ['choice-tile-group', '6509', 48, 'space.100']] as const) {
   const def = componentDefs.find((x) => x.id === GROUP)!;
   const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
   const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
   const old = {
-    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    ...def, paintKeys: undefined, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))), gap: GAP_WAS },
     anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
   } as unknown as ComponentDef;
   const newPlans = plansOf(GROUP);
