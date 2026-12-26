@@ -5086,8 +5086,8 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   await page.waitForFunction((n) => document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]').length === n + 1, n0, { timeout: 5000 }).catch(() => {});
   const added = await page.evaluate(() => ({ n: document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]').length, focus: document.activeElement?.getAttribute('data-p3'), names: [...document.querySelectorAll('[data-p3="brand-color-name"]')].map((i) => i.value) }));
   ok(added.n === n0 + 1 && added.focus === 'brand-color-name', `edit: Add brand color adds a ramp to the preview and focuses the new color's name (${JSON.stringify(added)}, was ${n0})`);
-  // #6408: the color Studio starts it on is one a screen can show, so nothing warns about a choice nobody made (the example's
-  // own brand-b-accent keeps its line). MUTATION: the start back to chroma 0.15 (palette-input.ts) → this arm.
+  // #6408: the color Studio starts it on is one a screen can show, so nothing warns about a choice nobody made.
+  // MUTATION: the start back to chroma 0.15 (palette-input.ts) → this arm.
   const warned = await page.locator('[data-p3="gamut-note"]').allTextContents();
   ok(!warned.some((t) => t.includes(added.names.at(-1))), `#6408 a color added with Add brand color carries no warning (${JSON.stringify(warned)})`);
   const rm = page.locator('[data-p3="brand-color-remove"]').last();
@@ -22467,10 +22467,8 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.evaluate(() => window.__prism3TestEdit('status.danger', undefined));
       await page.waitForFunction(() => !!document.querySelector('[data-p3="palettes-levers"] [data-p3="gamut-note"]'), null, { timeout: 5000 }).catch(() => {});
       const gw = await page.evaluate(() => [...document.querySelectorAll('[data-p3="palettes-levers"] [data-p3="gamut-note"]')].map((n) => ({ text: n.textContent, lever: n.closest('[data-p3^="lever-"]')?.getAttribute('data-p3') ?? null })));
-      // #1729: the default theme's Brand B accent is Aurora's verbatim, which is outside sRGB too, so it carries its own.
-      const gwP = gw.filter((g) => g.lever === 'lever-primary'), gwOther = gw.filter((g) => g.lever !== 'lever-primary');
-      ok(gw.length === 2 && gwP.length === 1 && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gwP[0].text)
-        && gwOther.length === 1 && gwOther[0].text === 'Many screens can’t show brand-b-accent at full strength, so Prism3 uses #007CBB.',
+      // #6353: no color the default theme states is outside sRGB, so the planted primary's is the only line.
+      ok(gw.length === 1 && gw[0].lever === 'lever-primary' && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gw[0].text),
         `${where}: Q2909.7 A: Primary carries the gamut warning, in plain words (#6408), under its lever (${JSON.stringify(gw)})`);
       await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
       await hooks.need(page, '[data-p3="danger-hue-note"]');
@@ -36568,6 +36566,48 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
       await close();
       await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
     }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// A page on another palette (#5976) names that palette, on the main brand and an added one, with the mark, the count and
+// Reset. The Harbor example ships its page on `sand`; added to Prism3, its page is on `harbor-sand`. Typed here.
+// MUTATIONS → by name: the base row's shade read on the grays (`shadeName`, color-fills.ts) → `the page is named by its own palette`.
+for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 'harbor-light', 'Harbor-sand 025']]) {
+  const where = `5484-changed web light 1280, ${brand === 'harbor' ? 'Harbor' : 'Harbor added'}`;
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, brand });
+  const base = page.locator('[data-p3="surface-base-pick"]');
+  const row = async () => base.evaluate((b) => ({ text: b.querySelector('.p3-btn-label').textContent, title: b.title, dot: getComputedStyle(b.querySelector('.p3-btn-label'), '::before').content !== 'none',
+    changed: Number(/· (\d+)$/.exec(document.querySelector('[data-p3="changed-filter-changed"]')?.textContent ?? '')?.[1]), count: b.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null }));
+  let at = 'opening';
+  try {
+    if (brand !== 'harbor') {
+      at = 'adding Harbor';
+      await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+      await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+      await openPaste(hooks, page);
+      await hooks.fill(page.locator('[data-p3="start-paste"]'), readFileSync(join(REPO, 'packages/engine/examples/harbor.design.md'), 'utf8'));
+      await hooks.click(page.locator('[data-p3="start-import"]'));
+      await page.waitForFunction(() => (JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes ?? []).some((m) => m.name === 'harbor-light'));
+    }
+    at = 'the page';
+    await goPlace(page, 'color-fills');
+    if (brand !== 'harbor') await pickBarBrand(page, 'Harbor');   // the segments are the picked brand's appearances (#5345)
+    await pickMode(page, mode);
+    const a = await row(), n = Number(/^(\d+)/.exec(a.count ?? '')?.[1] ?? 0);
+    ok(a.text === shade && a.title === `${shade}, changed by you` && a.dot && a.changed >= 1 && n >= 1, `${where}: #5976 the page is named by its own palette, marked and counted (${JSON.stringify(a)})`);
+    await hooks.click(base);
+    const picker = await page.evaluate(() => [document.querySelector('[data-p3="step-picker-palette"]')?.value ?? null, document.querySelector('[data-p3="step-picker-step"][aria-checked="true"], [data-p3="step-picker-step"][aria-pressed="true"], [data-p3="step-picker-step"][aria-selected="true"]')?.dataset.step ?? null]);
+    ok(picker[0] === shade.split(' ')[0].toLowerCase() && picker[1] === '025', `${where}: #5976 the picker opens on that palette and step (${JSON.stringify(picker)})`);
+    await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+    const r = await row();
+    ok(r.text === 'Automatic' && r.title === 'Automatic, White' && !r.dot && r.changed === a.changed - 1 && r.count === (n > 1 ? `${n - 1} changed` : null), `${where}: #5976 Reset puts the page back to white, and takes the mark and one off the count (${JSON.stringify(r)})`);
+    ok((await persisted(page))?.surfaces?.[mode]?.base === undefined, `${where}: #5976 and the brand holds no page color`);
+    await hooks.selectOption(page.locator('[data-p3="step-picker-palette"]'), shade.split(' ')[0].toLowerCase());
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="025"]'));
+    const back = await row();
+    ok(back.text === shade && back.dot && back.changed === a.changed, `${where}: #5976 a pick on that palette is named by it again (${JSON.stringify(back)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);

@@ -455,12 +455,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.3529,
-                  0.7412,
-                  0.9451
+                  0.4863,
+                  0.7333,
+                  0.9255
                 ],
                 "alpha": 0.102,
-                "hex": "#5abdf1"
+                "hex": "#7cbbec"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

@@ -2736,8 +2736,8 @@ console.log('\n13. a component\'s details show its picture');
 
 // ── §13b — a component's states, its family's sets and the brand's modes (#5484 round two, PR C; Q-CP10 A) ───────────
 // The words, the order and which set leads are typed from the approved drawings; Icon button's lead and order are the
-// Figma page's (Q-PIC4 A). The colors are typed from `out/aurora.tokens.json`: the checked box is #007cbb, hovered #006188 in light
-// and #006e99 in Dark.
+// Figma page's (Q-PIC4 A). The colors are typed from `out/aurora.tokens.json`: the checked box is #007cbb, hovered #006194
+// in light and #006ea7 in Dark.
 console.log('\n13b. a component\'s states, sets and modes');
 {
   const brands = JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8'));
@@ -2779,15 +2779,15 @@ console.log('\n13b. a component\'s states, sets and modes');
   ok(s?.words.join(', ') === 'Rest, Hover, Pressed, Focus, Disabled', `details: Checkbox control's states stand side by side, in order — ${s?.words.join(', ')}`);
   ok(s?.labels.join(' | ') === ['', ', Rest', ', Hover', ', Pressed', ', Focus', ', Disabled'].map((x) => `Picture of Checkbox control${x}`).join(' | '), `details: each picture is named for its set and its state — ${s?.labels.join(' | ')}`);
   const hover = (x) => x?.states.find((y) => y.key === 'hover')?.fills ?? [];
-  ok(hover(s).includes('rgb(0, 97, 136)'), 'details: the hover picture is Aurora\'s hover color, #006188');
+  ok(hover(s).includes('rgb(0, 97, 148)'), 'details: the hover picture is Aurora\'s hover color, #006194');
   ok(s?.modes.join(', ') === 'Light, Dark, HC light, HC dark' && s.modeTag === 'SELECT', `details: a brand with four modes has a select of those four — ${s?.modes.join(', ')}`);
   await page.locator('[data-p3="component-preview-mode"]').focus();
   await page.keyboard.press('ArrowDown');
   s = await seen(page);
-  ok(s?.page === 'rgb(23, 23, 25)' && s.pages === 1 && hover(s).includes('rgb(0, 110, 153)') && s.focus === 'component-preview-mode', `details: the arrow key on the select picks Dark: the brand's dark page and dark hover color, #006e99 — ${s && [s.page, s.focus]}`);
+  ok(s?.page === 'rgb(23, 23, 25)' && s.pages === 1 && hover(s).includes('rgb(0, 110, 167)') && s.focus === 'component-preview-mode', `details: the arrow key on the select picks Dark: the brand's dark page and dark hover color, #006ea7 — ${s && [s.page, s.focus]}`);
   await hooks.selectOption(page.locator('[data-p3="component-preview-mode"]'), 'hc-light');
   s = await seen(page);
-  ok(s?.page === 'rgb(255, 255, 255)' && s.pages === 1 && !hover(s).includes('rgb(0, 97, 136)') && !hover(s).includes('rgb(0, 110, 153)'), `details: HC light is its own values — ${s && [s.page, hover(s).join(' ')]}`);
+  ok(s?.page === 'rgb(255, 255, 255)' && s.pages === 1 && !hover(s).includes('rgb(0, 97, 148)') && !hover(s).includes('rgb(0, 110, 167)'), `details: HC light is its own values — ${s && [s.page, hover(s).join(' ')]}`);
   await hooks.selectOption(page.locator('[data-p3="component-preview-mode"]'), 'dark');
   await radio(page, 'component-preview-set').focus();
   await page.keyboard.press('ArrowRight');
