@@ -25,9 +25,8 @@
  * and report builder are all imported. This is the I/O shell: file read + argv + exit.
  *
  * `--component-specs` (#3425) also writes the brand's component contracts: `<id>.component-contracts.json` (every
- * component definition with the brand's component settings resolved, #1325), its compatibility copy
- * `<id>.component-defs.json` (the same bytes, for one release), and `<id>.component-defs.specs.json` (the same as a
- * Specs components set). The brand-neutral export is written under `out/components/` by `regen` (the same three files,
+ * component definition with the brand's component settings resolved, #1325) and `<id>.component-defs.specs.json` (the same
+ * as a Specs components set). The brand-neutral export is written under `out/components/` by `regen` (the same two files,
  * without the `<id>.` prefix, plus the catalog-wide `specs.json`), and not committed (#3698 R3).
  *
  * Exit codes: 0 = clean; 1 = schema violation, a broken alias, or a failed mode
@@ -46,7 +45,7 @@ import type { BrandInput } from './theme';
 import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { componentDefs } from './components/index';
 import { BUILD_IDENTITY } from './build-identity';
-import { brandFiles, mobileMediaFiles, overlayModes } from './emit-dtcg-overlay';
+import { brandFiles, mobileMediaFiles, overlayModes, scriptOverlayFiles, scriptWebFiles } from './emit-dtcg-overlay';
 import { hexToRgb } from './color';
 import { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
@@ -60,23 +59,19 @@ import { runScoreConsumption } from './score-consumption';
 // regen passes that flag for the one committed artifact it writes through this CLI (ref-standard), whose stamp is the fold's.
 let build: string | undefined = BUILD_IDENTITY;
 
-/** `--component-specs` (#3425): the brand's component contracts and their Specs projection, beside its tokens. The export
- *  is written under its contract name and, for one release, under its old name too (#1325, Q-CC1 A). */
+/** `--component-specs` (#3425): the brand's component contracts and their Specs projection, beside its tokens. */
 const writeComponentSpecs = (src: { brand: BrandInput } | { theme: Theme }, resolvedOut: string) => {
   const doc = exportComponentDefs(componentDefs, { ...src, build });
   const names = componentDefsFileNames(doc.brand!.id);
-  const text = JSON.stringify(doc, null, 2) + '\n';
-  // #4214: through the write guard `emitTheme` uses, all three checked before the first is written.
-  let at: { contracts: string; defs: string; specs: string };
-  try { at = { contracts: fileInDir(resolvedOut, names.contracts), defs: fileInDir(resolvedOut, names.defs), specs: fileInDir(resolvedOut, names.specs) }; }
+  // #4214: through the write guard `emitTheme` uses, both checked before the first is written.
+  let at: { contracts: string; specs: string };
+  try { at = { contracts: fileInDir(resolvedOut, names.contracts), specs: fileInDir(resolvedOut, names.specs) }; }
   catch (e) { return fail(`could not write the component specs for '${doc.brand!.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
   try {
-    writeFileSync(at.contracts, text);
-    writeFileSync(at.defs, text);
+    writeFileSync(at.contracts, JSON.stringify(doc, null, 2) + '\n');
     writeFileSync(at.specs, JSON.stringify(toSpecsComponents(doc), null, 2) + '\n');
   } catch (e) { return fail(`could not write the component specs for '${doc.brand!.id}' to ${resolvedOut}: ${wrote(e, resolvedOut)}`); }
   console.log(`  [written] ${at.contracts}  (${Object.keys(doc.components).length} components)`);
-  console.log(`  [written] ${at.defs}  (the same file under its old name, for one release)`);
   console.log(`  [written] ${at.specs}`);
 };
 
@@ -142,12 +137,12 @@ const failedContracts = (modes: ModeResult[]): string[] => {
     `${mode}: ${role} is ${Math.floor(ratio * 100) / 100}:1 against ${against}, below its ${min}:1 floor`;
   const out: string[] = [];
   for (const mr of modes) {
-    for (const [k, r] of Object.entries(mr.roles)) if (r.min > 0 && r.ratio < r.min) out.push(line(mr.mode, k, r.ratio, r.against, r.min));
-    for (const c of mr.tierChecks ?? []) if (c.ratio < c.min) out.push(line(mr.mode, c.role, c.ratio, c.against, c.min));
+    for (const [k, r] of Object.entries(mr.roles)) if (r.min > 0 && !(r.ratio >= r.min)) out.push(line(mr.mode, k, r.ratio, r.against, r.min));
+    for (const c of mr.tierChecks ?? []) if (!(c.ratio >= c.min)) out.push(line(mr.mode, c.role, c.ratio, c.against, c.min));
     for (const [k, r] of Object.entries(mr.roles)) if (r.alsoAgainst) {
       const partner = mr.roles[r.alsoAgainst.against];
       const ratio = partner ? contrastOnSurface(hexToRgb(r.hex), mr.roles, r.alsoAgainst.against) : 0;
-      if (!partner || ratio < r.alsoAgainst.min) out.push(line(mr.mode, k, ratio, r.alsoAgainst.against, r.alsoAgainst.min));
+      if (!partner || !(ratio >= r.alsoAgainst.min)) out.push(line(mr.mode, k, ratio, r.alsoAgainst.against, r.alsoAgainst.min));
     }
   }
   return out;
@@ -176,11 +171,12 @@ const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, sour
   // #4153: every file `emitTheme` writes, not two of them: the full tree, the sidecar, and the base + per-mode overlay
   // set that a multi-mode build reads (skills/prism3-build-ui rule 3), the web base beside it (#4155), and the CSS-only
   // source the ship build reads (#3510), and the reduced-motion (#4146) and mobile (#4152) media overlays,
-  // and in a file with an added brand the two `data-brand` ones (#4472).
+  // and in a file with an added brand the two `data-brand` ones (#4472), and with `scripts` the Arabic ones (#5510).
   for (const name of [`${theme.id}.tokens.json`, `${theme.id}.ai.json`, `${theme.id}.base.tokens.json`, `${theme.id}.web.base.tokens.json`,
     `${theme.id}.css-only.json`, `${theme.id}.reduced-motion.media.tokens.json`,
     ...mobileMediaFiles(emitted.tree, theme.id).map((f) => f.name),
     ...brandFiles(emitted.tree, theme.id).map((f) => f.name),
+    ...[...scriptOverlayFiles(emitted.tree, theme.id), ...scriptWebFiles(emitted.tree, theme.id)].map((f) => f.name),
     ...overlayModes(emitted.tree).map((m) => `${theme.id}.${m}.overlay.tokens.json`)]) console.log(`  [written] ${resolve(resolvedOut, name)}`);
   const broken = stats.broken.length > 0;
   const contractsFail = stats.modePass < stats.modeChecks;
@@ -224,7 +220,7 @@ const main = () => {
     else if (a === '--css') css = true;
     else if (a === '--committed') build = undefined;
     else if (a === '--help' || a === '-h') {
-      console.log('Usage: tsx cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs] [--shadcn] [--tailwind] [--css] [--committed]\n\n  <design.md>   a brand brief: YAML frontmatter, engine-native (examples/*.design.md) or the standard dialect (a flat colors: hex map, optional x-prism3: block);\n                or ref-legacy, the reference brand, which has no brief, with --component-specs only\n  --out <dir>   output directory (default: engine/out) for <id>.tokens.json + <id>.ai.json, and the same tokens as\n                <id>.base.tokens.json + one <id>.<mode>.overlay.tokens.json per mode beyond the base, and\n                <id>.web.base.tokens.json, the base with each typeface\'s fallback stack, for the web, and\n                <id>.css-only.json, each spring as a CSS linear() curve for the shippable token CSS, and\n                <id>.reduced-motion.media.tokens.json, each duration pointed at its reduced twin, for reduced motion, and\n                <id>.mobile.media.tokens.json, each heading style at its phone size, for screens under 768px, with\n                <id>.mobile.<mode>.media.tokens.json for a mode whose type styles differ\n  --fidelity    (standard dialect) also write <id>-fidelity-report.md — the observed-vs-generated diff\n  --component-specs  also write <id>.component-contracts.json + <id>.component-defs.specs.json — every component\n                contract with this brand\'s component settings resolved, and the same contracts as a Specs components set\n                (and <id>.component-defs.json, the same contracts under their old name, for one release)\n  --shadcn      also write shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and\n                shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs)\n  --tailwind    also write tailwind/<id>.theme.css, the brand as a Tailwind v4 theme\n  --css         also write css/<id>.css, every token as a CSS custom property, with a block for each mode\n  --committed   (maintainers) stamp the engine version only, never the build identity, as regen does for the files the repo commits');
+      console.log('Usage: tsx cli.ts <design.md> [--out <dir>] [--fidelity] [--component-specs] [--shadcn] [--tailwind] [--css] [--committed]\n\n  <design.md>   a brand brief: YAML frontmatter, engine-native (examples/*.design.md) or the standard dialect (a flat colors: hex map, optional x-prism3: block);\n                or ref-legacy, the reference brand, which has no brief, with --component-specs only\n  --out <dir>   output directory (default: engine/out) for <id>.tokens.json + <id>.ai.json, and the same tokens as\n                <id>.base.tokens.json + one <id>.<mode>.overlay.tokens.json per mode beyond the base, and\n                <id>.web.base.tokens.json, the base with each typeface\'s fallback stack, for the web, and\n                <id>.css-only.json, each spring as a CSS linear() curve for the shippable token CSS, and\n                <id>.reduced-motion.media.tokens.json, each duration pointed at its reduced twin, for reduced motion, and\n                <id>.mobile.media.tokens.json, each heading style at its phone size, for screens under 768px, with\n                <id>.mobile.<mode>.media.tokens.json for a mode whose type styles differ\n  --fidelity    (standard dialect) also write <id>-fidelity-report.md — the observed-vs-generated diff\n  --component-specs  also write <id>.component-contracts.json + <id>.component-defs.specs.json — every component\n                contract with this brand\'s component settings resolved, and the same contracts as a Specs components set\n  --shadcn      also write shadcn/<id>.css (the shadcn/ui theme\'s light and dark variables) and\n                shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs)\n  --tailwind    also write tailwind/<id>.theme.css, the brand as a Tailwind v4 theme\n  --css         also write css/<id>.css, every token as a CSS custom property, with a block for each mode\n  --committed   (maintainers) stamp the engine version only, never the build identity, as regen does for the files the repo commits');
       process.exit(0);
     }
     else if (a.startsWith('-')) fail(`unknown flag: ${a}`);

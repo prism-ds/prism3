@@ -1,5 +1,5 @@
 /**
- * THE SEVEN DOCS PARTS (#4488, owner decision 2026-12-22): what every Docs sheet is drawn from, so style guides, usage
+ * THE DOCS PARTS (#4488, owner decision 2026-12-22): what every Docs sheet is drawn from, so style guides, usage
  * sheets and specs read as one set. The approved drawing is linked on #4488 (comment 7970217852); the sizes here are its.
  *
  *   Header     `_Docs-header`    brand and path, title, one or two sentences, tabs
@@ -7,6 +7,9 @@
  *   Stage      `_Docs-stage`     `Surface` = default | inverse: the soft ground examples stand on
  *   Example    `_Docs-example`   `Surface` = default | inverse, as its stage: one example and the caption under it
  *   Row        `_Docs-row`       `Type` = plain | head | fill | text | icon | border: a name and its value, with swatches
+ *   Specimen   `_Docs-specimen` `Type` = style | bar | scripts | scripts-head: a name, a sample or a bar, and its value
+ *   Strip      `_Docs-strip`    a palette's steps in one line, each a swatch over its name
+ *   Modes      `_Docs-modes`    `Type` = row | brands | head: a role's name and a wide swatch for each mode, its value on it
  *   Badge      `_Docs-badge`     `Type` = do | dont
  *   Text       `_Docs-text`      a heading and a short text, for the narrow column
  *
@@ -28,14 +31,21 @@
  */
 import { resolveWeightIntent } from '@prism3/engine/components';
 import { autoLayout, isTemplateSet, placeClear, solid, stackVariants } from './file-components';
-import type { DNode, DocBlockApi } from './doc-block';
-import { fontLoader, tailFinder } from './host-lookups';
+import { LISTED_TRIES, LISTED_WAIT_MS, type DNode, type DocBlockApi } from './doc-block';
+import { boundable, fontLoader, tailFinder } from './host-lookups';
 import type { TemplatesPage } from './furniture-templates';
 
-export const DOCS_PARTS = { header: '_Docs-header', section: '_Docs-section', stage: '_Docs-stage', example: '_Docs-example', row: '_Docs-row', badge: '_Docs-badge', text: '_Docs-text' } as const;
+export const DOCS_PARTS = { header: '_Docs-header', section: '_Docs-section', stage: '_Docs-stage', example: '_Docs-example', row: '_Docs-row', specimen: '_Docs-specimen', strip: '_Docs-strip', modes: '_Docs-modes', badge: '_Docs-badge', text: '_Docs-text' } as const;
 export type DocsPart = keyof typeof DOCS_PARTS;
 export const ROW_TYPES = ['plain', 'head', 'fill', 'text', 'icon', 'border'] as const;
 export type RowType = (typeof ROW_TYPES)[number];
+/** The rows that show a sample in place of swatches: one text style, a bar as wide as a size, and a style in two scripts
+ *  under a head of its own. A set apart from `_Docs-row`, so a file that has that one gets these without its being redrawn. */
+export const SPECIMEN_TYPES = ['style', 'bar', 'scripts', 'scripts-head'] as const;
+export type SpecimenType = (typeof SPECIMEN_TYPES)[number];
+/** What a text style is shown on, in Latin and in Arabic. DRAFT; a reader of Arabic should check the second. */
+export const SAMPLE = 'Harbor lights';
+export const SAMPLE_ARABIC = 'أضواء الميناء';
 
 /** The drawing's widths: the sheet, its side padding, the narrow column's text, and what is left for sections. */
 export const SHEET_W = 2200;
@@ -45,17 +55,33 @@ export const SECTION_W = SHEET_W - 2 * SHEET_PAD - COLUMN_W - SHEET_PAD;
 const NAME_W = 300;
 /** A row's two swatch columns share what the name leaves. */
 const CELL_W = (SECTION_W - NAME_W) / 2;
-/** How many tabs a header holds: the style guides' eight sheets. */
-export const TAB_SLOTS = 8;
+/** How many swatches a strip holds; a longer palette takes another. */
+export const STRIP_SLOTS = 24;
+/** How many modes a Modes row holds (#4488, Q4488.4 A), and what they share: past ten, the rest are rows of their own below. */
+export const MODE_SLOTS = 10;
+export const MODES_W = 1200;
+/** The space before a brand's first swatch. */
+const BRAND_GAP = 8;
+export const MODES_TYPES = ['row', 'brands', 'head'] as const;
+export type ModesType = (typeof MODES_TYPES)[number];
+/** How many tabs a header holds: more than the style guides have sheets on one page. */
+export const TAB_SLOTS = 10;
 
 /** A part's node: `DNode`, and what a component, its layers and an instance of it add. */
 export interface PartNode extends DNode {
   readonly children?: readonly PartNode[];
+  readonly parent?: PartNode | null;
   readonly explicitVariableModes?: Record<string, string>;
+  readonly width?: number;
+  readonly height?: number;
   rotation?: unknown;
   x?: unknown;
   y?: unknown;
   minHeight?: unknown;
+  maxWidth?: unknown;
+  layoutWrap?: unknown;
+  counterAxisSpacing?: unknown;
+  textAlignHorizontal?: unknown;
   primaryAxisAlignItems?: unknown;
   createInstance?(): PartNode;
   findAll?(predicate: (n: PartNode) => boolean): PartNode[];
@@ -68,8 +94,8 @@ export interface DocsPartsPage extends TemplatesPage { findAllWithCriteria?(c: {
 
 /** The roles the parts bind, by name tail. */
 const INKS = {
-  page: 'color/background/primary', ink: 'color/text/primary', quiet: 'color/text/secondary', line: 'color/border/primary', stage: 'color/foreground/primary',
-  inversePage: 'color/inverse/background/primary', inverseQuiet: 'color/inverse/text/secondary', ok: 'color/foreground/success-subtle', okInk: 'color/text/success', bad: 'color/foreground/danger-subtle', badInk: 'color/text/danger',
+  page: 'color/background/primary', ink: 'color/text/primary', quiet: 'color/text/secondary', line: 'color/border/primary', stage: 'color/foreground/primary', brand: 'color/foreground/brand',
+  inversePage: 'color/inverse/background/primary', inverseQuiet: 'color/inverse/text/secondary', black: 'palette/black', white: 'palette/white', ok: 'color/foreground/success-subtle', okInk: 'color/text/success', bad: 'color/foreground/danger-subtle', badInk: 'color/text/danger',
 } as const;
 export type DocsInk = keyof typeof INKS;
 
@@ -108,7 +134,7 @@ export interface DocsPartsResult {
 /** What a part is built with: the file's variables and styles, bound, and the few shapes the parts share. */
 const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) => void) => {
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
-  const variableAt = tailFinder(vars);
+  const variableAt = tailFinder(boundable(vars));
   const loadFont = fontLoader(api);
   const styles = ((await api.getLocalTextStylesAsync?.()) ?? []) as readonly Style[];
   const load = async (f: { family: string; style: string }): Promise<boolean> => { try { await loadFont(f); return true; } catch { miss(`${f.family} ${f.style}`); return false; } };
@@ -149,9 +175,10 @@ const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) =
     page.appendChild(c);
     return c;
   };
-  /** A fixed width, the height hugging: the only sizing a sheet's layers take. A text wraps to it. */
+  /** A fixed width, the height hugging: the only sizing a sheet's layers take. A text wraps to it: `resize` fixes a
+   *  text's height too, so following its words is turned on after. */
   const wide = (n: PartNode, w: number): PartNode => {
-    if (n.type === 'TEXT') { n.textAutoResize = 'HEIGHT'; n.resize?.(w, 1); return n; }
+    if (n.type === 'TEXT') { n.resize?.(w, 1); n.textAutoResize = 'HEIGHT'; return n; }
     n.layoutSizingHorizontal = 'FIXED';
     n.resize?.(w, 1);
     n.layoutSizingVertical = 'HUG';
@@ -170,10 +197,13 @@ const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) =
     return n;
   };
   /** The words of `root`'s layers as its properties: one property per layer name, on every variant that has the layer. */
+  /** Each property the parts gained, with a component whose instances should list it. */
+  const owned: [PartNode, string][] = [];
   const words = (root: PartNode, variants: readonly PartNode[], names: readonly string[], toggles: readonly string[] = []): void => {
     for (const [type, list] of [['TEXT', names], ['BOOLEAN', toggles]] as const) for (const name of list) {
       const layers = variants.flatMap((v) => v.findAll?.((n) => n.name === name) ?? []);
       const id = layers.length ? root.addComponentProperty?.(name, type, type === 'TEXT' ? String(layers[0].characters ?? '') : true) : undefined;
+      if (id) owned.push([variants[0], id]);
       if (id) for (const n of layers) n.componentPropertyReferences = type === 'TEXT' ? { characters: id } : { visible: id };
     }
   };
@@ -183,7 +213,7 @@ const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) =
     stackVariants(s, variants);
     return s;
   };
-  return { paint, text, frame, component, wide, ruled, rounded, words, set };
+  return { paint, text, frame, component, wide, ruled, rounded, words, set, owned };
 };
 type Kit = Awaited<ReturnType<typeof kitOf>>;
 /** One of the seven: its name, and how it is built where the page lacks it. */
@@ -225,11 +255,15 @@ export const stagePart: PartDef = { part: 'stage', build: async ({ paint, compon
   c.primaryAxisAlignItems = 'CENTER';
   paint(c, surface === 'default' ? 'stage' : 'inversePage');
   c.minHeight = 160;
+  c.layoutWrap = 'WRAP';
+  c.counterAxisSpacing = 48;
+  c.clipsContent = false;
   return rounded(c);
 })) };
 export const examplePart: PartDef = { part: 'example', build: async ({ text, component, words, set }) => {
   const variants: PartNode[] = [];
   for (const [surface, ink] of [['default', 'quiet'], ['inverse', 'inverseQuiet']] as const) variants.push(component(`Surface=${surface}`, 'VERTICAL', { itemSpacing: 12 }, null, [await text('Caption', 'Caption', 'note', ink)]));
+  for (const v of variants) v.clipsContent = false;
   const s = set('example', variants);
   words(s, variants, ['Caption']);
   return s;
@@ -300,11 +334,119 @@ export const rowPart: PartDef = { part: 'row', build: async (k) => {
   words(s, variants, ['Name', 'Value 1', 'From 1', 'Note 1', 'Value 2', 'From 2', 'Note 2'], ['Second']);
   return s;
 } };
+/** A sample is named `Mark`, as a swatch's mark is: the sheet puts the style, or the size, on it. */
+export const specimenPart: PartDef = { part: 'specimen', build: async ({ paint, text, frame, component, wide, ruled, words, set }) => {
+  const sample = (chars: string): Promise<PartNode> => text('Mark', chars, 'lede', 'ink');
+  /** A bar's half: a frame that hugs its own padding, the one width a plugin can set inside an instance (`sizeByPadding`). */
+  const half = (): PartNode => {
+    const f = frame('Mark');
+    f.resize?.(0.01, 20);
+    autoLayout(f, { dir: 'HORIZONTAL', padding: 0 });
+    f.counterAxisSizingMode = 'FIXED';
+    return paint(f, 'brand');
+  };
+  const column = (name: string, w: number, kids: readonly PartNode[]): PartNode => wide(frame(name, 'VERTICAL', { itemSpacing: 4, padding: { t: 8, r: 0, b: 8, l: 0 } }, kids), w);
+  const variants: PartNode[] = [];
+  for (const type of SPECIMEN_TYPES) {
+    const two = type === 'scripts' || type === 'scripts-head', head = type === 'scripts-head', nameW = two ? 160 : NAME_W;
+    const kids: PartNode[] = [wide(await text('Name', head ? '' : 'name', head ? 'note' : 'body', head ? 'quiet' : 'ink'), nameW - 20)];
+    if (type === 'style') kids.push(column('Shown', 1010, [await sample(SAMPLE)]), column('Words', 250, [await text('Value 1', '16px / 150%', 'small', 'ink'), await text('From 1', 'Font Style', 'note', 'quiet')]));
+    else if (type === 'bar') kids.push(wide(frame('Shown', 'HORIZONTAL', {}, [half(), half()]), 1060), wide(frame('Line', 'HORIZONTAL', { itemSpacing: 12 }, [await text('Value 1', '16px', 'small', 'ink'), await text('From 1', '1rem', 'small', 'quiet')]), 200));
+    else {
+      const right = column('Arabic', 640, [...(head ? [] : [await sample(SAMPLE_ARABIC)]), await text('Value 2', head ? 'Arabic' : '16px / 24px', 'note', 'quiet')]);
+      right.counterAxisAlignItems = 'MAX';
+      kids.push(column('Latin', 760, [...(head ? [] : [await sample(SAMPLE)]), await text('Value 1', head ? 'Latin' : '16px / 24px', 'note', 'quiet')]), right);
+    }
+    const c = component(`Type=${type}`, 'HORIZONTAL', { counterAlign: 'CENTER', padding: { t: 4, r: 0, b: 4, l: 0 } }, SECTION_W, kids);
+    const gap = frame('Gap');
+    gap.resize?.(20, 1);
+    c.insertChild?.(1, gap);
+    c.minHeight = head ? 40 : 58;
+    variants.push(ruled(c));
+  }
+  const s = set('specimen', variants);
+  words(s, variants, ['Name', 'Value 1', 'From 1', 'Value 2']);
+  return s;
+} };
+/** A palette's line: `Mark` and `Step 1` in each cell, and `Show 1` to leave the cells past the last step out. */
+export const stripPart: PartDef = { part: 'strip', build: async ({ paint, text, frame, component, words }) => {
+  const cells: PartNode[] = [];
+  for (let i = 1; i <= STRIP_SLOTS; i++) {
+    const mark = frame('Mark', 'HORIZONTAL');
+    mark.resize?.(60, 56);
+    mark.cornerRadius = 4;
+    paint(mark, 'ink');
+    paint(mark, 'line', 'strokes');
+    mark.strokeWeight = 1;
+    mark.strokeAlign = 'INSIDE';
+    cells.push(frame(`Show ${i}`, 'VERTICAL', { itemSpacing: 4 }, [mark, await text(`Step ${i}`, '100', 'note', 'quiet')]));
+  }
+  const c = component(DOCS_PARTS.strip, 'HORIZONTAL', { itemSpacing: 4, padding: { t: 0, r: 0, b: 16, l: 0 } }, SECTION_W, cells);
+  // The cells share the line, up to a width a palette of three doesn't pass, and each swatch fills its own.
+  for (const cell of cells) {
+    cell.layoutSizingHorizontal = 'FILL';
+    cell.maxWidth = 120;
+    const mark = cell.children![0];
+    mark.layoutSizingHorizontal = 'FILL';
+    mark.layoutSizingVertical = 'FIXED';
+  }
+  words(c, [c], cells.map((_, i) => `Step ${i + 1}`), cells.map((n) => String(n.name)));
+  return c;
+} };
+/**
+ * A role in every mode: its name, and a swatch as wide as the modes leave room for, with the value on it. Each value is there
+ * twice, in black and in white, and a row shows the one that reads on its swatch. `pinModes` says what each place stands for.
+ */
+export const modesPart: PartDef = { part: 'modes', build: async ({ paint, text, frame, component, wide, ruled, words, set, owned }) => {
+  const variants: PartNode[] = [], width = MODES_W / MODE_SLOTS;
+  for (const type of MODES_TYPES) {
+    const row = type === 'row', kids = [wide(await text('Name', row ? 'name' : '', row ? 'body' : 'note', row ? 'ink' : 'quiet'), SECTION_W - MODES_W - 20)];
+    const gap = frame('Gap');
+    gap.resize?.(20, 1);
+    kids.push(gap);
+    for (let i = 1; i <= MODE_SLOTS; i++) {
+      if (!row) { kids.push(wide(frame(`Column ${i}`, 'HORIZONTAL', {}, [await text(`Value ${i}`, type === 'brands' ? '' : 'Mode', type === 'brands' ? 'section' : 'note', type === 'brands' ? 'ink' : 'quiet')]), width)); continue; }
+      const [black, white] = [await text(`Value ${i}`, '#000000', 'note', 'black'), await text(`Value ${i}`, '#000000', 'note', 'white')];
+      const mark = paint(frame('Mark', 'VERTICAL', { padding: { t: 0, r: 4, b: 6, l: 10 } }, [black, white]), 'page');
+      mark.primaryAxisAlignItems = 'MAX';
+      const cell = wide(frame(`Column ${i}`, 'HORIZONTAL', {}, [mark]), width);
+      mark.layoutSizingHorizontal = 'FILL';
+      mark.resize?.(width, 57);
+      mark.layoutSizingHorizontal = 'FILL';
+      mark.layoutSizingVertical = 'FIXED';
+      kids.push(cell);
+    }
+    variants.push(ruled(component(`Type=${type}`, 'HORIZONTAL', { counterAlign: row ? 'CENTER' : 'MAX', padding: row ? 0 : { t: 8, r: 0, b: 8, l: 0 } }, SECTION_W, kids)));
+  }
+  const s = set('modes', variants), slots = Array.from({ length: MODE_SLOTS }, (_, i) => i + 1);
+  words(s, variants, ['Name', ...slots.map((i) => `Value ${i}`)], slots.map((i) => `Column ${i}`));
+  for (const i of slots) {
+    const both = variants[0].findAll?.((n) => n.name === `Value ${i}`) ?? [];
+    for (const [at, ink] of (['Black', 'White'] as const).entries()) {
+      const id = s.addComponentProperty?.(`${ink} ${i}`, 'BOOLEAN', at === 0);
+      if (!id) continue;
+      owned.push([variants[0], id]);
+      both[at].componentPropertyReferences = { ...(both[at].componentPropertyReferences as object | undefined), visible: id };
+      both[at].visible = at === 0;
+    }
+  }
+  return s;
+} };
 export const sectionPart = titled('section', ['section', 'body'], 4, SECTION_W, 24);
 export const textPart = titled('text', ['heading', 'body'], 14, COLUMN_W, 0);
 
-/** Find the parts `want` names on `page`, and build the ones it lacks. Never throws for a missing style, variable or font. */
-export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, want: readonly PartDef[]): Promise<DocsPartsResult> => {
+/** Whether a new instance of each part just built lists every property the part gained. Each probe is removed at once. */
+const listed = (owned: Kit['owned']): boolean => [...new Set(owned.map(([c]) => c))].every((c) => {
+  const probe = c.createInstance?.() as (PartNode & { componentProperties?: object; remove?(): void }) | undefined;
+  if (!probe) return true;
+  try { const has = Object.keys(probe.componentProperties ?? {}); return owned.every(([of, id]) => of !== c || has.includes(id)); } finally { probe.remove?.(); }
+});
+
+/** Find the parts `want` names on `page`, and build the ones it lacks. Never throws for a missing style, variable or font.
+ *  A new part is ready only once its instances list its properties, which Figma does from its next turn (#4900, JOB 128):
+ *  until then a row drawn from it keeps the part's own words. So the thread is handed back (`wait`) between probes, at most
+ *  `LISTED_TRIES` times; past that the sheets are drawn regardless, and each row names what it lacks. */
+export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, want: readonly PartDef[], wait: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<DocsPartsResult> => {
   const out: DocsPartsResult = { parts: {}, built: [], misses: [] };
   const there = (page.findAllWithCriteria?.({ types: ['COMPONENT', 'COMPONENT_SET'] }) ?? page.children ?? []) as readonly PartNode[];
   for (const { part } of want) { const hit = there.find((n) => isTemplateSet(n.name, DOCS_PARTS[part])); if (hit) out.parts[part] = hit; }
@@ -314,6 +456,7 @@ export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, wa
   const fresh: PartNode[] = [];
   for (const d of missing) { const n = await d.build(kit); out.parts[d.part] = n; fresh.push(n); out.built.push(DOCS_PARTS[d.part]); }
   placeClear(page, fresh);
+  for (let k = 0; k < LISTED_TRIES && !listed(kit.owned); k++) await wait(LISTED_WAIT_MS);
   return out;
 };
 
@@ -328,4 +471,22 @@ export const pinRows = (rows: PartNode, pins: readonly { readonly collection: { 
       const mode = p.modes[i];
       if (mode && sw.explicitVariableModes?.[p.collection.id] !== mode) sw.setExplicitVariableModeForCollection?.(p.collection, mode);
     }
+};
+/** Pin the Arabic sample to its script's mode, in the component, as `pinRows` pins the swatches; the words under it stay as they are. */
+export const pinScript = (specimens: PartNode, collection: { readonly id: string }, mode: string): void => {
+  for (const n of specimens.findAll?.((x) => x.name === 'Mark' && x.parent?.name === 'Arabic') ?? []) if (n.explicitVariableModes?.[collection.id] !== mode) n.setExplicitVariableModeForCollection?.(collection, mode);
+};
+/** What one place in a Modes row stands for: a mode in each collection its color is read through, and whether a brand starts there. */
+export interface ModeColumn { readonly name: string; readonly brand?: string; readonly starts: boolean; readonly pins: readonly { readonly collectionId: string; readonly modeId: string }[] }
+/** Give the part's places their modes, their share of the width, and the space before each brand, in the component, as
+ *  `pinRows` pins swatches. `sets`: the columns of each section a file has, the most of which set the widths. */
+export const pinModes = (part: PartNode, sets: readonly (readonly ModeColumn[])[], collectionOf: (id: string) => unknown): void => {
+  const most = [...sets].sort((a, b) => b.length - a.length)[0] ?? [], width = Math.floor(MODES_W / Math.max(1, most.length));
+  for (const v of part.children ?? []) for (const [i, c] of most.entries()) for (const cell of (v.children ?? []).filter((n) => n.name === `Column ${i + 1}`)) {
+    if (v.name === 'Type=row') for (const p of sets.flatMap((s) => s[i]?.pins ?? []))
+      if (cell.explicitVariableModes?.[p.collectionId] !== p.modeId) cell.setExplicitVariableModeForCollection?.(collectionOf(p.collectionId), p.modeId);
+    const gap = c.starts && i > 0 ? BRAND_GAP : 0;
+    if (cell.paddingLeft !== gap) cell.paddingLeft = gap;
+    if (cell.width !== width) { cell.resize?.(width, cell.height ?? 1); cell.layoutSizingVertical = 'HUG'; }
+  }
 };

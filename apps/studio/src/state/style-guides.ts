@@ -114,6 +114,7 @@ export const countsOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>): SgCo
   let variables = 0, textStyles = 0, effectStyles = 0, gradientStyles = 0, gridStyles = 0, patterns = 0;
   // An animation row (#4815) is a pattern, not a variable (owner decision, PR #4828 comment 7366607384).
   for (const col of cat.collections) for (const it of col.items) if (it.table >= 0 && sel.has(it.table)) {
+    if (col.modesSheet) continue; // its roles are counted where they are listed (#4488)
     if (col.animationStyles) patterns++; else if (col.textStyles) textStyles++; else if (col.effectStyles) effectStyles++;
     else if (col.gradientStyles) gradientStyles++; else if (col.gridStyles) gridStyles++; else variables++;
   }
@@ -129,8 +130,6 @@ export const summaryText = (c: SgCounts): { lead: string; rest: string } | null 
       c.effectStyles && plural(c.effectStyles, 'effect style', 'effect styles'), c.gradientStyles && plural(c.gradientStyles, 'gradient style', 'gradient styles'),
       c.gridStyles && plural(c.gridStyles, 'grid style', 'grid styles'), c.patterns && plural(c.patterns, 'pattern', 'patterns')].filter(Boolean).join(', '),
   };
-/** Draw's label (approved copy, P12): "Draw 32 tables", or "Draw" with nothing selected. */
-export const drawLabel = (n: number): string => (n ? `Draw ${plural(n, 'table', 'tables')}` : 'Draw');
 
 /** The kinds a selection holds, which decide the option groups shown (the owner's H1: no text options for color). */
 export const kindsOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>): Set<StyleGuideKind> => new Set([...sel].map((t) => cat.tables[t]?.kind).filter(Boolean) as StyleGuideKind[]);
@@ -205,6 +204,10 @@ export const changedOf = (was: SavedStyleGuide | null, next: SavedStyleGuide): R
   const out = diff(was, next);
   return out.opt ? { ...out, opt: diff(was.opt, next.opt) } : out;
 };
+/** #5948: what an add sends: what changed, and the choice, the queue and the list whole, since the file may hold others than this
+ *  panel knew. `over` is the queue and the list it did know: the file lays the add over its own by them (`doc-settings.ts`). */
+export const addOf = (was: SavedStyleGuide | null, next: SavedStyleGuide): { readonly sent: Record<string, unknown>; readonly over: { readonly added: readonly string[]; readonly list: readonly string[] } } =>
+  ({ sent: { ...changedOf(was, next), choice: next.choice, added: next.added, list: next.list }, over: { added: was?.added ?? [], list: was?.list ?? [] } });
 const keysOf = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((t): t is string => typeof t === 'string'))] : []);
 /** A stored record read back: each field that holds an allowed value, the default for every other. Never throws: the
  *  record is file data any plugin can write. `null` for no record (nothing saved yet). */

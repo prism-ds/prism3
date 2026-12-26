@@ -55,6 +55,8 @@ import * as P from './src/state/palette-input';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
 
 let executed = 0, failed = 0;
+/** Whether a rename was taken (`renameBrandColor` returns why not, #6145). */
+const renamed = (i: number, to: string): boolean => P.renameBrandColor(i, to) === null;
 const ok = (cond: boolean, label: string): void => {
   executed++;
   if (cond) { console.log(`  ✓ ${label}`); return; }
@@ -615,7 +617,7 @@ ok(F.PAIR_ICONS_CONFIRM.body(2) === 'This removes 2 custom icon colors. Icons wi
 const mutedLabels = ALL_ROWS.filter((r) => /muted/i.test(r.label)).map((r) => `${r.role} "${r.label}"`);
 ok(mutedLabels.length === 0, `no Surfaces & fills row says "muted" (Q57)${mutedLabels.length ? ` — ${mutedLabels.slice(0, 4).join(', ')}` : ''}`);
 const labelOf = (role: string): string | undefined => ALL_ROWS.find((r) => r.role === role)?.label;
-ok(labelOf('icon.brand-subtle') === 'Brand, subtle' && labelOf('text.brand-subtle') === 'Brand ink, subtle' && labelOf('inverse.icon.danger-subtle') === 'Danger, subtle',
+ok(labelOf('icon.brand-subtle') === 'Brand, subtle' && labelOf('text.brand-subtle') === 'Brand text, subtle' && labelOf('inverse.icon.danger-subtle') === 'Danger, subtle',
   `the subtle rows say "subtle" (Q57): ${JSON.stringify([labelOf('icon.brand-subtle'), labelOf('text.brand-subtle'), labelOf('inverse.icon.danger-subtle')])}`);
 
 // ── 6b. #2020, #2588: unpaired, no icon row is locked, though the engine still carries these icons from their text ───
@@ -1137,7 +1139,7 @@ console.log('\n#6058 the Gradients switch');
   const color = P.addBrandColor(); store.rebuild();
   const at = store.brandState.brandColors!.findIndex((c) => c.name === color);
   offWith(color);
-  P.renameBrandColor(at, 'sky'); store.rebuild(); F.setGradientsOn(true); store.rebuild();
+  renamed(at, 'sky'); store.rebuild(); F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'sky primary' && store.lastError === null, `#6058 a color renamed while off is followed when the gradients come back (${palettes()}, ${store.lastError})`);
   F.setGradientsOn(false); store.rebuild();
   const says = P.removalEffects('sky');
@@ -1151,9 +1153,37 @@ console.log('\n#6058 the Gradients switch');
   store.resetToSaved(saved, 'x'); F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'sky primary', `#6058 the plugin's Reset keeps them (${JSON.stringify(store.brandState.gradients).slice(0, 120)})`);
   F.setGradientsOn(false); store.rebuild();
-  P.renameBrandColor(at, 'sea'); store.rebuild();
+  renamed(at, 'sea'); store.rebuild();
   store.resetToSaved(saved, 'x'); F.setGradientsOn(true); store.rebuild();
   ok(palettes() === 'sky primary' && store.lastError === null, `#6058 a rename that Reset undoes is undone in them too (${palettes()}, ${store.lastError})`);
+  // #6183, each from the brand `saved`, its gradient on `sky`. MUTATIONS: `resetToSaved` carrying the kept list as it was → the
+  // first; `removeBrandColor` leaving it alone → the third.
+  const fromSaved = (): void => { store.initSession(structuredClone(beforeRemoval), { kind: 'file' }); F.setGradientsOn(true); offWith('sky'); };
+  const asSaved = (): BrandInput => structuredClone(store.brandState);
+  fromSaved(); { const s = asSaved(); P.renameBrandColor(at, 'sea'); store.rebuild(); const undo = store.resetToSaved(s, 'x')!;
+    P.renameBrandColor(at, 'rose'); store.rebuild(); F.setGradientsOn(true); store.rebuild();
+    ok(palettes() === 'rose primary' && store.lastError === null, `#6183 renamed, Reset, renamed again: the gradient follows the last name (${palettes()}, ${store.lastError})`);
+    store.restoreInput(undo.input, undo.provenance, undo.lastGood); F.setGradientsOn(true); store.rebuild();
+    ok(palettes() === 'sea primary', `#6183 and Undo reset still has the name from before the Reset (${palettes()})`); }
+  fromSaved(); P.removeBrandColor(at); P.addBrandColor(); store.brandState.brandColors![store.brandState.brandColors!.length - 1]!.name = 'sky'; store.rebuild();
+  F.setGradientsOn(true); store.rebuild();
+  ok(palettes() === 'primary primary' && store.lastError === null, `#6183 removed, then another color takes the name: the stop stays on primary (${palettes()}, ${store.lastError})`);
+  fromSaved(); { const s = asSaved(); P.removeBrandColor(at); store.rebuild(); store.resetToSaved(s, 'x'); F.setGradientsOn(true); store.rebuild();
+    ok(palettes() === 'sky primary', `#6183 removed, then Reset puts the color back: the gradient has it again (${palettes()})`); }
+  // The orders the review of #6527 found, each put back in its own color, never primary or another's. MUTATIONS: `moveKept` not
+  // keeping the list from before → the first two and the last; `resetToSaved` reusing the provenance → the third.
+  const back = (want: string, says: string): void => { F.setGradientsOn(true); store.rebuild(); ok(palettes() === want && store.lastError === null, `#6183 ${says} (${palettes()}, want ${want}, ${store.lastError})`); };
+  fromSaved(); P.renameBrandColor(at, 'sea'); store.rebuild(); { const s = asSaved(); P.removeBrandColor(at); store.rebuild(); store.resetToSaved(s, 'x');
+    back('sea primary', 'renamed, Update file, removed, Reset: the gradient has the saved color again'); }
+  fromSaved(); { const s = asSaved(); P.renameBrandColor(at, 'sea'); store.rebuild(); store.resetToSaved(s, 'x'); P.removeBrandColor(at); store.rebuild(); store.resetToSaved(s, 'x');
+    back('sky primary', 'renamed, Reset, removed, Reset: the gradient has its color again'); }
+  // As on the web: no saved brand, so Reset goes back to the brand as opened, with its gradients off.
+  store.initSession({ ...structuredClone(beforeRemoval), gradients: false }, { kind: 'file' }); offWith('sky');
+  P.renameBrandColor(at, 'sea'); P.addBrandColor(); P.renameBrandColor(store.brandState.brandColors!.length - 1, 'sky'); store.rebuild();
+  { const undo = store.resetToSaved(null, 'x')!; store.restoreInput(undo.input, undo.provenance, undo.lastGood);
+    back('sea primary', 'renamed, another color takes the name, Reset, Undo reset: the gradient is on its own color'); }
+  fromSaved(); P.renameBrandColor(at, 'sea'); store.rebuild(); { const s = asSaved(); P.renameBrandColor(at, 'rose'); store.rebuild(); store.resetToSaved(s, 'x');
+    back('sea primary', 'renamed, Update file, renamed again, Reset: the gradient has the saved name'); }
   F.removeGradient(0); F.setGradientsOn(true);
   ok(store.brandState.gradients === true, '#6058 removed one by one, on ships the default gradient');
   reset();

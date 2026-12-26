@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+A new setting, Exact brand color (`exactBrandColor`, off by default), keeps a bright brand color as entered on light filled buttons and icon buttons (#5976). The label is dark, and a 1px edge in the darker step the color would have taken holds the 3:1. Without it a bright color still darkens until it reaches 3:1. It changes nothing for a color that already does, for a step the brand pinned, in dark, or on selected checkboxes, radios and switches, links and outline or text buttons. A brand it changes gains four names for each button set: `interactive.<c>.fill-edge`, `interactive.<c>.selected-fill.hover`, `.pressed` and `interactive.<c>.on-selected-fill`, with their inverse twins. Its shadcn/ui and Tailwind themes gain `--primary-fill`, `--primary-fill-hover`, `--primary-fill-foreground` and `--primary-fill-edge`. Every other brand's output is unchanged.
