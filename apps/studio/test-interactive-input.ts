@@ -171,6 +171,21 @@ I.writeInteractiveRow('light', row('inverse.text.link.default'), '450');
 ok(pins('inverse.text', 'light').split(', ').length === 5 && !pins('inverse.text', 'light').includes('-'), `the Text link · inverse row pins its family's five states (${pins('inverse.text', 'light')})`);
 I.writeInteractiveRow('light', row('inverse.text.link.default'), undefined);
 ok(pristine(), 'and its Auto clears them');
+// #5484: a link row is held by its resting link's override, so it takes the dot, the count and a Reset.
+for (const role of ['text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default']) {
+  for (const mode of ['light', 'dark']) {
+    const before = I.overrideHeldOf(mode, row(role));
+    I.writeInteractiveRow(mode, row(role), '800');
+    const held = nameOf(I.overrideHeldOf(mode, row(role)));
+    I.writeInteractiveRow(mode, row(role), undefined);
+    ok(before === null && held === 'primary 800' && I.overrideHeldOf(mode, row(role)) === null && pristine(),
+      `#5484 ${role}, ${mode}: a pick holds the row (${held}), and Reset leaves the brand as loaded`);
+  }
+}
+// A link held on another palette (the link palette moved since) offers the link ramp only: the pick takes a step alone.
+store.brandState.overrides = { light: { 'text.link.default': { palette: 'neutral', step: '700' } } };
+ok(same(I.pickerPalettesOf('light', row('text.link.default')), ['primary']), `#5484: a link row's picker offers the link ramp only (${JSON.stringify(I.pickerPalettesOf('light', row('text.link.default')))})`);
+reset();
 I.setLinkRung('hover', 3);
 I.setLinkRung('visited', 1);
 ok(same(store.brandState.linkStateRungs, { hover: 3, visited: 1 }), `setLinkRung writes the rung per state (${JSON.stringify(store.brandState.linkStateRungs)})`);
@@ -216,7 +231,8 @@ ok(I.baselineStepOf('interactive.primary.text.hover', 'light') !== '900' && I.ba
 reset();
 I.setAnchor('light', 'primary', 750);
 store.rebuild();
-ok(I.baselineAnchorStepOf('interactive.primary.fill.rest', 'light', 'primary') === '450', `baselineAnchorStepOf names the derived anchor (450), not the pin (${I.baselineAnchorStepOf('interactive.primary.fill.rest', 'light', 'primary')})`);
+const unpinned = I.baselineOf('interactive.primary.fill.rest', 'light', I.unanchored('light', 'primary'));
+ok(unpinned === '450', `with the fill's anchor cleared, the baseline is the derived anchor (450), not the pin (${unpinned})`);
 
 console.log('\n6. The row registry (INTERACTIVE_ROWS)');
 const PRIMARY = [

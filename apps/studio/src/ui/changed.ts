@@ -9,6 +9,7 @@
 import { h, hook } from '../shell/dom';
 import { leverManifest } from '@prism3/engine';
 import { brandState, getPath } from '../state/store';
+import { stepOfPath } from '../state/fills-input';
 import { chipChoice, subLine } from './lever-kit';
 
 const capWord = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -25,6 +26,13 @@ export type Show = 'all' | 'changed' | 'below';
 /** A shade by its plain name: "Primary 650", "White". */
 export const shadeName = (s: { palette: string; step: string } | null | undefined): string =>
   !s ? '' : !s.palette || s.step === 'white' || s.step === 'black' ? capWord(s.step) : `${capWord(s.palette)} ${s.step}`;
+
+/** The shade a resolved role is, by the palette and step ITS OWN path names (a fixed primitive has no step: "White",
+ *  "Transparent"), with its opacity when it is see-through. */
+export const resolvedShade = (r: { path?: string; alpha?: number } | undefined): string => {
+  const wash = r?.alpha !== undefined && r.alpha > 0 && r.alpha < 1;
+  return shadeName(stepOfPath(r?.path) ?? { palette: '', step: r?.path?.split('.').pop() ?? '' }) + (wash ? ` · ${Math.round(r.alpha! * 100)}%` : '');
+};
 
 /** The value a row's button says. Automatic keeps its shade in the button's tooltip and spoken name; the picker shows it. `note` is
  *  what the row must still say while automatic: the row it follows (#5428). */

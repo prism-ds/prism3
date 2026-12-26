@@ -42,7 +42,7 @@ import { brandState, currentMode, getPath, inMode, rp, searchQuery, setPage, set
 import { isDerived, resolvedModes } from '../state/verdict';
 import { groundHexOf, rolesIn, stepOfPath, stepsOf } from '../state/fills-input';
 import {
-  BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor,
+  BUILT_IN_COLUMNS, DISABLED_FOLLOWS, DISABLED_ROWS, LINK_ROWS, addAccent, addSetOptions, isTextLinkRow, linkSurfacesOf, anchorOf, baselineRoleOf, unanchored, unoverridden, interactivePaletteOf, interactiveRowsFor,
   REST_LABEL, landOnDisabledColors, overrideHeldOf, pickerPalettesOf, removeAccent, setLandOnDisabledColors, setLever, setLinkPalette, setLinkRung, stepKeyOf, writeInteractiveRow,
   type InteractiveRow, type LinkRungState,
 } from '../state/interactive-input';
@@ -56,7 +56,7 @@ import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, sele
 import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { tokenNote } from '../ui/token-line';
-import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
+import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
 
@@ -449,18 +449,13 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
       const v = anchorOf(mode, r.column!);
       overridden = v !== undefined;
       current = overridden ? { palette, step: steps.find((k) => Number(k) === v) ?? String(v) } : at && at.palette === palette ? at : null;
-      autoName = shadeName({ palette, step: baselineAnchorStepOf(r.role, mode, r.column!) });
-    } else if (r.write === 'inverse-fill') {
-      const held = overrideHeldOf(mode, r);
-      overridden = held !== null;
-      current = held ?? at;
-      autoName = shadeName({ palette, step: baselineStepOf(r.role, mode) });
+      autoName = resolvedShade(overridden ? baselineRoleOf(r.role, mode, unanchored(mode, r.column!)) : res);
     } else {
       // By the palette the override names (#3391), not this row's family: the engine resolves the one it names.
       const held = overrideHeldOf(mode, r);
       overridden = held !== null;
       current = held ?? at;
-      autoName = shadeName(at && !overridden ? at : { palette, step: baselineStepOf(r.role, mode) });
+      autoName = resolvedShade(overridden ? baselineRoleOf(r.role, mode, unoverridden(r.role, mode)) : res);
     }
     const textLink = isTextLinkRow(r);
     const againstHex = (role: IRole, rs: Record<string, IRole | undefined>): string => groundHexOf(rs, role.against!) ?? '#ffffff';

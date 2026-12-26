@@ -36227,6 +36227,110 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// The review's findings on #6593. Every expected shade is typed here, never read off the page.
+// MUTATIONS → by name: `link-family` left out of `overrideHeldOf` (interactive-input.ts) → `a picked link color is marked and
+// counted`; `autoName` taking the row's own palette (color-interactive.ts) or `autoShade` doing so (color-fills.ts) → `the
+// panel names the shade Automatic gives`; no `autoShade` on a background row (color-fills.ts) → `a changed background says
+// what Automatic is`; `l.open` out of `applyShow` (changed.ts) → `a row that is open stays under a filter`.
+{
+  const where = '5484-changed web light 1280, review';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const pane = '[data-p3="levers-pane"]';
+  const pick = (role) => page.locator(`${pane} .p3-pick[data-role="${role}"], ${pane} [data-p3="surface-row"][data-role="${role}"] .p3-pick`);
+  const step = (k) => page.locator(`[data-p3="step-picker-step"][data-step="${k}"]`);
+  const hint = () => page.locator('.p3-picker-hint').textContent();
+  const close = () => hooks.click(page.locator('[data-p3="step-picker-close"]'));
+  const reset = () => hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+  const row = async (role) => ({ ...(await pick(role).evaluate((b) => ({ text: b.querySelector('.p3-btn-label').textContent, title: b.title, dot: getComputedStyle(b.querySelector('.p3-btn-label'), '::before').content !== 'none',
+    marked: b.dataset.changed === 'true', count: b.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null }))),
+    changed: await page.evaluate(() => Number(/· (\d+)$/.exec(document.querySelector('[data-p3="changed-filter-changed"]')?.textContent ?? '')?.[1])) });
+  let at = 'opening';
+  try {
+    // A step each row may take: a text link can't be picked below its floor (#2990), so the two sides of the page differ.
+    for (const [mode, links, picks] of [['light', ['Primary 550', 'Primary 400'], ['800', '300']], ['dark', ['Primary 300', 'Primary 550'], ['200', '800']], ['brand-b-light', ['Brand-b-primary 550', 'Brand-b-primary 450'], ['800', '300']]]) {
+      await goPlace(page, 'color-interactive');
+      await pickMode(page, mode);
+      for (const [role, auto, to] of [['text.link.default', links[0], picks[0]], ['inverse.text.link.default', links[1], picks[1]], ['icon.link.default', links[0], picks[0]], ['inverse.icon.link.default', links[1], picks[1]]]) {
+        at = `${mode}, ${role}`;
+        const before = await persisted(page), a = await row(role);
+        ok(a.text === 'Automatic' && !a.marked && !a.dot && a.title === `Automatic, ${auto}`, `${where}: #5484 ${at} starts Automatic on ${auto} (${JSON.stringify([a.text, a.title, a.dot])})`);
+        await hooks.click(pick(role));
+        await hooks.click(step(to));
+        const b = await row(role), was = Number(/^(\d+)/.exec(a.count ?? '')?.[1] ?? 0);
+        // The shade's step alone: on an added brand the pick is written on another palette than the row's (filed apart).
+        ok(b.marked && b.dot && b.text.endsWith(` ${to}`) && b.title === `${b.text}, changed by you` && b.changed === a.changed + 1 && b.count === `${was + 1} changed`,
+          `${where}: #5484 ${at}: a picked link color is marked and counted (${JSON.stringify([b.text, b.title, b.dot, a.changed, b.changed, a.count, b.count])})`);
+        const said = await hint();
+        ok(said.startsWith(`Changed by you. Automatic is ${auto}. `), `${where}: #5484 ${at}: its panel says Automatic is ${auto} (${said.slice(0, 60)})`);
+        await reset();
+        await close();
+        const c = await row(role), after = await persisted(page);
+        ok(c.text === 'Automatic' && !c.marked && c.changed === a.changed && differs(before, after).length === 0,
+          `${where}: #5484 ${at}: Reset to automatic leaves the saved brand as it was (${JSON.stringify([c.text, c.changed, differs(before, after)])})`);
+      }
+    }
+    // The eight rows whose Automatic is drawn from another palette than the row picks from.
+    await pickMode(page, 'light');
+    for (const [place, role, auto] of [
+      ['color-interactive', 'inverse.interactive.primary.fill.hover', 'Neutral 100'],
+      ['color-interactive', 'inverse.interactive.primary.fill.pressed', 'Neutral 200'],
+      ['color-interactive', 'inverse.interactive.primary.on-fill', 'Primary 650'],
+      ['color-interactive', 'inverse.interactive.destructive.fill.hover', 'Neutral 100'],
+      ['color-interactive', 'inverse.interactive.destructive.fill.pressed', 'Neutral 200'],
+      ['color-interactive', 'inverse.interactive.destructive.on-fill', 'Danger 650'],
+      ['color-fills', 'field.fill', 'Transparent'],
+      ['color-fills', 'inverse.field.fill', 'Transparent'],
+    ]) {
+      at = role;
+      await goPlace(page, place);
+      await pickMode(page, 'light');
+      await hooks.click(pick(role));
+      await hooks.click(step('300'));
+      const said = await hint();
+      await reset();
+      const back = await row(role);
+      await close();
+      ok(said.startsWith(`Changed by you. Automatic is ${auto}. `) && back.title === `Automatic, ${auto}`,
+        `${where}: #5484 ${role}: the panel names the shade Automatic gives, ${auto} (${JSON.stringify([said.slice(0, 60), back.title])})`);
+    }
+    // The six background rows.
+    await goPlace(page, 'color-fills');
+    for (const [mode, rows] of [
+      ['light', [['background.primary', '025', 'White'], ['background.secondary', '100', 'Neutral 050'], ['background.tertiary', '150', 'Neutral 100'],
+        ['inverse.background.primary', '900', 'Neutral 950'], ['inverse.background.secondary', '950', 'Neutral 900'], ['inverse.background.tertiary', '900', 'Neutral 850']]],
+      ['dark', [['background.primary', '800', 'Neutral 900'], ['background.secondary', '800', 'Neutral 850'], ['background.tertiary', '750', 'Neutral 800'],
+        ['inverse.background.primary', '050', 'Neutral 025'], ['inverse.background.secondary', '100', 'Neutral 050'], ['inverse.background.tertiary', '150', 'Neutral 100']]],
+    ]) {
+      await pickMode(page, mode);
+      for (const [role, to, auto] of rows) {
+        at = `${mode}, ${role}`;
+        await hooks.click(pick(role));
+        await hooks.click(step(to));
+        const said = await hint();
+        await reset();
+        const back = await pick(role).getAttribute('title');
+        await close();
+        ok(said.startsWith(`Changed by you. Automatic is ${auto}. `) && back === `Automatic, ${auto}`,
+          `${where}: #5484 ${at}: a changed background says what Automatic is, ${auto} (${JSON.stringify([said.slice(0, 60), back])})`);
+      }
+    }
+    // An open row the filter leaves out stays because it is open: focus is on the filter, not in the row.
+    for (const [place, role] of [['color-fills', 'text.secondary'], ['color-interactive', 'interactive.primary.text.hover']]) {
+      at = `open under a filter, ${place}`;
+      await goPlace(page, place);
+      await pickMode(page, 'light');
+      await hooks.click(pick(role));
+      await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+      const s = await page.evaluate((r) => { const b = document.querySelector(`[data-p3="levers-pane"] .p3-pick[data-role="${r}"]`); return [b.checkVisibility(), b.closest('.p3-fillrow-wrap').contains(document.activeElement), b.dataset.changed ?? null, b.getAttribute('aria-expanded')]; }, role);
+      ok(JSON.stringify(s) === JSON.stringify([true, false, null, 'true']), `${where}: #5484 ${place}: a row that is open stays under a filter that leaves it out (${JSON.stringify(s)})`);
+      await close();
+      await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-changed
 
 if (runs('5484-starter')) {

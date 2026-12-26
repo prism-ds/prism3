@@ -58,8 +58,8 @@ import { glyph, h, hook } from '../shell/dom';
 import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
 import { tokenNote } from '../ui/token-line';
-import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
-import { baselineStepOf } from '../state/interactive-input';
+import { applyShow, drawCount, filterBar, focusAnchor, markLevers, leverChanged, resolvedShade, rowValue, shadeName, type Leaf, type Show } from '../ui/changed';
+import { baselineRoleOf, unoverridden } from '../state/interactive-input';
 import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'fills')!;
@@ -161,11 +161,17 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const cur = brandState.surfaces?.[m];
     const nPal = inMode('neutral', m);
     const rampOf = (p: string): StepPickerOpts['palettes'][number] => ({ palette: p, steps: (theme.palettes.find((x) => x.palette === p)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) });
+    /** `role` with the mode's own `field` cleared, as Reset clears it. The set contrast floor goes too: Reset drops one
+     *  the page can no longer hold (Q69 A), and the engine would refuse it here. */
+    const automaticSurface = (field: string, role: string): string => resolvedShade(baselineRoleOf(role, m, (t) =>
+      ({ ...t, surfaces: { ...t.surfaces, [m]: { ...t.surfaces?.[m], [field]: undefined, floorStep: undefined } } })));
     /** One background row (QA-B1): the swatch, the name with its token under it (a `label` for the button, so the
      *  control is named by what it sets), the button that opens the step picker (owner decision Q45), and the
      *  picker under the row while it is open. `key` is the picker's slot in `openRole`. `info` adds the row's own
      *  info button beside its name, its note drawn under the row (QA-B6). */
-    const surfRow = (o: { key: string; id: string; hk: string; label: string; token: string | null; rowRole: string; hex: string; changed: boolean; shade: string; info?: string; picker: Omit<StepPickerOpts, 'modeLabel' | 'onClose' | 'name' | 'token'> }): HTMLElement => {
+    const surfRow = (o: { key: string; id: string; hk: string; label: string; token: string | null; rowRole: string; hex: string; changed: boolean; shade: string; info?: string;
+      /** Its key under `surfaces.<mode>`: what Automatic is once changed is read with it cleared. */
+      field: string; picker: Omit<StepPickerOpts, 'modeLabel' | 'onClose' | 'name' | 'token'> }): HTMLElement => {
       const wrap = h('div', 'p3-fillrow-wrap');
       const val = rowValue(o.changed, o.shade);
       // Every row is the one grid: swatch, name, and the picker on the right (#2179: the contrast floor's picker sat
@@ -217,6 +223,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       if (tip) wrap.append(tip);
       if (open) {
         const pk = stepPicker({ name: `${o.label} background`, ...(o.token ? { token: `color.${o.token}` } : {}), ...o.picker, modeLabel: modeLabel(currentMode),
+          ...(o.changed ? { autoShade: automaticSurface(o.field, o.rowRole) } : {}),
           onClose: () => { openRole = null; render(); root.querySelector<HTMLElement>(`#${o.id}`)?.focus(); } });
         wrap.append(pk.el);
         pickers.set(o.key, pk.focusCurrent);
@@ -236,7 +243,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       const at = stepOfPath(res?.path);
       const fixed = res?.path?.split('.').pop() ?? '';
       return surfRow({
-        key: `surface:${tier}`, id: `p3-surf-${tier}`, hk, label, token, rowRole: token, hex: res?.hex ?? '#ffffff',
+        key: `surface:${tier}`, id: `p3-surf-${tier}`, hk, label, token, rowRole: token, field: tier, hex: res?.hex ?? '#ffffff',
         changed: set != null, shade: shadeName(set ?? at ?? { palette: '', step: fixed }),
         picker: {
           palettes,
@@ -259,7 +266,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // Set by hand when it isn't the page the mode starts on. Reset clears it (#5484, Q-CT4 A); it had no way back (Q21, Q45).
     const baseChanged = cur?.base != null && baseKey !== (family === 'dark' ? '900' : 'white');
     def.append(surfRow({
-      key: 'surface:base', id: 'p3-surf-base', hk: 'surface-base-pick', label: 'Primary', token: SURFACE_TOKENS.base, rowRole: SURFACE_TOKENS.base,
+      key: 'surface:base', field: 'base', id: 'p3-surf-base', hk: 'surface-base-pick', label: 'Primary', token: SURFACE_TOKENS.base, rowRole: SURFACE_TOKENS.base,
       hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', changed: baseChanged, shade: shadeName({ palette: nPal, step: baseKey }),
       picker: {
         palettes: [{ palette: nPal, steps: pageSteps() }], current: { palette: nPal, step: baseKey },
@@ -290,7 +297,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // The stored step is a number (`50`); the ramp's key is padded (`050`).
     const bandKey = band.step == null ? null : curSteps.find((s) => Number(s) === Number(band.step)) ?? band.step;
     inv.append(surfRow({
-      key: 'surface:band', id: 'p3-surf-bandstep', hk: 'surface-band-step-pick', label: 'Inverse primary', token: SURFACE_TOKENS.inverseBase, rowRole: SURFACE_TOKENS.inverseBase,
+      key: 'surface:band', field: 'inverseBase', id: 'p3-surf-bandstep', hk: 'surface-band-step-pick', label: 'Inverse primary', token: SURFACE_TOKENS.inverseBase, rowRole: SURFACE_TOKENS.inverseBase,
       hex: roles[SURFACE_TOKENS.inverseBase]?.hex ?? '#000000', changed: bandKey != null, shade: shadeName({ palette: band.palette, step: bandKey ?? bandAuto }),
       picker: {
         palettes: [rampOf(band.palette)], current: { palette: band.palette, step: bandKey ?? bandAuto },
@@ -569,7 +576,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // A role on a fixed primitive (an on-color ink on `white` or `black`) has no step; its Auto names the primitive.
     // A see-through one (a quiet status background in dark, #5792) says its opacity, as the scrim's readout does.
     const wash = res.alpha !== undefined && res.alpha > 0 && res.alpha < 1;
-    const atName = shadeName(at ?? { palette: '', step: res.path?.split('.').pop() ?? '' }) + (wash ? ` · ${Math.round(res.alpha! * 100)}%` : '');
+    const atName = resolvedShade(res);
     // A field fill that is transparent draws on the checkerboard (#5479), so it reads as no fill, not as white.
     const tf = r.transparent;
     const transparent = !!tf && ov === undefined;
@@ -639,7 +646,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
         current: transparent || wash || !at || at.palette !== palette ? null : { palette, step: at.step },
         against,
         overridden: ov !== undefined,
-        autoShade: transparent ? undefined : ov === undefined ? atName : shadeName({ palette, step: baselineStepOf(r.role, mode) }),
+        autoShade: transparent ? undefined : ov === undefined ? atName : resolvedShade(baselineRoleOf(r.role, mode, unoverridden(r.role, mode))),
         onPick: (_p, step) => edit(key, () => setRowOverride(mode, r, step)),
         onAuto: () => edit(key, () => setRowOverride(mode, r, undefined)),
         onClose: () => { openRole = null; render(); root.querySelector<HTMLElement>(`#${btn.id}`)?.focus(); },

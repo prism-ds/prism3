@@ -32,30 +32,36 @@ export const stepKeyOf = (path: string | undefined): string => (path ? path.spli
 // re-resolved theme clone (not the live role, which already reflects the deviation). The full reasoning is
 // on the legacy helpers' comment block, which moved here with them.
 
-/** The step `roleKey` resolves to in `mode` on the theme `without(theme)` returns. Resolved directly, not
- *  through `verdict.ts`'s one-slot cache, which a throwaway clone would evict from under the live theme. */
-export const baselineOf = (roleKey: string, mode: string, without: (t: Theme) => Theme): string => {
-  const roles = resolveAllModes(without(theme)).find((x) => x.mode === mode)?.roles as Record<string, { path?: string } | undefined> | undefined;
-  return stepKeyOf(roles?.[roleKey]?.path);
+/** `roleKey` as it resolves in `mode` on the theme `without(theme)` returns: what Automatic is, palette and step
+ *  together. A row's own palette is not always the one Automatic draws from (an inverse fill's states, an on-fill ink).
+ *  Resolved directly, not through `verdict.ts`'s one-slot cache, which a throwaway clone would evict from under the
+ *  live theme. */
+export const baselineRoleOf = (roleKey: string, mode: string, without: (t: Theme) => Theme): { path?: string; alpha?: number } | undefined => {
+  const roles = resolveAllModes(without(theme)).find((x) => x.mode === mode)?.roles as Record<string, { path?: string; alpha?: number } | undefined> | undefined;
+  return roles?.[roleKey];
+};
+/** The step of `baselineRoleOf`. */
+export const baselineOf = (roleKey: string, mode: string, without: (t: Theme) => Theme): string =>
+  stepKeyOf(baselineRoleOf(roleKey, mode, without)?.path);
+/** The theme with `roleKey`'s own override in `mode` cleared. */
+export const unoverridden = (roleKey: string, mode: string) => (t: Theme): Theme => {
+  const modeOv = { ...(t.overrides?.[mode] ?? {}) };
+  delete modeOv[roleKey];
+  return { ...t, overrides: { ...t.overrides, [mode]: modeOv } };
 };
 /** The baseline under the per-mode color-override layer: `roleKey`'s own override in `mode` cleared. */
 export const baselineStepOf = (roleKey: string, mode: string): string =>
-  baselineOf(roleKey, mode, (t) => {
-    const modeOv = { ...(t.overrides?.[mode] ?? {}) };
-    delete modeOv[roleKey];
-    return { ...t, overrides: { ...t.overrides, [mode]: modeOv } };
-  });
-/** The baseline under the fill-anchor layer for column `name`: exactly what `setAnchor(mode, name, undefined)`
- *  clears, the per-mode pin outside Light or Light's own global pin on Light. */
-export const baselineAnchorStepOf = (roleKey: string, mode: string, name: string): string =>
-  baselineOf(roleKey, mode, (t) => (mode === 'light'
-    ? {
-        ...t,
-        actionAnchorStep: name === 'primary' ? undefined : t.actionAnchorStep,
-        destructiveAnchorStep: name === 'destructive' ? undefined : t.destructiveAnchorStep,
-        interactivePalettes: t.interactivePalettes.map((p) => (p.name === name ? { ...p, anchorStep: undefined } : p)),
-      }
-    : { ...t, modeAnchors: { ...t.modeAnchors, [mode]: { ...(t.modeAnchors?.[mode] ?? {}), [name]: undefined } } }));
+  baselineOf(roleKey, mode, unoverridden(roleKey, mode));
+/** The theme with column `name`'s fill anchor cleared: exactly what `setAnchor(mode, name, undefined)` clears,
+ *  the per-mode pin outside Light or Light's own global pin on Light. */
+export const unanchored = (mode: string, name: string) => (t: Theme): Theme => (mode === 'light'
+  ? {
+      ...t,
+      actionAnchorStep: name === 'primary' ? undefined : t.actionAnchorStep,
+      destructiveAnchorStep: name === 'destructive' ? undefined : t.destructiveAnchorStep,
+      interactivePalettes: t.interactivePalettes.map((p) => (p.name === name ? { ...p, anchorStep: undefined } : p)),
+    }
+  : { ...t, modeAnchors: { ...t.modeAnchors, [mode]: { ...(t.modeAnchors?.[mode] ?? {}), [name]: undefined } } });
 
 // ── levers (legacy `iEnumControl`, `actionPaletteLead`, `linkPaletteLead`, the `disabledMin` slider) ───
 
@@ -302,9 +308,10 @@ export const interactivePaletteOf = (row: InteractiveRow): string =>
   inMode(row.paletteKey === 'link' ? theme.linkPalette : (theme.roleToPalette as Record<string, string>)[row.paletteKey] ?? row.paletteKey);
 /** What an overridden row holds in `mode` (#3391): the palette its override NAMES, and the step. Never the row's own
  *  family: an override keeps the palette it was written under after the action palette moves, and the engine resolves
- *  the palette it names. `null` for a row that is not an override row, or is not overridden in `mode`. */
+ *  the palette it names. A link row is held by its resting link's override, which the family pin writes. `null` for a
+ *  row that holds no override (a fill anchor, a read-out), or is not overridden in `mode`. */
 export const overrideHeldOf = (mode: string, row: InteractiveRow): { palette: string; step: string } | null => {
-  if (row.write !== 'override' && row.write !== 'inverse-fill') return null;
+  if (row.write !== 'override' && row.write !== 'inverse-fill' && row.write !== 'link-family') return null;
   const ov = brandState.overrides?.[mode]?.[row.role];
   return typeof ov?.step === 'string' ? { palette: ov.palette || interactivePaletteOf(row), step: ov.step } : null;
 };
@@ -317,7 +324,8 @@ export const pickerPalettesOf = (mode: string, row: InteractiveRow): string[] =>
   const nPal = inMode('neutral', mode);
   const out = row.write === 'inverse-fill' && nPal !== own ? [own, nPal] : [own];
   const held = overrideHeldOf(mode, row);
-  if (held && !out.includes(held.palette) && stepsOf(held.palette).length) out.push(held.palette);
+  // Not a link row: its pick writes the whole family from the link palette, and takes a step alone.
+  if (held && row.write !== 'link-family' && !out.includes(held.palette) && stepsOf(held.palette).length) out.push(held.palette);
   return out;
 };
 /** Write a row in `mode`. `value` is a step key (an anchor as its number, an inverse fill as `''` or
