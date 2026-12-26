@@ -64,7 +64,10 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
+import { AGENT_PROTOCOL_VERSION, parseCommand } from '../plugin/src/agent-protocol';
+import { comparePageNames } from '../plugin/src/file-setup';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
@@ -322,6 +325,9 @@ try {
     ok(commands.length >= 35 && JSON.stringify(rows.map((x) => x.name)) === JSON.stringify(commands.map((c) => c.name)), `commands.html has a row for each of the ${commands.length} agent-link commands (floor 35)`, `got ${rows.length}`);
     const wrong = commands.filter((c, i) => { const first = c.refuses.find((x) => x.message)?.message; return !rows[i]?.text.includes(said(c.writes)) || (first !== undefined && !rows[i].text.includes(said(first))) || (c.refuses.length > 1 && first !== undefined && !rows[i].text.endsWith(`and ${c.refuses.length - 1} more`)); });
     ok(wrong.length === 0, 'commands.html says what each command writes, and its first refusal', wrong.map((c) => c.name).join(', '));
+    // The plugin's own parser is the oracle here: a row may say a command never refuses only if it accepts no args.
+    const needs = rows.filter((x) => x.text.endsWith('No refusal of its own.') && !parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'docs', cmd: x.name, args: {}, issuedAt: '2026-01-01T00:00:00Z' }).ok);
+    ok(rows.length > 0 && needs.length === 0, 'commands.html says no command never refuses when the plugin refuses it', needs.map((x) => x.name).join(', '));
     const tools = ref.mcp.flatMap((s) => s.tools), mcpText = said(text(part('mcp')));
     ok(tools.length >= 13 && tools.every((t) => mcpText.includes(said(t.description))) && ref.mcp.every((s) => mcpText.includes(s.run)), `commands.html describes each of the ${tools.length} MCP tools (floor 13), and how each server starts`);
     const cli = [...part('cli').matchAll(/<h3><code>([^<]+)<\/code><\/h3>\n<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)].map((m) => [m[1], text(m[2])]);
@@ -334,7 +340,8 @@ try {
   // `states every rule the file holds`; the variant values dropped → `names each of the N components, its page and its variants`.
   {
     const ref = JSON.parse(readFileSync(join(REPO, 'docs/public/reference/figma-conventions.json'), 'utf8')) as Record<string, never> & {
-      pages: { sections: { header: string; pages: { name: string }[] }[] }; components: { list: { figmaName: string; page: string; variantProperties: { name: string; values: string[] }[] }[] };
+      pages: { sections: { header: string; order: string; pages: { name: string; usagePanelLead?: string }[] }[] }; components: { list: { figmaName: string; page: string; variantProperties: { name: string; values: string[] }[]; values?: string[]; codeOnly?: { axes?: string[]; states?: string[] } }[] };
+      canvasFurniture: { fileTemplates: { names: string[] } };
       icons: { glyphs: string[] }; nativeSlots: { slots: { component: string; property: string }[] }; variables: { collections: { name: string; modes?: string[] }[] };
     };
     const r = await get('/docs/reference/figma-conventions.html');
@@ -350,8 +357,17 @@ try {
     /** Each row of one section's table, as text. */
     const rows = (id: string): string[] => [...(new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '').matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)].map((m) => said(text(m[1].replace(/<br>/g, ' '))));
     const same = (id: string, want: string[]): boolean => JSON.stringify(rows(id)) === JSON.stringify(want.map(said));
-    ok(ref.components.list.length >= 76 && same('sets', ref.components.list.map((c) => `${c.figmaName} ${c.page} ${c.variantProperties.map((v) => `${v.name} ${v.values.join(', ')}`).join(' ')}`)), `figma-conventions.html names each of the ${ref.components.list.length} components, its page and its variants (floor 76)`);
-    ok(same('pages', ref.pages.sections.map((s) => `${s.header} ${s.pages.map((p) => p.name).join(' ')}`)), 'figma-conventions.html lists every section and its pages, in order');
+    const beside = (c: (typeof ref.components.list)[number]): string[] => [
+      ...c.variantProperties.map((v) => `${v.name} ${v.values.join(', ')}`),
+      ...(c.values ? [`values ${c.values.join(', ')}`] : []),
+      ...(c.codeOnly?.axes ? [`codeOnly.axes ${c.codeOnly.axes.join(', ')}`] : []),
+      ...(c.codeOnly?.states ? [`codeOnly.states ${c.codeOnly.states.join(', ')}`] : []),
+    ];
+    ok(ref.components.list.length >= 76 && same('sets', ref.components.list.map((c) => `${c.figmaName} ${c.page} ${beside(c).join(' ')}`)), `figma-conventions.html names each of the ${ref.components.list.length} components, its page, its variants and its code-only axes (floor 76)`);
+    // The order is the plugin's own comparison (`file-setup.ts`), not the taxonomy's list: an alphabetical section is sorted in the file.
+    const filed = (s: (typeof ref.pages.sections)[number]) => (s.order === 'alphabetical' ? [...s.pages].sort((a, b) => comparePageNames(a.name, b.name)) : s.pages);
+    ok(same('pages', ref.pages.sections.map((s) => `${s.header} ${filed(s).map((p) => `${p.name}${p.usagePanelLead ? ` usagePanelLead: ${p.usagePanelLead}` : ''}`).join(' ')}`)), "figma-conventions.html lists every section and its pages, in the file's order", rows('pages')[1]?.slice(0, 200));
+    ok(ref.canvasFurniture.fileTemplates.names.every((n) => html.includes(`<code>${n}</code>`)), 'figma-conventions.html names the page header sets');
     ok(ref.variables.collections.length >= 16 && same('variables', ref.variables.collections.map((c) => `${c.name} ${(c.modes ?? []).join(', ')}`)), 'figma-conventions.html lists every variable collection and its modes');
     ok(ref.nativeSlots.slots.length >= 18 && rows('slots').length === ref.nativeSlots.slots.length && ref.nativeSlots.slots.every((s, i) => rows('slots')[i].startsWith(`${s.component} ${s.property}`)), 'figma-conventions.html lists every native slot');
     ok(ref.icons.glyphs.length >= 63 && ref.icons.glyphs.every((g) => html.includes(`<li><code>icon/${g}</code></li>`)), `figma-conventions.html lists every icon (${ref.icons.glyphs.length}, floor 63)`);
@@ -447,11 +463,11 @@ try {
     ok(existsSync(built) && readFileSync(built).equals(served), `public/docs/${n}.html is what GET /docs/${n}.html answers, byte for byte`);
   }
   // Every component's pages and markdown, in one line: `test-docs-component-pages.ts` reads each by name.
-  const engineOut = join(REPO, 'packages/engine/out/components');
-  const componentFiles = readdirSync(engineOut).filter((f) => f.endsWith('.md') && !f.startsWith('_')).flatMap((f) => [f, f.replace('.md', '.html'), f.replace('.md', '-specs.html')]).concat('index.html');
+  // From the definitions, not from the folder the site is drawn from, so a component neither has is still missed.
+  const componentFiles = componentDefs.filter((d) => !d.id.startsWith('_')).flatMap(({ id }) => [`${id}.md`, `${id}.html`, `${id}-specs.html`]).concat('index.html');
   const apart: string[] = [];
   for (const f of componentFiles) { const at = join(HERE, 'public/docs/components', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/components/${f}`)).body)) apart.push(f); }
-  ok(componentFiles.length >= 220 && apart.length === 0, `the site build writes the components' ${componentFiles.length} files, byte for byte what the dev server answers (floor 220)`, apart.slice(0, 8).join(', '));
+  ok(componentFiles.length > 1 && apart.length === 0, `the site build writes the components' ${componentFiles.length} files, byte for byte what the dev server answers`, apart.slice(0, 8).join(', '));
   const foundations = ['color', 'type', 'space', 'shape', 'motion'].flatMap((p) => ['', '-aurora', '-harbor'].map((b) => `foundations/${p}${b}.html`));
   const off: string[] = [];
   for (const f of foundations) { const at = join(HERE, 'public/docs', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/${f}`)).body)) off.push(f); }

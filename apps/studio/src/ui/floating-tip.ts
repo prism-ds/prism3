@@ -34,7 +34,8 @@ let shut: (() => void) | null = null;
 
 /** Wires `button` to open `tip`, whose text is `say`. The × is drawn only while the tip is open, so a closed tip holds no
  *  control for a sweep of the page's controls to meet. Its name, "Close", is the owner's (on #4880, 2026-12-03). */
-export const floatingTip = (button: HTMLElement, tip: HTMLElement, say: HTMLElement): void => {
+export const floatingTip = (button: HTMLElement, tip: HTMLElement, say: HTMLElement, tools?: () => HTMLElement): void => {
+  let tool: HTMLElement | undefined;
   tip.popover = 'manual';
   say.setAttribute('role', 'status');
   const x = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon'), 'tip-close');
@@ -89,12 +90,14 @@ export const floatingTip = (button: HTMLElement, tip: HTMLElement, say: HTMLElem
     button.setAttribute('aria-expanded', 'false');
     if (tip.matches(':popover-open')) tip.hidePopover();
     x.remove();
+    tool?.remove();
   };
   button.addEventListener('click', () => {
     if (tip.matches(':popover-open')) { close(); return; }
     shut?.();
     shut = close;
-    tip.append(x);
+    tool = tools?.();   // before the tip is placed, so it is measured with everything it holds
+    tip.append(...(tool ? [tool] : []), x);
     tip.showPopover();
     button.setAttribute('aria-expanded', 'true');
     on(true);

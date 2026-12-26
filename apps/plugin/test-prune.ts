@@ -23,7 +23,7 @@
  *
  * Mirrors the sibling shim tests' dependency-free `ok(...)` style; exits non-zero on any failure.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildFontVarPlan, buildTextStylePlan, buildGridStylePlan, buildStylesPlan, rootOf } from '@prism3/engine/figma';
 import { refLegacyThemeFrom, brandTheme, type BrandInput, type Theme } from '@prism3/engine';
 import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
@@ -31,7 +31,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { applyFloatPlan } from './src/write-figma';
 import { applyGridStylePlan } from './src/write-grid-styles';
 import {
-  computePrunePlan, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, STYLE_KINDS,
+  computePrunePlan, pruneWhy, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, STYLE_KINDS,
   isEngineDescription, orphanStyles, unlessRenamedPlanned, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY,
   collectionValueKinds,
 } from './src/prune-figma';
@@ -661,22 +661,30 @@ ok(crossMatched.length === 0,
 // grid, effect and text style descriptions into the short Figma register, and this arm is the proof the
 // recognizer moved with them: every style row in `out/figma/<brand>/*-styles.json` is recognized by its
 // own kind's signature. It also reaches ref-standard, which the in-memory sweep does not build, and harbor (#1119).
+// #4036: the brands are the folders in `out/figma/`, so a brand committed later is swept with no edit here. Those committed
+// today are typed below: a folder that goes, or one whose files stop being read, fails by name.
+// MUTATION: `prism3` filtered out of `committedBrands` → `#4036 every committed brand is swept`.
 const committedKinds: Record<StyleKind, string> = { grid: 'grid-styles', effect: 'shadow-styles', text: 'text-styles', paint: 'gradient-styles' };
 let committedSwept = 0;
 const committedMissed: string[] = [];
-for (const brand of ['ref-legacy', 'aurora', 'harbor', 'ref-standard']) {
+const committedBrands = readdirSync(new URL('../../packages/engine/out/figma/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+const sweptBrands = new Set<string>();
+for (const brand of committedBrands) {
   for (const kind of STYLE_KINDS) {
     const url = new URL(`../../packages/engine/out/figma/${brand}/${committedKinds[kind]}.json`, import.meta.url);
     if (!existsSync(url)) continue;                 // a brand with no gradients commits no gradient file
     const rows = (JSON.parse(readFileSync(url, 'utf8')) as { styles: { name: string; description: string }[] }).styles;
     for (const row of rows) {
       committedSwept++;
+      sweptBrands.add(brand);
       if (!isEngineDescription(kind, row.description, rows.map((r) => r.name))) committedMissed.push(`${brand} ${kind} ${row.name}: "${row.description}"`);
     }
   }
 }
+const unsweptBrands = [...new Set([...committedBrands, 'aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'])].filter((b) => !sweptBrands.has(b));
+ok(unsweptBrands.length === 0, `style provenance: #4036 every committed brand is swept (${[...sweptBrands].join('/')}${unsweptBrands.length ? `; NOT SWEPT ${unsweptBrands.join(', ')}` : ''})`);
 ok(committedSwept > 150 && committedMissed.length === 0,
-  `style provenance: every one of the ${committedSwept} COMMITTED style descriptions (ref-legacy/aurora/harbor/ref-standard) is recognized${committedMissed.length ? ` — MISSED ${committedMissed.slice(0, 3).join('; ')}` : ''}`);
+  `style provenance: every one of the ${committedSwept} COMMITTED style descriptions (${[...sweptBrands].join('/')}) is recognized${committedMissed.length ? ` — MISSED ${committedMissed.slice(0, 3).join('; ')}` : ''}`);
 
 // THE LEGACY WORDS (#1623 sign-off). A client file applied before the Figma register moved still holds
 // styles described in the engine's OLD words, and a stranded one of those is exactly what this arm prunes.
@@ -1048,6 +1056,35 @@ console.log('\n#3697 R6 — each removal tried, running counts, the confirm guar
     `#3869 computePrunePlan spares a renamed variable: \`…/white (Prism3)\` is the plan's; \`…/zz (Prism3)\` is still offered (${JSON.stringify(plan.variables)})`);
   ok(JSON.stringify(unlessRenamedPlanned(['a (Prism3)', 'b', 'a (Prism3)x'], ['a', 'b'])) === JSON.stringify(['b', 'a (Prism3)x']),
     '#3869 unlessRenamedPlanned strips trailing suffixes only, and leaves an unsuffixed name to the caller');
+}
+
+// ---- #6140, #6415 (Q-HE5 A, Q-HE7 A): EVERY STALE STYLE, COLLECTION AND MODE HAS A REASON TO START UNTICKED -------------
+// Typed from the owner's rules. MUTATIONS: the planned test dropped from `twin` → `#6140 why/two stale`; `theirs` always false →
+// `#6140 why/renamed`, `#6140 why/rewritten`; every status read as unpublished → `#6140 why/published`, `#6140 why/collection`.
+{
+  const T = (name: string, words = name.split('/').join(' ')) => ({ name, owned: true, description: `${words} — 16px Inter, normal line-height, for body text.` });
+  const E3 = 'Elevation 3 of 6 — light mode', G = (n: number) => `${n}-column grid for xl — 24px gutter, 32px margin. A static copy of the layout variables.`;
+  const styles = { text: [T('body/lg/default'), T('body/lg/legal', 'body lg default'), T('body/lg/old'), T('body/lg/old-copy', 'body lg old'), T('body/lg/new', 'body lg gone'), T('body/lg/shared')],
+    effect: [{ name: 'shadow/md', owned: true, description: E3 }, { name: 'shadow/promo', owned: true, description: E3 }, { name: 'shadow/mine', owned: true, description: 'My campaign shadow, do not delete' }, { name: 'shadow/a', owned: true, description: 'Elevation 5 of 6 — light mode' }, { name: 'shadow/b', owned: true, description: 'Elevation 5 of 6 — light mode' }],
+    paint: [], grid: [{ name: 'xl', owned: true, description: G(12) }] };
+  const plan = { styles: [{ kind: 'text' as const, names: ['body/lg/legal', 'body/lg/old', 'body/lg/old-copy', 'body/lg/new', 'body/lg/shared'], byProvenance: [] },
+    { kind: 'effect' as const, names: ['shadow/promo', 'shadow/mine', 'shadow/a', 'shadow/b'], byProvenance: [] }, { kind: 'grid' as const, names: ['xl'], byProvenance: ['xl'] }],
+    variables: [{ collection: 'color', names: ['ads/color/brand/campaign'] }], collections: ['old'], modes: [{ collection: 'color', modes: [{ modeId: '1', name: 'Night' }] }, { collection: 'space', modes: [{ modeId: '2', name: 'xs' }] }] };
+  const why = await pruneWhy(plan, styles, { text: ['body/lg/default'], effect: ['shadow/md'], paint: [], grid: ['sm'] }, async (of, name) => (name === 'body/lg/shared' || name === 'old' || name === 'space' ? 'CURRENT' : name === 'xl' ? null : 'UNPUBLISHED'));
+  const is = (k: string, want: unknown, label: string): void => ok(JSON.stringify(why[k]) === JSON.stringify(want), `${label} (${k}: ${JSON.stringify(why[k])})`);
+  is('style=text/body/lg/legal', { w: 'edited', of: 'body/lg/default' }, '#6140 why/copy: a copy under a new name is edited, and says what it copies');
+  is('style=effect/shadow/promo', { w: 'edited', of: 'shadow/md' }, '#6140 why/copied shadow: it shares the words of one the brand writes');
+  is('style=text/body/lg/old', { w: 'unchecked' }, '#6140 why/original: a leftover with a copy beside it is not called the copy');
+  is('style=text/body/lg/old-copy', { w: 'edited', of: 'body/lg/old' }, '#6140 why/its copy: and the copy is');
+  is('style=effect/shadow/a', { w: 'unchecked' }, '#6140 why/two stale: of two leftovers with one description, neither is called the copy');
+  is('style=text/body/lg/new', { w: 'edited' }, '#6140 why/renamed: a text style renamed since Prism3 made it is edited');
+  is('style=effect/shadow/mine', { w: 'edited' }, '#6140 why/rewritten: a shadow whose description somebody rewrote is edited');
+  is('style=grid/xl', { w: 'unchecked' }, '#6140 why/dropped grid: one the brand dropped is not called renamed');
+  is('style=text/body/lg/shared', { w: 'published' }, '#6140 why/published: a published style may be used in other files');
+  is('col=color', { w: 'unchecked' }, '#6415 why/variables: a variable\'s name is no proof Prism3 made it');
+  is('col=old', { w: 'published' }, '#6140 why/collection: a published collection may be used in other files');
+  is('mode=color/Night', { w: 'unchecked' }, '#6140 why/mode: a mode\'s recorded id is no proof, since it survives a rename');
+  is('mode=space/xs', { w: 'published' }, '#6140 why/published mode: one in a published collection may be used in other files');
 }
 
 // ---- #5381: WHAT EACH COLLECTION HOLDS, for Clean up's row tiles (owner Q5381.3 B, 2026-12-15) ----------------------

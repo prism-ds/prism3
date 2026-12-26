@@ -51,8 +51,9 @@ export const ownMotionValues = (): number => {
   const tracks = Object.values(p?.patterns ?? {}).reduce((n, t) => n + Object.keys(t).length, 0);
   return presets + Object.keys(p?.curves ?? {}).length + tracks;
 };
-/** Whether the brand set preset `name` itself. A `move` a feel wrote is the feel's. */
+/** Whether preset `name` is the brand's own to mark and reset. A `move` on Lively's spring is the feel's while Lively is on; in a
+ *  mix no feel wrote, it is a value of the brand's like any other. */
 export const presetIsOwn = (name: string): boolean => {
   const p = motion();
-  return p?.presets?.[name] !== undefined && (name !== 'move' || !feelOwnsMove(p));
+  return p?.presets?.[name] !== undefined && (name !== 'move' || !feelOwnsMove(p) || feelNow() === 'custom');
 };

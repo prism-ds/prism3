@@ -65,6 +65,9 @@ const lost = notes.filter((f) => {
   const words = text.replace(/\]\([^)]*\)/g, ']').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   return !(under.get(kind) ?? []).includes(words);
 });
+// The words above are compared without their signs, so this holds the signs: a span cut in two leaves its mark as text.
+const loose = [...(/<main[\s\S]*<\/main>/.exec(page)?.[0] ?? '').replace(/<code>[\s\S]*?<\/code>/g, '').matchAll(/.{0,40}(?:`|\*\*(?!\.)).{0,40}/g)].map((m) => m[0]);
+ok(loose.length === 0, 'the Unreleased page leaves no mark of bold or code standing as text', `${loose.length}: ${loose.slice(0, 3).join(' | ')}`);
 const rows = [...under.values()].reduce((n, l) => n + l.length, 0);
 ok(rows === notes.length && lost.length === 0, `the Unreleased page shows each of the ${notes.length} notes whole, once, under its class`, `${rows} rows; not found: ${lost.length}: ${lost.slice(0, 5).join(', ')}`);
 ok(page.includes(`<a href="${newestFirst[0]}.html">${newestFirst[0]}</a>`) && page.includes(`<li>Changes <b>${notes.length}</b></li>`), 'the Unreleased page says since when, and how many');

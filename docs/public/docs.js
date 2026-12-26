@@ -36,6 +36,10 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
     matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) set(false, false); });
 
+    // A table wider than its column scrolls inside itself, so it takes focus while it does, for the arrow keys.
+    const reach = new ResizeObserver((seen) => { for (const { target } of seen) target.scrollWidth > target.clientWidth ? target.setAttribute('tabindex', '0') : target.removeAttribute('tabindex'); });
+    for (const t of document.querySelectorAll('.tw')) reach.observe(t);
+
     // "On this page": the dot sits on the section last jumped to, the first until then.
     const tabs = [...document.querySelectorAll('.tabs a')];
     const mark = () => { const at = tabs.find((a) => a.hash === location.hash) || tabs[0]; for (const a of tabs) a === at ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); };

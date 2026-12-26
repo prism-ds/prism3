@@ -18,7 +18,7 @@ A skill is a set of instructions for one kind of task. Run this in the project t
 npx skills@1.12.1 add https://prism3-ds.vercel.app
 ```
 
-It installs every skill. For one, add `--skill` and its name, such as `--skill prism3-build-ui`. Running it again replaces the installed skill files, so an edit made to one is lost. <!-- src: README.md@"npx skills@1.12.1 add https://prism3-ds.vercel.app --skill" -->
+In a terminal it asks which skills to install, and for which agent; when an agent runs it, it installs every skill. For one, add `--skill` and its name, such as `--skill prism3-build-ui`. Running it again replaces the installed skill files, so an edit made to one is lost. <!-- src: README.md@"Run in a terminal, it asks which skills".."add https://prism3-ds.vercel.app --skill" -->
 
 | Skill | What it teaches |
 |---|---|
@@ -47,16 +47,16 @@ Another client takes the same command. The server also gives the skills to a cli
 Any agent that can open a web address can read these, with nothing installed:
 
 - [llms.txt](../llms.txt): where to start, and what to call.
-- [llms-full.txt](../llms-full.txt): every guide, release note and report in one file.
+- [llms-full.txt](../llms-full.txt): every guide in one file.
 - [commands.json](../reference/commands.json): each tool, agent-link command and command-line entry point, with its arguments.
-- [figma-conventions.json](../reference/figma-conventions.json): how a Prism3 Figma file is laid out and named.
+- [figma-conventions.json](../reference/figma-conventions.json): how a Prism3 Figma file is laid out and named. [Figma conventions](../reference/figma-conventions.html) is the same, as a page.
 
 ## Check what it built
 
 `score_consumption`, on the MCP server, takes the tokens an agent used and the color pairs it put together. It reports: <!-- src: packages/engine/mcp.ts@"name: 'score_consumption'".."contrast-contract compliance for every pair" -->
 
 - **Invented tokens:** names the brand doesn't have.
-- **Raw values reached past a role:** a palette step used where a role, such as `color.text.primary`, belongs.
+- **Primitives reached past a role:** a palette step used where a role, such as `color.text.primary`, belongs.
 - **Contrast:** whether each pair clears its floor in every mode.
 
 It checks the names and pairs it is given. It doesn't look at the screen, so look at that yourself. The command line can score a folder of code; [Commands](../reference/commands.html#cli) has the line. The [agent eval](../reports/agent-adherence.md) shows how one recorded run scored, with the build-ui skill and without it, failures included.
