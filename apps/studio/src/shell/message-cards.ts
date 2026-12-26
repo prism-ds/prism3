@@ -15,7 +15,8 @@
  * IN A SMALL WINDOW (Q-MS17 A, under 480px) a card doesn't float. It docks under the page, which gets that much shorter. Where that
  * would leave under 120px of page, it arrives as one line, and pressing it opens the card over the page, as a menu opens: Esc,
  * a press outside or focus moving on closes it to the line again. Where the page gets shorter, a control that has keyboard
- * focus and was in sight before is scrolled back into what is left. One the person had scrolled away from stays where it is.
+ * focus and was in sight before is scrolled back into what is left. One the person had scrolled away from stays where it is,
+ * also when the window or tab comes back and focus is heard on it again.
  *
  * SEVERAL AT ONCE (Q-MS3 A): the worst shows, the newest of its level first, and "2 more" opens the rest above it.
  *
@@ -151,9 +152,9 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   let dockTop = Infinity;
   /** The focused control, if it was in sight when last looked at. Looked at before a message changes a card, on a scroll,
    *  and after a fit: so at the next one it says where the control was before the page's room changed. A resize and an
-   *  opened Details are only heard of afterwards. */
-  let saw: Element | null = null;
-  const look = (): void => { const n = document.activeElement; saw = n && inSight(n) ? n : null; };
+   *  opened Details are only heard of afterwards. `looked` is the focused element itself, in sight or not. */
+  let saw: Element | null = null, looked: Element | null = null;
+  const look = (): void => { looked = document.activeElement; saw = looked && inSight(looked) ? looked : null; };
   document.addEventListener('scroll', look, true);
   const fit = (): void => {
     const frame = node.parentElement;
@@ -244,8 +245,10 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     const by = r.bottom - Math.max(d.top, Math.min(...beside.map((c) => c.top))) + CLEAR;
     for (let s = n.parentElement; s; s = s.parentElement) if (/auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight) { s.scrollBy({ top: by, behavior: 'instant' }); return; }
   };
-  // On the next frame: the browser's own scroll to what took focus comes first.
-  const onFocus = (e: FocusEvent): void => { const n = e.target; if (over && !node.contains(n as Node)) foldTo(false); requestAnimationFrame(() => { if (n === document.activeElement) { clear(n as Element); look(); } }); };
+  // On the next frame: the browser's own scroll to what took focus comes first. A window or tab that comes back fires this
+  // again on the control that kept focus: if that was out of sight, the person scrolled it there, and it stays (#6590).
+  // Asked at once, before a scroll or a fit looks again.
+  const onFocus = (e: FocusEvent): void => { const n = e.target, again = n === looked && n !== saw; if (over && !node.contains(n as Node)) foldTo(false); requestAnimationFrame(() => { if (n === document.activeElement) { if (!again) clear(n as Element); look(); } }); };
   document.addEventListener('focusin', onFocus);
 
   /** After a change, focus that was in the cards and has nowhere to be: back where it came from, or to what is still here. */

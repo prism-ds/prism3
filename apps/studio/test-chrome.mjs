@@ -37976,7 +37976,9 @@ console.log(`\n#5484 — the message card in a small window, on the built Studio
 // `in sight already`; `foldTo` dropped from `onFocus` → `focus on`; `fit` calling `clear` for a control that wasn't in sight
 // → `scrolled away`; the look in `change` dropped → `scrolled off as the message
 // arrives`; the scroll listener dropped →
-// `scrolled away … Details`; `fit` looking before it decides → `focus first, one line`.
+// `scrolled away … Details`; `fit` looking before it decides → `focus first, one line`; `onFocus` calling `clear` when focus
+// comes back to what was out of sight → `comes back to it`; skipping it for any control out of sight → `moved to another`;
+// skipping it whenever focus comes back → `comes back to one partly showing`.
 const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
   actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
 const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
@@ -38181,6 +38183,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
       if (m) window.__prism3Messages.put(m);
       return { out, at };
     }, [to, m]);
+    const comeBack = async () => { await page.evaluate(() => { document.activeElement.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); }); await settle(page); };
     const scrolled = () => page.evaluate(() => { const at = []; for (let s = document.activeElement.parentElement; s; s = s.parentElement) at.push(Math.round(s.scrollTop)); return at.join(); });
     const openDetails = async () => { await page.evaluate(() => { document.querySelector('[data-p3="message-detail"]').open = true; }); await settle(page); };
     const dockNow = () => page.evaluate(() => { const c = document.querySelector('[data-p3="message-cards"]'); return [c.dataset.dock, Math.round(c.getBoundingClientRect().top)]; });
@@ -38215,6 +38218,69 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
         await settle(page);
         const after2 = found && await scrolled();
         ok(grew?.out && after2 === grew.at, `${where}: scrolled away ${to} ${h}, the card grows: the page doesn't move (${JSON.stringify([grew, after2])})`);
+        // From the third review of #6590: a window or tab that comes back fires `focusin` again on the control that kept
+        // focus. Sent here, since Playwright holds every page focused and a tab switch fires nothing.
+        const gone = found && await away(to, null);
+        await settle(page);
+        await comeBack();
+        const after3 = found && await scrolled();
+        ok(gone?.out && after3 === gone.at, `${where}: scrolled away ${to} ${h}, the window comes back to it: the page doesn't move (${JSON.stringify([gone, after3])})`);
+        await page.evaluate(() => document.activeElement.scrollIntoView({ block: 'center', behavior: 'instant' })); await settle(page);
+        const was = found && await smallFocus(page);
+        await comeBack();
+        const is = found && await smallFocus(page);
+        ok(was?.seen && JSON.stringify(is) === JSON.stringify(was), `${where}: ${to} ${h}, the window comes back to one in sight: nothing scrolls (${JSON.stringify([was, is])})`);
+        if (to !== 'below') continue;
+        // Half past the page's end is in sight, so coming back still brings the rest of it in.
+        const half = found && await page.evaluate(() => {
+          const n = document.activeElement, c = document.querySelector('[data-p3="message-cards"]');
+          let s = n.parentElement;
+          while (!(/auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight)) s = s.parentElement;
+          const r = n.getBoundingClientRect(), low = Math.min(s.getBoundingClientRect().bottom, c.getBoundingClientRect().top);
+          s.scrollTop += r.top - low + r.height / 2;
+          const now = n.getBoundingClientRect();
+          return now.top < low - 1 && now.bottom > low + 1;
+        });
+        await settle(page);
+        await comeBack();
+        const whole = found && await smallFocus(page);
+        ok(half && whole?.seen, `${where}: ${to} ${h}, the window comes back to one partly showing: it is brought into sight (${JSON.stringify([half, whole])})`);
+        // Focus going to another control still brings that one in: by Tab, by a press, and by a script that doesn't scroll.
+        // Each from a control scrolled out of sight.
+        for (const by of ['Tab', 'a press', 'a script']) {
+          let want = await farControl('below');
+          if (by === 'Tab') await page.keyboard.press('Shift+Tab');
+          else if (by === 'a press') {
+            // A text field half past the page's end, pressed on the half that shows: a pointer's focus scrolls nothing.
+            const at = want && await page.evaluate(() => {
+              const c = document.querySelector('[data-p3="message-cards"]').getBoundingClientRect().top;
+              for (const n of [...document.querySelectorAll('.p3-levers input[type="text"], .p3-levers input:not([type])')].reverse()) {
+                if (n === document.activeElement || !n.checkVisibility() || n.disabled) continue;
+                let s = n.parentElement;
+                while (s && !(/auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight)) s = s.parentElement;
+                if (!s) continue;
+                const low = () => Math.min(s.getBoundingClientRect().bottom, c);
+                s.scrollTop += n.getBoundingClientRect().top - low() + n.getBoundingClientRect().height / 2;
+                const r = n.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 4;
+                if (r.top < low() - 1 && r.bottom > low() + 1 && document.elementFromPoint(x, y) === n) return [x, y];
+              }
+              return null;
+            });
+            await settle(page);
+            if (at) { await page.mouse.move(at[0], at[1]); await page.mouse.down(); await page.mouse.up(); }
+            want = !!at;
+          } else {
+            want = want && await page.evaluate(() => {
+              const n = [...document.querySelectorAll('.p3-levers button, .p3-levers input, .p3-levers select')].filter((x) => x.checkVisibility() && !x.disabled && x !== document.activeElement).at(-1);
+              const out = n.getBoundingClientRect().top >= document.querySelector('[data-p3="message-cards"]').getBoundingClientRect().top;
+              n.focus({ preventScroll: true });
+              return out;
+            });
+          }
+          await settle(page);
+          const moved = await smallFocus(page);
+          ok(want && moved?.seen, `${where}: ${to} ${h}, focus moved to another control by ${by}: it is in sight (${JSON.stringify([want, moved])})`);
+        }
       }
       step = `scrolled away ${to}, Details`;
       await drop(); await page.setViewportSize({ width: 380, height: 640 }); await settle(page);
