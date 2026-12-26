@@ -63,7 +63,7 @@ Use a skeleton for the first load of a layout you already know: a card, a list r
 - **Focus:** None. Nothing in a skeleton takes focus, and focus does not move to the loaded content unless the load was the user's own action.
 - **Screen readers:** none: every shape is hidden with `aria-hidden="true"`. The region that is loading carries `aria-busy`, and one polite status message outside it says what is loading.
 
-  Set `aria-hidden="true"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy="true"` until its content arrives, then false. Keep one polite `role="status"` region outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. It is present and empty before the skeletons show; write a descriptive, translatable label into it ("Loading order history"), so a region of many skeletons announces once, and empty it when the wait ends. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction.
+  Set `aria-hidden="true"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy="true"` until its content arrives, then false. Write into the app's one shared polite `role="status"` region, which sits outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. The label is descriptive and translatable ("Loading order history"), so a region of many skeletons announces once. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction.
 
 ### WCAG
 

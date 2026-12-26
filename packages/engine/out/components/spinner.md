@@ -54,7 +54,7 @@ Use a spinner for a short wait with no known end — about 200ms to 5s — insid
 - **Focus:** None. The spinner takes no focus. A pending host control keeps its own: it takes aria-disabled="true", not native disabled, which takes the control out of the focus order and sends focus to the page body (USWDS), and it suppresses the repeat click in script — see Button's isPending.
 - **Screen readers:** status with aria-live="polite": a region present and empty before the spinner shows, into which the label ("Loading" by default) is written on show. Hidden (aria-hidden="true") inside a host that announces its own busy state.
 
-  Standalone, the default: a role="status" region with aria-live="polite", the host's or the app's, is present and empty before the spinner shows, and the label ("Loading" unless a more specific label is given) is written into it when the spinner shows; the drawing is aria-hidden. The label is the region's content, not its accessible name. Inside a host that already announces its busy state — a Button or IconButton isPending, which set aria-busy and carry their own polite live region — the host sets aria-hidden="true" on the spinner, so the state is announced once rather than twice. Never aria-valuenow and never role="progressbar": a spinner is not a progressbar.
+  Standalone, the default: a role="status" region with aria-live="polite", the app's one shared region, is present and empty before the spinner shows, and the label ("Loading" unless a more specific label is given) is written into it when the spinner shows; the drawing is aria-hidden. The label is the region's content, not its accessible name. Inside a host that already announces its busy state — a Button or IconButton isPending, which set aria-busy and announce it politely — the host sets aria-hidden="true" on the spinner, so the state is announced once rather than twice. Never aria-valuenow and never role="progressbar": a spinner is not a progressbar.
 
 ### WCAG
 
@@ -93,7 +93,7 @@ Label: specific and in sentence case — "Loading results", "Updating profile" �
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `size` | enum: '2x-small' \| 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The icon sizes: 16, 18, 20, 24 or 32px. The band scales with it (2px at 24). Inside a host slot, take the slot's own icon size. |
-| `label` | string | `Loading` | no | The text announced when the spinner shows, written into a polite role="status" region that is present and empty before it shows, and visually hidden. "Loading" by default; name the work when it is known ("Loading results"). A host that already announces its own busy state (a Button or IconButton isPending, which set aria-busy and carry their own live region) puts aria-hidden="true" on the spinner instead, so the state is announced once. |
+| `label` | string | `Loading` | no | The text announced when the spinner shows, written into a polite role="status" region that is present and empty before it shows, and visually hidden. "Loading" by default; name the work when it is known ("Loading results"). A host that already announces its own busy state (a Button or IconButton isPending, which set aria-busy and announce it) puts aria-hidden="true" on the spinner instead, so the state is announced once. |
 
 ## Specs
 

@@ -7399,7 +7399,7 @@
         ],
         "keyboard": "Each switch is its own tab stop — like Checkbox.Row, unlike Radio.Row, and there is no group to traverse. Space toggles, which is the canonical W3C activation; some systems also accept Enter. Nothing else: no arrow keys, because a switch is never one of a mutually-related set.",
         "focus": "`:focus-visible` ring on the track, never the thumb — the thumb moves, and a ring that travels with it reads as two indicators. Offset, at least 3:1, keyboard traversal only. A read-only switch stays in the tab order and stays focusable; a disabled one is removed from it.",
-        "aria": "Three roles are often confused: checkbox is role=\"checkbox\" (announced \"checked\"), switch is role=\"switch\" (announced \"on\"/\"off\"), and a toggle button is role=\"button\" + aria-pressed (announced \"pressed\"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — <input type=\"checkbox\" role=\"switch\"> keeps focus, activation and the accessibility tree. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The control draws no state icon, so the native checked state is the only thing that tells assistive technology on from off: keep it in step with what is shown. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role=\"switch\" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native <label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly."
+        "aria": "Three roles are often confused: checkbox is role=\"checkbox\" (announced \"checked\"), switch is role=\"switch\" (announced \"on\"/\"off\"), and a toggle button is role=\"button\" + aria-pressed (announced \"pressed\"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — <input type=\"checkbox\" role=\"switch\"> keeps focus, activation and the accessibility tree. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome through the app's one shared polite status region (4.1.3); on a failed change, set status=error and announce the message there, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change there too. The control draws no state icon, so the native checked state is the only thing that tells assistive technology on from off: keep it in step with what is shown. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role=\"switch\" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native <label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly."
       },
       "content": {
         "labelPattern": "Names the setting, not the state and not the action — \"Airplane mode\", \"Location services\"; not \"Airplane mode is on\" and not \"Turn on airplane mode\". A stable noun or adjective phrase that does not change on toggle: a label flipping between Enable and Disable is disorienting and is a common bug. Positive framing is mandatory — the on state is the affirmative, so off never means a double negative. Sentence case, no terminal punctuation. Long labels wrap; the fixed-width track does not shrink. And reject hardcoded adjacent \"On\"/\"Off\" text, which is the label rule this control has and its siblings do not: it competes with the track state, produces duplicative screen-reader output, and does not localize. The track plus the `role=\"switch\"` announcement already carries it.",
@@ -7440,6 +7440,7 @@
           "Use a switch where the user cannot observe the result — immediacy is the contract, so an effect nobody can perceive is a reason to reconsider the control"
         ],
         "implementation": [
+          "Announce through the one polite `role=\"status\"` region the whole app shares, never a region of this component's own (Textarea's character count is the one exception). While a modal dialog is open, use the one inside the dialog",
           "In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name",
           "Default to optimistic: flip immediately, then revert and say what failed if the effect did not take",
           "Guard the re-toggle race: until the effect resolves, set `aria-disabled=\"true\"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don't use the native disabled attribute, which drops keyboard focus"
@@ -8452,7 +8453,7 @@
           "type": "string",
           "default": "Loading",
           "required": false,
-          "description": "The text announced when the spinner shows, written into a polite role=\"status\" region that is present and empty before it shows, and visually hidden. \"Loading\" by default; name the work when it is known (\"Loading results\"). A host that already announces its own busy state (a Button or IconButton isPending, which set aria-busy and carry their own live region) puts aria-hidden=\"true\" on the spinner instead, so the state is announced once."
+          "description": "The text announced when the spinner shows, written into a polite role=\"status\" region that is present and empty before it shows, and visually hidden. \"Loading\" by default; name the work when it is known (\"Loading results\"). A host that already announces its own busy state (a Button or IconButton isPending, which set aria-busy and announce it) puts aria-hidden=\"true\" on the spinner instead, so the state is announced once."
         }
       ],
       "states": [],
@@ -8476,7 +8477,7 @@
           "4.1.3 Status Messages (the polite \"Loading\" status when it stands alone; the host's own announcement when the host hides it)"
         ],
         "focus": "None. The spinner takes no focus. A pending host control keeps its own: it takes aria-disabled=\"true\", not native disabled, which takes the control out of the focus order and sends focus to the page body (USWDS), and it suppresses the repeat click in script — see Button's isPending.",
-        "aria": "Standalone, the default: a role=\"status\" region with aria-live=\"polite\", the host's or the app's, is present and empty before the spinner shows, and the label (\"Loading\" unless a more specific label is given) is written into it when the spinner shows; the drawing is aria-hidden. The label is the region's content, not its accessible name. Inside a host that already announces its busy state — a Button or IconButton isPending, which set aria-busy and carry their own polite live region — the host sets aria-hidden=\"true\" on the spinner, so the state is announced once rather than twice. Never aria-valuenow and never role=\"progressbar\": a spinner is not a progressbar."
+        "aria": "Standalone, the default: a role=\"status\" region with aria-live=\"polite\", the app's one shared region, is present and empty before the spinner shows, and the label (\"Loading\" unless a more specific label is given) is written into it when the spinner shows; the drawing is aria-hidden. The label is the region's content, not its accessible name. Inside a host that already announces its busy state — a Button or IconButton isPending, which set aria-busy and announce it politely — the host sets aria-hidden=\"true\" on the spinner, so the state is announced once rather than twice. Never aria-valuenow and never role=\"progressbar\": a spinner is not a progressbar."
       },
       "content": {
         "labelPattern": "Name the work, in sentence case: \"Loading results\", \"Saving changes\" — not a generic \"Loading…\". \"Loading\" is the fallback only when nothing more specific is known. One status for the whole wait, not a chain of steps (\"Fetching…\", \"Parsing…\") that floods the live region; for a region or a longer wait, the host announces completion (\"Results loaded\")."
@@ -12270,6 +12271,7 @@
           "Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop",
           "Stop the page behind from scrolling while the dialog is open",
           "While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it",
+          "A toast shows above an open dialog's scrim, in its usual place on the screen: not in the panel, and without waiting. Give each modal `<dialog>` a toast region of its own, outside the panel: a `<section aria-label=\"Notifications\" popover=\"manual\">` holding an empty `role=\"status\"`, shown with `showPopover()` right after `showModal()` and hidden with `hidePopover()` when it closes (left open, it draws under the scrim the next time). Clear the popover's default box and place it as the page's region. Move a showing toast into the top dialog's region, and on again when that dialog closes or is removed",
           "Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color",
           "Where a script closes it on Escape, ignore a keydown whose `defaultPrevented` is true: something inside has already used that Escape",
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
@@ -12835,7 +12837,7 @@
         }
       },
       "accessibility": {
-        "role": "The toast sits in one shared `role=\"status\"` live region (polite, `aria-atomic=\"true\"`), inside a landmark labeled \"Notifications\". The toast itself takes no role and never takes focus.",
+        "role": "The toast sits in a shared `role=\"status\"` live region (polite, `aria-atomic=\"true\"`), inside a landmark labeled \"Notifications\"; while a modal dialog is open, in the dialog's own. The toast itself takes no role and never takes focus.",
         "wcag": [
           "4.1.3 Status Messages (the message is announced through a live region without moving focus)",
           "2.2.1 Timing Adjustable (a toast with no action shows for at least 5 seconds, pausing on hover, focus and a hidden window; a toast with an action does not time out)",
@@ -12848,8 +12850,8 @@
           "2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area; the action's code-side hit area is at least 44 wide and never less than 24 tall, and the two areas never overlap)"
         ],
         "keyboard": "F6 moves focus into the notifications region, to the newest toast's first control. Tab moves between the action and the close button. Escape or Shift+F6 returns focus to where it was. Enter and Space act on the focused button.",
-        "focus": "Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex=\"-1\"`.",
-        "aria": "The live region is role=\"status\" with aria-atomic=\"true\", present and empty from app start. The success glyph is aria-hidden. The close button's accessible name is \"Dismiss\" and the region's label is \"Notifications\"; both are translatable. Nothing mirrors in motion."
+        "focus": "Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex=\"-1\"`, or to the open dialog.",
+        "aria": "The live region is role=\"status\" with aria-atomic=\"true\", present and empty from app start (in a modal dialog, from when it opens). The success glyph is aria-hidden. The close button's accessible name is \"Dismiss\" and the region's label is \"Notifications\"; both are translatable. Nothing mirrors in motion."
       },
       "content": {
         "labelPattern": "State the outcome in a few words, in sentence case, with no period: \"Added to bag\", \"Address saved\". The action is one verb or a short verb phrase: \"Undo\", \"View bag\"."
@@ -12880,6 +12882,8 @@
         ],
         "implementation": [
           "While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it",
+          "A toast shows above an open dialog's scrim, in its usual place on the screen: not in the panel, and without waiting. Give each modal `<dialog>` a toast region of its own, outside the panel: a `<section aria-label=\"Notifications\" popover=\"manual\">` holding an empty `role=\"status\"`, shown with `showPopover()` right after `showModal()` and hidden with `hidePopover()` when it closes (left open, it draws under the scrim the next time). Clear the popover's default box and place it as the page's region. Move a showing toast into the top dialog's region, and on again when that dialog closes or is removed",
+          "While a dialog is open: call `preventDefault()` on an Escape keydown in the toast, or the dialog closes too. F6 goes to the top dialog's region. A press in the toast counts as inside the dialog. The main region is inert, so focus that would go there goes to the dialog (`tabindex=\"-1\"`)",
           "Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other",
           "Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color",
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page"
@@ -14629,7 +14633,7 @@
         }
       },
       "accessibility": {
-        "role": "progressbar, named by the label. A polite live region beside it carries the milestone and end announcements.",
+        "role": "progressbar, named by the label. The app's one shared polite status region carries the milestone and end announcements.",
         "wcag": [
           "4.1.2 Name, Role, Value (role progressbar named by its label; with a value, aria-valuenow, aria-valuemin, aria-valuemax and aria-valuetext)",
           "4.1.3 Status Messages (the milestones, the end and an error reach a screen reader through a polite live region)",
@@ -14640,7 +14644,7 @@
         ],
         "keyboard": "None. Progress takes no focus and has no action.",
         "focus": "Never focusable. Focus stays where it was when the work started.",
-        "aria": "Determinate: role=\"progressbar\", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage (\"45 MB of 100 MB\"). Indeterminate: role=\"progressbar\" with no value attributes, and aria-busy=\"true\" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label (\"Uploading photos, 50%\"). When the work starts again, the region is emptied. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the \"%\" sign included, is translatable."
+        "aria": "Determinate: role=\"progressbar\", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage (\"45 MB of 100 MB\"). Indeterminate: role=\"progressbar\" with no value attributes, and aria-busy=\"true\" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so the app's one shared polite status region speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label (\"Uploading photos, 50%\"). When the work starts again, the milestones start over. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the \"%\" sign included, is translatable."
       },
       "content": {
         "labelPattern": "Name the work with an active verb, in sentence case: \"Uploading photo.jpg\", \"Saving your changes\". Keep one label for the whole task rather than cycling through technical steps (\"Resolving…\", \"Connecting…\"), which flickers on screen and floods a screen reader.",
@@ -16065,7 +16069,7 @@
             "auto",
             "none"
           ],
-          "description": "Whether a banner inserted after the page loads is announced: auto announces it through the page's live region, assertively for danger and politely otherwise. A banner present when the page loads is never announced; it is read in order."
+          "description": "Whether a banner inserted after the page loads is announced: auto announces it through a live region, assertively for danger and politely otherwise. A banner present when the page loads is never announced; it is read in order."
         }
       ],
       "states": [],
@@ -16089,7 +16093,7 @@
         }
       },
       "accessibility": {
-        "role": "A banner present when the page loads is a region (`<section aria-labelledby>` pointing at the title) and has no live role. A banner inserted after an action is announced through the page's live region: `role=\"alert\"` for danger, `role=\"status\"` for the other tones.",
+        "role": "A banner present when the page loads is a region (`<section aria-labelledby>` pointing at the title) and has no live role. A banner inserted after an action is announced through a live region, the dialog's own inside a modal dialog: `role=\"alert\"` for danger, `role=\"status\"` for the other tones.",
         "wcag": [
           "4.1.3 Status Messages (a banner inserted after an action is announced without moving focus)",
           "1.3.1 Info and Relationships (the title is a heading at the level the page outline needs, and it labels the region)",
@@ -17257,6 +17261,7 @@
           "Submit on the last digit without announcing the result"
         ],
         "implementation": [
+          "Announce through the one polite `role=\"status\"` region the whole app shares, never a region of this component's own (Textarea's character count is the one exception). While a modal dialog is open, use the one inside the dialog",
           "Accept a pasted or autofilled code in full, ignoring spaces and hyphens, and convert Eastern Arabic digits to 0 to 9",
           "With width auto, keep the row inside its container (max-inline-size: 100%) and give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto. Don't put the width in the flex basis: a row that hugs its cells then draws them all at 32px. Six medium cells need 328px, and a 320px page with 16px margins has 288px, so without this the last digit runs off the screen. The height and the gap stay. Eight cells at 32px need 312px",
           "Leave out the native maxlength: it cuts a pasted \"123-456\" to \"123-45\" before the hyphen is dropped. Keep the length in script",
@@ -17937,7 +17942,7 @@
           "2.3.3 Animation from Interactions (targets: the pulse and the shimmer stop under reduced motion)"
         ],
         "focus": "None. Nothing in a skeleton takes focus, and focus does not move to the loaded content unless the load was the user's own action.",
-        "aria": "Set `aria-hidden=\"true\"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy=\"true\"` until its content arrives, then false. Keep one polite `role=\"status\"` region outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. It is present and empty before the skeletons show; write a descriptive, translatable label into it (\"Loading order history\"), so a region of many skeletons announces once, and empty it when the wait ends. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction."
+        "aria": "Set `aria-hidden=\"true\"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy=\"true\"` until its content arrives, then false. Write into the app's one shared polite `role=\"status\"` region, which sits outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. The label is descriptive and translatable (\"Loading order history\"), so a region of many skeletons announces once. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction."
       },
       "content": {
         "labelPattern": "A skeleton carries no text. The loading region's status message names what is loading, in sentence case: \"Loading order history\", not a bare \"Loading\"."

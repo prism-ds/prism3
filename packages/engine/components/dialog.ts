@@ -71,7 +71,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
-import { ESCAPE_ALREADY_USED, LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE } from '../shared-rules';
+import { ESCAPE_ALREADY_USED, LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE, TOAST_OVER_DIALOG } from '../shared-rules';
 
 export const dialog: ComponentDef = {
   id: 'dialog',
@@ -534,6 +534,7 @@ export const dialog: ComponentDef = {
       'Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop',
       'Stop the page behind from scrolling while the dialog is open',
       MODAL_LIVE_REGION,
+      TOAST_OVER_DIALOG,
       PANEL_EDGE,
       ESCAPE_ALREADY_USED,
       LONG_WORDS_BREAK,

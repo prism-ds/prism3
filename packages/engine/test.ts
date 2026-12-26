@@ -44426,6 +44426,13 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6031 cells-shrink-css', ['code-input'], 'give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto'],
     ['#6031 cells-in-figma', ['code-input'], 'on a narrow frame set the field, its cell row and each cell to fill'],
     ['#6035 modal-live-region', ['banner', 'dialog', 'toast'], 'Keep a live region inside the dialog, empty when it opens, and write messages into it'],
+    ['#6035 toast-over-dialog', ['dialog', 'toast'], 'Give each modal <dialog> a toast region of its own, outside the panel: a <section aria-label="Notifications" popover="manual"> holding an empty role="status"'],
+    ['#6035 toast-over-dialog-move', ['dialog', 'toast'], "Move a showing toast into the top dialog's region, and on again when that dialog closes or is removed"],
+    ['#6035 toast-over-dialog-reopen', ['dialog', 'toast'], 'hidden with hidePopover() when it closes'],
+    ['#6035 toast-over-dialog-escape', ['toast'], 'call preventDefault() on an Escape keydown in the toast, or the dialog closes too'],
+    ['#3943 shared-status-region', ['code-input', 'switch-row'], 'Announce through the one polite role="status" region the whole app shares'],
+    ['#3943 progress-shared-region', ['progress'], "The app's one shared polite status region carries the milestone and end announcements"],
+    ['#3943 spinner-shared-region', ['spinner'], "the app's one shared region"],
     ['#6035 escape-innermost', ['menu', 'search-field', 'text-field', 'tooltip'], 'Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call preventDefault() on that keydown'],
     ['#6035 escape-already-used', ['dialog', 'popover'], 'ignore a keydown whose defaultPrevented is true'],
     ['#6035 unavailable-does-not-act', ['tooltip'], "It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action"],
@@ -44445,7 +44452,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6034 remove-area', ['tag'], 'only as far as half the gap to the next tag on each side'],
     ['#6034 milestone-label', ['progress'], 'each milestone starts with the label'],
     ['#6034 fast-failure', ['progress'], 'If it fails first, the bar and its error show at once'],
-    ['#6034 status-outside-busy', ['skeleton'], 'Keep one polite role="status" region outside that element'],
+    ['#6034 status-outside-busy', ['skeleton'], 'shared polite role="status" region, which sits outside that element'],
     ['#6038 backdrop-press', ['dialog'], 'Close on the backdrop only when the press started there'],
     ['#6038 opener-gone', ['dialog'], 'or to the nearest one that makes sense if it is gone'],
     ['#6038 scroll-lock', ['dialog'], 'Stop the page behind from scrolling while the dialog is open'],
@@ -44463,7 +44470,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   ];
   const GONE: [id: string, phrase: string][] = [
     ['dialog', 'the only part that scrolls'], ['dialog', 'need not stay pinned'], ['code-input', 'auto: each cell at its size. full'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
-    ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
+    ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'], ['progress', 'A polite live region beside it'], ['switch-row', 'through an aria-live region'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
   const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
