@@ -108,7 +108,16 @@ export interface CompSetRef { id: string; name: string; children?: readonly Comp
  *  map, where every set's `size=small` shares one key. `type` because a set's child is only instantiable
  *  when Figma says it is a COMPONENT; `createInstance` optional because the port cannot promise it of a
  *  child that is not. */
-export interface CompMemberRef { name?: string; type?: string; createInstance?(): CompNode }
+export interface CompMemberRef { id?: string; name?: string; type?: string; createInstance?(): CompNode }
+
+/** #6121 — Where a set's child was last found, and which node it was. */
+type Seat = { at: number; id: unknown };
+/** The child at `was`, if it is still that node under that name. Its id as well as its name: a copy somebody made can stand
+ *  in its place under the same name. */
+const stillAt = <C extends { id?: unknown; name?: unknown }>(kids: readonly C[], was: Seat, name: string): C | undefined => {
+  const c = kids[was.at];
+  return c && c.id === was.id && c.name === name ? c : undefined;
+};
 
 /** The four PER-SIDE stroke-weight keys the real host binds a `strokeWeight` variable onto (#1332). */
 const STROKE_WEIGHT_SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
@@ -2081,13 +2090,15 @@ const writeComponentSet = async (
   // guarantees every result is a `CompRef` (see the port's note on why the port itself cannot say so).
   // #4160 — each whole-file search for components or sets runs with hidden instance children skipped (`searchComponents`).
   const comps = searchComponents(['COMPONENT'], () => api.root.findAllWithCriteria({ types: ['COMPONENT'] })) as readonly CompRef[];
-  const compByName = new Map(comps.map((c) => [c.name, c] as const));
+  // #6121: each name read off the host once. A file holding every component has thousands here, on every set built.
+  const compNames = comps.map((c) => c.name);
+  const compByName = new Map(comps.map((c, i) => [compNames[i], c] as const));
   // HOW MANY plain components carry each name (#1796). A nest or swap target resolves only when exactly ONE does:
   // `compByName` keeps the last of several, which is document order picking, so the targets read `oneComp`, and
   // `twice` sends a name held more than once to the AMBIGUOUS row of the shared advice (the paste payload's twin:
   // `compN` / `oneComp` in `anatomy-figma.ts`).
   const compCount = new Map<string, number>();
-  for (const c of comps) compCount.set(c.name, (compCount.get(c.name) ?? 0) + 1);
+  for (const name of compNames) compCount.set(name, (compCount.get(name) ?? 0) + 1);
   const twice = (name: string): boolean => (compCount.get(name) ?? 0) > 1;
   const oneComp = (name: string): CompRef | undefined => (compCount.get(name) === 1 ? compByName.get(name) : undefined);
   // The SET map (#681). A second criteria call rather than a widened one — see the port's note on why
@@ -2099,6 +2110,24 @@ const writeComponentSet = async (
   // an ambiguity to report, not a tie to break by document order. `resolveNestMember` filters it by exact
   // name per nest, so a set renamed aside (`__old__checkbox-row`) never answers for `checkbox-row`.
   const compSets = searchComponents(['COMPONENT_SET'], () => api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] })) as readonly CompSetRef[];
+  /** #6121 — A NEST'S MEMBER, SEARCHED FOR ONCE A BUILD. Every variant asks for the same few, and each search reads every
+   *  set's name and every member's. What is remembered is WHERE the member was, never that it is right: somebody can rename,
+   *  move or delete it between two variants, so it is used only while its set still has the target's name and `stillAt`
+   *  finds it there. Anything else is searched for again, and only a member found is remembered: a miss is asked each time. */
+  const nestSeats = new Map<string, Seat & { set: CompSetRef; name: string }>();
+  const nestOf = (target: string, variant: Record<string, string>): ReturnType<typeof resolveNestMember<CompMemberRef>> => {
+    const key = JSON.stringify([target, variant]);
+    const was = nestSeats.get(key);
+    const same = was && was.set.name === target ? stillAt(was.set.children ?? [], was, was.name) : undefined;
+    if (same) return { member: same };
+    const res = resolveNestMember(compSets, target, variant, nestVariantMatch, nestVariantMissAdvice);
+    if (res && res.miss === undefined) {
+      // One set has the name, or the search would have been a miss.
+      const set = compSets.find((s) => s.name === target)!, name = String(res.member.name);
+      nestSeats.set(key, { set, name, id: res.member.id, at: (set.children ?? []).findIndex((c) => c.name === name) });
+    }
+    return res;
+  };
 
   /** WHAT THE FILE HOLDS under a name `compByName` came back empty for (#1280 PR-C). The same second
    *  search the nest path runs, and on the same terms: by name, every type, on the FAILURE PATH ONLY —
@@ -2250,7 +2279,7 @@ const writeComponentSet = async (
       // set's member at the same coordinate when the file has that set, else `nestTarget` below, with no miss — the part
       // needs `nestTarget` and only prefers this one. A set of that name that cannot yield the member is named once the
       // instance is made (below), and it falls back the same way. Worded byte-identically to the paste payload's twin.
-      const pre = n.nestPrefer && n.nestVariant ? resolveNestMember(compSets, n.nestPrefer, n.nestVariant, nestVariantMatch, nestVariantMissAdvice) : null;
+      const pre = n.nestPrefer && n.nestVariant ? nestOf(n.nestPrefer, n.nestVariant) : null;
       const preMember = pre && pre.miss === undefined ? pre.member : undefined;
       const nested = !preMember && n.nestTarget ? oneComp(n.nestTarget) : undefined;
       // #1796 — TWO OR MORE PLAIN COMPONENTS under the target's exact name: reported by name, nothing nested from
@@ -2273,7 +2302,7 @@ const writeComponentSet = async (
       // `nestTarget` — the FILE is the problem), the FIFTH MISS (the def's coordinate matches no member, or
       // more than one — `nestVariantMatch` refuses both, #656), and a matched child that is not a COMPONENT.
       // Nothing is nested in any of them: a valid wrong member looks like a success.
-      const res = preMember ? { member: preMember } : !nested && n.nestTarget && n.nestVariant ? resolveNestMember(compSets, n.nestTarget, n.nestVariant, nestVariantMatch, nestVariantMissAdvice) : null;
+      const res = preMember ? { member: preMember } : !nested && n.nestTarget && n.nestVariant ? nestOf(n.nestTarget, n.nestVariant) : null;
       if (res && res.miss !== undefined) {
         misses.push(`${n.name}${res.miss}`);
         return null;
@@ -2343,7 +2372,7 @@ const writeComponentSet = async (
       // Cancel swapped to Button.Neutral when the file has it. Once per instance like the overrides, and not onto an
       // instance a designer changed by hand (`kept`). `applyNestItemPrefers` is shared with the paste payload, decision and wording.
       if (node && firstVisit && n.nestItemPrefer && !kept)
-        for (const m of applyNestItemPrefers(node as Parameters<typeof applyNestItemPrefers>[0], n.nestItemPrefer, (set, variant) => resolveNestMember(compSets, set, variant, nestVariantMatch, nestVariantMissAdvice)))
+        for (const m of applyNestItemPrefers(node as Parameters<typeof applyNestItemPrefers>[0], n.nestItemPrefer, nestOf))
           misses.push(`${n.name}${m}`);
       // THE NESTED INSTANCE'S OWN TEXT (#2317). A set has one default per text property, so the Password field's
       // nested Button would read its set's "Button"; the plan's `nestTexts` names what this instance says instead,
@@ -4349,8 +4378,27 @@ const writeComponentSet = async (
   // inside `liveSet()`, and TS drops control-flow narrowing for a `let` written from a closure. It reads
   // whatever `set` currently names, which is the LIVE set — the property phase's `liveSet()` calls have
   // already repointed it if the combine-time handle went stale.
-  const liveMember = (name: string): CompNode | undefined =>
-    ((set as CompSet).children ?? []).find((c) => c.name != null && String(c.name) === name);
+  // #6121 — AND STILL READ AT EVERY CALL, but not from the top. Reading names until one matched was about half the set per
+  // lookup, 956,022 reads on Button's 576 variants. `memberSeats` says where each name last was, and the child there is
+  // used only while `stillAt` finds it: a settled handle, or a variant somebody renamed, moved, replaced or deleted, sends
+  // the lookup back to all the names. Where two variants then have one name, the one this found before is kept, and
+  // otherwise the first, as ever.
+  let memberSeats = new Map<string, Seat>();
+  const liveMember = (name: string): CompNode | undefined => {
+    const kids = (set as CompSet).children ?? [];
+    const was = memberSeats.get(name), same = was && stillAt(kids, was, name);
+    if (same) return same;
+    const names = kids.map((c) => (c.name == null ? null : String(c.name)));
+    if (!names.includes(name)) return undefined;
+    const seats = new Map<string, Seat>();
+    names.forEach((n, at) => {
+      if (n === null) return;
+      const id = kids[at].id;
+      if (!seats.has(n) || (id != null && id === memberSeats.get(n)?.id)) seats.set(n, { at, id });
+    });
+    memberSeats = seats;
+    return kids[seats.get(name)!.at];
+  };
   mark = phaseStart = Date.now();
   const toWire = readable ? members : [];
   for (let i = 0; i < toWire.length; i++) {
