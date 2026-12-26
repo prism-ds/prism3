@@ -20,7 +20,7 @@
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote } from './apply-summary';
-import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
+import { ENGINE_VERSION, currentDefId, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
@@ -1653,8 +1653,8 @@ const readPresent = (onPage?: (done: number, total: number) => void): Promise<Fi
     // #5510: and the right-to-left sets Prism3 built, whichever brand they were for: the brand asked about says later which
     // are its. One a person made under such a name is theirs, and no update is offered for it.
     found.names.forEach((n, i) => {
-      const id = setNameOf(n);
-      if (isRtlName(n) && !ids.includes(id) && (n === id) === (found.kinds[i] === 'COMPONENT_SET') && prism3Built(found.nodes[i] as unknown as XNode)) ids.push(id);
+      const set = setNameOf(n), id = currentDefId(set);   // under its component's id today, as above (#6529)
+      if (isRtlName(n) && !ids.includes(id) && (n === set) === (found.kinds[i] === 'COMPONENT_SET') && prism3Built(found.nodes[i] as unknown as XNode)) ids.push(id);
     });
     // #3137 Q3137.3 A: with every page loaded, the panels census, one search, kept beside the sets so a recount reads
     // both with no page load, whichever way Documentation's switch is turned meanwhile.

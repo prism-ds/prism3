@@ -14,16 +14,18 @@
  * registry only → `D`; an unlisted set not named → `E`;
  * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
  * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
+ * `formerDefIds` or `currentDefId` reading a right-to-left id as it is, or `readPresent` keeping the name it found → `L`.
  * the build refusing only when no set of the name is Prism3's (`!named.some(prism3Built)`) → `G2` both rows; refusing whenever there is one
  * (`named.length`) → `G2 a rebuild`; the panel not told the brand's sets (`rtlSets`), or told of Arabic type only for a brand that lists some, `waitsForTheme`
  * ignoring the list, `offRowsOf` reading only what the file calls off → `K`; `stood` not passed to `settleRtlAfterUpdate`, or to `headerOver` → `J`.
  */
 import { makeShim, type Node } from './component-shim';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
-import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
+import { COMPONENT_RENAMES, EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput, type ComponentRename } from '@prism3/engine';
 import { catalogFor } from './src/catalog';
 import { persistInput } from './src/persist-figma';
-import { readLedger } from './src/as-built-ledger';
+import { LEDGER_KEY, readLedger, recordSets } from './src/as-built-ledger';
+import { isRtlNode } from './src/canvas-furniture';
 import { BLOCK_COLORS } from './src/doc-block';
 import { themePlans } from './src/apply-theme';
 import './src/ui/component-catalog';
@@ -424,6 +426,41 @@ console.log('\nK. every case a set can be in, from the file to the panel (review
     ok(c === outHeld && d === inHeld, `${name}, in the file: Theme out "${c}", Theme in "${d}"`);
   }
   file(true, true);
+}
+
+console.log('\nL. a component renamed since the file was built (#6529)');
+{
+  /* `main.ts` reads the engine's own ledger, so this file's rename is put there while it runs. Both sets and their records are
+   * under the old name, as an older build left them. */
+  const [now, was] = ['textarea', 'old-area'];
+  ok(clean(await build(now)) && clean(await build(`rtl/${now}`)), 'L fixture: the file holds both sets');
+  const ledger = COMPONENT_RENAMES as ComponentRename[], ids: Record<string, unknown> = {};
+  ledger.push({ def: was, kind: 'def', to: now, issue: 6529 });
+  for (const at of ['', 'rtl/']) {
+    const set = setOf(`${at}${now}`) as any;
+    ids[at] = set.id;
+    set.name = `${at}${was}`;
+  }
+  const records = Object.fromEntries(Object.entries(readLedger(root as never)).map(([id, e]) => [/^(rtl\/)?textarea$/.test(id) ? id.replace(now, was) : id, e]));
+  for (const k of [...sharedData.keys(), ...pluginData.keys()]) if (k.includes(LEDGER_KEY)) { sharedData.delete(k); pluginData.delete(k); }
+  recordSets(root as never, records);
+  ok(!!(readLedger(root as never) as any)[`rtl/${was}`] && !(readLedger(root as never) as any)[`rtl/${now}`], 'L fixture: and records both under the old name');
+  const count = (): number => pages.flatMap((p) => p.children).filter((n) => n.type === 'COMPONENT_SET').length, before = count();
+  const f = await send({ type: 'file-sets-request' }, ['file-sets']);
+  for (const at of ['', 'rtl/']) ok(f?.present?.includes(`${at}${now}`) && !f.present.includes(`${at}${was}`) && f.due?.[`${at}${now}`]?.state !== 'off', `L ${at}${now}: read as present, under its name today (${JSON.stringify(f?.due?.[`${at}${now}`])})`);
+  const own = pages.find((p) => p.children.some((n) => n.name === `rtl/${was}`))!;
+  ok(isRtlNode(setOf(`rtl/${was}`) as never) && own.children.filter((n) => data(n, 'headerFor') === 'rtl').length === 1, 'L its right-to-left set still belongs to the block under the header');
+  const u = await update([now, `rtl/${now}`]);
+  for (const at of ['', 'rtl/']) ok((setOf(`${at}${now}`) as any)?.id === ids[at] && !setOf(`${at}${was}`), `L ${at}${now}: the update renames the set it found (${said(u)})`);
+  ok(count() === before, `L and none is built beside it (${count()} sets, ${before} before)`);
+  const again = await build(`rtl/${now}`);
+  ok(/already built/.test(String(again?.headline)) && count() === before, `L nor by a build after (${again?.headline})`);
+  // Off the list, one under the old name is named as any other is.
+  (setOf(`rtl/${now}`) as any).name = `rtl/${was}`;
+  persistInput(root as never, withRtl(['text-field']));
+  const off = await send({ type: 'file-sets-request' }, ['file-sets']);
+  ok(JSON.stringify(off?.due?.[`rtl/${now}`]) === '{"state":"off","by":"list"}', `L one the brand doesn't list is named, not lost (${JSON.stringify(off?.due?.[`rtl/${now}`])})`);
+  ledger.pop();
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

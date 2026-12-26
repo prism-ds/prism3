@@ -20,7 +20,7 @@
  * A set from before the record has none. Its first update or build records the properties its plan has, which the update
  * wires as its own; anything else on it is kept, since no one can say who made it.
  */
-import { COMPONENT_RENAMES, formerDefIds, type ComponentRename } from '@prism3/engine';
+import { COMPONENT_RENAMES, formerDefIds, sourceIdOf, type ComponentRename } from '@prism3/engine';
 import { planSetProperties, type AnatomyPlan } from '@prism3/engine/components';
 import { UPDATING_KEY } from './member-baseline';
 import { bareName as bare, linkCounts, twinsOn, type LinkNode } from './own-links';
@@ -121,13 +121,13 @@ export const madeKeyOf = (name: string, keys: readonly string[], made: readonly 
 
 /** Whether the ledger names `name` as a property Prism3 made on this def and has since removed or renamed. */
 export const ledgerNames = (def: string, name: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): boolean => {
-  const ids = [def, ...formerDefIds(def, ledger)];
+  const ids = [def, ...formerDefIds(def, ledger)].map(sourceIdOf);
   return ledger.some((r) => ids.includes(r.def) && ((r.kind === 'property' && r.property === name) || (r.kind === 'property-rename' && r.from === name) || (r.kind === 'slot' && r.booleans.includes(name))));
 };
 
 /** #5928: whether the ledger says Prism3 took the variant property `axis` off this def. `lint-component-renames.ts` holds the
  *  ledger to an entry for each one that goes, so any other a set has beyond its plan is someone's own. */
 export const ledgerDropsAxis = (def: string, axis: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): boolean => {
-  const ids = [def, ...formerDefIds(def, ledger)];
+  const ids = [def, ...formerDefIds(def, ledger)].map(sourceIdOf);
   return ledger.some((r) => ids.includes(r.def) && ((r.kind === 'merge' && r.axis === axis) || (r.kind === 'drop' && r.axis === axis && r.value === undefined)));
 };
