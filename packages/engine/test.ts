@@ -8126,7 +8126,7 @@ arm: {
     const threeIn = addBrandAsModes(phIn, aurora).input, haIn = addBrandAsModes(harbor, aurora).input;
     // j1. The button fill, as each brand's own high contrast has it (the plan's table, #4472; HC dark's a step lighter for the added brands since #5792, to clear 7:1 on the raised surface).
     const FILL: Array<[string, string, string]> = [['hc-light', 'hc-dark', 'prism3'], ['brand-b-hc-light', 'brand-b-hc-dark', 'brand-b'], ['harbor-hc-light', 'harbor-hc-dark', 'harbor']];
-    const WANT: Record<string, string> = { prism3: '#003d97 #7eb0ff', 'brand-b': '#4a30a9 #afacfd', harbor: '#004b4b #7fbfbf' };   // #5976: the held ramps' steps
+    const WANT: Record<string, string> = { prism3: '#003d97 #7eb0ff', 'brand-b': '#4a30a9 #afacfd', harbor: '#004c4c #81bfbe' };   // #5976: the held ramps' steps; #6353: Harbor's from the color it states
     const fills = Object.fromEntries(FILL.map(([l, d, b]) => [b, [l, d].map((m) => rolesIn(threeIn, m)?.roles['interactive.primary.fill.rest']?.hex).join(' ')]));
     ok(JSON.stringify(fills) === JSON.stringify(WANT), `#4472 j1 each brand's button is its own color in HC light and HC dark (${JSON.stringify(fills)})`);
     // j2. Every role with a floor passes in every added brand's high contrast, its second grounds included.
@@ -8159,7 +8159,7 @@ arm: {
     const lightOnly = { ...prism3, modes: ['light', 'hc-light', 'hc-dark'] } as BrandInput;
     const noDark = addBrandAsModes(lightOnly, harbor).input;
     const hd = rolesIn(noDark, 'harbor-hc-dark');
-    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#7fbfbf'
+    ok(!noDark.customModes?.some((c) => c.name === 'harbor-dark') && hd?.roles['interactive.primary.fill.rest']?.hex === '#81bfbe'
       && JSON.stringify(brandTheme(noDark).modePalettes?.['harbor-hc-dark']?.swaps) === JSON.stringify(noDark.modePalettes?.['harbor-light' as never]),
       `#4472 j4 a brand with no dark gets HC dark from its light (${hd?.roles['interactive.primary.fill.rest']?.hex})`);
     // j5. HC dark has shadows of its own: a file whose dark is softened keeps HC dark's, and only dark's twins move.
@@ -45010,7 +45010,7 @@ arm: {
   // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565), and prism3
   // 4.61 → 4.56 when that rule widened to white wherever white clears (#5792, black 4.608 → white 4.557).
   // On #5792's lighter page ref-standard and minimal step their fill one lighter, under a dark label (4.80 → 4.94, 4.63 → 4.72).
-  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.59, 'ref-standard': 4.95, minimal: 4.72, prism3: 4.56 };   // #5976: harbor and ref-standard sit on a held step
+  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.58, 'ref-standard': 4.95, minimal: 4.72, prism3: 4.56 };   // #5976: harbor and ref-standard sit on a held step; #6353: harbor 4.59 → 4.58
   const cbRole = (key: string) => (checkboxControl.tokens[key] ?? '').replace(/^color\./, '');
   const darkWrong: string[] = [];
   let darkSeen = 0;
@@ -45026,7 +45026,7 @@ arm: {
     if (cb !== DARK_ON[short]) darkWrong.push(`${short} checkbox checked mark ${cb}:1 (want ${DARK_ON[short]})`);
   }
   ok(darkSeen === 6 && darkWrong.length === 0,
-    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.59, ref-standard 4.95, minimal 4.72, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
+    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.58, ref-standard 4.95, minimal 4.72, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
 
   // THE DARK-FAMILY WHITE LABEL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22): a dark-family mode takes WHITE
   // wherever white clears the floor; otherwise the higher ratio wins, and light modes are unchanged. (a) prism3 on its
@@ -45151,10 +45151,11 @@ arm: {
   // tertiary arm is the owner's option 2 (before it, dark tertiary read 2.71–2.86:1 in ref-legacy, harbor, ref-standard and
   // prism3). LITERALS per brand × mode, [P, S, T], read through EACH def's own binding, so a rebind of one of
   // the three is measured on its own; removing the tertiary gate in `modes.ts` fails the T column by name.
+  // Aurora and Harbor re-measured on the colors they state (#6353); their light rows did not move.
   const TIER: Record<string, [number, number, number]> = {
     'ref-legacy light': [5.62, 4.62, 4.08], 'ref-legacy dark': [3.92, 3.49, 3.03], 'ref-legacy hc-light': [10.03, 10.03, 10.03], 'ref-legacy hc-dark': [10.17, 10.17, 10.17],
-    'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [3.92, 3.52, 3.05], 'aurora hc-light': [10.03, 10.03, 10.03], 'aurora hc-dark': [9.98, 9.98, 9.98],
-    'harbor light': [6.37, 5.98, 5.58], 'harbor dark': [3.9, 3.5, 3.03], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [10.11, 10.11, 10.11],
+    'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [3.92, 3.52, 3.05], 'aurora hc-light': [9.74, 9.74, 9.74], 'aurora hc-dark': [10.18, 10.18, 10.18],
+    'harbor light': [6.37, 5.98, 5.58], 'harbor dark': [3.91, 3.5, 3.03], 'harbor hc-light': [9.82, 9.82, 9.82], 'harbor hc-dark': [10.13, 10.13, 10.13],
     'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.56, 4.06, 3.55], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [10.87, 10.87, 10.87],
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [4.36, 3.88, 3.39], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [9.89, 9.89, 9.89],
     // prism3 re-measured on its #026DFD primary (#5185 slice E); on #1E1EFF it read [7.82, 6.44, 5.65], [4.24, 3.91, 3.51], 9.38, 8.88.
@@ -45459,12 +45460,12 @@ arm: {
   const HELD_PRESSED: Record<string, number> = {
     'aurora solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'aurora solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.51,
-    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.51,
+    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.58,
+    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.58,
     'harbor solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.1,
     'harbor solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.1,
-    'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.55,
-    'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.55,
+    'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.56,
+    'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.56,
     'minimal solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'minimal solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
     'minimal solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.48,
@@ -60755,6 +60756,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // #5976 (Q-R10.3 B, Q-BL1 C): three primary rows sit on the same steps of a ramp that now holds its color strength, so
 // their hexes are the held steps' (Brand B was #7269ca #5e4bc3 #5241af, Harbor #437f7f #297272 #006666, ref-standard
 // #d45859 #de8481 #e7aca8). The steps, the direction and every other row are the table's.
+// #6353 (Q6353.1 A): Aurora and Harbor state the color they already showed, so the other steps of those ramps follow it
+// (Aurora was #007cbb #006e99 #006188, Harbor #1d8284 #0c7375 #006666). The steps and the direction are the table's.
 //   (a) Each dark main and destructive fill is the table's. MUTATION: `darkFillStates` dropped from `iFill` → named; its
 //       `FILL_STATE_DE` to 0 → prism3 hover #026dfc, a blue no one can tell from rest.
 //   (b) Any dark brand: the label clears 4.5:1 in every state and never loses contrast from rest; hover and pressed can be
@@ -60767,8 +60770,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const TABLE: Array<[string, string, string, string, string, string]> = [
     ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
     ['prism3', 'brand-b-dark', 'primary', '#7463df', '#5e4bc3', '#543eb5'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['harbor', 'dark', 'primary', '#1d8284', '#0c7375', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
+    ['aurora', 'dark', 'primary', '#007cbb', '#006ea7', '#006194'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['harbor', 'dark', 'primary', '#208283', '#127374', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
     ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
     ['ref-standard', 'dark', 'primary', '#f23444', '#ff6f6e', '#fea29d'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
   ];
