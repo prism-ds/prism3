@@ -8,14 +8,15 @@
  * nodes, never a build's report. The pages, the header's words (owner decision Q-RC9 A) and the waiting line (Q-RC11 A)
  * are typed here.
  *
- * Mutations, each failing by name: the script mode's check dropped → `A`; `prebuildDependencies` given the registry → `B built`; the page
+ * Mutations, each failing by name: the script mode's check dropped, or `noArabicType` never sent → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
  * `settleRtl` never moving → `B below` and `C`; `seatLoose` returning at once → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`;
  * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
  * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
  * the build refusing only when no set of the name is Prism3's (`!named.some(prism3Built)`) → `G2` both rows; refusing whenever there is one
- * (`named.length`) → `G2 a rebuild`; `stood` not passed to `settleRtlAfterUpdate`, or to `headerOver` → `J`.
+ * (`named.length`) → `G2 a rebuild`; the panel not told the brand's sets (`rtlSets`), or told of Arabic type only for a brand that lists some, `waitsForTheme`
+ * ignoring the list, `offRowsOf` reading only what the file calls off → `K`; `stood` not passed to `settleRtlAfterUpdate`, or to `headerOver` → `J`.
  */
 import { makeShim, type Node } from './component-shim';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
@@ -25,6 +26,11 @@ import { persistInput } from './src/persist-figma';
 import { readLedger } from './src/as-built-ledger';
 import { BLOCK_COLORS } from './src/doc-block';
 import { themePlans } from './src/apply-theme';
+import './src/ui/component-catalog';
+import { providedCatalog, withRtl as panelCatalog } from '../studio/src/state/component-catalog';
+import { initialHostSession, reduce } from '../studio/src/state/host-session';
+import { brandFor, dueSetsOf, offRowsOf, queuedOf, waitsForTheme } from '../studio/src/state/update-file';
+import { toHostMessage } from '../studio/src/write-adapter';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -84,6 +90,8 @@ Object.assign(root, {
   appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); },
   getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
   setSharedPluginData: (ns: string, k: string, v: string) => { sharedData.set(`${ns}:${k}`, v); },
+  // The add queue is read by its keys (`add-queue.ts`), which section K needs.
+  getSharedPluginDataKeys: (ns: string) => [...sharedData].filter(([k, v]) => v && k.startsWith(`${ns}:`)).map(([k]) => k.slice(ns.length + 1)),
   getPluginData: (k: string) => pluginData.get(k) ?? '',
   setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
 });
@@ -139,7 +147,11 @@ console.log('\nA. a file Theme has written no Arabic type to');
   const r = await build('rtl/text-field');
   ok(r?.ok === false && r.completed === false && r.summary.startsWith('Waits for Theme: this file has no Arabic type yet.'), `A the set waits and says why (${said(r)})`);
   ok(pages.reduce((n, p) => n + p.children.length, 0) === nodes, 'A nothing was written');
+  const asked = async (): Promise<unknown> => (await send({ type: 'file-sets-request' }, ['file-sets']))?.noArabicType;
+  const without = await asked();
   at.modes = modes;
+  const withIt = await asked();
+  ok(without === true && withIt === undefined, `A the panel is told while the file has none, and not once it has (${without}, ${withIt})`);
 }
 
 console.log('\nB. a right-to-left set first, on pages with nothing else');
@@ -343,6 +355,75 @@ console.log('\nJ. a person\'s backdrop behind the right-to-left row');
   set.children.pop();
   const u = await update(['text-field']);
   ok(set.children.length === n && at() === was, `J an update that writes the set above does too (${was}, ${at()}, ${said(u)})`);
+}
+
+console.log('\nK. every case a set can be in, from the file to the panel (review of #6604)');
+{
+  /* The panel's half is its own code: the message read, the session, and the rules its rows are drawn from. Nothing here
+   * types the file's answer. Typed: what each row shows, and that a build does what the row says. */
+  const TYPE = 'Waits for Theme: this file has no Arabic type yet.', LIST = 'Waits for Theme: this file’s brand doesn’t list it yet.';
+  const GONE = 'Updates off: Not in this brand’s right-to-left list any more, so it isn’t updated.';
+  const ADD = 'added', NONE = 'not listed', OK = 'up to date';
+  // saved brand lists it, loaded brand lists it, Arabic type in the file → [Theme out, Theme in] with the set not in the file, then in it.
+  const CASES: [saved: boolean, loaded: boolean, arabic: boolean, shows: [string, string, string, string]][] = [
+    [false, false, false, [NONE, NONE, GONE, GONE]],
+    [false, false, true, [NONE, NONE, GONE, GONE]],
+    [false, true, false, [TYPE, ADD, `Updates off: ${TYPE}`, OK]],
+    [false, true, true, [LIST, ADD, `Updates off: ${LIST}`, OK]],
+    [true, false, false, [NONE, NONE, GONE, GONE]],
+    [true, false, true, [NONE, NONE, GONE, GONE]],
+    [true, true, false, [TYPE, ADD, OK, OK]],
+    [true, true, true, [ADD, ADD, OK, OK]],
+  ];
+  const id = 'rtl/textarea', at = (await shim.variables.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'script'), modes = at.modes;
+  const bare = { ...base, rtlComponents: undefined } as BrandInput, lists = withRtl(['textarea']), without = withRtl([]);
+  const file = (saved: boolean, arabic: boolean): void => {
+    persistInput(root as never, saved ? lists : arabic ? without : bare);
+    at.modes = arabic ? modes : modes.filter((m: any) => m.name !== 'arabic');
+  };
+  // Every right-to-left set goes, so what is queued is the file's only sign of one.
+  const clear = async (): Promise<boolean> => {
+    for (const p of pages) for (const n of p.children.filter(inBlock)) leave(n);
+    await send({ type: 'file-sets-request' }, ['file-sets']);   // the queue is held against the last read's sets
+    for (let i = 0; i < 50; i++) {
+      if ((await send({ type: 'add-queue', ids: [id], on: true }, ['add-queue']))?.queued?.includes(id)) return true;
+      await new Promise((res) => realTimeout(res, 20));
+    }
+    return false;
+  };
+  const shown = async (loaded: BrandInput, theme: boolean): Promise<string> => {
+    const input = brandFor(theme, loaded);
+    const m = await send({ type: 'file-sets-request', ...(input ? { input } : {}) }, ['file-sets']);
+    const s = reduce(initialHostSession(), toHostMessage({ pluginMessage: m })!), f = s.fileSets!, cat = panelCatalog(providedCatalog()!, loaded.rtlComponents ?? []);
+    const rows = [
+      ...queuedOf(cat, f, s.addQueue).filter((x) => x === id).map((x) => waitsForTheme(f, x, theme) ?? ADD),
+      ...offRowsOf(cat, f).filter((x) => x.id === id).map((x) => `Updates off: ${x.line}`),
+      ...dueSetsOf(cat, f).filter((x) => x === id).map(() => 'due'),
+      ...(f.present.includes(id) && cat.some((e) => e.id === id) && f.due[id]?.state === 'current' ? [OK] : []),
+    ];
+    return rows.join(' + ') || NONE;
+  };
+  for (const [saved, loaded, arabic, [out, inn, outHeld, inHeld]] of CASES) {
+    const brandOn = loaded ? lists : without;
+    const name = `K saved brand ${saved ? 'lists' : 'doesn\'t list'} it, loaded brand ${loaded ? 'does' : 'doesn\'t'}, ${arabic ? '' : 'no '}Arabic type`;
+    const queued = await clear();
+    file(saved, arabic);
+    const a = await shown(brandOn, false), b = await shown(brandOn, true);
+    ok(queued && a === out && b === inn, `${name}, queued and not in the file: Theme out "${a}", Theme in "${b}"`);
+    if (loaded) {
+      const r = await build(id);
+      ok(clean(r) === (out === ADD) && (out === ADD) === !!setOf(id), `${name}: with Theme out, a build ${out === ADD ? 'adds it' : 'would fail, so the row holds it'} (${r?.headline})`);
+      await clear();
+    }
+    // Theme's own step stores the loaded brand and writes its type before the sets are built.
+    file(true, true);
+    const r = await build(id);
+    ok(clean(r) && !!setOf(id), `${name}: ${loaded ? 'once Theme has run, a build adds it' : 'fixture, the set is in the file'} (${r?.headline})`);
+    file(saved, arabic);
+    const c = await shown(brandOn, false), d = await shown(brandOn, true);
+    ok(c === outHeld && d === inHeld, `${name}, in the file: Theme out "${c}", Theme in "${d}"`);
+  }
+  file(true, true);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

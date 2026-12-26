@@ -468,6 +468,11 @@ try {
   touch('docs/progress/pending/x.md', 'a\n'); git('add', '-A'); git('commit', '-qm', 'fragment');
   expect('a docs-only newest commit BUILDS when an earlier commit since the last deployment changed the app (#1953)', decide({ VERCEL_ENV: 'preview', VERCEL_GIT_PREVIOUS_SHA: deployed }), 1);
   expect('a docs-only push on top of the deployed commit is SKIPPED', decide(step('docs/progress/pending/y.md', 'fragment 2')), 0);
+  // #1959: the newest commit is docs only, and there is history behind it. The first case above runs on the root commit, where
+  // `HEAD^` doesn't exist, so a script falling back to it passed. Mutation: `${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}` → this case.
+  expect('no previous deployment BUILDS when only the newest commit is docs (#1959)', decide({}), 1);
+  // As the script does today. Whether Vercel runs it on a dashboard Redeploy, which would then be skipped, isn't known.
+  expect('the deployed commit itself is SKIPPED (#1959)', decide({ VERCEL_GIT_PREVIOUS_SHA: git('rev-parse', 'HEAD') }), 0);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
