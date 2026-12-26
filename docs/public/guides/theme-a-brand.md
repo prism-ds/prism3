@@ -2,7 +2,7 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the rail's areas and Update file for #3264). -->
 
-Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#2eab50d5 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
+Studio is the same app on the web and inside the Figma plugin: the plugin's panel loads the web Studio whole and adds its Figma controls. <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#4b876b83 --> <!-- src: apps/plugin/build.mjs@"const WEB_UI = resolve"#184e229f -->
 Everything in this guide works in both places. Writing the brand to a Figma file is covered in [Write the theme to a Figma file](apply-a-theme.md).
 
 ## Start a brand
@@ -39,7 +39,7 @@ A lever is one brand setting, such as the primary color, the type scale or the c
 | **Color** › **Contrast** | The contrast floor, **Strict interactive contrast** and **Disabled**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'contrast', label".."title: 'Disabled'" --> |
 | **Type** | A typeface library, a font family for each text type, and the scale. <!-- src: apps/studio/src/shell/pages.ts@"id: 'type', label: '".."// with it on, inside" --> |
 | **Shape & depth** | **Density**, **Radius**, **Base radius**, **Elevation** and **Shadow tint**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'shape', label: 'Shape & depth'".."{ title: 'Shadow tint" --> |
-| **Motion** | **Speed**, **Feel** and the presets as tiles, then the easing for each role, your own curves and **Presets**, slot by slot. <!-- src: apps/studio/src/shell/pages.ts@"id: 'motion', label: ".."{ title: 'Presets" --> |
+| **Motion** | **Speed**, **Feel** and the presets as tiles. **All details** holds the rest: each preset slot by slot, the curves, the tracks and the reference tables. <!-- src: apps/studio/src/shell/pages.ts@"id: 'motion', label: ".."{ title: 'Presets" --> |
 | **Layout** | **Grid**, **Breakpoints** and **Containers**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'layout', label:".."{ title: 'Containers" --> |
 
 Component settings, such as how buttons place their icons, are in the **Components** area, beside the list of component sets. See [Build components](build-components.md). <!-- src: apps/studio/src/shell/pages.ts@"id: 'components', label: 'Components', home".."{ title: 'Component " -->

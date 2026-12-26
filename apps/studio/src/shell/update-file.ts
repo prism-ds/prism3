@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
@@ -293,7 +293,7 @@ const RAIL_LINGER_MS = 1000;
 /** Mount the button and the drawer. The bar places `button`; the frame places `layer`, whose drawer is fixed to the
  *  window's right edge and takes its width from the frame while open (`chrome.css`). */
 export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], activity: Activity | null = null, strip: (() => StripView) | null = null):
-  { readonly button: HTMLButtonElement; readonly layer: HTMLElement; readonly status: HTMLElement; readonly toast: HTMLElement } => {
+  { readonly button: HTMLButtonElement; readonly layer: HTMLElement; readonly status: HTMLElement; readonly toast: HTMLElement; /** #5563: open the drawer on History, for a page that asks for it. */ readonly openHistory: () => void } => {
   const button = hook(h('button', 'p3-btn p3-btn-primary p3-upd-btn'), 'update-file');
   button.type = 'button';
   button.setAttribute('aria-expanded', 'false');
@@ -2130,7 +2130,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     takeCount(r);
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
-    const nNow = partsNow.add + partsNow.due + (partsNow.theme ? 1 : 0) + (partsNow.panels ? 1 : 0) + (partsNow.guides ? 1 : 0);
+    const nNow = badgeSum(partsNow);
     // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer; until then the button says so,
     // its word in the count's place, and its name. #5866: a result History holds that nobody has seen, an agent's or a
     // person's, says so too.
@@ -2460,5 +2460,5 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   activity?.watch(paint);
   cleanups.push(() => layer.replaceChildren());
   paint();
-  return { button, layer, status, toast: toast.node };
+  return { button, layer, status, toast: toast.node, openHistory: () => { show(); if (activity) { tab = 'history'; paint(); focusTab(); } } };
 };

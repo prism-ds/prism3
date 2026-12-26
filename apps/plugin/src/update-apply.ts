@@ -73,7 +73,7 @@ import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
-import { madeKeyOf, propertyKeys, readMade, recordMade } from './made-properties';
+import { leftoverSlots, madeKeyOf, propertyKeys, readMade, recordMade, twinsOf } from './made-properties';
 import { facesOf, keepCarry, keptCarry, readCarry, savedLine, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
@@ -955,14 +955,16 @@ type SinceCheck = { members: ReadonlyMap<string, AsRead>; definitions: HostSetVi
 /** AN INSTANCE_SWAP DEFAULT is a node id, which the dry run cannot compare (it has no plan-side id). The plan names its
  *  target; where the set's default points elsewhere, it is moved to that target's id, so an instance placed fresh shows what
  *  the members now show. One the
- *  check named as someone's own keeps its default, as a text's or a switch's does (#5915 review). */
-const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<string>, live: LiveSet): { name: string; to: string }[] => {
-  const planned = planSetProperties(t.plans).filter((w) => w.type === 'INSTANCE_SWAP' && !theirs.has(w.name));
+ *  check named as someone's own keeps its default, as a text's or a switch's does (#5915 review). Where Prism3's has a `twin` of
+ *  its name (#5930), that one is the one kept, and Prism3's is moved. */
+const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<string>, live: LiveSet, twins: ReturnType<typeof twinsOf>): { name: string; to: string }[] => {
+  const planned = planSetProperties(t.plans).filter((w) => w.type === 'INSTANCE_SWAP' && (twins.has(w.name) || !theirs.has(w.name)));
   if (!planned.length) return [];
   const comps = new Map((api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly { name?: string; id?: string }[]).map((c) => [String(c.name ?? ''), String(c.id ?? '')] as const));
   let defs: NonNullable<LiveSet['componentPropertyDefinitions']>;
   try { defs = live.componentPropertyDefinitions ?? {}; } catch { defs = {}; }
   const now = new Map(Object.keys(defs).map((k) => [k.replace(/#[^#]*$/, ''), defs[k]] as const));
+  for (const [name, { own }] of twins) now.set(name, defs[own]);
   return planned.flatMap((w) => {
     const to = comps.get((w as { swapTarget?: string }).swapTarget ?? '');
     return to && now.get(w.name)?.type === 'INSTANCE_SWAP' && now.get(w.name)!.defaultValue !== to ? [{ name: w.name, to }] : [];
@@ -1006,7 +1008,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
   const early = new Map<string, Edits>(), asWas = new Map<string, Look>();
   const theirs = new Set([...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)]);
-  const swaps = swapDefaults(api, t, theirs, live);
+  const swaps = swapDefaults(api, t, theirs, live, twinsOf(live, t.plans, readMade(live)));
   // The ledger holds every rename a def has had, so it is asked of the layers the file holds.
   const renames = partRenames(t.def, opts.ledger);
   const renamesHere = renames.size > 0 && [...since.members.values()].some((m) => Object.keys(m.base.nodes).some((x) => x.split('/').some((k) => renames.has(k))));
@@ -1183,6 +1185,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     return false;
   };
   const keyByBare = new Map(Object.keys(defs).filter((k) => defs[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
+  // #5930: of two of one name, a default is written on Prism3's.
+  const twins = twinsOf(live, t.plans, madeBefore), leftover = leftoverSlots(live, t.plans, madeBefore);
+  for (const [name, { own }] of twins) keyByBare.set(name, own);
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
     const k = madeKeyOf(x.name, defsBefore, madeBefore);
     if (k && !asChecked(k)) continue;
@@ -1292,11 +1297,12 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       ...(t.scriptMode ? { scriptMode: t.scriptMode } : {}),   // #5510
       update: { members: work.members, retained: new Set(retained), // With no member to write and none to add, there is nothing a person's edit could meet.
         ...(work.members.size || p.adds.length || edits.told() ? { during: { edits, adds: new Set(p.adds), ...(t.single ? {} : { set: live }) } } : {}) },
+      made: madeBefore,
     });
     leftOut();
-    recordMade(live, t.plans, defsBefore);
+    recordMade(live, t.plans, defsBefore, leftover);
   } catch (err) {
-    recordMade(live, t.plans, defsBefore);
+    recordMade(live, t.plans, defsBefore, leftover);
     leftOut();
     out.stopped = failureDetail(err);
     try { await recordAgain(); } catch { /* the stop is the failure to report */ }

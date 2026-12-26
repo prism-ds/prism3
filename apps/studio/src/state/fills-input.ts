@@ -382,6 +382,8 @@ export type FillRow = {
   readonly transparent?: { readonly ink: string; readonly floor: number };
   readonly sub?: string;
   readonly follows?: string;
+  /** Words settings search finds the row by, never drawn. */
+  readonly alsoSays?: string;
 };
 /** The five semantic families, in the engine's order (`SEMANTICS` in `modes.ts`, which the emitted text, icon and border
  *  groups follow): the order every row list here and every preview card list reads (#2833). */
@@ -406,7 +408,7 @@ export const FOREGROUND_ROWS: readonly FillRow[] = [
 export const FILL_ROWS: readonly FillRow[] = [
   ...SEM.map(([k, l]) => ({ role: `foreground.${k}`, label: l, paletteKey: k })),
   ...SEM.map(([k, l]) => ({ role: `foreground.${k}-subtle`, label: `${l}, subtle`, paletteKey: k })),
-  ...SEM.map(([k, l]) => ({ role: `text.on-${k}`, label: `On ${l.toLowerCase()}`, paletteKey: 'neutral' })),
+  ...SEM.map(([k, l]) => ({ role: `text.on-${k}`, label: `Text on ${l.toLowerCase()}`, paletteKey: 'neutral' })),
   ...grouped(INVERSE_SUB, [
     ...SEM.map(([k, l]) => ({ role: `inverse.foreground.${k}`, label: l, paletteKey: k })),
     ...SEM.map(([k, l]) => ({ role: `inverse.foreground.${k}-subtle`, label: `${l}, subtle`, paletteKey: k })),
@@ -417,8 +419,9 @@ export const FILL_ROWS: readonly FillRow[] = [
  *  subtle forms say "subtle", the token's own word, where the legacy page said "muted" (owner decision Q57). */
 const inkRows = (prefix: string): FillRow[] => [
   ...TIERS.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: 'neutral' })),
-  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} ink`, paletteKey: k })),
-  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}-subtle`, label: `${l} ink, subtle`, paletteKey: k })),
+  // `alsoSays`: the label each had before ("ink"), so settings search still finds it.
+  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: k, alsoSays: `${l} ink` })),
+  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}-subtle`, label: `${l} text, subtle`, paletteKey: k, alsoSays: `${l} ink, subtle` })),
 ];
 /** The text rows the legacy page's Text section carried, then the inverse band's inks under "Inverse" (Q49).
  *  The link ink is not here: links are edited on Color › Interactive only (owner decision Q28, #1961). */

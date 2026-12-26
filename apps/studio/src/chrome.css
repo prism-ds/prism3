@@ -460,6 +460,9 @@
 .p3-export-failed { display: flex; align-items: center; gap: var(--p3-space-075); margin: 0; min-width: 0; color: var(--p3-bad-text); }
 .p3-export-failed[hidden] { display: none; }
 .p3-export-failed > .p3-ico { color: var(--p3-bad-icon); }
+/* A download that made no file, as a Warning message is drawn (#6258). `export-off` shares the class and carries no level. */
+.p3-export-failed[data-level="warning"] { color: var(--p3-text); }
+.p3-export-failed[data-level="warning"] > .p3-ico { color: var(--p3-warn-icon); }
 .p3-export-wrong { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--p3-space-200); }
 /* The Export page (#5484 Q-EX1 A): one column of cards on the soft gray, a row for each download. The caption's class keeps
    the menu's inner padding, so here it starts at the column's edge (#3553 M9). */
@@ -912,7 +915,7 @@ html[data-strip="true"] body > :not(.p3-strip, .p3-sr) { display: none; }
 .p3-levers[data-fit="snug"] .p3-bprow > :nth-child(n + 4) { grid-column: 2 / -1; }
 /* The way on to the next page keeps to the pane as well: in a snug pane its words wrap rather than run past the edge
    (#2909: the plugin's 640 window is 580px beside the rail, so its levers column is 243px). */
-.p3-levers[data-fit="snug"] .p3-btn.p3-next { flex: 0 1 auto; max-width: 100%; white-space: normal; text-align: left; padding-block: var(--p3-space-075); }
+.p3-levers[data-fit="snug"] .p3-btn:is(.p3-next, .p3-mo-more) { flex: 0 1 auto; max-width: 100%; white-space: normal; text-align: left; padding-block: var(--p3-space-075); }
 .p3-lsec-head { display: grid; gap: var(--p3-space-050); }
 .p3-lsec-title { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); line-height: var(--p3-lh-compact); }
 .p3-lsec-desc { margin: 0; color: var(--p3-text-2); line-height: var(--p3-lh-cozy); }
@@ -1211,6 +1214,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-dhead { display: grid; gap: var(--p3-space-025); padding: 0 var(--p3-space-050) var(--p3-space-200); }
 .p3-cp-dtitle { margin: 0; color: var(--p3-text); font-size: var(--p3-fs-20); font-weight: var(--p3-fw-bold); letter-spacing: var(--p3-ls-tightest); line-height: var(--p3-lh-compact); }
 .p3-cp-dhead .p3-sub { margin: 0; }
+/* A component's picture on the brand's own page color (#5484). That color is the brand's, so `preview/picture.ts` writes it with the picture's other values. */
+.p3-pic { display: grid; place-items: center; min-width: 0; padding: var(--p3-space-400) var(--p3-space-200); overflow: hidden; }
+.p3-pic-none { margin: 0; }
 /* A family's settings, under its row in the list (#2815 step 1): Button options, in the chrome's inks. A `.p3-icol` group
    (its L2 title, its L3 lever names, its gaps), drawn as a card on the levers gray rather than with the group's rule. */
 .p3-icol.p3-cp-optsec { padding: var(--p3-space-300); margin-block: var(--p3-space-100) var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-xl); background: var(--p3-levers-bg); font-family: var(--p3-font-ui); }
@@ -1287,6 +1293,18 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-picker :is(.p3-btn, .p3-select):where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
 .p3-picker-head, .p3-picker-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-picker-mode { color: var(--p3-text); }
+/* #5484 (Q-CT3 A): a setting's token at the foot of its picker, with Copy. The name breaks anywhere rather than cut, so it
+   is whole at 380. "Copied" sits over the word it replaces, so the button keeps its width. */
+.p3-tokline { display: flex; align-items: center; justify-content: space-between; gap: var(--p3-space-100); padding-top: var(--p3-space-100); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-tokline-name { min-width: 0; overflow-wrap: anywhere; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); }
+.p3-tokcopy { position: relative; flex: none; min-width: calc(var(--p3-ctl-h) * 2); }
+.p3-tip > .p3-btn.p3-tokcopy { min-width: calc(var(--p3-ctl-h) * 2); color: var(--p3-inv-text); }
+/* The token's note is as wide as its name, Copy and × need, up to the window, and the name breaks rather than run out. */
+.p3-tip:has(> .p3-tokcopy) { align-items: center; max-width: calc(100% - 2 * var(--p3-space-100)); }
+.p3-tip:has(> .p3-tokcopy) > .p3-tip-text { min-width: 0; overflow-wrap: anywhere; }
+.p3-tip > .p3-tokcopy > .p3-btn-label { text-decoration: underline; }
+.p3-tokcopy[data-copied] > .p3-btn-label { visibility: hidden; }
+.p3-tokcopy[data-copied]::after { content: attr(data-copied-text); position: absolute; inset: 0; display: grid; place-items: center; }
 .p3-picker-hint { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-picker-pal { display: grid; gap: var(--p3-space-050); font-size: var(--p3-fs-12); color: var(--p3-text-2); }
 .p3-picker-pal-name { font-weight: var(--p3-fw-emphasis); }
@@ -1357,15 +1375,11 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    rows apart is never the part cut: the easing roles all ellipsized to "motion.easing-ro…" at the plugin's 380. */
 .p3-fill-name > .p3-fill-tok:not(.p3-fill-tok-wrap) { direction: rtl; text-align: left; }
 .p3-fill-tok.p3-fill-tok-wrap { overflow: visible; white-space: normal; }
-/* #2217 (heading pass 2): a label stacked over its control, with nothing on its right, puts its token flush right on the
-   label's own line, and the token wraps under the label when the two do not fit; at the narrow tier it always does. */
-.p3-fill-name.p3-fill-name-online { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--p3-space-200); row-gap: var(--p3-space-025); }
-.p3-fill-name-online > .p3-fill-tok { margin-left: auto; }   /* physical: the name's box runs right to left (#4187), so its inline start is the right */
-.p3-frame[data-w="narrow"] .p3-fill-name.p3-fill-name-online { display: grid; }
-.p3-frame[data-w="narrow"] .p3-fill-name-online > .p3-fill-tok { margin-left: 0; }
 .p3-btn.p3-pick { min-width: 0; min-height: var(--p3-ctl-h); gap: var(--p3-space-100); justify-content: flex-start; padding: 0 var(--p3-space-150) 0 var(--p3-space-200); }
 /* QA-B5: the step's words take the room and start at the left, so the ratio and the caret sit at the far right. */
 .p3-btn.p3-pick > .p3-btn-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+/* #5484: what a locked icon follows wraps rather than be cut ("Follows text on warning"). */
+.p3-btn.p3-pick[data-follows] > .p3-btn-label { white-space: normal; }
 /* QA-B5, QA-B18: every select and step-picker button in the levers pane is one control: the field's height (40),
    12px text set from the left, and the caret at the far right (the select's sits where the button's does). */
 .p3-levers :is(.p3-select, .p3-btn.p3-pick) { min-height: var(--p3-ctl-h); font-size: var(--p3-fs-12); text-align: left; }
@@ -1576,11 +1590,30 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-curve-add > .p3-field { flex: 1 1 100%; }
+/* #5484: the dot that plays a curve under its plot, and Motion's All details. */
+.p3-curve-plot { display: grid; gap: var(--p3-space-100); }
+.p3-curve-run { position: relative; height: var(--p3-space-100); margin-inline-end: var(--p3-space-100); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-curve-run > i { position: absolute; left: 0; top: 0; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); background: var(--p3-text); }
+.p3-btn.p3-mo-all { justify-self: start; }
+.p3-btn.p3-mo-nav.p3-btn-ghost { justify-self: start; }
+.p3-mo-dhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-mo-dtitle { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-emphasis); }
+.p3-mo-tracks { display: grid; gap: var(--p3-space-150); }
+.p3-mo-track { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
+.p3-mo-track-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--p3-step-w) * 2)), 1fr)); gap: var(--p3-space-150); }
+.p3-mo-track-field { display: grid; gap: var(--p3-space-050); min-width: 0; align-content: start; }
+.p3-mo-track-wide { grid-column: 1 / -1; }
+.p3-mo-track-field > :is(.p3-select, .p3-text-input) { width: 100%; min-width: 0; }
+.p3-mo-track-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-mo-track-ask[hidden] { display: none; }
+.p3-mo-track-ask > .p3-sub { flex: 1 0 100%; margin: 0; }
+.p3-mo-track-ask > .p3-btn { max-width: 100%; height: auto; white-space: normal; text-align: start; }
+.p3-legacy-card.p3-mo-ref { padding: 0; background: none; }
 /* #5484: Motion's wall. Each tile is the stage's own scene, drawn at twice the tile's width and halved, so its parts keep the
    proportions they have on the stage. The scene is the brand's; everything around it is the chrome's. */
 .p3-mo-dials { display: grid; gap: var(--p3-rhythm-row) var(--p3-space-200); }
-.p3-mo-wall { display: grid; gap: var(--p3-space-250); }
-.p3-mo-group { display: grid; gap: var(--p3-space-150); }
+.p3-mo-wall { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-250); }
+.p3-mo-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-150); }
 .p3-mo-group > .p3-rows-sub { margin: 0; }
 .p3-mo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-step-w) * 1.5), 1fr)); gap: var(--p3-space-100); }
 .p3-mo-tile {
@@ -1830,8 +1863,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   font-size: var(--p3-fs-14); line-height: var(--p3-lh-normal);
 }
 .p3-sg-head { display: grid; gap: var(--p3-space-100); }
-.p3-sg-hrow { display: flex; align-items: center; gap: var(--p3-space-200); }
-.p3-sg-title { margin: 0; flex: 1 1 auto; font-size: var(--p3-fs-20); font-weight: var(--p3-fw-bold); letter-spacing: var(--p3-ls-tightest); line-height: var(--p3-lh-compact); }
 .p3-sg-intro { margin: 0; color: var(--p3-text-2); line-height: var(--p3-lh-cozy); }
 .p3-sg-note { display: flex; align-items: center; gap: var(--p3-space-100); margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-sg-note > .p3-ico { color: var(--p3-icon-2); }
@@ -1850,7 +1881,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 }
 .p3-sg-sec-title { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); line-height: var(--p3-lh-compact); }
 /* The heading rule (TY2 A, #2215): a card's title is L1, so its content starts space-300 after it; the card's gap is
-   space-200, which the untitled Draw card keeps. (Its page title, .p3-sg-title, is a page title, not a level.) */
+   space-200, which the untitled card with the add keeps. */
 .p3-sg-sec-title { margin-block-end: calc(var(--p3-space-300) - var(--p3-space-200)); }
 .p3-sg-plain { display: grid; gap: var(--p3-space-200); min-width: 0; margin: 0; padding: 0; border: 0; }
 .p3-sg-selrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--p3-space-150); }
@@ -1904,37 +1935,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-sg-swatch { display: inline-block; flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-md); overflow: hidden; }
 .p3-sg-swatch > span { display: block; width: 100%; height: 100%; }
 .p3-sg-textarea { width: 100%; min-height: var(--p3-ctl-h); resize: vertical; font-family: var(--p3-font-mono); }
-/* The run: the summary and Draw, then (variant 1) the table list. */
+/* The summary and the add. */
 .p3-sg-runbar { display: flex; align-items: center; gap: var(--p3-space-200); }
 .p3-sg-sum { flex: 1 1 auto; min-width: 0; color: var(--p3-text-2); }
 .p3-sg-sum > b { color: var(--p3-text); font-weight: var(--p3-fw-emphasis); }
 .p3-sg-draw { min-height: var(--p3-ctl-h); }
-.p3-sg-prog { display: grid; gap: var(--p3-space-150); min-width: 0; }
-/* The cleanup offer (Q412 A, #2816): the run's list of tables the generator no longer draws, then Remove. */
-.p3-sg-cleanup { display: grid; gap: var(--p3-space-150); min-width: 0; }
-.p3-sg-cleanup-list { margin: 0; padding-left: var(--p3-space-300); color: var(--p3-text); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); overflow-wrap: anywhere; }
-.p3-sg-cleanup-foot { display: flex; justify-content: flex-end; gap: var(--p3-space-150); }
-.p3-sg-runhead { display: flex; align-items: center; gap: var(--p3-space-150); }
-.p3-sg-runline { flex: 1 1 auto; min-width: 0; font-weight: var(--p3-fw-emphasis); }
-.p3-sg-summary { margin: 0; overflow-wrap: anywhere; }
-.p3-sg-tlist {
-  margin: 0; padding: 0; list-style: none; max-height: calc(8 * var(--p3-ctl-h)); overflow: auto;
-  border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl);
-}
-.p3-sg-trow {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-xs);
-  padding: var(--p3-space-050) var(--p3-space-150); border-top: var(--p3-bw-hairline) solid var(--p3-line-1);
-}
-.p3-sg-trow:first-child { border-top: 0; }
-.p3-sg-trow > .p3-ico { color: var(--p3-ok-icon); }
-.p3-sg-trow[data-status="failed"] > .p3-ico { color: var(--p3-bad-icon); }
-.p3-sg-wait { box-sizing: border-box; flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) dashed var(--p3-icon-2); border-radius: var(--p3-radius-pill); }
-.p3-sg-tname { flex: 1 1 auto; min-width: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-.p3-sg-tname > b { color: var(--p3-text); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); }
-.p3-sg-tstatus { flex: none; color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-.p3-sg-trow[data-status="failed"] .p3-sg-tstatus, .p3-sg-reason { color: var(--p3-bad-text); }
-.p3-sg-why { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); width: 100%; padding-left: var(--p3-space-300); font-size: var(--p3-fs-12); }
-.p3-sg-reason { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 /* The options: a group per kind in the selection, each lever a name, its control and its hint. */
 .p3-sg-ogroup { display: grid; gap: var(--p3-space-150); padding-top: var(--p3-space-150); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
 .p3-sg-ogroup:first-child { padding-top: 0; border-top: 0; }
@@ -2216,6 +2221,16 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-remap-what { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what > .p3-ico { flex: none; color: var(--p3-icon-2); }
 .p3-remap-choose { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: var(--p3-space-200); align-items: start; }
+.p3-remap-left { display: grid; gap: var(--p3-space-200); }
+.p3-remap-ran { display: flex; align-items: center; gap: var(--p3-space-100); }
+.p3-remap-ran > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-ok-icon); }
+.p3-remap-ranname { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.p3-remap-leftrow, .p3-remap-changed { display: flex; align-items: center; justify-content: flex-end; gap: var(--p3-space-100); }
+.p3-remap-leftrow { flex-wrap: wrap; }
+.p3-remap-leftrow > .p3-remap-words { flex: 1 1 calc(var(--p3-ctl-h) * 5); }
+.p3-remap-since:not([hidden]) { display: grid; gap: var(--p3-space-100); }
+.p3-remap-changed { padding: var(--p3-space-100) var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
+.p3-remap-changed > .p3-ico { flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-warn-icon); }
 .p3-frame[data-w="narrow"] .p3-remap-choose { grid-template-columns: minmax(0, 1fr); }
 .p3-remap-choose .p3-scope-frames { max-height: calc(var(--p3-ctl-h) * 10); }
 .p3-remap-body { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-200); }
@@ -2242,6 +2257,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-remap-at { justify-content: space-between; }
 /* Found, Match and Preview fill the window over the bar at its foot, and each scrolls in itself. */
 .p3-remap[data-phase="found"] { box-sizing: border-box; flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); align-content: stretch; width: 100%; max-width: none; min-height: 0; padding-block-end: var(--p3-space-200); }
+.p3-remap[data-phase="found"]:has(> .p3-remap-since:not([hidden])) { grid-template-rows: auto minmax(0, 1fr); }
 .p3-remap-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 11fr) minmax(0, 6fr); gap: var(--p3-space-200); min-height: 0; }
 .p3-remap-panel { grid-template-rows: auto minmax(0, 1fr); gap: 0; min-height: 0; padding: 0; overflow: hidden; }
 .p3-remap-top { display: grid; gap: var(--p3-space-100); padding: var(--p3-space-150) var(--p3-space-200); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
@@ -2303,6 +2319,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-remap-to { grid-area: 2 / 1 / auto / -1; }
 .p3-frame[data-w="narrow"] .p3-remap-finish > .p3-btn-primary { flex: 1 1 auto; }
 .p3-frame[data-w="narrow"] .p3-remap-says { display: none; }
+.p3-frame[data-w="narrow"] .p3-remap-changed ~ .p3-review-hint { display: none; }
 
 /* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts. Its classes are
    `p3-review-*`, apart from the opening screen's `p3-start-*`, which share the word and not the rules. ── */
@@ -2918,6 +2935,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-msgcard, .p3-btn.p3-cards-more { border-color: CanvasText; }
   .p3-msgcard[data-level]::before { background: CanvasText; forced-color-adjust: none; }
   .p3-msgcard > .p3-ico { color: CanvasText; }
+  .p3-export-failed[data-level] > .p3-ico { color: CanvasText; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
   /* #5825: a progress fill is Highlight on Canvas, the system's own pair. The bar's track keeps an edge; the ring's track
      is a hairline under the full-width arc, so the two differ by weight as well as color. */
@@ -2955,6 +2973,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   /* #5484: a tile's time bar is the chrome's, drawn in fills alone, so it takes the system's colors: its length outlined, its time filled. */
   .p3-mo-tile-bar { background-color: Canvas; outline: var(--p3-bw-hairline) solid CanvasText; forced-color-adjust: none; }
   .p3-mo-tile-bar > i { background-color: CanvasText; }
+  /* The dot that plays a curve is a fill alone too. */
+  .p3-curve-run > i { background-color: CanvasText; forced-color-adjust: none; }
   /* The stage's own controls sit on the brand's page, which keeps its colors, and are the chrome's, so they take the system's as every
      other control does. Left with the page, a menu's caret and a switch's knob were the system's ink on the page's white. */
   .mo-stage-wrap :is(.p3-btn, .p3-select, .p3-switch, .p3-selwrap > .p3-ico) { forced-color-adjust: auto; }
