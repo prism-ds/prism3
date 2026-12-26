@@ -48,8 +48,8 @@
  *      (`fold-stamps.ts`). A pending stamp with no pending note is refused: the version would not move.
  *   8. When the version moved, writes the RELEASE NOTES for it (#2650): `docs/public/releases/<next>.md` and
  *      `.json`, and the version's entry in `index.md` and `index.json` there. `packages/engine/release-notes.ts`
- *      reads the four committed records (the Figma sets, their surface digests, the coded components, the token
- *      contract) at the commit that set the current version and in this tree, classifies each change as
+ *      reads the five committed records (the Figma sets, their surface digests, the coded components, the token
+ *      contract, the files written) at the commit that set the current version and in this tree, classifies each change as
  *      breaking, new or fix, and carries this fold's notes verbatim under "In detail". Computed in the plan,
  *      before anything is written, so a version whose records cannot be read is refused like any other problem.
  *   9. Deletes what it folded, and runs `regen.ts` when the version moved, so the stamps follow. Then writes the
