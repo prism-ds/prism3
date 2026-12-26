@@ -2903,6 +2903,8 @@ s4cArm: for (const brand of BRANDS) {
         const at = `S4c ${brand}: previewing ${m}, the ${k} picker`;
         if (!await bounded(page, `${at} opens`, () => hooks.click(page.locator(SURF(k)), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
         if (!await drawn(page, '[data-p3="levers-pane"] [data-p3="step-picker"]', `${at} draws its steps`)) continue;
+        // Harbor's light page is on its sand palette (#5976), so the picker opens there: these edits are to the grays.
+        if (!await bounded(page, `${at} shows the grays`, () => hooks.selectOption(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-palette"]'), 'neutral', { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
         const keys = await page.locator('[data-p3="levers-pane"] [data-p3="step-picker-step"]').evaluateAll((ns) => ns.map((n) => n.dataset.step));
         v = await notAutoStep(page, keys[Math.min(pick, keys.length - 1)]);
         if (!await bounded(page, `${at} takes its ${v} step`, () => hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${v}"]`), { timeout: INPUT_MS }))) { if (deadPages.has(page)) continue s4cArm; continue; }
@@ -3003,7 +3005,7 @@ s4cArm: for (const brand of BRANDS) {
 //     the step the COMMITTED EMISSION aliases for background.secondary in light; after it, the literal step picked
 //     (neutral 200), in the floor's Auto label and as text.secondary's ground; the persisted brand carries
 //     `surfaces.light.secondary: 200` and the overrides it carried before; Return to Auto removes the key. Then
-//     (the review): the page tiers' pickers offer neutral only and the inverse tiers the Inverse fill's palettes,
+//     (the review): the page tiers' and the inverse tiers' pickers offer the Inverse fill's palettes (#5976),
 //     and at a ladder-end Page in Light and in Dark the floor's Auto label names the engine's floor alone.
 console.log(`\nColor › Surfaces & fills — a Secondary pick carries the contrast floor (S4e)\n${'='.repeat(78)}`);
 s4eArm: for (const brand of BRANDS) {
@@ -3042,6 +3044,7 @@ s4eArm: for (const brand of BRANDS) {
   const pickStep = async (at, k, step) => {
     const raw = await brandRaw();
     if (!await bounded(page, `${at}: the ${k} picker opens`, () => hooks.click(page.locator(SURF(k)), { timeout: INPUT_MS }))) return false;
+    if (!await bounded(page, `${at}: the ${k} picker shows the grays`, () => hooks.selectOption(page.locator('[data-p3="levers-pane"] [data-p3="step-picker-palette"]'), 'neutral', { timeout: INPUT_MS }))) return false;
     if (!await bounded(page, `${at}: the ${k} picker takes its ${step} step`, () => hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${step}"]`), { timeout: INPUT_MS }))) return false;
     await page.waitForFunction((was) => { try { return localStorage.getItem('prism3:brandInput') !== was; } catch { return false; } }, raw, { timeout: 5000 }).catch(() => {});
     return bounded(page, `${at}: Escape closes the ${k} picker`, () => page.keyboard.press('Escape'));
@@ -3085,10 +3088,10 @@ s4eArm: for (const brand of BRANDS) {
     `S4e ${brand}: Return to Auto clears surfaces.light.secondary, the surfaces as loaded — persisted ${JSON.stringify(cleared?.surfaces)} (loaded ${JSON.stringify(before?.surfaces)})`);
   const autoBack = await floorAuto();
   ok(autoBack === autoBefore, `S4e ${brand}: and the floor's Auto label is back to ${JSON.stringify(autoBefore)} — read ${JSON.stringify(autoBack)}`);
-  // The page tiers draw on the neutral palette only (S4e review): their pickers' palette select offers neutral and
-  // nothing else, the palette the committed emission aliases background.secondary to. The inverse tiers keep every
+  // A light page's tiers draw on any palette the brand has but a status one (#5976), so their pickers offer the Inverse
+  // fill's palettes, neutral first. The committed emission says which one is drawn on now. The inverse tiers keep every
   // palette the Inverse fill can draw on (owner, 2026-10-03: the picker's palette select stays), read off the
-  // Inverse fill's own palette select. EXPECTED: literal 'neutral', and the emission's alias.
+  // Inverse fill's own palette select. EXPECTED: literal 'neutral' and 'primary', no status palette, and the emission's alias.
   const wasPalette = (/\.palette\.([a-z0-9-]+)\.[0-9]+\}$/.exec(wasAlias) ?? [])[1] ?? null;
   const pickerPalettes = async (k) => {
     const at = `S4e ${brand}: the ${k} picker's palettes`;
@@ -3102,8 +3105,8 @@ s4eArm: for (const brand of BRANDS) {
   for (const k of ['secondary', 'tertiary']) {
     const pals = await pickerPalettes(k);
     if (deadPages.has(page)) continue s4eArm;
-    ok(wasPalette === wasPal && JSON.stringify(pals) === JSON.stringify(['neutral']),
-      `S4e ${brand}: the ${k} picker offers the neutral palette only (the emission draws background.secondary on ${wasPalette}) — read ${JSON.stringify(pals)}`);
+    ok(wasPalette === wasPal && pals?.[0] === 'neutral' && pals.includes('primary') && !pals.some((p) => /^(success|warning|danger|info)$/.test(p)) && JSON.stringify(pals) === JSON.stringify(bandPals),
+      `S4e ${brand}: the ${k} picker offers the brand's palettes and no status one (the emission draws background.secondary on ${wasPalette}) — read ${JSON.stringify(pals)}`);
   }
   for (const k of ['inverse-secondary', 'inverse-tertiary']) {
     const pals = await pickerPalettes(k);
