@@ -1985,8 +1985,8 @@ export type FigmaProperties = {
    *  the entries, never the projector's filter), so #1355's count check stays a comparison of two
    *  derivations.
    *
-   *  VALIDATED (`figmaPropertyErrors`): an entry must name only projected variant axes (not the state axis
-   *  or a slot axis, which have their own presence mechanisms), only values those axes declare, and at
+   *  VALIDATED (`figmaPropertyErrors`): an entry must name only projected variant axes, the state axis (#2665) or a
+   *  slot axis by its code name (`leading`, at `'true'` or `'false'`, #5701), only values those axes declare, and at
    *  least one value per axis; and the exclusions together must leave at least one member, keep every
    *  declared value of every projected axis on some member, and never remove a DEFAULT coordinate — the
    *  set's first member (Figma's default variant) or the code default (each axis prop's `default`). */
@@ -3044,6 +3044,9 @@ export const gridColumnAxis = (
  *  an enumeration instead, #1355's count check (`variantNameErrors`) would compare the filter with itself
  *  and could never fail. Values an entry names that the axis does not declare count for nothing here;
  *  `figmaPropertyErrors` refuses them. */
+/** A slot axis's two values, the empty one first as the set enumerates them (#2752). */
+export const SLOT_VALUES = ['false', 'true'] as const;
+
 export const figmaVariantCount = (def: ComponentDef): number => {
   const fp = def.figmaProperties;
   if (!fp) return 0;
@@ -3051,9 +3054,11 @@ export const figmaVariantCount = (def: ComponentDef): number => {
   // no hover or press), so the box product runs over it too. With no entry naming it, its factor multiplies out of
   // every term and the count is the old (variants - excluded) × states.
   const stateName = fp.stateAxis?.name;
-  const axes = [...(fp.variantAxes ?? []), ...(stateName ? [stateName] : [])];
-  const declared = (a: string): string[] => (a === stateName ? fp.stateAxis!.values : (variantsOf(def)[a] ?? []).map(String));
-  const variants = axes.reduce((n, a) => n * (a === stateName ? fp.stateAxis!.values.length : ((variantsOf(def)[a]?.length) ?? 1)), 1);
+  // A SLOT AXIS IS ONE TOO (#5701): an entry may name it (a size kept only for what nests it has no icon members).
+  const slots = (fp.slotAxes ?? []).map((x) => x.name);
+  const axes = [...(fp.variantAxes ?? []), ...(stateName ? [stateName] : []), ...slots];
+  const declared = (a: string): string[] => (slots.includes(a) ? [...SLOT_VALUES] : a === stateName ? fp.stateAxis!.values : (variantsOf(def)[a] ?? []).map(String));
+  const variants = axes.reduce((n, a) => n * (slots.includes(a) ? SLOT_VALUES.length : a === stateName ? fp.stateAxis!.values.length : ((variantsOf(def)[a]?.length) ?? 1)), 1);
   const entries = fp.excludeCoordinates ?? [];
   // The size of the box where every entry in `subset` holds at once.
   const boxSize = (subset: Record<string, string[]>[]): number =>
@@ -3070,7 +3075,7 @@ export const figmaVariantCount = (def: ComponentDef): number => {
     const subset = entries.filter((_, i) => mask & (1 << i));
     excluded += (subset.length % 2 ? 1 : -1) * boxSize(subset);
   }
-  return (variants - excluded) * 2 ** ((fp.slotAxes ?? []).length);
+  return variants - excluded;
 };
 
 /** Is this variant coordinate one the def's `excludeCoordinates` removes? The PROJECTOR's predicate —
@@ -3228,14 +3233,15 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   if (fp.excludeCoordinates !== undefined) {
     // The state axis is a dimension an entry may name (#2665), with its values from `stateAxis`.
     const stateName = fp.stateAxis?.name;
-    const axes = [...(fp.variantAxes ?? []), ...(stateName ? [stateName] : [])];
-    const values = (a: string): string[] => (a === stateName ? [...fp.stateAxis!.values] : (variantsOf(def)[a] ?? []).map(String));
+    const slots = (fp.slotAxes ?? []).map((x) => x.name);
+    const axes = [...(fp.variantAxes ?? []), ...(stateName ? [stateName] : []), ...slots];
+    const values = (a: string): string[] => (slots.includes(a) ? [...SLOT_VALUES] : a === stateName ? [...fp.stateAxis!.values] : (variantsOf(def)[a] ?? []).map(String));
     let wellFormed = true;
     fp.excludeCoordinates.forEach((entry, i) => {
       const at = `figmaProperties.excludeCoordinates[${i}]`;
       if (!Object.keys(entry).length) { e.push(`${at} names no axis — an empty coordinate matches every member, so it would exclude the whole set`); wellFormed = false; }
       for (const [axis, vs] of Object.entries(entry)) {
-        if (!axes.includes(axis)) { e.push(`${at} names axis '${axis}', which is not a projected variant axis or the state axis [${axes.join(', ')}] — an exclusion can only remove a coordinate the set enumerates (the slot axes have their own presence mechanism)`); wellFormed = false; continue; }
+        if (!axes.includes(axis)) { e.push(`${at} names axis '${axis}', which is not a projected variant axis, the state axis or a slot axis [${axes.join(', ')}] — an exclusion can only remove a coordinate the set enumerates`); wellFormed = false; continue; }
         if (!Array.isArray(vs) || !vs.length) { e.push(`${at}.${axis} lists no values — an entry that matches nothing reads as a decision and removes no member`); wellFormed = false; continue; }
         for (const v of vs) if (!values(axis).includes(v)) { e.push(`${at}.${axis} names '${v}', which is not a value of '${axis}' [${values(axis).join(', ')}] — it matches no member, so the exclusion would remove nothing`); wellFormed = false; }
       }
@@ -3360,6 +3366,12 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
         stateGated = true;
         e.push(`figmaProperties.booleans.${prop} → part '${part}' also declares presentWhen on '${STATE_GATE}' — a boolean composes with a state gate only where the gate keeps the resting member; this one leaves it out, so the switch would do nothing on the member a designer inserts`);
       }
+    }
+    // An overlay takes a part's cell, or hides that part, at its own state (#1413). `present()` answers a boolean part before it
+    // asks about the overlay, so the two would build side by side and the overlay's half would be dropped unsaid.
+    for (const part of targeted) {
+      const by = Object.entries(parts).find(([, q]) => replacesCandidates(q).includes(part) || q.overlaysWhenAbsent === part);
+      if (by) e.push(`figmaProperties.booleans.${prop} → part '${part}' is the one overlay '${by[0]}' takes over (replaces, or overlaysWhenAbsent) — a boolean and an overlay are two presence mechanisms on one part, and the overlay's would be skipped`);
     }
     if (stateGated || !targeted.every((part) => parts[part])) continue;
     const axes = fp.variantAxes ?? [];

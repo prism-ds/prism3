@@ -1437,7 +1437,7 @@ export const figmaAnatomyPlan = (
   // walker that enumerates the declared grid by itself would otherwise plan a member Figma never gets, and
   // report on it as though it existed. Refusing here makes every such walker skip the exclusion or fail
   // by name. Only a coordinate that supplies every axis an entry names can match it.
-  if (isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(Object.keys(def.variants ?? {}).map((a) => [a, axisValue(a)])), ...(state ? { [def.figmaProperties?.stateAxis?.name ?? 'state']: state } : {}) }))
+  if (isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(Object.keys(def.variants ?? {}).map((a) => [a, axisValue(a)])), ...(state ? { [def.figmaProperties?.stateAxis?.name ?? 'state']: state } : {}), ...Object.fromEntries((def.figmaProperties?.slotAxes ?? []).map(({ name }) => [name, String(name === 'leading' ? leading : trailing)])) }))
     throw new Error(`${def.id}: this coordinate is excluded by figmaProperties.excludeCoordinates — the set has no such member, so it has no plan`);
   // WHERE THE PLAN SITS IN THE GRID. Only axes the caller actually supplied, so a structure-only plan
   // has an EMPTY coord — a load-bearing invariant with its own assertion, because it is what lets a
@@ -3780,18 +3780,18 @@ export function* figmaAnatomyMembers(def: ComponentDef, opts: { swapTarget?: str
   // the order it had in the full grid. `figmaVariantCount` counts the same removal by arithmetic, which is
   // what keeps #1355's count check a comparison rather than this filter checked against itself.
   // The state is part of the coordinate (#2665): an entry may remove a state from some members only.
-  const excludedAt = (combo: (string | undefined)[], size: string | undefined, state: string | undefined): boolean =>
-    isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(gridAxes.map((a, i) => [a, combo[i]])), ...(state ? { [fp.stateAxis?.name ?? 'state']: state } : {}) });
+  // So are the slot axes (#5701), as `'true'` and `'false'`.
+  const excludedAt = (combo: (string | undefined)[], size: string | undefined, state: string | undefined, slots: Record<string, boolean>): boolean =>
+    isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(gridAxes.map((a, i) => [a, combo[i]])), ...(state ? { [fp.stateAxis?.name ?? 'state']: state } : {}), ...Object.fromEntries(slotAxes.map((a) => [a, String(slots[a])])) });
   for (const combo of coords)
     for (const size of sizes)
       for (const state of states)
-        if (!excludedAt(combo, size, state))
           // Trailing OUTER, leading inner (#2752): with `false` first, this order reaches a leading-only member before
           // a trailing-only one, so `planSetProperties`, which lists properties first-seen, keeps the panel's
           // `↳ swap leading icon` above `↳ swap trailing icon` (#1380).
           for (const trailing of bools('trailing'))
             for (const leading of bools('leading'))
-              yield figmaAnatomyPlan(def, size, {
+              if (!excludedAt(combo, size, state, { leading, trailing })) yield figmaAnatomyPlan(def, size, {
                 leading,
                 trailing,
                 ...(opts.swapTarget ? { swapTarget: opts.swapTarget } : {}),
@@ -4192,7 +4192,8 @@ export const variantNameErrors = (def: ComponentDef, memberNames: string[]): str
     // EXCLUDED — a member at a coordinate `excludeCoordinates` removes (2026-09-28). Matched here from the
     // member NAME against the entries, with its own one-line matcher rather than `isExcludedCoordinate`,
     // so a projector whose filter stopped applying is caught even where the count happens to agree.
-    if ((fp.excludeCoordinates ?? []).some((entry) => Object.entries(entry).every(([a, vs]) => { const c = coord[a]; return c !== undefined && vs.includes(c); })))
+    // The name carries the Figma property names, and an entry the code ones, so each axis is read by its Figma name.
+    if ((fp.excludeCoordinates ?? []).some((entry) => Object.entries(entry).every(([a, vs]) => { const slot = (fp.slotAxes ?? []).find((x) => x.name === a); const c = coord[slot ? slotAxisFigmaName(slot) : variantAxisFigmaName(fp, a)]; return c !== undefined && vs.includes(c); })))
       errs.push(`${def.id}: member '${name}' sits at a coordinate figmaProperties.excludeCoordinates removes`);
   }
   return errs;

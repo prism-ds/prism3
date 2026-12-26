@@ -27,21 +27,19 @@
  *
  * A conflict is never refused and never drops a parent: the child keeps the needed size, and `keptFor` records who
  * needs it, which a surface shows as "kept for Toast, Banner". A size a FIXED nest alone brings back keeps only the
- * coordinate the nests ask for (Button small "nested only": the text appearance, on both surfaces and both insets);
+ * coordinate the nests ask for (Button small "nested only": the text appearance with no icon, on both surfaces and both insets);
  * a size a FOLLOW nest brings back is kept whole, because the parent can be any of its own members — except a `tone` the
  * parent fixes (#5629): Counter's buttons are always neutral, so Flush icon button's large is kept in neutral alone.
  *
  * A PREFERENCE IS NOT A NEED (owner, 2026-12-22): Banner's action prefers Button.Neutral small and nests Button small.
  * With Button.Neutral small off, no size is kept for it: the preference is dropped and the action is a default Button.
  *
- * STATED LIMIT: the slot axes (`leading icon`, `trailing icon`) cannot be narrowed by `excludeCoordinates`
- * (`figmaPropertyErrors` refuses a slot axis), so Button small "nested only" keeps the text members with and
- * without icons: 96 of the 192 small members, not the 24 with no icon. Narrowing the slots needs the projector's
- * own slot-presence mechanism, a separate change (#5701).
+ * THE ICONS ARE NARROWED TOO (#5701): Toast, Banner and Password field nest Button small with no icon on either side, so
+ * "nested only" keeps 24 of its 192 small members, not the 96 with every icon arrangement.
  *
  * PURE: no `node:*`, no import of the component catalog. The materializers pass the defs in.
  */
-import type { ComponentDef } from './component-schema';
+import { SLOT_VALUES, slotAxisFigmaName, type ComponentDef } from './component-schema';
 
 /** The brand-input field: component id → the sizes kept. A component not listed keeps every size. */
 export type ComponentSizesInput = Record<string, string[]>;
@@ -219,10 +217,13 @@ export const resolveComponentSizes = (given: ComponentSizesInput | undefined, de
   for (const [k, needs] of brought) {
     const followed = needs.some((n) => n.kind === 'follow');
     const [child, size] = k.split('\u0000') as [string, string];
-    const axes = (byId.get(child)!.figmaProperties?.variantAxes ?? []).filter((a) => (followed ? a === 'tone' : a !== 'size'));
+    const fp = byId.get(child)!.figmaProperties;
+    // Each axis by its code name, with the name a nest writes: a slot axis is nested by its Figma name (`leading icon`).
+    const axes = [...(fp?.variantAxes ?? []).map((a) => [a, a] as const), ...(fp?.slotAxes ?? []).map((x) => [x.name, slotAxisFigmaName(x)] as const)]
+      .filter(([a]) => (followed ? a === 'tone' : a !== 'size'));
     const restrict: Record<string, string[]> = {};
     // An axis any nest leaves open stays open.
-    for (const a of axes) if (needs.every((n) => n.variant[a] !== undefined)) restrict[a] = [...new Set(needs.map((n) => n.variant[a]!))];
+    for (const [a, written] of axes) if (needs.every((n) => n.variant[written] !== undefined)) restrict[a] = [...new Set(needs.map((n) => n.variant[written]!))];
     if (Object.keys(restrict).length) (nestedOnly[child] ??= {})[size] = restrict;
   }
   for (const id of Object.keys(keptFor)) for (const who of Object.values(keptFor[id]!)) who.sort();
@@ -243,7 +244,7 @@ export const narrowSizes = (def: ComponentDef, sizes: readonly string[], nestedO
     type: `enum: ${(p.values.filter((v) => keep.includes(String(v)))).map((v) => `'${v}'`).join(' | ')}`,
   }));
   const fp = def.figmaProperties;
-  const declaredOf = (a: string): string[] => (variants[a] ?? []).map(String);
+  const declaredOf = (a: string): string[] => (fp?.slotAxes?.some((x) => x.name === a) ? [...SLOT_VALUES] : (variants[a] ?? []).map(String));
   const excludes = [
     ...(fp?.excludeCoordinates ?? []).flatMap((entry) => {
       if (!entry.size) return [entry];

@@ -507,9 +507,57 @@ const trackingInPx = (tree: unknown): unknown => {
   return copy;
 };
 
+/**
+ * A MODE'S NOTE NAMES WHAT ITS ALIASES LAND ON THERE (#6112). A type style's note names its face, and a preset's the curve
+ * its easing role is on. A mode moves the font category or the role, never the style or the preset (#415), so those have no
+ * entry of their own and kept the first brand's words. Here such a leaf gets one: the same value, with the name changed.
+ * An entry that already carries words (#6026) keeps them. Edits the copy `trackingInPx` made.
+ */
+const notesInMode = (tree: Node): Node => {
+  const at = (v: unknown): { path: string; leaf: Node } | undefined => {
+    const path = typeof v === 'string' ? /^\{([^}]+)\}$/.exec(v)?.[1] : undefined;
+    const leaf = path?.split('.').reduce<unknown>((n, k) => (n as Node | undefined)?.[k], tree);
+    return path && isLeaf(leaf) ? { path, leaf } : undefined;
+  };
+  const modesIn = (leaf: Node): Record<string, Node> => (leaf.$extensions as any)?.prism3?.modes ?? {};
+  /** How a note writes a typeface (" Inter,") or a curve ("(decelerate)"). */
+  const said = (v: unknown): string | undefined => {
+    const hit = at(v);
+    if (hit?.leaf.$type === 'fontFamily') return ` ${[hit.leaf.$value].flat()[0]},`;
+    return hit?.leaf.$type === 'cubicBezier' ? `(${hit.path.split('.').pop()})` : undefined;
+  };
+  /** The first link of `v`'s chain that `mode` moves: what it lands on in the base, and there. */
+  const moved = (v: unknown, mode: string): [unknown, unknown] | undefined => {
+    for (let hit = at(v), hops = 0; hit && hops < 10; hit = at(hit.leaf.$value), hops++) {
+      const own = modesIn(hit.leaf)[mode]?.$value;
+      if (own !== undefined && own !== hit.leaf.$value) return [hit.leaf.$value, own];
+    }
+    return undefined;
+  };
+  const modes = overlayModes(tree);
+  const walk = (n: unknown): void => {
+    if (!n || typeof n !== 'object') return;
+    if (!isLeaf(n)) { for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) walk(v); return; }
+    const v = n.$value, note = n.$description;
+    if (typeof note !== 'string') return;
+    for (const mode of modes) {
+      const entry = modesIn(n)[mode];
+      if (entry?.description !== undefined) continue;
+      let own: string = note;
+      for (const ref of v && typeof v === 'object' && !Array.isArray(v) ? Object.values(v) : [v]) {
+        const [from, to] = (moved(ref, mode) ?? []).map(said);
+        if (from && to) own = own.replace(from, () => to);
+      }
+      if (own !== note) (((n.$extensions ??= {}) as any).prism3 ??= {}).modes = { ...modesIn(n), [mode]: { $value: v, ...entry, description: own } };
+    }
+  };
+  walk(tree);
+  return tree;
+};
+
 export const buildOverlaySet = (tree: unknown, opts: { metadata?: boolean } = {}): { base: unknown; overlays: Array<{ mode: string; tree: unknown }> } => {
   const keep = (t: unknown): unknown => conformValues(opts.metadata ? t : stripExtensions(t));
-  const projected = trackingInPx(tree);
+  const projected = notesInMode(trackingInPx(tree) as Node);
   return {
     base: keep(buildBase(projected)),
     overlays: overlayModes(projected).map((mode) => ({ mode, tree: keep(buildOverlay(projected, mode)) })),

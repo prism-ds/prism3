@@ -130,7 +130,7 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   'open-issue',
   // #5563: Remap's scan and its run. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
   // Remap adds the feature and moves this to its figma lane.
-  'layer-scan', 'select-layers', 'remap-apply', 'remap-stop', 'remap-saved-read'];
+  'layer-scan', 'select-layers', 'remap-apply', 'remap-stop', 'remap-saved-read', 'remap-keep'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];
@@ -565,7 +565,7 @@ for (const [name, theme] of [['light', light], ['dark', darkToggle && light ? { 
 const DOCS_PAIRS: [string, string][] = [
   ['--ink', '--page'], ['--ink', '--stage'], ['--ink', '--raised'],
   ['--quiet', '--page'], ['--quiet', '--stage'], ['--quiet', '--raised'],
-  ['--page', '--ink'],
+  ['--page', '--ink'], ['--on-ok', '--ok'], ['--on-bad', '--bad'],
 ];
 const DOCS_BARE = ['--scrim', '--ink'];
 const docsCss = read(DOCS_CSS).replace(/\/\*[\s\S]*?\*\//g, '');
@@ -591,13 +591,20 @@ for (const [, sel, body] of docsCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
   const groundTok = ground?.match(/^var\((--[a-z0-9-]+)\)$/)?.[1];
   if (inkTok && groundTok) drawn.add(`${inkTok} on ${groundTok}`);
   else if (inkTok) inks.add(inkTok);
-  if (groundTok && !(groundTok === '--ink' && inkTok) && !DOCS_BARE.includes(groundTok)) grounds.add(groundTok);
+  // A ground with an `--on-*` ink beside it is a pill's, and carries that ink alone.
+  if (groundTok && !inkTok?.startsWith('--on-') && !(groundTok === '--ink' && inkTok) && !DOCS_BARE.includes(groundTok)) grounds.add(groundTok);
 }
 for (const i of inks) for (const g of grounds) drawn.add(`${i} on ${g}`);
 for (const p of drawn) if (!allowed.has(p)) fail('DOCS', `${DOCS_CSS} draws ${p}, a pair DOCS_PAIRS does not hold to 4.5:1`);
 let docsChecked = 0;
 for (const [name, theme] of [['light', docsLight], ['dark', docsDark]] as const) for (const [fg, bg] of DOCS_PAIRS) {
-  const f = theme?.[fg], b = theme?.[bg];
+  const f = theme?.[fg], page = theme?.['--page'];
+  let b = theme?.[bg];
+  // A see-through ground is measured as it is seen, over the page.
+  if (page && b && /^#[0-9a-f]{8}$/i.test(b)) {
+    const alpha = parseInt(b.slice(7), 16) / 255, top = hexToRgb(b.slice(0, 7)), under = hexToRgb(page);
+    b = `#${(['r', 'g', 'b'] as const).map((k) => Math.round(top[k] * alpha + under[k] * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`;
+  }
   if (!f || !b || !/^#[0-9a-f]{6}$/i.test(f) || !/^#[0-9a-f]{6}$/i.test(b)) { fail('DOCS', `${name}: ${fg} or ${bg} in ${DOCS_CSS} is not a six-digit hex (${f}, ${b})`); continue; }
   const ratio = contrast(hexToRgb(f), hexToRgb(b));
   docsChecked++;

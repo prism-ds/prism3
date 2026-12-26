@@ -1,0 +1,134 @@
+/**
+ * The docs site's component pages say what the engine says about each component, whole, in the approved order (#5983).
+ *
+ *   npx tsx apps/studio/test-docs-component-pages.ts
+ *
+ * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The subject is `docs-components.mjs`, which draws a page from the
+ * engine's markdown for the component. The oracle is the engine's other file, `components.ai.json`, read here: each string
+ * a reader may see is looked for on the drawn page, letters and digits only, so how it is marked up can't matter. Which
+ * components there are comes from a third place, the definitions (`componentDefs`), which the subject never reads: a
+ * component `components.ai.json` lost fails the first check, and every one it holds is then looked for on the site. No count is typed. The
+ * sections, their order, the groups and the building blocks are typed here, from the approved drawings. `test-docs-route.ts`
+ * checks that every link resolves and that the site build writes what the dev server answers.
+ *
+ * Mutations this fails by name: the Avoid when line not drawn → `button's page says all the engine says`; the Do list cut
+ * at the first item → the same; a section moved → `button's page has the approved sections, in order`; a building block
+ * given an address → the module stops; a category left out of
+ * CATEGORIES → the module stops; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
+ */
+import { readFileSync } from 'node:fs';
+import { createServer, get } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { componentDefs } from '@prism3/engine/components';
+import { serveDocs } from './docs-route.mjs';
+
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/components');
+const SECTIONS = ['When to use', 'Anatomy', 'Styles', 'Usage', 'Content', 'Accessibility', 'Props', 'Related', 'Specs'];
+/** A component with nothing to vary has no Styles section. */
+const NO_STYLES = ['scrim'];
+const GROUPS: [string, string][] = [['form', 'Forms and actions'], ['navigation', 'Navigation'], ['overlay', 'Overlays'], ['feedback', 'Feedback'], ['foundations', 'Media and building blocks'], ['data', 'Lists'], ['layout', 'Layout']];
+const BLOCKS: Record<string, string> = { '_accordion-indicator': 'AccordionIndicator', '_breadcrumb-separator': 'BreadcrumbSeparator', '_slider-thumb': 'SliderThumb' };
+/** Shown nowhere on the page, on purpose: the purpose line says again what the line under the title says. */
+const NOT_DRAWN = ['ai.primaryPurpose'];
+
+let failed = 0;
+let executed = 0;
+const ok = (cond: boolean, label: string, detail = ''): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}${detail ? `\n      ${detail}` : ''}`); }
+};
+
+type Component = {
+  id: string; name: string; aliases: string[]; category: string; status: string; summary: string; description: string; inherits?: string; states: string[];
+  props: { name: string; type: string; default?: unknown; required?: boolean; description?: string }[];
+  variants: Record<string, { values: string[]; description?: string }>;
+  accessibility: Record<string, string | string[]>; motion?: Record<string, string>; content: Record<string, string>; docs: Record<string, string | string[]>;
+  ai: Record<string, string | string[]>; composition: Record<string, string[]>;
+};
+const all = Object.values(JSON.parse(readFileSync(join(OUT, 'components.ai.json'), 'utf8')).components as Record<string, Component>);
+const paged = all.filter((c) => !(c.id in BLOCKS));
+const nameOf = new Map(all.map((c) => [c.id, BLOCKS[c.id] ?? c.name]));
+
+const server = createServer((q, r) => { if (!serveDocs(q, r)) { r.writeHead(418); r.end(); } });
+await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+const port = (server.address() as AddressInfo).port;
+const fetchText = (path: string): Promise<{ status: number; type: string; body: string }> => new Promise((done, fail) => get({ port, path, agent: false }, (r) => {
+  const c: Buffer[] = []; r.on('data', (d) => c.push(d)); r.on('end', () => done({ status: r.statusCode ?? 0, type: String(r.headers['content-type']), body: Buffer.concat(c).toString('utf8') }));
+}).on('error', fail));
+
+const main = (html: string): string => (/<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? '').replace(/<nav class="tabs"[\s\S]*?<\/nav>|<details class="on-page">[\s\S]*?<\/details>/g, '');
+const words = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+/** Letters and digits only. */
+const bare = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/** Every string in a value. */
+const strings = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
+const h2s = (html: string): string[] => [...html.matchAll(/<h2 id="[^"]+">([\s\S]*?)<\/h2>/g)].map((m) => words(m[1]).replace(/\s+/g, ' ').trim());
+const ids = (html: string): string[] => [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+/** Each table's rows as cell counts, so a bar inside a cell can't make a column. */
+const ragged = (html: string): number => [...html.matchAll(/<table>([\s\S]*?)<\/table>/g)].filter((t) => new Set([...t[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((r) => (r[1].match(/<t[hd]\b/g) ?? []).length)).size !== 1).length;
+
+const defined = componentDefs.map((d) => d.id).filter((id) => !(id in BLOCKS)).sort();
+const listed = paged.map((c) => c.id).sort();
+ok(defined.length > 0 && JSON.stringify(listed) === JSON.stringify(defined), 'components.ai.json holds every component in the definitions, and no other, so each is looked for below',
+  `missing: ${defined.filter((i) => !listed.includes(i)).join(', ')}; extra: ${listed.filter((i) => !defined.includes(i)).join(', ')}`);
+try {
+  for (const c of paged) {
+    const r = await fetchText(`/docs/components/${c.id}.html`), s = await fetchText(`/docs/components/${c.id}-specs.html`), md = await fetchText(`/docs/components/${c.id}.md`);
+    const page = main(r.body), said = bare(words(page));
+    ok(r.status === 200 && s.status === 200 && r.type.startsWith('text/html') && page.includes(`<h1>${c.name}</h1>`) && main(s.body).includes(`<h1>${c.name} specs</h1>`), `${c.id} has a page and a specs page, titled with its name`, `${r.status}, ${s.status}`);
+    const want = SECTIONS.filter((x) => x !== 'Styles' || Object.keys(c.variants).length > 0);
+    ok(Object.keys(c.variants).length > 0 !== NO_STYLES.includes(c.id) && JSON.stringify(h2s(page)) === JSON.stringify(want), `${c.id}'s page has the approved sections, in order`, h2s(page).join(', '));
+
+    const say: [string, string[]][] = [
+      ['summary', [c.summary]], ['description', [c.description]], ['status', [c.status]], ['aliases', c.aliases], ['states', c.states],
+      ['props', c.props.flatMap((p) => [p.name, p.type, String(p.default ?? ''), p.description ?? '', ...(p.required ? [`${p.description ?? ''} Required.`] : [])])],
+      ['variants', Object.entries(c.variants).flatMap(([k, v]) => [k, v.description ?? '', ...v.values])],
+      ...(['accessibility', 'motion', 'content', 'docs'] as const).flatMap((g) => Object.entries(c[g] ?? {}).map(([k, v]): [string, string[]] => [`${g}.${k}`, strings(v)])),
+      ...Object.entries(c.ai).filter(([k]) => ['primaryPurpose', 'whenToUse', 'avoidWhen'].includes(k)).map(([k, v]): [string, string[]] => [`ai.${k}`, strings(v)]),
+      ['composition.replacesPatterns', c.composition.replacesPatterns ?? []],
+    ];
+    const missing = say.filter(([k]) => !NOT_DRAWN.includes(k)).flatMap(([k, v]) => v.filter((x) => !said.includes(bare(x))).map((x) => `${k}: ${x.slice(0, 90)}`));
+    ok(missing.length === 0, `${c.id}'s page says all the engine says`, missing.slice(0, 5).join('\n      '));
+
+    const links = new Map([...page.matchAll(/<a href="([\w-]+)\.html">([^<]*)<\/a>/g)].map((m) => [m[1], m[2]]));
+    const names = [...new Set([...(c.composition.composesWith ?? []), ...(c.composition.alternativeTo ?? []), ...((c.ai.commonPartners as string[] | undefined) ?? []), ...(c.inherits ? [c.inherits] : [])])];
+    const unlinked = names.filter((n) => (n in BLOCKS ? links.has(n) || !words(page).includes(BLOCKS[n]) : links.get(n) !== nameOf.get(n)));
+    ok(unlinked.length === 0, `${c.id} links the components it names, and names a building block without a link`, unlinked.join(', '));
+
+    ok(ragged(page) === 0 && ragged(main(s.body)) === 0, `${c.id}'s tables are whole`, `${ragged(page)} and ${ragged(main(s.body))} with rows of different lengths`);
+    const source = readFileSync(join(OUT, `${c.id}.md`), 'utf8');
+    const specs = source.slice(source.indexOf('\n## Specs\n') + 10).replace(/\n---\n[\s\S]*$/, '').replace(/^\|[ |:-]+\|$/gm, '').replace(/\\/g, '');
+    ok(specs.length > 100 && bare(words(main(s.body)).replace('Reading the names', '')).includes(bare(specs.split(/\n### /)[1])) && specs.split(/\n### /).every((x) => bare(words(main(s.body))).includes(bare(x.split('\n\n')[0]))), `${c.id}'s specs page holds its Specs section`);
+    ok(md.status === 200 && md.type.startsWith('text/markdown') && md.body === source && page.includes(`href="${c.id}.md"`), `${c.id}.md is served beside its page, the engine's own file`);
+    const twice = [r.body, s.body].flatMap((h) => ids(h).filter((x, i, a) => a.indexOf(x) !== i));
+    ok(twice.length === 0, `${c.id}'s pages use an id once`, twice.join(', '));
+    const loose = [page, main(s.body)].flatMap((h) => { const m = /\*\*|`|\]\(|\\[|<]/.exec(words(h.replace(/<code>[\s\S]*?<\/code>/g, ''))); return m ? [m[0]] : []; });
+    ok(loose.length === 0, `${c.id}'s pages have no markdown left in their text`, loose.join(' '));
+    const rail = /<nav class="rail"[\s\S]*?<\/nav>/.exec(r.body)?.[0] ?? '', group = paged.filter((x) => x.category === c.category).length;
+    ok((rail.match(/aria-current="page"/g) ?? []).length === 1 && rail.includes(`<a href="../components/${c.id}.html" aria-current="page">${c.name}</a>`) && (rail.match(/href="\.\.\/components\/[\w-]+\.html"/g) ?? []).length === group + 1,
+      `${c.id} is the current page in the rail, with its group of ${group} open`);
+  }
+
+  // Four token names to a row run a table off the page unless each long one can break (`docs.css`, `.tw.wrap`).
+  const tables = [...main((await fetchText('/docs/components/button-specs.html')).body).matchAll(/<table>[\s\S]*?<\/table>/g)].map((m) => m[0]).join('');
+  const whole = [...tables.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1]).filter((c) => c.split('<wbr>').some((run) => run.length > 30));
+  ok(tables.includes('<code>color.<wbr>') && whole.length === 0, "button's specs tables can break a long token name", whole.slice(0, 3).join(', '));
+
+  const index = main((await fetchText('/docs/components/index.html')).body);
+  ok((await fetchText('/docs/components/')).status === 200, '/docs/components/ answers with the index');
+  ok(index.includes(`${defined.length} components.`) && index.includes('<li>Status <b>All draft</b></li>') === paged.every((c) => c.status === 'draft'), 'the index counts the components, and says once that all are draft');
+  for (const [id, label] of GROUPS) {
+    const mine = paged.filter((c) => c.category === id);
+    const section = new RegExp(`<section[^>]*aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(index)?.[0] ?? '';
+    const rows = [...section.matchAll(/<li><a href="([\w-]+)\.html">([^<]+)<\/a><span>([\s\S]*?)<\/span><\/li>/g)].map((m) => [m[1], m[2], bare(words(m[3]))]);
+    ok(words(section).includes(label) && JSON.stringify(rows) === JSON.stringify(mine.map((c) => [c.id, c.name, bare(c.summary)])), `the index lists ${label}: ${mine.length}, each with its line`, `${rows.length} rows`);
+  }
+  ok(paged.every((c) => GROUPS.some(([id]) => id === c.category)), 'every component is in a group');
+  for (const id of Object.keys(BLOCKS)) ok((await fetchText(`/docs/components/${id}.html`)).status === 404 && (await fetchText(`/docs/components/${id}.md`)).status === 404, `${id}, a building block, has no page`);
+} finally { server.close(); }
+
+console.log(`\n${executed - failed}/${executed} passed`);
+if (failed) process.exit(1);
