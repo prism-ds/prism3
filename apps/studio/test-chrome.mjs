@@ -1326,6 +1326,14 @@ const loadGapWitness = async (page) => {
   await page.waitForFunction(() => /Gap witness/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
 };
 
+/** The token files' options start closed (#5484 Q-EX6), and their sample is one more press in. By the keyboard, so a walk
+ *  that starts here draws its focus rings. */
+async function openTokenOptions(page) {
+  await page.locator('[data-p3="export-options-toggle"]').press('Enter');
+  await page.locator('[data-p3="export-sample"] > summary').press('Enter');
+  await hooks.need(page, '[data-p3="export-page"] [data-p3="export-preview"]');
+}
+
 /** Wait until the mode control has settled on radios or the select. The control measures itself after it is drawn and on
  *  every resize of the header (`preview.ts` `fit`), so straight after a page opens it can still be on radios that are about
  *  to give way to the select. Choosing from that first frame clicked a radio that was hidden a moment later, which timed
@@ -15603,6 +15611,7 @@ for (const { w, h } of WIDTHS) {
         {
           await hooks.click(page.locator('[data-p3="rail-export"]'));
           await hooks.need(page, '[data-p3="export-page"]');
+          await openTokenOptions(page);
           const md = await measure(page, `${where} / Export area`, host, w);
           check(md, `${where} / Export area`, column, narrow ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { state: 'area', extra: EXPORT_HOOKS,
             only: host === 'web' ? [...WEB_RAIL, '[data-p3="brand-switcher"]'] : [...FIGMA_RAIL, '[data-p3="brand-switcher"]', '[data-p3="update-file"]'] });
@@ -21728,7 +21737,7 @@ console.log(`\nDrag and rebuild speed (#2487 PR 2)\n${'='.repeat(78)}`);
   try {
     // #2909: on the plugin Export is a rail area, its content the Export page (`export-page`), not a dialog.
     await hooks.click(page.locator('[data-p3="rail-export"]'), BOUND);
-    await hooks.need(page, '[data-p3="export-page"] [data-p3="export-preview"]', BOUND);
+    await openTokenOptions(page);
     step = 'focus the preview and scroll it';
     const pre0 = await page.evaluate(() => {
       const n = document.querySelector('[data-p3="export-preview"]');
@@ -22063,6 +22072,8 @@ for (const host of ['web', 'figma']) {
         await page.locator('[data-p3="rail-export"]').focus();
         await page.keyboard.press('Enter');
         await hooks.need(page, EXP);
+        await openTokenOptions(page);
+        await page.evaluate(() => document.activeElement?.blur());
         const inDlg = await page.evaluate((x) => !!document.activeElement?.closest(x), EXP);
         // A page takes no focus as it opens (it is not a dialog): the walk starts on its first control.
         if (!inDlg) await page.evaluate((x) => [...document.querySelector(x).querySelectorAll('button, select, textarea, input, [tabindex="0"]')].find((n) => n.checkVisibility() && !n.disabled)?.focus(), EXP);
@@ -25841,6 +25852,7 @@ if (runs('3337')) {
         if (place === 'export') {
           await hooks.click(page.locator('[data-p3="rail-export"]'));
           await hooks.need(page, '[data-p3="export-page"]');
+          await openTokenOptions(page);
           paneSel = '[data-p3="export-page"]';
         } else {
           await goPlace(page, place);
@@ -26395,16 +26407,17 @@ if (runs('3553-md')) {
       step = 'export';
       await hooks.click(page.locator('[data-p3="rail-export"]'));
       await hooks.need(page, '[data-p3="export-page"] [data-p3="export-go"]');
+      await openTokenOptions(page);
       await settle(page);
       const m = await page.evaluate(() => {
         const page = document.querySelector('[data-p3="export-page"]');
         const textLeft = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
         const past = [...page.querySelectorAll('[data-p3="export-group"]')].flatMap((card) => { const c = card.getBoundingClientRect(), pad = parseFloat(getComputedStyle(card).paddingLeft);
-          return [...card.querySelectorAll('button, p, h2, h3, pre, .p3-seg')].map((n) => ({ t: n.textContent.slice(0, 40), r: n.getBoundingClientRect() })).filter(({ r }) => r.left < c.left + pad - 0.5 || r.right > c.right - pad + 0.5).map(({ t }) => t); });
+          return [...card.querySelectorAll('button, p, h2, h3, pre, summary, .p3-seg')].filter((n) => n.checkVisibility()).map((n) => ({ t: n.textContent.slice(0, 40), r: n.getBoundingClientRect() })).filter(({ r }) => r.left < c.left + pad - 0.5 || r.right > c.right - pad + 0.5).map(({ t }) => t); });
         const rows = [...page.querySelectorAll('[data-p3="export-row"]')].map((r) => r.dataset.export);
         const out = page.querySelector('.p3-export-made');
         const files = out.querySelector('.p3-export-files');
-        const caps = [...out.querySelectorAll(':scope > .p3-menu-cap')];
+        const caps = [...out.querySelectorAll('.p3-menu-cap')];
         // #3910: what of Import the page still draws: any hook naming import (read off every element, so a retired hook is
         // not named here, where the hook guard would require it drawn), an upload icon, or a caption that says Import.
         const importHere = [
@@ -26945,6 +26958,7 @@ if (runs('3553-export')) {
     try {
       await hooks.click(page.locator('[data-p3="rail-export"]'));
       await hooks.need(page, '[data-p3="export-page"] [data-p3="export-go"]');
+      await openTokenOptions(page);
       await settle(page);
       const m = await page.evaluate(() => {
         const pg = document.querySelector('[data-p3="export-page"]');
@@ -27322,7 +27336,7 @@ if (runs('3911')) {
       step = 'export';
       await page.keyboard.press('Escape');
       await hooks.click(page.locator('[data-p3="rail-export"]'), WAIT);
-      await hooks.need(page, '[data-p3="export-page"] [data-p3="export-setting"]');
+      await openTokenOptions(page);
       await settle(page);
       hold('export', await readSegs(page));
       ok((measured.get('token-path') ?? 0) >= 2, `#3911 ${where}: premise, the Alias path control was measured with each option selected (${measured.get('token-path') ?? 0} reading(s); measured ${JSON.stringify([...measured])})`);
@@ -27925,7 +27939,7 @@ if (runs('markup-audit')) {
       // back to `aria-pressed` buttons → `#4221 …`.
       step = 'Export, its settings';
       await hooks.click(page.locator('[data-p3="rail-export"]'), WAIT);
-      await hooks.need(page, '[data-p3="export-page"] [data-p3="export-setting"]');
+      await openTokenOptions(page);
       const ex = await page.evaluate(() => [...document.querySelectorAll('.p3-export-set')].map((row) => {
         const g = row.querySelector('.p3-export-oseg');
         const opts = [...g.querySelectorAll('[data-p3="export-setting"]')];
@@ -31944,7 +31958,7 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
       `#4465: a token link scrolls the token menu to its target row (focused ${landed}, ${menu.all} scrolls) with no scroll inside a frame callback (${menu.inFrame}${menu.said.length ? `: ${menu.said.join(' | ')}` : ''})`);
     step = "the arrow keys on Export's option segments";
     await hooks.click(page.locator('[data-p3="rail-export"]'));
-    await hooks.need(page, '[data-p3="export-page"] [data-p3="export-setting"]');
+    await openTokenOptions(page);
     await settle(page);
     const seg = await page.evaluate(() => { const b = document.querySelector('.p3-export-oseg [aria-checked="true"]'); return b ? { key: b.closest('.p3-export-oseg').dataset.key, on: b.textContent } : null; });
     if (seg) {
@@ -35740,6 +35754,72 @@ for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark']
 }
 } // 5484-start
 
+if (runs('5484-options')) {
+console.log(`\n#5484 — the token files' options start closed\n${'='.repeat(78)}`);
+// Q-EX6 A. EXPECTED is typed here. MUTATIONS, each → its arm, by name: the box drawn open (`box.hidden = false`, bar.ts) → the closed
+// arm; the reset on leaving dropped → the leaving arm; the box redrawn closed (`box.hidden = true`) → the stays-open arm;
+// `changed` always false (main.ts) → the mark arm; `.p3-dot` dropped from the forced-colors rule (chrome.css) → the forced-colors
+// arm; the row reversed at 380 (`flex-direction: row-reverse`) → the order arm.
+for (const [host, w, h] of [['web', 1280, 900], ['web', 760, 900], ['web', 380, 800], ['figma', 1280, 900], ['figma', 760, 700], ['figma', 380, 420]]) for (const theme of ['light', 'dark']) {
+  const where = `5484-options ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  let step = 'closed';
+  const read = () => page.evaluate(() => {
+    const t = document.querySelector('[data-p3="export-options-toggle"]'), box = document.getElementById(t.getAttribute('aria-controls'));
+    const go = document.querySelector('[data-p3="export-go"][data-export="dtcg"]').getBoundingClientRect(), b = t.getBoundingClientRect(), body = document.querySelector('[data-p3="export-body"]');
+    const mark = t.querySelector('[data-p3="export-options-mark"]'), m = mark?.getBoundingClientRect();
+    return { name: t.getAttribute('aria-label'), expanded: t.getAttribute('aria-expanded'), box: box?.dataset.p3 ?? null, shown: !!box?.checkVisibility(), focus: document.activeElement === t,
+      sample: document.querySelector('[data-p3="export-sample"]').open, first: b.right <= go.left && Math.abs((b.top + b.bottom) / 2 - (go.top + go.bottom) / 2) <= 1,
+      mark: mark ? { bg: getComputedStyle(mark).backgroundColor, w: Math.round(m.width), h: Math.round(m.height) } : null, over: body.scrollWidth - body.clientWidth };
+  });
+  const toExport = async () => { await hooks.click(page.locator('[data-p3="rail-export"]')); await hooks.need(page, '[data-p3="export-options-toggle"]'); await settle(page); };
+  const choose = async (word) => { await hooks.click(page.locator('.p3-export-oseg[data-key="fileStructure"] [data-p3="export-setting"]').filter({ hasText: new RegExp(`^${word}$`) })); await settle(page); };
+  try {
+    await toExport();
+    const shut = await read();
+    ok(shut.name === 'Options for Token files' && shut.expanded === 'false' && shut.box === 'export-options' && !shut.shown && !shut.mark && !shut.sample,
+      `#5484 ${where}: the options start closed, with no mark (${JSON.stringify(shut)})`);
+    ok(shut.first, `#5484 ${where}: Options comes before Download on the row, as Tab reaches them`);
+    step = 'the keyboard';
+    await page.locator('[data-p3="export-options-toggle"]').focus();
+    await page.keyboard.press('Enter');
+    const byKey = await read();
+    await page.keyboard.press('Space');
+    const again = await read();
+    ok(byKey.shown && byKey.expanded === 'true' && byKey.focus && !again.shown && again.expanded === 'false' && again.focus,
+      `#5484 ${where}: Enter opens the options and Space closes them, focus staying on the button (${JSON.stringify([byKey, again])})`);
+    step = 'a setting';
+    await openTokenOptions(page);
+    await choose('One per group');
+    const set = await read();
+    ok(set.shown && set.expanded === 'true' && set.sample, `#5484 ${where}: changing a setting leaves the options and the sample open (${JSON.stringify(set)})`);
+    ok(set.name === 'Options for Token files, changed' && !!set.mark && set.mark.w >= 6 && set.mark.h >= 6, `#5484 ${where}: Options says a setting isn't at its default, by a mark and in its name (${JSON.stringify([set.name, set.mark])})`);
+    ok(set.over <= 0, `#5484 ${where}: the open options fit the page's width (${set.over}px over)`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `s5484-options-${host}-${theme}-${w}.png`) });
+    step = 'forced colors';
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const sys = await page.evaluate(() => { const p = document.body.appendChild(document.createElement('span')); p.style.cssText = 'forced-color-adjust: none; background-color: CanvasText'; const c = getComputedStyle(p).backgroundColor; p.remove(); return c; });
+    const forced = await read();
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: '' }] });
+    ok(forced.mark?.bg === sys, `#5484 ${where}: under forced colors the mark is drawn in the system's text color (${forced.mark?.bg}, want ${sys})`);
+    step = 'leave and come back';
+    await hooks.click(page.locator('[data-p3="rail-tokens"]'));
+    await toExport();
+    const back = await read();
+    ok(!back.shown && !back.sample && back.expanded === 'false' && !!back.mark, `#5484 ${where}: leaving Export closes the options, and the mark stays while the setting does (${JSON.stringify(back)})`);
+    step = 'back to the default';
+    await openTokenOptions(page);
+    await choose('One per mode');
+    const def = await read();
+    ok(def.name === 'Options for Token files' && !def.mark, `#5484 ${where}: the mark goes when every setting is back at its default (${JSON.stringify([def.name, def.mark])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-options
+
 if (runs('5484')) {
 console.log(`\n#5484 — plain defects: Start's file review\n${'='.repeat(78)}`);
 // The plugin UI review on #5484, plain defects 1 and 7. (2, the Download bar at the foot, went with the bar: Export is one list, #5484 Q-EX1 A.) EXPECTED is typed here or read off the panel's own surfaces,
@@ -39257,6 +39337,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
   try {
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
+    await openTokenOptions(page);   // so the page is long enough to scroll
     const go = page.locator('[data-p3="export-go"][data-export="dtcg"]'), specs = page.locator('[data-p3="export-go"][data-export="component-specs"]');
     const again = page.locator('[data-p3="export-again"]');
     const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
