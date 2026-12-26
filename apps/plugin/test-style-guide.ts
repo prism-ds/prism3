@@ -2485,7 +2485,7 @@ const main = async (): Promise<void> => {
       `37: a full run removes a sheet it drew once it holds nothing, and says so (${JSON.stringify(full.groups?.removed)})`);
     ok(pageOverlaps(gf.sem).length === 0 && titlesOn(gf.sem).join(', ') === 'Color, Type, Shape and depth', `37: the sheets beside it close up over it (${titlesOn(gf.sem).join(', ')}; ${pageOverlaps(gf.sem).join('; ') || 'no overlap'})`);
   }
-  console.log('38. a table Prism3 no longer draws is offered, removed only on confirm (Q412 A, #2806)');
+  console.log('38. a table Prism3 no longer draws is offered, removed only on confirm (Q412 A, #2816)');
   {
     const KEY = 'prism3-style-guide';
     const keyOf = (k: N): string => k.pluginData[KEY] ?? '';

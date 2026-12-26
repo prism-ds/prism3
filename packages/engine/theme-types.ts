@@ -613,15 +613,14 @@ export type Theme = {
 // the floor (defaults: white→50, black→950, a tinted base→one step more tinted).
 // A surface anchor. `'white'`/`'black'` are the pure extremes; a bare `number` is a NEUTRAL ramp step
 // (the historical form — every corpus brand uses it, and it stays byte-identical). This is the type of
-// `base` — the page ground — and it is deliberately NEUTRAL-ONLY: a brand-colored page ground is a
-// separate, undesigned capability that no contract validates, so `base` never accepts a `{ palette, step }`.
+// a dark page. A light page may also name a palette (`{ palette, step }`, #5976, owner 2026-12-24), as the inverse band may.
 export type SurfaceSpec = 'white' | 'black' | number;
 // `{ palette, step }` (#898) names a NON-neutral, NON-status palette + step, so a brand's dark hero band
 // can be brand navy or a custom deep accent rather than a near-black neutral. `palette` must be a declared
 // palette that is not a status hue (success/warning/danger/info) — `surfacePaletteError` gates that; status
 // is excluded because a page band in "success green" would use a semantic color decoratively (#898 decision).
 export type SurfaceStep = { palette: string; step: number };
-// The INVERSE band alone may widen to the palette form: neutral (`SurfaceSpec`) OR a brand/custom band.
+// The inverse band and a light page take either form: neutral (`SurfaceSpec`) or a palette of the brand's.
 export type InverseSurfaceSpec = SurfaceSpec | SurfaceStep;
 // `inverseBase` anchors the INVERSE band — the dark hero / inverse section. It lives HERE, next to
 // `base`, rather than being reached through the `overrides` map, and that placement is the whole fix
@@ -638,11 +637,11 @@ export type InverseSurfaceSpec = SurfaceSpec | SurfaceStep;
 //
 // The second and third TIERS of both ladders are declarable too (#1972), for the same reason: each is a
 // ground that other roles are measured against. Unset, a tier is the ladder's own step off its anchor.
-// The page tiers take the page's type (neutral-only) and the inverse tiers the inverse band's. A declared
+// The page tiers take the page's type and the inverse tiers the inverse band's. A declared
 // `secondary` also carries the contrast floor with it unless `floorStep` names one (see `modeConfigs`).
 export type SurfaceMode = {
-  base?: SurfaceSpec; floorStep?: number; inverseBase?: InverseSurfaceSpec;
-  secondary?: SurfaceSpec; tertiary?: SurfaceSpec;
+  base?: InverseSurfaceSpec; floorStep?: number; inverseBase?: InverseSurfaceSpec;
+  secondary?: InverseSurfaceSpec; tertiary?: InverseSurfaceSpec;
   inverseSecondary?: InverseSurfaceSpec; inverseTertiary?: InverseSurfaceSpec;
 };
 /** Keyed by `light`, `dark`, or a custom mode's name: a custom mode carries its own surfaces, copied from the mode it

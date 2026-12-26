@@ -398,8 +398,8 @@ try {
   ok(!/\{\{/.test(filled) && filled !== content, `the home page counts the ${counted} components and names release ${release.version}`);
   ok(home.status === 200 && home.type.startsWith('text/html') && content.length > 0 && landing.includes(filled), 'GET /docs/ is the page around docs/public/index.html, which it holds whole', `got ${home.status} ${home.type}`);
   ok((await get('/docs/index.html')).body.equals(home.body), 'GET /docs/index.html answers the same page');
-  // The three doors and what is behind each, typed from the approved drawing (Q-DS9); "Working with AI" joins the third with its page.
-  const DOORS: [string, string[]][] = [['Design a brand in Figma', ['guides/start-here.html', 'guides/theme-a-brand.html', 'guides/update-a-file-safely.html']], ["Use a brand's tokens in an app", ['guides/use-tokens-in-an-app.html', 'guides/export-tokens.html', 'foundations/color.html']], ['Work with an AI agent', ['guides/agent-link.html', 'llms.txt']]];
+  // The three doors and what is behind each, typed from the approved drawing (Q-DS9).
+  const DOORS: [string, string[]][] = [['Design a brand in Figma', ['guides/start-here.html', 'guides/theme-a-brand.html', 'guides/update-a-file-safely.html']], ["Use a brand's tokens in an app", ['guides/use-tokens-in-an-app.html', 'guides/export-tokens.html', 'foundations/color.html']], ['Work with an AI agent', ['guides/working-with-ai.html', 'guides/agent-link.html', 'llms.txt']]];
   const doors = [...(/<div class="doors">([\s\S]*?)<\/div>/.exec(landing)?.[1] ?? '').matchAll(/<section[^>]*>([\s\S]*?)<\/section>/g)].map((m) => [/<h2[^>]*>([^<]*)</.exec(m[1])?.[1], [...m[1].matchAll(/href="([^"]+)"/g)].map((l) => l[1])]);
   ok(JSON.stringify(doors) === JSON.stringify(DOORS), 'the home page opens on its three doors', JSON.stringify(doors));
   ok(content.includes('href="guides/index.html"'), 'the home page links the list of every guide');

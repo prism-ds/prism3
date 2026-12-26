@@ -49,6 +49,7 @@ import { addBrandAsModes, brandTheme, type BrandInput, GROUND_INPUT, resolveAllM
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
+import { groundHexer, rolePairs } from './src/state/contrast-pairs';
 import { groundStepsOf } from './src/state/floor-refusal';
 import * as BI from './src/state/brand-input';
 import * as P from './src/state/palette-input';
@@ -1088,7 +1089,9 @@ ok(subtleModes === 8, `#5185 B: the "not checked" line's subtle class was held, 
 // grays, typed here by name; the file's `neutral` ramp is the wrong answer. Mutation: `inMode` returning its argument.
 console.log('\nAn added brand\'s grays (#4472)');
 {
-  const ex = exampleBrands as Record<string, BrandInput>;
+  const own = exampleBrands as Record<string, BrandInput>;
+  // Harbor on a gray page: its own is on its sand palette since #5976, and these rows are about the gray steps.
+  const ex = { ...own, harbor: { ...own.harbor, surfaces: { light: { base: 50 } } } as BrandInput };
   reset(addBrandAsModes(ex.prism3, ex.harbor).input);
   const ramp = (p: string): string => JSON.stringify(brandTheme(structuredClone(store.brandState)).palettes.find((x) => x.palette === p)?.steps.map((s) => s.hex));
   const field = F.FIELD_ROWS.find((r) => r.role === 'field.placeholder')!;
@@ -1109,6 +1112,23 @@ console.log('\nAn added brand\'s grays (#4472)');
   store.setCurrentMode('light');
   ok(F.paletteOf(field) === 'neutral', '#4472 the file\'s own light still draws from neutral');
   reset();
+}
+
+// ── #5976: every ground Color › Contrast and the pickers name has a color, on a page of its own palette too ─────
+// The three hexes are the emission's, read from the committed file. MUTATION: `stepHex` reading the neutral ramp alone → both.
+console.log('\n#5976 a ground on a palette page has its color');
+for (const id of Object.keys(exampleBrands)) {
+  store.loadInput((exampleBrands as Record<string, BrandInput>)[id]!, { kind: 'example', id });
+  const all = resolveAllModes(store.theme), empty = rolePairs(all, all.map((m) => m.mode), groundHexer(F.stepHex), store.theme.colorFormat)
+    .flatMap((p) => Object.entries(p.byMode).filter(([, c]) => c && !c.groundHex).map(([m, c]) => `${m} ${p.role} on ${c!.against}`));
+  ok(empty.length === 0, `#5976 ${id}: every contrast pair has a ground color (${empty.length} without: ${empty.slice(0, 3).join('; ') || 'none'})`);
+}
+{
+  store.loadInput((exampleBrands as Record<string, BrandInput>).harbor, { kind: 'example', id: 'harbor' });
+  const tree = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/harbor.tokens.json'), 'utf8'));
+  const steps = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!].core.palette['sand'] as Record<string, { $value: string }>;
+  const got = ['025', '050', '100'].map((k) => F.stepHex('sand', k)), want = ['025', '050', '100'].map((k) => steps[k]!.$value);
+  ok(got.every((h, i) => !!h && h === want[i]), `#5976 harbor: the pickers find the page's three colors (${got.join(', ')}; emitted ${want.join(', ')})`);
 }
 
 // ── #6058: the Gradients switch keeps the brand's own gradients ─────────────────────────────────────────

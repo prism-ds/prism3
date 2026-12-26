@@ -73,6 +73,7 @@ const VARIANT_PLAIN: Readonly<Record<string, readonly string[]>> = {
   'password-field': ['placeholder', 'entered text'],
   'search-field': ['placeholder', 'entered text'],
   'card-number-field': ['placeholder', 'entered text'],
+  'number-input': ['placeholder', 'entered text'],
   select: ['placeholder', 'value'],
   'code-input-cell': ['digit'],
   badge: ['label', 'value'],

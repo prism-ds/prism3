@@ -1763,11 +1763,12 @@ export const figmaAnatomyPlan = (
     // merge of #1765): Tag's check (one part, present only at `type=select × selection=selected`) and
     // tooltip's `arrow` (four parts, one per `placement`). AND across axes,
     // and an axis the caller did not supply reads as ABSENT — the same rule the variant-gated branch below
-    // applies. `figmaPropertyErrors` refuses a boolean on a STATE gate (`when`, or `presentWhen`'s `state`
-    // key) and a boolean whose parts could both build at one member, so neither reaches this line.
+    // applies. A STATE gate composes the same way where it keeps the resting member (#2606: Number input's steppers,
+    // which only read-only leaves out), read as the branch below reads it. `figmaPropertyErrors` refuses every other
+    // state gate and a boolean whose parts could both build at one member, so neither reaches this line.
     if (booleanParts.has(name)) {
       for (const [axis, values] of Object.entries(a.parts[name]?.presentWhen ?? {})) {
-        const v = axisValue(axis);
+        const v = axis === STATE_GATE ? (state ?? 'rest') : axisValue(axis);
         if (v === undefined || !values.includes(v)) return false;
       }
       return true;
@@ -2312,7 +2313,7 @@ export const figmaAnatomyPlan = (
       // A part that keeps its content's own paint (#2343 PR 2, `fixedPaint`) takes none: on a provider logo the host's
       // ink would be the retint the provider forbids.
       if (!p.fixedPaint) descendantFills = paintOf('icon');
-    } else if (p.kind === 'nest' && p.hostInk) {
+    } else if (p.kind === 'nest' && p.hostInk && (!p.hostInkStates || p.hostInkStates.includes(state ?? 'rest'))) {
       // HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554; `PartDef.hostInk`). A nest otherwise keeps
       // its own component's paint; one that declares `hostInk` takes the HOST's ink for that slot, resolved here exactly
       // as a glyph part of the host would resolve it, so the disabled branch asks for the on-fill form where the host's
@@ -4742,7 +4743,7 @@ export const CANVAS_FURNITURE: ReadonlySet<string> = new Set([
   'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row', 'select', 'veil', 'image', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs',
   'divider', '_accordion-indicator', 'accordion', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'list-item',
   'list', 'segmented-control-segment', 'segmented-control', 'link',
-  'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
+  'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'number-input', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
   // #2428: Code input and its cell, each a set with headers like every field's.
   'code-input-cell', 'code-input',
   // #2343 PR 4: the Card number field, a set with headers like every field's.

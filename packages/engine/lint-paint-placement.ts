@@ -307,7 +307,7 @@ const EXPECT_ANATOMY = [
   'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider', '_accordion-indicator', 'accordion',
   'flush-icon-button', 'list-item', 'list',
   'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
-  'code-input-cell', 'code-input', 'provider-logo', 'card-number-field', 'nav-item', 'page-nav',
+  'code-input-cell', 'code-input', 'provider-logo', 'card-number-field', 'number-input', 'nav-item', 'page-nav',
   'toggle-button', 'toggle-icon-button',
   'skeleton',
   'popover', 'menu-item', 'menu-group', 'menu', 'tooltip',
@@ -356,6 +356,8 @@ const EXPECT_PAINTERS = [
   'search-field',
   // #2343 PR 4: the Card number field paints as TextField does; its tile keeps its own paint.
   'card-number-field',
+  // #2606: TextField's painted box, through the same factory.
+  'number-input',
   // #3055: the step's disc (fill and outline) and its line to the next step (the box indicator).
   'step-item',
 ];

@@ -8727,9 +8727,9 @@ section('label leads — every field host built with its FieldLabel at emphasis=
   // `<host> leads/verdict` too, because the apply's verify now reads each nested instance's member off the host
   // (`nestedMemberFaults`); the `kept` check dropped from the nested-instance path → `<host> leads/hand edit kept`; the
   // verify's hand-edit test dropped from `nestedMemberFaults` → `<host> leads/verdict` (the kept label is listed).
-  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'segmented-control', 'slider'];
+  const HOSTS = ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input', 'textarea', 'select', 'code-input', 'counter', 'checkbox-group', 'radio-group', 'segmented-control', 'slider'];
   const LABEL_MEMBERS = plansOf('field-label').map(planComponentName);
-  const HARNESS_LIMITED = ['card-number-field', 'code-input', 'counter', 'slider'];
+  const HARNESS_LIMITED = ['card-number-field', 'code-input', 'counter', 'number-input', 'slider'];
   const atSecondary = (n: PlanNode): PlanNode => ({
     ...n,
     ...((n as { nestTarget?: string }).nestTarget === 'field-label' ? { nestVariant: { ...(n as { nestVariant: Record<string, string> }).nestVariant, emphasis: 'secondary' } } : {}),

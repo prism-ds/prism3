@@ -89,7 +89,7 @@ const WIRE_BUTTONS: [string, string[]][] = [['Buttons', ['Button', 'Button.Destr
 // #2428: Q-2789.3 A puts Code input inside Fields, as the component that nests the cell Field style draws.
 // #2989 (Q656 A): the cell joins the Code input page, so the row holds both sets.
 // #2343 PR 4: the Card number field joins Fields, on its own page.
-const WIRE_FIELDS: [string, string[]][] = [['Card number field', ['CardNumberField']], ['Code input', ['CodeInput', 'CodeInput.Cell']], ['Password field', ['PasswordField']], ['Search field', ['SearchField']], ['Select', ['Select']], ['Text field', ['TextField']], ['Textarea', ['Textarea']]];
+const WIRE_FIELDS: [string, string[]][] = [['Card number field', ['CardNumberField']], ['Code input', ['CodeInput', 'CodeInput.Cell']], ['Number input', ['NumberInput']], ['Password field', ['PasswordField']], ['Search field', ['SearchField']], ['Select', ['Select']], ['Text field', ['TextField']], ['Textarea', ['Textarea']]];
 // Q578 part 2 (A on #2931's wireframe): Tag leaves Other components for its own Tag section.
 // #1739: Tag.Group shares Tag's page, so the page's row holds both sets (Field's rule: the component on the page that nests it).
 const WIRE_TAGS: [string, string[]][] = [['Tag', ['Tag', 'Tag.Group']]];

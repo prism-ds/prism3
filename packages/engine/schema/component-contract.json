@@ -1,6 +1,6 @@
 {
   "componentContractVersion": "8.2.0",
-  "componentSchemaVersion": "1.11.0",
+  "componentSchemaVersion": "1.12.0",
   "note": "Written by packages/engine/component-contract.ts --accept alone; do not hand-edit, and never regenerate it. `components` is the component-contract surface: per component, its name and status, its props (type, required, default, values), states, variant axes and values, and slots; for a component built as standalone components, each one's name; and any deprecated names that still resolve. `schema.shape` is the component schema: the shape of one published entry, read from the JSON schema named in `schema.source`, with its prose left out. Removing or renaming a name is a MAJOR change, adding one is MINOR, and moving a default is a PATCH; docs/30 has the full table.",
   "schema": {
     "source": "packages/engine/schema/component-defs.schema.json",
@@ -567,6 +567,9 @@
       "#/$defs/spec/properties/focusRing/items/properties/style $ref=\"#/$defs/token\"",
       "#/$defs/spec/properties/focusRing/items/properties/width",
       "#/$defs/spec/properties/focusRing/items/properties/width $ref=\"#/$defs/token\"",
+      "#/$defs/spec/properties/hitTarget",
+      "#/$defs/spec/properties/hitTarget type=\"object\"",
+      "#/$defs/spec/properties/hitTarget/additionalProperties $ref=\"#/$defs/value\"",
       "#/$defs/spec/properties/id",
       "#/$defs/spec/properties/id $ref=\"#/$defs/id\"",
       "#/$defs/spec/properties/literal",
@@ -4130,6 +4133,147 @@
         "selection": [
           "selected",
           "unselected"
+        ]
+      },
+      "slots": [
+        "leadingVisual"
+      ]
+    },
+    "number-input": {
+      "name": "NumberInput",
+      "status": "draft",
+      "props": {
+        "decrementLabel": {
+          "type": "string"
+        },
+        "defaultValue": {
+          "type": "number"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "formatOptions": {
+          "type": "Intl.NumberFormatOptions"
+        },
+        "helpText": {
+          "type": "string | node"
+        },
+        "id": {
+          "type": "string"
+        },
+        "incrementLabel": {
+          "type": "string"
+        },
+        "isPending": {
+          "type": "boolean",
+          "default": false
+        },
+        "label": {
+          "type": "string | node",
+          "required": true
+        },
+        "largeStep": {
+          "type": "number"
+        },
+        "leadingIcon": {
+          "type": "slot"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "max": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "onChange": {
+          "type": "function"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "readOnly": {
+          "type": "boolean",
+          "default": false
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "showMessage": {
+          "type": "boolean",
+          "default": false
+        },
+        "showSteppers": {
+          "type": "boolean",
+          "default": true
+        },
+        "size": {
+          "type": "enum",
+          "default": "medium",
+          "values": [
+            "large",
+            "medium",
+            "small"
+          ]
+        },
+        "step": {
+          "type": "number",
+          "default": 1
+        },
+        "suffix": {
+          "type": "string"
+        },
+        "validation": {
+          "type": "enum",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "success",
+            "warning"
+          ]
+        },
+        "validationMessage": {
+          "type": "string | node"
+        },
+        "value": {
+          "type": "number | null"
+        }
+      },
+      "states": [
+        "disabled",
+        "empty",
+        "filled",
+        "focus-visible",
+        "focus-visible-filled",
+        "hover",
+        "pending",
+        "read-only",
+        "rest"
+      ],
+      "variants": {
+        "size": [
+          "large",
+          "medium",
+          "small"
+        ],
+        "status": [
+          "default",
+          "error",
+          "success",
+          "warning"
+        ],
+        "style": [
+          "outline"
         ]
       },
       "slots": [

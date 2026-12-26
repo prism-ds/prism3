@@ -56,7 +56,7 @@ export const SIZE_CHOICES: Record<string, { sizes: readonly string[]; droppable:
   const t: Record<string, { sizes: readonly string[]; droppable: readonly string[] }> = {};
   const add = (ids: string[], sizes: readonly string[], droppable: readonly string[]): void => { for (const id of ids) t[id] = { sizes, droppable }; };
   add(['button', 'button-destructive', 'button-neutral', 'sign-in-button', 'wallet-button', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
-    'toggle-button', 'toggle-icon-button', 'text-field', 'select', 'password-field', 'search-field', 'card-number-field', 'textarea',
+    'toggle-button', 'toggle-icon-button', 'text-field', 'select', 'password-field', 'search-field', 'card-number-field', 'number-input', 'textarea',
     'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'choice-tile-group', 'slider', 'tabs', 'segmented-control',
     'tag', 'tag-group', 'counter', 'pagination', 'accordion',
     // #5629: one rule for both tones. Small off keeps the neutral small Toast, Banner, Breadcrumb item and Popover nest.

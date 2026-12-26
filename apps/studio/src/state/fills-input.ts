@@ -153,9 +153,10 @@ export const pageSteps = (): Array<{ key: string; hex: string }> => {
   const pal = theme.palettes.find((p) => p.palette === inMode('neutral'));
   return [{ key: 'white', hex: '#ffffff' }, ...(pal?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })), { key: 'black', hex: '#000000' }];
 };
-/** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). */
-export const pageKeyOf = (base: string | number): string =>
-  typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
+/** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). A page on another palette
+ *  (#5976) reads as its name and step, which is no key of this picker, so none shows as picked. */
+export const pageKeyOf = (base: string | number | { palette: string; step: number }): string =>
+  typeof base === 'object' ? `${base.palette} ${stepsOf(base.palette).find((k) => Number(k) === base.step) ?? base.step}` : typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
 /** The page surface: `white`, `black` or a neutral step (the select's value, or the picker's key). */
 export const setSurfaceBase = (mode: string, v: string): void => {
   setPath(brandState, `surfaces.${mode}.base`, v === 'white' || v === 'black' ? v : Number(v));

@@ -980,7 +980,7 @@ It holds the value of `color.text.primary`.
 
 #### 5.7.38 Decided (2026-12-22, #5577): a field the user types into always shows its label; the other value controls can hide it
 
-- **Always shown:** Text field, Textarea, Password field and Card number field. They have no `hideLabel` and no `label`
+- **Always shown:** Text field, Textarea, Password field, Card number field and Number input. They have no `hideLabel` and no `label`
   switch. A typed form entry always needs a visible label: once the user types, the placeholder is gone and nothing else
   says what the value is.
 - **Can be hidden, shown by default:** Select, Code input and Segmented control.

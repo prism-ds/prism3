@@ -6533,6 +6533,165 @@
         }
       ]
     },
+    "number-input": {
+      "codeOnly": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame's minimum."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
+          "description": "the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field's input is 14px. So under `@media (pointer: coarse)` the code sets the small input's font size to 16px. The token (`type.body.sm`) and the Figma member stay at 14. The small field stays the small Button's height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4)."
+        },
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "touch-target-expansion — each button draws a 20 or 24px glyph, and in code its hit area is 44px wide and as tall as the field's tap area, through a transparent `::before` inset outward and centered on the glyph: 44×36px at small, 44×44 at medium and 44×56 at large at the default density. At compact, where a medium field is drawn 36px, a medium button's area stays 44 tall with the field's. The two centers are 44px apart, so the areas meet and never overlap. Small is under 44px tall by the owner's decision that a small field does not grow on touch (#4017), and it clears the 24px of WCAG 2.5.8. This replaces the flush icon button's own 44×44 at small, which would reach past the field onto the label and the message."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "CARRIED",
+          "description": "the BUTTONS' PLACE (#4017, #2606) — the plus button's center is on the center line of a text field's trailing icon and a Select's chevron, and the minus button's center is 44px before it. In code give the plus button a cell as wide as the field's icon (16, 18 or 20px at small, medium and large) at the end of the row and center the 20, 20 or 24px button in it, so it reaches past the cell evenly. Figma draws the same cells."
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED",
+          "description": "style — not projected: the field's edge is the brand's Field style setting, not a prop or a Figma variant: `outline` draws a box, `underline` one line under the value. In code the brand sets it once and every field takes it (#2695)."
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED",
+          "description": "pending — not projected: its delta is a runtime spinner with no distinct static skin a designer picks from a matrix. In code a spinner sits before the buttons while async validation resolves, at the field's icon size (Spinner 16, 18 or 20px at small, medium and large), the buttons stay, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`."
+        },
+        {
+          "class": "not-projected",
+          "disposition": "LOWERED",
+          "description": "empty — not projected: in Figma the empty field IS the rest, hover and focus-visible members, which show the `placeholder` layer, and `filled` is the member showing the `value` layer. In code emptiness co-occurs with every interaction, so `empty` stays in `states` and is held out of the projected `stateAxis` with `pending`, leaving size(3) × status(4) × state(7) = 84 members. The placeholder and the value are one <input>: its `placeholder` attribute and its value, never two elements."
+        },
+        {
+          "class": "platform-owned",
+          "disposition": "LOWERED",
+          "description": "the FOCUS CARET — Figma draws a static bar before the placeholder on the focus-visible member. Code draws the browser's native caret, blinking, at the insertion point, with `caret-color` set from `color.field.caret` (the `caret` binding)."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the SPINBUTTON — a text input with role=\"spinbutton\", never `type=\"number\"`, which steps on a scroll, drops letters without saying so and breaks on locale marks. It carries aria-valuenow, aria-valuemin and aria-valuemax only when set, and aria-valuetext with the formatted number and its unit (\"2.5 kilograms\"). An empty field, or text that is not a number, carries no aria-valuenow."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the STEPPER BUTTONS — each is a <button type=\"button\" tabindex=\"-1\"> (APG), out of the Tab order because the arrow keys do the same job, and still reached by pointer, touch and voice, never aria-hidden. Each has aria-controls naming the input and a name from decrementLabel and incrementLabel. A press does not move focus or open the phone's keyboard. At a limit the button takes aria-disabled=\"true\", not native disabled, and a press does nothing."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "HOLDING A BUTTON (#2606, 4 A) — it repeats after 400ms with a mouse or 600ms by touch, then every 60ms, and stops at the limit or on release. By touch a single step happens on release, and a finger that becomes a scroll steps nothing."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "STEPPING (#2606, 5 A) — the first press or arrow key in an empty field gives 0, or the limit nearest 0. A number between steps goes to the next whole step, counted from min, or from 0 with no min. A number past a limit comes back to that limit. Steps round to the step's own decimals, so 0.1 and 0.2 make 0.3."
+        },
+        {
+          "class": "runtime-behavior",
+          "disposition": "REFUSED",
+          "description": "the TYPED NUMBER IS KEPT (#2606) — nothing is blocked, moved into range or rounded. On leaving the field or pressing Enter, a valid number is formatted, and one outside the limits, with too many decimals or that is not a number stays as typed with the error. After the first error the message updates as the user types."
+        },
+        {
+          "class": "keyboard-and-focus",
+          "disposition": "REFUSED",
+          "description": "no wheel — the number never changes on a mouse wheel or a scroll gesture."
+        },
+        {
+          "class": "localization",
+          "disposition": "REFUSED",
+          "description": "READING A NUMBER (#2606, 7 A) — typed and pasted text is read by the locale's own decimal and thousands marks and digits, and a mark in the wrong place is an error rather than a guess: \"1.5\" in German is not 15. Separators are written when the field is left, never while the user types. A hyphen or a dash is read as a minus sign, and a true minus sign is written."
+        },
+        {
+          "class": "platform-owned",
+          "disposition": "REFUSED",
+          "description": "the PHONE KEYBOARD — `inputmode=\"numeric\"` for whole numbers, `decimal` where decimals are allowed, and `text` where a negative number is allowed, because the iPhone's number pads have no minus sign."
+        },
+        {
+          "class": "announcement",
+          "disposition": "REFUSED",
+          "description": "the announcement — a button press writes the new value to the app's one shared polite live region, such as \"Weight 3 kilograms\", once on release when a button is held. An arrow-key change is announced by the spinbutton itself and is not written there again."
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED",
+          "description": "limits in Figma — min and max are code props. In Figma the designer shows a limit by setting that button's exposed state to disabled; in code the field sets aria-disabled from min and max."
+        },
+        {
+          "class": "visual-treatment",
+          "disposition": "UNSUPPORTED",
+          "description": "tabular figures — the number is set with font-variant-numeric: tabular-nums, so its width holds from one step to the next."
+        },
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the label / describedby WIRING — the host generates ids (useId), ties the FieldLabel to the input, stitches the FieldMessage into aria-describedby, and sets aria-invalid on error. Figma has no accessibility tree and no node-to-node reference, so the nested label and message are associated by proximity alone."
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "RTL — logical properties mirror the row: the leading icon and the prefix sit at the right, the suffix and the buttons at the left, with plus at the edge. An icon in the leading slot flips only if it points a direction, such as an arrow. The number itself reads left to right (`dir=\"ltr\"` on the input), so a minus sign stays before the digits. It sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first). The minus and plus glyphs are not mirrored."
+        }
+      ],
+      "notes": {
+        "contested": [
+          "The Queue tile draws Text field's glyph until the owner approves a drawing of its own (#2606).",
+          "The Figma placeholder is \"0\", the value \"1\", the prefix \"$\" and the suffix \"kg\". Sample copy, held for the owner on the PR."
+        ],
+        "unverified": [
+          "VoiceOver with role=\"spinbutton\" on a text input: React Aria removes the role, and its code says VoiceOver cannot focus one. The recorded decision keeps it, so the coded field is tried on an iPhone and a Mac before release, and the question comes back to the owner if VoiceOver cannot reach it (#2606).",
+          "The two buttons are wider than the cells they are centered in. Slider's halo overflows its frame the same way; that the host centers a nested instance so is a live check on the PR."
+        ],
+        "evolution": [
+          "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
+          "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
+          "2026-10-14 (#2427, Q286 A): a component apart from Counter, built from Text field; treatment D and the name approved.",
+          "2026-12-22 (#2606): the owner took A on all seven questions of the proposal; this file's header lists them.",
+          "2026-12-22 (#2606): the proposal's wrapper for the read-only buttons was not built. A frame whose children are all hidden keeps its size on the host (#5424), so with the switch off it left a gap. The schema lets a switch sit on a part that some states leave out instead."
+        ],
+        "projection": []
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.style",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
+          "reason": "empty"
+        }
+      ]
+    },
     "banner": {
       "codeOnly": [
         {
