@@ -30621,10 +30621,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     const f0 = await start({ button: DUE, [TF]: DUE }, [], { rtlSets: [TF] });
     await press(TF); await press(TF);
     // The drawer draws again as the new brand's count answers; the sets aren't read again, since the person has pressed a row.
-    const seq = await page.evaluate(() => window.__h.seq);
+    // An earlier count can still be out, so the wait is for the row itself.
     await brand(['checkbox-group']);
-    await page.waitForFunction((x) => window.__h.seq > x, seq, WAIT);
-    await settle(page);
+    await page.waitForFunction((x) => !document.querySelector(`[data-p3="update-drawer"] .p3-upd-pick[data-id="${x}"]`), TF, { timeout: 5000 }).catch(() => {});
     await pRest(page);
     const f1 = await pRead(page);
     if (f1.on.includes('theme')) await again(() => press('theme'));

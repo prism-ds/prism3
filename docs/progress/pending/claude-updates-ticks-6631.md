@@ -28,3 +28,11 @@ three partial memories: `heldAdd`, `seen` and `guidesOwn`.
 this fault in another place, so the arm now expects one read, not two. The second read still happens when nobody pressed Theme,
 and section 6631 holds it. A set the check found that no update had recorded used to leave the list when it was unticked; it now
 stays, unticked, as every other row does.
+
+**With the right-to-left rows (#6604).** Both changed the same lines. A set that waits for Theme is out of the update and out of the
+count, and its tick is kept under it: left alone it joins with Theme, unticked by hand it stays out. Three faults showed only
+with the two together, and section 6631-rtl holds each:
+
+- Unticking Theme where a ticked set waits for it left no row in, which read as clearing the list, so the set never came back.
+- A set a check found stayed ticked, and listed, once its updates were off or it was off the file's list.
+- A set taken off the brand's list while the drawer was open kept its row until the file was read again.
