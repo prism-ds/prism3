@@ -11,3 +11,5 @@
 - Not drawn, because the Figma set has no axis for them: a button's `width`, an icon's `tone`, a row's own states, a field's single style (Number input's included). The test lists each by hand.
 - Provider logos are shown on both grounds: some are made for dark buttons. Their page is 115 KB compressed, the largest.
 - The anatomy drawing with numbered parts, and the pictures beside Do and Don't, are not here: the plan doesn't say where a part sits, and the pairs were composed by hand in the design.
+- The page test holds that a row's drawings differ from each other, and the inverse ones from the pale ones. The matches that are meant are typed there, each with why. Before this it passed with every value drawn as the first, or the inverse row in dark ink on the dark ground.
+- A row of drawings is a Tab stop only while it has something to scroll, set by `docs.js` as it does for tables. So without script, a browser that doesn't focus scrolling boxes itself can't reach one by keyboard.
