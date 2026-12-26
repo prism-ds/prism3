@@ -1860,8 +1860,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   font-size: var(--p3-fs-14); line-height: var(--p3-lh-normal);
 }
 .p3-sg-head { display: grid; gap: var(--p3-space-100); }
-.p3-sg-hrow { display: flex; align-items: center; gap: var(--p3-space-200); }
-.p3-sg-title { margin: 0; flex: 1 1 auto; font-size: var(--p3-fs-20); font-weight: var(--p3-fw-bold); letter-spacing: var(--p3-ls-tightest); line-height: var(--p3-lh-compact); }
 .p3-sg-intro { margin: 0; color: var(--p3-text-2); line-height: var(--p3-lh-cozy); }
 .p3-sg-note { display: flex; align-items: center; gap: var(--p3-space-100); margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-sg-note > .p3-ico { color: var(--p3-icon-2); }
@@ -1880,7 +1878,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 }
 .p3-sg-sec-title { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); line-height: var(--p3-lh-compact); }
 /* The heading rule (TY2 A, #2215): a card's title is L1, so its content starts space-300 after it; the card's gap is
-   space-200, which the untitled Draw card keeps. (Its page title, .p3-sg-title, is a page title, not a level.) */
+   space-200, which the untitled card with the add keeps. */
 .p3-sg-sec-title { margin-block-end: calc(var(--p3-space-300) - var(--p3-space-200)); }
 .p3-sg-plain { display: grid; gap: var(--p3-space-200); min-width: 0; margin: 0; padding: 0; border: 0; }
 .p3-sg-selrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--p3-space-150); }
@@ -1934,37 +1932,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-sg-swatch { display: inline-block; flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-md); overflow: hidden; }
 .p3-sg-swatch > span { display: block; width: 100%; height: 100%; }
 .p3-sg-textarea { width: 100%; min-height: var(--p3-ctl-h); resize: vertical; font-family: var(--p3-font-mono); }
-/* The run: the summary and Draw, then (variant 1) the table list. */
+/* The summary and the add. */
 .p3-sg-runbar { display: flex; align-items: center; gap: var(--p3-space-200); }
 .p3-sg-sum { flex: 1 1 auto; min-width: 0; color: var(--p3-text-2); }
 .p3-sg-sum > b { color: var(--p3-text); font-weight: var(--p3-fw-emphasis); }
 .p3-sg-draw { min-height: var(--p3-ctl-h); }
-.p3-sg-prog { display: grid; gap: var(--p3-space-150); min-width: 0; }
-/* The cleanup offer (Q412 A, #2816): the run's list of tables the generator no longer draws, then Remove. */
-.p3-sg-cleanup { display: grid; gap: var(--p3-space-150); min-width: 0; }
-.p3-sg-cleanup-list { margin: 0; padding-left: var(--p3-space-300); color: var(--p3-text); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); overflow-wrap: anywhere; }
-.p3-sg-cleanup-foot { display: flex; justify-content: flex-end; gap: var(--p3-space-150); }
-.p3-sg-runhead { display: flex; align-items: center; gap: var(--p3-space-150); }
-.p3-sg-runline { flex: 1 1 auto; min-width: 0; font-weight: var(--p3-fw-emphasis); }
-.p3-sg-summary { margin: 0; overflow-wrap: anywhere; }
-.p3-sg-tlist {
-  margin: 0; padding: 0; list-style: none; max-height: calc(8 * var(--p3-ctl-h)); overflow: auto;
-  border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl);
-}
-.p3-sg-trow {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-xs);
-  padding: var(--p3-space-050) var(--p3-space-150); border-top: var(--p3-bw-hairline) solid var(--p3-line-1);
-}
-.p3-sg-trow:first-child { border-top: 0; }
-.p3-sg-trow > .p3-ico { color: var(--p3-ok-icon); }
-.p3-sg-trow[data-status="failed"] > .p3-ico { color: var(--p3-bad-icon); }
-.p3-sg-wait { box-sizing: border-box; flex: none; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) dashed var(--p3-icon-2); border-radius: var(--p3-radius-pill); }
-.p3-sg-tname { flex: 1 1 auto; min-width: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-.p3-sg-tname > b { color: var(--p3-text); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); }
-.p3-sg-tstatus { flex: none; color: var(--p3-text-2); font-size: var(--p3-fs-12); }
-.p3-sg-trow[data-status="failed"] .p3-sg-tstatus, .p3-sg-reason { color: var(--p3-bad-text); }
-.p3-sg-why { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); width: 100%; padding-left: var(--p3-space-300); font-size: var(--p3-fs-12); }
-.p3-sg-reason { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 /* The options: a group per kind in the selection, each lever a name, its control and its hint. */
 .p3-sg-ogroup { display: grid; gap: var(--p3-space-150); padding-top: var(--p3-space-150); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
 .p3-sg-ogroup:first-child { padding-top: 0; border-top: 0; }

@@ -16995,7 +16995,7 @@ const EXPECT_HEADINGS = {
     L3: ['Button icons', 'Medium button label & icon', 'Control label weight', 'Button minimum width', 'Field style', 'Search field style', 'Tag style', 'Dialog title size', 'Banner style', 'Radio dot size', 'Current page indicator'],
   },
   // #2215: the plugin's Build style guides page, with SG_RING_CATALOG posted (every kind selected, so every option group
-  // draws). Its page title is not a level (HEADING_EXEMPT).
+  // draws).
   'style-guides': {
     L1: ['What to draw', 'Options'],
     L2: ['All tables', 'Color', 'Spacing and size', 'Font variables', 'Text styles'],
@@ -17033,9 +17033,8 @@ const HEADING_FLOOR = {
 /** Elements a sweep may find with a heading's tag or a heading's weight or size that are not one of the levels, each with
  *  the reason it is not (a selector, then the reason; the reason is held to 20 characters or more). Empty when pass 1
  *  landed: every heading element and every heading-styled text in the levers pane was one of the three levels or a table
- *  header. #2215 adds the Build style guides page's own title, the one page title the sweep reaches. */
+ *  header. #4497 took the Build style guides page's own title off the list: nothing drew it. */
 const HEADING_EXEMPT = [
-  ['h1.p3-sg-title', 'a page title, not a section level: the rule (TY2 A) sets the levels inside a page and leaves page titles (the preview\'s, the dialogs\') as they are'],
   ['.p3-mo-dtitle', 'the title of Motion\'s second view, over its sections as a page title is over a page\'s'],
   // #5484 (Q-MO7 A): the tables lent to Motion's All details keep the Style guide's own headings, as they do in every preview.
   ['[data-p3="motion-reference"] *', 'a preview\'s own headings, on the brand\'s page: legacy markup lent to the settings pane, outside the chrome\'s levels'],
@@ -17145,8 +17144,7 @@ const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
   for (const n of pane.querySelectorAll('.p3-icol-title')) if (vis(n)) add('L2', n, 'group title', n.closest('.p3-icol-head'));
   for (const n of pane.querySelectorAll('.p3-lgrid-name > b')) if (vis(n)) add('L2', n, 'breakpoint name', n.parentElement);
   for (const n of pane.querySelectorAll('.p3-field-label')) if (vis(n)) { const th = !!n.closest(TABLE_HEADS); add(th ? 'TH' : 'L3', n, th ? 'table header' : 'field label', n.closest('.p3-slider-head') ?? n); }
-  // The Build style guides page (#2215): a card's title is L1, an option group's title L2, a field's name L3. Its page
-  // title (`.p3-sg-title`) is not a level: it is in HEADING_EXEMPT, with its reason.
+  // The Build style guides page (#2215): a card's title is L1, an option group's title L2, a field's name L3.
   for (const n of pane.querySelectorAll('.p3-sg-sec-title')) if (vis(n)) add('L1', n, 'card title', n);
   for (const n of pane.querySelectorAll('.p3-sg-ogroup-title')) if (vis(n)) add('L2', n, 'option group title', n);
   for (const n of pane.querySelectorAll('.p3-sg-field-name')) if (vis(n)) add('L3', n, 'field label', n);
