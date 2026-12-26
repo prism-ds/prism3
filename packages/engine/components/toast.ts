@@ -304,7 +304,7 @@ export const toast: ComponentDef = {
   },
 
   accessibility: {
-    role: 'The toast sits in a shared `role="status"` live region (polite, `aria-atomic="true"`), inside a landmark labeled "Notifications"; while a modal dialog is open, in the dialog\'s own. The toast itself takes no role and never takes focus.',
+    role: 'The toast sits in one shared `role="status"` live region (polite, `aria-atomic="true"`), inside a landmark labeled "Notifications". While a modal dialog is open, it sits in the dialog\'s own. The toast itself takes no role and never takes focus.',
     wcag: [
       '4.1.3 Status Messages (the message is announced through a live region without moving focus)',
       '2.2.1 Timing Adjustable (a toast with no action shows for at least 5 seconds, pausing on hover, focus and a hidden window; a toast with an action does not time out)',

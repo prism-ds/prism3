@@ -118,7 +118,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Move focus to a sensible place after a dismiss
-- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
+- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it. It is the dialog's message region, not the toast's
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 - Put the inline link after the last word of the body. The design file shows it on its own line under the text; code does not.
 

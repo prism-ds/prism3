@@ -114,7 +114,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- Announce through the one polite `role="status"` region the whole app shares, never a region of this component's own (Textarea's character count is the one exception). While a modal dialog is open, use the one inside the dialog
+- Announce through the one polite `role="status"` region the whole app shares, never a region of this component's own (Textarea's character count is the one exception). It is on the page and empty from app start; clear your message when it no longer applies. While a modal dialog is open, use the dialog's message region, not the toast's
 - In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name
 - Default to optimistic: flip immediately, then revert and say what failed if the effect did not take
 - Guard the re-toggle race: until the effect resolves, set `aria-disabled="true"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don't use the native disabled attribute, which drops keyboard focus
