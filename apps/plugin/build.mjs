@@ -294,7 +294,7 @@ const buildUiHtml = async (id) => {
     // `chromeCss` resolves the virtual `p3:chrome-css` the studio's entry imports (UI redesign S1.1):
     // the shell's variables, fonts and rules as TEXT, so the UI stays one self-contained file. Without
     // it this build stops at `Could not resolve "p3:chrome-css"`.
-    // #5787: the panel never draws a provider mark, so their outlines stay out (`drop-mark-outlines.mjs`).
+    // #5787: a provider mark no picture draws comes without its outlines (`drop-mark-outlines.mjs`).
     // #4869: a release packs the definitions' text here as it does in the main thread (`pack-def-text.mjs`).
     plugins: [release ? packDefTextPlugin : maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
     write: false,
@@ -328,7 +328,7 @@ const buildUiHtml = async (id) => {
   const outlines = await markOutlinesIn(js);
   if (outlines) {
     throw new Error(
-      `apps/plugin/${outName}/ui.html: ${outlines} provider mark outlines reached the panel, which never draws one. ` +
+      `apps/plugin/${outName}/ui.html: ${outlines} provider mark outlines reached the panel that no picture draws. ` +
         `Is dropMarkOutlinesPlugin still in this bundle's plugins? See #5787.`,
     );
   }

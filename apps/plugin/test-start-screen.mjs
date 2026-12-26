@@ -2602,6 +2602,109 @@ console.log('\n12. focus stays on the page after the last row goes and after the
   }
 }
 
+// ── §13 — a component's details show its picture, in the brand's light mode (#5484 round two, PR B) ────────────
+// Typed from the owner's decision (2026-12-24) and from `out/aurora.tokens.json`, never read from the drawing code: Aurora's
+// page is white in light and #171719 in Dark, and its primary button is #007cbb. The tool is in its own dark theme here.
+console.log('\n13. a component\'s details show its picture');
+{
+  const aurora = JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8')).aurora;
+  const seen = (page) => page.evaluate(() => {
+    const el = document.querySelector('[data-p3="component-picture"]');
+    if (!el) return null;
+    const pic = el.firstElementChild, a = el.getBoundingClientRect(), b = pic?.getBoundingClientRect();
+    return { set: el.dataset.set, role: el.getAttribute('role'), label: el.getAttribute('aria-label'), page: getComputedStyle(el).backgroundColor, focusable: el.querySelectorAll('a,button,input,[tabindex]').length,
+      inside: !!b && b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1, w: b?.width ?? 0, h: b?.height ?? 0,
+      line: pic ? (parseFloat(getComputedStyle(pic).zoom) || 1) * parseFloat(getComputedStyle(pic).getPropertyValue('--pv-border-width-hairline')) : 0,
+      fills: [...el.querySelectorAll('span')].map((x) => getComputedStyle(x).backgroundColor), tool: document.documentElement.dataset.theme };
+  });
+  for (const width of [1280, 760, 380]) {
+    const { page, errors } = await openPanel({ width, height: 900 });
+    await post(page, { type: 'restore-input', input: aurora });
+    await post(page, { type: 'theme-pref', pref: 'dark' });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    for (const [name, set] of [['Dialog', 'dialog'], ['Tabs', 'tabs'], ['Radio', 'radio-group'], ['Image', 'image']]) {
+      await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: new RegExp(`^${name}`) }).first());
+      await page.waitForFunction((x) => document.querySelector('[data-p3="component-picture"]')?.dataset.set === x, set, { timeout: 4000 }).catch(() => {});
+      if (width < 820) await hooks.click(page.getByText('Preview', { exact: true }).first());
+      // The stage is fitted a frame after it first has a width, so wait for the fit before reading it.
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-p3="component-picture"]'), b = el?.firstElementChild?.getBoundingClientRect();
+        return !!b && b.width > 0 && b.right <= el.getBoundingClientRect().right + 1;
+      }, null, { timeout: 4000 }).catch(() => {});
+      const s = await seen(page);
+      ok(s?.set === set && s.w > 20 && s.h > 20 && s.inside, `picture at ${width}: ${name} shows ${set}, whole, inside its box — ${s && [s.set, Math.round(s.w), Math.round(s.h), s.inside]}`);
+      ok(s?.page === 'rgb(255, 255, 255)' && s.tool === 'dark', `picture at ${width}: ${name} stands on the brand's light page while the tool is dark — ${s && [s.page, s.tool]}`);
+      ok((s?.line ?? 0) >= 0.99, `picture at ${width}: ${name} keeps a 1px line however far it is shrunk — ${s?.line}`);
+      ok(s?.role === 'img' && !!s.label?.startsWith('Picture of ') && s.label.includes(name) && s.focusable === 0, `picture at ${width}: ${name} is one named image with nothing to tab to — ${s && [s.role, s.label, s.focusable]}`);
+      if (name === 'Dialog') ok(s?.fills.includes('rgb(0, 124, 187)'), `picture at ${width}: Dialog's Save button is the brand's #007cbb`);
+      if (width < 820) await hooks.click(page.getByText('Settings', { exact: true }).first());
+    }
+    ok(errors.length === 0, `picture at ${width}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+
+  // Every family's details, not four: each has a picture with something in it. A logo whose outline the build dropped
+  // has a path with no size, which is how Wallet button came to be a black box.
+  {
+    const { page, errors } = await openPanel();
+    await post(page, { type: 'restore-input', input: aurora });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    const names = page.locator('[data-p3="cp-name"]');
+    const done = new Set(), blank = [];
+    for (let i = 0; i < await names.count(); i++) {
+      await hooks.click(names.nth(i));
+      const title = await page.locator('[data-p3="components-detail-title"]').textContent();
+      // Buttons shows its specimen, which `preview/sections` draws.
+      if (done.has(title) || title === 'Buttons') continue;
+      done.add(title);
+      const why = await page.evaluate(() => {
+        const el = document.querySelector('[data-p3="component-picture"]');
+        if (!el) return 'no picture';
+        const b = el.firstElementChild?.getBoundingClientRect();
+        if (el.getAttribute('role') !== 'img' || !el.getAttribute('aria-label')) return `not a named image: ${el.textContent}`;
+        if (!b || b.width < 1 || b.height < 1) return 'empty';
+        const hollow = [...el.querySelectorAll('svg path')].filter((p) => !p.getAttribute('d')).length;
+        return hollow ? `${hollow} paths with no outline` : '';
+      });
+      if (why) blank.push(`${title}: ${why}`);
+    }
+    // The floor is typed: a list that stopped short would pass with an empty `blank`.
+    ok(done.size >= 44 && blank.length === 0, `picture: every family's details show a whole picture — ${done.size} read; ${blank.join('; ') || 'none blank'}`);
+    ok(errors.length === 0, `picture: no console errors across every family (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+
+  // The brand's settings reach the picture. Control shape is Boxed `radius.none`, Pill `radius.capsule` (#3765).
+  const corners = [];
+  for (const controlShape of ['boxed', 'pill']) {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: { ...aurora, controlShape } });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: /^Toggle button/ }).first());
+    corners.push(await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-p3="component-picture"] span')].map((x) => parseFloat(getComputedStyle(x).borderTopLeftRadius) || 0))));
+    await page.close();
+  }
+  ok(corners[0] === 0 && corners[1] >= 20, `picture: Control shape reaches the picture, Boxed square and Pill round — ${corners}`);
+
+  // A set that can't be drawn says so. The fault: the drawing of Dialog's title throws.
+  {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: aurora });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    await page.evaluate(() => {
+      const real = String.prototype.replace;
+      String.prototype.replace = function (...a) { if (String(this) === 'Dialog title') throw new Error('cannot draw'); return real.apply(this, a); };
+    });
+    await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: /^Dialog/ }).first());
+    const said = await page.evaluate(() => {
+      const el = document.querySelector('[data-p3="component-picture"]');
+      return el && { role: el.getAttribute('role'), line: el.querySelector('[data-p3="component-picture-none"]')?.textContent, sets: document.querySelectorAll('[data-p3="component-set"]').length };
+    });
+    ok(said?.line === 'Dialog has no picture here.' && said.role === null && said.sets > 0, `picture: a set that can't be drawn says so, and the details still show — ${JSON.stringify(said)}`);
+    await page.close();
+  }
+}
+
 await browser.close();
 server.close();
 await finish();

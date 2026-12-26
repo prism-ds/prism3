@@ -1214,6 +1214,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-dhead { display: grid; gap: var(--p3-space-025); padding: 0 var(--p3-space-050) var(--p3-space-200); }
 .p3-cp-dtitle { margin: 0; color: var(--p3-text); font-size: var(--p3-fs-20); font-weight: var(--p3-fw-bold); letter-spacing: var(--p3-ls-tightest); line-height: var(--p3-lh-compact); }
 .p3-cp-dhead .p3-sub { margin: 0; }
+/* A component's picture on the brand's own page color (#5484). That color is the brand's, so `preview/picture.ts` writes it with the picture's other values. */
+.p3-pic { display: grid; place-items: center; min-width: 0; padding: var(--p3-space-400) var(--p3-space-200); overflow: hidden; }
+.p3-pic-none { margin: 0; }
 /* A family's settings, under its row in the list (#2815 step 1): Button options, in the chrome's inks. A `.p3-icol` group
    (its L2 title, its L3 lever names, its gaps), drawn as a card on the levers gray rather than with the group's rule. */
 .p3-icol.p3-cp-optsec { padding: var(--p3-space-300); margin-block: var(--p3-space-100) var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-xl); background: var(--p3-levers-bg); font-family: var(--p3-font-ui); }
