@@ -23,7 +23,8 @@
  *     to another step (`reassigned`, #4017).
  *   · `schema/payload-manifest.json` — the files the engine writes for a consumer.
  *
- * plus the rename ledger, `component-renames.ts` (`COMPONENT_RENAMES`), at HEAD, which says which
+ * plus each component's own definition (`components/`), read only when a token name was given to another step (#6644): the
+ * token each value of a prop reads is in no other record. And the rename ledger, `component-renames.ts` (`COMPONENT_RENAMES`), at HEAD, which says which
  * disappearance is a rename. And the change notes the fold consumes, verbatim, under "In detail".
  *
  * A version whose base or head lacks one of the five records is refused, not guessed at: that is the
@@ -39,7 +40,8 @@
  *             not move with it. A token with a deprecation keeps its MAJOR (docs/30 "Deprecations").
  *             Also (#6620) what changes under a name that stays, or stops arriving, with no error to say so: a prop's
  *             default, what a component is when a prop is left out, a token name given to another step, and a file
- *             that is no longer written. And a prop a component now needs, new or not: code without it is wrong.
+ *             that is no longer written. A prop's value that reads such a token is listed too (#6644): code that says the
+ *             value draws another size. And a prop a component now needs, new or not: code without it is wrong.
  *   new       a name is added, and nothing has to use it. Nothing that already resolves changes.
  *   fix       a set that builds differently (its surface digest moved) with no name added or removed on it, or
  *             any set that builds differently and has a reader summary.
@@ -79,6 +81,9 @@
  *    only as "builds differently" (its digest moves), never by name.
  * 3. A CODED PROP RENAME has no ledger, so it reads as one prop removed (breaking) and one added (new).
  *    The class is right; the pairing is not drawn.
+ * 4. A PROP'S VALUE IS LISTED AS MOVED only where the value itself is a token (`size.x-small`). A part of the component that
+ *    reads one (`size.small.icon`) is how the component is built, and a value given a different token isn't seen here; where
+ *    the size it had moved to a new value, the gate fails on it.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
@@ -115,6 +120,8 @@ export type ReleaseItem = {
   /** The def id: the set's name in Figma, and the key the plugin filters by. */
   component?: string;
   property?: string;
+  /** The one value of `property` the item is about, where `values` holds what it became. */
+  value?: string;
   /** The values added or removed on one property, in its order. */
   values?: string[];
   token?: string;
@@ -197,7 +204,9 @@ type Reassigned = { path: string; replacedBy: string; was: number; now: number }
 type Contract = { guaranteed: Record<string, string>; deprecations: { path: string; replacedBy: string }[]; reassigned: Reassigned[] };
 type Rename = { def: string; kind: 'value' | 'axis' | 'drop' | 'def' | 'combine'; axis?: string; value?: string; from?: string; to?: string; own?: string };
 /** `files`: the pattern of each file the engine writes for a consumer. */
-export type Snapshot = { axes: Axes; surface: Surface; components: Components; contract: Contract; files: string[]; ledger: Rename[] };
+export type Snapshot = { axes: Axes; surface: Surface; components: Components; contract: Contract; files: string[]; ledger: Rename[]; bindings?: Bindings };
+/** Each component's tokens by binding key, e.g. `icon` → `size.x-small` → `icon.size.xs`, as its definition has them. */
+type Bindings = Record<string, Record<string, string>>;
 
 /** The ledger is TypeScript that imports nothing, so a copy of it at any commit can be loaded as it stood. */
 const ledgerAt = async (ref: string | null): Promise<Rename[]> => {
@@ -232,6 +241,24 @@ export const snapshotAt = async (ref: string | null): Promise<Snapshot> => {
     files: (raw.manifest as { payload: { pattern: string }[] }).payload.map((p) => p.pattern).filter((p) => p.startsWith('out/')),
     ledger: await ledgerAt(ref),
   };
+};
+
+/** The definitions import only the engine, so a copy of its sources at any commit can be loaded as it stood. */
+const bindingsAt = async (ref: string | null): Promise<Bindings> => {
+  const load = async (root: string): Promise<Bindings> => {
+    const mod = (await import(pathToFileURL(join(root, 'packages/engine/components/index.ts')).href)) as { componentDefs: readonly { id: string; tokens: Record<string, string> }[] };
+    return Object.fromEntries(mod.componentDefs.map((d) => [d.id, d.tokens]));
+  };
+  if (ref === null) return load(REPO);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-release-defs-'));
+  try {
+    const tar = join(dir, 'engine.tar');
+    const r = git('archive', '--format=tar', '-o', tar, ref, '--', 'packages/engine', ':(exclude)packages/engine/out');
+    if (!r.ok || spawnSync('tar', ['-xf', tar, '-C', dir]).status !== 0) throw new Error(`the definitions at ${ref.slice(0, 8)} cannot be read, so which values moved with a token is unknown: ${r.err}`);
+    return await load(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 };
 
 // ---- the diff ----------------------------------------------------------------------------------------
@@ -349,6 +376,13 @@ const figmaItems = (b: Snapshot, h: Snapshot, summaries: ReadonlyMap<string, str
   return once(out);
 };
 
+/** The token names given to another step since `b`. Both names are live, so the names alone show an added token and nothing
+ *  else (`REASSIGNED_PATHS`, version.ts). */
+const givenAway = (b: Snapshot, h: Snapshot): Reassigned[] => {
+  const known = new Set(b.contract.reassigned.map((r) => `${r.path} ${r.now}`));
+  return h.contract.reassigned.filter((r) => r.path in b.contract.guaranteed && !known.has(`${r.path} ${r.now}`));
+};
+
 const codeItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
   const out: ReleaseItem[] = [];
   const renamed = renamedIds(b.components, h.components, h.ledger);
@@ -376,6 +410,14 @@ const codeItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
       const gone = v0.filter((v) => !v1.includes(v)), added = v1.filter((v) => !v0.includes(v));
       if (gone.length) out.push({ class: 'breaking', area: 'code', kind: 'prop-value-removed', component: id, property: name, values: gone, text: `${N}: ${code(name)} no longer takes ${list(gone)}.` });
       if (added.length) out.push({ class: 'new', area: 'code', kind: 'prop-value-added', component: id, property: name, values: added, text: `${N}: ${code(name)} takes ${added.length === 1 ? 'a new value,' : 'new values:'} ${list(added)}.` });
+      // A value that stays, reading a token name that was given to another step (#6644): the same word is now another size.
+      const reads0 = b.bindings?.[old], reads1 = h.bindings?.[id];
+      for (const v of v0) for (const r of givenAway(b, h)) {
+        if (!v1.includes(v) || reads0?.[`${name}.${v}`] !== r.path || reads1?.[`${name}.${v}`] !== r.path) continue;
+        const instead = v1.find((w) => reads1[`${name}.${w}`] === r.replacedBy);
+        out.push({ class: 'breaking', area: 'code', kind: 'prop-value-reassigned', component: id, property: name, value: v, from: `${r.was}px`, ...(instead ? { to: instead } : {}), values: [`${r.now}px`],
+          text: `${N}: the ${code(name)} value ${code(v)} is now ${r.now}px, not ${r.was}px.${instead ? ` The ${r.was}px size is ${code(instead)}.` : ''}` });
+      }
       // A type string spells an enum's values, so a value change moves it too; retyped means a change beyond that.
       if (!p.values && !q.values && (p.type ?? '') !== (q.type ?? ''))
         out.push({ class: 'breaking', area: 'code', kind: 'prop-retyped', component: id, property: name, from: p.type ?? '', to: q.type ?? '', text: `${N}: ${code(name)} changes type, from ${code(p.type ?? 'none')} to ${code(q.type ?? 'none')}.` });
@@ -414,9 +456,7 @@ const tokenItems = (b: Snapshot, h: Snapshot): ReleaseItem[] => {
       out.push({ class: 'breaking', area: 'tokens', kind: 'token-retyped', token: path, from: type, to: g1[path], text: `${code(path)} changes type, from ${type} to ${g1[path]}.` });
     }
   }
-  // Both names are live, so the names alone show an added token and nothing else (`REASSIGNED_PATHS`, version.ts).
-  const known = new Set(b.contract.reassigned.map((r) => `${r.path} ${r.now}`));
-  for (const r of h.contract.reassigned) if (r.path in g0 && !known.has(`${r.path} ${r.now}`))
+  for (const r of givenAway(b, h))
     out.push({ class: 'breaking', area: 'tokens', kind: 'token-reassigned', token: r.path, from: `${r.was}px`, to: r.replacedBy, values: [`${r.now}px`], text: `${code(r.path)} is now ${r.now}px, not ${r.was}px. The ${r.was}px step is ${code(r.replacedBy)}.` });
   return out;
 };
@@ -438,7 +478,9 @@ export const buildRelease = async (o: { version: string; from: string; base: str
   const notes = [...o.notes].sort((a, b) => localeFreeCompare(a.slug, b.slug));
   const summaries = new Map<string, string>();
   for (const n of notes) for (const [id, s] of readerSummary(n)) summaries.set(id, summaries.has(id) ? `${summaries.get(id)} ${s}` : s);
-  const items = diffSnapshots(await snapshotAt(o.base), await snapshotAt(o.head), summaries);
+  const b = await snapshotAt(o.base), h = await snapshotAt(o.head);
+  if (givenAway(b, h).length) { b.bindings = await bindingsAt(o.base); h.bindings = await bindingsAt(o.head); }
+  const items = diffSnapshots(b, h, summaries);
   const counts = { breaking: 0, new: 0, fix: 0 };
   for (const i of items) counts[i.class]++;
   return { note: RELEASE_NOTE, version: o.version, from: o.from, date: o.date, base: o.base, counts, items, notes };

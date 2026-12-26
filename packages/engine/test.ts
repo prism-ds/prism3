@@ -47580,6 +47580,26 @@ arm: {
   ok(extra.length === 0, `#6620 release notes: and nothing else, so a renamed set is neither removed nor new, a prop a component needs isn\'t also a new one, and a default respelled is no change (${extra.join(' / ') || 'none'})`);
 }
 
+// ---- #6644 RELEASE NOTES: a prop's value whose token was given to another step is another size -----
+{
+  const comp = (values: string[]) => ({ name: 'Dot', props: [{ name: 'size', type: 'x', values }] });
+  const at = (names: string[], values: string[], reassigned: Snapshot['contract']['reassigned'], tokens: Record<string, string>): Snapshot => ({
+    axes: {}, surface: {}, components: { dot: comp(values) }, files: [], ledger: [], bindings: { dot: tokens },
+    contract: { guaranteed: Object.fromEntries(names.map((n) => [n, 'dimension'])), deprecations: [], reassigned },
+  });
+  const xs = { path: 's.xs', replacedBy: 's.2xs', was: 16, now: 18 };
+  const before = at(['s.xs', 's.sm'], ['x-small', 'small'], [], { 'size.x-small': 's.xs', 'size.small': 's.sm', 'size.small.icon': 's.xs' });
+  const said = (h: Snapshot): string => diffSnapshots(before, h).filter((i) => i.kind === 'prop-value-reassigned').map((i) => `${i.class} ${i.area}: ${i.text}`).join(' / ');
+  const names = ['s.2xs', 's.xs', 's.sm'];
+  // `size.small.icon` stays on `s.xs` throughout: a part's size is how the component is built, not what `small` means.
+  const grown = said(at(names, ['2x-small', 'x-small', 'small'], [xs], { 'size.2x-small': 's.2xs', 'size.x-small': 's.xs', 'size.small': 's.sm', 'size.small.icon': 's.xs' }));
+  ok(grown === 'breaking code: `Dot`: the `size` value `x-small` is now 18px, not 16px. The 16px size is `2x-small`.', `#6644 release notes: a value that reads a token given to another step is breaking, and names the value with the old size (${grown || 'nothing listed'})`);
+  const alone = said(at(names, ['x-small', 'small'], [xs], { 'size.x-small': 's.xs', 'size.small': 's.sm', 'size.small.icon': 's.xs' }));
+  ok(alone === 'breaking code: `Dot`: the `size` value `x-small` is now 18px, not 16px.', `#6644 release notes: with no value at the old size, the line doesn't name one (${alone || 'nothing listed'})`);
+  const kept = said(at(names, ['x-small', 'small'], [xs], { 'size.x-small': 's.2xs', 'size.small': 's.sm', 'size.small.icon': 's.xs' }));
+  ok(kept === '', `#6644 release notes: a value that moved to the token with its old size is no change (${kept || 'none'})`);
+}
+
 // ---- #1816 RENAME STAMPS: the fold fills a rename rule's `since`, and the gate checks it did ----------
 //
 // Two subjects, one block. `fillStamps` (`fold-stamps.ts`) is what `fold.ts` runs over the three stamp
