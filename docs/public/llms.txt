@@ -6,6 +6,10 @@ The engine is dependency-free TypeScript in `packages/engine/`, run with `npx ts
 
 This file is served at the site's root and at `/docs/llms.txt`. To read every guide in one request, fetch [llms-full.txt](https://prism3-ds.vercel.app/llms-full.txt).
 
+## Set up a Figma file
+
+- [Connect to Prism3 in a Figma file](agent-connect.md): for an agent whose person has the Prism3 plugin open in a Figma file. Two scripts to run through Figma's own connection, the order of work, how long to wait, and what each refusal means.
+
 ## Use the MCP server
 
 The server runs from a clone of the repository, with Node 20 or later and no install step: `npx --yes tsx@4 packages/engine/mcp.ts`, run from the clone's root. It speaks MCP over stdio. A client registers the same command with an absolute path, for example `{ "mcpServers": { "prism3": { "command": "npx", "args": ["--yes", "tsx@4", "/path/to/prism3/packages/engine/mcp.ts"] } } }`. [Connect an agent](https://github.com/prism-ds/prism3/blob/main/packages/engine/README.md#connect-an-agent-mcp) covers Claude Code, the protocol versions and where `export_theme` writes.
