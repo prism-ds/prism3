@@ -105,7 +105,7 @@ import { fmtRatio as stepPickerRatio } from '../../apps/studio/src/ui/step-picke
 import { FileShim } from '../../apps/plugin/file-shim';
 import { PENDING_STAMP, readStamps, auditStamps, onlyFilledStamps, onlyMovedNumber } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
-import { readerSummary } from './release-notes';
+import { diffSnapshots, readerSummary, type Snapshot } from './release-notes';
 import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
 import type { AnatomyPlan, ButtonLayout } from './anatomy-figma';
 import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES } from './anatomy-paste';
@@ -47520,6 +47520,84 @@ arm: {
   let threw = '';
   try { readerSummary({ slug: 'a-note', level: 'minor', prose: 'x\n\nReader summary:\n- tag: Bolder.' }); } catch (e) { threw = (e as Error).message; }
   ok(threw.startsWith('a-note: '), `#2875 reader summary: the fold refuses a line it cannot read, naming the note, rather than dropping it (${threw || 'accepted'})`);
+}
+
+// ---- #6620 RELEASE NOTES: a rename reads as a rename, and what breaks with no name gone is breaking -----
+// Two made-up versions and the lines they owe, as literals. `lint-release-notes.ts` checks the real pages against git, and
+// a version with none of these changes gives it nothing to check, so the rules are held here too.
+{
+  const set = (axes: Record<string, string[]>) => ({ axes, members: 1 });
+  const prop = (name: string, more: { required?: boolean; default?: unknown; values?: string[] } = {}) => ({ name, type: 'x', ...more });
+  const before: Snapshot = {
+    axes: { 'old-a': set({ size: ['small'], look: ['a'] }), pair: set({ size: ['small'] }), 'pair-calm': set({ size: ['small'] }), gone: set({}) },
+    surface: { 'old-a': { members: 1, sha256: '1' }, pair: { members: 1, sha256: '1' } },
+    components: {
+      'old-a': { name: 'OldA', props: [prop('size', { default: 'small' })] }, pair: { name: 'Pair', props: [] }, 'pair-calm': { name: 'Pair.Calm', props: [] },
+      item: { name: 'PairItem', props: [prop('max', { default: '99' }), prop('open', { default: false }), prop('href', { required: false }), prop('id', { required: true })] },
+    },
+    contract: { guaranteed: { 's.xs': 'dimension', 's.sm': 'dimension' }, deprecations: [], reassigned: [] },
+    files: ['out/a/kept.json', 'out/a/dropped.json'],
+    ledger: [],
+  };
+  const after: Snapshot = {
+    axes: { 'new-a': set({ size: ['small'], state: ['rest'] }), pair: set({ size: ['small'], tone: ['calm', 'loud'] }) },
+    surface: { 'new-a': { members: 1, sha256: '2' }, pair: { members: 1, sha256: '1' } },
+    components: {
+      'new-a': { name: 'NewA', props: [prop('size', { default: 'small' }), prop('src'), prop('alt', { required: true })] }, pair: { name: 'Pair', props: [prop('tone', { default: 'calm', values: ['calm', 'loud'] })] },
+      item: { name: 'Pair.Item', props: [prop('max', { default: 99 }), prop('open', { default: true }), prop('href', { required: true }), prop('id', { required: true })] },
+    },
+    contract: { guaranteed: { 's.xs': 'dimension', 's.sm': 'dimension', 's.2xs': 'dimension' }, deprecations: [], reassigned: [{ path: 's.xs', replacedBy: 's.2xs', was: 16, now: 18 }] },
+    files: ['out/a/kept.json', 'out/a/added.json'],
+    ledger: [
+      { def: 'old-a', kind: 'def', to: 'mid-a' }, { def: 'mid-a', kind: 'def', to: 'new-a' },
+      { def: 'pair-calm', kind: 'def', to: 'pair' }, { def: 'pair', kind: 'combine', axis: 'tone', own: 'loud' },
+    ],
+  };
+  const lines = diffSnapshots(before, after, new Map([['new-a', 'Its corners are square.']])).map((i) => `${i.class} ${i.area}: ${i.text}`);
+  const owed = [
+    'breaking figma: `gone` no longer builds. A set already in a file stays as it is.',
+    'breaking figma: `new-a`: the `look` property is gone.',
+    'breaking figma: `old-a` is now called `new-a`.',
+    'breaking figma: `pair-calm` is now called `pair`.',
+    'breaking code: `dropped.json` is no longer written.',
+    'breaking code: `Pair.Item`: `open` now defaults to `true`, not `false`.',
+    'breaking code: `PairItem` is now called `Pair.Item`.',
+    'breaking code: `OldA` is now called `NewA`.',
+    'breaking code: `Pair.Calm` is now called `Pair`.',
+    'breaking code: `NewA` now needs `alt`.',
+    'breaking code: `Pair.Item` now needs `href`.',
+    'breaking code: `Pair` with no `tone` is now `calm`, not `loud`.',
+    'breaking tokens: `s.xs` is now 18px, not 16px. The 16px step is `s.2xs`.',
+    'new figma: `new-a` has a new property, `state`, with the values `rest`.',
+    'new figma: `pair` has a new property, `tone`, with the values `calm` and `loud`.',
+    'new code: `NewA` has a new prop, `src`.',
+    'new code: `Pair` has a new prop, `tone`.',
+    'new tokens: `s.2xs` is a new dimension token.',
+    'fix figma: `new-a`: Its corners are square.',
+  ];
+  for (const l of owed) ok(lines.filter((x) => x === l).length === 1, `#6620 release notes: lists once: ${l}`);
+  const extra = lines.filter((l) => !owed.includes(l));
+  ok(extra.length === 0, `#6620 release notes: and nothing else, so a renamed set is neither removed nor new, a prop a component needs isn\'t also a new one, and a default respelled is no change (${extra.join(' / ') || 'none'})`);
+}
+
+// ---- #6644 RELEASE NOTES: a prop's value whose token was given to another step is another size -----
+{
+  const comp = (values: string[]) => ({ name: 'Dot', props: [{ name: 'size', type: 'x', values }] });
+  const at = (names: string[], values: string[], reassigned: Snapshot['contract']['reassigned'], tokens: Record<string, string>): Snapshot => ({
+    axes: {}, surface: {}, components: { dot: comp(values) }, files: [], ledger: [], bindings: { dot: tokens },
+    contract: { guaranteed: Object.fromEntries(names.map((n) => [n, 'dimension'])), deprecations: [], reassigned },
+  });
+  const xs = { path: 's.xs', replacedBy: 's.2xs', was: 16, now: 18 };
+  const before = at(['s.xs', 's.sm'], ['x-small', 'small'], [], { 'size.x-small': 's.xs', 'size.small': 's.sm', 'size.small.icon': 's.xs' });
+  const said = (h: Snapshot): string => diffSnapshots(before, h).filter((i) => i.kind === 'prop-value-reassigned').map((i) => `${i.class} ${i.area}: ${i.text}`).join(' / ');
+  const names = ['s.2xs', 's.xs', 's.sm'];
+  // `size.small.icon` stays on `s.xs` throughout: a part's size is how the component is built, not what `small` means.
+  const grown = said(at(names, ['2x-small', 'x-small', 'small'], [xs], { 'size.2x-small': 's.2xs', 'size.x-small': 's.xs', 'size.small': 's.sm', 'size.small.icon': 's.xs' }));
+  ok(grown === 'breaking code: `Dot`: the `size` value `x-small` is now 18px, not 16px. The 16px size is `2x-small`.', `#6644 release notes: a value that reads a token given to another step is breaking, and names the value with the old size (${grown || 'nothing listed'})`);
+  const alone = said(at(names, ['x-small', 'small'], [xs], { 'size.x-small': 's.xs', 'size.small': 's.sm', 'size.small.icon': 's.xs' }));
+  ok(alone === 'breaking code: `Dot`: the `size` value `x-small` is now 18px, not 16px.', `#6644 release notes: with no value at the old size, the line doesn't name one (${alone || 'nothing listed'})`);
+  const kept = said(at(names, ['x-small', 'small'], [xs], { 'size.x-small': 's.2xs', 'size.small': 's.sm', 'size.small.icon': 's.xs' }));
+  ok(kept === '', `#6644 release notes: a value that moved to the token with its old size is no change (${kept || 'none'})`);
 }
 
 // ---- #1816 RENAME STAMPS: the fold fills a rename rule's `since`, and the gate checks it did ----------

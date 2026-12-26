@@ -36,7 +36,7 @@
  * ORACLE: git. For a version V, HEAD is the single-parent commit in HEAD's history (on a PR into a branch
  * other than `main`, the history of the `main` HEAD carries, #3863) that set
  * `ENGINE_VERSION` to V (its fold), or the working tree when no commit has yet (a fold being written).
- * BASE is the commit that set the version before it. At each, this file reads the same four committed
+ * BASE is the commit that set the version before it. At each, this file reads the same five committed
  * records the generator reads and the rename ledger, and derives the changes with ITS OWN CODE.
  *
  * It never imports `release-notes.ts` (docs/34 shape 2): a gate that called the generator would agree
@@ -44,6 +44,21 @@
  * committed records and the ledger, which are what shipped (shape 17's acceptable ancestor), and the item
  * shape, which is the data contract between the two. The classification table below is restated, not
  * shared, so a generator that moves a kind to another class fails here.
+ *
+ * WHERE A CHANGE HAS TWO RECORDS, this file reads the one the generator doesn't (#6620), because both once skipped the
+ * same three kinds of change and so agreed:
+ *
+ *   change                                 the generator reads                 this file reads
+ *   a set or component renamed whole       the ledger, old name to new         the ledger, new name back to its old ones
+ *   a coded component's name, a default,   `components.ai.json`                `component-contract.json`, once both sides have it
+ *   a prop that is required
+ *   a prop left out means something else   the ledger's `combine` entry        the ids: `<id>-<value>` became `<id>`
+ *   a token name given to another step     the contract's `reassigned` list    the emitted values: every brand's old value
+ *                                                                              under the name now sits under a new sibling
+ *   a prop's value that reads one (#6644)  the definition, loaded, and        the definition's text, and the size its token
+ *                                          the `reassigned` list               has in every brand's emitted values
+ *   a file no longer written               `payload-manifest.json`             the files under `out/`, and `regen.ts`'s
+ *                                                                              list of those it doesn't commit
  *
  * ── LIMITS ───────────────────────────────────────────────────────────────────────────────────────────
  *
@@ -56,6 +71,10 @@
  * 3. A fold PR that merges `main` sees `main`'s record changes in its own range and fails until
  *    `release-notes.ts --refresh` rewrites its notes. That is the gate working: the squash would ship
  *    those changes under this version.
+ *
+ * 4. A PROP'S VALUE THAT MOVED is seen where the definition binds the value itself, as `<prop>.<value>`. No other record says
+ *    which token a value reads, so one bound under another key is outside both files. Here the binding is also read as text,
+ *    under the `  id:` line above it: one a definition builds in code is missed here alone, and fails as CLAIMED.
  *
  * ── MUTATION REGISTER ────────────────────────────────────────────────────────────────────────────────
  *
@@ -81,6 +100,27 @@
  *   M12 its `29 new` changed to `28 new` in the `.md` only → MARKDOWN (counts 28 new).
  *   M13 its `0 breaking changes` changed to `3 breaking changes` in the `.md` only → MARKDOWN (counts 3 breaking).
  *   M14 its `from 0.236.0` changed to `from 0.235.0` in the `.md` only → MARKDOWN (follows).
+ *
+ * Run over a fold of what was pending for 0.241.0 (#6620), each a change to `release-notes.ts` and a fresh fold, where
+ * `lint-folded-tree.ts` runs this gate:
+ *
+ *   M20 the `def` entries not read (`renamedIds` returns nothing) → BREAKING CHANGE MISSING, `set-renamed`, and
+ *       CLAIMED, `set-removed` and `set-added`.
+ *   M21 a renamed set also listed as added → CLAIMED, `set-added`.
+ *   M22 `reassigned` not read → BREAKING CHANGE MISSING, `token-reassigned`.
+ *   M23 a moved default classed `fix` → MISCLASSIFIED.
+ *   M24 the `combine` entry not read → BREAKING CHANGE MISSING, `prop-unset`.
+ *   M25 the files not compared → BREAKING CHANGE MISSING, `file-removed`.
+ *   M26 a component's name not compared → BREAKING CHANGE MISSING, `component-renamed`.
+ *   M27 a rename's sentence with its two names swapped → TEXT.
+ *   M28 a new prop that is required listed as any new prop → BREAKING CHANGE MISSING, `prop-required`, and CLAIMED,
+ *       `prop-added`, here and on the committed 0.238.0.
+ *   M29 a prop that stays and becomes required not read, in a fold where one does → BREAKING CHANGE MISSING, `prop-required`.
+ *
+ *   M30 a value that stays and reads a token given to another step not read (#6644) → BREAKING CHANGE MISSING,
+ *       `prop-value-reassigned`, for `icon` and `spinner`.
+ *   M31 its sentence with the two sizes swapped → TEXT.
+ *   M32 it classed `new` → MISCLASSIFIED.
  *
  * Run by `test.ts`'s #2875 arms, over a fold replayed in a clone:
  *
@@ -134,8 +174,10 @@ const CLASS_OF: Record<string, 'breaking' | 'new' | 'fix'> = {
   'set-removed': 'breaking', 'axis-removed': 'breaking', 'axis-renamed': 'breaking', 'value-removed': 'breaking', 'value-renamed': 'breaking',
   'component-removed': 'breaking', 'prop-removed': 'breaking', 'prop-value-removed': 'breaking', 'prop-retyped': 'breaking',
   'token-removed': 'breaking', 'token-retyped': 'breaking',
+  // #6620: a whole rename, and what moves or stops arriving under a name that stays.
+  'set-renamed': 'breaking', 'component-renamed': 'breaking', 'prop-default': 'breaking', 'prop-unset': 'breaking', 'token-reassigned': 'breaking', 'file-removed': 'breaking', 'prop-required': 'breaking', 'prop-value-reassigned': 'breaking',
   'set-added': 'new', 'axis-added': 'new', 'value-added': 'new', 'component-added': 'new', 'prop-added': 'new', 'prop-value-added': 'new', 'token-added': 'new',
-  'set-rebuilt': 'fix', 'set-summary': 'fix', 'prop-default': 'fix',
+  'set-rebuilt': 'fix', 'set-summary': 'fix',
 };
 
 /** What each kind's sentence must say happened, restated from the rule rather than read from the
@@ -149,27 +191,39 @@ const SAYS: Record<string, RegExp> = {
   'prop-added': /has a new prop/, 'prop-removed': /no longer has the +prop/, 'prop-retyped': /changes type, from/,
   'prop-value-added': /takes (a new value,|new values:)/, 'prop-value-removed': /no longer takes/, 'prop-default': /now defaults to/,
   'token-added': /is a new .*token/, 'token-removed': /is gone/, 'token-retyped': /changes type, from/,
+  'set-renamed': /^ +is now called/, 'component-renamed': /^ +is now called/, 'prop-unset': /with no +is now +, not/,
+  'token-reassigned': /is now \d+px, not \d+px\. The \d+px step is/, 'file-removed': /is no longer written/, 'prop-required': /^ +now needs +\.$/,
+  'prop-value-reassigned': /: the +value +is now \d+px, not \d+px\.( The \d+px size is +\.)?$/,
 };
 /** A phrase that belongs to another class: a new or fix sentence that says something went away, or a
  *  breaking one that says something arrived. */
 const NOT_IN: Record<string, RegExp> = {
-  breaking: /\bnew\b|builds differently|now defaults/,
-  new: /no longer|is gone|is now called|changes type|lost|removed/,
-  fix: /no longer|is gone|is now called|changes type|lost|removed|\bnew\b/,
+  breaking: /\bnew\b|builds differently/,
+  new: /no longer|is gone|is now called|now needs|changes type|lost|removed/,
+  fix: /no longer|is gone|is now called|now needs|changes type|lost|removed|\bnew\b/,
 };
 const prose = (t: string): string => t.replace(/`[^`]*`/g, '');
 
-type Item = { class?: string; area: string; kind: string; component?: string; property?: string; values?: string[]; token?: string; from?: string; to?: string; text?: string };
+type Item = { class?: string; area: string; kind: string; component?: string; property?: string; value?: string; values?: string[]; token?: string; file?: string; from?: string; to?: string; text?: string };
 const identity = (i: Item): string =>
-  [i.area, i.kind, i.component ?? '', i.property ?? '', i.token ?? '', i.from ?? '', i.to ?? '', [...(i.values ?? [])].sort().join(',')].join(' | ');
+  [i.area, i.kind, i.component ?? '', i.property ?? '', i.value ?? '', i.token ?? '', i.file ?? '', i.from ?? '', i.to ?? '', [...(i.values ?? [])].sort().join(',')].join(' | ');
 
 // ---- the oracle: the changes between two trees, derived here ------------------------------------
 type Recs = {
   axes: Record<string, { axes: Record<string, string[]>; members: number }>;
   surface: Record<string, unknown>;
-  comps: Record<string, { name: string; props?: { name: string; type?: string; default?: unknown; values?: string[] }[] }>;
+  comps: Record<string, { name: string; props?: { name: string; type?: string; required?: boolean; default?: unknown; values?: string[] }[] }>;
   guaranteed: Record<string, string>;
   deprecated: Map<string, string>;
+  /** Each component's name, and its props' defaults and which are required, as `component-contract.json` holds them; null
+   *  before that file existed. */
+  contract: Record<string, { name: string; props: Record<string, { required?: boolean; default?: unknown }> }> | null;
+  /** The files the engine writes for a consumer, `{brand}` and `{mode}` standing for theirs. */
+  files: Set<string>;
+  /** Each emitted brand's tokens, by path without the root, their values as text without the root. */
+  brands: Map<string, Map<string, string>>;
+  /** What each definition's source binds, `<def id> <prop>.<value>` to a token: read as text, so nothing here runs it. */
+  bound: Map<string, string>;
   ledger: { def: string; kind: string; axis?: string; from?: string; to?: string }[];
 };
 const recordsAt = async (at: string | null): Promise<Recs> => {
@@ -178,6 +232,7 @@ const recordsAt = async (at: string | null): Promise<Recs> => {
     if (s === null) cannotRun(`${rel} is missing at ${at ?? 'the working tree'}`);
     return JSON.parse(s!);
   };
+  const componentContract = fileAt(at, 'packages/engine/schema/component-contract.json');
   const contract = need('packages/engine/schema/token-contract.json') as { guaranteed: Record<string, string>; deprecations?: { path: string; replacedBy: string }[] };
   let ledger: Recs['ledger'] = [];
   const src = fileAt(at, 'packages/engine/component-renames.ts');
@@ -192,24 +247,102 @@ const recordsAt = async (at: string | null): Promise<Recs> => {
     comps: (need('packages/engine/out/components/components.ai.json') as { components: Recs['comps'] }).components,
     guaranteed: contract.guaranteed,
     deprecated: new Map((contract.deprecations ?? []).map((x) => [x.path, x.replacedBy])),
+    contract: componentContract ? (JSON.parse(componentContract) as { components: NonNullable<Recs['contract']> }).components : null,
+    files: filesAt(at),
+    brands: brandsAt(at),
+    bound: boundAt(at),
     ledger,
   };
 };
 
+const OUT = 'packages/engine/out';
+const listAt = (at: string | null, dir: string): string[] => {
+  // The working tree's committed set is the index's, so a gitignored export is not read as one.
+  const r = at === null ? git('ls-files', '--', dir) : git('ls-tree', '-r', '--name-only', at, '--', dir);
+  if (!r.ok || !r.out.trim()) cannotRun(`cannot list ${dir} at ${at ?? 'the working tree'}`);
+  return r.out.trim().split('\n').filter((p) => at !== null || existsSync(join(repo, p)));
+};
+/** The kinds of file under `out/`: the committed ones by name, and the ones `regen.ts` says it writes and doesn't commit.
+ *  Left out: `figma/` (the plugin's input, not a file handed to anyone), the per-component pages (one per component, so a
+ *  removed component would read as a removed file) and what the manifest calls ours. */
+const filesAt = (at: string | null): Set<string> => {
+  const ours = new Set(((JSON.parse(fileAt(at, 'packages/engine/schema/payload-manifest.json') ?? '{}') as { ours?: { pattern: string }[] }).ours ?? []).map((o) => o.pattern));
+  const paths = listAt(at, OUT).map((p) => p.slice(OUT.length + 1)).filter((p) => !p.startsWith('figma/') && !p.endsWith('.md') && !ours.has(`out/${p}`));
+  const modes = new Set(paths.map((p) => /^[^./]+\.([^.]+)\.overlay\.tokens\.json$/.exec(p)?.[1]).filter(Boolean));
+  const kinds = new Set(paths.map((p) => {
+    if (p.startsWith('components/')) return p;
+    const cut = p.lastIndexOf('/') + 1, [, ...rest] = p.slice(cut).split('.');
+    return `${p.slice(0, cut)}${[p.startsWith('specs/') ? '{file}' : '{brand}', ...rest.map((x) => (modes.has(x) ? '{mode}' : x))].join('.')}`;
+  }));
+  const uncommitted = /UNCOMMITTED_OUT = \[([^\]]*)\]/.exec(fileAt(at, 'packages/engine/regen.ts') ?? '')?.[1] ?? '';
+  for (const m of uncommitted.matchAll(/'([^']+)'/g)) kinds.add(m[1]);
+  return kinds;
+};
+const boundAt = (at: string | null): Recs['bound'] => {
+  const out: Recs['bound'] = new Map();
+  const r = git('grep', '--no-color', '-h', '-E', "^  id: '|^    '[A-Za-z]+\\.[a-z0-9-]+': '", ...(at === null ? [] : [at]), '--', 'packages/engine/components/*.ts');
+  let id = '';
+  for (const l of r.out.split('\n')) {
+    const def = /^  id: '([^']+)'/.exec(l)?.[1];
+    if (def) { id = def; continue; }
+    const m = /^    '([^']+)': '([^']+)'/.exec(l);
+    if (m) out.set(`${id} ${m[1]}`, m[2]);
+  }
+  if (!out.size) cannotRun(`no definition's tokens can be read at ${at ?? 'the working tree'}, so a value that moved with its token cannot be seen`);
+  return out;
+};
+const brandsAt = (at: string | null): Recs['brands'] => {
+  const out: Recs['brands'] = new Map();
+  for (const p of listAt(at, OUT)) {
+    const brand = /\/out\/([^./]+)\.tokens\.json$/.exec(p)?.[1];
+    if (!brand) continue;
+    const flat = new Map<string, string>();
+    const tree = JSON.parse(fileAt(at, p)!) as Record<string, unknown>;
+    const walk = (n: Record<string, unknown>, path: string[]): void => {
+      if ('$value' in n) { flat.set(path.slice(1).join('.'), JSON.stringify(n.$value).split(`{${path[0]}.`).join('{')); return; }
+      for (const [k, v] of Object.entries(n)) if (!k.startsWith('$') && v && typeof v === 'object') walk(v as Record<string, unknown>, [...path, k]);
+    };
+    walk(tree, []);
+    out.set(brand, flat);
+  }
+  if (!out.size) cannotRun(`no brand's tokens at ${at ?? 'the working tree'}`);
+  return out;
+};
+
 /** `summaries`: what the folded notes say to readers, by set. */
 const changes = (b: Recs, h: Recs, summaries: ReadonlyMap<string, string>): Item[] => {
-  const got: Item[] = [];
-  const add = (i: Item): void => { got.push(i); };
+  const got: Item[] = [], seen = new Set<string>();
+  // Two old sets combined into one can show the same change twice; it is one change.
+  const add = (i: Item): void => { const k = identity(i); if (!seen.has(k)) { seen.add(k); got.push(i); } };
+  /** Every name the ledger says `id` had, `id` first: walked back from the new name (#6620). */
+  const formerly = (id: string): string[] => {
+    const names = [id];
+    for (const at of names) for (const r of h.ledger) if (r.kind === 'def' && r.to === at && !names.includes(r.def)) names.push(r.def);
+    return names;
+  };
+  /** Each pair of an old id and the id it is now, null where there is none on one side. */
+  const pairs = (was: Record<string, unknown>, now: Record<string, unknown>): [string | null, string | null][] => {
+    const out: [string | null, string | null][] = [], paired = new Set<string>();
+    for (const id of Object.keys(now)) {
+      const from = formerly(id).filter((x) => x in was && (x === id || !(x in now)));
+      for (const x of from) { out.push([x, id]); paired.add(x); }
+      if (!from.length) out.push([null, id]);
+    }
+    for (const id of Object.keys(was)) if (!paired.has(id)) out.push([id, null]);
+    return out;
+  };
   // Figma sets.
-  for (const id of new Set([...Object.keys(b.axes), ...Object.keys(h.axes)])) {
-    const was = b.axes[id], now = h.axes[id];
-    if (!was) { add({ area: 'figma', kind: 'set-added', component: id }); continue; }
-    if (!now) { add({ area: 'figma', kind: 'set-removed', component: id }); continue; }
+  const setPairs = pairs(b.axes, h.axes);
+  for (const [old, next] of setPairs) {
+    if (old === null) { add({ area: 'figma', kind: 'set-added', component: next! }); continue; }
+    if (next === null) { add({ area: 'figma', kind: 'set-removed', component: old }); continue; }
+    const id = next, was = b.axes[old], now = h.axes[id], names = formerly(id);
+    if (old !== id) add({ area: 'figma', kind: 'set-renamed', component: id, from: old, to: id });
     const rename = (kind: string, name: string, axis?: string): string => {
       let at = name; const seen = new Set<string>();
       while (!seen.has(at)) {
         seen.add(at);
-        const r = h.ledger.find((x) => x.def === id && x.kind === kind && x.from === at && (axis === undefined || x.axis === axis));
+        const r = h.ledger.find((x) => (old === id ? x.def === id : names.includes(x.def)) && x.kind === kind && x.from === at && (axis === undefined || x.axis === axis));
         if (!r?.to) break;
         at = r.to;
       }
@@ -234,36 +367,82 @@ const changes = (b: Recs, h: Recs, summaries: ReadonlyMap<string, string>): Item
     for (const axis of Object.keys(now.axes)) if (!landed.has(axis)) add({ area: 'figma', kind: 'axis-added', component: id, property: axis });
   }
   const said = new Set(got.map((i) => i.component));
-  const digestMoved = new Set(Object.keys({ ...b.surface, ...h.surface })
-    .filter((k) => JSON.stringify(b.surface[k] ?? null) !== JSON.stringify(h.surface[k] ?? null)).map((k) => k.split('@')[0]));
-  for (const id of digestMoved) if (b.axes[id] && h.axes[id]) {
+  // A set's digests, one per brand scenario (`<id>@<scenario>`), read on each side under the name it had there. Where two old
+  // sets became one, the one that already held the name is compared.
+  const digests = (at: Recs, id: string): string => JSON.stringify(Object.entries(at.surface)
+    .filter(([k, v]) => k.split('@')[0] === id && v !== null).map(([k, v]) => [k.split('@')[1] ?? '', v]).sort());
+  const digestMoved = setPairs.filter(([o, n]) => o !== null && n !== null && (o === n || !(n in b.axes)) && digests(b, o) !== digests(h, n)).map(([, n]) => n!);
+  for (const id of digestMoved) {
     if (summaries.has(id)) add({ area: 'figma', kind: 'set-summary', component: id, text: `\`${id}\`: ${summaries.get(id)}` });
     else if (!said.has(id)) add({ area: 'figma', kind: 'set-rebuilt', component: id });
   }
   // Coded components.
-  for (const id of new Set([...Object.keys(b.comps), ...Object.keys(h.comps)])) {
-    const was = b.comps[id], now = h.comps[id];
-    if (!was) { add({ area: 'code', kind: 'component-added', component: id }); continue; }
-    if (!now) { add({ area: 'code', kind: 'component-removed', component: id }); continue; }
+  const contracts = b.contract && h.contract ? { b: b.contract, h: h.contract } : null;
+  const shown = (x: unknown): string | null => (x === undefined || x === null ? null : String(x));
+  const compPairs = pairs(b.comps, h.comps);
+  for (const [old, next] of compPairs) {
+    if (old === null) { add({ area: 'code', kind: 'component-added', component: next! }); continue; }
+    if (next === null) { add({ area: 'code', kind: 'component-removed', component: old }); continue; }
+    const id = next, was = b.comps[old], now = h.comps[id];
+    const from = contracts?.b[old]?.name ?? was.name, to = contracts?.h[id]?.name ?? now.name;
+    if (from !== to) add({ area: 'code', kind: 'component-renamed', component: id, from, to });
     const p0 = new Map((was.props ?? []).map((p) => [p.name, p])), p1 = new Map((now.props ?? []).map((p) => [p.name, p]));
     for (const name of new Set([...p0.keys(), ...p1.keys()])) {
       const p = p0.get(name), q = p1.get(name);
-      if (!p) { add({ area: 'code', kind: 'prop-added', component: id, property: name }); continue; }
+      // Calls that were valid without the prop, and no longer are.
+      const optional = !(contracts ? contracts.b[old]?.props[name] : p)?.required, needed = !!(contracts ? contracts.h[id]?.props[name] : q)?.required;
+      if (optional && needed) add({ area: 'code', kind: 'prop-required', component: id, property: name });
+      if (!p) { if (!needed) add({ area: 'code', kind: 'prop-added', component: id, property: name }); continue; }
       if (!q) { add({ area: 'code', kind: 'prop-removed', component: id, property: name }); continue; }
       const out = (p.values ?? []).filter((v) => !(q.values ?? []).includes(v));
       const inn = (q.values ?? []).filter((v) => !(p.values ?? []).includes(v));
       if (out.length) add({ area: 'code', kind: 'prop-value-removed', component: id, property: name, values: out });
       if (inn.length) add({ area: 'code', kind: 'prop-value-added', component: id, property: name, values: inn });
       if (p.values === undefined && q.values === undefined && (p.type ?? '') !== (q.type ?? '')) add({ area: 'code', kind: 'prop-retyped', component: id, property: name, from: p.type ?? '', to: q.type ?? '' });
-      if (JSON.stringify(p.default ?? null) !== JSON.stringify(q.default ?? null)) add({ area: 'code', kind: 'prop-default', component: id, property: name, from: String(p.default ?? ''), to: String(q.default ?? '') });
+      const d0 = shown((contracts?.b[old]?.props[name] ?? p).default), d1 = shown((contracts?.h[id]?.props[name] ?? q).default);
+      if (d0 !== d1) add({ area: 'code', kind: 'prop-default', component: id, property: name, from: d0 ?? '', to: d1 ?? '' });
+    }
+    // `<id>-<value>` became `<id>`, which was there already, and `<id>` gained a prop that is `<value>` when left out: so what
+    // `<id>` was before is the prop's other value. With several others the ids can't say which, and the value is left blank.
+    if (old !== id && id in b.comps) for (const q of now.props ?? []) {
+      if ((b.comps[id].props ?? []).some((p) => p.name === q.name) || old !== `${id}-${shown(q.default)}`) continue;
+      const others = (q.values ?? []).filter((v) => v !== shown(q.default));
+      add({ area: 'code', kind: 'prop-unset', component: id, property: q.name, from: others.length === 1 ? others[0] : '', to: shown(q.default)! });
     }
   }
+  // Files.
+  for (const f of b.files) if (!h.files.has(f)) add({ area: 'code', kind: 'file-removed', file: f.split('/').at(-1) });
   // Guaranteed tokens.
   for (const path of new Set([...Object.keys(b.guaranteed), ...Object.keys(h.guaranteed)])) {
     const t0 = b.guaranteed[path], t1 = h.guaranteed[path];
     if (t0 === undefined) add({ area: 'tokens', kind: 'token-added', token: path });
     else if (t1 === undefined) add({ area: 'tokens', kind: 'token-removed', token: path, ...(h.deprecated.has(path) ? { to: h.deprecated.get(path) } : {}) });
     else if (t0 !== t1) add({ area: 'tokens', kind: 'token-retyped', token: path, from: t0, to: t1 });
+  }
+  // A name given to another step: in every brand on both sides, a sibling the contract didn't have now holds the value this
+  // name had, and this name holds another. A value a brand merely moved has no such sibling.
+  const both = [...b.brands.keys()].filter((x) => h.brands.has(x)).map((x) => [b.brands.get(x)!, h.brands.get(x)!] as const);
+  if (!both.length) cannotRun('no brand is emitted on both sides, so a token name given to another value cannot be seen');
+  const group = (p: string): string => p.slice(0, p.lastIndexOf('.'));
+  const px = (v: string | undefined): string => `${/(\d+)(?:px|\})?"?$/.exec(v ?? '')?.[1] ?? '?'}px`;
+  const fresh = Object.keys(h.guaranteed).filter((p) => !(p in b.guaranteed));
+  for (const path of Object.keys(b.guaranteed)) {
+    if (!(path in h.guaranteed) || !both.every(([t0, t1]) => t0.has(path) && t1.has(path) && t0.get(path) !== t1.get(path))) continue;
+    const to = fresh.find((q) => group(q) === group(path) && both.every(([t0, t1]) => t1.get(q) === t0.get(path)));
+    if (to) add({ area: 'tokens', kind: 'token-reassigned', token: path, from: px(both[0][0].get(path)), to, values: [px(both[0][1].get(path))] });
+  }
+  // A prop's value that stays and is another size (#6644): in every brand, the token it is bound to held one value and holds
+  // another. It is the name that moved, not a brand's size, when the value is still bound to a name given to another step, or
+  // when a value the prop didn't have now holds the old size.
+  const given = new Set(got.filter((i) => i.kind === 'token-reassigned').map((i) => i.token));
+  for (const [old, id] of compPairs) if (old !== null && id !== null) for (const q of h.comps[id].props ?? []) {
+    const had = b.comps[old].props?.find((p) => p.name === q.name)?.values ?? [];
+    for (const v of had.filter((x) => q.values?.includes(x))) {
+      const t0 = b.bound.get(`${old} ${q.name}.${v}`), t1 = h.bound.get(`${id} ${q.name}.${v}`);
+      if (!t0 || !t1 || !both.every(([x, y]) => x.has(t0) && y.has(t1) && x.get(t0) !== y.get(t1))) continue;
+      const instead = q.values!.find((w) => { const t = h.bound.get(`${id} ${q.name}.${w}`); return !had.includes(w) && !!t && both.every(([x, y]) => y.get(t) === x.get(t0)); });
+      if (instead || (t0 === t1 && given.has(t0))) add({ area: 'code', kind: 'prop-value-reassigned', component: id, property: q.name, value: v, from: px(both[0][0].get(t0)), ...(instead ? { to: instead } : {}), values: [px(both[0][1].get(t1))] });
+    }
   }
   return got.map((i) => ({ ...i, class: CLASS_OF[i.kind] }));
 };
@@ -371,7 +550,7 @@ for (const v of onDisk.sort(cmpVersion)) {
   const baseNames = (await recordsAt(base)).comps;
   for (const i of rel.items) {
     const subject = i.area === 'code' ? (names[i.component!] ?? baseNames[i.component!])?.name : i.component;
-    const must = [subject, i.property, i.token, i.kind.endsWith('renamed') || i.kind === 'token-removed' ? i.to : undefined, ...(i.values ?? [])].filter((x): x is string => !!x);
+    const must = [subject, i.property, i.value, i.token, i.file, i.kind === 'prop-value-reassigned' || i.kind === 'token-reassigned' || i.kind.endsWith('renamed') || i.kind === 'token-removed' ? i.to : undefined, ...(i.values ?? [])].filter((x): x is string => !!x);
     for (const m of must) if (!(i.text ?? '').includes(m)) fail('TEXT', `${v}: "${i.text}" does not name ${m}`);
     if (i.kind === 'set-summary') continue; // an author's sentence, held word for word to its note above
     const said = prose(i.text ?? ''), cls = CLASS_OF[i.kind];
@@ -380,7 +559,14 @@ for (const v of onDisk.sort(cmpVersion)) {
     // A token's type, read from the contract at the fold rather than from the item: `is a new .*token`
     // accepted any type word, so a dimension token called a color token passed.
     const typed = i.kind === 'token-added' ? [`is a new ${headRecs.guaranteed[i.token!]} token`]
-      : i.kind.endsWith('-retyped') ? [`from ${i.from}`, `to ${i.to}`] : [];
+      : i.kind.endsWith('-retyped') ? [`from ${i.from}`, `to ${i.to}`]
+      // Which way round: a rename or a new default told backwards names the same two things.
+      : i.kind === 'axis-renamed' ? [`${i.from} property is now called ${i.to}`]
+      : i.kind.endsWith('-renamed') ? [`${i.from} is now called ${i.to}`]
+      : i.kind === 'prop-default' ? [`defaults to ${i.to || 'no default'}, not ${i.from || 'no default'}.`]
+      : i.kind === 'prop-unset' ? [`is now ${i.to}, not ${i.from}.`]
+      : i.kind === 'prop-value-reassigned' ? [`the ${i.property} value ${i.value} is now ${i.values?.[0]}, not ${i.from}.${i.to ? ` The ${i.from} size is ${i.to}.` : ''}`]
+      : i.kind === 'token-reassigned' ? [`is now ${i.values?.[0]}, not ${i.from}. The ${i.from} step is ${i.to}.`] : [];
     for (const t of typed) if (!(i.text ?? '').replace(/`/g, '').includes(t)) fail('TEXT', `${v}: "${i.text}" does not say "${t}"`);
   }
   const counts = { breaking: 0, new: 0, fix: 0 } as Record<string, number>;
