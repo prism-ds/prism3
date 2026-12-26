@@ -26954,6 +26954,8 @@ arm: {
       'size.small.height': 'size.sm.height', 'size.medium.height': 'size.md.height', 'size.large.height': 'size.lg.height',
       radius: 'radius.md', 'ring-width': 'focus.ring.width', 'ring-offset': 'focus.ring.offset',
     };
+    // The one owner exception: a small sign-in button keeps 36px at every density (#5730), so it has its own floor.
+    const OWN_TOKENS: Record<string, Record<string, string>> = { 'sign-in-button': { 'size.small.height': 'size.sm.min-height' } };
     const bad = BRANDED.flatMap((id) => {
       const d = componentDefs.find((x) => x.id === id);
       if (!d) return [`${id}: not registered`];
@@ -26962,7 +26964,7 @@ arm: {
       const mark = parts.mark ?? {};
       const why: string[] = [];
       if (JSON.stringify(ring) !== JSON.stringify(RING)) why.push(`focusRing ${JSON.stringify(ring)}`);
-      for (const [k, v] of Object.entries(SHARED_TOKENS)) if (d.tokens[k] !== v) why.push(`tokens.${k} = ${d.tokens[k]}, not ${v}`);
+      for (const [k, v] of Object.entries({ ...SHARED_TOKENS, ...OWN_TOKENS[id] })) if (d.tokens[k] !== v) why.push(`tokens.${k} = ${d.tokens[k]}, not ${v}`);
       if (!(mark.kind === 'nest' && mark.nests === 'provider-logo' && mark.aspectLock === true && mark.fixedPaint === true
         && (mark.nesting as { kind?: string } | undefined)?.kind === 'nest-fixed' && typeof mark.height === 'string' && !('width' in mark) && !('size' in mark)))
         why.push(`mark ${JSON.stringify({ kind: mark.kind, nests: mark.nests, aspectLock: mark.aspectLock, fixedPaint: mark.fixedPaint })}`);
