@@ -151,6 +151,8 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 - **A component's sheet says what changes,** in one "Right to left" section, only for a brand with a right-to-left script
   (Q-RC17 A). Every component that states how it mirrors has it, 70 of 77 (Q-RC18 A), listed or not. `rtl-spec.ts` reads it
   from the mirrored plan. The text cursor will be marked on the sheet's own drawing, never added to a component (Q-RC19 A).
+- **The list is set in Brand › Languages** (2026-12-22, L1 to L10 A). None start ticked. In the plugin a tick queues the set at
+  once. A row or tile that a ticked group brings is shown ticked and can't be unticked alone; the brand stores only the group.
 
 A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
 (`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in

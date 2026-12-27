@@ -5,11 +5,11 @@
  *   npx tsx apps/plugin/test-start-here.ts --shots=dark # and takes the guides' pictures again (`light` or `dark`)
  *
  * A new person follows `docs/public/guides/start-here.md` with nothing else to go on, so a control the panel no longer
- * draws, or a step that no longer leads to the next one, stops them. This runs the guide's build command, then does steps
- * 3 to 5 in the panel that command built, pressing each **bold** label the guide names, and reads each **Check:** line's
+ * draws, or a step that no longer leads to the next one, stops them. This runs the release build that step 1's
+ * ZIPs hold (#5982), then does steps 3 to 5 in the panel it built, pressing each **bold** label the guide names, and reads each **Check:** line's
  * result.
  *
- * WHAT IS REAL. The guide's text, the command, and both halves of the release build: `ui.html` in an iframe, as Figma
+ * WHAT IS REAL. The guide's text, the release build, and both halves of the release build: `ui.html` in an iframe, as Figma
  * holds it, posting to `main.js`, which writes. WHAT STANDS IN for Figma is the repo's two in-memory hosts, joined
  * as one empty file in `empty-file.ts`. Steps 2 and 6 are Figma's own controls, so no part of
  * this presses them; what step 6 looks for in the file is read off the host.
@@ -22,7 +22,7 @@
  *
  * Mutations this fails by name: the panel's 'Set up and update' renamed (`update-file.ts`) → `step 5: the panel has "Set
  * up and update"`; "Rename every token path" dropped from the guide → `step 3 names the controls it is followed by`;
- * `build:release` misspelled in the guide → `step 1: npm run build:releas … exits 0`; Dark on for a brand started from a
+ * `prism3-studio-offline-` renamed in the guide → `step 1: the guide says prism3-studio-offline-… is "Prism3 Studio Offline"`; Dark on for a brand started from a
  * color → `step 3: Dark is off until the guide turns it on`; 'Clean up' renamed in the panel → `the picture "history" shows
  * "Clean up"`; a picture in a guide that the list doesn't have → `the guides show the pictures this run takes`.
  */
@@ -36,6 +36,7 @@ import { runInThisContext } from 'node:vm';
 import { chromium, type Page } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
+import { BUILDS, FILES, zipName } from '../../tools/release/zips.mjs';
 import { emptyFile } from './empty-file';
 import { PICTURES } from './guide-pictures';
 
@@ -83,20 +84,22 @@ for (const [n, want] of Object.entries(FOLLOWED)) {
   ok(JSON.stringify(got) === JSON.stringify(want), `step ${n} names the controls it is followed by`, `the guide has ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
 }
 
-/* ── step 1: the commands ────────────────────────────────────────────────────────────────────────────────────────── */
-const commands = (/```bash\n([\s\S]*?)\n```/.exec(steps.get(1) ?? '')?.[1] ?? '').split('\n');
-// The first three are how this checkout came to be: a clone, its folder, and `npm ci`. The fourth is run here.
-ok(JSON.stringify(commands.slice(0, 3)) === JSON.stringify(['git clone https://github.com/prism-ds/prism3.git', 'cd prism3', 'npm ci']) && commands.length === 4,
-  'step 1 clones the public repository, installs, and builds', commands.join(' · '));
-// `CI` set: a reader's clone is at the tip of `main`, and a branch under test is not, which the release build refuses.
-const build = spawnSync(commands[3] ?? '', { shell: true, cwd: REPO, encoding: 'utf8', env: { ...process.env, CI: '1' } });
-ok(build.status === 0, `step 1: ${commands[3]} exits 0`, (build.stderr || build.stdout || '').slice(-600));
-ok((build.stdout.match(/plugin build complete/g) ?? []).length === 2, 'step 1: it says "plugin build complete" twice');
-const folders = [...(steps.get(1) ?? '').matchAll(/^\| `([\w-]+)` \| "([^"]+)" \|/gm)].map((m) => ({ folder: m[1], name: m[2] }));
-ok(folders.length === 2, `step 1's table names both folders (${folders.map((f) => f.folder).join(', ')})`);
-for (const { folder, name } of folders) {
+/* ── step 1: the download ────────────────────────────────────────────────────────────────────────────────────────── */
+// The ZIPs are on GitHub, so what is checked here is what goes in them: the release build, by the names a release uses.
+const get = steps.get(1) ?? '';
+ok(get.includes('(https://github.com/prism-ds/prism3/releases/latest)'), 'step 1 links to the latest release');
+ok(!/```|\bnpm\b|\bgit clone\b|terminal/.test(get), 'step 1 needs no terminal');
+// `CI` set: a branch under test is not at the tip of `main`, which the release build refuses.
+const build = spawnSync('npm run build:release -w @prism3/plugin', { shell: true, cwd: REPO, encoding: 'utf8', env: { ...process.env, CI: '1' } });
+ok(build.status === 0, 'step 1: the release build exits 0', (build.stderr || build.stdout || '').slice(-600));
+const files = [...get.matchAll(/^ *\| `([\w-]+-)` and the version \| "([^"]+)" \|/gm)].map((m) => ({ starts: m[1], name: m[2] }));
+ok(files.length === 2, `step 1's table names both files (${files.map((f) => f.starts).join(', ')})`);
+for (const [starts, name, folder] of [['prism3-studio-', 'Prism3 Studio', 'release'], ['prism3-studio-offline-', 'Prism3 Studio Offline', 'release-offline']]) {
+  ok(files.some((f) => f.starts === starts && f.name === name), `step 1: the guide says ${starts}… is "${name}"`);
+  const zip = BUILDS.find((b) => zipName(b, '1.2.3') === `${starts}1.2.3.zip`);
+  ok(zip?.dir === `apps/plugin/${folder}`, `step 1: a release's ${starts}1.2.3.zip is made from ${folder}/`);
   const read = (f: string): string => { try { return readFileSync(join(HERE, folder, f), 'utf8'); } catch { return ''; } };
-  ok(['manifest.json', 'main.js', 'ui.html'].every((f) => read(f).length > 0), `step 1: ${folder}/ holds manifest.json, main.js and ui.html`);
+  ok(FILES.join() === 'manifest.json,main.js,ui.html' && FILES.every((f) => read(f).length > 0 && get.includes(`\`${f}\``)), `step 1: ${folder}/ holds manifest.json, main.js and ui.html, as its Check says`);
   ok(read('manifest.json').includes(`"name": "${name}"`), `step 1: ${folder}/ is "${name}"`);
 }
 if (failed) finish(); // Nothing below can say more than that the build is missing.

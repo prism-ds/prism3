@@ -57,6 +57,9 @@ found on boot.
 
 ## Releasing to the organization (#3147, the owner's Q3147.15 to Q3147.21, all A)
 
+A release to download, with no publish in Figma, is a GitHub release with both plugins attached as ZIPs (#5982):
+`tools/release/README.md` has its steps. The steps below are for a publish in Figma.
+
 Only the owner publishes. Nothing in this repository publishes, tags or pushes a release.
 
 - **When.** On demand, by the owner, and only after `npm run verify` is green on that commit. At most one publish a day.

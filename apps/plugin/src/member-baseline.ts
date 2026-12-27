@@ -536,13 +536,27 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
   return walk(root, undefined, undefined, true);
 };
 
+/**
+ * WHAT A RUN OF TEXT SETS OVER ITS TEXT STYLE (`StyledTextSegment.textStyleOverrides`), the one place it is read (#6758):
+ * for a variant here, for a usage sheet (`doc-panel.ts`) and for a style guide (`style-guide.ts`).
+ *
+ * Figma's typings and its docs' type say each is an object, `{ type: 'HYPERLINK' }`; the sample output on the same docs page
+ * shows plain strings, and plain strings are what Figma was seen returning (2026-12-27). Both are read here. Anything else is `UNKNOWN_OVERRIDE`: something is set, and nobody can say
+ * what, so a reader that asks "did a person do this" takes it for a yes. Never throws.
+ */
+export const UNKNOWN_OVERRIDE = 'UNKNOWN';
+const typeOf = (o: unknown): string => {
+  try { const t = typeof o === 'string' ? o : (o as { type?: unknown } | null)?.type; return typeof t === 'string' && t ? t : UNKNOWN_OVERRIDE; } catch { return UNKNOWN_OVERRIDE; }
+};
+/** Each override's name, in the order listed; none where the run lists none. */
+export const overrideTypes = (v: unknown): string[] => (Array.isArray(v) ? v.map(typeOf) : v === undefined || v === null ? [] : [UNKNOWN_OVERRIDE]);
 /** The bold, italic and underline a text's runs set over its text style, which stays: the record reads a styled text by the
  *  style's name alone (#4513). '' when there is none. A link is not one of them. A host that won't say is no proof, so it
  *  reads as one. */
 export const overStyle = (n: unknown): string => {
   try {
-    const runs = (n as { getStyledTextSegments?(f: string[]): { textStyleOverrides?: { type?: string }[] }[] }).getStyledTextSegments?.(['textStyleOverrides']) ?? [];
-    return runs.flatMap((r) => r.textStyleOverrides ?? []).map((o) => String(o.type)).filter((t) => t !== 'HYPERLINK').join();
+    const runs = (n as { getStyledTextSegments?(f: string[]): { textStyleOverrides?: unknown }[] }).getStyledTextSegments?.(['textStyleOverrides']) ?? [];
+    return runs.flatMap((r) => overrideTypes(r.textStyleOverrides)).filter((t) => t !== 'HYPERLINK').join();
   } catch { return 'unread'; }
 };
 
