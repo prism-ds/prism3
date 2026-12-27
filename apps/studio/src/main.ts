@@ -1999,7 +1999,7 @@ const activityReading = (): ActivityReading => {
         fixed(host.pruneBusy === 'delete' ? 'Removing…' : host.pruneBusy === 'preview' ? 'Checking…' : null)),
       readback: opReading('readback', false, readbackOf(), fixed(null)),
       // #2830 Q713 A: the specs have a row of their own, like Style guides: "Drawing specs…" while
-      // they are drawn, by Update file or an agent, then its verdict. The Build set row never shows it.
+      // they are drawn, by Update file, an agent or Docs' Draw sheet (#4365), then its verdict. The Build set row never shows it.
       specs: opReading('specs', host.specsState === 'pending', verdictOf(host.specsState), fixed(PENDING_TEXT.specs)),
       // #3394 Q3394.7 A: the agent link's color overrides. Only an agent runs them, so the row is never the panel's pending.
       override: opReading('override', false, verdictOf(host.overrideState), fixed(null)),
@@ -2246,6 +2246,8 @@ const cleanUpGuides = (ids: readonly string[]): void => {
   commit.cleanUpStyleGuide(ids);
 };
 
+/** #4365: whether a write holds the file, so no sheet can be drawn: any run, a person's or an agent's, a sheet's own included. */
+const sheetHeld = (): boolean => componentBusy() || scopeLend.held();
 /** #2909: Documentation's reads and writes, plugin only: the file's settings, kept in the file through the host. */
 const documentationLend: DocumentationLend = {
   read: () => host.docSettings,
@@ -2255,6 +2257,16 @@ const documentationLend: DocumentationLend = {
   // The style guides' tables, which their sheets, choice and options are read from.
   guides: { read: () => host.styleGuideCatalog, ask: () => commit.requestStyleGuideCatalog() },
   leads: () => host.specLeads.map((id) => ({ id, name: setName(id) })),
+  // #4365 PR 3: one sheet for the component selected in Figma, never beside another write. It needs no brand: the file may hold none.
+  sheet: {
+    read: () => ({ state: host.sheetState, busy: sheetHeld() }),
+    draw: () => {
+      if (sheetHeld()) return;
+      setHost({ specsState: 'pending', sheetState: 'pending' });
+      hostChanged();
+      commit.postDrawSheet();
+    },
+  },
   askLeads: () => commit.requestDocsLeads(),
   // #4882 (Q-DX2 A): the button at the foot. Update file is the one write, so it starts there; `run` here says how that goes.
   update: {
@@ -2598,11 +2610,12 @@ const agentWriteView = (): AgentRunView | null => {
   return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item: p?.item ? setName(p.item) : null, clock: soloClock(w.id),
     stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null };
 };
-/** #5823: a person's write out now that is not Update file's run: a removal in Clean up, a style guide or a
+/** #5823: a person's write out now that is not Update file's run: a sheet for the selected component (#4365), a removal in Clean up, a style guide or a
  *  build run again. The rail and the Queue show it as they show an agent's, untagged. Its id starts `own:`. */
 const ownWriteView = (): AgentRunView | null => {
   if (!commit.isFigma || updateRun || host.agentWrite) return null;
   const view = (k: OpKey, more: Partial<AgentRunView> = {}): AgentRunView => ({ id: `own:${k}`, title: OP_TITLE[k], own: true, progress: null, item: null, clock: soloClock(`own:${k}`), stopsAfter: null, ...more });
+  if (host.sheetState === 'pending') return view('specs');
   if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && host.remapState === 'pending') return view('remap', { progress: host.remapProgress, stopsAfter: 'layer', ...(remapShowing() ? { onPage: true as const } : {}) });
   if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
   if (host.styleGuideState === 'pending') return view('styleguide', { progress: host.styleGuideProgress, stopsAfter: 'table' });
@@ -2699,6 +2712,8 @@ const activityShowSet: NonNullable<ActivityLend['showSet']> = {
   can: () => !(restoreFailure || updateRun || Object.values(activityReading().ops).some((o) => o.state === 'running')),
   show: (def) => { if (commit.isFigma) commit.postShowSet(def); },
 };
+/** #4365: whether the Specs row's result is a sheet's, which its "Run again" then draws, not Update file's specs. */
+const sheetLast = (): boolean => host.sheetState !== null && host.specsState === host.sheetState;
 /** #3113 (Q3113.4 A): a bad result's "… again" in the Activity drawer, through the write call the panel already makes for
  *  it: Update file's run for the theme, Set up file, the style guides and the specs, the Components page's run for the sets the last
  *  panel build asked for, and Clean up's dry run for Prune stale. It may start only while
@@ -2707,7 +2722,7 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
   can: (k) => {
     if (restoreFailure || updateRun || Object.values(activityReading().ops).some((o) => o.state === 'running')) return false;
     if (k === 'components') return !!lastRun;
-    return ((k === 'apply' || k === 'filesetup' || k === 'styleguide') && !noBrand()) || k === 'prune' || (k === 'specs' && !!host.fileSets?.specs?.length) || k === 'update';
+    return ((k === 'apply' || k === 'filesetup' || k === 'styleguide') && !noBrand()) || k === 'prune' || (k === 'specs' && (sheetLast() || !!host.fileSets?.specs?.length)) || k === 'update';
   },
   run: (k) => {
     if (!activityAgain.can(k)) return;
@@ -2722,7 +2737,7 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
     else if (k === 'styleguide') updateFileLend.run(['guides'], [], null);
     else if (k === 'components' && lastRun) runSets(lastRun.run.kind, lastRun.run.ids);
     else if (k === 'prune') runPrune();
-    else if (k === 'specs') updateFileLend.run(['specs'], [], null);
+    else if (k === 'specs') { if (sheetLast()) documentationLend.sheet.draw(); else updateFileLend.run(['specs'], [], null); }
   },
 };
 
