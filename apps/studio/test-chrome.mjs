@@ -30959,19 +30959,19 @@ await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
     });
   });
   for (let n = 0; n < OPENINGS; n++) {
-    const rtl = n >= OPENINGS * 0.8;
+    const rtl = n >= OPENINGS * 0.8, part = maybe(0.2);
     // A few sets each time, so a list often comes down to one or two ticked rows, and the template's sets half the time.
-    const pool = [...new Set([...some([...TEMPLATE, 'icon', 'focus-ring'], 0.45), ...Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => pick(POOL)), ...(maybe(0.2) ? ['slider', '_slider-thumb'] : []), ...(rtl ? some(['rtl/checkbox-group', 'rtl/text-field'], 0.8) : [])])];
+    const pool = [...new Set([...some([...TEMPLATE, 'icon', 'focus-ring'], 0.45), ...Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => pick(POOL)), ...(part ? ['slider', '_slider-thumb'] : []), ...(rtl ? some(['rtl/checkbox-group', 'rtl/text-field'], 0.8) : [])])];
     const due = {}, stored = {}, queued = [];
     for (const id of pool) {
-      const s = pick(['absent', 'absent', 'queued', 'queued', 'queued', 'queued', 'due', 'current', 'current', 'unrecorded', 'kept', 'off']);
+      const s = part && /slider/.test(id) ? 'queued' : pick(['absent', 'absent', 'queued', 'queued', 'queued', 'due', 'current', 'current', 'unrecorded', 'kept', 'off']);
       if (s === 'queued') queued.push(id);
       else if (s !== 'absent') due[id] = s === 'due' ? { state: s, reason: 'definition' } : s === 'kept' ? { state: s, held: { members: 1, changes: ['padding-x → space/3'] } } : s === 'off' ? { state: s, by: 'designer' } : { state: s };
       if (s === 'due' && maybe(0.3)) stored[id] = { state: 'current' };
     }
     const present = Object.keys(due), lacks = TEMPLATE.filter((id) => !present.includes(id)), panels = maybe(0.8), template = maybe(0.3), themeDue = maybe(0.4);
     // `docBlockLacks` is there only while the template isn't, as the plugin's read sends it.
-    const extra = { ...(template ? {} : { docBlockLacks: lacks }), ...(panels ? { unpaneled: some(present, 0.4), panelLeads: 40 } : {}), ...(maybe(0.3) ? { specs: some(present, 0.3) } : {}), ...(maybe(0.2) ? { cover: 'stale' } : {}),
+    const extra = { ...(template ? {} : { docBlockLacks: lacks }), ...(panels ? { unpaneled: some(present, 0.6), panelLeads: 40 } : {}), ...(maybe(0.3) ? { specs: some(present, 0.3) } : {}), ...(maybe(0.2) ? { cover: 'stale' } : {}),
       ...(maybe(0.1) ? { setUp: false } : {}), ...(rtl ? (maybe(0.5) ? { noArabicType: true } : { rtlSets: some(['rtl/checkbox-group', 'rtl/text-field'], 0.7) }) : {}) };
     const file = { due, stored, queued, hands: some(present, 0.2), blocked: some(present, 0.1), extra, theme: themeDue }, acts = [];
     let step = 'open';
@@ -30985,11 +30985,15 @@ await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
       await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
       const rest = async () => { await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"], [data-p3="update-check-progress"]'), null, WAIT); await settle(page); };
       await rest();
-      for (let k = 1 + Math.floor(rnd() * 6); k > 0; k--) {
+      // A third of the openings start by taking out all that's queued, and one with a private part queued by taking that out: the lists
+      // where a set is likeliest to be built with no row ticked for it.
+      const lead = maybe(0.35) ? queued.map((id) => `pick-add=${id}`) : part ? ['pick-add=_slider-thumb'] : [];
+      for (let k = lead.length + Math.floor(rnd() * 5); k > 0; k--) {
         const can = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-pick [role="checkbox"]:not([disabled]), [data-p3="update-master"], [data-p3="update-check-unrecorded"], [data-p3="update-drawer"] .p3-upd-keptsel select')].map((x) => x.dataset.key));
         if (!can.length) break;
         // Half the presses are on a row that isn't a set, which are few beside the sets.
-        const few = can.filter((x) => /item=|^master$|^unrecorded$/.test(x)), key = pick(few.length && maybe(0.3) ? few : can), choice = pick(['keep', 'overwrite', 'accept']);
+        const few = can.filter((x) => /item=|^master$|^unrecorded$/.test(x)), key = can.find((x) => x === lead[0]) ?? pick(few.length && maybe(0.4) ? few : can), choice = pick(['keep', 'overwrite', 'accept']);
+        lead.shift();
         acts.push(/^(hand|kept)=/.test(key) ? `${key} ${choice}` : key);
         step = acts.at(-1);
         const at = page.locator(`[data-p3="update-drawer"] [data-key="${key}"]`);
