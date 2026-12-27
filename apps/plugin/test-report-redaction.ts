@@ -49,6 +49,7 @@
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { brandTheme, serializeBrandInput, type BrandInput } from '@prism3/engine';
+import { UPDATE_COPY } from '../studio/src/state/update-file';
 import { buildReport, DETAIL_HEADS, type ReportEntry } from '../studio/src/state/report';
 import { themePlans } from './src/apply-theme';
 import { FileShim } from './file-shim';
@@ -312,8 +313,9 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   const prune = fs.readFileSync(new URL('./src/prune-figma.ts', import.meta.url), 'utf8');
   // #4365 adds one: Draw sheet's catch, held in 14.
   // #4882 adds one: why the style guides' last draw failed, kept for Docs' own row, never in Activity.
+  // #6758 adds one: the check's error, which `UPDATE_COPY.checkError` puts after a head, held in 12.
   // #4253 adds two outside a template, held in 12: Override's `threw` (`write failed: ${threw}`) and the restore error.
-  ok(sites.length >= 12 && unheaded.length === 0 && outside === 11 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
+  ok(sites.length >= 12 && unheaded.length === 0 && outside === 12 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
     `#3702 review: every head main.ts posts a failureDetail after is one the report cuts at (${sites.length} sites; unheaded ${JSON.stringify(unheaded.map((b) => b.slice(-40)))}; ${outside} outside a template)`);
 }
 
@@ -458,7 +460,6 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['main.ts', "type: 'file-sets'", 'data', "Update file's read error, not Activity"],
   ['main.ts', "type: 'file-due'", 'data', "Update file's read error, not Activity"],
   ['main.ts', 'if (e !== OVER) answer(', 'data', "Docs' own state (#4882), which no screen reads yet, not Activity"],
-  ['main.ts', "type: 'update-check'", 'data', "Update file's check error, not Activity"],
   ['main.ts', "type: 'style-guide-catalog'", 'data', "the Style guides page's catalog error, not Activity"],
   ['main.ts', "type: 'scan-error'", 'data', "Start's scan error (#2075 S2), on Start's own line, not Activity"],
   ['main.ts', "type: 'layer-scan-error'", 'data', "the layer scan's error (#5563), which no screen reads yet, not Activity"],
@@ -522,6 +523,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
       ['the marking', `✗ write failed — ${partialWriteItem({ loose: 2, parked: 0, frame: null, intoExistingSet: 0, markError: fd(e) })}`],
       ['the contrast note', `The saved brand did not resolve (${fd(e)}), so contrast reads "—"`],
       ['the restore', `Saved brand not restored — ${fd(e)}`],
+      ['a second check that failed', UPDATE_COPY.checkError(fd(e), ['Button'])],
       // #4690 review: an animation entry the host refused, in the shape `write-animation-styles.ts` pushes it.
       ['an animation entry', `Animation styles: 59 (+59); 1 value not written: Dialog/enter/panel/default: the scale entry ('Scale') was not added, Figma refused the write (${fd(e)})`],
       // The style guide's failed table posts `<title>: <reason>`, a title of the brand's choosing in front, so no
