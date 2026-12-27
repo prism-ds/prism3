@@ -17296,13 +17296,8 @@ const HEADING_PROBE = ({ strong, big, exempt, paneSel }) => {
   for (const n of pane.querySelectorAll('.p3-icol-title')) if (vis(n)) add('L2', n, 'group title', n.closest('.p3-icol-head'));
   for (const n of pane.querySelectorAll('.p3-lgrid-name > b')) if (vis(n)) add('L2', n, 'breakpoint name', n.parentElement);
   for (const n of pane.querySelectorAll('.p3-field-label')) if (vis(n)) { const th = !!n.closest(TABLE_HEADS); add(th ? 'TH' : 'L3', n, th ? 'table header' : 'field label', n.closest('.p3-slider-head') ?? n); }
-<<<<<<< ours
-  // The Build style guides page (#2215): a card's title is L1, an option group's title L2, a field's name L3.
-  for (const n of pane.querySelectorAll('.p3-sg-sec-title')) if (vis(n)) add('L1', n, 'card title', n);
-=======
   // The Build style guides page (#2215): the row's title is an L1 as any section's is; an option group's title L2. Its page
   // title (`.p3-sg-title`) is not a level: it is in HEADING_EXEMPT, with its reason.
->>>>>>> theirs
   for (const n of pane.querySelectorAll('.p3-sg-ogroup-title')) if (vis(n)) add('L2', n, 'option group title', n);
   // A lever's name inside an option group is L3 (SH1 A). Its row is the lever's first grid row: the name, and beside it the
   // control unless the lever is wide. The space after is measured from that row to the next box in the lever (a wide
@@ -27026,47 +27021,19 @@ if (runs('3553-mb')) {
     } finally { await ctx.close(); }
   }
 } // 3553-mb
-<<<<<<< ours
 // #3553 Q-UI7 (the owner's A): every option on Export was set in mono; only Token names' options (token spellings) are now,
 // the rest in the chrome's UI face. Held: each option's face is the face Export's sample is set in exactly when its row is
 // Token names, and the face of the page's own text otherwise. (Q-UI11's tabs went with the one list, #5484 Q-EX1 A.) And the
 // page's structure as a screen reader has it: its title, a named region a card, and each Download named for its file.
 // Plugin 380 and 1280, web 1280, both themes. MUTATIONS: the Token names rule widened to every option row → `#3553 Q-UI7 …
 // only Token names' options are set in mono`; the button's `aria-label` dropped → `#5484 … each Download is named for its file`.
-=======
-// #3553 Q-UI7 AND Q-UI11 (the owner's A on each): EXPORT'S SWITCHERS. Q-UI11: "which kind of output" was a segmented
-// control on Export and underline tabs on Documentation; Export's is now underline tabs, a tablist of `.p3-tab`s
-// with one selected, the three on one row at every width (M8's 380 overflow, and the 2 + 1 wrap #3600 left, gone). Held:
-// its role, its one selected tab, its panel named by that tab, Arrow, Home and End moving the selection with focus
-// (#3658 review), its tabs on one row inside the column, and, on the plugin, each tab's type and its
-// selected underline read the same as Update file's tabs (another surface; Docs' tabs went, #4882). Q-UI7: every
-// option tab was set in mono; only Token names' options (token spellings) are now, the rest in the chrome's UI face.
-// Held: each option tab's face is the face Export's code preview is set in exactly when its row is Token names, and the
-// face of the page's own body text otherwise. Plugin 380 and 1280, web 1280, both themes. MUTATIONS (each after a `wip:`
-// commit): the switcher back to `p3-seg p3-export-seg` with `p3-seg-tab`s → `#3553 Q-UI11 … the switcher is
-// the underline tabs`; the Token names rule widened to every option row → `#3553 Q-UI7 … only Token names'
-// options are set in mono`; the tablist's `keydown` listener dropped → `#3553 Q-UI11 … Arrow, Home and End move the
-// selection`; the body's `aria-labelledby` dropped → `#3553 Q-UI11 … the export panel is named by its selected tab`.
->>>>>>> theirs
 if (runs('3553-export')) {
   console.log(`\nExport's names and option faces (#5484, #3553 Q-UI7)\n${'='.repeat(78)}`);
   for (const [host, w, h] of [['figma', 380, 420], ['figma', 1280, 900], ['web', 1280, 900]]) for (const theme of ['light', 'dark']) {
     const where = `3553-export ${host} ${theme} ${w}`;
     const { ctx, page, errors } = await open({ host, theme, w, h });
-<<<<<<< ours
     let step = 'export';
     try {
-=======
-    let step = 'updates';
-    try {
-      let updTab = null;
-      if (host === 'figma') {
-        await updatesOpen(page);
-        updTab = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('[data-p3="update-drawer"] [data-p3^="update-tab-"][aria-selected="true"]')); return { font: c.fontFamily, size: c.fontSize, line: c.borderBottomWidth }; });
-        await updatesClosed(page);
-      }
-      step = 'export';
->>>>>>> theirs
       await hooks.click(page.locator('[data-p3="rail-export"]'));
       await hooks.need(page, '[data-p3="export-page"] [data-p3="export-go"]');
       await openTokenOptions(page);
@@ -27083,7 +27050,6 @@ if (runs('3553-export')) {
             row: row.querySelector('.p3-export-lab')?.textContent ?? '', opt: b.textContent, font: getComputedStyle(b).fontFamily }))),
         };
       });
-<<<<<<< ours
       ok(m.page === 'Export' && m.h1.join() === 'Export' && JSON.stringify(m.cards) === JSON.stringify(['For a developer', 'Keep or move this brand', 'Components'].map((t) => ['SECTION', t, t])),
         `#5484 ${where}: the page is named Export, and each card is a region named by its heading (${JSON.stringify([m.page, m.h1, m.cards])})`);
       ok(JSON.stringify(m.gos) === JSON.stringify(['shadcn/ui theme', 'Tailwind theme', 'Token files', 'Brand brief', 'Component specs'].map((t) => ['Download', `Download ${t}`])),
@@ -27092,50 +27058,6 @@ if (runs('3553-export')) {
       const wrong = m.opts.filter((o) => o.font !== (o.row === 'Token names' ? m.mono : m.ui));
       ok(m.opts.some((o) => o.row === 'Token names') && wrong.length === 0, `#3553 Q-UI7 ${where}: only Token names' options are set in mono, the rest in the UI face (${JSON.stringify(wrong.map((o) => `${o.row}: ${o.opt}`))})`);
       if (SHOTS && theme === 'light') await page.screenshot({ path: join(SHOTS, `s3553-export-${host}-${w}.png`) });
-=======
-      ok(m.role === 'tablist' && m.roles.length === 3 && m.roles.every((r) => r === 'tab') && m.selected === 1 && m.cls.every((c) => /\bp3-tab\b/.test(c)),
-        `#3553 Q-UI11 ${where}: the switcher is the underline tabs, a tablist of three tabs, one selected (${JSON.stringify({ role: m.role, roles: m.roles, selected: m.selected, cls: m.cls })})`);
-      if (w !== 380) ok(m.rows === 1 && m.inside, `#3553 Q-UI11 ${where}: the three tabs sit on one row, inside the title row (rows ${m.rows}, inside ${m.inside})`);
-      if (updTab) ok(!!m.sel && m.sel.font === updTab.font && m.sel.size === updTab.size && m.sel.line === updTab.line,
-        `#3553 Q-UI11 ${where}: a selected Export tab reads as Update file's (${JSON.stringify({ export: m.sel, updates: updTab })})`);
-      ok(m.opts.length >= 6 && m.mono !== m.ui, `${where}: premise, Export draws its option rows, and its code and body faces differ (${m.opts.length}; ${m.mono} / ${m.ui})`);
-      const wrong = m.opts.filter((o) => o.font !== (o.row === 'Token names' ? m.mono : m.ui));
-      ok(m.opts.some((o) => o.row === 'Token names') && wrong.length === 0, `#3553 Q-UI7 ${where}: only Token names' options are set in mono, the rest in the UI face (${JSON.stringify(wrong.map((o) => `${o.row}: ${o.opt}`))})`);
-      if (SHOTS && theme === 'light') await page.screenshot({ path: join(SHOTS, `s3553-export-${host}-${w}.png`) });
-      // The panel is named by its selected tab, and the keys move the selection with focus (a tablist's pattern).
-      step = 'keys';
-      const kr = () => page.evaluate(() => {
-        const tabs = [...document.querySelectorAll('[data-p3="export-page"] [data-p3="export-artifact"]')];
-        const sel = tabs.find((t) => t.getAttribute('aria-selected') === 'true');
-        const body = document.querySelector('[data-p3="export-page"] [role="tabpanel"]');
-        const by = body?.getAttribute('aria-labelledby');
-        return { labels: tabs.map((t) => t.textContent), sel: sel?.textContent ?? null, focus: tabs.includes(document.activeElement) ? document.activeElement.textContent : null,
-          named: !!sel && !!by && document.getElementById(by) === sel };
-      });
-      const k0 = await kr();
-      ok(k0.named, `#3553 Q-UI11 ${where}: the export panel is named by its selected tab (${k0.sel})`);
-      if (w === 380) {
-        // Q5484.4 A: the narrow window's tabs are a menu, which picks the same artifact.
-        await hooks.selectOption(page.locator('[data-p3="export-select"]'), { label: k0.labels[2] });
-        await settle(page);
-        const picked = await kr();
-        ok(picked.sel === k0.labels[2] && picked.named, `#5484 ${where}: the menu picks an artifact, and the panel's name follows (${JSON.stringify(picked)})`);
-        ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-        continue;
-      }
-      await page.locator('[data-p3="export-artifact"][aria-selected="true"]').focus();
-      const n = k0.labels.length, i0 = k0.labels.indexOf(k0.sel);
-      const want = [['ArrowRight', (i0 + 1) % n], ['End', n - 1], ['Home', 0], ['ArrowLeft', n - 1]];
-      const got = [];
-      for (const [key, i] of want) {
-        await page.keyboard.press(key);
-        await settle(page);
-        const r = await kr();
-        got.push({ key, want: k0.labels[i], sel: r.sel, focus: r.focus, named: r.named });
-      }
-      ok(n === 3 && i0 >= 0 && got.every((g) => g.sel === g.want && g.focus === g.want && g.named),
-        `#3553 Q-UI11 ${where}: Arrow, Home and End move the selection, focus follows, and the panel's name with it (${JSON.stringify(got)})`);
->>>>>>> theirs
       ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -28249,22 +28171,10 @@ const TOOL_ACCENT_RULES = [[':is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="t
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
 // #5095 S2: Inspect's tab row went with Inspect.
-<<<<<<< ours
-const TAB_ROW_DOCS = { name: 'Documentation', top: true, selected: '[data-p3^="docs-tab-"][aria-selected="true"]',
-  open: async (page) => { await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT); await hooks.need(page, '[data-p3^="docs-tab-"][aria-selected="true"]', WAIT); },
-=======
-const TAB_ROW_EXPORT = { name: 'Export', top: true, selected: '[data-p3="export-page"] [data-p3="export-artifact"][aria-selected="true"]',
-  open: async (page) => { await hooks.click(page.locator('[data-p3="rail-export"]'), WAIT); await hooks.need(page, '[data-p3="export-page"] [data-p3="export-artifact"]', WAIT); },
->>>>>>> theirs
-  close: async (page) => { await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT); } };
 const TAB_ROW_UPDATE = { name: 'Update file', selected: '[data-p3="update-drawer"] [data-p3^="update-tab-"][aria-selected="true"]',
   open: async (page) => { await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-drawer"] [data-p3^="update-tab-"]', WAIT); },
   close: async (page) => { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); } };
-<<<<<<< ours
-const OTHER_TAB_ROWS = { web: [], figma: [TAB_ROW_DOCS, TAB_ROW_UPDATE] };
-=======
-const OTHER_TAB_ROWS = { web: [TAB_ROW_EXPORT], figma: [TAB_ROW_EXPORT, TAB_ROW_UPDATE] };
->>>>>>> theirs
+const OTHER_TAB_ROWS = { web: [], figma: [TAB_ROW_UPDATE] };
 if (runs('4810')) {
   console.log(`\nThe tool accent on the selected tab's underline, light ${TOOL_ACCENT.light}, dark ${TOOL_ACCENT.dark} (#4810)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const brand of ['prism3', 'aurora']) {
@@ -35734,13 +35644,8 @@ for (const [host, w, run] of [...[380, 640, 760, 820, 821].flatMap((x) => [['fig
     }
     // Every other page has the same row. The titles and the tabs are typed.
     if (!run && (w === 380 || w === 820)) {
-<<<<<<< ours
       for (const [rail, title, tabs, menu] of [['[data-p3="rail-start"]', 'Start', [], null], ['[data-p3="rail-tokens"]', 'Tokens', ['Primitives', 'Semantics'], null], ['[data-p3="rail-export"]', 'Export', [], null],
-        ...(host === 'figma' ? [['[data-p3="rail-documentation"]', 'Docs', ['Style guides', 'Usage', 'Cover', 'Specs'], 'docs-select'], ['[data-p3="rail-remap"]', 'Remap', [], null]] : [])]) {
-=======
-      for (const [rail, title, tabs, menu] of [['[data-p3="rail-start"]', 'Start', [], null], ['[data-p3="rail-tokens"]', 'Tokens', ['Primitives', 'Semantics'], null], ['[data-p3="rail-export"]', 'Export', null, 'export-select'],
         ...(host === 'figma' ? [['[data-p3="rail-documentation"]', 'Docs', [], null], ['[data-p3="rail-remap"]', 'Remap', [], null]] : [])]) {
->>>>>>> theirs
         step = `the ${title} page`;
         await hooks.click(page.locator(rail), WAIT);
         await hooks.need(page, '[data-p3="page-head"]', WAIT);
