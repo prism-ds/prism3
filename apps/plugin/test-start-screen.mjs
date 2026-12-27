@@ -929,6 +929,8 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   const offered = await undo.count();
   if (offered) await hooks.click(undo);
   const back = await reads('restored-brand');
+  const off = (await posts('brand-taken')).slice(1);
+  ok(off.length === 1 && off[0].sent === 7 && off[0].undone === true, `#6009 panel: Undo reset tells the host the file's brand is off the screen again (${JSON.stringify(off)})`);
   await hooks.click(page.locator('[data-p3="tab-shape"]'));
   await hooks.need(page, SLIDER);
   const v2 = await page.locator(SLIDER).first().inputValue();
@@ -944,7 +946,7 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
     const e = document.querySelector('[data-p3="error-bar"]');
     return [document.querySelector(sel)?.value === String(to), e?.checkVisibility() ? e.textContent : ''];
   }, [SLIDER, { type: 'restore-input', input: TEAM, sent: 8 }]);
-  ok(v3 && /Load the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 1, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, strip "${strip}")`);
+  ok(v3 && /Load the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 2, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, strip "${strip}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }

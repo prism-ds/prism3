@@ -23,7 +23,7 @@
  * THEN ONE WINDOW ALONE, over the brands that write in unusual ways: what it noted must be all the file holds, or it would ask with
  * nobody else there. The host there rounds colors, and fills a new mode and a new variable, as Figma does.
  *
- * FULL=1 plays every arrival at every wait; without it, a third of them, so the suite takes about a minute. ONLY=<operation> plays one.
+ * FULL=1 plays every arrival at every wait; without it, a third of them, so the suite takes about a minute. ONLY=<operation> plays one, ONLY=alone the last part.
  *
  * INDEPENDENCE (docs/34): what each operation leaves is measured by running it alone. The other window's values are a real Theme
  * write's, taken off the file and laid back on it raw.
@@ -34,6 +34,7 @@
  *   · a stamp for another brand believed (`ix.brand` not compared) → `#6009 table/open`;
  *   · a part-way write read back as known → `#6009 table/part-way`;
  *   · a style not noted (`notedStyles` left out) → `#6009 table/premise`, `#6009 alone`;
+ *   · an unchanged value looked at once a run, not as its turn comes (`held` in `write-differs.ts`) → `#6009 left alone/never taken`;
  *   · an added mode not carried to the variables this write didn't set (`added`) → `#6009 alone/high contrast added`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -211,7 +212,7 @@ for (const op of OPS) {
 }
 
 /* ── one window alone ── */
-if (!only) {
+if (!only || only === 'alone') {
   console.log('\none window alone, over brands that write in unusual ways');
   const examples = EXAMPLE_BRANDS_JSON as Record<string, any>;
   /** A file that fills and rounds as Figma does: an added mode copies each variable's first, a new variable holds a blank in every mode,
@@ -259,6 +260,32 @@ if (!only) {
     const told = await agrees(f, runs.at(-1)!);
     v.valuesByMode[m] = was;
     ok(said.every((s) => s === 'true true') && !told, `#6009 alone/${name}: what it noted is what the file holds, and one value moved is seen (${said.join(', ')}; ${told})`);
+  }
+  // A VALUE THIS WRITE LEAVES ALONE (#6595): Theme sets only what differs, and notes the rest as its own. The other window's colors
+  // land while this one writes the colors it had. Each is either put back or not known here, never kept and stamped as this window's.
+  {
+    const f = figmaLike([plain]), mineNow = withHue(312, SHADOW);
+    const at = (): Map<string, any> => structuredClone(new Map(f.vars.map((v: any) => [v.id, v.valuesByMode])));
+    const put = (m: Map<string, any>, only?: Map<string, any>): void => { for (const v of f.vars) if (!only || JSON.stringify(only.get(v.id)) !== JSON.stringify(m.get(v.id))) v.valuesByMode = structuredClone(m.get(v.id)); };
+    const run = async (b: BrandInput, onTick?: (i: number) => void): Promise<number> => {
+      let i = 0;
+      if (!(await runApplyTheme(b, f, undefined, { check() {}, async stage() {}, async tick() { if (f.root.getSharedPluginData(NS, EMISSION_KEY) === '') { onTick?.(i); i++; } } })).guarded.ok) throw new Error('premise: a Theme write ran');
+      return i;
+    };
+    await run(mineNow); const made = f.vars.length;
+    await run(withHue(300)); const colors = at();
+    await run(plain); const start = at();
+    if (f.vars.length !== made || JSON.stringify([...colors]) === JSON.stringify([...start])) throw new Error('premise: the other window moves colors, and values alone');
+    const ticks = await run(mineNow), left = JSON.stringify([...at()]), taken: string[] = [];
+    let over = 0, notOurs = 0;
+    for (let k = 0; k < 24; k++) {
+      put(start); await run(plain);
+      const t = Math.floor((k * ticks) / 24);
+      await run(mineNow, (i) => { if (i === t) put(colors, start); });
+      const theirsStay = JSON.stringify([...at()]) !== left;
+      if (!theirsStay) over++; else if (await agrees(f, mineNow)) taken.push(`${t} of ${ticks}`); else notOurs++;
+    }
+    ok(!taken.length && over > 0 && notOurs > 0, `#6009 left alone/never taken: another window's colors, landing while this one writes the colors it had, are put back (${over}) or not in the stamp (${notOurs}), never stamped as this window's (${taken.join(', ') || 'none'})`);
   }
   // A person's own collection under Theme's name, and their Rename: theirs is neither the brand's nor another window's.
   const f = figmaLike([plain]), own = f.createVariableCollection('color');

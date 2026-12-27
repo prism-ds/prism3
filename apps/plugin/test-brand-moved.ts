@@ -38,6 +38,9 @@
  *     its changes were made on not compared → `…/during the version, brand`;
  *   · the check's pace dropped → `#6009 cost/paced`; every variable's marks read each time → `#6009 cost/reads`;
  *   · a file that already holds the brand being written stopped too → `#6009 same brand/written`;
+ *   · a blank stamp believed (`heldAgrees` true when it reads empty) → `#6009 mid-write/variables new, brand old, stamp blank`;
+ *   · Undo reset not told to the host, or not heard (`msg.undone`) → `#6009 undo/after Load`; heard, but not kept past a write that was
+ *     running (`undone`) → `#6009 undo/during the write`;
  *   · a stop's answer sent as a run that failed part-way → `#6009 #5828 moved during the version/modes`.
  */
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -404,6 +407,71 @@ const wrote = themePlans(withHue(312));
 const planned = wrote.stylesPlan.effects.length + wrote.stylesPlan.paints.length + wrote.gridPlan.length + wrote.textPlan.length;
 const known = file.vars.filter((v: any) => all?.themed.has(v.id)).length;
 ok(known === file.vars.filter((v: any) => v.name !== 'mine/1').length && Object.values(file.styles).flat().filter((x: any) => all?.themed.has(x.id)).length >= planned, `#6009 read/all of it: every variable (${known}) and every style (${planned} planned) Theme wrote is one the check knows as Theme's`);
+
+/* ── Update pressed while the other window is still writing ── */
+console.log('\nUpdate file pressed while the other window is still writing');
+// Measured in Figma on 2026-12-27: the variables land first, the saved brand and the stamp 5 to 7 seconds later, and the stamp reads
+// blank for up to a second before the new one. Each moment is laid on the file by hand, from a whole write.
+{
+  const A = withHue(312), B = withHue(140, { shadow: { softness: 1.8 } }), mineNow = withHue(312, { density: 'compact' });
+  const rootNow = (): Map<string, string> => new Map(file.rootData);
+  const layRoot = (from: Map<string, string>, blank = false): void => { file.rootData.clear(); for (const [k, v] of from) file.rootData.set(k, v); if (blank) file.rootData.set(`${NS}/${HELD_KEY}`, ''); };
+  for (const [name, brand, blank, loadable] of [
+    ['variables new, brand and stamp old', 'old', false, false],
+    ['variables new, brand old, stamp blank', 'old', true, false],
+    ['variables and brand new, stamp blank', 'new', true, true],
+  ] as const) {
+    const lands = async (): Promise<{ deliver(): void; now: string }> => {
+      await settle(A);
+      const old = rootNow(), w = await windowWrites(B);
+      w.deliver();
+      const whole = rootNow();
+      layRoot(brand === 'old' ? old : whole, blank);
+      return { deliver: () => layRoot(whole), now: [values(), styles()].join() };
+    };
+    const kept = (now: string): boolean => [values(), styles()].join() === now;
+    const o = await lands();
+    versions = 0;
+    const open = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
+    ok(open?.ok === false && open?.brandMoved?.loadable === loadable && versions === 0 && kept(o.now), `#6009 mid-write/${name}: an open panel asks, and nothing is written (${open?.ok}, ${JSON.stringify(open?.brandMoved)})`);
+    // The rest of the other window's write lands after the question: Replace was about the file as it was then.
+    o.deliver();
+    const late = await send({ type: 'apply-theme', input: mineNow, replace: true }, 'apply-result');
+    ok(brand === 'new' ? late?.ok === true : late?.ok === false && late?.brandMoved?.loadable === true && kept(o.now), `#6009 mid-write/${name}, then Replace: ${brand === 'new' ? 'the same brand, so it is written' : 'a saved brand that landed since is asked about again'} (${late?.ok}, ${JSON.stringify(late?.brandMoved)})`);
+    const p = await lands();
+    await reopen();
+    const after = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
+    ok(after?.ok === false && !!after?.brandMoved && kept(p.now), `#6009 mid-write/${name}, opened then: a panel opened at that moment asks too (${after?.ok}, ${JSON.stringify(after?.brandMoved)})`);
+  }
+}
+
+/* ── Load, then Undo reset ── */
+console.log('\nthe file\'s brand loaded, then Undo reset');
+{
+  const A = withHue(312), B = withHue(140), mineNow = withHue(312, { density: 'compact' });
+  const load = async (): Promise<number> => { const r = await send({ type: 'saved-input-request' }, 'saved-input'); toMain({ type: 'brand-taken', sent: r?.sent }); return r?.sent; };
+  await settle(A); await teammate(B); await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
+  const u1 = await load(), atB = values();
+  toMain({ type: 'brand-taken', sent: u1, undone: true });
+  const back = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
+  ok(back?.ok === false && back?.brandMoved?.loadable === true && values() === atB && hueIn(held()) === 140, `#6009 undo/after Load: with the brand from before the Load on screen again, the file's is asked about, not written over (${back?.ok}, ${JSON.stringify(back?.brandMoved)}, hue ${hueIn(held())})`);
+  const rep = await send({ type: 'apply-theme', input: mineNow, replace: true }, 'apply-result');
+  ok(rep?.ok === true && hueIn(held()) === 312, `#6009 undo/then Replace: the person's answer is taken, once (${rep?.ok}, hue ${hueIn(held())})`);
+  // Nobody else in the file: a Reset and its Undo ask nothing.
+  const u2 = await load();
+  toMain({ type: 'brand-taken', sent: u2, undone: true });
+  const own = await send({ type: 'apply-theme', input: withHue(313) }, 'apply-result');
+  ok(own?.ok === true, `#6009 undo/nobody else: Reset and Undo over this window's own brand don't ask (${own?.ok}, ${JSON.stringify(own?.brandMoved)})`);
+  // Undo pressed while the loaded brand is being written: the write's end doesn't make it known again.
+  await teammate(B);
+  await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
+  const u3 = await load();
+  onVersion = () => { toMain({ type: 'brand-taken', sent: u3, undone: true }); };
+  const wroteB = await send({ type: 'apply-theme', input: B }, 'apply-result');
+  const mid = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
+  ok(wroteB?.ok === true && mid?.ok === false && hueIn(held()) === 140, `#6009 undo/during the write: an Undo pressed while the loaded brand is written still asks after it (${wroteB?.ok}, ${mid?.ok}, hue ${hueIn(held())})`);
+  await settle(A);
+}
 
 /* ── what the check costs ── */
 console.log('\nthe check hands the thread back, and reads little');

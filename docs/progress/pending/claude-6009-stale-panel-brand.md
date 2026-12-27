@@ -34,6 +34,12 @@
 
 **"Unsaved" is the panel's word.** `due-request` carries `unsaved`, which is Reset's own rule (`canReset`). Comparing the panel with the file would read a teammate's change, or a brand migrated at load, as the designer's edits, and lock the agent out.
 
+**Undo reset takes the knowledge back.** Load makes the file's brand known, and Undo reset then puts the brand from before it on screen. The next Update file wrote that over the other window's with no question. The panel now says the brand is off the screen again (`brand-taken` with `undone`), and the host goes back to what it knew before. Pressed while a write runs, it stands after that write ends.
+
+**With Theme writing only what differs (#6595).** A value left alone was read as the one this window would set, in the step it would have set it, so it is noted as this window's. That holds only while the look is made as each value's turn comes. A look made once a run would skip a value another window landed since, then stamp it as this one's: `#6009 left alone/never taken`.
+
+**Measured in Figma, 2026-12-27, two windows.** Each value reaches the other window within about a second. The window that updates writes the variables first, and the saved brand and stamp 5 to 7 seconds later. The stamp often reads blank for up to a second before the new one. `#6009 mid-write` presses Update file at each of those moments.
+
 **An edit made in the last quarter second.** The recount waits 250 ms, so the main thread may not have heard of an edit when an agent's brand lands. The panel then holds the file's brand and offers it in the strip, as a late boot read is held (#3697 R9).
 
 **Known when it is on screen, not when it is sent.** The host numbers each brand it sends after open, and the panel answers `brand-taken` with that number once it is loaded. The number, not the brand, because every brand the panel posts must go through `posted()` (#3883). A brand its engine refuses, or holds behind a fresh edit, isn't known, so the next Theme write asks again.

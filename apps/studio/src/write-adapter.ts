@@ -338,8 +338,8 @@ export interface HostCommit {
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
-  /** #6009: tell the host the panel shows the brand it sent under this number (`brand-taken`). Figma only; inert on the web. */
-  postBrandTaken(sent: number): void;
+  /** #6009: tell the host the panel shows the brand it sent under this number (`brand-taken`), or that Undo reset took it off again. Figma only; inert on the web. */
+  postBrandTaken(sent: number, undone?: true): void;
   /** Q5976.4.5: keep this session's unsaved work on this computer for this file, and let the answered offers go. Inert on the
    *  web, which keeps the brand in the browser (`saving.ts`). */
   keepEdits(own: Readonly<Record<string, unknown>>, gone: readonly string[]): void;
@@ -1196,8 +1196,8 @@ const figmaCommit = (): HostCommit => ({
   requestSavedInput() {
     post({ type: 'saved-input-request' });
   },
-  postBrandTaken(sent) {
-    post({ type: 'brand-taken', sent });
+  postBrandTaken(sent, undone) {
+    post({ type: 'brand-taken', sent, ...(undone ? { undone } : {}) });
   },
   keepEdits(own, gone) {
     post({ type: 'keep-edits', own, gone });

@@ -537,6 +537,10 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
  *  Never the brand on screen: an imported brand must still apply. */
 type FileSeen = { mark: string; values: FileValues | null; sure: boolean; replace?: true };
 let fileSeen: FileSeen | null = null;
+/** #6009: what it knew before the panel took the last brand it was sent, which Undo reset goes back to with the brand on screen. */
+let fileBefore: FileSeen | null = null;
+/** #6009: Undo reset was pressed since the running Theme write started, so what that write knows as it ends isn't the panel's. */
+let undone = false;
 /** #6009: the file the last `brandMoved` refusal was about. */
 let fileTold: FileSeen | null = null;
 /** #6009: what the last Theme write knew as it ended, whoever ran it. */
@@ -603,6 +607,7 @@ const VALUES_MOVED_LINE = "Prism3 can't tell whether this file's variables and s
 
 const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void> => {
   let began: WriteNotes | null = null as WriteNotes | null;   // #5828: set once the write starts, so if it threw a mode may have its new name; #6009
+  undone = false;
   try {
     await stopTheme(input, sink);
     const asked = panelInput ? canon(panelInput) : null;
@@ -636,7 +641,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
     const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, sure: !!guarded.result.held };
-    if (sink === uiSink) fileSeen = seen;
+    if (sink === uiSink) { if (!undone) fileSeen = seen; }
     else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
@@ -841,7 +846,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       return;
     }
     // #6009: a write that got part-way knows what it set so far. The saved brand may be either one by now.
-    if (began && sink === uiSink && fileSeen) fileSeen = { mark: brandMark(figma.root).mark === markOf(input) ? markOf(input) : fileSeen.mark, values: began.values(), sure: true };
+    if (began && sink === uiSink && fileSeen && !undone) fileSeen = { mark: brandMark(figma.root).mark === markOf(input) ? markOf(input) : fileSeen.mark, values: began.values(), sure: true };
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
     postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure], ...(began && sink === uiSink ? { modes: 'part' as const } : {}) }, sink);
@@ -4271,7 +4276,9 @@ onUiMessage((msg: UiToMain) => {
     case 'brand-taken':
       // #6009: known from here, not from when it was sent: the panel's engine may have refused it.
       // An answer to an earlier one says nothing of the brand sent since.
-      if (msg.sent === brandSent.n) fileSeen = brandSent.seen;
+      // Undone, the brand from before it is on screen again, so the file's is one it doesn't hold: the next write asks.
+      if (msg.undone) { fileSeen = fileBefore; undone = true; }
+      else if (msg.sent === brandSent.n) { fileBefore = fileSeen; fileSeen = brandSent.seen; }
       return;
     case 'draw-specs':
       // #2830 Q2830.3 A: Documentation › Specs, the panel's Draw specs, for the sets on the current page. The agent's

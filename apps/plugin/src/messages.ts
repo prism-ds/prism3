@@ -227,8 +227,9 @@ export type UiToMain =
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
   | { type: 'saved-input-request' }
   /** #6009: the panel put on screen a brand the host sent it after open (`saved-input`, `restore-input`), by its number. Only then
-   *  is that the brand the panel knows: one it refused, or held behind a fresh edit, it doesn't, so the next Theme write asks. */
-  | { type: 'brand-taken'; sent: number }
+   *  is that the brand the panel knows: one it refused, or held behind a fresh edit, it doesn't, so the next Theme write asks.
+   *  `undone`: Undo reset took it off the screen again. */
+  | { type: 'brand-taken'; sent: number; undone?: true }
   /** Q5976.4.5 (owner decision A, 2026-12-23): the panel's unsaved work, sent as the person works, to keep on this computer
    *  for this file: this session's own, by key, and the keys of the offers that have been answered (`kept-edits.ts`). Nothing in the file is written.
    *  Never refused by the run guard. Answered with `edits-kept` when what was kept changes. */

@@ -477,7 +477,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
     const saved = savedFrom(m.input), load = loadAsked;
     resetAsked = loadAsked = false;
     // #6009: "Load the file's brand", when this build can't take it: the choice again, without Load. Never the last load.
-    if (load && !saved) { setHost({ brandMoved: { loadable: false } }); hostChanged(); } else { resetWith(saved); if (saved && !lastError && m.sent) commit.postBrandTaken(m.sent); }
+    if (load && !saved) { setHost({ brandMoved: { loadable: false } }); hostChanged(); } else { resetWith(saved); resetSent = saved && !lastError && m.sent ? m.sent : 0; if (resetSent) commit.postBrandTaken(resetSent); }
   }
   // Q5976.4.5: the work kept on this computer for this file, and whether the last keep was kept.
   if (PRISM3_HOST === 'figma' && m.kind === 'kept-edits') { keptRead = m; notRead = !m.ok; }
@@ -1272,6 +1272,8 @@ let undoBy: 'load' | 'reset' = 'load';
 let resetAsked = false;
 /** #6009: and it was asked as "Load the file's brand". */
 let loadAsked = false;
+/** #6009: the number of the brand the last reset put on screen, which its Undo tells the host is off again; 0 for none. */
+let resetSent = 0;
 /** #4808: the plugin's last save, which Reset is measured against (`canReset`): seeded by the boot read of the file's
  *  brand (loaded or held) and by a host restore, through `savedFrom`; moved by each successful Apply (`applyPosted` is the
  *  brand an Apply out posted; its `apply-result` keeps it only when it is ok) and by a reset, to the brand it read. Null
@@ -1501,6 +1503,7 @@ const undoLastLoad = (): void => {
   // is on offer in its turn, whichever way the person goes.
   const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset');
+  if (undoBy === 'reset' && resetSent) { commit.postBrandTaken(resetSent, true); resetSent = 0; }
   if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
   // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
   if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
