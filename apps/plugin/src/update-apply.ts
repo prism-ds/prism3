@@ -65,6 +65,7 @@ import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
 import { withDocBlock } from './doc-block';
+import { itemEditsHeld } from './item-edits';
 import { docPanelReaches, isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
@@ -1869,7 +1870,16 @@ export const applyUpdate = async (
     if (again) res.rerecorded = (res.rerecorded ?? 0) + again;
   }
   // #2456: every usage panel holds List items, wherever it is, so each is read before List item is written.
-  if (ready.some(({ p }) => p.set === 'list-item')) await recordBarePrints(host as unknown as Pick<PanelApi, 'root'>, opts.breathe);
+  // An edit made since the check, on anything that nests one, holds List item here as it does there (`item-edits.ts`).
+  const items = ready.findIndex(({ p }) => p.set === 'list-item');
+  if (items >= 0) {
+    const panels = host as unknown as Pick<PanelApi, 'root'>, held = await itemEditsHeld(panels, ready[items].live, opts.breathe);
+    if (!held.length) await recordBarePrints(panels, opts.breathe);
+    else {
+      const [{ t, p }] = ready.splice(items, 1);
+      res.outcomes.push({ def: t.def, set: p.set, refused: held.join('; '), updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] });
+    }
+  }
   // #5892: a carry loads the fonts of what it writes, each face once a run. The line for an instance Figma refused ends
   // with where its content is now, which only the save after the fill knows.
   const loadFont = (host as { loadFontAsync?(f: { family: string; style: string }): Promise<unknown> }).loadFontAsync;

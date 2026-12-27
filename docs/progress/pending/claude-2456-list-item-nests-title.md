@@ -14,6 +14,13 @@ Left alone, every panel in a file would read "List item" eight times, count as u
 Update; `recordBarePrints`, run right before List item is written, notes what each untouched panel will print as without those lines;
 and `firstLineKey` ends in `/title` once the rows hold a Title, so a panel is still due when List item is updated after it.
 
+**A hand edit the change would drop holds List item.** A text typed, recolored or hidden on an item inside the List set, the panels'
+template or a spec sheet sits on the layer that goes, and so does every Do and Don't line on a panel somebody edited, a copy kept aside
+as "(edited)" too. No update of the List or the panel can keep it, and the result used to say it had. While one is there, List item waits
+as it is, and the check and the result name what to reset or delete (`item-edits.ts`; read again right before the write). It is held, not
+carried over, because an edit can be any mix of words, color, style and part of a line. A panel's record is one hash, so it can't say
+which layer was edited: any edited panel with those lines holds it. The test stand-in now models a nested text's words and visibility.
+
 **A build waits one turn after each set.** Figma lists a property a set just gained on its instances only from its next turn (#4900). A
 build that makes Title and then List item could otherwise leave every item reading "Title".
 

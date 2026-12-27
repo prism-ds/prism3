@@ -2939,7 +2939,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
   liveInstances = true;
   // Tag's panel, drawn while List item had a text of its own. `alone`: the first run updates List item by itself, and Tag's set
   // comes due after it. EXPECTED is typed: one panel where it was, no "(edited)", every line of the plan on it.
-  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean } = {}) => {
+  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean; twice?: boolean; then?: (old: N) => void } = {}) => {
     titledItems = false;
     const p = page(`↳ item title ${label}`), q = page(`↳ item title ${label} list`);
     const { api, sets: [set, titles, items] } = await buildAll(p, ['tag', 'title', 'list-item'], { 'list-item': figmaAnatomySet(listItemOwnText, { swapTarget: SWAP_TARGET }) });
@@ -2964,21 +2964,26 @@ section('item title/… — List item rebuilt around a nested Title drops every 
     o.edit?.(old);
     const tag: UpdateTarget = { def: 'tag', plans: plansOf('tag'), doc: { def: d, names } }, item: UpdateTarget = { def: 'list-item', plans: plansOf('list-item') };
     const template = labelHost(panels).root.findAllWithCriteria({ types: ['COMPONENT_SET'] } as never) as unknown as N[];
-    let rows = 0, gone = 0;
+    let rows = 0, gone = 0, held = '';
+    const titled = (): number => items.children.filter((m) => walk(m).some((c) => c.type === 'INSTANCE' && c.name === 'title')).length;
     const apply = async (targets: UpdateTarget[]) => {
       const pre = await previewUpdate(uh, targets);
       // Figma rebuilds the rows as List item is written, before any panel is drawn: `furnish` runs once every set is written.
-      const settle = () => { if (rows) return; rows = itemsTitled([...template.filter((n) => n.name === '_Doc-block'), ...panelsOn(p)]); gone = lost(old); o.later?.(old); };
+      const settle = () => { if (rows || !titled()) return; rows = itemsTitled([...template.filter((n) => n.name === '_Doc-block'), ...panelsOn(p)]); gone = lost(old); o.later?.(old); };
       const furnish = async (def: string) => { settle(); return furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
       const res = await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
       if (!res.outcomes.length || res.refusedAll) throw new Error(`premise: the update ran (${JSON.stringify(res.refusedAll ?? null)})`);
       settle();
+      held = res.outcomes.find((x) => x.def === 'list-item')?.refused ?? '';
       return pre.sets.find((x) => x.set === 'tag')?.furniture?.panels;
     };
     let due: number | undefined;
     if (o.alone) { await apply([item]); old.setSharedPluginData!('prism3', 'docPanelPlan', planDocPanel(d, { modes: ['light', 'dark'], names }).hash); due = await apply([tag]); } else due = await apply([item, tag]);
-    const all = panelsOn(p), now = all.filter((n) => tagOf(n).state === 'live'), titled = items.children.filter((m) => walk(m).some((c) => c.type === 'INSTANCE' && c.name === 'title')).length;
-    return { all, old, at, due, rows, gone, titled, want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
+    if (o.twice) await apply([item, tag]);
+    const first = { held, titled: titled(), left: lost(old), panels: panelsOn(p).length };
+    if (o.then) { o.then(old); await apply([item, tag]); }
+    const all = panelsOn(p), now = all.filter((n) => tagOf(n).state === 'live');
+    return { first, held, all, old, at, due, rows, gone, titled: titled(), want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
   };
   const what = (x: Awaited<ReturnType<typeof run>>): string => `due ${x.due}, ${x.titled} variants titled, ${x.rows} rows rebuilt, ${x.gone} of ${x.want} lines lost, ${x.left} missing after, ${x.again} due after; panels ${x.all.map((n) => n.name).join(' | ')}`;
   const inPlace = (x: Awaited<ReturnType<typeof run>>): boolean => x.all.length === 1 && x.now.length === 1 && x.now[0] !== x.old && x.old.removed === true && Number(x.now[0].x) === x.at.x && Number(x.now[0].y) === x.at.y && !String(x.now[0].name).endsWith('(edited)');
@@ -2989,9 +2994,23 @@ section('item title/… — List item rebuilt around a nested Title drops every 
   ok(b.key[0] !== b.key[1] && b.key[1] === `${b.key[0]}/title` && b.gone === b.want && b.due === 1 && inPlace(b) && b.left === 0 && b.again === 0,
     `item title/List item alone: updated by itself, it leaves the panel due though drawn by today's format, and the next Update draws it in place`, `${what(b)}; ${b.key.join(' → ')}`);
   const line = (old: N) => walk(old).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!;
-  const c = await run('edited before', { edit: (old) => { line(old).characters = 'Our team uses tags for filters only.'; } });
-  ok(c.kept.length === 1 && c.kept[0] === c.old && c.now.length === 1 && c.left === 0 && texts(c.old).includes('Our team uses tags for filters only.'),
-    `item title/edited before: a panel with a rewritten line is still kept aside, that line on it, beside a fresh one`, what(c));
+  // A PANEL SOMEBODY EDITED holds every line on List item's own text, so List item waits and the panel is set aside whole: the
+  // rewritten line and the others with it, however often the update runs. Once that copy is deleted, List item follows.
+  // Mutation: the panels left out of `itemEditsHeld` → `item title/edited before`.
+  const row = (old: N) => walk(old).find((x) => x.type === 'INSTANCE' && x.name === 'item1')!, inRow = (old: N) => walk(row(old)).find((x) => x.type === 'TEXT')!;
+  const RED = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+  for (const [label, off, edit, stays] of [
+    ['a description', 0, (old) => { line(old).characters = 'Our team uses tags for filters only.'; }, (old) => texts(old).includes('Our team uses tags for filters only.')],
+    ['a Do line', 1, (old) => { inRow(old).characters = 'Our own rule'; }, (old) => inRow(old).characters === 'Our own rule'],
+    ['a recolored Do line', 0, (old) => { inRow(old).fills = RED; }, (old) => JSON.stringify(inRow(old).fills) === JSON.stringify(RED)],
+  ] as [string, number, (old: N) => void, (old: N) => boolean][]) {
+    const c = await run(`edited before, ${label}`, { edit, twice: true });
+    ok(c.first.titled === 0 && c.held.startsWith('It waits, because it would lose lines on a sheet edited by hand: "') && c.held.includes(`"${c.old.name}"`) && c.kept.length === 1 && c.kept[0] === c.old && c.first.left === off && stays(c.old) && c.now.length === 1 && c.left === 0,
+      `item title/edited before, ${label}: two runs leave List item as it was and name the copy kept aside, the edit and every other line still on it, beside a fresh one`, `${what(c)}; ${c.first.left} lines gone from the copy; ${c.held || 'not held'}`);
+  }
+  const d = await run('edited, then deleted', { edit: (old) => { inRow(old).characters = 'Our own rule'; }, then: (old) => old.remove!() });
+  ok(d.first.titled === 0 && d.titled === 12 && d.held === '' && d.all.length === 1 && d.now.length === 1 && d.left === 0 && d.again === 0,
+    `item title/edited, then deleted: once the copy is gone, one Update gives List item its Title and draws the panel again with every line`, `${what(d)}; ${d.held || 'not held'}`);
   const e = await run('edited after', { later: (old) => { walk(old).find((x) => x.type === 'TEXT' && x.name === LIST_ITEM_TEXT && String(x.characters) === 'List item')!.characters = 'Our own rule'; } });
   ok(e.kept.length === 1 && e.kept[0] === e.old && texts(e.old).includes('Our own rule') && e.now.length === 1 && e.left === 0,
     `item title/edited after: a line typed on the panel once List item changed keeps it aside too`, what(e));

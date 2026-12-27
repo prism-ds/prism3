@@ -1,0 +1,66 @@
+/**
+ * WHAT LIST ITEM'S UPDATE WOULD LOSE (#2456). Its text layer goes, and a nested Title takes its place. What somebody typed or
+ * restyled on that layer goes with it wherever an item is placed, and no update of the set or panel around it can keep it.
+ *
+ * Nobody has placed a list yet, so placed copies are left out (owner decision, 2026-12-26). What Prism3 draws itself is not: an
+ * item inside the List set, the usage panels' template, a spec panel or a usage panel. While one of those holds an edit that
+ * would go, List item waits as it is, and the check and the result name what it waits for. It is held rather than carried over
+ * because an edit can be any mix of words, color, style and part of a line, and a Title may not take all of it back.
+ */
+import { DOC_PANEL_KEY, DOC_PANEL_NS, findDocBlock, panelUnedited, readPanelTag, UNPRINTED, type PanelApi, type PNode } from './doc-panel';
+import { readSpecTag, SPEC_PANEL_KEY, SPEC_PANEL_NS } from './spec-tag';
+
+type Root = Pick<PanelApi, 'root'>;
+
+/** List item's own text layer under `n`: never one inside a component it nests, so none once it holds a Title. */
+const ownText = (n: PNode | null | undefined): PNode | undefined => {
+  for (const c of n?.children ?? []) {
+    if (c.type === 'TEXT' && c.name === 'label') return c;
+    const d = c.type === 'INSTANCE' ? undefined : ownText(c);
+    if (d) return d;
+  }
+  return undefined;
+};
+
+const instances = (n: PNode): PNode[] => (n.children ?? []).flatMap((c) => [...(c.type === 'INSTANCE' ? [c] : []), ...instances(c)]);
+type Item = { getMainComponentAsync?(): Promise<{ id?: string } | null>; findAll?(f: (n: PNode) => boolean): readonly PNode[] };
+/** The layers under `n` whose instance lists something set on them. Each instance lists its own, and an outer one those inside it. */
+const setOn = (n: PNode): Set<string> => new Set(instances(n).flatMap((i) => (Array.isArray(i.overrides) ? i.overrides as { id: string; overriddenFields: string[] }[] : []))
+  .flatMap((o) => (o.overriddenFields.some((f) => !UNPRINTED.has(f)) ? [String(o.id)] : [])));
+/** Whether an item under `n` has words of its own, or a text something was set on. `own` holds each variant's text by the variant's id. */
+const itemEdited = async (n: PNode, own: ReadonlyMap<string, PNode>): Promise<boolean> => {
+  const changed = setOn(n);
+  for (const i of instances(n) as (PNode & Item)[]) {
+    const from = own.get(String((await i.getMainComponentAsync?.().catch(() => null))?.id ?? ''));
+    const text = from && i.findAll?.((x) => x.type === 'TEXT' && x.name === from.name)[0];
+    if (text && (text.characters !== from.characters || changed.has(String(text.id)))) return true;
+  }
+  return false;
+};
+
+const some = (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`;
+const framesOf = (api: Root, namespace: string, key: string): PNode[] =>
+  (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace, keys: [key] } }) as readonly PNode[]).filter((n) => !n.removed);
+
+/** Why the List item set `items` waits: one line for the sets whose items were edited, one for the panels. Empty when nothing would be lost.
+ *  A usage panel's lines are typed by Prism3 on the same layer, and its record can't say which layer was edited, so any edited
+ *  one that still has them holds the update, a copy kept aside too. DRAFT wording. */
+export const itemEditsHeld = async (api: Root, items: unknown, breathe?: () => Promise<void>): Promise<string[]> => {
+  const own = new Map(((items as PNode).children ?? []).flatMap((m) => { const t = ownText(m); return t ? [[String(m.id), t] as const] : []; }));
+  if (!own.size) return [];
+  const sets: string[] = [], panels: string[] = [];
+  const list = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((s) => s.name === 'list');
+  for (const s of [...list, findDocBlock(api)]) for (const m of s?.children ?? []) if (await itemEdited(m, own)) sets.push(`${s!.name}: ${m.name}`);
+  await breathe?.();
+  for (const n of framesOf(api, SPEC_PANEL_NS, SPEC_PANEL_KEY)) if (readSpecTag(n as never) && await itemEdited(n, own)) panels.push(`"${n.name}"`);
+  for (const n of framesOf(api, DOC_PANEL_NS, DOC_PANEL_KEY)) {
+    const tag = readPanelTag(n);
+    if (!tag || !instances(n).some((i) => /^item\d+$/.test(String(i.name)) && ownText(i))) continue;
+    if (tag.state === 'kept' || !(await panelUnedited(api, n))) panels.push(`"${n.name}"`);
+    await breathe?.();
+  }
+  return [
+    ...(sets.length ? [`It waits, because it would lose text edited by hand on the items in ${some(sets)}. Reset that text, then run Update file again`] : []),
+    ...(panels.length ? [`It waits, because it would lose lines on ${panels.length === 1 ? 'a sheet' : 'sheets'} edited by hand: ${some(panels)}. Copy what you need, delete ${panels.length === 1 ? 'that sheet' : 'those sheets'}, then run Update file again`] : []),
+  ];
+};

@@ -845,7 +845,7 @@ export const printV2 = async (n: PNode): Promise<string> => `${PRINT_V2}${await 
  * A host that reports no `overrides` on an instance has it read whole, as in the second form: the safe direction.
  */
 const PRINT_V3 = '3:';
-const UNPRINTED = new Set(['width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'x', 'y', 'relativeTransform', 'rotation', 'constraints',
+export const UNPRINTED = new Set(['width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'x', 'y', 'relativeTransform', 'rotation', 'constraints',
   'layoutAlign', 'layoutGrow', 'layoutPositioning', 'counterAxisSizingMode', 'primaryAxisSizingMode', 'textAutoResize', 'parent', 'pluginData', 'expanded', 'autoRename']);
 /** What each layer under `inst` overrides, by layer id, gathered over `inst` and every instance inside it (a specimen's
  *  aside); null when the host reports none on `inst`. */
@@ -1155,7 +1155,7 @@ export const panelUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode): Prom
  * panel. When Update gives List item its nested Title, that layer goes and Figma drops the line with it, so a panel nobody
  * touched would no longer match its print, and be kept aside as "(edited)" beside a fresh one. So, right before List item
  * is written, each live panel that reads unedited records what it will print as with those lines gone. A panel edited
- * before then records nothing, and one edited after matches neither print: both are still kept. Nothing to do once the
+ * before then holds List item back (`item-edits.ts`), and one edited after matches neither print, so it is still kept. Nothing to do once the
  * template's items hold a Title.
  */
 export const recordBarePrints = async (api: Pick<PanelApi, 'root'>, breathe?: () => Promise<void>): Promise<void> => {

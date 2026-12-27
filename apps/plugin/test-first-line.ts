@@ -19,7 +19,8 @@
  * `first line through a nest (<executor>)`; its column lookup dropped → the same; the pad put on the column →
  * `title off (<executor>)`; the kept-ids check dropped → `update/hand edit kept`; the snapshot's TEXT layers dropped →
  * `snapshot reads as live` and `update/file built before`; Toast's message back to a text of its own → `toast/drawn`;
- * the nested Title not following List item's size, or nested bold → `list item/drawn`.
+ * the nested Title not following List item's size, or nested bold → `list item/drawn`; `itemEditsHeld` answering none →
+ * `list item/edited in List`.
  *
  * Run: `npx tsx apps/plugin/test-first-line.ts`
  */
@@ -421,6 +422,47 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     ok(u.pre.sets[0].handEdits.some((h) => h.member === m.name) && String(now?.id) === id && JSON.stringify([now?.fills, now?.visible]) === look && o.updated.length === 11 && o.skipped.map((k) => k.member).join() === m.name && !!o.turnedOff
       && said.some((l) => l.startsWith(`list-item: ${String(m.name)} kept as you edited it`)) && said.some((l) => l.startsWith('Saved a version first')),
       `#2456 list item/hand edit, ${what}: the check lists it, the other 11 variants get the Title, and that one is left whole and named, with the set's updates turned off (${o.updated.length} updated; ${said.find((l) => l.includes('kept as you edited it')) ?? 'not said'})`);
+  }
+  // EDITED BY HAND ON AN ITEM INSIDE THE LIST SET. The text layer the item inherits is the one List item's update takes away, so
+  // List item waits, the run names the List variant, and the words stay. Expected: nothing in List item is written, however
+  // often it runs, until the text is reset. Mutation: `itemEditsHeld` not asked in the check and the apply → `edited in List`.
+  const textOf = (f: File, n = 0): Node => ((at((f.set('list').children as Node[])[n], 'items', 'item1')!.findAll as (p: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT' && x.name === 'label'))[0];
+  const titledIn = (f: File): number => (f.set('list-item').children as Node[]).filter((m) => at(m, 'textCell', 'title')).length;
+  for (const [what, write, reads, undo] of [
+    ['typed words', (f) => { const i = at((f.set('list').children as Node[])[0], 'items', 'item1')!; (i.setProperties as (v: object) => void)({ [Object.keys(i.componentProperties as object).find((k) => k.startsWith('label'))!]: 'Our own words' }); }, (t) => t.characters === 'Our own words',
+      (f) => { const i = at((f.set('list').children as Node[])[0], 'items', 'item1')!; (i.setProperties as (v: object) => void)({ [Object.keys(i.componentProperties as object).find((k) => k.startsWith('label'))!]: 'List item' }); }],
+    ['a recolored text', (f) => { textOf(f).fills = RED; }, (t) => JSON.stringify(t.fills) === JSON.stringify(RED), (f) => { delete textOf(f)._ink; }],
+    ['a hidden text', (f) => { textOf(f).visible = false; }, (t) => t.visible === false, (f) => { delete textOf(f)._shown; }],
+  ] as [string, (f: File) => void, (t: Node) => boolean, (f: File) => void][]) {
+    const f = await old(), member = String((f.set('list').children as Node[])[0].name);
+    write(f);
+    const premise = reads(textOf(f)), runs = [await both(f), await both(f)];
+    const waits = runs.map((u) => u.res.outcomes.find((o) => o.def === 'list-item')?.refused ?? 'not held');
+    ok(premise && runs.every((u) => u.pre.sets[0].blockers.length === 1) && waits.every((w) => w.startsWith('It waits, because it would lose text edited by hand') && w.includes(`list: ${member}.`)) && titledIn(f) === 0 && reads(textOf(f)),
+      `#2456 list item/edited in List, ${what}: two runs with Keep leave List item as it was and name the List variant, and the edit is still there (${waits[1].slice(0, 160)})`);
+    undo(f);
+    const u = await both(f);
+    ok(titledIn(f) === 12 && applyVerdict(u.res).ok && !u.res.outcomes.some((o) => o.refused), `#2456 list item/edited in List, ${what}, reset: the next run gives all 12 variants the Title (${titledIn(f)}; ${applyVerdict(u.res).headline})`);
+  }
+  {
+    // CLOSED PART-WAY, then an item edited whose variant still has its own text: the rest wait, and the words stay.
+    const f = await old(), cell = at((f.set('list-item').children as Node[])[6], 'textCell')!, was = [cell.appendChild, cell.insertChild];
+    cell.appendChild = cell.insertChild = () => { throw new Error('closed'); };
+    await both(f).catch(() => undefined);
+    [cell.appendChild, cell.insertChild] = was as [Node['appendChild'], Node['insertChild']];
+    const part = titledIn(f), lists = f.set('list').children as Node[], left = lists.findIndex((m) => !!at((f.set('list-item').children as Node[]).find((x) => x.name === (at(m, 'items', 'item1')!.mainComponent as Node).name), 'textCell', 'label'));
+    if (left >= 0) textOf(f, left).fills = RED;
+    const u = await both(f), held = u.res.outcomes.find((o) => o.def === 'list-item')?.refused ?? 'not held';
+    ok(part > 0 && part < 12 && held.includes(String(lists[left]?.name)) && titledIn(f) === part && JSON.stringify(textOf(f, left)?.fills) === JSON.stringify(RED),
+      `#2456 list item/edited in List after a stop: with ${part} of 12 variants done, the other ${12 - part} wait and the edit stays (${held.slice(0, 120)})`);
+  }
+  {
+    // EDITED BETWEEN THE CHECK AND THE WRITE: the run reads the items again before List item is written.
+    const f = await old();
+    let edited = false;
+    const u = await both(f, { progress: () => undefined, stop: () => { if (!edited) { edited = true; textOf(f).fills = RED; } return false; } });
+    ok(edited && u.pre.sets[0].blockers.length === 0 && !!u.res.outcomes.find((o) => o.def === 'list-item')?.refused && titledIn(f) === 0 && JSON.stringify(textOf(f).fills) === JSON.stringify(RED),
+      `#2456 list item/edited in List while the update starts: List item is left as it was, and the edit stays (${u.res.outcomes.find((o) => o.def === 'list-item')?.refused?.slice(0, 80) ?? 'not held'})`);
   }
 }
 // THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due.
