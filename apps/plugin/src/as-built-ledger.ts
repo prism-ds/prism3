@@ -363,6 +363,18 @@ const wordsMoved = (id: string, ledger: Ledger, now: (def: string) => LedgerEntr
 /** The defs whose Do and Don't items one panel shows, `id` first: the ones on its page. */
 const familyOf = (id: string): readonly string[] => [id, ...(leafForDef(id)?.leaf.defs ?? []).filter((m) => m !== id)];
 
+/** #4882: what of a set's usage panel is behind today's (`is`), by the entry it was last checked under: the format it is drawn
+ *  in, its words (the "Last changed in" block's among them) or its first lines. Empty when nothing is, and for a set that
+ *  carries no panel. `retry`: its last draw did not land (#5898). */
+export const panelBehind = (id: string, ledger: Ledger, now: (def: string) => LedgerEntry | null): ('retry' | 'look' | 'words' | 'type')[] => {
+  const was = ledger[id], is = now(id);
+  return is?.panel === undefined ? [] : [
+    ...(was?.panel !== is.panel ? [was?.panel === 0 ? 'retry' as const : 'look' as const] : []),
+    ...((is.changed !== undefined && was?.changed !== is.changed) || (is.text !== undefined && !!was && wordsMoved(id, ledger, now)) ? ['words' as const] : []),
+    ...(is.line !== undefined && was?.line !== is.line ? ['type' as const] : []),
+  ];
+};
+
 /** #3770: the entry a set has under an id its def was renamed from, nearest first; null when it has none. */
 export const formerEntry = (ledger: Ledger, id: string): LedgerEntry | null => {
   for (const from of formerDefIds(id)) if (ledger[from]) return ledger[from];
@@ -444,10 +456,8 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
   // group lists it (#3137) and its update draws the panel, so the set is listed once, there, never as Due as well.
   for (const id of present) {
     if (unpaneled.includes(id)) continue;
-    const was = ledger[id];
     const is = now(id);
-    if (out[id].state === 'current' && is?.panel !== undefined && (was?.panel !== is.panel || (is.changed !== undefined && was?.changed !== is.changed)
-      || (is.line !== undefined && was?.line !== is.line) || (is.text !== undefined && !!was && wordsMoved(id, ledger, now)))) out[id] = { state: 'due', reason: 'panel' };
+    if (out[id].state === 'current' && is && panelBehind(id, ledger, now).length) out[id] = { state: 'due', reason: 'panel' };
   }
   // KEPT EDITS (#3421, Q39 A): a set its last update recorded with changes held back by kept hand edits is never read as
   // current: it is listed under Kept edits until a later update writes those changes or accepts the edits. A set due for
