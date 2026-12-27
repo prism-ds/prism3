@@ -11,6 +11,7 @@
  *   · `refusalFor` in `start` answering null, or its check removed → `file/queued`; `prepareRun`'s too → `file/other`
  *   · `addressRefusal` letting an unnamed write through → `file/unnamed`
  *   · its `sameName > 1` line removed → `file/same-name`
+ *   · `windows` keeping only each window's latest name → `file/old-name`
  *   · a command added to `READS` → `file/reads`
  *   · `notThisWindow` answering null, or the relay not asking it → `old-bridge/write`
  *   · `withChange` returning the answer as it is → `changed/…`
@@ -196,6 +197,23 @@ section('two files with one name, and two windows on one file');
   await until(async () => (await status()).talkingTo.file === 'Checkout');
   ok((await run('file-setup', { file: 'Untitled', window: 'win-2' })).isError && (await run('file-setup', { file: 'Checkout' })).v?.ok === true, '#3299 file/renamed: a renamed file is named as it reads now');
   one.close(); await allClosed(two);
+}
+
+section('a file is renamed, and another takes its old name');
+{
+  // The agent knows the first file as Design. A person renames it, then opens another file named Design.
+  const was = openWindow('Design', 'win-d1');
+  await isOn(was);
+  ok((await run('file-setup', { file: 'Design' })).v?.ok === true, 'a write runs in the file named Design');
+  was.rename('Design old');
+  await until(async () => (await status()).talkingTo.file === 'Design old');
+  const taker = openWindow('Design', 'win-d2');
+  await isOn(taker);
+  const stale = await run('file-setup', { file: 'Design' });
+  ok(stale.isError && /two files can share a name/.test(stale.v.error) && taker.ran.length === 0 && was.ran.length === 1,
+    `#3299 file/old-name: the name the first file had does not reach the file that has it now (${short(stale)})`);
+  ok((await run('file-setup', { file: 'Design', window: 'win-d2' })).v?.ok === true && taker.cmds() === 'file-setup', '#3299 file/old-name-window: with its window named, it does');
+  was.close(); await allClosed(taker);
 }
 
 section('a close mid-command, a queue and a reconnect');

@@ -343,7 +343,7 @@ export type Address = { file?: string; window?: string };
 export type FileWindow = { file: string | null; window: string | null };
 const named = (w: FileWindow): string => `${w.file ? fileLabel(w.file) : 'a file with no name'} (window ${w.window ?? 'unknown'})`;
 /**
- * #3299: why `cmd` can't be sent to the window `now`, or null. `sameName` is how many windows with this file's name have
+ * #3299: why `cmd` can't be sent to the window `now`, or null. `sameName` is how many windows that have had this file's name have
  * connected since the bridge started: two may be one file opened twice or reloaded, or two files with one name, and the
  * plugin can't tell which, so the name alone isn't enough then. Pure. DRAFT (#3299): the words.
  */
@@ -1051,13 +1051,14 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   let pluginState: AgentLinkState | null = null;
   /** #3296: the port another process holds, when this bridge could not bind it. It then has no plugin to reach and issues no pairing code. */
   let heldPort: number | null = null;
-  /** #3299: every window that has connected, by its session id, with its file's name; and where the last command went. */
-  const windows = new Map<string, string | null>();
+  /** #3299: every window that has connected, by its session id, with every name its file has had here: a renamed
+   *  file's old name may be another file's now. And where the last command went. */
+  const windows = new Map<string, Set<string | null>>();
   let lastTo: FileWindow | null = null;
   const here = (): FileWindow | null => (plugin ? { file: plugin.fileName ?? null, window: plugin.session ?? null } : null);
   const refusalFor = (cmd: string, to: Address): string | null => {
     const now = here();
-    return now && addressRefusal(cmd, to, now, [...windows.values()].filter((n) => n === now.file).length);
+    return now && addressRefusal(cmd, to, now, [...windows.values()].filter((names) => names.has(now.file)).length);
   };
   /** `conn` is the connection the command was sent on, or the later one whose hello said it holds it. */
   const pending = new Map<string, { conn: Conn; cmd: string; hungMs: number; hung: NodeJS.Timeout | null; settle(o: RunOutcome): void }>();
@@ -1210,7 +1211,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     if (m.type === 'hello' || m.type === 'state') {
       if (m.state) {
         pluginState = m.state;
-        if (plugin) { plugin.fileName = m.state.fileName ?? null; if (plugin.session) windows.set(plugin.session, plugin.fileName); }
+        if (plugin) { plugin.fileName = m.state.fileName ?? null; if (plugin.session) windows.set(plugin.session, (windows.get(plugin.session) ?? new Set()).add(plugin.fileName)); }
       }
       if (m.type === 'hello') onHello(m.held);
       return;

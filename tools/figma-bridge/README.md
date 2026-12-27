@@ -216,7 +216,7 @@ Each of these is refused, nothing is sent, and the answer names the file that is
 
 - a command that can write and names no file;
 - any command, a read too, that names a file or window that isn't the connected one;
-- one that names only the file, when more than one window with that file's name has connected since the bridge started.
+- one that names only the file, when more than one window has had that file's name since the bridge started, a file renamed since included.
   They may be one file opened twice or two files with one name, and the plugin can't tell which. Send `window` as well, from
   `talkingTo.window`. Prism3 opened again in the same file is a new window, so this happens after a reload too;
 - a write to a plugin that doesn't say which file and window it is.
