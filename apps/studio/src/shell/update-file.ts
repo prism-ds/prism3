@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, NO_PICKS, pickedOf, picksAfter, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, templateAlsoOf, keptChoicesOf, NO_PICKS, pickedOf, picksAfter, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
@@ -1331,7 +1331,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
           box: Object.assign(pick('update-pick', key, name, on, () => own(id, !on), key), { disabled: !!wait }) }));
       }
       // #3308 Q3308.3 A: the sets the usage panels' template is made from, built alongside, once, private parts unnamed.
-      const docAlso = docBlockAlsoOf(r.catalog, f, runQueue, r.panels).filter((n) => !isPrivate(n)).map(nameOf);
+      const docAlso = docBlockAlsoOf(r.catalog, f, runQueue, r.panels).map(nameOf);
       if (docAlso.length) comps.grp.append(hook(h('p', 'p3-sub p3-upd-sub', UPDATE_COPY.alsoAdds(docAlso)), 'update-add-also'));
     } else if (fresh && addable.length) {
       // Q3129.9 A, Q3129.10 A: a file that is not set up starts with nothing queued; Add all writes every set it lacks
@@ -1481,7 +1481,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #4809 (owner decision A): a panels-only run that builds the template's sets first names them here, in To add's
       // own "Also adds" line. The same sets the run's sets step builds (`panelsFirstOf`), over the same inputs as below.
       const panelsFirst = answered ? panelsFirstOf(r.catalog, f, runQueue, r.panels, updateDefsOf(t, answered, panelSets, keptSets).filter((id) => panelSets.includes(id))) : null;
-      const panelsAlso = panelsAlsoOf(r.catalog, panelsFirst, runQueue);
+      const panelsAlso = panelsAlsoOf(r.catalog, f, panelsFirst, runQueue);
       if (panelsAlso.length) extra.push(hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.alsoAdds(panelsAlso)), 'update-panels-also'));
       // The scoped check reads the panel sets only while they are in, so a hold or a check asks it again over the new scope.
       const on = t.panels;
@@ -1507,7 +1507,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const on = t.specs;
       counted.push(on);
       // #5412: what the template is made from that the file lacks, built alongside, once.
-      const also = inListOrder(r.catalog, (f.docBlockLacks ?? []).filter((id) => !runQueue.includes(id) && !isPrivate(id))).map(nameOf);
+      const also = templateAlsoOf(r.catalog, f, runQueue).map(nameOf);
       docs.list.append(pickRow({ role: 'update-row-specs', id: 'specs', tile: { row: 'usage-panels' }, name: UPDATE_COPY.specs, held: !on, word: null,
         line: line('update-specs-count', UPDATE_COPY.specsCount(specRun.length)), extra: also.length ? [line('update-specs-also', UPDATE_COPY.alsoAdds(also))] : [],
         box: pick('update-pick', on ? 'remove-item=specs' : 'add-item=specs', UPDATE_COPY.specs, on, () => { own('item=specs', !on); ticks = { ...t, specs: !on }; }, on ? 'add-item=specs' : 'remove-item=specs') }));

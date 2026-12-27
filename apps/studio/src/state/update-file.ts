@@ -106,8 +106,14 @@ export const specRunOf = (f: Pick<FileSets, 'specs'> | null, kept: OutputChoice 
  *  `_Doc-block`, the run's sets step builds the sets the template is made from first, then the template, so every queued
  *  set gets its panel. These are the ones the queue does not hold, which To add's "Also adds" line names
  *  (`alsoAddsOf`), here in catalog order. Empty with the panels off, with nothing queued, or once the file holds the template (#3311). */
-export const docBlockAlsoOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks'> | null, queued: readonly string[], panels: boolean): string[] =>
-  panels && queued.length && f?.docBlockLacks ? catalog.filter((e) => f.docBlockLacks!.includes(e.id) && !queued.includes(e.id)).map((e) => e.id) : [];
+export const docBlockAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[], panels: boolean): string[] => (panels && queued.length ? templateAlsoOf(catalog, f, queued) : []);
+/** #6631: every set a build of `_Doc-block` adds that the run doesn't list as its own (`queued`): the ones the template is made
+ *  from that the file lacks, and the ones those nest. In Components' list order. A private part is built but never named. */
+export const templateAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[]): string[] => {
+  const lacks = f?.docBlockLacks ?? [];
+  return inListOrder(catalog, new Set([...lacks, ...neededOf(catalog, lacks, f?.present ?? []).keys()])).filter((id) => !queued.includes(id) && !isPrivate(id));
+};
+type TemplateFile = Pick<FileSets, 'docBlockLacks'> & Partial<Pick<FileSets, 'present'>>;
 /** #3306 Q3306.5 A, with the owner's call on the merge with #3308: To add's ONE "Also adds" line. It names everything
  *  the run builds alongside the queued sets that the file lacks: the sets they nest (`neededOf`, derived on read, never
  *  stored) and, on a first run with the usage panels on, the sets `_Doc-block` is made from (`docBlockAlsoOf`). Each set
@@ -142,9 +148,9 @@ export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks
 /** #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run whose sets step builds the template's sets first
  *  (`panelsFirstOf` non-null, nothing queued) names them under the Usage panels group in To add's own "Also adds" line
  *  (`UPDATE_COPY.alsoAdds`), as `alsoAddsOf` names them: each as Components names it, in list order, a private part
- *  unnamed. Empty with a queue, whose To add line already names them, or with `first` null. */
-export const panelsAlsoOf = (catalog: Catalog, first: readonly string[] | null, queued: readonly string[]): string[] =>
-  first && !queued.length ? inListOrder(catalog, first.filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
+ *  unnamed, the sets those nest included (`templateAlsoOf`). Empty with a queue, whose To add line already names them, or with `first` null. */
+export const panelsAlsoOf = (catalog: Catalog, f: TemplateFile, first: readonly string[] | null, queued: readonly string[]): string[] =>
+  first && !queued.length ? templateAlsoOf(catalog, f, []).map((id) => displayNameOf(catalog, id)) : [];
 /** #6631: WHAT THE PERSON CHOSE IN THE QUEUE, held apart from the ticks drawn, so a new reading of the file never undoes it.
  *  `own`: each row whose checkbox they pressed, by set id or `item=<row>`, whether or not the row is listed now. `cleared`:
  *  they cleared the list, so a row they never pressed is out, one that arrives later included. `kept`: `Ticks.kept`. */

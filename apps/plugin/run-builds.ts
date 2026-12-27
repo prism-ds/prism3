@@ -20,6 +20,7 @@ import { catalogFor, type Catalog } from './src/catalog';
 import { defForTarget, missingDependencies } from './src/build-deps';
 import { DOC_BLOCK_DEFS } from './src/doc-block';
 import { COMPONENT_CATALOG_DATA } from '../studio/src/state/component-catalog-data';
+import { RTL_CATALOG_DATA } from '../studio/src/state/rtl-catalog-data';
 import { displayNameOf } from '../studio/src/state/component-groups';
 
 /** A message a run posts, as far as it says what is written. */
@@ -57,7 +58,7 @@ export const writtenBy = (cat: Catalog, file: RunFile, sent: readonly Sent[]): W
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const runs = JSON.parse(readFileSync(0, 'utf8')) as { brand: BrandInput | null; file: RunFile; sent: Sent[] }[];
-  const cats = new Map<string, Catalog>();
+  const cats = new Map<string, Catalog>(), listed = [...COMPONENT_CATALOG_DATA, ...RTL_CATALOG_DATA];
   const catOf = (b: BrandInput | null): Catalog => { const k = JSON.stringify(b); if (!cats.has(k)) cats.set(k, catalogWith(b)); return cats.get(k)!; };
-  console.log(JSON.stringify({ runs: runs.map((r) => writtenBy(catOf(r.brand), r.file, r.sent)), names: Object.fromEntries(COMPONENT_CATALOG_DATA.map((e) => [e.id, displayNameOf(COMPONENT_CATALOG_DATA, e.id)])) }));
+  console.log(JSON.stringify({ runs: runs.map((r) => writtenBy(catOf(r.brand), r.file, r.sent)), names: Object.fromEntries(listed.map((e) => [e.id, displayNameOf(listed, e.id)])) }));
 }

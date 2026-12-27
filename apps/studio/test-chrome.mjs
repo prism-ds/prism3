@@ -30931,7 +30931,7 @@ const POOL = ['icon', 'focus-ring', 'spinner', 'badge', 'tag', 'list-item', 'div
 const TEMPLATE = ['badge', 'tag', 'list-item', 'divider'];
 const RTL_INPUT = { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['checkbox-group', 'text-field'] };
 const all = [];
-for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
   const where = `6631 any ${theme} ${w}`;
   // A fixed sequence (mulberry32), so a failure is the same one every time.
   let a = SEEDS[theme];
@@ -30951,7 +30951,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     });
   });
   for (let n = 0; n < OPENINGS; n++) {
-    const rtl = n >= OPENINGS * 0.75, pool = rtl ? [...POOL, 'rtl/checkbox-group', 'rtl/text-field'] : POOL;
+    const rtl = n >= OPENINGS * 0.8;
+    // A few sets each time, so a list often comes down to one or two ticked rows, and the template's sets half the time.
+    const pool = [...new Set([...some(TEMPLATE, 0.5), ...Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => pick(POOL)), ...(rtl ? some(['rtl/checkbox-group', 'rtl/text-field'], 0.8) : [])])];
     const due = {}, stored = {}, queued = [];
     for (const id of pool) {
       const s = pick(['absent', 'absent', 'queued', 'queued', 'due', 'current', 'current', 'unrecorded', 'kept', 'off']);
@@ -30975,10 +30977,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
       await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
       const rest = async () => { await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"], [data-p3="update-check-progress"]'), null, WAIT); await settle(page); };
       await rest();
-      for (let k = Math.floor(rnd() * 7); k > 0; k--) {
+      for (let k = 1 + Math.floor(rnd() * 6); k > 0; k--) {
         const can = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-pick [role="checkbox"]:not([disabled]), [data-p3="update-master"], [data-p3="update-check-unrecorded"], [data-p3="update-drawer"] .p3-upd-keptsel select')].map((x) => x.dataset.key));
         if (!can.length) break;
-        const key = pick(can), choice = pick(['keep', 'overwrite', 'accept']);
+        // Half the presses are on a row that isn't a set, which are few beside the sets.
+        const few = can.filter((x) => /item=|^master$|^unrecorded$/.test(x)), key = pick(few.length && maybe(0.5) ? few : can), choice = pick(['keep', 'overwrite', 'accept']);
         acts.push(/^(hand|kept)=/.test(key) ? `${key} ${choice}` : key);
         step = acts.at(-1);
         const at = page.locator(`[data-p3="update-drawer"] [data-key="${key}"]`);
@@ -31004,7 +31007,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
   }
   ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   await ctx.close();
-}
+}));
 const r = spawnSync('npx', ['tsx', 'run-builds.ts'], { cwd: join(REPO, 'apps/plugin'), encoding: 'utf8', maxBuffer: 1 << 26, input: JSON.stringify(all.map(({ brand, file, sent }) => ({ brand, file, sent }))) });
 ok(r.status === 0, `6631 any: the plugin's own code says what each run writes${r.status === 0 ? '' : ` — ${r.stderr.slice(-300)}`}`);
 const { runs: wrote, names } = r.status === 0 ? JSON.parse(r.stdout) : { runs: [], names: {} };
