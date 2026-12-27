@@ -23,7 +23,7 @@
  *   · the executor zeroing the overlap again → `verdict`, `on`, `overwrite`.
  */
 import { componentDefs, figmaAnatomySet, rtlSets, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
-import type { ComponentDef } from '@prism3/engine/schema';
+import type { ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate } from './src/update-plan';
