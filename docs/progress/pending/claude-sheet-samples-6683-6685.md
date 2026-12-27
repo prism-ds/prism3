@@ -25,3 +25,8 @@ rows too, and every section not yet redrawn would then read as edited by hand an
 **How an old file is told apart.** A section's `prism3-style-guide-look` record reads `2` once its rows are drawn. One that reads
 `sheet` is due if its print still matches, so one changed by hand is not. A note or a link on a row doesn't count as a change,
 since a redraw carries it over. Raise `SECTION_LOOK` when samples change and row values don't.
+
+**Closed partway through that redraw,** a section keeps its old rows and gains hidden half-drawn ones, which moved its print, so it
+read as changed by hand and was never offered again. `behindSections` alone reads the print without them. Clean up and the list of
+edited tables still count them, since those two decide what may be removed or is called changed. The next run also takes out every
+half-drawn block: it took them out of the list it was going through, which in `docs-shim.ts` skipped every other one.

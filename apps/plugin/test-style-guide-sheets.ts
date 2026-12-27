@@ -13,6 +13,7 @@
  *   6. CHOSEN: a run for one table draws one section, in its place, and touches no other.
  *   7. CLEAN UP offers Earlier docs on every run and removes only what is confirmed; None offers an unchanged section.
  *   7c. DRAWN BY THE BUILD BEFORE #6683 AND #6685: an untouched section is due and drawn again; one changed by hand is neither.
+ *      One closed at any wait of that redraw is due again and finished next time, unless somebody has changed it.
  *   8. A file with no theme, one with Light alone, and one with no page for the parts.
  *
  * INDEPENDENCE (docs/34): names, values, ratios and paths are typed here from the approved drawing (its Harbor figures,
@@ -449,6 +450,40 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   eq(await due(f), ['Text', 'Icon', 'Field'], '7c: each it drew is due, one with a note on it too, and one somebody recolored is not');
   await run(f, { tables: await due(f) });
   eq([await due(f), print(at('Border')) === mine, at('Icon').children[0].children[3].annotations.length], [[], true, 1], '7c: one update draws them, keeps the note, and leaves the recolored one as it was');
+}
+// Closed at each wait of that redraw, for Figma or for a font: the section is due again, and the next run finishes it.
+for (const title of ['Text', 'Interactive']) for (const byHand of [false, true]) {
+  const start = async (): Promise<File> => {
+    const f = file();
+    await run(f, { tables: [title] });
+    const s = named(f.sem, `Style guide — ${title}`);
+    s.setSharedPluginData('prism3', 'prism3-style-guide-look', 'sheet');
+    if (title === 'Interactive') s.children[1].children[0].remove(); // a group with no heading takes a new one, after others have moved theirs
+    if (title === 'Interactive') s.setSharedPluginData('prism3', 'prism3-style-guide-print', `3:${await fingerprintOf(s, { bindings: true, overrides: true, measured: true, instances: true })}`);
+    return f;
+  };
+  const recolor = (f: File): void => { named(named(f.sem, `Style guide — ${title}`).children[0].children[3], 'Mark').strokes = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }]; };
+  /** Run until the `at`th wait and end there. Gives the number of waits when it gets to the end. */
+  const closeAt = async (f: File, at: number): Promise<number | null> => {
+    let n = 0, closed!: (v: null) => void;
+    const over = new Promise<null>((r) => { closed = r; });
+    const wait = (): Promise<void> => { if (++n !== at) return Promise.resolve(); closed(null); return new Promise(() => undefined); };
+    const load = f.host.api.loadFontAsync, api = Object.create(f.host.api, { loadFontAsync: { value: async (x: Any) => { await wait(); return load.call(f.host.api, x); } } });
+    return Promise.race([over, runStyleGuide(api, contractOf(f.brand), { tables: [title] }, { yieldTo: wait, parts: (want) => ensureDocsParts(f.host.api, f.fc, want), brand: 'Harbor' }).then(() => n)]);
+  };
+  const waits = (await closeAt(await start(), -1))!, halfDrawn: number[] = [], wrong: string[] = [];
+  for (let at = 1; at <= waits; at++) {
+    const f = await start(), s = named(f.sem, `Style guide — ${title}`), filling = (): Any[] => s.children.filter((k: Any) => data(k, 'prism3-style-guide-part') === 'filling');
+    await closeAt(f, at);
+    if (filling().length) halfDrawn.push(at);
+    const drawn = data(s, 'prism3-style-guide-look') === '2';
+    if (byHand && !drawn) recolor(f);
+    const mine = print(s), now = await due(f);
+    if (JSON.stringify(now) !== JSON.stringify(byHand || drawn ? [] : [title])) { wrong.push(`${at}: due ${now.join()}`); continue; }
+    if (now.length) await run(f, { tables: now });
+    if (byHand && !drawn ? print(s) !== mine : (await due(f)).length || filling().length || data(s, 'prism3-style-guide-look') !== '2') wrong.push(`${at}: after`);
+  }
+  ok(halfDrawn.length > 0 && !wrong.length, `7c: ${title} closed at any of ${waits} waits of its redraw ${byHand ? 'and then recolored by hand is not due, and stays' : 'is due, and the next run finishes it'} (half-drawn at ${halfDrawn.length}; not at: ${wrong.join('; ') || 'none'})`);
 }
 
 // -- 8. files that lack something -----------------------------------------------------------------------------------------

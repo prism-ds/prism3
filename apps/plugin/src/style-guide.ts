@@ -1872,9 +1872,9 @@ const NAME_PRINT_KEY = 'prism3-style-guide-name-print';
 const TABLE_PRINT_V2 = '2:';
 /** A sheet's section (#4488): the second form, with each instance read as itself (`fingerprintOf`'s `instances`). */
 const SECTION_PRINT = '3:';
-const tablePrint = async (wrap: SgNode): Promise<string> => {
+const tablePrint = async (wrap: SgNode, unfinished = true): Promise<string> => {
   const instances = isSheetLook(wrap);
-  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances })}`;
+  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances, unfinished })}`;
 };
 const tablePrintMatches = async (wrap: SgNode, print: string): Promise<boolean> =>
   !!print && (print.startsWith(TABLE_PRINT_V2) || print.startsWith(SECTION_PRINT) ? (await tablePrint(wrap)) === print : (await fingerprintOf(wrap)) === print);
@@ -2170,8 +2170,9 @@ const instanceKey = (n: SgNode): string | null => {
  * `measured` (#4482, review B1 of #4568) leaves out each size the host measures from a font (`fontMeasure`) and reads
  * what it is measured from instead (`measuredFrom`); a table's print asks for it, a usage panel's does not.
  * `instances` (#4488) reads each instance as itself (`instanceKey`), not layer by layer; a sheet's section asks for it.
+ * `unfinished: false` (#6683) leaves out each block a run was closed in the middle of filling (`filling`).
  */
-export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean } = {}): Promise<string> => {
+export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean; unfinished?: boolean } = {}): Promise<string> => {
   const parts: string[] = [];
   // A TITLE CELL IS NOT AN EDIT (owner decision 15): a designer renames rows there, so a table with a title column
   // leaves the title column out (its cells and its "Name" header, which fills the column), and with it the widths that follow the title column's width: the table's own, its
@@ -2185,6 +2186,7 @@ export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; ov
     const whole = opts.instances && n.type === 'INSTANCE' ? instanceKey(n) : null;
     if (whole !== null) { parts.push(`${depth}\u241f${whole}`); return; }
     const part = readRecord(n, PART_KEY);
+    if (opts.unfinished === false && part === 'filling') return;
     const header = inHeader || part === 'header';
     // On a sheet a shape's size or corner is its variable's, so it is read as the variable: a theme that moves the value is
     // not a designer's edit.
@@ -2402,7 +2404,8 @@ export const behindSections = async (pages: readonly SgPage[], tick: () => Promi
   for (const p of pages.filter((x) => DRAWN_ON.has(x.name))) for (const f of (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [LOOK_KEY] } }) ?? framesIn(p)) as readonly SgNode[]) {
     const key = readRecord(f, TABLE_KEY);
     if (!key || !isSheetLook(f) || readRecord(f, LOOK_KEY) === SECTION_LOOK || !markedOwn(f, MARK_KEY)) continue;
-    if (await tablePrintMatches(f, readRecord(f, PRINT_KEY))) out.add(key);
+    // Without the hidden rows a run closed partway left in it: the next run takes those out, and nobody changed the rest.
+    if (await tablePrint(f, false) === readRecord(f, PRINT_KEY)) out.add(key);
     await tick();
   }
   return out;

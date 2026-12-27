@@ -501,7 +501,7 @@ export const sheetWriter = (h: SheetHost) => {
    *  `now`: it was put off once already. `names`: each token's name when the old rows were drawn. */
   const section = async (wrap: SgNode, t: SgTable, { next, refused, outside, now, names }: { next: readonly SgTable[]; refused: readonly SgTable[]; outside: readonly SgTable[]; now: boolean; names: Readonly<Record<string, { name: string }>> }): Promise<boolean> => {
     // A block marked `filling` is one an earlier run was stopped in.
-    for (const k of kids(wrap)) if (h.part(k) === 'filling') k.remove?.();
+    for (const k of kids(wrap).filter((x) => h.part(x) === 'filling')) k.remove?.();
     const old = kids(wrap).filter((k) => h.part(k) === 'table');
     const planned = blocksOf(t), standing = planned.flatMap((b) => ['block' as const, ...(b.stage.length ? ['stage' as const] : []), ...b.stage, ...b.rows].map((x) => ({ shown: standsFor(t, b, x), at: b.key })));
     const alone = (x: Shown): boolean => x.kind === 'block' || x.kind === 'stage';
