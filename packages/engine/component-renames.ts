@@ -16,10 +16,12 @@
  * or a value disappears without an entry here. The pattern is `materialization-renames.ts`'s, one layer
  * over: an authored rule supplies the pairing, and a diff read from git supplies the compulsion.
  *
- * PURE, and it imports nothing that produces a coordinate. The lint checks this ledger against coordinates
+ * PURE, and it imports nothing that produces a coordinate (only `rtl-source-id.ts`, which reads a set's name). The lint checks this ledger against coordinates
  * made by another revision of the engine; a ledger derived from today's projection would agree with it
  * by construction (`docs/34` shape 11).
  */
+
+import { RTL_PREFIX, sourceIdOf } from './rtl-source-id';
 
 /** One declared change to a def's variant coordinates. `issue` is the issue that made the change. */
 export type ComponentRename =
@@ -358,9 +360,6 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
  * component they are named for (`rtl-plan.ts`), so a rename there renames them too, and no entry names one. Every reader
  * below takes either set's id: an entry is found by the component, and an id it gives back keeps the set's own prefix.
  */
-const RTL_PREFIX = /^_?rtl\//;
-/** The component a set comes from: `rtl/text-field` → `text-field`, `_rtl/icon` → `icon`, and any other id itself. */
-export const sourceIdOf = (id: string): string => id.replace(RTL_PREFIX, '');
 /** `id` under the prefix `like` has: how an entry's own ids read for a right-to-left set. */
 const prefixed = (like: string, id: string): string => (RTL_PREFIX.exec(like)?.[0] ?? '') + id;
 

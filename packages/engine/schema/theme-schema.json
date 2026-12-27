@@ -765,7 +765,7 @@
     },
     "rtlComponents": {
       "type": "array",
-      "items": { "type": "string", "enum": ["text-field", "select", "textarea", "password-field", "card-number-field", "checkbox-row", "radio-row", "checkbox-group", "radio-group"] },
+      "items": { "type": "string", "enum": ["text-field", "select", "textarea", "password-field", "card-number-field", "number-input", "checkbox-row", "radio-row", "checkbox-group", "radio-group"] },
       "description": "The components that also get a right-to-left version in Figma, each a component of its own named 'rtl/' and the component, such as 'rtl/text-field'. The parts a listed component needs come with it. Needs a right-to-left script in typography.scripts. In code nothing is added: the same component mirrors under dir=\"rtl\". Omit for none."
     },
     "icons": {
