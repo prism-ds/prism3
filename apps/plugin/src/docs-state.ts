@@ -24,7 +24,7 @@
  * Pure: every fact is passed in, so a Node test types both sides.
  */
 import type { DocsFailure, DocsOutput, DocsRow, DocsStale, DocsWhy, StyleGuideCatalog } from './messages';
-import type { LedgerEntry } from './as-built-ledger';
+import type { LedgerEntry, SetDue } from './as-built-ledger';
 import { panelBehind } from './as-built-ledger';
 import type { CoverDue } from './cover-frame';
 import { guidesChoiceOf, guidesRunOf, type SavedStyleGuide } from '../../studio/src/state/style-guides';
@@ -58,6 +58,13 @@ export const usageRow = (f: { choice: OutputChoice; leads: readonly string[]; pa
     if (why.length) out.stale.push({ id, why }); else out.drawn.push(id);
   }
   return { ...out, choice: f.choice.choice, ...(unknown.length ? { unknown } : {}), ...(off.length ? { off } : {}) };
+};
+
+/** Of the usage row's due components, the ones Docs' Update file leaves (PR 4): the component is due for a change of its own, or
+ *  keeps hand edits over one, and its sheet is drawn only as the component is updated. `sets`: Update file's own reading of them. */
+export const usageWaits = (r: DocsRow, sets: Readonly<Record<string, SetDue>>): string[] => {
+  const sheetOnly = (d: SetDue | undefined): boolean => d?.state === 'due' && (d.reason === 'panel' || d.reason === 'moved');
+  return [...r.toDraw.filter((id) => sets[id]?.state === 'due' && !sheetOnly(sets[id])), ...r.stale.map((s) => s.id).filter((id) => !sheetOnly(sets[id]))];
 };
 
 /** The specs, by component, from the states the last read left (`missing`, `current`, or why it is behind). */

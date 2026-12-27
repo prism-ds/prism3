@@ -114,8 +114,9 @@ Two smaller traps worth inheriting rather than rediscovering:
   from a design.md only, because a themed file shows no scan button (#2853 Q7). The add's code costs the Studio +4,261 B
   gzip (`studio-site-main`, 481,000 B).
 - ✅ **Theme › Brand** holds the brand's **Identity** (name, and the namespace `root`, checked
-  against `^[a-z][a-z0-9-]*$`), its **Personality**, and its **Modes**
-  (`src/domains/brand.ts`). Light is always generated. Dark, High contrast light, High contrast
+  against `^[a-z][a-z0-9-]*$`), and its **Modes**
+  (`src/domains/brand.ts`). Personality words have no control here (#6715): a brand file may still carry them, and each
+  setting a word fills says so on its own control (#6062). Light is always generated. Dark, High contrast light, High contrast
   dark and Wireframe are each a checkbox, and the brand can add custom modes. The checked modes
   set the preview's mode selector (`MODE_ROWS`, `src/state/brand-input.ts`).
 - ✅ **Export**, a rail area since #2909, is one list (#5484 Q-EX1 A): a card for each reader and a row for

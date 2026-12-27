@@ -226,10 +226,21 @@ log('\nA panel that is slow, or silent');
   await wait(SILENT);
   ok(undo.commits === c + 1, `#6722 no end: the silence closes the step (${undo.commits - c} commits)`);
   one('no end', before);
+  const e = undo.commits;
+  await theme(); await wait(CLOSED);
+  ok(undo.commits === e + 2, `#6722 a part after the silence: a step of its own, closed as any write's (${undo.commits - e} commits)`);
   const d = undo.commits;
   send({ type: 'update-run', n: presses, on: false });
   await wait(CLOSED);
   ok(undo.commits === d, '#6722 late end: it closes nothing');
+}
+{
+  // The last thing heard is a read, not a write.
+  const before = read();
+  await press([theme], false);
+  await check(['tag']);
+  await wait(SILENT);
+  one('a read, then silence', before);
 }
 {
   // The end never came, and the person presses again at once.

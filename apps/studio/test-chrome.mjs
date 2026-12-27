@@ -121,7 +121,7 @@
  *     `X4 A derived: … no disabled chrome control draws a dashed edge (438 read) — …` (884 failures).
  *   · the outline edge on `disabled.border` → `X4 A: web light: the disabled Import (start-import) draws Prism3's
  *     disabled outline button: … drew {"fill":"none","edge":"#c0c1c2",…}` (820 failures).
- *   · a chip hover rule after the skin → `Q28 a: web light: a pointer over a disabled chip (personality-word, on brand)
+ *   · a chip hover rule after the skin → `Q28 a: web light: a pointer over a disabled chip
  *     changes nothing (Q28 a)`, on both hosts and both themes, and nothing else (4 failures).
  *   · the select's hover rule without its limit → `Q28 a: web light: a pointer over a disabled select (family-select,
  *     on type) changes nothing (Q28 a)`, on both hosts and both themes, and nothing else (4 failures).
@@ -322,32 +322,28 @@
  *   · SPECIMEN GROUND: the Style guide's grounds, lent into Brand's preview, sit on the brand's background.primary
  *     for the previewed mode (section 11).
  *   · CONTROLS REPRESENTED: the five schema inputs v6 homes on Brand (`BRAND_LEVERS`, literal) each render once,
- *     and no other lever block does; Personality offers the engine's nine words (literal) in its order.
+ *     and no other lever block does (so a personality row put back fails here, #6715).
  *   · v5 answer 4: Brand name and Token namespace side by side at 1280, 640 and 380, both hosts.
  *   · T2: the placeholder (`pds3`) and the reserved (`prism`) namespaces warn in v6's words; a draft reaches
  *     nothing until Rename namespace and its confirm; Escape closes the confirm back to the field.
  *   · Q3: dark off asks first, naming high contrast dark and the verdict's new count (482 of 964, from Health's
  *     literal 241 per mode); Cancel keeps it; confirming drops both; high contrast dark stays locked off with
  *     its reason until dark is back, and dark back does not bring it back.
- *   · The name reaches the bar per keystroke (the `identity` topic) and the persisted brand; personality and the
+ *   · The name reaches the bar per keystroke (the `identity` topic) and the persisted brand; the
  *     custom modes reach the brand; the Style guide's own select redraws it inside the preview (the lent repaint).
  *
  *   S3 mutations, each after a `wip:` commit, each failing by name (the studio rebuilt; the plugin bundle not):
  *   · the namespace lever not rendered → `web 1280: Brand lever root renders its hook lever-root once — rendered 0`.
- *   · the personality lever rendered twice → `web 1280: Brand lever personality renders its hook lever-personality once — rendered 2`.
  *   · the preview following focus in Brand's levers → `V1 focus: web brand control 0 took focus and the preview stayed guide (now palettes)`.
  *   · a Style guide ground drawn on the card → `specimen ground: brand web light 1280, previewing dark: every specimen root sits
  *     on background.primary #0d0d0e — Background is the chrome card (#ffffff) | …`.
  *   · Brand's preview title row moved 4px → `Q2 light 1280 / brand: the tab row's divider and the preview title row's divider
  *     are 4.00px apart (tolerance 0.5px)`.
  *
- * S3 REVIEW ROUND (orchestrator's review of #1939): the Style guide's roots by name (`STYLE_GUIDE_ROOTS`); each
- * personality chip's word against the engine's vocabulary; a refused Dark off (a custom mode based on Dark)
+ * S3 REVIEW ROUND (orchestrator's review of #1939): the Style guide's roots by name (`STYLE_GUIDE_ROOTS`); a refused Dark off (a custom mode based on Dark)
  * named in the confirm, marked refused, the saved brand unchanged; and section 17, the mode control at 4, 5 and
  * 6 modes at every width, no option clipped. Mutations: Border drawn off its ground → `specimen ground: brand …
- * Border is a specimen root on background.primary … — not a specimen root, on the chrome card (#ffffff)`; the
- * soft chip labeled "gentle" → `web 1280: personality chip 7 reads "gentle" and writes "soft"; the engine's word
- * is "soft"`; no fallback to the select → `web light 1280 / brand, 5 modes: every mode is choosable in the
+ * Border is a specimen root on background.primary … — not a specimen root, on the chrome card (#ffffff)`; no fallback to the select → `web light 1280 / brand, 5 modes: every mode is choosable in the
  * preview header, none clipped — {…"clipped":["custom-1"]…}`.
  *
  * S7 ADDS (section 24; Shape moved to the two panes, so it left LEGACY_PAGES and EXPECT_LEGACY): its levers represented
@@ -974,9 +970,9 @@ const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="intera
  *  Interactive, and the way on to Type. */
 const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="strict-contrast-switch"]', '[data-p3="subtle-inks-switch"]', '[data-p3="disabled-full-switch"]',
   '[data-p3="contrast-continue"]'];
-/** Brand in the two panes (S3): the levers it must render, by hook (v6's Identity, Personality and Modes, and
+/** Brand in the two panes (S3): the levers it must render, by hook (v6's Identity and Modes, and
  *  the way on to Color). */
-const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="lever-info"]', '[data-p3="personality-word"]',
+const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="lever-info"]',
   '[data-p3="mode-on-dark"]', '[data-p3="mode-on-hc-light"]', '[data-p3="mode-on-hc-dark"]', '[data-p3="mode-on-wireframe"]',
   '[data-p3="custom-mode-add"]', '[data-p3="language-arabic"]', '[data-p3="brand-continue"]'];
 /** Type in the two panes (S6.2): the controls its levers must render, by hook (Faces: the library's Add face, the
@@ -2577,7 +2573,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       }
       const brandRings = await page.evaluate(() => { document.querySelector('[data-p3="levers-pane"]').scrollTop = 0; return true; }) && await focusRings(page);
       const brandReached = new Set(brandRings.map((r) => r.hook));
-      for (const want of ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="personality-word"]']) ok(brandReached.has(hooks.role(want)), `${where} / brand: Tab reaches ${want} and its ring was measured`);
+      for (const want of ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]']) ok(brandReached.has(hooks.role(want)), `${where} / brand: Tab reaches ${want} and its ring was measured`);
       const badBrandRing = brandRings.filter((r) => r.width < FOCUS_WIDTH_MIN || r.r < NONTEXT_MIN);
       ok(badBrandRing.length === 0, `${where} / brand: every focused control draws a ring at least ${FOCUS_WIDTH_MIN}px wide at ${NONTEXT_MIN}:1${badBrandRing.length ? ` — ${badBrandRing.slice(0, 4).map((r) => `focus ${r.hook} ${r.width}px ${r.r}:1`).join(' | ')}` : ''}`);
       for (const r of brandRings) lows.focus = Math.min(lows.focus, r.r);
@@ -3559,13 +3555,23 @@ const UPD_BUTTON = `(() => { const b = document.querySelector('[data-p3="update-
   return { text: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent.trim()).join(' '), name: b.getAttribute('aria-label'),
     going: /updating|the agent is running/.test(b.getAttribute('aria-label') ?? ''), ariaBusy: b.getAttribute('aria-busy'), spins: b.querySelectorAll('.p3-spin').length,
     width: Math.round(b.getBoundingClientRect().width * 10) / 10 }; })()`;
-/** #5866: Documentation › Specs' Draw specs pressed in a wide window, its draw left out: a person's write, and a busy button. */
-const drawSpecs = async (page) => {
+/** A busy button with its spinner: Docs' Export manifest, its answer left out (#4882 took Docs' other one, Draw specs, away). */
+const BUSY_BUTTON = '[data-p3="docs-manifest-export"]';
+const busyButton = async (page) => {
   await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-  await hooks.need(page, '[data-p3="docs-specs-draw"]');
-  await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
-  await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-busy') === 'true', null, WAIT);
+  await hooks.need(page, '[data-p3="docs-manifest-export"]');
+  await hooks.click(page.locator('[data-p3="docs-manifest-export"]'), WAIT);
+  await page.waitForFunction(() => document.querySelector('[data-p3="docs-manifest-export"]')?.getAttribute('aria-busy') === 'true', null, WAIT);
 };
+/** #5823: a person's write that is not Update file's run: Clean up's Remove, its answer left out, the drawer closed over it. */
+const cleaning = async (page) => {
+  await updatesOpen(page);
+  await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
+  await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 2, summary: '2 stale items', previewHash: 'h1', groups: { styles: [{ kind: 'text', names: ['a', 'b'], renamed: [] }], variables: [], modes: [], collections: [], furniture: [] } });
+  await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'), WAIT);
+  await updatesClosed(page);
+};
+const CLEANED = { type: 'prune-result', ok: true, applied: true, count: 2, summary: '✓ removed 2 stale items' };
 /** #2908: a busy control's spinner beside its label, never over it. `pendingLabel` (`shell/dom.ts`) draws the busy label
  *  as a "\u2026" cell (`.p3-spin`, the "\u2026" that turns into the arc) and then the words, so while the control is busy the
  *  cell's box, and the "\u2026" it draws, must not meet the words' text box. Measured as rendered: the cell by its box, the
@@ -4688,144 +4694,36 @@ for (const host of ['web', 'figma']) {
         }
         await updatesClosed(page);
         await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-        // #2830 Q2830.3 A: Documentation › Specs is a real control. Draw specs posts the panel's `draw-specs` (for the
-        // current page; the host picks the page) and nothing else, reads as drawing until the host answers, and then shows
-        // the host's verdict as its result line. The verdict is planted as the main thread posts one.
-        await hooks.need(page, '[data-p3="docs-specs-draw"]');
-        const sp0 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
-          return { label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null, off: b?.getAttribute('aria-disabled') ?? null, result: r && !r.hidden ? r.textContent : null }; });
-        ok(sp0.label === 'Draw specs' && sp0.off === null && sp0.result === null, `${where}: #2830 Q2830.3 A: Specs offers Draw specs, available, with no result yet (${JSON.stringify(sp0)})`);
-        // #4881 (owner decision A): opening Specs asks the host which family leads' sets are on the current page; until it
-        // answers, Draw specs offers itself as before (sp0, no line). On a page with none it is off, says where to go, and
-        // a click posts nothing, even from a control left available (the draw's own guard); on a component page it is on
-        // and names what it will draw; each page change the host reports moves the line. The answers are planted as the
-        // main thread posts them; the expected words are typed here (DRAFT, #4881). Mutation: Draw specs left available
-        // off a component page → `specs/no lead set`.
-        const specLine = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const w = document.querySelector('[data-p3="docs-specs-where"]');
-          return { off: b?.getAttribute('aria-disabled') ?? null, line: w && !w.hidden ? w.textContent : null, described: !!w && b?.getAttribute('aria-describedby') === w.id }; });
-        // Leave Docs for Theme and come back, counting the asks the return posts (`spec-page-request`).
-        await page.evaluate(() => { window.__specAsks = 0; if (!window.__specAsking) { window.__specAsking = true; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'spec-page-request') window.__specAsks++; }); } });
-        await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
-        await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-        await hooks.need(page, '[data-p3="docs-specs-draw"]');
-        await page.waitForFunction(() => window.__specAsks > 0, null, { timeout: 5000 }).catch(() => {});
-        const spAsks = await page.evaluate(() => window.__specAsks);
-        const spUnknown = await specLine();
-        ok(spAsks >= 1 && spUnknown.line === null, `${where}: #4881 specs/asks: opening Specs asks the host for the page's lead sets, and shows no line before it answers (asks ${spAsks}, ${JSON.stringify(spUnknown)})`);
-        const specPageIs = async (defs, off) => {
-          await postMsg(page, { type: 'spec-page', defs });
-          await page.waitForFunction((o) => (document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null) === o, off, { timeout: 5000 }).catch(() => {});
-          await settle(page);
-          return specLine();
-        };
-        const spNone = await specPageIs([], 'true');
-        await settleWrites(page);
-        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-        const spNoneW = await settleWrites(page);
-        await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.removeAttribute('aria-disabled'));
-        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-        const spNoneW2 = await settleWrites(page);
-        ok(spNone.off === 'true' && spNone.line === 'Open a component page to draw its specs.' && spNone.described && spNoneW.length === 0 && spNoneW2.length === 0,
-          `${where}: #4881 specs/no lead set: on a page with no lead set, Draw specs is off, the line beside it says where to go, and a click posts nothing, even from a control left available (${JSON.stringify(spNone)}, posted ${JSON.stringify(spNoneW)}, then ${JSON.stringify(spNoneW2)})`);
-        const spOne = await specPageIs(['button'], null);
-        const spTwo = await specPageIs(['badge', 'divider'], null);
-        const spThree = await specPageIs(['badge', 'divider', 'avatar'], null);
-        const spMany = await specPageIs(['badge', 'divider', 'avatar', 'link'], null);
-        const spBack = await specPageIs([], 'true');
-        const spBtn = await specPageIs(['button'], null);
-        ok(spOne.off === null && spOne.line === 'Draws specs for Button.' && spOne.described,
-          `${where}: #4881 specs/component page: on Button's page, Draw specs is on and the line names what it will draw (${JSON.stringify(spOne)})`);
-        ok(spTwo.line === 'Draws specs for Badge and Divider.' && spThree.line === 'Draws specs for Badge, Divider and Avatar.' && spMany.line === 'Draws specs for Badge, Divider and 2 more.' && spMany.off === null,
-          `${where}: #4881 specs/names: two or three sets are each named, the last with "and"; past three, the first two and how many more (${JSON.stringify(spTwo)}, ${JSON.stringify(spThree)}, ${JSON.stringify(spMany)})`);
-        ok(spBack.off === 'true' && spBack.line === 'Open a component page to draw its specs.' && spBtn.off === null && spBtn.line === 'Draws specs for Button.',
-          `${where}: #4881 specs/page change: each page change moves the line and the button with it (to a bare page ${JSON.stringify(spBack)}, back to Button's ${JSON.stringify(spBtn)})`);
-        await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
-        const spW = await takeWrites(page);
-        const spBusy = await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-busy') ?? null);
-        ok(spW.length === 1 && canon(spW[0]) === canon({ type: 'draw-specs' }) && spBusy === 'true',
-          `${where}: #2830 Q2830.3 A: Draw specs posts draw-specs alone and reads as drawing (${JSON.stringify(spW)}, busy ${spBusy})`);
-        const ovS = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-specs-draw"]');
-        ok(!!ovS && ovS.visible && ovS.words === 'Drawing specs' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
-          `#2908 ${where}: the busy spinner sits beside "Drawing specs", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
-        // Q713 A: Draw specs has its own Specs row in Activity, like Style guides: it runs, reading "Drawing specs…"
-        // (literal), while the Build set row neither runs nor carries the words. Its verdict lands on the Specs row below.
-        await settle(page);
-        const spD = await drawerState(page);
-        const spA = spD.ops['specs'];
-        const spTitle = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="specs"] [data-p3="history-run-name"]')?.textContent ?? null);
-        ok(spA?.state === 'running' && spA.phase === 'Drawing specs…' && spTitle === 'Specs',
-          `${where}: #2830 Q713 A: while Draw specs is out, Activity's own Specs row runs, reading "Drawing specs…" (row ${JSON.stringify(spA)}, title ${JSON.stringify(spTitle)})`);
-        const spC = spD.ops['components'];
-        ok(spC?.state !== 'running' && spC?.phase !== 'Drawing specs…',
-          `${where}: #2830 Q713 A: while Draw specs is out, the Build set row does not run it (row ${JSON.stringify(spC ?? null)})`);
-        // The review of #3034 (C3): the verdict is a `component-update-result`, which any components write sends, so no
-        // other may start while the specs draw. The plugin builds through Update file's sets step (Q2909.5 A): with one set
-        // queued (#3129, the file's add queue) and the theme unticked, its run posts no build and ends on the step's refusal.
-        await openUpdate({ present: [], setUp: true, queued: ['badge'] });
-        await hooks.click(itemToggle(page, 'theme'), WAIT);
-        // #3028 (#3023 Q701 B): a Theme toggle asks the file again, so answer it before the sets step is drawn.
-        await postMsg(page, { type: 'file-sets', present: [], setUp: true, queued: ['badge'] });
-        await openComps(page, WAIT);
-        await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
-        const spT = await page.evaluate(() => ({ theme: (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null) ?? null,
-          sets: document.querySelectorAll('[data-p3="update-add-row"]').length }));
-        await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-        await updatesClosed(page);
-        await settle(page);
-        const spBW = await settleWrites(page);
-        const spBU = await updBtn();
-        ok(spT.theme === 'false' && spT.sets === 1 && spBW.length === 0 && !spBU.busy,
-          `${where}: #3034 review C3: while Draw specs is out, Update file's sets step builds nothing, and its run ends (queued ${JSON.stringify(spT)}, posted ${JSON.stringify(spBW.map(keyOf))}, Update file ${JSON.stringify(spBU)})`);
-        await updatesClosed(page);
-        await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-        await hooks.need(page, '[data-p3="docs-specs-draw"]');
-        await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 specs sheets', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
-        await page.waitForFunction(() => { const r = document.querySelector('[data-p3="docs-specs-result"]'); return !!r && !r.hidden; }, null, { timeout: 5000 }).catch(() => {});
-        const sp1 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
-          return { busy: b?.getAttribute('aria-busy') ?? null, result: r && !r.hidden ? r.textContent : null }; });
-        ok(sp1.busy === null && sp1.result?.trim() === 'drew 2 specs sheets. Drew 2 of 2.', `${where}: #2830 Q2830.3 A: the host's verdict ends the drawing and is Specs' result line (${JSON.stringify(sp1)})`);
-        await settle(page);
-        const spVD = await drawerState(page);
-        const spV = spVD.ops['specs'];
-        ok(spV?.state === 'ok' && spV.verdict === 'drew 2 specs sheets',
-          `${where}: #2830 Q713 A: the verdict ends the Specs row's run and is its verdict (row ${JSON.stringify(spV)})`);
-        const spVC = spVD.ops['components'];
-        ok(spVC?.verdict !== 'drew 2 specs sheets' && spVC?.state !== 'running',
-          `${where}: #2830 Q713 A: Draw specs' verdict does not land on the Build set row (row ${JSON.stringify(spVC ?? null)})`);
-        // The review of #3034 (C2, C4): with an agent's components run out, Draw specs reads unavailable and a click posts
-        // nothing; with the control's attribute stripped, as a stale paint would leave it, the draw's own guard still posts
-        // nothing. Clicks are activated in the page, as above.
-        await postMsg(page, { type: 'agent-started', id: 'sp1', cmd: 'build-components' });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === 'true', null, { timeout: 5000 }).catch(() => {});
-        const spG = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, busy: b?.getAttribute('aria-busy') ?? null }; });
-        await settleWrites(page);
-        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-        const spGW = await settleWrites(page);
-        ok(spG.off === 'true' && spG.busy === null && spGW.length === 0,
-          `${where}: #3034 review C2: with an agent's components run out, Draw specs reads unavailable and a click posts nothing (${JSON.stringify(spG)}, posted ${JSON.stringify(spGW)})`);
-        await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.removeAttribute('aria-disabled'));
-        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-        const spGW2 = await settleWrites(page);
-        ok(spGW2.length === 0, `${where}: #3034 review C4: with an agent's components run out, the draw's own guard posts nothing even from a control left available (posted ${JSON.stringify(spGW2)})`);
-        await postMsg(page, { type: 'agent-finished', id: 'sp1', cmd: 'build-components' });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === null, null, { timeout: 5000 }).catch(() => {});
-        // Q713 A: an agent's `draw-specs` is the same operation: it runs on the Specs row, not the Build set row, and holds
-        // Draw specs unavailable until it finishes.
-        await postMsg(page, { type: 'agent-started', id: 'sp2', cmd: 'draw-specs' });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === 'true', null, { timeout: 5000 }).catch(() => {});
+        // #4882 (Q-DX2 A): Docs' one button is a real control. What it runs is `test-style-guides-page.mjs`'s; here, that it
+        // stands at the page's foot, waits while another write is out and gives its place to Stop while Update file runs.
+        const DUE = { choice: 'all', drawn: [], toDraw: ['button'], stale: [] }, OFF = { choice: 'none', drawn: [], toDraw: [], stale: [] };
+        await hooks.need(page, '[data-p3="docs-update"]');
+        await postMsg(page, { type: 'docs-state', seq: 9999, state: { guides: OFF, usage: OFF, specs: DUE, cover: OFF } });
+        const footIs = (want) => page.waitForFunction((x) => { const b = document.querySelector('[data-p3="docs-update"]'); return (b.checkVisibility() ? (b.disabled ? 'off' : 'on') : 'gone') === x; }, want, { timeout: 5000 }).then(() => want, () => null);
+        const fo0 = await footIs('on');
+        const fo1 = await page.evaluate(() => { const r = document.querySelector('[data-p3="docs-foot"]').getBoundingClientRect(), p = document.querySelector('[data-p3="menu-page"]').getBoundingClientRect(); return { words: document.querySelector('[data-p3="docs-update"]').textContent, line: document.querySelector('[data-p3="docs-foot-line"]').textContent, gap: Math.round(p.bottom - r.bottom) }; });
+        ok(fo0 === 'on' && canon(fo1) === canon({ words: 'Update file', line: '1 to draw: Specs. Saves a version first.', gap: 0 }), `${where}: #4882 Q-DX2 A: Update file stands at the foot of Docs and says what it draws (${fo0}, ${JSON.stringify(fo1)})`);
+        // #2908: a busy button on this page, its spinner beside its words.
+        await busyButton(page);
+        const ovS = await page.evaluate(BUSY_OVERLAP, BUSY_BUTTON);
+        ok(!!ovS && ovS.visible && ovS.words === 'Exporting manifest' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
+          `#2908 ${where}: the busy spinner sits beside "Exporting manifest", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
+        await postMsg(page, { type: 'component-manifest', text: null });
+        // Q713 A: an agent's `draw-specs` runs on the Specs row in History, not the Build set row, and its verdict is that row's.
+        await postMsg(page, { type: 'agent-started', id: 'sp2', cmd: 'draw-specs', busy: true });
+        const agOff = await footIs('off');
         await settle(page);
         const spAg = await drawerState(page);
-        const spAgOff = await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null);
-        ok(spAgOff === 'true' && spAg.ops['specs']?.state === 'running' && spAg.ops['specs']?.phase === 'Drawing specs…' && spAg.ops['components']?.state !== 'running',
-          `${where}: #2830 Q713 A: an agent's draw-specs runs on the Specs row, not the Build set row, and holds Draw specs unavailable (Draw specs ${spAgOff}, Specs ${JSON.stringify(spAg.ops['specs'] ?? null)}, Build set ${JSON.stringify(spAg.ops['components'] ?? null)})`);
+        const spTitle = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="specs"] [data-p3="history-run-name"]')?.textContent ?? null);
+        ok(agOff === 'off' && spTitle === 'Specs' && spAg.ops['specs']?.state === 'running' && spAg.ops['specs']?.phase === 'Drawing specs…' && spAg.ops['components']?.state !== 'running',
+          `${where}: #2830 Q713 A: an agent's draw-specs runs on the Specs row, not the Build set row, and holds Docs' button off (button ${agOff}, Specs ${JSON.stringify(spAg.ops['specs'] ?? null)}, Build set ${JSON.stringify(spAg.ops['components'] ?? null)})`);
         await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 3 specs sheets', summary: 'Drew 3 of 3.', lines: ['Drew 3 of 3.'] });
         await postMsg(page, { type: 'agent-finished', id: 'sp2', cmd: 'draw-specs' });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === null, null, { timeout: 5000 }).catch(() => {});
-        // The review of #3034 @ 4291c315 (M1): during Update file's setup and theme steps `componentBusy()` is false, so the
-        // run itself holds Draw specs. Go closes the dialog and the run carries on; Documentation › Specs, opened then, reads
-        // unavailable and posts nothing, even from a control left available, until the step's verdict ends the run.
+        const agOn = await footIs('on');
+        const spV = await drawerState(page);
+        ok(agOn === 'on' && spV.ops['specs']?.state === 'ok' && spV.ops['specs']?.verdict === 'drew 3 specs sheets' && spV.ops['components']?.verdict !== 'drew 3 specs sheets',
+          `${where}: #2830 Q713 A: its verdict ends the Specs row's run, and the button is back (${agOn}, ${JSON.stringify(spV.ops['specs'] ?? null)})`);
+        // The review of #3034 (M1): Update file's setup and theme steps hold the page's button too, with the drawer closed.
         for (const [step, setUp, end] of [
           ['setup', false, { type: 'file-setup-result', ok: false, headline: '✗ file setup failed', summary: 'file setup failed.' }],
           ['theme', true, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' }],
@@ -4835,29 +4733,20 @@ for (const host of ['web', 'figma']) {
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
           const urW = (await takeWrites(page)).map(keyOf);
-          await updatesClosed(page);
           await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-          await hooks.need(page, '[data-p3="docs-specs-draw"]');
-          const urG = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, busy: b?.getAttribute('aria-busy') ?? null }; });
-          const urU = await updBtn();
-          await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-          const urGW = await settleWrites(page);
-          await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.removeAttribute('aria-disabled'));
-          await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-          const urGW2 = await settleWrites(page);
-          ok(JSON.stringify(urW) === JSON.stringify([step === 'setup' ? 'file-setup' : 'apply-theme']) && urU.busy && urG.off === 'true' && urG.busy === null && urGW.length === 0 && urGW2.length === 0,
-            `${where}: #3034 review M1: with Update file's ${step} step out and its dialog closed, Draw specs reads unavailable and posts nothing, even from a control left available (run posted ${JSON.stringify(urW)}, Update file busy ${urU.busy}, ${JSON.stringify(urG)}, posted ${JSON.stringify(urGW.concat(urGW2))})`);
+          await hooks.need(page, '[data-p3="docs-foot"]');
+          const urG = await footIs('gone'), urS = await page.evaluate(() => document.querySelector('[data-p3="docs-stop"]')?.checkVisibility() ?? null);
+          ok(JSON.stringify(urW) === JSON.stringify([step === 'setup' ? 'file-setup' : 'apply-theme']) && urG === 'gone' && urS === true,
+            `${where}: #3034 review M1: with Update file's ${step} step out and its drawer closed, Docs' button gives its place to Stop (run posted ${JSON.stringify(urW)}, ${urG}, Stop ${urS})`);
           await postMsg(page, end);
-          await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === null, null, { timeout: 5000 }).catch(() => {});
-          const urE = await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null);
-          const urEU = await updBtn();
-          ok(urE === null && !urEU.busy, `${where}: #3034 review M1: once the ${step} step's verdict ends the run, Draw specs is available again (aria-disabled ${urE}, Update file busy ${urEU.busy})`);
+          const urE = await footIs('on');
+          ok(urE === 'on', `${where}: #3034 review M1: once the ${step} step's verdict ends the run, Docs' button is back (${urE})`);
           await settleWrites(page);
           await updatesClosed(page);
         }
         if (!narrow) {
-          const msp = await measure(page, `${where} / Documentation › Specs`, host, w);
-          check(msp, `${where} / Documentation › Specs`, columnOf(host, w), PLACE_FLOOR, { state: 'area', only: ['[data-p3="docs-specs-draw"]'] });
+          const msp = await measure(page, `${where} / Docs`, host, w);
+          check(msp, `${where} / Docs`, columnOf(host, w), PLACE_FLOOR, { state: 'area', only: ['[data-p3="docs-update"]'] });
         }
         const bad2 = errors.filter((e) => !/WebSocket/.test(e));
         ok(bad2.length === 0, `${where} S1.4: 0 console errors (the agent link's bridge socket aside)${bad2.length ? ` — ${bad2.slice(0, 2).join(' | ')}` : ''}`);
@@ -5760,21 +5649,17 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
 } // 15
 
 // =============================================================================================
-// 16. S3: Brand — its levers represented, Identity side by side, the namespace warning, Personality, the
+// 16. S3: Brand — its levers represented, Identity side by side, the namespace warning, the
 //     modes (Q3), and the Style guide lent into the preview
 // =============================================================================================
 if (runs('16')) console.log(`\nBrand — the levers, the namespace, the modes (S3)\n${'='.repeat(78)}`);
 /** The schema inputs v6 homes on Brand, with the hook each lever block must render once. Literal: the
- *  decision (IA-1: Brand holds identity, personality and modes), never read from `pages.ts`. None is a
+ *  decision (IA-1: Brand holds identity and modes; #6715 took the personality words off), never read from `pages.ts`. None is a
  *  manifest lever, so the hook rule is `leverHook`'s, applied here by hand. */
-const BRAND_LEVERS = [['name', '[data-p3="lever-name"]'], ['root', '[data-p3="lever-root"]'], ['personality', '[data-p3="lever-personality"]'],
+const BRAND_LEVERS = [['name', '[data-p3="lever-name"]'], ['root', '[data-p3="lever-root"]'], 
   ['modes', '[data-p3="lever-modes"]'], ['customModes', '[data-p3="lever-custom-modes"]'],
   // #5510: Languages, below Modes (owner decision 2026-12-22). Its font lever draws only while Arabic is on.
   ['typography.scripts', '[data-p3="lever-typography-scripts"]']];
-/** The engine's personality words, in its order (`TRAITS`, `packages/engine/vocabulary.ts`), typed here. */
-const PERSONALITY = ['energetic', 'calm', 'premium', 'restrained', 'bold', 'generous', 'dense', 'soft', 'sharp'];
-/** What one word fills, by manifest key: `soft` sets radiusScale and shadow.softness to "soft" (vocabulary.ts). */
-const SOFT_SETS = [['radiusScale', 'soft'], ['shadow.softness', 'soft']];
 /** T2 (v4 review) in concept v6's words: the namespace warning for each reserved or placeholder value. */
 const NS_WARN = { pds3: 'pds3 is the default theme’s placeholder. Set your brand’s namespace before you export.',
   prism: 'prism is reserved for the shipped catalog. Set your brand’s namespace before you export.' };
@@ -5804,16 +5689,7 @@ const removeBrandB = async (page) => {
 };
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
 
-/** The engine's own vocabulary, bundled for Node from its source (as section 14 bundles `color.ts`): each chip's
- *  visible word must be the word the engine knows, the one it writes (orchestrator review of #1939). */
-const VOCAB = await (async () => {
-  const esbuild = await import('esbuild');
-  const out = await esbuild.build({ stdin: { contents: "export { TRAITS } from '@prism3/engine';", resolveDir: join(HERE, 'src'), loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', write: false });
-  return import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
-})();
-const ENGINE_WORDS = Object.keys(VOCAB.TRAITS ?? {});
 if (runs('16')) {
-ok(ENGINE_WORDS.length === PERSONALITY.length, `the engine's vocabulary carries ${ENGINE_WORDS.length} personality words (the decision lists ${PERSONALITY.length})`);
 // Represented, and side by side (v5 answer 4) at every width, on both hosts.
 for (const host of ['web', 'figma']) {
   for (const { w, h } of WIDTHS) {
@@ -5824,13 +5700,6 @@ for (const host of ['web', 'figma']) {
     for (const [key, hk] of BRAND_LEVERS) ok(counts[hk] === 1, `${where}: Brand lever ${key} renders its hook ${hooks.role(hk)} once — rendered ${counts[hk]}`);
     const strays = await page.evaluate((hs) => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lever')].map((n) => n.getAttribute('data-p3')).filter((r) => !hs.includes(`[data-p3="${r}"]`)), BRAND_LEVERS.map(([, hk]) => hk));
     ok(strays.length === 0, `${where}: every lever block on Brand is one of its ${BRAND_LEVERS.length} inputs${strays.length ? ` — unclassified lever ${strays.join(', ')}` : ''}`);
-    const words = await page.locator('[data-p3="personality-word"]').evaluateAll((ns) => ns.map((n) => n.dataset.word));
-    ok(JSON.stringify(words) === JSON.stringify(PERSONALITY), `${where}: Personality offers the engine's ${PERSONALITY.length} words in its order — offers ${JSON.stringify(words)}`);
-    // What each chip SAYS, against what the engine calls the word it writes: a chip labeled one word and
-    // writing another passes the `data-word` check above.
-    const chipText = await page.locator('[data-p3="personality-word"]').evaluateAll((ns) => ns.map((n) => [n.dataset.word, n.textContent.trim()]));
-    chipText.forEach(([w, t], i) => ok(t === ENGINE_WORDS[i] && w === ENGINE_WORDS[i], `${where}: personality chip ${i} reads "${t}" and writes "${w}"; the engine's word is "${ENGINE_WORDS[i]}"`));
-    ok(chipText.length === ENGINE_WORDS.length, `${where}: one chip per engine word (${chipText.length} of ${ENGINE_WORDS.length})`);
     const id = await page.evaluate(() => {
       const r = (sel) => { const n = document.querySelector(sel); if (!n) return null; const b = n.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width }; };
       return { name: r('[data-p3="brand-name"]'), ns: r('[data-p3="brand-namespace"]') };
@@ -5893,16 +5762,6 @@ for (const host of ['web', 'figma']) {
   // #2915: the field is the display name; the id, the export slug, does not move with it.
   const saved = await persisted(page);
   ok(saved?.name === 'acme-brand' && saved?.id === 'prism3', `name: the name reaches the persisted brand's display name without a rebuild (#1196, #2915), the id kept — name "${saved?.name}", id "${saved?.id}"`);
-
-  // Personality: a word turns on, says what it fills, and reaches the brand.
-  const soft = page.locator('[data-p3="personality-word"][data-word="soft"]');
-  await hooks.click(soft);
-  const want = `soft: ${SOFT_SETS.map(([k, v]) => `${labelOf(k)} → ${v}`).join(', ')}.`;
-  const ps = await page.evaluate(() => ({ pressed: document.querySelector('[data-p3="personality-word"][data-word="soft"]')?.getAttribute('aria-pressed'), sub: document.querySelector('[data-p3="lever-personality"] [data-p3="personality-fills"]')?.textContent }));
-  ok(ps.pressed === 'true' && ps.sub === want, `personality: choosing soft presses it and says "${want}" (${JSON.stringify(ps)})`);
-  ok(JSON.stringify((await persisted(page))?.personality) === '["soft"]', `personality: soft reaches the brand (${JSON.stringify((await persisted(page))?.personality)})`);
-  await hooks.click(soft);
-  ok((await persisted(page))?.personality === undefined, `personality: unpressing the last word clears it (${JSON.stringify((await persisted(page))?.personality)})`);
 
   // Q3: dark off takes high contrast dark with it, after a confirm that says what goes and what the verdict becomes.
   ok(JSON.stringify(await modeRadios(page)) === '["light","dark","hc-light","hc-dark"]', `Q3: the default theme's own brand draws four appearance segments, and Brand B's light and dark are chosen through the brand select (#1729, #4472, #5291) (${await modeRadios(page)})`);
@@ -17080,8 +16939,8 @@ const LEVEL_TYPE = {
  *  from its start, so a value carried in a label ("Angle · 135°") does not tie the list to one brand's value. */
 const EXPECT_HEADINGS = {
   brand: {
-    L1: ['Identity', 'Personality', 'Modes'],
-    L2: ['Brand name', 'Token namespace', 'Personality words', 'Modes on', 'Custom modes'],
+    L1: ['Identity', 'Modes'],
+    L2: ['Brand name', 'Token namespace', 'Modes on', 'Custom modes'],
   },
   'color-palettes': {
     // #2175 (PN1 B) folded the Pinned neutral section and its Pin a neutral lever into Neutrals' source choice.
@@ -17964,7 +17823,7 @@ for (const theme of ['light', 'dark']) {
 // Each of the seven rows holds one `role="group"` of three `.p3-btn.p3-chip` buttons with `aria-pressed`, and nothing of
 // the segmented control (`.p3-seg`, `.p3-choice`, a radio or radiogroup). Exactly one chip is pressed in each row, the
 // one prism3's brand as loaded calls for, and only that chip draws its check. The keyboard is KB1 A (owner, decided
-// 2026-10-06), as Personality's chips: each chip is a Tab stop, Space or Enter presses the focused one, which keeps focus
+// 2026-10-06), each chip is a Tab stop, Space or Enter presses the focused one, which keeps focus
 // through the redraw, and arrow keys do nothing (focus, the pressed chip and the saved brand all unchanged). Every write is read back
 // from the SAVED brand: on the web host the persisted `prism3:brandInput`, on the figma host the `input` Apply posts.
 //
@@ -18259,7 +18118,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
 //   · the pressed chip's edge against an unpressed chip's edge, at least 3:1 (WCAG 1.4.11), read from computed style, so
 //     the edge alone tells them apart, and the label ink the same on both (the ink is not the cue);
 //   · under forced colors (CDP `forced-colors: active`), the pressed chip filled `Highlight` and its neighbor not, so the
-//     state is still drawn with no glyph (section 46 reads the Personality chip's label pixels under the same rule).
+//     state is still drawn with no glyph (no glyph is read as state).
 // ACTUAL: the drawn chips.
 // Mutation, failing here by name: the glyph restored (`chipChoice` appends `glyph('check')` again) → `#3117 web light:
 // each chip keeps its width whatever is picked — upright 88/68/68, both 109/129/109, only 80/80/100` and `… no chip
@@ -18445,140 +18304,6 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 3119
-
-// =============================================================================================
-// #3263 (owner decision 2026-11-18, A): a pressed Personality chip (`toggleChip`, Brand) draws no check glyph, and shows
-// it is pressed through its edge, and its `Highlight` fill under forced colors, so a press never changes the chip's
-// width. Before, the pressed chip drew a 16px check plus its 4px gap, 20px wider than unpressed, and the words are
-// multi-select in a wrapping row: the row's width grew with each word pressed, so a press where the row only just fitted
-// could push the last word onto a new row (the #3117 shape, on the chips that decision did not cover).
-// Single- vs multi-select is a separate owner question: this section presses several words because the chips allow it
-// today, not to assert that they must.
-// Both hosts, both chrome themes, at two widths:
-//   · 1280, the #3115 shape: the row held at its `max-content` width, read once with no word pressed (prism3 opens with
-//     none), then each word pressed in turn, every pressed word kept pressed but the one its press's opposite turns off
-//     (#3976: soft/sharp, dense/generous, calm/energetic, bold/restrained);
-//   · 380, the row at its real narrow width, wrapped over several rows, pressed the same way.
-// After each press the chips' rows (distinct tops) and each chip's own width are read. EXPECTED (literal rules, typed
-// here): every chip as wide as it was with no word pressed, whatever is pressed; one row count for every press (one row
-// at 1280); no chip draws a glyph. Then the state cue, as rendered, read after every press but the last (so both states
-// are drawn: at most one word of each pair is on):
-//   · the pressed chip's edge against an unpressed chip's edge, at least 3:1 (WCAG 1.4.11), and the label ink the same
-//     on both, so the edge is the cue;
-//   · under forced colors (CDP `forced-colors: active`), the pressed chip filled `Highlight` and its neighbor not.
-// ACTUAL: the drawn chips.
-// Mutations, failing here by name (measured 2026-11-18):
-//   · main before the fix restored (`toggleChip` appends `glyph('check')` again, with the two `.p3-btn.p3-chip … >
-//     .p3-ico` rules that hid it unpressed and showed it pressed) → 24 of 72, every host, theme and width: `#3263 web
-//     light 1280: each Personality chip keeps its unpressed width whatever is pressed — energetic 80/100/100/…, calm
-//     54/54/74/…`, `… no Personality chip draws a check, pressed or not`, and the row arm, at 1280 `… keeps one row at its
-//     max-content width (653px) … none pressed 1, then 2, 2, …` and at 380 the bug as filed, `… keeps its 3 rows …
-//     none pressed 3, then 3, 4, 4, …`; plus section 39's `#3263: a Personality chip draws no check`;
-//   · the glyph line alone restored, the rules left removed → 8 of 72, `… no Personality chip draws a check, pressed or
-//     not — none pressed ["energetic", …]`: the glyph then draws on every chip, so the widths hold and only this arm
-//     sees it;
-//   · #3976's opposite turn-off removed from `setPersonality` → 8 of 8, every host, theme and width: `#3263 web light
-//     1280: each press adds its word, keeps the earlier ones and turns its opposite off — … calm: ["energetic","calm"]
-//     (expected ["calm"])`; and this arm's expected set not dropping the opposite → the same 8, `… calm: ["calm"]
-//     (expected ["calm","energetic"])` (measured 2026-11-18).
-if (runs('3263')) {
-console.log(`\nA pressed Personality chip keeps its width (#3263)\n${'='.repeat(78)}`);
-const ROW_3263 = '[data-p3="levers-pane"] [data-p3="lever-personality"] [data-p3="personality-words"]';
-const CHIP_3263 = '[data-p3="personality-word"]';
-/** The owner's four opposite pairs (#3976, Q-PW1 A), typed here and never read from the engine. */
-const OPPOSITES_3263 = [['soft', 'sharp'], ['dense', 'generous'], ['calm', 'energetic'], ['bold', 'restrained']];
-const lum3263 = (hx) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; const n = (i) => parseInt(hx.slice(i, i + 2), 16); return 0.2126 * f(n(1)) + 0.7152 * f(n(3)) + 0.0722 * f(n(5)); };
-const ratio3263 = (a, b) => { if (!a || !b) return NaN; const [x, y] = [lum3263(a), lum3263(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-for (const { w, h, hold } of [{ w: 1280, h: 900, hold: true }, { w: 380, h: 420, hold: false }]) for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
-  const where = `#3263 ${host} ${theme} ${w}`;
-  const { ctx, page, errors } = await open({ host, theme, w, h });
-  try {
-    await goPlace(page, 'brand');
-    await hooks.need(page, ROW_3263);
-    /** One read of the row: rows, each chip's width and pressed state, the glyphs drawn, the edges and inks. */
-    const read = (px) => page.evaluate(([s, c, px]) => {
-      const g = document.querySelector(s);
-      if (!g) return null;
-      if (px === 'max-content') { g.style.width = 'max-content'; px = g.getBoundingClientRect().width; }
-      if (typeof px === 'number') g.style.width = `${px}px`;
-      const chips = [...g.querySelectorAll(c)];
-      const on = chips.filter((b) => b.getAttribute('aria-pressed') === 'true'), off = chips.filter((b) => b.getAttribute('aria-pressed') !== 'true');
-      const label = (b) => b?.querySelector('.p3-btn-label');
-      return {
-        px: typeof px === 'number' ? px : null,
-        pressed: on.map((b) => b.dataset.word),
-        rows: new Set(chips.map((b) => Math.round(b.getBoundingClientRect().top))).size,
-        widths: Object.fromEntries(chips.map((b) => [b.dataset.word, Math.round(b.getBoundingClientRect().width * 10) / 10])),
-        glyphs: chips.filter((b) => [...b.querySelectorAll('svg, .p3-ico')].some((i) => i.getClientRects().length > 0 && getComputedStyle(i).display !== 'none')).map((b) => b.dataset.word),
-        edgeOn: on[0] && getComputedStyle(on[0]).borderTopColor, edgeOff: off[0] && getComputedStyle(off[0]).borderTopColor,
-        inkOn: label(on[0]) && getComputedStyle(label(on[0])).color, inkOff: label(off[0]) && getComputedStyle(label(off[0])).color,
-      };
-    }, [ROW_3263, CHIP_3263, px]);
-    const base = await read(hold ? 'max-content' : null);
-    const words = Object.keys(base?.widths ?? {});
-    ok(!!base && base.pressed.length === 0 && words.length === PERSONALITY.length,
-      `${where}: the Personality row opens with no word pressed and draws every word (${words.length} of ${PERSONALITY.length}) — pressed ${JSON.stringify(base?.pressed)}`);
-    const reads = [];
-    for (const word of words) {
-      const chip = `${ROW_3263} ${CHIP_3263}[data-word="${word}"]`;
-      await hooks.scrollIntoView(page.locator(chip));
-      await hooks.click(page.locator(chip));
-      // A press redraws the row's state, so the chip reading pressed is the redraw having landed.
-      await page.waitForFunction((s) => document.querySelector(s)?.getAttribute('aria-pressed') === 'true', chip, { timeout: 5000 }).catch(() => {});
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      reads.push({ word, r: await read(hold ? base.px : null) });
-    }
-    // #3976: a press turns its word's direct opposite off, so the expected set is built press by press: drop the word's
-    // opposite (the owner's four pairs, typed here), then add the word. Compared as sets, since `pressed` reads in chip order.
-    const expected = [];
-    let held = [];
-    for (const { word } of reads) {
-      const opposite = OPPOSITES_3263.find((p) => p.includes(word))?.find((x) => x !== word);
-      held = [...held.filter((x) => x !== opposite), word];
-      expected.push([...held].sort());
-    }
-    const pressedAsExpected = reads.every(({ r }, i) => JSON.stringify([...(r?.pressed ?? [])].sort()) === JSON.stringify(expected[i]));
-    ok(pressedAsExpected, `${where}: each press adds its word, keeps the earlier ones and turns its opposite off — ${reads.map(({ word, r }, i) => `${word}: ${JSON.stringify(r?.pressed)}${JSON.stringify([...(r?.pressed ?? [])].sort()) === JSON.stringify(expected[i]) ? '' : ` (expected ${JSON.stringify(expected[i])})`}`).join('; ')}`);
-    const counts = reads.map(({ r }) => r?.rows);
-    ok(counts.every((n) => n === base?.rows) && (!hold || base?.rows === 1),
-      `${where}: the Personality row keeps ${hold ? `one row at its max-content width (${base?.px}px)` : `its ${base?.rows} rows`} whatever is pressed — none pressed ${base?.rows}, then ${counts.join(', ')}`);
-    const widthsOf = (c) => [base?.widths?.[c], ...reads.map(({ r }) => r?.widths?.[c])];
-    ok(words.every((c) => { const ws = widthsOf(c); return ws.every((x) => typeof x === 'number' && Math.abs(x - ws[0]) < 0.5); }),
-      `${where}: each Personality chip keeps its unpressed width whatever is pressed — ${words.map((c) => `${c} ${widthsOf(c).join('/')}`).join(', ')}`);
-    ok(base?.glyphs?.length === 0 && reads.every(({ r }) => r?.glyphs?.length === 0),
-      `${where}: no Personality chip draws a check, pressed or not — none pressed ${JSON.stringify(base?.glyphs)}, then ${reads.map(({ word, r }) => `${word}: ${JSON.stringify(r?.glyphs)}`).join(', ')}`);
-    // The cue, read after every press but the last, so both states are drawn side by side.
-    const cue = reads[reads.length - 2]?.r ?? {};
-    ok(cue.pressed?.length > 0 && cue.pressed.length < words.length,
-      `${where}: premise, the cue read draws both states, a pressed and an unpressed Personality chip — ${cue.pressed?.length} of ${words.length} pressed`);
-    const [eOn, eOff, iOn, iOff] = [cue.edgeOn, cue.edgeOff, cue.inkOn, cue.inkOff].map(hexOfRgb);
-    const edgeRatio = ratio3263(eOn, eOff);
-    ok(edgeRatio >= 3, `${where}: a pressed Personality chip's edge reads at least 3:1 against an unpressed chip's — ${eOn} against ${eOff}, ${Number.isFinite(edgeRatio) ? `${(Math.floor(edgeRatio * 100) / 100).toFixed(2)}:1` : 'unreadable'}`);
-    ok(!!iOn && iOn === iOff, `${where}: the pressed and unpressed Personality chips' labels share one ink, so the edge is the cue — ${iOn} and ${iOff}`);
-    // Unpress the last word, then forced colors: the pressed chip filled Highlight, its neighbor not.
-    const lastChip = `${ROW_3263} ${CHIP_3263}[data-word="${words[words.length - 1]}"]`;
-    await hooks.click(page.locator(lastChip));
-    await page.waitForFunction((s) => document.querySelector(s)?.getAttribute('aria-pressed') === 'false', lastChip, { timeout: 5000 }).catch(() => {});
-    const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
-    const fc = await page.evaluate(([s, c]) => {
-      const g = document.querySelector(s);
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:absolute;width:1px;height:1px;background-color:Highlight;forced-color-adjust:none';
-      document.body.append(probe);
-      const highlight = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      const on = g?.querySelector(`${c}[aria-pressed="true"]`), off = g?.querySelector(`${c}[aria-pressed="false"]`);
-      return { active: matchMedia('(forced-colors: active)').matches, highlight, on: on && getComputedStyle(on).backgroundColor, off: off && getComputedStyle(off).backgroundColor };
-    }, [ROW_3263, CHIP_3263]);
-    ok(fc.active && fc.on === fc.highlight && fc.off !== fc.highlight,
-      `${where}: under forced colors a pressed Personality chip is filled Highlight and an unpressed one is not — active ${fc.active}, Highlight ${fc.highlight}, pressed ${fc.on}, unpressed ${fc.off}`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-} // 3263
 
 // =============================================================================================
 // Section 2232 once held #2232, a click on blank space inside the start window keeping focus in it; the window and that arm
@@ -20351,7 +20076,7 @@ for (const host of ['web', 'figma']) {
 // Both hosts, both chrome themes, at 1280, under Chromium's forced-colors emulation (CDP `Emulation.setEmulatedMedia`,
 // `forced-colors: active`), held for the whole case. For each state, its control is read against its unselected
 // neighbor, so a state that draws the same as its neighbor fails by name:
-//   · selected, pressed or checked (the Personality chip, the Color sub-page segment, a live mode radio, Brand's mode
+//   · selected, pressed or checked (a chip, the Color sub-page segment, a live mode radio, Brand's mode
 //     check box, the switch, the step picker's step, the value picker's value, the weights matrix's check): the fill is
 //     `Highlight` and the ink `HighlightText`, its neighbor's fill is not `Highlight`; the switch's knob is drawn in both
 //     states, apart from its track;
@@ -20391,7 +20116,7 @@ for (const host of ['web', 'figma']) {
 if (runs('39')) {
 const FC_KEYS = ['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'GrayText'];
 /** Each case, by name; every one must run on every host and theme (Agent and Activity on the plugin only). */
-const FC_CASES = ['oracle', 'segment', 'tab', 'held modes', 'palettes specimens', 'controls opt in', 'chip', 'mode check', 'focus rings',
+const FC_CASES = ['oracle', 'segment', 'tab', 'held modes', 'palettes specimens', 'controls opt in', 'mode check', 'focus rings',
   'live modes', 'switch', 'step picker', 'fills specimens', 'contrast samples', 'held switch', 'disabled field', 'value picker', 'weights check', 'verdict',
   'type value picker', 'layout value picker'];
 /** The plugin only: its Agent toggle, and the font type-ahead, which lists the host's fonts (the web has none to list). */
@@ -20601,22 +20326,9 @@ for (const host of ['web', 'figma']) {
       await shot('palettes');
       await shot('topbar', { x: 0, y: 0, width: w, height: 64 });
 
-      // ── Brand: the chip, the mode check box, focus rings ─────────────────────────────────────────────────────
+      // ── Brand: the mode check box, focus rings ─────────────────────────────────────────────────────
       step = 'Brand';
       await goPlace(page, 'brand');
-      const chipOn = '[data-p3="personality-word"][aria-pressed="true"]', chipOff = '[data-p3="personality-word"][aria-pressed="false"]';
-      // prism3 opens with no word chosen: one is pressed here, so both states are drawn.
-      if (!(await page.locator(chipOn).count())) {
-        await hooks.click(page.locator(chipOff).first());
-        await page.waitForFunction((s) => !!document.querySelector(s), chipOn, { timeout: 5000 }).catch(() => {});
-      }
-      const cOn = await page.evaluate(FC_LOOK, chipOn), cOff = await page.evaluate(FC_LOOK, chipOff);
-      selected(cOn, cOff, 'a Personality chip');
-      await drawn(chipOn, 'a Personality chip');
-      // #3263 (owner decision 2026-11-18 A): a Personality chip draws no check, pressed or not; the Highlight fill above
-      // is what shows it pressed here (section 3263 holds the width).
-      ok(cOn?.glyph === null && cOff?.glyph === null, `${where}: #3263: a Personality chip draws no check, pressed or not (pressed read ${cOn?.glyph}, unpressed read ${cOff?.glyph})`);
-      ran.add('chip');
       const modeHooks = ['mode-on-dark', 'mode-on-hc-light', 'mode-on-hc-dark', 'mode-on-wireframe'];
       const boxes = await page.evaluate((hs) => hs.map((hk) => { const n = document.querySelector(`[data-p3="${hk}"]`); const b = n?.querySelector('.p3-check-box');
         return n && b ? { hk, on: n.getAttribute('aria-checked'), bg: getComputedStyle(b).backgroundColor, edge: getComputedStyle(b).borderTopColor } : null; }).filter(Boolean), modeHooks);
@@ -20624,12 +20336,19 @@ for (const host of ['web', 'figma']) {
       ok(!!bOn && !!bOff && bOn.bg === H && bOn.edge === H && bOff.bg !== H,
         `${where}: a checked mode's box fills with Highlight ${H}, an unchecked one's does not (${JSON.stringify(boxes)})`);
       ran.add('mode check');
-      const fOn = await fcKeyFocus(page, chipOn), fOff = await fcKeyFocus(page, chipOff);
       const fSeg = await fcKeyFocus(page, '[data-p3="tab-brand"]');
       const ringOk = (f) => !!f && f.fv && f.olStyle === 'solid' && f.olWidth >= FOCUS_WIDTH_MIN && f.ol === CT;
+      // The chips: Type's italic choice on the body row, one pressed (Brand draws none since #6715).
+      step = 'Type chips';
+      await goPlace(page, 'type');
+      await openTypeAdvanced(page);
+      const italic = '[data-p3="italic-row"][data-group="body"] .p3-chip';
+      const fOn = await fcKeyFocus(page, `${italic}[aria-pressed="true"]`), fOff = await fcKeyFocus(page, `${italic}[aria-pressed="false"]`);
       ok(ringOk(fOn) && ringOk(fOff), `${where}: focus rings: a chip's ring, pressed or not, is solid, at least ${FOCUS_WIDTH_MIN}px, in CanvasText ${CT}, apart from the Highlight fill (pressed ${JSON.stringify(fOn && [fOn.fv, fOn.olStyle, fOn.olWidth, fOn.ol])}, not pressed ${JSON.stringify(fOff && [fOff.fv, fOff.olStyle, fOff.olWidth, fOff.ol])})`);
       ok(!!fSeg && fSeg.fv && fSeg.ringWidth >= FOCUS_WIDTH_MIN && fSeg.ring === CT, `${where}: focus rings: the selected tab's ring is at least ${FOCUS_WIDTH_MIN}px, in CanvasText ${CT} (${JSON.stringify(fSeg && [fSeg.fv, fSeg.ringWidth, fSeg.ring])})`);
       await page.evaluate(() => document.activeElement?.blur?.());
+      step = 'Brand controls';
+      await goPlace(page, 'brand');
       await controlsOptIn('brand');
       await shot('brand');
 
@@ -23375,7 +23094,7 @@ const S_IN_FILE = [
 const S_SPLIT_SETS = ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'provider-logo', 'menu', 'menu-group', 'menu-item'];
 // #3306 Q3306.2–4 A: the needed sets, worked out by hand from the catalog's nests: Dialog and Banner (queued) both nest
 // Flush icon button, and Banner nests Link; the file lacks both.
-const S_NEEDED = { 'flush-icon-button': 'FlushIconButton, needed by 2 sets', link: 'Link, needed by Banner' };
+const S_NEEDED = { 'flush-icon-button': 'FlushIconButton, needed by 2 sets', link: 'Link, needed by Banner', title: 'Title, needed by Banner' };
 const S_CHECK = { type: 'update-check', previewHash: 'H-3129', missing: [], refused: [], sets: [
   { def: 'button', hash: 'a', members: 576, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: true },
   { def: 'text-field', hash: 'b', members: 96, update: 24, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
@@ -23541,11 +23260,11 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: R5: one box per family: on each row the file could add a set of, a family's row or a set alone on its row, and none on a part (${JSON.stringify({ boxed: st.boxedSets, wrong: S_UNBOXED_PARTS.filter((id) => st.boxedSets.includes(id)), missing: S_BOXED_SETS.filter((id) => !st.boxedSets.includes(id)) })})`);
     ok(st.families.accordion === 'true' && st.families.breadcrumbs === 'false' && st.families.checkbox === 'true' && st.sec.radios === 'mixed' && st.flush === 'mixed',
       `${where}: Q3306.2 A: a family's box is three-state, a needed set counted: Accordion (all queued) on, Breadcrumbs off, Checkbox (in the file) checked (#3439), Radio (one of three queued) mixed, Icon button (Flush icon button's Neutral, one of its six, needed; #5391) mixed (${JSON.stringify({ ...st.families, radio: st.sec.radios, flush: st.flush })})`);
-    ok(st.sec.buttons === 'true' && st.sec.tags === 'true' && st.sec.fields === 'mixed' && st.sec.dialogs === 'true' && st.sec.components === 'mixed' && st.sec.subcomponents === 'false',
-      `${where}: call 8, Q3306.2 A, #3439 Q-IF.1 A: section boxes: Buttons and Tag (one family each, all in the file) checked, Fields and Other components mixed, Dialog on, Subcomponents off, its needed set (FlushIconButton) now in Icon button's family under Other components (#5391) (${JSON.stringify(st.sec)})`);
+    ok(st.sec.buttons === 'true' && st.sec.tags === 'true' && st.sec.fields === 'mixed' && st.sec.dialogs === 'true' && st.sec.components === 'mixed' && st.sec.subcomponents === 'mixed',
+      `${where}: call 8, Q3306.2 A, #3439 Q-IF.1 A: section boxes: Buttons and Tag (one family each, all in the file) checked, Fields and Other components mixed, Dialog on, Subcomponents mixed, its Title needed by Banner, FlushIconButton being in Icon button's family under Other components (#5391) (${JSON.stringify(st.sec)})`);
     ok(JSON.stringify([...st.setBoxes].sort()) === JSON.stringify([...S_SPLIT_SETS].sort()),
       `${where}: Q3306.1 A: a family with two or more roots has a box on each set the file could add, and no other family has one (${JSON.stringify(st.setBoxes)})`);
-    ok(JSON.stringify(st.held) === JSON.stringify([['flush-icon-button', 'true', S_NEEDED['flush-icon-button'], S_NEEDED['flush-icon-button'], [['needed', 'Needed']]]])
+    ok(JSON.stringify(st.held) === JSON.stringify([['flush-icon-button', 'true', S_NEEDED['flush-icon-button'], S_NEEDED['flush-icon-button'], [['needed', 'Needed']]], ['title', 'true', S_NEEDED.title, S_NEEDED.title, [['needed', 'Needed']]]])
       && JSON.stringify(st.linkSec) === JSON.stringify(['true', 'true', S_NEEDED.link, S_NEEDED.link]) && JSON.stringify(st.linkTags) === JSON.stringify([['needed', 'Needed']]),
       `${where}: Q3306.2 A, Q3306.4 A: a needed set is ticked and held, its tag reads Needed, and its box's name and title name the set that needs it (${JSON.stringify({ held: st.held, link: st.linkSec, linkTags: st.linkTags })})`);
     ok(JSON.stringify([...st.queuedTags].sort()) === JSON.stringify([...S_QUEUED].sort()), `${where}: Q3129.4 A: the queued sets' tag reads To add (${JSON.stringify(st.queuedTags)})`);
@@ -23733,7 +23452,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(u.rows) === JSON.stringify(S_ORDER), `${where}: Q833 A: To add lists the queue in Components' order, with its names (${JSON.stringify(u.rows)})`);
     // #4992 S1 (board B1): the sets a chosen one needs sit under its own row, "+ …", out of their family too: Dialog and
     // Banner need Flush icon button, and Banner Link (S_NEEDED). No Also adds line: the file holds _Doc-block.
-    ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button'], ['banner', '+ Link, Flush icon button']]),
+    ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button'], ['banner', '+ Link, Flush icon button, Title']]),
       `${where}: Q3306.5 A, #4992 S1: each chosen set's row names the sets it needs, out of their family too, while the badge counts the chosen ones (${JSON.stringify(u.also)})`);
     ok(u.ticks === S_ORDER.length && u.removes.length === 0 && JSON.stringify(u.mores) === JSON.stringify(S_ORDER.map(([, n]) => `More actions for ${n}`)) && u.removeAll === 'More actions for Components' && u.removeAllBtn === 0,
       `${where}: Q3129.8 A, #5198 slice 1: a queued set has a checkbox, checked, and its Remove from queue in a ⋯ named for it, closed; Remove all is in the Components label's ⋯ (owner, 2026-12-09), not a button (${JSON.stringify({ ticks: u.ticks, removes: u.removes.length, mores: u.mores, removeAll: u.removeAll, removeAllBtn: u.removeAllBtn })})`);
@@ -24527,8 +24246,8 @@ for (const host of ['web', 'figma']) {
 //     Button's row running with "Updating Button" and no count inside the set; the rows read Updating, then Done, the set
 //     not reached Waiting (#5207: the q4-running board's words, approved as drawn 2026-12-09, for S2's Due and Updated;
 //     the board draws no bar on a row, so the running row has none);
-//   · Q3170.3 A: while the run is out every writing control on Components (each box) and Documentation (the two switches,
-//     Draw specs) is off, its hover reason "Update is running", and on again when the run ends;
+//   · Q3170.3 A: while the run is out every writing control on Components (each box) and Documentation (the Usage choice, and
+//     Update file at its foot) is off, its hover reason "Update is running", and on again when the run ends;
 //   · Q3170.5 A: "Still working on Button" at the drawer's head after 3 s with no reading, and not at 1 s;
 //   · Q3170.4 A: "Stop after Button" posts `update-stop` and reads "Stopping after Tag…", unavailable;
 //   · #4859 (option C) and #4992 S4: the run's end leaves its result in the Done receipt, its words and tone ("2 sets
@@ -24647,12 +24366,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
       // #4882: the Usage choice, which writes to the file as the add it replaced did.
       const sw = await page.evaluate(() => { const s = document.querySelector('[data-p3="docs-usage-choice-all"]'); return s ? [s.disabled, s.getAttribute('title')] : null; });
-      const draw = await page.evaluate(() => { const d = document.querySelector('[data-p3="docs-specs-draw"]'); return d ? [d.getAttribute('aria-disabled') === 'true', d.getAttribute('title')] : null; });
+      const draw = await page.evaluate(() => { const d = document.querySelector('[data-p3="docs-update"]'); return d ? !d.checkVisibility() : null; });
       return { boxes, sw, draw };
     };
     const during = await offs();
-    ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update is running') && JSON.stringify(during.sw) === '[true,"Update is running"]' && JSON.stringify(during.draw) === '[true,"Update is running"]',
-      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, Docs' Usage choice and Draw specs (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
+    ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update is running') && JSON.stringify(during.sw) === '[true,"Update is running"]' && during.draw === true,
+      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, Docs' Usage choice, and Update file gone from its foot (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
     await updatesOpen(page);
     // ── Q3170.5 A ──
     step = 'the silence';
@@ -24699,7 +24418,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(v.head === null && v.receipt?.[0] === 'ok' && v.receipt?.[1] === '2 sets updated' && TOOK(2, 2).test(v.receipt?.[2] ?? ''),
       `${where}: #4859, #4992 S4: the run's end leaves its result in the Done receipt, "2 sets updated", "2 of 2 done · took m:ss" (${JSON.stringify(v)})`);
     const after = await offs();
-    ok(after.boxes.length > 0 && after.boxes.every(([d]) => !d) && after.sw?.[1] === null && after.draw?.[0] === false, `${where}: Q3170.3 A: the run ended, every writing control is on again (${JSON.stringify({ boxes: [...new Set(after.boxes.map(String))], sw: after.sw, draw: after.draw })})`);
+    ok(after.boxes.length > 0 && after.boxes.every(([d]) => !d) && after.sw?.[1] === null && after.draw === false, `${where}: Q3170.3 A: the run ended, every writing control is on again (${JSON.stringify({ boxes: [...new Set(after.boxes.map(String))], sw: after.sw, draw: after.draw })})`);
     // ── a run the person stops after the first set ──
     step = 'a stopped run';
     // #4762: no table stale or queued from here, so Style guides is not listed and each run below is the update alone.
@@ -27457,71 +27176,6 @@ if (runs('3911')) {
     } finally { await ctx.close(); }
   }
 } // 3911
-// #3976 (owner decision 2026-11-18, Q-PW1 A): OPPOSITE PERSONALITY WORDS CANCEL EACH OTHER, AND THE ORDER RULE IS SAID.
-// The engine reads `personality` first-listed-wins, so the order Studio stores decides any setting two words share, and
-// of a direct opposite pair only one can take effect. Held on both hosts, both themes, at 1280, on Brand › Personality:
-//   · one quiet line under the chips says the order rule, in the chrome's secondary ink (a `.p3-sub` probe's);
-//   · for each of the owner's four pairs, typed here and never read from the engine, picking one word and then its
-//     opposite leaves only the second pressed: the two are never on together;
-//   · the words on are kept in the order they were picked, against the chips' own order: bold, then premium (premium is
-//     the earlier chip) reads back bold first, in the words-on line on both hosts and, on the web, in the saved brand.
-// Mutations, each failing by name: the opposite turn-off removed → `#3976 … picking sharp after soft turns soft off`;
-// the stored list sorted to the chips' order again → `#3976 … keeps the pick order`.
-const ORDER_LINE = 'Where two words fill the same setting, the first one picked wins.';
-const OPPOSITE_PAIRS = [['soft', 'sharp'], ['dense', 'generous'], ['calm', 'energetic'], ['bold', 'restrained']];
-if (runs('3976')) {
-  console.log(`\nOpposite personality words cancel each other, and the first pick wins (#3976)\n${'='.repeat(78)}`);
-  const chipState = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="personality-word"]')]
-    .map((c) => [c.dataset.word, c.getAttribute('aria-pressed') === 'true'])));
-  const fills = (page) => page.evaluate(() => document.querySelector('[data-p3="lever-personality"] [data-p3="personality-fills"]')?.textContent ?? null);
-  const word = (page, w) => page.locator(`[data-p3="personality-word"][data-word="${w}"]`);
-  for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
-    const where = `3976 ${host} ${theme} 1280`;
-    const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
-    let step = 'brand';
-    try {
-      await goPlace(page, 'brand');
-      await hooks.need(page, '[data-p3="personality-order"]');
-      const line = await page.evaluate(() => {
-        const n = document.querySelector('[data-p3="lever-personality"] [data-p3="personality-order"]');
-        const chips = document.querySelector('[data-p3="personality-words"]');
-        if (!n || !chips) return null;
-        const probe = document.createElement('p');
-        probe.className = 'p3-sub';
-        n.parentElement.append(probe);
-        const secondary = getComputedStyle(probe).color;
-        probe.remove();
-        return { text: n.textContent, below: n.getBoundingClientRect().top >= chips.getBoundingClientRect().bottom - 0.5, shown: n.getClientRects().length > 0, ink: getComputedStyle(n).color, secondary };
-      });
-      ok(!!line && line.shown && line.text === ORDER_LINE, `#3976 ${where}: one line under the words says "${ORDER_LINE}" — ${JSON.stringify(line)}`);
-      ok(!!line && line.below && line.ink === line.secondary, `#3976 ${where}: the order line sits under the chips, in the secondary ink (${line?.secondary}) — ${JSON.stringify(line)}`);
-      for (const [a, b] of OPPOSITE_PAIRS) {
-        for (const [first, second] of [[a, b], [b, a]]) {
-          step = `${first} then ${second}`;
-          await hooks.click(word(page, first));
-          await hooks.click(word(page, second));
-          const st = await chipState(page);
-          ok(st[second] === true && st[first] === false, `#3976 ${where}: picking ${second} after ${first} turns ${first} off — ${first} ${st[first] ? 'on' : 'off'}, ${second} ${st[second] ? 'on' : 'off'}`);
-          const both = OPPOSITE_PAIRS.filter(([x, y]) => st[x] && st[y]).map((p) => p.join('/'));
-          ok(both.length === 0, `#3976 ${where}: after ${first} then ${second}, no opposite pair is on together${both.length ? ` — on together: ${both.join(', ')}` : ''}`);
-          await hooks.click(word(page, second));
-        }
-      }
-      step = 'pick order';
-      await hooks.click(word(page, 'bold'));
-      await hooks.click(word(page, 'premium'));
-      const f = await fills(page);
-      ok(!!f && f.startsWith('bold: ') && f.includes('. premium: '), `#3976 ${where}: the words on are listed in the pick order, bold then premium, not the chips' order — "${f}"`);
-      if (host === 'web') {
-        const saved = (await persisted(page))?.personality;
-        ok(JSON.stringify(saved) === '["bold","premium"]', `#3976 ${where}: the saved brand keeps the pick order, bold then premium — ${JSON.stringify(saved)}`);
-      }
-      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-    } catch (e) {
-      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
-    } finally { await ctx.close(); }
-  }
-} // 3976
 // =============================================================================================
 // 3079. #3079 (owner decision 2026-11-18 A): the Type view laid out around the text types. Light, prism3, at 1280.
 //   · (a) both hosts: one Show advanced settings switch, off on arrival, and no Show advanced fold; the levers' sections
@@ -28909,7 +28563,7 @@ console.log(`\n#4864 — Docs' choices that add are marked new, and the add noti
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
     await hooks.need(page, '[data-p3="docs-guides"]');
     await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-    await postMsg(page, { type: 'spec-page', defs: [], leads: ['badge', 'button'] });
+    await postMsg(page, { type: 'docs-leads', leads: ['badge', 'button'] });
     const presses = [
       ['Style guides on All, an add', 'docs-guides-choice-all', '["new"]'],
       ['Style guides back on None, a setting', 'docs-guides-choice-none', '["new","setting"]'],
@@ -29161,7 +28815,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
     // the brand's settings, the usual reason, so its row names none (#5867).
-    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button', 'Added', 'true', false, true],
+    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button, Title', 'Added', 'true', false, true],
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 variants change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
@@ -31848,7 +31502,7 @@ console.log(`\n#5866 — the busy spinner draws a ring behind its arc\n${'='.rep
 // The owner saw each spinner as a small curved stroke: only the arc's side of the circle was drawn. EXPECTED, typed
 // here: on the arc's side the ink of the words beside it, opaque; on the other three sides that same ink at 22%. The
 // ink is read off the words, never off the spinner's own rule or a token. ACTUAL: the ring's four computed border
-// colors. The controls are Documentation's Draw specs, busy while its draw is out (the bar's Updates button holds no
+// colors. The control is Docs' Export manifest, busy while its answer is out (the bar's Updates button holds no
 // spinner). No shipped primary button holds a spinner at rest, so the primary case
 // puts the primary class on the busy button.
 // MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the plain arm, by name,
@@ -31869,12 +31523,12 @@ const ringRead = (page, box) => page.evaluate((sel) => {
   return { sides: [a.borderTopColor, a.borderRightColor, a.borderBottomColor, a.borderLeftColor], width: parseFloat(a.borderTopWidth),
     ink: getComputedStyle(spin.parentElement).color };
 }, box);
-const BUTTON_WORDS = '[data-p3="docs-specs-draw"] [data-p3="label-busy"]';
+const BUTTON_WORDS = '[data-p3="docs-manifest-export"] [data-p3="label-busy"]';
 for (const theme of ['light', 'dark']) {
   const where = `#5866 figma ${theme}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
   try {
-    await drawSpecs(page);
+    await busyButton(page);
     await settle(page);
     const arm = (name, r) => {
       const ink = rgbaOf(r?.ink);
@@ -31887,7 +31541,7 @@ for (const theme of ['light', 'dark']) {
     };
     const plain = arm('a plain button', await ringRead(page, BUTTON_WORDS));
 
-    await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]').classList.add('p3-btn-primary'));
+    await page.evaluate(() => document.querySelector('[data-p3="docs-manifest-export"]').classList.add('p3-btn-primary'));
     await settle(page);
     const primary = arm('a primary button', await ringRead(page, BUTTON_WORDS));
     ok(!!plain && !!primary && plain.join() !== primary.join(), `${where}: premise: the primary button's ink is not the plain one's (${JSON.stringify([plain, primary])})`);
@@ -34169,19 +33823,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       // MUTATION: the badge's forced-colors edge dropped → this arm, by name.
       ok(edged(fc), `${where}: in forced colors the count's circle keeps an edge (${JSON.stringify(fc)})`);
       await page.emulateMedia({ forcedColors: 'none' });
-      step = "a person's draw";
+      step = "a person's removal";
       await updatesClosed(page);
       const b0 = await count(11);
-      await drawSpecs(page);
+      await cleaning(page);
       await postMsg(page, u66File(3));
       await settle(page);
       const b1 = await page.evaluate(UPD_BUTTON);
-      await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 specs sheets', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+      await postMsg(page, CLEANED);
       await railGone(page);
       await settle(page);
       const b2 = await page.evaluate(UPD_BUTTON);
       // MUTATION: the hold for Update file's run and an agent's alone (`jobOf(r) === null` → `!(r.run || ag)`) → this arm, by name.
-      ok(b0?.text === 'Updates 11' && b1?.text === 'Updates 11' && b2?.text === 'Updates 3', `${where}: a recount during a person's Draw specs waits for its end: "Updates 11" throughout, then "Updates 3" (${JSON.stringify([b0, b1, b2])})`);
+      ok(b0?.text === 'Updates 11' && b1?.text === 'Updates 11' && b2?.text === 'Updates 3', `${where}: a recount during a person's removal waits for its end: "Updates 11" throughout, then "Updates 3" (${JSON.stringify([b0, b1, b2])})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -34473,7 +34127,7 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
 //   · it stays about a second after the run ends, its Stop unavailable, then goes (owner decision, 2026-12-22); runs one after
 //     another in that time show one rail, the page at one width and focus where it was;
 //   · in small windows the brand switcher keeps its icon's width, with no control drawn over another;
-//   · a person's Draw specs brings it too, untagged in the Queue; a drawer drawn while a run is out shows it.
+//   · a person's removal in Clean up brings it too, untagged in the Queue; a drawer drawn while a run is out shows it.
 // EXPECTED is typed here: the 60 the rail takes, its words, and the messages the host really sends (`agent-progress`).
 if (runs('5823')) {
 console.log(`\n#5823 — the rail for any run, while the drawer is closed\n${'='.repeat(78)}`);
@@ -34614,19 +34268,17 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await r23Beat(page, R23_WAITED + 300);
     ok(!(await railRead(page)).rail, `${where}: an agent's read writes nothing, so it brings no rail`);
     await postMsg(page, { type: 'agent-finished', id: 'q3', cmd: 'context' });
-    step = "a person's Draw specs";
-    await postMsg(page, { type: 'spec-page', defs: ['button'] });
-    await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-    await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
+    step = "a person's removal";
+    await cleaning(page);
     const d0 = await r23Shown(page);
     await settle(page);
     const d1 = await railRead(page);
     // MUTATION: a person's other writes left out (`own: null` in `soloViews`) → this arm, by name.
-    ok(d0 && !d1.drawer && JSON.stringify(d1.ring) === '["img","Specs","","0 100"]' && /^Specs · /.test(d1.now ?? '') && d1.stop === null,
-      `${where}: a person's Draw specs brings the rail, a track alone named "Specs" (${JSON.stringify([d1.drawer, d1.ring, d1.now, d1.stop])})`);
+    ok(d0 && !d1.drawer && JSON.stringify(d1.ring) === '["img","Clean up","","0 100"]' && /^Clean up · /.test(d1.now ?? '') && d1.stop === null,
+      `${where}: a person's removal brings the rail, a track alone named "Clean up" (${JSON.stringify([d1.drawer, d1.ring, d1.now, d1.stop])})`);
     await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
     await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
-    ok(await page.evaluate(() => { const c = document.querySelector('[data-p3="update-agent-row"]'); return c?.querySelector('.p3-upd-runtitle')?.textContent === 'Specs' && !c.querySelector('.p3-upd-runtop > svg'); }), `${where}: a person's run heads the Queue as "Specs", with no "Agent" and no agent icon`);
+    ok(await page.evaluate(() => { const c = document.querySelector('[data-p3="update-agent-row"]'); return c?.querySelector('.p3-upd-runtitle')?.textContent === 'Clean up' && !c.querySelector('.p3-upd-runtop > svg'); }), `${where}: a person's run heads the Queue as "Clean up", with no "Agent" and no agent icon`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -39473,21 +39125,9 @@ for (const theme of ['light', 'dark']) {
     same(await drawn('[data-p3="clean-prune-result"]'), [['Nothing removed', 'error:img Failed']], "Clean up's answer draws the failure icon");
     await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
 
-    step = 'Docs';
-    await openStyleGuides(page);
-    await hooks.need(page, '[data-p3="docs-specs-draw"]');
-    await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
-    await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ drew 1 of 2 specs sheets', summary: 'Tag: ⚠ not drawn', lines: ['Tag: ⚠ not drawn'] });
-    await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-result"]')?.hidden === false, null, WAIT).catch(() => {});
-    same(await drawn('[data-p3="docs-specs-result"]'), [['drew 1 of 2 specs sheets. Tag: not drawn', 'warn:img Warning', 'warn:img Warning']], "Specs' result draws both icons");
-    await page.evaluate(() => { window.__said = 0; new MutationObserver((r) => { window.__said += r.length; }).observe(document.querySelector('[data-p3="docs-specs-result"]'), { childList: true, characterData: true, subtree: true }); });
-    await postMsg(page, { type: 'component-progress', phase: 'build', done: 1, total: 2, chunkMs: 40 });
+    step = 'the report';
     await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
     await settle(page);
-    ok((await page.evaluate(() => window.__said)) === 0, `#5827 ${where}: another message leaves Specs' live line as it is, so it is not announced twice`);
-    await shot('specs');
-
-    step = 'the report';
     await pressFoot(page, 'report-open');
     await hooks.need(page, '[data-p3="report-text"]', WAIT);
     ok((await page.locator('[data-p3="report-text"]').inputValue()).includes('✓ applied'), `#5827 ${where}: the kept exception report-text shows the text its Copy copies (${MARKS_KEPT['report-text']})`);
@@ -39518,9 +39158,13 @@ console.log(`\n#6057, #6062, #6041 — the verdict, the levers and the file name
 //   · the verdict counting each role's own ground alone → `#6057 … neutral text at 500: the verdict reads …`;
 //   · `brandDensity` reading the brand's field → `#6062 web … Density shows Spacious …`;
 //   · `choice` ignoring a press on the option shown → `#6062 web … pressing Spacious stores it …`;
+//   · #6715: the line naming a control for the words again → `#6062 web … says the brand file's word generous sets it`.
 //   · `takeIdFromName` never moving the id → `#6041 … every file is named acme …`.
 const SLIDER_LINE = '1 of 1976 below floor, 1 mode';
-const FROM_GENEROUS = 'Auto · set by the personality word “generous”', FROM_BOLD = 'Auto · set by the personality word “bold”';
+const FROM_WORD = (w) => `Auto · from the word “${w}” in the brand file. Pick another value to change it.`;
+const FROM_GENEROUS = FROM_WORD('generous'), FROM_BOLD = FROM_WORD('bold');
+/** A brand with words, as an agent writes one (#6715): Studio has no control that adds them. */
+const WORDS_BRIEF = '---\nid: untitled\nroot: prism\nmodes: [light]\nprimary: { l: 0.5, c: 0.03, h: 250 }\nneutral: { hue: 250, chroma: 0.004, auto: true }\npersonality: [generous, bold]\n---\n';
 for (const host of ['web', 'figma']) {
   const where = `${host} light 1280`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
@@ -39547,17 +39191,18 @@ for (const host of ['web', 'figma']) {
       track: document.querySelectorAll('[data-p3="contrast-role-row"][data-role="track.fill"]').length }));
     ok(JSON.stringify(pairs) === JSON.stringify({ below: '1', first: 'track.fill@second', track: 2 }), `#6057 ${where}: All pairs says 1 below floor and leads with it, beside the track's own row (${JSON.stringify(pairs)})`);
 
-    step = 'a blank brand, generous and bold';
+    step = 'a brand file with generous and bold';
     await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.click(page.locator('[data-p3="start-blank"]'));
+    await openPaste(hooks, page);
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), WORDS_BRIEF);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForTimeout(150);
     if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
-    await goPlace(page, 'brand');
-    for (const w of ['generous', 'bold']) await hooks.click(page.locator(`[data-p3="personality-word"][data-word="${w}"]`));
     await goPlace(page, 'shape');
     const lever = (hk) => page.evaluate((k) => { const l = document.querySelector(`[data-p3="${k}"]`); const s = l?.closest('.p3-lsec');
       return { on: l?.querySelector('[aria-checked="true"]')?.textContent ?? null, read: (s ?? l)?.querySelector('.p3-readout:not([hidden])')?.textContent ?? null, from: l?.querySelector('[data-p3="personality-source"]')?.textContent ?? null }; }, hk);
     const before = [await lever('lever-density'), await lever('lever-radius-scale')];
-    ok(before[0].on === 'Spacious' && before[0].from === FROM_GENEROUS, `#6062 ${where}: Density shows Spacious, and says generous sets it (${JSON.stringify(before[0])})`);
+    ok(before[0].on === 'Spacious' && before[0].from === FROM_GENEROUS, `#6062 ${where}: Density shows Spacious, and says the brand file's word generous sets it (${JSON.stringify(before[0])})`);
     ok(/^2\.0.*round$/.test(before[1].read ?? '') && before[1].from === FROM_GENEROUS, `#6062 ${where}: Radius softness reads 2.0 · round, and says so too (${JSON.stringify(before[1])})`);
     await hooks.click(page.locator('[data-p3="density-choice-spacious"]'));
     const after = await lever('lever-density');
@@ -39568,13 +39213,13 @@ for (const host of ['web', 'figma']) {
     ok((await lever('lever-radius-scale')).from === null, `#6062 ${where}: moving Radius softness stores it, and its line goes while the slider stays`);
     await goPlace(page, 'type');
     const scale = await lever('lever-typography-type-scale');
-    ok(scale.on === 'Expressive' && scale.from === FROM_BOLD, `#6062 ${where}: Type scale shows Expressive, and says bold sets it (${JSON.stringify(scale)})`);
+    ok(scale.on === 'Expressive' && scale.from === FROM_BOLD, `#6062 ${where}: Type scale shows Expressive, and says the brand file's word bold sets it (${JSON.stringify(scale)})`);
     await hooks.click(page.locator('[data-p3="type-scale-default"]'));
     const plain = await lever('lever-typography-type-scale');
     ok(plain.on === 'Default' && plain.from === null, `#6062 ${where}: choosing Default holds it under bold (${JSON.stringify(plain)})`);
     await goPlace(page, 'color-interactive');
     const emph = await lever('lever-neutral-emphasis');
-    ok(/^Strong/.test(emph.on ?? '') && emph.from === FROM_BOLD, `#6062 ${where}: Neutral emphasis shows Strong, and says bold sets it (${JSON.stringify(emph)})`);
+    ok(/^Strong/.test(emph.on ?? '') && emph.from === FROM_BOLD, `#6062 ${where}: Neutral emphasis shows Strong, and says the brand file's word bold sets it (${JSON.stringify(emph)})`);
 
     step = 'the brand named Acme';
     await goPlace(page, 'brand');
@@ -41021,7 +40666,7 @@ console.log(`\n#5866 — a run that ends is said by a toast, and the Updates but
 // Owner decision Q5866.10 A (2026-12-24), on the built panel, the host's answers played in. EXPECTED, typed: the toast's
 // words, six seconds, and the button's words for each ending. A failure, and a run that left something to look at, keep
 // the button's state until the message card is drawn (#5484), so no ending goes quiet. Mutations, each failing here by
-// name: `toast.say(words)` dropped → `finished`, `stopped`, `Draw specs`; `!receipt.toast` dropped → `finished`;
+// name: `toast.say(words)` dropped → `finished`, `stopped`, `a removal`; `!receipt.toast` dropped → `finished`;
 // `stops.has(k)` dropped → `an agent's stopped run`; the `look` of the update's result not kept (main.ts) → `edits kept`;
 // `halted ?` dropped → `stopped, with something to look at`; the toast's `focus` or `pointermove` listener dropped → `held`; `pointermove` →
 // `pointerenter` → `there after 5 seconds` at 380, where the pointer rests under it;
@@ -41196,13 +40841,12 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     ok(await toastGone(page, 7500), `${where}: #5866 the toast left from under the pointer: it still goes by itself`);
     await page.evaluate(() => window.__deaf.abort());
     if (w === 1280) {
-      step = 'Draw specs';
-      await updatesClosed(page);
-      await drawSpecs(page);
-      await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+      step = 'a removal';
+      await cleaning(page);
+      await postMsg(page, CLEANED);
       await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
       const d = await endsRead(page);
-      ok(d.toast === 'Specs finished.' && d.live === 'Specs finished.' && d.mark === null, `${where}: #5866 Draw specs: its clean end is a toast too, "Specs finished." (${JSON.stringify([d.toast, d.live, d.button])})`);
+      ok(d.toast === 'Clean up finished.' && d.live === 'Clean up finished.' && d.mark === null, `${where}: #5866 a removal: its clean end is a toast too, "Clean up finished." (${JSON.stringify([d.toast, d.live, d.button])})`);
       step = "an agent's stopped run";
       await toastGone(page, 8000);
       await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });

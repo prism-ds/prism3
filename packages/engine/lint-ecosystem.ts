@@ -116,7 +116,7 @@ const PLUGIN_UI_ENTRY = 'apps/plugin/src/ui/entry.ts';
  *  from the data: a new message fails until it is claimed by a feature or added to this list on purpose. */
 const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bridge', 'agent-bridge-paired', 'agent-bridge-unpaired', 'style-guide-catalog-request', 'file-sets-request', 'style-guide-cancel', 'resize-ui', 'set-theme-pref', 'open-docs',
   // #4882: what Docs reads about the file to say where each output stands, a read for one screen as the two above are.
-  'docs-state-request',
+  'docs-state-request', 'docs-leads-request',
   // #3309: the panel's summary of a run of several writes, kept for the agent's `activity`; no feature of its own.
   'activity-note', 'run-ended',
   // Q5976.4.5: the panel's unsaved work, kept on this computer as the person works; offered back, never pressed for.
