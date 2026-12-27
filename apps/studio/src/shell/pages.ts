@@ -178,9 +178,8 @@ export const DOMAINS = [
       { title: 'Identity', rows: [{ ctl: 'identity', schemaOnly: ['name', 'root'] }] },
       { title: 'Personality', desc: 'Each word fills in the settings you haven’t set.', rows: [{ ctl: 'personality', schemaOnly: ['personality'] }] },
       { title: 'Modes', rows: [{ ctl: 'modes', schemaOnly: ['modes', 'customModes'] }] },
-      // #5510 (owner decision 2026-12-22, A): right-to-left settings live here. The description gains "and form components"
-      // with the component list (PR 11b).
-      { title: LANGUAGES_TITLE, desc: 'Type for languages beside the brand’s own.', rows: [{ ctl: 'languages', schemaOnly: ['typography.scripts'] }] },
+      // #5510 (owner decision 2026-12-22, A): right-to-left settings live here.
+      { title: LANGUAGES_TITLE, desc: 'Type and form components for languages beside the brand’s own.', rows: [{ ctl: 'languages', keys: ['rtlComponents'], schemaOnly: ['typography.scripts'] }] },
     ],
     // S3: moved. Its levers are `domains/brand.ts`, its preview `preview/brand.ts` (the Style guide, lent).
     status: 'new',

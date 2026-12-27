@@ -5,7 +5,7 @@
  * Brand name and Token namespace side by side at every width (v5 answer 4) and the namespace notes spanning
  * both; Personality, the engine's words as chips with what each sets; Modes, Light always on, a check per
  * mode the brand can turn on or off, and the custom modes; Languages, Latin always on and a check for Arabic, whose font
- * follows (`domains/languages.ts`, #5510). Each schema input homed here draws its `lever-*`
+ * and right-to-left components follow (`domains/languages.ts`, #5510). Each schema input homed here draws its `lever-*`
  * block exactly once (`lever-name`, `lever-root`, `lever-personality`, `lever-modes`, `lever-custom-modes`).
  *
  * THE NAMESPACE (T2, F5, Q9). The field holds a draft. A reserved or placeholder namespace (`prism`, `pds3`)
@@ -322,6 +322,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   // ── Languages (#5510): `domains/languages.ts` draws them ──────────────────────────────────────────
   const languages = (): Built => languagesRow({
     fonts: lend.fonts,
+    sets: lend.sets,
     notes: () => theme.notes,
     commit: (key, write) => {
       if (write() === null) { edit(key, () => {}); return; }
@@ -409,6 +410,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   cleanups.push(subscribe('brand', () => { if (shape() !== shapeKey) render(); else sync(); }));
   // The host's font list decides whether the Arabic font is here, and whether its field lists fonts.
   cleanups.push(subscribe('fonts', () => { if (shape() !== shapeKey) render(); else sync(); }));
+  // The file's sets and its queue, which the right-to-left components' rows read (#5510).
+  cleanups.push(subscribe('host', sync), subscribe('host:components', sync));
   cleanups.push(subscribe('search', filter));
   // Leaving the page clears its count, so the next page's search starts from its own.
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
