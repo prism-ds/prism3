@@ -874,11 +874,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   type Landing = { m: HostMember; from: string; target: string; exact: boolean; merged: boolean; reused: boolean };
   // #3392: an axis the ledger declares merged into one value. Its `into` member is the exact one, whatever the set's
   // default, and every other member it collapses merges into it rather than blocking the set.
-  const mergeInto = new Map(ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.def === defId && r.kind === 'merge').map((r) => [r.axis, r.into] as const));
+  const mergeInto = new Map(ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.def === sourceIdOf(defId) && r.kind === 'merge').map((r) => [r.axis, r.into] as const));
   const landings: Landing[] = [];
   // #5928: an axis on the set that neither the plan has nor the ledger says Prism3 took away is someone's own.
   const ownAxes = new Map<string, Set<string>>(), hadAxes = new Set<string>();
-  const axisRenames = ledger.filter((r) => r.def === defId && r.kind === 'axis' && hostAxes.includes((r as { from: string }).from)).map((r) => ({ from: (r as { from: string }).from, to: (r as { to: string }).to }));
+  const axisRenames = ledger.filter((r) => r.def === sourceIdOf(defId) && r.kind === 'axis' && hostAxes.includes((r as { from: string }).from)).map((r) => ({ from: (r as { from: string }).from, to: (r as { to: string }).to }));
   for (const [k, ms] of byKey) {
     let renamed: string;
     const mine = ledgerForMember(defId, k, Number(ms[0].snap.width), (x) => byKey.has(x), ledger);
@@ -1579,7 +1579,7 @@ export type UpdateHost = {
   variables: { getLocalVariablesAsync(): Promise<readonly { id: string; name: string }[]>;
     /** Read only for a target with a script mode (#5510). */
     getLocalVariableCollectionsAsync?(): Promise<readonly { name: string; modes: readonly { name: string }[] }[]> };
-  getLocalTextStylesAsync(): Promise<readonly { id: string; name: string; fontName?: { family: string; style: string } }[]>;
+  getLocalTextStylesAsync(): Promise<readonly { id: string; name: string; fontName?: { family: string; style: string }; fontSize?: number; boundVariables?: { fontSize?: { id: string } } }[]>;
   getLocalEffectStylesAsync(): Promise<readonly { id: string; name: string }[]>;
   /** The dry run loads every font a set's text needs, so a font that will not load blocks the set there (#2601). */
   loadFontAsync?(font: { family: string; style: string }): Promise<void>;
@@ -1627,7 +1627,8 @@ export type UpdateTarget = {
 export type UpdatePorts = ReadPorts & { drawVars?: ReadonlyMap<string, DrawVar> };
 export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
   const vars = await host.variables.getLocalVariablesAsync();
-  const styles = [...await host.getLocalTextStylesAsync(), ...await host.getLocalEffectStylesAsync()];
+  const texts = await host.getLocalTextStylesAsync();
+  const styles = [...texts, ...await host.getLocalEffectStylesAsync()];
   const v = new Map(vars.map((x) => [x.id, x.name] as const));
   const st = new Map(styles.map((x) => [x.id, x.name] as const));
   const drawVars = new Map(vars.filter((x) => typeof (x as { resolveForConsumer?: unknown }).resolveForConsumer === 'function').map((x) => [x.id, x as unknown as DrawVar] as const));
@@ -1642,7 +1643,12 @@ export const hostPorts = async (host: UpdateHost): Promise<UpdatePorts> => {
     compsById ??= new Map((host.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly { id?: unknown; name?: unknown }[]).map((c) => [String(c.id ?? ''), String(c.name ?? '')] as const));
     return compsById.get(id) ?? null;
   };
-  return { varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars };
+  // #5730: a text style's own size and the variable it is bound to, for a provider's label that follows it.
+  const styleSize = (name: string): { size: number; variable: string | null } | null => {
+    const t = texts.find((x) => x.name === name);
+    return t && typeof t.fontSize === 'number' ? { size: t.fontSize, variable: t.boundVariables?.fontSize?.id ?? null } : null;
+  };
+  return { styleSize, varName: (id) => v.get(id) ?? null, styleName: (id) => st.get(id) ?? null, componentName: (k) => comps.get(k) ?? null, componentById, drawVars };
 };
 
 /**
@@ -1768,7 +1774,7 @@ export const readSingleView = async (host: UpdateHost, t: UpdateTarget, breathe?
   const axis = first ? coordPairs(first)[0][0] : 'name';
   const known = new Set(t.plans.map((p) => String(p.coord[axis])));
   for (const r of ledger) {
-    if (r.def !== t.def) continue;
+    if (r.def !== sourceIdOf(t.def)) continue;
     if (r.kind === 'value' && r.axis === axis) known.add(r.from);
     if (r.kind === 'drop' && r.axis === axis && r.value !== undefined) known.add(r.value);
   }
@@ -2127,8 +2133,10 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // #5629: a combined def this run leaves out, whose id is still on an old set: the component itself is not in the file yet,
   // so a set nesting it is refused by name rather than written with nothing in its place.
   const waits: string[] = [];
-  for (const c of ledger) if (c.kind === 'combine' && !targets.some((t) => t.def === c.def)
-    && (host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]).some((s) => (s as { name?: unknown }).name === c.def && !hasAxis(s, c.axis))) { have.delete(c.def); waits.push(c.def); }
+  if (ledger.some((r) => r.kind === 'combine')) for (const s of host.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]) {
+    const id = String((s as { name?: unknown }).name ?? ''), c = combineOf(id, ledger);
+    if (c && !waits.includes(id) && !targets.some((t) => t.def === id) && !hasAxis(s, c.axis)) { have.delete(id); waits.push(id); }
+  }
   // Its old name → its new one, so a set nesting it reads an instance of it as the planned set's, not the wrong one.
   const renames = new Map(viewed.flatMap(({ v }) => (v.kind === 'found' && v.from ? [[v.from, v.name] as const] : [])));
   // A single-component def's nodes are `<id>/<value>` (#3148): an instance of `<old id>/<value>` is the renamed one's.
@@ -2161,7 +2169,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (spot.kind === 'missing') { out.missing.push(t.def); told(null); continue; }
     if (spot.kind === 'refused') { out.refused.push({ def: t.def, reason: spot.reason }); told(null); continue; }
     // #5510: a right-to-left name can be a person's own set, which gains no variant and no script mode.
-    if (t.scriptMode && !t.single && !setBuiltByPrism3(spot.set)) { out.refused.push({ def: t.def, reason: notPrism3s(spot.name) }); told(null); continue; }
+    if (t.scriptMode && !t.single && !setBuiltByPrism3(spot.set)) { out.refused.push({ def: t.def, reason: notPrism3s(spot.from ?? spot.name) }); told(null); continue; }
     const v = await viewOf(spot, breathe, ports.drawVars, kept) as Extract<Viewed, { kind: 'found' }>;
     // #2956: the mark read off the live set every check, never from a kept view (#3313): turning updates off or back on
     // writes plugin data only, which a kept view need not see.

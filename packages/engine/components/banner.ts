@@ -86,7 +86,7 @@ export const banner: ComponentDef = {
     { name: 'link', type: '{ label: string; href: string }, never with actions', required: false, description: 'A link at the end of the body sentence, for a one-line message whose action goes somewhere ("Faster checkout by becoming a member. Join"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps with it. The design file shows it on its own line under the body text; in code it follows the last word. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits ("Become a member").' },
     { name: 'dismissible', type: 'boolean', default: false, required: false, description: 'Whether the banner shows a close button. Set it together with onDismiss. Leave a banner about a condition that still blocks the user not dismissible.' },
     { name: 'onDismiss', type: 'function', required: false, description: 'Called when the close button is pressed. Remove the banner, store the dismissal so it does not return on reload, and move focus to a sensible place.' },
-    { name: 'announce', type: "enum: 'auto' | 'none'", values: ['auto', 'none'], default: 'auto', required: false, description: 'Whether a banner inserted after the page loads is announced: auto announces it through the page\'s live region, assertively for danger and politely otherwise. A banner present when the page loads is never announced; it is read in order.' },
+    { name: 'announce', type: "enum: 'auto' | 'none'", values: ['auto', 'none'], default: 'auto', required: false, description: 'Whether a banner inserted after the page loads is announced: auto announces it through a live region, assertively for danger and politely otherwise. A banner present when the page loads is never announced; it is read in order.' },
   ],
 
   states: [],
@@ -508,7 +508,7 @@ export const banner: ComponentDef = {
   },
 
   accessibility: {
-    role: 'A banner present when the page loads is a region (`<section aria-labelledby>` pointing at the title) and has no live role. A banner inserted after an action is announced through the page\'s live region: `role="alert"` for danger, `role="status"` for the other tones.',
+    role: 'A banner present when the page loads is a region (`<section aria-labelledby>` pointing at the title) and has no live role. A banner inserted after an action is announced through a live region, the dialog\'s own inside a modal dialog: `role="alert"` for danger, `role="status"` for the other tones.',
     wcag: [
       '4.1.3 Status Messages (a banner inserted after an action is announced without moving focus)',
       '1.3.1 Info and Relationships (the title is a heading at the level the page outline needs, and it labels the region)',

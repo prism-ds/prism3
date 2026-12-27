@@ -37498,6 +37498,59 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
 }
 } // 6349
 
+if (runs('6647')) {
+console.log(`\n#6647 — a running row in Updates breaks no word\n${'='.repeat(78)}`);
+// A run adding sets with a long second line ("+ Field label, …"), the first one building beside its variants count and one held.
+// Every word of every row is read off its own line boxes: a word on two lines is a broken one. The words are typed here.
+// MUTATION → the no-broken-word arm at 380, by name: the run row rule for the name alone, its second line left out (chrome.css).
+// `.p3-upd-runmain` with no `flex-wrap` → the clear-of-its-state arm at 380.
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6647 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the run';
+  try {
+    const file = { type: 'file-sets', present: [], setUp: true, queued: ['select', 'popover', 'tag'] };
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
+    await hooks.click(itemToggle(page, 'theme'), WAIT);
+    await postMsg(page, file);
+    await settle(page);
+    await hooks.click(page.locator('[data-key="pick-add=tag"]'), WAIT);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await postMsg(page, { type: 'apply-result', ok: true, headline: 'ok', summary: 'ok', lines: [] });
+    await settle(page);
+    await postMsg(page, { type: 'component-progress', phase: 'build', done: 90, total: 240, chunkMs: 7 });
+    await hooks.need(page, '[data-p3="update-run-row"][data-state="running"]', WAIT);
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6647-${w}-${theme}.png`) });
+    // Where a row's words end, not its text's box, which they can run past.
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-runpick')].map((r) => {
+      const ends = (n) => { const g = document.createRange(); g.selectNodeContents(n); const l = [...g.getClientRects()]; return { right: Math.max(...l.map((x) => x.right)), bottom: Math.max(...l.map((x) => x.bottom)) }; };
+      const broken = [];
+      const walk = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) for (const m of n.textContent.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+        if (new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size > 1) broken.push(m[0]);
+      }
+      const t = r.querySelector('[data-p3="update-run-state"]'), text = ends(r.querySelector('.p3-upd-qtext')), box = r.getBoundingClientRect(), b = t?.getBoundingClientRect();
+      return { id: r.dataset.id, line: r.querySelector('.p3-upd-setline')?.textContent ?? null, word: t?.textContent ?? null, broken, inside: text.right <= box.right + 0.5 && r.scrollWidth <= r.clientWidth && (!b || b.right <= box.right + 0.5), apart: !b || b.left >= text.right || b.top >= text.bottom - 1 };
+    }));
+    const by = (id) => rows.find((r) => r.id === id);
+    ok(by('select')?.line === '+ Field label, Field message, Icon' && by('select').word === 'Updating · 90 of 240 variants' && by('tag')?.line === 'Held · stays for a later update' && rows.length === 4, `${where}: premise: Select is being added with its count and a long second line, and Tag is held (${JSON.stringify(rows)})`);
+    ok(rows.every((r) => !r.broken.length), `${where}: no row breaks a word (${JSON.stringify(rows.filter((r) => r.broken.length).map((r) => [r.id, r.broken]))})`);
+    ok(rows.every((r) => r.inside && r.apart), `${where}: each row's words stay inside it, clear of its state (${JSON.stringify(rows)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6647
+
 if (runs('4187')) {
 console.log(`\n#4187 — Color levers at 1280: one picker column, a plain name that is whole, a ratio on every row of its group\n${'='.repeat(78)}`);
 // Owner decisions of 2026-11-20 (A, A, A). EXPECTED is literal: every picker button in one row list starts at one x (a list
@@ -37785,6 +37838,132 @@ const judge = (rows, setting) => rows.flatMap((r) => r.text.map((t, i) => {
   } finally { await ctx.close(); }
 }
 } // 5480
+
+// =============================================================================================
+// #6646 — WITH NO BRAND CHOSEN, UPDATES LISTS NOTHING AND RUNS NOTHING
+// =============================================================================================
+// The plugin in a file with no brand, at 1280 and 380, light and dark. The panel holds a placeholder brand until one is chosen,
+// so an `apply-theme` posted here writes a brand nobody picked. Every message the panel posts is recorded from boot on. The
+// words are the owner's, typed here (2026-12-26). A file with sets due and a queue left from before is the case that lists most.
+if (runs('6646')) {
+console.log(`\n#6646 — with no brand chosen, Updates lists nothing and runs nothing\n${'='.repeat(78)}`);
+for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dark', 380]]) {
+  const where = `6646 figma ${theme} ${w}`;
+  const ctx = await browser.newContext({ viewport: { width: w, height: w === 380 ? 760 : 900 }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1 });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`uncaught: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  let step = 'boot';
+  const WORDS = 'Choose a brand on Start first. Then this lists what Prism3 will add to the file.';
+  const WRITES = ['apply-theme', 'file-setup', 'update-sets', 'build-components', 'style-guide', 'draw-specs'];
+  const post = (m) => postMsg(page, m);
+  const FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: false, due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } }, queued: ['badge', 'title'] };
+  const state = async () => { await settle(page); return page.evaluate(() => {
+    const d = document.querySelector('[data-p3="update-drawer"]');
+    return { words: d?.querySelector('[data-p3="update-choose-brand"]')?.textContent ?? null, button: d?.querySelector('[data-p3="update-go-start"]')?.textContent ?? null, checking: !!d?.querySelector('[data-p3="update-checking"]'),
+      rows: d?.querySelectorAll('.p3-upd-pick').length ?? -1, boxes: d?.querySelectorAll('[role="checkbox"]').length ?? -1, go: !!d?.querySelector('[data-p3="update-go"]'),
+      tab: d?.querySelector('[role="tab"][aria-selected="true"]')?.dataset.key ?? null };
+  }); };
+  const sent = (types = WRITES) => page.evaluate((t) => window.__sent.filter((m) => t.includes(m.type)).map((m) => m.type), types);
+  const press = async (sel) => { await hooks.click(page.locator(sel), WAIT); await settle(page); };
+  const openIt = async () => { await press('[data-p3="update-file"]'); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); };
+  const closed = () => page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT);
+  const none = (x) => x.words === WORDS && x.button === 'Go to Start' && x.rows === 0 && x.boxes === 0 && !x.go;
+  try {
+    await page.addInitScript((file) => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; window.__sent.push(m);
+      // The host's side: each read the panel asks for is answered, so a Queue that asks draws its rows.
+      const back = (x) => window.postMessage({ pluginMessage: x }, '*');
+      if (m.type === 'file-sets-request') back({ ...file, seq: m.seq });
+      else if (m.type === 'update-check-request') back({ type: 'update-check', previewHash: 'N-1', missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) }); }); }, FILE);
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await hooks.need(page, '[data-p3="update-file"]', WAIT);
+
+    step = 'before the host says';
+    // MUTATION: `noBrand` without `reading` → this arm, by name.
+    await post(FILE);
+    await openIt();
+    const a = await state();
+    ok(a.checking && a.words === null && a.rows === 0 && !a.go, `${where}: until the host says whether the file has a brand, the Queue is checking and lists nothing (${JSON.stringify(a)})`);
+
+    step = 'no brand';
+    await post({ type: 'restore-input-empty' });
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-choose-brand"], [data-p3="update-go"]'), null, WAIT);
+    const b = await state();
+    // MUTATION: the Queue drawn as with a brand (`if (r.noBrand)` dropped) → this arm, by name.
+    ok(none(b), `${where}: on Start with no brand, the Queue says to choose one first, over a file with sets due and a queue left from before: no row, no checkbox, no Update file (${JSON.stringify(b)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6646-after-${theme}-${w}.png`) });
+
+    step = 'the issue\'s own steps';
+    // Update file, if there is one, pressed, and its first step answered, so the next is posted. With none, the keys that could
+    // press one. (With one, a second key would press the run's Stop.)
+    // MUTATION: the Queue drawn as with a brand, and `run` and `runApply` without their guards → this arm, by name.
+    const go = page.locator('[data-p3="update-go"]:not([disabled])');
+    if (await go.count()) { await go.focus(); await page.keyboard.press('Enter'); }
+    else for (const k of ['Enter', 'Space', 'Control+Enter', 'Meta+Enter']) await page.keyboard.press(k);
+    await settle(page);
+    if ((await sent()).length) { await post({ type: 'file-setup-result', ok: true, completed: true, headline: '✓ set up', summary: 's', lines: ['done'] }); await settle(page); }
+    const p0 = await sent();
+    ok(p0.length === 0, `${where}: with no brand chosen, no apply-theme is posted, and nothing else that writes (${JSON.stringify(p0)})`);
+
+    step = 'the other tabs';
+    await press('[data-p3="update-tab-clean"]');
+    const c1 = await state();
+    await press('[data-p3="update-tab-history"]');
+    const c2 = await state();
+    await press('[data-p3="update-tab-queue"]');
+    ok(c1.tab === 'tab=clean' && c1.words === null && c2.tab === 'tab=history' && c2.words === null && none(await state()), `${where}: Clean up and History open (${c1.tab}, ${c2.tab})`);
+
+    step = 'Go to Start';
+    await press('[data-p3="update-go-start"]');
+    await closed();
+    const focus = () => page.evaluate(() => { const x = document.activeElement; return [x?.dataset.p3 ?? x?.tagName, !!x?.getClientRects().length]; });
+    const d1 = await focus();
+    // By keyboard: from the tab, Tab walks to the button, and Enter presses it.
+    await page.locator('[data-p3="update-file"]').focus();
+    await page.keyboard.press('Enter');
+    await hooks.need(page, '[data-p3="update-choose-brand"]', WAIT);
+    const walked = [];
+    for (let i = 0; i < 8 && walked.at(-1) !== 'update-go-start'; i++) { await page.keyboard.press('Tab'); walked.push(await page.evaluate(() => document.activeElement?.dataset.p3 ?? null)); }
+    await page.keyboard.press('Enter');
+    await closed();
+    const d2 = await focus();
+    const onStart = await page.evaluate(() => !!document.querySelector('[data-p3="review-page"]') && !document.querySelector('[inert] [data-p3="review-page"]'));
+    ok(d1[0] === 'rail-start' && d1[1] && d2[0] === 'rail-start' && walked.at(-1) === 'update-go-start' && onStart, `${where}: Go to Start, pressed or with Enter, closes Updates and leaves focus on Start (${JSON.stringify([d1, walked, d2])})`);
+
+    step = 'an agent with its own brand';
+    await openIt();
+    await post({ type: 'agent-started', id: 'n1', cmd: 'update-file', apply: true, busy: true });
+    await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
+    const e = await state();
+    ok(none(e), `${where}: an agent's run shows in Updates, over the same words (${JSON.stringify(e)})`);
+    await post({ type: 'agent-finished', id: 'n1', cmd: 'update-file' });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-agent-row"]'), null, WAIT);
+
+    step = 'nothing written';
+    // Every way in that this section pressed.
+    const f = await sent();
+    ok(f.length === 0, `${where}: through every one of those steps, nothing that writes is posted (${JSON.stringify(f)})`);
+
+    step = 'a brand arrives';
+    // The brand an agent wrote, or a person's: the open Queue reads the file against it and lists its rows.
+    // MUTATION: no read as a brand loads beside the open drawer (`brandless`) → this arm, by name.
+    if (await page.locator('[data-p3="update-drawer"]').count() === 0) await openIt();
+    const reads0 = (await sent(['file-sets-request'])).length;
+    await post({ type: 'restore-input', input: BOOT_INPUT });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-row-theme"]'), null, WAIT).catch(() => {});
+    const g = await state();
+    const reads1 = (await sent(['file-sets-request'])).length;
+    ok(reads1 > reads0 && g.words === null && g.go && g.rows >= 6, `${where}: once a brand is there, the open Queue reads the file and lists its rows (reads: ${reads0}, then ${reads1}; ${JSON.stringify(g)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6646
 
 // =============================================================================================
 // 5827. The panel shows Studio's drawn icon for a warning, a success or a failure, never `⚠`, `✓` or `✗` (owner decision,

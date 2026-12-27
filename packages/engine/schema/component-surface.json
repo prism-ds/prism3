@@ -233,7 +233,7 @@
     },
     "sign-in-button": {
       "members": 96,
-      "sha256": "567c3035297b7b63aeba73fca382384cb9e44fd20ac94dddb0ab1c2fbd25c250",
+      "sha256": "0f83fa53205fa3e6013a70d9a6438c318355d6182702f806cf99d3c5db5ab703",
       "properties": []
     },
     "icon-button": {
@@ -514,9 +514,11 @@
     },
     "choice-tile-group": {
       "members": 48,
-      "sha256": "8b2f08a3f44fed3ea5011c76a2d58cdede007661be029438e8a484353be64005",
+      "sha256": "a349712b1518bc4eb3875c5b1b6f2fa8343c82c3d37e153f5303ad4e69533e2a",
       "properties": [
-        "items:SLOT"
+        "description:BOOLEAN",
+        "items:SLOT",
+        "↳ description text:TEXT"
       ]
     },
     "switch-control": {
@@ -1016,7 +1018,7 @@
     },
     "steps": {
       "members": 4,
-      "sha256": "1fbbf6c8ccbbd6741a157ab0c74f62d97aa038f5f97012ad15c35e6acad0aecb",
+      "sha256": "4eb72468f4913b0f6be6f3a7383a3adfab3f5bee6c5a90066eb49c3ef5e4785d",
       "properties": [
         "items:SLOT"
       ]

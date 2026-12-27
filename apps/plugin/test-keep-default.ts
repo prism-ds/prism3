@@ -17,6 +17,7 @@
  *   · the ledger's search-field `keep` entry removed → `switch/untouched keeps its label`;
  *   · the ledger's slider `keep` entry removed → `before/lands on both`;
  *   · `keepShown` writing nothing → `switch/untouched keeps its label`;
+ *   · what couldn't be kept not said for a stopped set → `switch/stopped refused`, and for one whose checks throw → `switch/failed refused`;
  *   · `keepShown` not skipping a removed field, or reading one outside a `try` → `switch/deleted`;
  *   · nested instances written first, or one that already follows written anyway → `switch/follows`;
  *   · an `await` on the run's yield back between the default's edit and the last write (`keepShown` async) → `switch/stopped`;
@@ -80,7 +81,7 @@ const world = async (plans: AnatomyPlan[], next: AnatomyPlan[]) => {
     return { pre: pre.sets[0]!, res: await applyUpdate(host, api, targets, previewHashOf(pre), { ledger, ...(yieldTo ? { yieldTo, chunk: 1 } : {}) }) };
   };
   // The nested sets are bare members here, with no text property to override, so an override on one is not this suite's miss.
-  return { set, place, update, misses: built.misses.filter((m) => !/\.nestOverrides -> /.test(m)) };
+  return { set, place, update, host, misses: built.misses.filter((m) => !/\.nestOverrides -> /.test(m)) };
 };
 const idsOf = (set: Node): Map<string, string> => new Map((set.children as Node[]).map((m) => [String(m.id), String(m.name)]));
 
@@ -227,6 +228,49 @@ console.log('placed instances keep their look when a default moves (#5577)');
     ok(pauses >= 3 && bad.length === 0,
       `#5577 switch/deleted${reported ? '' : ' unreported'}: a placed field deleted at each of the first ${pauses} pauses${reported ? '' : ', `removed` unset'}, and the other 59 keep their label (${bad[0] ?? 'none lost'})`);
   }
+}
+
+/* ── a field Figma refuses, in a run that stops (#4421) ─────────────────────────────────────────────────── */
+{
+  // The next run finds the default already moved, so only the stopped one can name it.
+  const now = defOf('search-field');
+  const fp = now.figmaProperties!;
+  const was: ComponentDef = { ...now, figmaProperties: { ...fp, booleans: { ...fp.booleans, showLabel: { ...(fp.booleans!.showLabel as object), default: true } as NonNullable<typeof fp.booleans>[string] } } };
+  const silent: string[] = [];
+  let after = 0;
+  for (let at = 1; at <= 60; at++) {
+    const w = await world(project(was), project(now));
+    const key = Object.keys(w.set().componentPropertyDefinitions as object).find((k) => k.split('#')[0] === 'label')!;
+    const on = String((w.set().children as Node[])[0].name);
+    const no = w.place(on);
+    w.place(on);
+    Object.defineProperty(no, 'name', { configurable: true, value: 'Find a store' });
+    Object.defineProperty(no, 'setProperties', { configurable: true, value: () => { throw new Error('in setProperties: refused'); } });
+    let n = 0;
+    const { res } = await w.update('search-field', COMPONENT_RENAMES, async () => { if (++n >= at) throw new Error('stopped'); });
+    if (n < at) break;
+    if ((w.set().componentPropertyDefinitions as Record<string, { defaultValue?: unknown }>)[key]?.defaultValue !== false) continue;
+    after++;
+    const { lines } = applyVerdict(res);
+    if (!lines.some((l) => l.includes('search-field instance "Find a store": label could not be kept on (Error: in setProperties: refused)')) || !lines.includes('search-field: 1 placed instance keeps "label" on. New ones start with it off.')) silent.push(`stop ${at}: ${lines.join(' | ').slice(0, 300)}`);
+    if (after === 4) break;
+  }
+  ok(after >= 1 && !silent.length, `#4421 switch/stopped refused: stopped at ${after} pauses after the default moved, the run names the field Figma refused and says what it kept (${silent[0] ?? 'none silent'})`);
+
+  // And one that ends in the checks after the set is written.
+  const w = await world(project(was), project(now));
+  const on = String((w.set().children as Node[])[0].name);
+  const no = w.place(on);
+  w.place(on);
+  Object.defineProperty(no, 'name', { configurable: true, value: 'Find a store' });
+  Object.defineProperty(no, 'setProperties', { configurable: true, value: () => { throw new Error('in setProperties: refused'); } });
+  const file = w.host as unknown as { getLocalTextStylesAsync: () => Promise<unknown[]> }, read = file.getLocalTextStylesAsync;
+  const moved = (): boolean => Object.entries(w.set().componentPropertyDefinitions as Record<string, { defaultValue?: unknown }>).some(([k, d]) => k.split('#')[0] === 'label' && d.defaultValue === false);
+  file.getLocalTextStylesAsync = async () => { if (moved()) throw new Error('in getLocalTextStylesAsync: refused'); return read.call(file); };
+  const { res } = await w.update('search-field');
+  const { lines } = applyVerdict(res);
+  ok(/getLocalTextStylesAsync/.test(res.failed ?? '') && lines.some((l) => l.includes('search-field instance "Find a store": label could not be kept on (Error: in setProperties: refused)')) && lines.includes('search-field: 1 placed instance keeps "label" on. New ones start with it off.'),
+    `#4421 switch/failed refused: a read that fails after the set is written ends the run, which still names the field and says what it kept (${lines.join(' | ').slice(0, 400)})`);
 }
 
 /* ── a nested field that follows its main component's copy ──────────────────────────────────────────────── */
