@@ -100,6 +100,6 @@ It goes back to the brand's Latin type. <!-- src: packages/tokens/sd.ship.mjs@"c
 
 A component still has to do these itself. Its page under Components in these docs has the details:
 
-- **Flip an arrow or a chevron that points left or right.** Other icons stay as drawn. <!-- src: packages/engine/icon-set.ts@"export const RTL_MIRRORED_GLYPHS".."]);"#80f77aa2 -->
+- **Flip an arrow or a chevron that points left or right, and the external link icon.** Other icons stay as drawn. <!-- src: packages/engine/icon-set.ts@"export const RTL_MIRRORED_GLYPHS".."]);"#80f77aa2 -->
 - **Keep numbers in order.** Card number fields, number inputs and Textarea's counter each need `dir="ltr"`. <!-- src: packages/engine/components/card-number-field.ts@"Set dir=\"ltr\" on the input, or a right-to-left page shows the groups in reverse" -->
 - **Let typed text choose its own direction.** Text and password fields need `dir="auto"`. A line that starts with a Latin word reads from the left there too, unless it starts with the right-to-left mark. <!-- src: packages/engine/components/password-field.ts@"reads by its own content with `dir=\"auto\"`" -->
