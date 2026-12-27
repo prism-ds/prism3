@@ -9649,6 +9649,9 @@ arm: {
     const glyphs = (n: any): any[] => [...(/^icon\//.test(n.nestTarget ?? '') ? [n] : []), ...(n.children ?? []).flatMap(glyphs)];
     const wrong: string[] = [];
     const outlined = figmaAnatomySet(applyBannerStyle(bannerDef, 'outlined')) as any[];
+    /** The text the nested Title draws: that member of Title, `of` its set. */
+    const titleSet = figmaAnatomySet(componentDefs.find((d) => d.id === 'title')!, {});
+    const titleOf = (root: any, of = titleSet) => { const n = find(root, 'title'), v = n?.nestVariant ?? {}; return n?.nestTarget === 'title' ? of.find((p) => (p.size ?? p.coord.size) === v.size && ['ramp', 'weight', 'surface'].every((a) => p.coord[a] === v[a]))?.root.children[0] : undefined; };
     for (const [style, m] of [...set.map((m) => ['tinted', m] as const), ...outlined.map((m) => ['outlined', m] as const)]) {
       const name = `${style} ${planComponentName(m)}`;
       const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
@@ -9669,8 +9672,9 @@ arm: {
       const g = glyphs(r).filter((n) => n.name !== 'close');
       if (GLYPH[tone] === null ? g.length !== 0 : (g.length !== 1 || g[0].nestTarget !== GLYPH[tone] || g[0].descendantFills !== `color/icon/${tone}` || g[0].bound?.width !== 'icon/size/md'))
         wrong.push(`${name} glyph ${g.map((n) => `${n.nestTarget} in ${n.descendantFills}`).join(', ') || 'none'}`);
-      for (const t of ['title', 'bodyText'])
-        if (find(r, t)?.paints?.fills !== 'color/text/primary') wrong.push(`${name} ${t} ink ${find(r, t)?.paints?.fills}`);
+      // The title's ink is the nested Title's (#2456), whose default surface binds text.primary (`title/ink`).
+      const inks = { title: titleOf(r)?.paints?.fills, bodyText: find(r, 'bodyText')?.paints?.fills };
+      for (const [t, ink] of Object.entries(inks)) if (ink !== 'color/text/primary') wrong.push(`${name} ${t} ink ${ink}`);
       const row = find(r, 'actions'), a = find(r, 'action'), d = find(r, 'close');
       // Q533.1: ONE action, a text Button, small, the row's only child.
       if (a?.nestTarget !== 'button' || a?.nestPrefer !== undefined || a?.nestTextInk !== 'color/text/primary' || a?.descendantFills !== undefined || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}, prefers ${a?.nestPrefer ?? 'nothing'}, in ${a?.nestTextInk ?? 'its own color'}`);
@@ -9727,8 +9731,7 @@ arm: {
     // #5483 (owner decision 4 A): the title is 16px bold over the 16px body, and starts where the body does with no offset.
     // The styles are literals; the px are read as each example brand emits them.
     // The title is a nested Title (#2456), so its style is the one that member of Title draws.
-    const titleSet = figmaAnatomySet(componentDefs.find((d) => d.id === 'title')!, {});
-    const titleStyle = (m: any, of = titleSet): string | undefined => { const n = find(m.root, 'title'), v = n?.nestVariant ?? {}; return n?.nestTarget === 'title' ? of.find((p) => (p.size ?? p.coord.size) === v.size && ['ramp', 'weight', 'surface'].every((a) => p.coord[a] === v[a]))?.root.children[0]?.textStyle : undefined; };
+    const titleStyle = (m: any, of = titleSet): string | undefined => titleOf(m.root, of)?.textStyle;
     const titleWrong = set.filter((m) => titleStyle(m) !== 'body/md/strong' || find(m.root, 'bodyText')?.textStyle !== 'body/md/default' || find(m.root, 'titleBox')?.bound?.paddingTop !== 'space/0')
       .map((m) => `${planComponentName(m)} ${titleStyle(m)} over ${find(m.root, 'bodyText')?.textStyle}, offset ${find(m.root, 'titleBox')?.bound?.paddingTop}`);
     const titlePx = (['prism3', 'aurora', 'harbor', 'ref-legacy'] as const).map((b) => {
@@ -52811,7 +52814,7 @@ arm: {
     '      action -> button',
     '    textColumn column MIN/MIN',
     '      titleBox column MIN/MIN',
-    '        title "Title"',
+    '        title -> title',
     '      bodyRow column MIN/MAX',
     '        bodyText "Body text. Say what happened and what to do next."',
     '        link -> link',
