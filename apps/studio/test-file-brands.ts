@@ -20,7 +20,7 @@ import { brandTheme, resolveAllModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as FB from './src/state/file-brands';
-import { setGradientsOn } from './src/state/fills-input';
+import { setGradientsOn, setSurfaceBase } from './src/state/fills-input';
 import { setModeOff, setModeOn, setName, shownName, takeIdFromName } from './src/state/brand-input';
 import { BLANK_BRAND } from './src/state/start-input';
 import { addToFile } from './src/state/start-add';
@@ -350,6 +350,40 @@ console.log('\n8. A rename where one color\'s new name is another\'s old one (#4
     const u = store.resetToSaved(theirs, 'x'), r = drawn();
     ok(r === 'primary primary' && says(u) === 'dawn', `#4472 another window renames the brand and saves, then Reset: primary, and it says so (${r}, said ${says(u)})`);
     store.restoreInput(u!.input, u!.provenance, u!.lastGood, true); const back = drawn(); ok(back === '255 200', `#4472 and Undo reset has the colors again (${back})`); }
+}
+
+console.log('\n9. A page on a brand\'s own palette (#5976)');
+{
+  // Harbor ships its light page on `sand`, so added it is `harbor-sand`, typed here. MUTATIONS: `takeOut` leaving the mode's
+  // settings (`removeMode`) → `#5976 remove`; the question and removal not asking what else uses a color → `#5976 stays`;
+  // the PALETTE_REFS loop dropped from `addBrandCopy` → `#5976 copy`.
+  const page = (mode: string): string => J(store.brandState.surfaces?.[mode]?.base ?? null);
+  const shown = (mode: string): string => { store.rebuild(); return store.lastError ?? (resolveAllModes(brandTheme(structuredClone(store.brandState))).find((m) => m.mode === mode)?.roles['background.primary'] as { hex: string } | undefined)?.hex ?? 'none'; };
+  const add = (): void => { load(alone()); const r = addToFile(structuredClone(store.brandState), structuredClone(ex.harbor!)); if ('refused' in r) throw new Error(`premise: ${r.refused}`); load(r.added.input); store.rebuild(); };
+  add();
+  const was = J(store.brandState), main = shown('light'), harbor = shown('harbor-light'), on = page('harbor-light');
+  const undo = store.editWithUndo('Harbor', () => FB.removeBrand('harbor'));
+  ok(on === '{"palette":"harbor-sand","step":25}' && !J(store.brandState).includes('harbor') && shown('light') === main, `#5976 remove: the page and its palette go with the brand, and the main brand's page stays (${on}, ${shown('light')}, ${store.lastError})`);
+  store.restoreInput(undo!.input, undo!.provenance, undo!.lastGood, true);
+  ok(J(store.brandState) === was && shown('harbor-light') === harbor && harbor !== main, `#5976 undo: the brand comes back byte for byte, its page on its own palette (${shown('harbor-light')})`);
+  // Mutation: `colorsOf` reading the swaps alone → `#5976 remove`, `#5976 rename` and `#5976 a third brand`.
+  const third = FB.addBrandCopy('Prism3')!, its = names().filter((n) => n.startsWith(`${third}-`));
+  ok(!its.some((n) => n.includes('sand')), `#5976 a third brand takes the main brand's colors, never the page color Harbor brought (${its})`);
+  FB.removeBrand(third);
+  FB.renameBrand('harbor', 'Coast', 'Prism3');
+  ok(page('coast-light') === '{"palette":"coast-sand","step":25}' && shown('coast-light') === harbor && !names().some((n) => n.startsWith('harbor')), `#5976 rename: its page color takes the new name too (${page('coast-light')}, ${names()})`);
+  FB.renameBrand('coast', 'Harbor', 'Prism3');
+  setSurfaceBase('light', '025', 'harbor-sand');
+  const moved = shown('light'), says = FB.brandRemovalLines('harbor');
+  FB.removeBrand('harbor');
+  ok(page('light') === on && shown('light') === moved && moved === harbor && names().includes('harbor-sand') && says.some((l) => l.startsWith('harbor-sand stays')),
+    `#5976 stays: a color the main brand's page is on stays, and the question says so (${page('light')}, ${shown('light')}, ${J(says)})`);
+  load({ ...alone(), brandColors: [...alone().brandColors!, { name: 'sand', oklch: { l: 0.8, c: 0.04, h: 80 } }] } as BrandInput);
+  setSurfaceBase('light', '025', 'sand');
+  const own = shown('light'), slug = FB.addBrandCopy('Prism3')!;
+  ok(page(`${slug}-light`) === `{"palette":"${slug}-sand","step":25}` && shown(`${slug}-light`) === own, `#5976 copy: its page is on its own copy of the color (${page(`${slug}-light`)}, ${own})`);
+  FB.removeBrand(slug);
+  ok(page('light') === '{"palette":"sand","step":25}' && shown('light') === own && !names().includes(`${slug}-sand`), `#5976 copy removed: the main brand's page is as it was (${page('light')}, ${names()})`);
 }
 
 console.log(`\n${executed - failed}/${executed} file-brands assertions passed.`);

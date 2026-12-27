@@ -62,11 +62,15 @@ const ref = (slug: string) => ({ slug, isDefault: false });
 
 /** The added brands' slugs, in the file's order. */
 export const addedBrands = (b: BrandInput = brandState): string[] => [...new Set(owned(b).map((c) => c.brand))];
-/** The colors a brand brought: the engine's name for each palette its modes swap, where the file holds it. */
+/** The colors a brand brought: the engine's name for each palette its modes swap, and, as `addBrandAsModes` reads them, each
+ *  of its own that a page or an inverse section of its modes is on, which is under no swap (#5976); where the file holds it.
+ *  Of two brands whose names both start the color's, it is the longer one's. */
 const colorsOf = (b: BrandInput, slug: string): string[] => {
-  const held = new Set((b.brandColors ?? []).map((c) => c.name));
-  return [...new Set(owned(b).filter((c) => c.brand === slug).flatMap((c) => Object.keys(b.modePalettes?.[c.name] ?? {})))]
-    .map((k) => brandPaletteName(ref(slug), k)).filter((p) => held.has(p));
+  const held = new Set((b.brandColors ?? []).map((c) => c.name)), mine = owned(b).filter((c) => c.brand === slug);
+  const starts = (p: string, s: string): boolean => p.startsWith(brandPaletteName(ref(s), ''));
+  const pages = mine.flatMap((c) => Object.values(b.surfaces?.[c.name] ?? {})).flatMap((x) => (x && typeof x === 'object' ? [x.palette] : []))
+    .filter((p) => starts(p, slug) && !addedBrands(b).some((s) => s.length > slug.length && starts(p, s)));
+  return [...new Set([...mine.flatMap((c) => Object.keys(b.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(ref(slug), k)), ...pages])].filter((p) => held.has(p));
 };
 /** The main brand's own colors, primary first: what a copy takes. */
 const mainColors = (b: BrandInput): string[] => {
