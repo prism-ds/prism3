@@ -173,10 +173,9 @@ export type Domain = PageData | { readonly id: string; readonly label: string; r
 
 export const DOMAINS = [
   {
-    id: 'brand', label: 'Brand', home: 'guide', intro: 'The brand’s name, token namespace, personality, modes and languages.',
+    id: 'brand', label: 'Brand', home: 'guide', intro: 'The brand’s name, token namespace, modes and languages.',
     sections: [
       { title: 'Identity', rows: [{ ctl: 'identity', schemaOnly: ['name', 'root'] }] },
-      { title: 'Personality', desc: 'Each word fills in the settings you haven’t set.', rows: [{ ctl: 'personality', schemaOnly: ['personality'] }] },
       { title: 'Modes', rows: [{ ctl: 'modes', schemaOnly: ['modes', 'customModes'] }] },
       // #5510 (owner decision 2026-12-22, A): right-to-left settings live here.
       { title: LANGUAGES_TITLE, desc: 'Type and form components for languages beside the brand’s own.', rows: [{ ctl: 'languages', keys: ['rtlComponents'], schemaOnly: ['typography.scripts'] }] },
