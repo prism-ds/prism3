@@ -287,7 +287,10 @@ const buildUiHtml = async (id) => {
     // PRISM3_NETWORK (#3138): false only in the offline variant, where every network branch (the web-font loader) drops.
     define: { PRISM3_HOST: '"figma"', PRISM3_BUILD: JSON.stringify(id), PRISM3_TEST_HOOKS: String(!release), PRISM3_DEV: String(!release), PRISM3_NETWORK: String(!offline) },
     minifySyntax: release,   // as `mainOpts` (#2530): a dead dev branch is dropped, not kept as text
-    minifyWhitespace: release,   // as `mainOpts` (#4232): names kept, whitespace gone
+    minifyWhitespace: release,   // as `mainOpts` (#4232)
+    // #4869: as `mainOpts`, names are shortened and each function keeps its own beside it, for an error's trace. Never one without the other.
+    minifyIdentifiers: release,
+    keepNames: release,
     // The studio chrome stylesheet is a real .css file since #769, imported by the studio's entry.ts as TEXT.
     // This loader is what keeps the UI a SINGLE self-contained document: esbuild's default `.css`
     // loader emits a separate stylesheet, which an iframe shipping `allowedDomains:["none"]` has no
