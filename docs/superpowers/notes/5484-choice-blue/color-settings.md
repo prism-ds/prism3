@@ -56,7 +56,7 @@ The names come from `apps/studio/color-type-settings.mjs`, which this branch doe
 - info, custom color
 - info, custom color, hex
 
-## Surfaces & fills: 148 before, 148 after
+## Surfaces & fills: 146 before, 146 after
 
 - Inverse fill palette
 - Controls sit on, Every surface
@@ -106,7 +106,6 @@ The names come from `apps/studio/color-type-settings.mjs`, which this branch doe
 - text.on-info
 - text.primary
 - text.secondary
-- text.tertiary
 - text.brand
 - text.success
 - text.warning
@@ -114,7 +113,6 @@ The names come from `apps/studio/color-type-settings.mjs`, which this branch doe
 - text.info
 - inverse.text.primary
 - inverse.text.secondary
-- inverse.text.tertiary
 - inverse.text.brand
 - inverse.text.success
 - inverse.text.warning

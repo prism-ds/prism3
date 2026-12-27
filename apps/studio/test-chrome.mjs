@@ -36589,10 +36589,10 @@ for (const w of [1280, 380]) {
 
 if (runs('5484-blue')) {
 console.log(`\n#5484 — one blue for the one choice picked among several\n${'='.repeat(78)}`);
-// Q-CT13 to Q-CT15 A: the edge and a filled check in the rail's blue, the name in bold; a checkbox, a switch and a slider in
-// ink. EXPECTED is typed: which controls each page draws, and the blue as the rail's own icon paints it, not its variable.
+// Q-CT13 to Q-CT15 A: the edge and a filled check (a filled dot on a scope row) in the rail's blue; the picked shade and value
+// are bold where the others aren't; a checkbox, a switch and a slider stay in ink. EXPECTED is typed: which controls each page draws, and the blue as the rail's own icon paints it, not its variable.
 // MUTATIONS → by name: the edge back in ink on `.p3-step[aria-pressed="true"]` (chrome.css) is refused by the build, as a typed reader gone;
-// `pickedMark()` dropped from the step picker (step-picker.ts) → `step: edge, check and name`; a chip has the edge alone (#3117, section 3117); the checked box in the blue is
+// `pickedMark()` dropped from the step picker (step-picker.ts) → `step: the pick is marked`; a chip has the edge alone (#3117, section 3117); the checked box in the blue is
 // refused by the build itself (`SCOPED_CANARIES`).
 const PICKED = { step: '[data-p3="step-picker-step"]', vpick: '.p3-vpick', chip: '.p3-chip', tile: '.p3-mo-tile' };
 for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
@@ -36604,16 +36604,17 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     const all = [...document.querySelectorAll(`[data-p3="levers-pane"] ${q}`)].filter((n) => n.checkVisibility());
     const checks = (n) => [...n.querySelectorAll('.p3-picked')].filter((x) => x.checkVisibility());
     const on = all.filter((n) => n.getAttribute('aria-pressed') === 'true'), off = all.filter((n) => n.getAttribute('aria-pressed') !== 'true');
+    const weight = (n) => Number(getComputedStyle(n).fontWeight);
     return { on: on.length, off: off.length,
       good: on.filter((n) => getComputedStyle(n).borderTopColor === blue && (n.matches('.p3-chip') ? !checks(n).length : checks(n).length === 1 && getComputedStyle(checks(n)[0]).backgroundColor === blue
-        && Number(getComputedStyle(n.querySelector('.p3-mo-tile-name b, .p3-btn-label') ?? n).fontWeight) >= 500)).length,
+        && (!n.matches('.p3-step, .p3-vpick') || (!!off[0] && weight(n) > weight(off[0]))))).length,
       stray: off.filter((n) => checks(n).length || getComputedStyle(n).borderTopColor === blue).length,
       ink: [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-check[aria-checked="true"] .p3-check-box, .p3-switch[aria-checked="true"], input[type="range"])')]
         .filter((n) => n.checkVisibility()).map((n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.accentColor].includes(blue); }) };
   }, sel);
   const holds = async (kind) => {
     const r = await look(PICKED[kind]);
-    ok(r.on >= 1 && r.off >= 1 && r.good === r.on && r.stray === 0, `${where}: #5484 ${kind}: edge, check and name mark the pick, and only the pick (${JSON.stringify(r)})`);
+    ok(r.on >= 1 && r.off >= 1 && r.good === r.on && r.stray === 0, `${where}: #5484 ${kind}: the pick is marked, and only the pick (${JSON.stringify(r)})`);
     return r;
   };
   let step = 'opening';
@@ -36637,6 +36638,44 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+// Start's review options (web, from a scan file) and the scan's scope rows (plugin). MUTATION → by name: `pickedMark()` back to
+// `glyph('check')` in start-review-view.ts → `review option: edge and check mark the pick`.
+{
+  const fixture = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 }).stdout;
+  for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+    const what = host === 'web' ? 'review option' : 'scope row';
+    const where = `5484-blue ${host} ${theme} ${w}`;
+    const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+    let step = 'Start';
+    try {
+      await hooks.click(page.locator('[data-p3="rail-start"]'));
+      await hooks.need(page, '[data-p3="review-page"]');
+      step = what;
+      if (host === 'web') {
+        await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(fixture) });
+        await hooks.need(page, '[data-p3="review-pick"]');
+      } else {
+        await openScan(hooks, page);
+        await hooks.need(page, '[data-p3="scan-scope-page"]');
+      }
+      const r = await page.evaluate((web) => {
+        const px = document.createElement('i'); px.style.color = 'var(--p3-rail-sel-ink)'; document.body.append(px);
+        const blue = getComputedStyle(px).color; px.remove();
+        const all = [...document.querySelectorAll(web ? '.p3-review-control .p3-btn[aria-pressed]' : '.p3-scope-opt')].filter((n) => n.checkVisibility());
+        const picked = (n) => n.getAttribute(web ? 'aria-pressed' : 'aria-checked') === 'true';
+        const mark = (n) => (web ? [...n.querySelectorAll('.p3-picked')].some((x) => x.checkVisibility() && getComputedStyle(x).backgroundColor === blue)
+          : getComputedStyle(n.querySelector('.p3-scope-dot')).borderTopColor === blue);
+        const on = all.filter(picked), off = all.filter((n) => !picked(n));
+        return { on: on.length, off: off.length, good: on.filter((n) => getComputedStyle(n).borderTopColor === blue && mark(n)).length,
+          stray: off.filter((n) => getComputedStyle(n).borderTopColor === blue || mark(n)).length };
+      }, host === 'web');
+      ok(r.on >= 1 && r.off >= 1 && r.good === r.on && r.stray === 0, `${where}: #5484 ${what}: edge and ${host === 'web' ? 'check' : 'dot'} mark the pick, and only the pick (${JSON.stringify(r)})`);
+      ok(errors.length === 0, `${where}: ${what}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    } catch (e) {
+      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+    } finally { await ctx.close(); }
+  }
 }
 } // 5484-blue
 

@@ -191,7 +191,7 @@ export const glyph = (name: Glyph): SVGSVGElement => {
   return svg;
 };
 /** The mark on the one choice picked among several (#5484, Q-CT13 and Q-CT14 A): a filled check in the rail's blue, beside a
- *  blue edge and a bold name. A checkbox, a switch and a slider keep theirs in ink. */
+ *  blue edge. A checkbox, a switch and a slider keep theirs in ink. */
 export const pickedMark = (): SVGSVGElement => { const g = glyph('check'); g.classList.add('p3-picked'); return g; };
 /** A select with Studio's caret. Without it, `.p3-select` reads as a text field. */
 export const caret = (sel: HTMLSelectElement): HTMLElement => { const w = document.createElement('span'); w.className = 'p3-selwrap'; w.append(sel, glyph('chev')); return w; };
