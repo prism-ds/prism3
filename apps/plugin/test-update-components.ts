@@ -132,9 +132,10 @@ import { SWAP_TARGET } from './src/build-deps';
 import { NS } from './src/persist-figma';
 import { BASELINE_KEY, UNPROVEN_KEY, BASELINE_V, FIELD_KEYS, FIELDS_V, SIGNATURE_LISTS, baselineOf, fieldDigest, snapshotMember, writeBaseline, type SnapNode } from './src/member-baseline';
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
+import { REACTIONS_PATH } from './src/reactions';
 import {
   readSetView, dryRunSet, hostPorts, previewUpdate, captureBaselines, previewVerdict, captureVerdictText,
-  adoptMembers, adoptVerdictText, ADOPTED, causeSink, checkedSetOf, handEditsOf,
+  adoptMembers, adoptVerdictText, ADOPTED, causeSink, checkedSetOf, editsPrintOf, handEditsOf,
   previewLine, variablesLine,
   type HostSetView, type HostMember, type UpdateHost, type SetPreview, type UpdatePreview,
 } from './src/update-plan';
@@ -754,10 +755,21 @@ section('writes — the dry run writes nothing');
   ok(text(moved) === text(twice), 'premise: the preview reads the same with the node edited again');
   ok(moved.sets[0].previewHash !== twice.sets[0].previewHash, 'writes/hash: a file that moved after the preview reads a different hash, even where the preview text did not');
   // #6631: which edits a set holds, as the panel holds a Keep, Overwrite or Accept to. The count is the same both times. Mutations:
-  // `editsPrintOf` leaving out what a layer holds → `edits/other`; the pass reading by a rule of its own → `edits/pass`.
+  // `editsPrintOf` leaving out what a layer holds → `edits/other`; the pass reading by a rule of its own → `edits/pass`; a list of
+  // the readings it prints, typed in place of all there are → `edits/every reading`.
   const prints = [twice, moved].map((x) => checkedSetOf(x.sets[0], 'tag').edits), counts = [twice, moved].map((x) => x.sets[0].counts.handEdited);
   ok(counts[0] === counts[1] && prints[0] !== '' && prints[1] !== '' && prints[0] !== prints[1], `edits/other: the same number of hand edits, one of them changed, reads as other edits (${counts.join(', ')}; ${prints.join(', ')})`);
   ok((await handEditsOf(b.shim, { def: TAG, plans: [] }))?.edits === prints[1], 'edits/pass: the pass after load, which lays no plan, reads the same edits as the check');
+  // Every reading a member gives, and one nobody has thought of yet: any of them changed at an edited path is another print.
+  {
+    const real = baselineOf(await snapshotMember(membersOf(b.set)[3])), at = 'content';
+    const one = (k: string, v: unknown) => { const { [k]: _was, ...rest } = Object.getOwnPropertyDescriptors(real) as Record<string, PropertyDescriptor>; return Object.defineProperties({}, { ...rest, [k]: { value: v, enumerable: false } }) as typeof real; };
+    const print = (x: typeof real, p: string) => JSON.stringify(editsPrintOf({ id: '1:1' }, x, [p]));
+    const missed = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'fields', 'later'].filter((k) => print(one(k, { [at]: 'a' }), at) === print(one(k, { [at]: 'b' }), at));
+    if (print(one('reactions', 'a'), REACTIONS_PATH) === print(one('reactions', 'b'), REACTIONS_PATH)) missed.push('reactions');
+    for (const k of ['size', 'laterWhole']) if (print(one(k, [40, 40]), '.') === print(one(k, [96, 96]), '.')) missed.push(k);
+    ok(!missed.length, `edits/every reading: each thing a member's reading holds is in the print, one added later too (${missed.join(', ') || 'none missed'})`);
+  }
 }
 
 /* ── capture ─────────────────────────────────────────────────────────────────────────────────────────── */

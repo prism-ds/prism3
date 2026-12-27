@@ -35,6 +35,10 @@
  *     dropped → `/icon swap slot root`, `/icon swap slot overlap` (2); `slotRepoints` unwired (`update-plan.ts`) →
  *     `/icon swap slot root conflict` and `/icon swap slot overlap conflict`.
  *
+ * COUNTED AND PRINTED (#6631): every kind here, made beside an edit already there, moves the count and the print a choice is held
+ * by (`survival/<kind> printed`). A kind added to the table is asked too. Mutation: a kind's paths left out of the list handed to
+ * `editsPrintOf` → that kind's arm.
+ *
  * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
  * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
  * set), `/off plain edit` (an edit the update applies around never turns it on), `/off skip` and `/off report` (a set
@@ -52,7 +56,7 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planP
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
-import { previewUpdate, sentOf, type UpdateTarget } from './src/update-plan';
+import { checkedSetOf, handEditsOf, previewUpdate, sentOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 
 let failed = 0;
@@ -208,6 +212,21 @@ for (const k of KINDS) for (const plan of ['root', 'overlap'] as const) {
   const acted = k.skipped ? o.skipped.some((x) => x.member === k.member) && !o.updated.includes(k.member) : o.updated.includes(k.member);
   ok(listed.includes(k.edits) && acted && now === JSON.stringify(k.want),
     `survival/${k.kind} ${plan}: the edit on ${k.edits} reads as the designer left it (${now}; listed ${JSON.stringify(listed)}; ${k.skipped ? 'skipped' : 'updated'} ${acted})`);
+}
+
+// ── COUNTED, SO PRINTED (#6631) ── a Keep, Overwrite or Accept is held only while the set's print reads the same, so an edit the
+// check counts and the print misses is written over. Another variant is edited first: the print has to tell the two apart.
+for (const k of KINDS) {
+  const plans = plansOf(k.def), w = await world(k.def, plans, []);
+  const t: UpdateTarget = { def: k.def, plans };
+  const members = w.set().children as Node[];
+  members.find((m) => m.name !== k.member)!.opacity = 0.5;
+  const read = async () => { const c = checkedSetOf((await previewUpdate(w.host, [t])).sets[0], k.def); return { n: c.handEdited, edits: c.edits, pass: (await handEditsOf(w.host, t))?.edits }; };
+  const was = await read();
+  await k.edit(members.find((m) => m.name === k.member)!, w);
+  const is = await read();
+  ok(was.n === 1 && is.n === 2 && was.edits !== '' && is.edits !== was.edits && was.pass === was.edits && is.pass === is.edits,
+    `survival/${k.kind} printed: counted as one more hand edit, it reads as other edits, in the check and in the pass after load (${was.n} → ${is.n}; ${was.edits} → ${is.edits}; pass ${was.pass} → ${is.pass})`);
 }
 
 // ── MORE EDITS THAN A LIST SHOWS (#6462) ── the same edit on every one of Button's 576 variants, then an update that changes

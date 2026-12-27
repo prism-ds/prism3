@@ -759,7 +759,7 @@ const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan
 };
 
 /**
- * WHAT ON ONE MEMBER IS SOMEBODY'S EDIT, and what is damage: the one reading, for the check (`dryRunSet`) and for a component's
+ * WHAT ON ONE MEMBER IS SOMEBODY'S EDIT, and what is damage (`all` holds both): the one reading, for the check (`dryRunSet`) and for a component's
  * status (`component-records.ts`), so the two can't disagree. `m` is the member with the links Prism3 added late.
  *
  * A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
@@ -771,7 +771,8 @@ const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan
  */
 export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, plannedRx: ReadonlyMap<string, PlannedReaction[]>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES) => {
   const m = linkedLate(def, stored, now, plan, layers, ledger), damaged = m.drawn ?? [];
-  let edit = editsOn(m, now, plan, layers);
+  const all = editsOn(m, now, plan, layers);
+  let edit = all;
   if (damaged.length && edit) {
     const parts = damaged.map((f) => f.part);
     const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
@@ -780,25 +781,30 @@ export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: 
   const rx = plan ? memberReactions(plannedRx, plan, m) : null;
   const rxv = rx ? reactionVerdict(rx.planned, rx.read) : { differs: false, dangling: false };
   if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
-  return { m, edit, damaged, rx, rxv };
+  return { m, edit, all, damaged, rx, rxv };
 };
 
 /**
- * WHICH HAND EDITS A SET HOLDS (#6631), as one short print: each member's layers that differ from its as-built record, and
- * what each holds now. A count can't say it, since one edit undone and another made leaves the same number. A choice to keep,
- * overwrite or accept is for the edits it was made over, so the panel holds it only while this reads the same.
+ * WHICH HAND EDITS A SET HOLDS (#6631), as one short print: each path the check counts as edited, and what it holds now. A count
+ * can't say it, since one edit undone and another made leaves the same number. A choice to keep, overwrite or accept is for the
+ * edits it was made over, so the panel holds it only while this reads the same.
  *
- * READ WITH NO PLAN AND NO THEME, from the member and its record alone, so the pass after load (`handEditsOf`) and the check
- * (`previewSet`) give the same print for the same file. It takes in more than `editsOn` calls an edit (a stopped update's own
- * writes): that can only ask a person again, never let an edit by. `''` when nothing differs.
+ * `paths` IS THE CHECK'S OWN LIST, never one worked out here, so a kind of edit it counts can't be missing from the print. The
+ * check hands in what it reads before damage is taken off (`all`, which Theme's own write can mend) beside what it lists, and the
+ * pass after load the same reading, so both print the same file alike.
+ *
+ * WHAT A PATH HOLDS is every reading `baselineOf` takes of it, whichever those are: one kept by path is read there, and one of
+ * the member as a whole (its `size`, #4392) at the member's own. `''` when nothing is counted.
  */
-const PRINTED = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'fields'] as const;
-const editsPrintOf = (m: HostMember, now: Baseline): unknown[] => {
-  if (!m.stamp || !m.baseline) return [];
-  const d = baselineDiff(m.baseline, now);
-  const at = [...new Set([...d.changed, ...d.added, ...d.removed, ...(m.baseline.ink ? [] : Object.keys(now.ink ?? {}))])].sort();
-  return at.length ? [[m.id, at.map((p) => [p, p === REACTIONS_PATH ? now.reactions : PRINTED.map((k) => now[k]?.[p])])]] : [];
+export const editsPrintOf = (m: Pick<HostMember, 'id'>, now: Baseline, paths: Iterable<string>): unknown[] => {
+  const at = [...new Set(paths)].sort();
+  if (!at.length) return [];
+  const { reactions, ...whole } = Object.fromEntries(Object.getOwnPropertyNames(now).map((k) => [k, now[k as keyof Baseline]])) as Record<string, unknown>;
+  const byPath = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  const held = (p: string): unknown => (p === REACTIONS_PATH ? reactions : Object.entries(whole).map(([k, v]) => [k, byPath(v) ? v[p] : p === '.' ? v : undefined]));
+  return [[m.id, at.map((p) => [p, held(p)])]];
 };
+const pathsOf = (e: { changed: string[]; added: string[]; removed: string[] } | null | undefined): string[] => (e ? [...e.changed, ...e.added, ...e.removed] : []);
 const editsPrint = (l: readonly unknown[]): string => (l.length ? fnv(JSON.stringify(l)) : '');
 
 /** STORED, WHERE THE LINKS ARE ADDED (#5984): each member of `set` whose own record misses links Prism3 has added since
@@ -1012,12 +1018,15 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const rebuiltLayers = new Map<string, { members: number; ifOverwritten: number }>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
   const partWay: string[] = [];
+  /** #6631: what each member's edits read as, by id, for the print. */
+  const countedOn = new Map<string, string[]>();
   let lateLinks = false;
   for (const l of matched) {
     const plan = planned.get(l.target)!;
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
     const now = baselineOf(l.m.snap);
-    const { m, edit, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger);
+    const { m, edit, all, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger);
+    countedOn.set(m.id, pathsOf(all));
     if (m !== l.m) lateLinks = true;
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
     if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
@@ -1377,7 +1386,14 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // stamp and current node hashes — so a confirm (PR 2) can refuse an apply over a file that moved after
   // the preview even where the preview's own text would not have changed.
   const prints: unknown[] = [];
-  const fingerprint = read.members.map((m) => { const b = baselineOf(m.snap); prints.push(...editsPrintOf(m, b)); return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null]; });
+  const listed = new Map<string, string[]>();
+  for (const h of handEdits) listed.set(h.member, [...(listed.get(h.member) ?? []), h.path]);
+  const fingerprint = read.members.map((m) => {
+    const b = baselineOf(m.snap);
+    // One the plan has no place for is read as the pass after load reads it.
+    prints.push(...editsPrintOf(m, b, [...(countedOn.get(m.id) ?? (m.stamp ? pathsOf(editsOn(m, b, undefined, layerMap)) : [])), ...(listed.get(m.name) ?? [])]));
+    return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null];
+  });
   const previewHash = fnv(JSON.stringify([body, fingerprint]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
   return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
@@ -1933,9 +1949,9 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   for (const x of v.view.members) {
     if (!x.stamp || !x.baseline) continue;
     const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
-    prints.push(...editsPrintOf(x, now));
     const m = linkedLate(t.def, x, now, plan, layers);
     const d = editsOn(m, now, plan, layers)!;
+    prints.push(...editsPrintOf(x, now, pathsOf(d)));
     if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline!, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
   return { members: v.view.members.length, edited, edits: editsPrint(prints) };
