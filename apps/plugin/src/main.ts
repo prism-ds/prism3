@@ -2524,18 +2524,19 @@ const handEditsPass = async (): Promise<void> => {
  * `update-components` check runs it, over only the sets Update file's checklist lists as due, so its counts and the
  * `previewHash` an apply must echo stay exact. A read: never guarded, never a verdict in Activity.
  */
-const checkSets = async (defs: readonly string[], input?: BrandInput): Promise<void> => {
+const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: number): Promise<void> => {
+  const of = seq === undefined ? {} : { seq };
   try {
     // #3302 Q3302.1–.3 A: how far the check has got, for the dialog's foot and its rows: once every set is found, then as
     // each is checked. A def the engine could not plan is checked already. Each set's line is its own preview's, ahead of
     // what the answer works out over every set (`CheckProgress`); the answer below replaces it.
     const { check } = await checkScoped(defs, input, (p, total, before) => postToUi({
-      type: 'update-check-progress', done: before + p.done, total, next: p.next,
+      type: 'update-check-progress', ...of, done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
     }));
-    postToUi({ type: 'update-check', ...check });
+    postToUi({ type: 'update-check', ...of, ...check });
   } catch (e) {
-    postToUi({ type: 'update-check', previewHash: '', missing: [], refused: [], sets: [], error: (e as Error)?.message ?? String(e) });
+    postToUi({ type: 'update-check', ...of, previewHash: '', missing: [], refused: [], sets: [], error: (e as Error)?.message ?? String(e) });
   }
 };
 /** #5622: the hashes the checks have given since the plugin opened, so a confirm's refusal says "the file changed" only of
@@ -4131,7 +4132,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'update-check-request':
       // #2909 Q2909.8 A: the full check, scoped to the sets the checklist flags. A read: never guarded.
-      void checkSets(msg.defs, msg.input);
+      void checkSets(msg.defs, msg.input, msg.seq);
       return;
     case 'update-sets':
       // #2909: Update file's in-place update of the sets its checklist ticked, under the check's hash. Guarded, as the

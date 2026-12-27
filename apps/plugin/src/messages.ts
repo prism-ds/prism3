@@ -276,7 +276,8 @@ export type UiToMain =
   /** #2909 Q2909.8 A: the full update check, scoped to the sets the checklist flags. Answered with one `update-check`. A
    *  read; never refused by the run guard. `input`: the panel's brand, as `file-sets-request`'s, so the counts shown are
    *  the ones the run's update writes after its Theme step stores that brand. */
-  | { type: 'update-check-request'; defs: string[]; input?: BrandInput }
+  /** `seq` comes back on its answer and its readings, so the panel takes no earlier check's for this one's. */
+  | { type: 'update-check-request'; defs: string[]; input?: BrandInput; seq?: number }
   /** #2909: Update file's in-place update of the ticked sets, under the check's `previewHash`, with the checklist's
    *  choice for hand edits. The confirmed `update-components`, through the same action; answered with its
    *  `component-update-result`. `input`: the panel's brand, the one the check measured, so the plans the apply lays are
@@ -982,7 +983,7 @@ export type MainToUi =
   | { type: 'hand-edits'; done: true }
   /** #2909 Q2909.8 A: the scoped full check's answer: each set's counts, and the hash an `update-sets` must echo. `error`
    *  when the check threw; then nothing else is filled. */
-  | { type: 'update-check'; previewHash: string; sets: CheckedSet[]; missing: string[]; refused: { def: string; reason: string }[]; error?: string;
+  | { type: 'update-check'; seq?: number; previewHash: string; sets: CheckedSet[]; missing: string[]; refused: { def: string; reason: string }[]; error?: string;
       /** #4100: the icons nothing builds any more: the ones an opted-in delete would act on, and the ones it would leave. */
       retire?: { offer: { id: string; name: string }[]; kept: { name: string; why: string }[] };
       /** #5556: the sizes the brand turned off that this file still holds: per set, the ones a ticked removal takes, and a
@@ -991,7 +992,7 @@ export type MainToUi =
   /** #3302 Q3302.1–.3 A: how far the scoped check has got, before its answer: `done` sets of `total` checked, `next` the
    *  set being checked now (null when none is), and `set` the one just checked, as its own preview reads (the answer may
    *  still change its line, once every set's moves are worked out). The first, `done` 0, once every set is found. */
-  | { type: 'update-check-progress'; done: number; total: number; next: string | null; set?: CheckedSet }
+  | { type: 'update-check-progress'; seq?: number; done: number; total: number; next: string | null; set?: CheckedSet }
   /** The result of an `agent-command` — the protocol's own envelope, relayed to the bridge unchanged. */
   | { type: 'agent-result'; result: AgentResult }
   /** A build's progress reading while an agent command runs, streamed to the bridge (#684's reading). */

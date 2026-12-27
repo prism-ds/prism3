@@ -182,11 +182,11 @@ export type HostMessage =
   | { kind: 'hand-edits-done' }
   // #2909 Q2909.8 A — the full check scoped to the flagged sets: each set's counts and the hash its update must echo.
   // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
-  | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null;
+  | { kind: 'update-check'; seq?: number; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null;
       /** #4100: the icons nothing builds any more. */ retire?: IconOfferView;
       /** #5556: the sizes the brand turned off that the file still holds. */ sizes?: SizesOfferView }
   // #3302 Q3302.1–.3 A — how far that check has got: `done` of `total` sets, the one being checked now, and the one just checked.
-  | { kind: 'update-check-progress'; done: number; total: number; next: string | null; set: CheckedSetView | null };
+  | { kind: 'update-check-progress'; seq?: number; done: number; total: number; next: string | null; set: CheckedSetView | null };
 
 /** A set as the as-built ledger reads it (#2909 Q2909.8 A, `apps/plugin/src/as-built-ledger.ts`). */
 export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
@@ -368,7 +368,7 @@ export interface HostCommit {
   requestHandEdits(): void;
   /** #2909 Q2909.8 A: the full check, scoped to `defs` (`update-check-request`), against the panel's brand `input`
    *  (`undefined`: the file's stored brand, as `requestFileSets`'). Figma only; inert on the web. */
-  requestUpdateCheck(defs: readonly string[], input: unknown): void;
+  requestUpdateCheck(defs: readonly string[], input: unknown, seq: number): void;
   /** #3170 Q3170.4 A: "Stop after <set>": the running update stops at its next set boundary (`update-stop`). Figma only;
    *  inert on the web. */
   postUpdateStop(): void;
@@ -538,6 +538,7 @@ const causesOf = (x: unknown): readonly Cause[] | null => {
   return out;
 };
 
+const seqOf = (x: unknown): { seq?: number } => (count(x) === null ? {} : { seq: count(x)! });
 const count = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : null);
 /** A build's progress reading, from the panel's own build or an agent's: `null` when the numbers are
  *  unusable. `phase` is checked against the union rather than cast: it selects a label the UI shows, and an
@@ -1000,7 +1001,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const members = count(x.members), edited = count(x.edited);
     return isId(x.def) && members !== null && edited !== null ? { kind: 'hand-edits', def: x.def, members, edited, edits: str(x.edits) ? x.edits : `${edited}` } : null;
   },
-  'update-check': (m) => ({ kind: 'update-check', previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
+  'update-check': (m) => ({ kind: 'update-check', ...seqOf(m.seq), previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
     sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
     // #5011: only when the check refused a set, so a check that refused none reads as it did before.
     ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire), ...sizesOfferOf(m.sizes) }),
@@ -1008,7 +1009,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'update-check-progress': (m) => {
     const done = count(m.done), total = count(m.total);
     if (done === null || total === null || done > total) return null;
-    return { kind: 'update-check-progress', done, total, next: isId(m.next) ? m.next : null, set: checkedSet(m.set)[0] ?? null };
+    return { kind: 'update-check-progress', ...seqOf(m.seq), done, total, next: isId(m.next) ? m.next : null, set: checkedSet(m.set)[0] ?? null };
   },
   'agent-result': null,
   'agent-progress': (m) => {
@@ -1152,8 +1153,8 @@ const figmaCommit = (): HostCommit => ({
   noteRunEnded(line) {
     post({ type: 'run-ended', line });
   },
-  requestUpdateCheck(defs, input) {
-    post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'] });
+  requestUpdateCheck(defs, input, seq) {
+    post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'], seq });
   },
   postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes) {
     post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}) });

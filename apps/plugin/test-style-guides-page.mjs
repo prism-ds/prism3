@@ -933,6 +933,16 @@ const pressFoot = async (page, file = FOOT_FILE) => {
   await post(page, { type: 'style-guide-catalog', catalog: CAT });
   await post(page, file);
 };
+/** Answer a check as the host does, under its number: the last one asked, or the `nth`. The hash names it, `H1` for the first. */
+const answerCheck = async (page, defs, more = {}, nth = 0) => {
+  const all = sentOf(await read(page), 'update-check-request'), n = nth || all.length;
+  await post(page, { type: 'update-check', seq: all[n - 1].seq, previewHash: `H${n}`, missing: [], refused: [], sets: defs.map((d) => (typeof d === 'string' ? checked(d) : d)), ...more });
+  await settle(page); await settle(page);
+};
+const FAILED = { previewHash: '', error: 'the page could not be loaded' };
+/** The row's checkbox in the Queue, wherever the row is drawn. */
+const ticked = (page, id) => page.evaluate((x) => document.querySelector(`[data-p3="update-drawer"] [data-id="${x}"] [role="checkbox"]`)?.getAttribute('aria-checked') ?? null, id);
+const flip = (page, id) => hooks.click(page.locator(`[data-p3="update-drawer"] [data-id="${id}"] [role="checkbox"]`));
 const WRITE = /^(apply-theme|file-setup|update-sets|build-components|style-guide|draw-specs|doc-settings-save|add-queue)$/;
 const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m.type));
 {
@@ -946,7 +956,7 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   const asked = sentOf(await read(page), 'file-sets-request').at(-1), check = sentOf(await read(page), 'update-check-request');
   ok(!asked.input && !check[0].input && canon([...check[0].defs].sort()) === canon(['badge', 'tag']), `Q-DX2 A scope: the file is measured against its own brand, and only Badge and Tag are checked (${JSON.stringify(check.map((m) => m.defs))})`);
   ok((await wrote(page)).length === 0 && await page.locator('[data-p3="update-drawer"]').isVisible(), `Q-DX2 A waits for the check: Updates is open, and nothing is written before the check answers (${JSON.stringify((await wrote(page)).map((m) => m.type))})`);
-  await post(page, { type: 'update-check', previewHash: 'H1', missing: [], refused: [], sets: [checked('badge'), checked('tag')] });
+  await answerCheck(page, ['badge', 'tag']);
   await posted(page, 'update-sets', 1);
   await settle(page);
   const w = await wrote(page);
@@ -985,9 +995,18 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   const { page, errors } = await openFoot(1280, 820);
   await pressFoot(page);
   await posted(page, 'update-check-request', 1);
-  await post(page, { type: 'update-check', previewHash: 'H1', missing: [], refused: [], sets: [checked('badge', { changes: { count: 1, lines: ['Badge loses a size'], kinds: { breaks: 1, retired: 0, leaves: 0 } } }), checked('tag')] });
-  await settle(page); await settle(page);
+  await answerCheck(page, [checked('badge', { changes: { count: 1, lines: ['Badge loses a size'], kinds: { breaks: 1, retired: 0, leaves: 0 } } }), 'tag']);
   ok((await wrote(page)).length === 0 && await page.locator('[data-p3="update-drawer"]').isVisible(), `Q-DX2 A library: with a library change to acknowledge, nothing is written (${JSON.stringify((await wrote(page)).map((m) => m.type))})`);
+  // A choice made on that list is the person's, as one made in Updates is; Docs' own ticks are not.
+  // (mutation: `choose` leaving `held` as it was → this)
+  await flip(page, 'cover');
+  await settle(page);
+  await page.keyboard.press('Escape');
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await until(page, 'the file asked for again', () => window.__sent.filter((m) => m.type === 'file-sets-request').length >= 2);
+  await post(page, { ...FOOT_FILE, present: [...FOOT_FILE.present] });
+  await until(page, 'the Queue drawn', () => !!document.querySelector('[data-p3="update-drawer"] [data-id="cover"]'));
+  ok(canon([await ticked(page, 'cover'), await ticked(page, 'avatar')]) === canon(['false', 'true']), `Q-DX2 A library: Cover, unticked there, stays unticked in Updates, and Avatar is ticked as ever (${await ticked(page, 'cover')}, ${await ticked(page, 'avatar')})`);
   await page.close();
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
 }
@@ -997,9 +1016,17 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   await pressFoot(page);
   await posted(page, 'update-check-request', 1);
   await page.keyboard.press('Escape');
-  await post(page, { type: 'update-check', previewHash: 'H1', missing: [], refused: [], sets: [checked('badge'), checked('tag')] });
-  await settle(page); await settle(page);
+  await answerCheck(page, ['badge', 'tag']);
   ok((await wrote(page)).length === 0, `Q-DX2 A closed: Updates closed before the check answers starts nothing (${JSON.stringify((await wrote(page)).map((m) => m.type))})`);
+  // Nor once Updates is opened again, whose own check then answers. (mutation: `!open` left out of what ends it → this)
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await posted(page, 'file-sets-request', 2);
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await post(page, { ...FOOT_FILE });
+  await posted(page, 'update-check-request', 2);
+  await answerCheck(page, ['badge', 'avatar', 'button', 'tag']);
+  ok((await wrote(page)).length === 0 && await ticked(page, 'avatar') === 'true', `Q-DX2 A closed: nor does it start once Updates is opened again, on its whole list (${JSON.stringify((await wrote(page)).map((m) => m.type))}, Avatar ${await ticked(page, 'avatar')})`);
+  await page.keyboard.press('Escape');
   await answer(page, { guides: { ...N, choice: 'all', drawn: ALL_KEYS }, usage: { ...N, choice: 'all', drawn: ['badge'] }, specs: N, cover: N });
   let f = await foot(page);
   ok(f.line === 'Docs are up to date.' && f.go === 'off', `Q-DX2 A foot: nothing due, it says so and the button is off (${JSON.stringify(f)})`);
@@ -1013,11 +1040,11 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
 }
 {
   // What a person chose in Updates outlives its closing (#6631), and is not Docs' to use: here Avatar left out, and an unused icon
-  // ticked for removal. Docs' run neither removes the icon nor forgets either. (mutations: `retireOn` read for Docs' run too →
+  // ticked for removal. Docs' run neither removes the icon nor forgets either. (mutations: `retireFor` left as it was for Docs' run →
   // `Q-DX2 A held: a removal`; `held` not put back → `Q-DX2 A held: after`)
   const { page, errors } = await openFoot(1280, 820);
   const RETIRE = { offer: [{ id: '1:1', name: 'icon/plus' }], kept: [] };
-  const answerAll = (...defs) => post(page, { type: 'update-check', previewHash: 'H1', missing: [], refused: [], retire: RETIRE, sets: defs.map((d) => checked(d)) });
+  const answerAll = (...defs) => answerCheck(page, defs, { retire: RETIRE });
   const box = (row) => page.evaluate((r) => document.querySelector(`${r} [role="checkbox"]`)?.getAttribute('aria-checked') ?? null, row);
   const AVATAR = '[data-p3="update-group-components"] [data-id="avatar"]', ICONS = '[data-p3="update-group-icons"] [data-id="retire"]';
   await hooks.click(page.locator('[data-p3="update-file"]'));
@@ -1033,10 +1060,13 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   await page.keyboard.press('Escape');
   await pressFoot(page, { ...FOOT_FILE, retired: 1 });
   await posted(page, 'update-check-request', 2);
+  await settle(page); await settle(page);
+  // (mutation: the answer held from before read as this check's → this)
+  ok(sentOf(await read(page), 'update-sets').length === 0, 'Q-DX2 A own check: with an answer held from Updates, it still waits for its own');
   await answerAll('badge', 'tag');
   await posted(page, 'update-sets', 1);
   const sent = sentOf(await read(page), 'update-sets')[0];
-  ok(!!sent && !sent.retire && canon([...sent.defs].sort()) === canon(['badge', 'tag']), `Q-DX2 A held: a removal ticked in Updates is not run from Docs (${JSON.stringify(sent)})`);
+  ok(!!sent && !sent.retire && sent.previewHash === 'H2' && canon([...sent.defs].sort()) === canon(['badge', 'tag']), `Q-DX2 A held: a removal ticked in Updates is not run from Docs (${JSON.stringify(sent)})`);
   await post(page, { type: 'component-update-result', ok: false, headline: '✗ update failed', summary: 'no', lines: ['no'] });
   await until(page, 'the run over', () => !document.querySelector('[data-p3="update-stop"]'));
   if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
@@ -1046,6 +1076,64 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   await answerAll('badge', 'avatar', 'button', 'tag');
   await until(page, 'the icon offer drawn again', () => !!document.querySelector('[data-p3="update-group-icons"] [data-id="retire"] [role="checkbox"]'));
   ok(canon([await box(ICONS), await box(AVATAR)]) === canon(['true', 'false']), `Q-DX2 A held: after Docs' run, Updates is as the person left it (icon ${await box(ICONS)}, Avatar ${await box(AVATAR)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // An earlier check that answers late is not the one Docs asked for. (mutation: the number not read, `main.ts` → this)
+  const { page, errors } = await openFoot(1280, 820);
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await posted(page, 'file-sets-request', 1);
+  await post(page, FOOT_FILE);
+  await posted(page, 'update-check-request', 1);
+  await page.keyboard.press('Escape');
+  await pressFoot(page, { ...FOOT_FILE });
+  await posted(page, 'update-check-request', 2);
+  await answerCheck(page, ['badge', 'avatar', 'button', 'tag'], {}, 1);
+  ok((await wrote(page)).length === 0, `Q-DX2 A late: an earlier check's answer starts nothing (${JSON.stringify((await wrote(page)).map((m) => m.type))})`);
+  await answerCheck(page, ['badge', 'tag']);
+  await posted(page, 'update-sets', 1);
+  ok(sentOf(await read(page), 'update-sets')[0]?.previewHash === 'H2', `Q-DX2 A late: its own then does, under its own hash (${sentOf(await read(page), 'update-sets')[0]?.previewHash})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // A check that failed starts nothing, and says so. Started by hand, the run lists what it draws and no usage sheet.
+  // (mutations: `failed` not read → the first; `sheets` without `has('update')` → the second)
+  const { page, errors } = await openFoot(1280, 820);
+  await pressFoot(page);
+  await posted(page, 'update-check-request', 1);
+  await answerCheck(page, [], FAILED);
+  const said = await page.evaluate(() => document.querySelector('[data-p3="update-check-error"]')?.textContent ?? null);
+  ok((await wrote(page)).length === 0 && said === 'Couldn’t check the sets. Close this and try again.', `Q-DX2 A failed check: nothing starts, and Updates says why (${JSON.stringify([(await wrote(page)).map((m) => m.type), said])})`);
+  await press(page, 'update-go');
+  await posted(page, 'style-guide-catalog-request', 3);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-setname')].map((n) => n.textContent));
+  ok(sentOf(await read(page), 'update-sets').length === 0 && canon(rows) === canon(['Style guides', 'Cover']), `Q-DX2 A failed check: a run started by hand sends no usage sheet, and lists none (${JSON.stringify(rows)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+for (const [id, name] of [['theme', 'Theme'], ['avatar', 'Avatar']]) {
+  // Changed while the check is out, the list is the person's: it waits for Updates' button, and then sends what it shows.
+  // (mutation: `listChanged` leaving `asked` as it was → both)
+  const { page, errors } = await openFoot(1280, 820);
+  await pressFoot(page);
+  await posted(page, 'update-check-request', 1);
+  await flip(page, id);
+  if (id === 'theme') { await posted(page, 'file-sets-request', 2); await post(page, { ...FOOT_FILE }); }
+  await posted(page, 'update-check-request', 2);
+  await answerCheck(page, ['badge', 'tag'], {}, 1);
+  await answerCheck(page, ['badge', 'avatar', 'button', 'tag']);
+  ok((await wrote(page)).length === 0 && await ticked(page, id) === 'true', `Q-DX2 A changed: ${name} ticked while the check is out, nothing starts by itself (${JSON.stringify((await wrote(page)).map((m) => m.type))})`);
+  if (id === 'avatar') {
+    await press(page, 'update-go');
+    // Fewer sets than were checked (Button stays out), so the run checks them again first, as Updates does.
+    await posted(page, 'update-check-request', 3);
+    await answerCheck(page, ['badge', 'avatar', 'tag']);
+    await posted(page, 'update-sets', 1);
+    const sent = sentOf(await read(page), 'update-sets')[0];
+    ok(canon([...(sent?.defs ?? [])].sort()) === canon(['avatar', 'badge', 'tag']) && sent.previewHash === 'H3', `Q-DX2 A changed: pressed, the run sends Avatar too, as listed (${JSON.stringify(sent)})`);
+  }
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

@@ -159,6 +159,16 @@ export type Picks = { readonly cleared: boolean; readonly own: ReadonlyMap<strin
 export const NO_PICKS: Picks = { cleared: false, own: new Map(), kept: new Map() };
 /** #4882 (Q-DX2 A): what Docs' Update file starts from: the Docs rows, and nothing else in the Queue. */
 export const DOCS_PICKS: Picks = { cleared: true, own: new Map(['panels', 'guides', 'specs', 'cover'].map((k) => [`item=${k}`, true])), kept: new Map() };
+/** #4882: `held`, the choices put aside while Docs' list shows, with what the person has since changed on that list, from `was`
+ *  to `now`. So a tick made there stays, as one made in Updates does (#6631), and Docs' own ticks don't. */
+export const picksOver = (held: Picks, was: Picks, now: Picks): Picks => {
+  const over = <V>(h: ReadonlyMap<string, V>, a: ReadonlyMap<string, V>, b: ReadonlyMap<string, V>): ReadonlyMap<string, V> => {
+    const out = new Map(h);
+    for (const k of new Set([...a.keys(), ...b.keys()])) if (a.get(k) !== b.get(k)) { if (b.has(k)) out.set(k, b.get(k)!); else out.delete(k); }
+    return out;
+  };
+  return { cleared: was.cleared === now.cleared ? held.cleared : now.cleared, own: over(held.own, was.own, now.own), kept: over(held.kept, was.kept, now.kept) };
+};
 /** Whether a row is in: as the person left it, else its default, else out once they cleared the list. */
 export const pickedOf = (p: Picks, key: string, byDefault = true): boolean => p.own.get(key) ?? (byDefault && !p.cleared);
 export const withPick = (p: Picks, ids: readonly string[], on: boolean | null): Picks => {
