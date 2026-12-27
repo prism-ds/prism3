@@ -462,7 +462,7 @@ export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, wa
 
 /**
  * PIN THE ROW'S SWATCHES TO THEIR MODES, in the component: the first column's to `pins[0]`, the second's to `pins[1]`, for
- * each collection a sheet draws. An instance takes them, so no row writes a mode. Read first, so a file whose modes are the
+ * each collection a sheet draws. An instance takes them for its ground; a row pins its marks itself (#6685). Read first, so a file whose modes are the
  * same is left as it is, and one whose modes were made again is corrected.
  */
 export const pinRows = (rows: PartNode, pins: readonly { readonly collection: { readonly id: string }; readonly modes: readonly string[] }[]): void => {

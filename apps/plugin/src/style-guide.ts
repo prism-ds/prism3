@@ -40,7 +40,7 @@ import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
 import type { DocsPart, DocsPartsResult, ModeColumn, PartDef } from './docs-parts';
 import { examplePart, headerPart, modesPart, pinModes, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from './docs-parts';
-import { LOOK_KEY, SHEET_GAP, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, partsFor, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
+import { LOOK_KEY, SECTION_LOOK, SHEET_GAP, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, partsFor, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
 import type { NotKept } from './style-guide-notes';
 import { within } from './agent-writes';
 import { realYield } from './write-components';
@@ -1872,9 +1872,9 @@ const NAME_PRINT_KEY = 'prism3-style-guide-name-print';
 const TABLE_PRINT_V2 = '2:';
 /** A sheet's section (#4488): the second form, with each instance read as itself (`fingerprintOf`'s `instances`). */
 const SECTION_PRINT = '3:';
-const tablePrint = async (wrap: SgNode): Promise<string> => {
+const tablePrint = async (wrap: SgNode, unfinished = true): Promise<string> => {
   const instances = isSheetLook(wrap);
-  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances })}`;
+  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances, unfinished })}`;
 };
 const tablePrintMatches = async (wrap: SgNode, print: string): Promise<boolean> =>
   !!print && (print.startsWith(TABLE_PRINT_V2) || print.startsWith(SECTION_PRINT) ? (await tablePrint(wrap)) === print : (await fingerprintOf(wrap)) === print);
@@ -2170,8 +2170,9 @@ const instanceKey = (n: SgNode): string | null => {
  * `measured` (#4482, review B1 of #4568) leaves out each size the host measures from a font (`fontMeasure`) and reads
  * what it is measured from instead (`measuredFrom`); a table's print asks for it, a usage panel's does not.
  * `instances` (#4488) reads each instance as itself (`instanceKey`), not layer by layer; a sheet's section asks for it.
+ * `unfinished: false` (#6683) leaves out each block a run was closed in the middle of filling (`filling`).
  */
-export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean } = {}): Promise<string> => {
+export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean; unfinished?: boolean } = {}): Promise<string> => {
   const parts: string[] = [];
   // A TITLE CELL IS NOT AN EDIT (owner decision 15): a designer renames rows there, so a table with a title column
   // leaves the title column out (its cells and its "Name" header, which fills the column), and with it the widths that follow the title column's width: the table's own, its
@@ -2185,6 +2186,7 @@ export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; ov
     const whole = opts.instances && n.type === 'INSTANCE' ? instanceKey(n) : null;
     if (whole !== null) { parts.push(`${depth}\u241f${whole}`); return; }
     const part = readRecord(n, PART_KEY);
+    if (opts.unfinished === false && part === 'filling') return;
     const header = inHeader || part === 'header';
     // On a sheet a shape's size or corner is its variable's, so it is read as the variable: a theme that moves the value is
     // not a designer's edit.
@@ -2387,6 +2389,24 @@ export const drawnRowsIn = (pages: readonly SgPage[], names: ReadonlySet<string>
       try { const v: unknown = JSON.parse(readRecord(f, ROWS_KEY) || '{}'); if (v && typeof v === 'object' && !Array.isArray(v)) rows = v as RowsSnapshot; } catch { /* unreadable: no rows */ }
       out.set(key, rows);
     }
+  }
+  return out;
+};
+/** The pages a sheet is drawn on: no other is searched. */
+const DRAWN_ON: ReadonlySet<string> = new Set([PRIMITIVE_PAGE, SEMANTIC_PAGE, GRIDS_PAGE]);
+/**
+ * THE SECTIONS AN EARLIER BUILD DREW THAT NOBODY HAS CHANGED (#6683, #6685), by table key: their rows say what they did, and
+ * their samples may not show it, so they are due whatever their rows say. One changed by hand is left out, and stays as it is.
+ * A note or a link on a row is not a change here: a redraw carries it over (#6524).
+ */
+export const behindSections = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<Set<string>> => {
+  const out = new Set<string>();
+  for (const p of pages.filter((x) => DRAWN_ON.has(x.name))) for (const f of (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [LOOK_KEY] } }) ?? framesIn(p)) as readonly SgNode[]) {
+    const key = readRecord(f, TABLE_KEY);
+    if (!key || !isSheetLook(f) || readRecord(f, LOOK_KEY) === SECTION_LOOK || !markedOwn(f, MARK_KEY)) continue;
+    // Without the hidden rows a run closed partway left in it: the next run takes those out, and nobody changed the rest.
+    if (await tablePrint(f, false) === readRecord(f, PRINT_KEY)) out.add(key);
+    await tick();
   }
   return out;
 };
@@ -2711,6 +2731,16 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     if (!node?.setBoundVariable || !variable) return false;
     try { node.setBoundVariable(field, variable); return true; } catch { return false; }
   };
+  /** Whether Figma shows a sample at its row's size and in its row's font, read back off the layer (#6683). A value the cell or
+   *  the host doesn't give isn't asked about. */
+  const shows = (text: SgNode, spec: SgSpecimen, cell: SgCell): boolean => {
+    const { fontName, fontSize, fontWeight } = text as { fontName?: { family?: unknown }; fontSize?: unknown; fontWeight?: unknown };
+    const is = (got: unknown, want: unknown): boolean => typeof got !== typeof want || (typeof want === 'number' ? near(got as number, want) : got === want);
+    const style = spec.kind === 'style', bind = spec.kind === 'font' ? spec.bind : null;
+    return ((!style && bind !== 'fontSize') || is(fontSize, cell.num)) && ((!style && bind !== 'fontFamily') || is(fontName?.family, cell.str)) && (bind !== 'fontWeight' || is(fontWeight, cell.num));
+  };
+  /** Take a field off its variable, where it is on one. */
+  const loosen = (text: SgNode, field: string): void => { if (boundOf(read(text, 'boundVariables'), field)) try { text.setBoundVariable?.(field, null); } catch { /* read back below */ } };
   /** Set a sample in the row's text style, or in the one property its variable is for; a miss is named by where it is. */
   const setType = async (text: SgNode | null | undefined, row: SgRow, spec: SgSpecimen, cell: SgCell, where: string): Promise<void> => {
     let bound = true, what = 'text-style';
@@ -2728,6 +2758,13 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     } else if (spec.kind === 'font' && spec.bind) {
       what = FONT_LABEL[spec.bind].toLowerCase();
       const variable = variableById.get(row.variableId);
+      // THE STYLE GOES FIRST AND THE ROW'S OWN PROPERTY LAST (#6683). The part's sample is in a text style. A plain value set
+      // over it makes Figma let the style go and write the style's own bindings back, over the one just bound. The style's
+      // font style stays bound too, and holds the face whatever weight is bound beside it.
+      if (text?.textStyleId && text.setTextStyleIdAsync) try { await text.setTextStyleIdAsync(''); } catch { /* read back below */ }
+      if (text && spec.bind !== 'fontSize') loosen(text, 'fontStyle');
+      // A FONT SIZE AT THE FONT'S OWN LINE HEIGHT (#2267): the sample's own is made for one size, and a bigger one spilled over the rows around it.
+      if (text && spec.bind === 'fontSize') { loosen(text, 'lineHeight'); try { text.lineHeight = { unit: 'AUTO' }; } catch { /* the host keeps the part's own */ } }
       let font = (text?.fontName ?? {}) as { family?: unknown; style?: unknown };
       // A FAMILY IN A STYLE IT HAS (#2371): the cell's style is "Regular", and a family with no Regular (one whose only
       // face is Light Condensed) could not be bound. The text takes the family in a face it has first.
@@ -2741,10 +2778,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
         : spec.bind === 'fontWeight' && typeof cell.num === 'number' && typeof font.family === 'string' ? { family: font.family, style: weightName(cell.num) ?? 'Regular' }
         : null;
       bound = (!needs || await ensureFont(needs)) && bindTo(text, spec.bind, variable);
-      // A FONT SIZE AT THE FONT'S OWN LINE HEIGHT (#2267): the sample's own is made for one size, and a bigger one spilled over the rows around it.
-      if (spec.bind === 'fontSize' && text) try { text.lineHeight = { unit: 'AUTO' }; } catch { /* the host keeps the part's own */ }
     }
-    if (!bound) missAt(unboundSpec, what, where);
+    if (!bound || !text || !shows(text, spec, cell)) missAt(unboundSpec, what, where);
   };
   /** Put the row's effect or paint style on a node. */
   const setStyle = async (n: SgNode, kind: 'effect' | 'gradient', row: SgRow, where: string): Promise<void> => {
@@ -3011,6 +3046,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
     if (!await sheet.section(wrap, t, { ...around, names: was })) return false;
     writeRecord(wrap, TITLE_KEY, t.title);
+    writeRecord(wrap, LOOK_KEY, SECTION_LOOK);
     const after = snapshotOf(t);
     writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
     writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
@@ -3546,8 +3582,9 @@ const LENGTH_KINDS: ReadonlySet<VarKind> = new Set<VarKind>(['spacing', 'size', 
  * rows this plan draws, else `changed`. Update file offers Style guides from that alone, as it offers usage panels only
  * once they are drawn and one needs drawing. Only the pages a table is drawn on are read (`TABLE_PAGE` too), and a frame
  * counts only where its mark names it, so a designer's copy carrying the record is never the table.
+ * `behind` (`behindSections`): the tables to draw again though their rows are the same.
  */
-export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setUp: boolean, pages: readonly SgPage[] | null = null): StyleGuideCatalog => {
+export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setUp: boolean, pages: readonly SgPage[] | null = null, behind: ReadonlySet<string> = new Set()): StyleGuideCatalog => {
   const plan = planStyleGuide(catalog, contract, {});
   const drawn = pages ? drawnRowsIn(pages, new Set([...plan.tables.map((t) => t.page), ...Object.values(TABLE_PAGE)]), new Set(plan.tables.filter(isSheet).map((t) => t.key))) : null;
   const drawnOf = (t: SgTable): Pick<StyleGuideCatalogTable, 'drawn' | 'why'> => {
@@ -3556,7 +3593,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     const d = diffRows(was, snapshotOf(t));
     // #4882: no rows at all is a table of an earlier look, or one whose record doesn't read (`drawnRowsIn`).
     const why: DocsWhy[] = !Object.keys(was).length ? (t.rows.length ? ['look'] : [])
-      : [...(d.changed.length ? ['values' as const] : []), ...(d.added.length || d.removed.length ? ['tokens' as const] : []), ...(d.renamed.length ? ['names' as const] : [])];
+      : [...(d.changed.length ? ['values' as const] : []), ...(d.added.length || d.removed.length ? ['tokens' as const] : []), ...(d.renamed.length ? ['names' as const] : []), ...(behind.has(t.key) ? ['look' as const] : [])];
     return why.length ? { drawn: 'changed', why } : { drawn: 'current' };
   };
   const tableOf = new Map<string, number>();
