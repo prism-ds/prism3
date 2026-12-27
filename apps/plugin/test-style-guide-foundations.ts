@@ -150,6 +150,7 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   eq([Object.entries(arabic.explicitVariableModes).filter(([k]) => /script/.test(k)), Object.keys(latin.explicitVariableModes).filter((k) => /script/.test(k))], [[['VariableCollectionId:script', 'script:1']], []], '2: the Arabic one alone in the script\'s mode');
   ok(f.host.loaded.has('Noto Sans Arabic|Bold') && f.host.loaded.has('Noto Sans Arabic|Regular'), '2: whose fonts are loaded first');
   ok(columnOf(f.sem, 'Type')[1][1].endsWith('Arabic is set in Noto Sans Arabic, with no letter spacing, which would break the joins between letters.'), '2: the note names the Arabic font and says what changes in it');
+  ok(!columnOf(f.sem, 'Type')[1][1].includes('JetBrains Mono'), '2: and not the code font, which is the same in both scripts');
   ok(!(await tablesIn(f)).some((t) => /script/i.test(t.title)), '2: the hidden script variables draw no table');
   // Another Arabic size alone makes the table due: it is read for a change as Latin is.
   eq(await due(f), [], '2: drawn, nothing is due');
