@@ -37498,6 +37498,59 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
 }
 } // 6349
 
+if (runs('6647')) {
+console.log(`\n#6647 — a running row in Updates breaks no word\n${'='.repeat(78)}`);
+// A run adding sets with a long second line ("+ Field label, …"), the first one building beside its variants count and one held.
+// Every word of every row is read off its own line boxes: a word on two lines is a broken one. The words are typed here.
+// MUTATION → the no-broken-word arm at 380, by name: the run row rule for the name alone, its second line left out (chrome.css).
+// `.p3-upd-runmain` with no `flex-wrap` → the clear-of-its-state arm at 380.
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6647 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the run';
+  try {
+    const file = { type: 'file-sets', present: [], setUp: true, queued: ['select', 'popover', 'tag'] };
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
+    await hooks.click(itemToggle(page, 'theme'), WAIT);
+    await postMsg(page, file);
+    await settle(page);
+    await hooks.click(page.locator('[data-key="pick-add=tag"]'), WAIT);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await postMsg(page, { type: 'apply-result', ok: true, headline: 'ok', summary: 'ok', lines: [] });
+    await settle(page);
+    await postMsg(page, { type: 'component-progress', phase: 'build', done: 90, total: 240, chunkMs: 7 });
+    await hooks.need(page, '[data-p3="update-run-row"][data-state="running"]', WAIT);
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6647-${w}-${theme}.png`) });
+    // Where a row's words end, not its text's box, which they can run past.
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-runpick')].map((r) => {
+      const ends = (n) => { const g = document.createRange(); g.selectNodeContents(n); const l = [...g.getClientRects()]; return { right: Math.max(...l.map((x) => x.right)), bottom: Math.max(...l.map((x) => x.bottom)) }; };
+      const broken = [];
+      const walk = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) for (const m of n.textContent.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+        if (new Set([...range.getClientRects()].map((b) => Math.round(b.top))).size > 1) broken.push(m[0]);
+      }
+      const t = r.querySelector('[data-p3="update-run-state"]'), text = ends(r.querySelector('.p3-upd-qtext')), box = r.getBoundingClientRect(), b = t?.getBoundingClientRect();
+      return { id: r.dataset.id, line: r.querySelector('.p3-upd-setline')?.textContent ?? null, word: t?.textContent ?? null, broken, inside: text.right <= box.right + 0.5 && r.scrollWidth <= r.clientWidth && (!b || b.right <= box.right + 0.5), apart: !b || b.left >= text.right || b.top >= text.bottom - 1 };
+    }));
+    const by = (id) => rows.find((r) => r.id === id);
+    ok(by('select')?.line === '+ Field label, Field message, Icon' && by('select').word === 'Updating · 90 of 240 variants' && by('tag')?.line === 'Held · stays for a later update' && rows.length === 4, `${where}: premise: Select is being added with its count and a long second line, and Tag is held (${JSON.stringify(rows)})`);
+    ok(rows.every((r) => !r.broken.length), `${where}: no row breaks a word (${JSON.stringify(rows.filter((r) => r.broken.length).map((r) => [r.id, r.broken]))})`);
+    ok(rows.every((r) => r.inside && r.apart), `${where}: each row's words stay inside it, clear of its state (${JSON.stringify(rows)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6647
+
 if (runs('4187')) {
 console.log(`\n#4187 — Color levers at 1280: one picker column, a plain name that is whole, a ratio on every row of its group\n${'='.repeat(78)}`);
 // Owner decisions of 2026-11-20 (A, A, A). EXPECTED is literal: every picker button in one row list starts at one x (a list
