@@ -18,5 +18,5 @@ engine: patch
 - The plugin draws its Docs sheets with the shared Docs parts.
 - Studio can add a second brand from its `design.md`, and the MCP's `theme_brand` and `export_theme` take added brands in `brands`.
 - A message card is in use: a saved brand that can't be opened shows on one.
-- The shadcn/ui and Tailwind themes carry each motion preset's reduced duration and exit half. The delay still stays out.
+- The shadcn/ui and Tailwind themes carry each motion preset's reduced duration and exit half. The delay is still left out.
 - In the MCP's tool list, an optional brand setting that has parts of its own gives only its type. `list_levers` with `describe` returns it in full.
