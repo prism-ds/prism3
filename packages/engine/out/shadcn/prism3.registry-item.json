@@ -180,10 +180,12 @@
           "background-color": "var(--primary-hover-value) !important"
         },
         ":is(.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20, .bg-destructive.hover\\:bg-destructive\\/90):hover": {
-          "background-color": "var(--destructive-hover-value) !important"
+          "background-color": "var(--destructive-hover-value) !important",
+          "color": "var(--destructive-foreground) !important"
         },
         ".dark :is(.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20, .bg-destructive.hover\\:bg-destructive\\/90):hover": {
-          "background-color": "var(--destructive-hover-value) !important"
+          "background-color": "var(--destructive-hover-value) !important",
+          "color": "var(--destructive-foreground) !important"
         }
       }
     },

@@ -175,10 +175,12 @@
           "background-color": "oklch(0.5156 0.1222 241.91) !important"
         },
         ":is(.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20, .bg-destructive.hover\\:bg-destructive\\/90):hover": {
-          "background-color": "oklch(0.4889 0.1417 26.88) !important"
+          "background-color": "oklch(0.4889 0.1417 26.88) !important",
+          "color": "var(--destructive-foreground) !important"
         },
         ".dark :is(.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20, .bg-destructive.hover\\:bg-destructive\\/90):hover": {
-          "background-color": "oklch(0.536 0.152 26.9) !important"
+          "background-color": "oklch(0.536 0.152 26.9) !important",
+          "color": "var(--destructive-foreground) !important"
         }
       }
     },

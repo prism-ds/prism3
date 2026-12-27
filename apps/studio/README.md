@@ -351,7 +351,8 @@ stock field, and the ones drawn by a wrapper: Combobox, Input Group, Input OTP, 
 
 *Solid Buttons, hovered.* Stock shadcn/ui fades the fill, and the label fades with it: down to 3.3:1 in nova and 3.9:1 in
 `new-york-v4`. The rules draw the default Button of both styles and the `new-york-v4` destructive Button in the brand's own hover
-fill instead: 5.5:1 or more on the hosted brands, in light and dark. The fill stays as it is where a brand's own hover color
+fill instead: 5.5:1 or more on the hosted brands, in light and dark. The destructive Button's label is `--destructive-foreground` there, so with
+a red brand in dark it turns dark on hover. The fill stays as it is where a brand's own hover color
 would take the label under 4.5:1.
 
 *Destructive Button.* nova draws it as red text on a pale tint of the same red, 4.0:1 in light and 3.2:1 in dark. The rules

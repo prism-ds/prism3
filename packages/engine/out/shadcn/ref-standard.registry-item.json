@@ -174,10 +174,12 @@
           "background-color": "oklch(0.7295 0.1666 22.92) !important"
         },
         ":is(.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20, .bg-destructive.hover\\:bg-destructive\\/90):hover": {
-          "background-color": "oklch(0.4896 0.1439 22.15) !important"
+          "background-color": "oklch(0.4896 0.1439 22.15) !important",
+          "color": "var(--destructive-foreground) !important"
         },
         ".dark :is(.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20, .bg-destructive.hover\\:bg-destructive\\/90):hover": {
-          "background-color": "oklch(0.5368 0.1541 22.06) !important"
+          "background-color": "oklch(0.5368 0.1541 22.06) !important",
+          "color": "var(--destructive-foreground) !important"
         }
       }
     },

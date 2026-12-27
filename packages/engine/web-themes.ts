@@ -473,7 +473,9 @@ const hoverRows = (h: Handoff, of: Handoff, mode: ShadcnMode): Rows => (h.brands
  *  rules applied, and fails by name when one stops reaching its component. The plain `<brand>.css` carries none of them. */
 export const shadcnBaseCss = (h: Handoff): Record<string, unknown> => {
   const hover = (color: Solid, mode: ShadcnMode): Record<string, string> =>
-    ({ 'background-color': `${h.brands.length ? `var(--${hoverVar(color)})` : hoverFill(h, color, mode)} !important` });
+    ({ 'background-color': `${h.brands.length ? `var(--${hoverVar(color)})` : hoverFill(h, color, mode)} !important`,
+      // The older destructive Button's label is stock's white, and a red brand's dark fill takes a dark one.
+      ...(color === 'destructive' ? { color: 'var(--destructive-foreground) !important' } : {}) });
   // A light-only theme leaves the Buttons to the project under `.dark`, as it leaves the colors.
   const light = (sel: string): string => (hasDark(h) ? sel : `${sel}:not(:where(.dark, .dark *))`);
   const solid: Array<[Solid, string]> = [

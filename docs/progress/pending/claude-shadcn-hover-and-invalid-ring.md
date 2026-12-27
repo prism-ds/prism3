@@ -15,6 +15,9 @@ scroll area red.
 `buttonVariants()` has no `data-slot` and wears the darker `primary`, so it takes that step's own hover fill. The new rule skips the first, because in `.dark` it
 would outrank it.
 
+**The older delete button's label is stock's white,** not the brand's. A red brand's hover fill in dark is pale and takes a dark label, so white on it was 1.7:1 until the hover
+rule set the label too (found in review). No committed brand shows it, so the check measures a made-up red one.
+
 **The check.** `lint-shadcn-contrast` draws the default and destructive Button of every pinned style, hovered, and holds the fill to the emitted role. It draws every
 pinned invalid ring in and out of focus, against the page and against its own resting ring. A made-up brand with a pale hover color holds the case where
 the button keeps its rest fill, which no committed brand needs any more. `UNPROBED INVALID RING` names a pinned class nothing draws.

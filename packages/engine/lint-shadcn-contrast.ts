@@ -414,9 +414,10 @@ export const baseFloors = (): { floors: Record<string, number>; label: string } 
 
 /** #5992: brands no committed example stands in for, built in memory and measured beside them: a hot pink primary, whose
  *  button takes a black label and whose fill is 4.39:1 as text on the page in light, a yellow and a near-black. `own-hover`
- *  (#6071) sets a pale hover color of its own, which its white label can't be read on, so its button keeps its rest fill. */
+ *  (#6071) sets a pale hover color of its own, which its white label can't be read on, so its button keeps its rest fill. `red`
+ *  has a pale red delete button with a dark label in dark, where the older style's label is stock's white. */
 const MADE_UP: Readonly<Record<string, { l: number; c: number; h: number }>> = {
-  vivid: { l: 0.62, c: 0.27, h: 350 }, bright: { l: 0.88, c: 0.18, h: 98 }, deep: { l: 0.24, c: 0.06, h: 265 }, 'own-hover': { l: 0.45, c: 0.15, h: 265 },
+  vivid: { l: 0.62, c: 0.27, h: 350 }, bright: { l: 0.88, c: 0.18, h: 98 }, deep: { l: 0.24, c: 0.06, h: 265 }, 'own-hover': { l: 0.45, c: 0.15, h: 265 }, red: { l: 0.55, c: 0.2, h: 25 },
 };
 const PALE_HOVER = { 'interactive.primary.fill.hover': { palette: 'primary', step: '300' } };
 
