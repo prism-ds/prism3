@@ -75,3 +75,6 @@ it merges, as before.
   edited variants leave that set too, under its own name. A set that throws after a variant left it answers with one outcome:
   what left, and which placed copies kept their switch. `test-merged-edits-rtl.ts` holds the three together, with every read
   after the move failed in turn.
+- **With a text property removed in the same run** (#6660). Merges come before the property goes, so a variant that leaves takes its
+  properties with it, and the words the others get back are no edit on either side of the move.
+  `test-merged-edits-removed-text.ts` stops, closes or edits the file at every point the run waits.
