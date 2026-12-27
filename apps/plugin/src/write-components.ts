@@ -60,7 +60,7 @@ import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
-import { keepShown, notKept, showingNested, type KeepNode, type KeptDefault } from './keep-default';
+import { heldInside, keepShown, notKept, putBack, showingNested, type KeepNode, type KeptDefault } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
@@ -2319,7 +2319,13 @@ const writeComponentSet = async (
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
         const to = res ? res.member : nested;
         const right = !to || kept || await asked(() => mainIs(ex, to));
-        if (!changed() && !right) ex.swapComponent?.(to!);
+        // #3038: a swap to ANOTHER SET (Banner's action, from Button.Neutral to Button) is where Figma may drop what was typed or
+        // colored on the placed copies. So that is read first, and put back in the same turn as the swap, with no wait between.
+        const held = opts.update?.nested && !changed() && !right ? await asked(() => heldInside(component, ex as KeepNode, to as KeepNode, loadFace)) : null;
+        if (!changed() && !right) {
+          ex.swapComponent?.(to!);
+          if (held) opts.update!.nested!.missed(putBack(held));
+        }
         if (!to) misses.push(`${n.name}.nestTarget -> ${n.nestTarget} (not resolvable in this file; the existing instance was left as it is)`);
         node = ex;
       } else if (res) {
@@ -2902,6 +2908,18 @@ const writeComponentSet = async (
         for (const vec of vecs) {
           const p = paint(n.descendantFills, 'descendantFills');
           if (p) wr(vec as CompNode).fills = [p];
+        }
+      }
+
+      // THE HOST'S INK ON THE NESTED COMPONENT'S WORDS (#3038): on the one text inside, an override on the instance as the
+      // vectors' ink above is, and read back. Lockstep with the paste twin (miss strings byte for byte).
+      if (n.nestTextInk) {
+        const texts = (node.findAll?.((x) => x.type === 'TEXT') ?? []) as CompNode[];
+        const p = texts.length === 1 && paint(n.nestTextInk, 'nestTextInk');
+        if (texts.length !== 1) misses.push(`${n.name}.nestTextInk -> ${n.nestTextInk} (${texts.length} texts inside this node, not one)`);
+        else if (p) {
+          wr(texts[0]).fills = [p];
+          if (!boundPaint(texts[0].fills)) misses.push(`${n.name}.nestTextInk -> DISCARDED (paint set, not retained)`);
         }
       }
 
@@ -3580,6 +3598,11 @@ const writeComponentSet = async (
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.inst?.[p] !== undefined) now.inst = { ...(now.inst ?? {}), [p]: prior.inst[p] };
         else if (now.inst?.[p] !== undefined) { const { [p]: _gone, ...rest } = now.inst; now.inst = Object.keys(rest).length ? rest : undefined; }
+      }
+      // And the ink on the words inside it (#3038): the edit recorded as built would be painted over by the next update.
+      if (!entry.accept && now.ink) for (const p of entry.keep) {
+        if (prior?.ink?.[p] !== undefined) now.ink[p] = prior.ink[p];
+        else delete now.ink[p];
       }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {

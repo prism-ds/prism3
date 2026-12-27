@@ -264,6 +264,7 @@ const colorsOf = (n: FigmaNodePlan): Map<string, string> => {
   if (n.paints?.fills) m.set(fill, JSON.stringify(refOfVar(n.paints.fills)));
   if (n.paints?.strokes) m.set('stroke', JSON.stringify(refOfVar(n.paints.strokes)));
   if (n.descendantFills) m.set('icon', JSON.stringify(refOfVar(n.descendantFills)));
+  if (n.nestTextInk) m.set('ink', JSON.stringify(refOfVar(n.nestTextInk)));
   if (n.gradientFill) m.set('gradient', JSON.stringify(n.gradientFill.stops.map((s) => refOfVar(s.variable))));
   return m;
 };

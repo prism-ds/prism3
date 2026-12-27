@@ -19,7 +19,8 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dropMarkOutlinesPlugin, markOutlinesIn } from './drop-mark-outlines.mjs';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
-import { packDefTextPlugin } from './pack-def-text.mjs';
+import { packDefTextPlugin, packPanelDefTextPlugin } from './pack-def-text.mjs';
+import { slimCatalogPlugin } from './slim-catalog.mjs';
 import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
 import { slimLeverManifestPlugin } from './slim-lever-manifest.mjs';
 import { dropTokenProsePlugin } from './drop-token-prose.mjs';
@@ -299,8 +300,9 @@ const buildUiHtml = async (id) => {
     // the shell's variables, fonts and rules as TEXT, so the UI stays one self-contained file. Without
     // it this build stops at `Could not resolve "p3:chrome-css"`.
     // #5787: a provider mark no picture draws comes without its outlines (`drop-mark-outlines.mjs`).
-    // #4869: a release packs the definitions' text here as it does in the main thread (`pack-def-text.mjs`).
-    plugins: [release ? packDefTextPlugin : maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
+    // #4869: a release packs the definitions' text here as it does in the main thread, and more of it (`pack-def-text.mjs`).
+    // #5041: the component catalog comes without the fields the definitions beside it already hold (`slim-catalog.mjs`).
+    plugins: [release ? packPanelDefTextPlugin : maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin, slimCatalogPlugin],
     write: false,
     logLevel: 'silent',
   });

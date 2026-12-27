@@ -9,6 +9,10 @@
  *   any/…     a text can hold any character, the ones that start a code included.
  *   lazy/…    starting the plugin builds no packed section but a few, and a section read twice is one object.
  *   packed/…  neither of the release's bundles holds more than a few long texts of a definition as it is written, and `dist/` packs none.
+ *   panel/…   the panel packs more than the main thread (#5041): every file, and each `description`. The definitions are still the
+ *             same, and launch, which lists every component, unpacks only the few that others are made from.
+ *   catalog/… the panel's component catalog is the generated one, field by field, and its bundle holds no second copy of what
+ *             a definition says (`slim-catalog.mjs`, #5041).
  *
  * INDEPENDENCE (docs/34): `same/` compares two bundles, one built without the step. `packed/` looks for the sentences the
  * engine's own definitions hold, in a bundle built with the plugin list `build.mjs` names for a release, read from its text, so
@@ -16,7 +20,11 @@
  *
  * BY-NAME MUTATIONS (each proven red, then restored):
  *   - `packDefTextPlugin` replaced by `maintainerProsePlugin` in `build.mjs`'s main entry → `packed/sentences main.js`, in the
- *     panel's → `packed/sentences ui.html`;
+ *     `packPanelDefTextPlugin` in the panel's → `packed/sentences ui.html`;
+ *   - the panel's step without `description`, or with `READ_AT_LAUNCH` as its `plain` → `panel/packed`;
+ *   - `spacingOf` reading `props` for every definition → `panel/launch`;
+ *   - `slimCatalogPlugin` left out of the panel's list → `catalog/once` and `catalog/spacing`;
+ *   - a field dropped by `slim-catalog.mjs` and not put back by `src/ui/component-catalog.ts` → `catalog/same`, `catalog/rtl`;
  *   - a phrase put back wrong, or a lead character with no code of its own → `same/…`, `any/characters`;
  *   - a section written as a value, not a getter → `lazy/sections`;
  *   - `jsonOf` always null, so only sentences are packed → `packed/data`;
@@ -29,7 +37,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { componentDefs } from '@prism3/engine/components';
-import { defTextPacker, packDefText, packDefTextPlugin, phrasesModule } from './pack-def-text.mjs';
+import { COMPONENT_CATALOG_DATA } from '../studio/src/state/component-catalog-data';
+import { RTL_CATALOG_DATA } from '../studio/src/state/rtl-catalog-data';
+import { defTextPacker, packDefText, packDefTextPlugin, packPanelDefTextPlugin, phrasesModule } from './pack-def-text.mjs';
+import { slimCatalogPlugin } from './slim-catalog.mjs';
 import { chromeCss } from '../studio/chrome/esbuild-plugin.mjs';
 import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
 import { stripMaintainerProse, maintainerProsePlugin } from './strip-maintainer-prose.mjs';
@@ -46,9 +57,11 @@ const bundle = async (entry: string, plugins: Plugin[]): Promise<string> => (awa
   absWorkingDir: HERE, entryPoints: [entry], bundle: true, write: false, format: 'esm', target: 'es2020', logLevel: 'silent', plugins,
   minifySyntax: true, minifyWhitespace: true, loader: { '.css': 'text' }, define: { PRISM3_HOST: '"figma"', PRISM3_TEST_HOOKS: 'false', PRISM3_BUILD: '"test"', PRISM3_DEV: 'false', PRISM3_NETWORK: 'true' },
 })).outputFiles[0].text;
-const load = async (js: string): Promise<Record<string, unknown>> => import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+let loads = 0;
+/** The bundle, run. Numbered, since the same text twice is one module, its sections already built by whoever read it first. */
+const load = async (js: string): Promise<Record<string, unknown>> => import(`data:text/javascript;base64,${Buffer.from(`${js}\n//${loads++}`).toString('base64')}`);
 
-const strip = maintainerProsePlugin as Plugin, pack = packDefTextPlugin as Plugin;
+const strip = maintainerProsePlugin as Plugin, pack = packDefTextPlugin as Plugin, packPanel = packPanelDefTextPlugin as Plugin;
 type Def = { id: string };
 const REGISTRY = '../../packages/engine/components/index.ts';
 const [wholeJs, packedJs] = await Promise.all([bundle(REGISTRY, [strip]), bundle(REGISTRY, [pack])]);
@@ -95,12 +108,14 @@ ok(wrong.length === 0, 'any/characters', `${wrong.length} came back different, t
 const recipe = readFileSync(resolve(HERE, 'build.mjs'), 'utf8');
 /** The plugins `build.mjs` names for one bundle, found by one that only it has. */
 const listed = (own: string): string => new RegExp(`plugins: \\[([^\\]]*${own}[^\\]]*)\\]`).exec(recipe)?.[1] ?? '';
-const step = (list: string): Plugin => (/release \? packDefTextPlugin :/.test(list) ? pack : strip);
+const step = (list: string): Plugin => (/release \? packPanelDefTextPlugin :/.test(list) ? packPanel : /release \? packDefTextPlugin :/.test(list) ? pack : strip);
 const lists = { 'main.js': listed('slimLeverManifestPlugin'), 'ui.html': listed('dropMarkOutlinesPlugin') };
-ok(Object.values(lists).every((l) => l && !/(^|,)\s*packDefTextPlugin/.test(l)), 'packed/dist: dist/ keeps the text as written, for the gates that read it');
+ok(Object.values(lists).every((l) => l && !/(^|,)\s*pack(Panel)?DefTextPlugin/.test(l)), 'packed/dist: dist/ keeps the text as written, for the gates that read it');
+/** The panel's own steps, each only while `build.mjs` lists it. */
+const panelSteps = [step(lists['ui.html']), chromeCss() as Plugin, ...(lists['ui.html'].includes('slimCatalogPlugin') ? [slimCatalogPlugin as Plugin] : [])];
 const bundles = {
   'main.js': await bundle('src/main.ts', [step(lists['main.js']), slimReleaseIndexPlugin as Plugin]),
-  'ui.html': await bundle('src/ui/entry.ts', [step(lists['ui.html']), chromeCss() as Plugin]),
+  'ui.html': await bundle('src/ui/entry.ts', panelSteps),
 };
 /** The definitions `READ_AT_LAUNCH` leaves plain, by id. */
 const PLAIN = new Set(['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input']);
@@ -118,6 +133,44 @@ for (const [file, js] of Object.entries(bundles)) {
   ok(data > 400, `packed/data ${file}`, `only ${data} parts are written as data`);
   ok(left.length * 20 < sentences.size, `packed/sentences ${file}`, `${left.length} of ${sentences.size} are in it whole, the first "${left[0]?.slice(0, 60)}…". Is packDefTextPlugin in build.mjs's list for it?`);
 }
+
+// The panel's own definitions (#5041), built with the step `build.mjs` names for it.
+const panelJs = await bundle(REGISTRY, [step(lists['ui.html'])]);
+const panelDefs = (await load(panelJs)).componentDefs as Def[];
+const unlike = componentDefs.filter((d, i) => JSON.stringify(panelDefs[i]) !== JSON.stringify(defs.whole[i])).map((d) => d.id);
+ok(panelDefs.length === componentDefs.length && unlike.length === 0, 'panel/same: every definition in the panel is the one written, so its exports are too', unlike.join(', '));
+const more = new Set<string>();
+const plainOnly = (t: unknown): t is string => typeof t === 'string' && t.length >= 80 && /^[ -~]+$/.test(t) && !/["'`\\]/.test(t);
+for (const d of componentDefs) if (plainOnly(d.description)) more.add(d.description);
+const described = more.size;
+componentDefs.filter((d) => PLAIN.has(d.id)).forEach((d) => [d.accessibility, d.docs].forEach((v) => JSON.stringify(v, (_, x) => { if (plainOnly(x)) more.add(x); return x; })));
+const whole80 = [...more].filter((t) => bundles['ui.html'].includes(t));
+ok(described > 20 && more.size > described + 10, `panel/premise: ${more.size} more texts to look for, ${described} of them descriptions`);
+ok(whole80.length * 20 < more.size, 'panel/packed: the panel packs each description and the field definitions too', `${whole80.length} of ${more.size} are in it whole, the first "${whole80[0]?.slice(0, 60)}…"`);
+
+// The panel's component catalog (#5041): what it provides, against the generated data and the definitions' tiles.
+const provided = await load(await (async () => (await build({
+  absWorkingDir: HERE, stdin: { contents: `import './src/ui/component-catalog'; export { providedCatalog, rtlEntry } from '../studio/src/state/component-catalog'; export { componentDefs } from '@prism3/engine/components';`, resolveDir: HERE, loader: 'ts' },
+  bundle: true, write: false, format: 'esm', target: 'es2020', logLevel: 'silent', minifySyntax: true, plugins: panelSteps, define: { PRISM3_HOST: '"figma"', PRISM3_DEV: 'false', PRISM3_NETWORK: 'true' },
+})).outputFiles[0].text)());
+// What listing them read. Text field is read whole, since the other fields are made from it. Every other definition waits.
+const early = (provided.componentDefs as Def[]).filter((d) => !PLAIN.has(d.id)).filter((d) => ['props', 'docs'].some((k) => !waiting(d).includes(k))).map((d) => d.id);
+ok(early.length <= 3, 'panel/launch: listing the components unpacks none of them', `${early.length} have been: ${early.slice(0, 8).join(', ')}`);
+const listedNow = (provided.providedCatalog as () => Record<string, unknown>[])();
+const wantRows = COMPONENT_CATALOG_DATA.map((e) => ({ ...e, glyph: componentDefs.find((d) => d.id === e.id)?.tileGlyph ?? null }) as Record<string, unknown>);
+const apart = wantRows.flatMap((e, i) => Object.keys(e).filter((k) => JSON.stringify(listedNow[i]?.[k]) !== JSON.stringify(e[k])).map((k) => `${String(e.id)}.${k}`));
+ok(listedNow.length === wantRows.length && wantRows.length > 70 && apart.length === 0, `catalog/same: the panel lists the ${wantRows.length} generated entries, tiles added`, apart.slice(0, 6).join(', '));
+// A right-to-left set, by the id it is made from, written here: `rtl/x` and `_rtl/x` are `x`.
+const rtlEntry = provided.rtlEntry as (id: string) => Record<string, unknown> | undefined;
+const rtlApart = RTL_CATALOG_DATA.flatMap((e) => Object.entries({ ...e, glyph: componentDefs.find((d) => d.id === e.id.replace(/^_?rtl\//, ''))?.tileGlyph ?? null })
+  .filter(([k, v]) => JSON.stringify(rtlEntry(e.id)?.[k]) !== JSON.stringify(v)).map(([k]) => `${e.id}.${k}`));
+ok(RTL_CATALOG_DATA.length > 10 && rtlApart.length === 0, `catalog/rtl: and the ${RTL_CATALOG_DATA.length} right-to-left ones`, rtlApart.slice(0, 6).join(', '));
+const summaries = componentDefs.map((d) => d.summary).filter((t) => t.length >= 30 && /^[ -~]+$/.test(t) && !/["'`\\]/.test(t));
+const times = (t: string): number => bundles['ui.html'].split(t).length - 1;
+const twiceHeld = summaries.filter((t) => times(t) > 1);
+ok(summaries.length > 40 && summaries.every((t) => times(t) > 0), `catalog/premise: ${summaries.length} summaries are in the panel`);
+ok(twiceHeld.length === 0, 'catalog/once: the panel holds each summary once', `${twiceHeld.length} are in it twice, the first "${twiceHeld[0]}". Is slimCatalogPlugin in build.mjs's list for the panel?`);
+ok(COMPONENT_CATALOG_DATA.filter((e) => e.spacing.length).length > 10 && times('spacing:[{key:') === 0, 'catalog/spacing: nor a copy of its spacing', `${times('spacing:[{key:')} lists are in the panel`);
 
 if (failed) { console.error(`\n✗ ${failed} of ${executed} failed`); process.exit(1); }
 console.log(`\n✓ all passed — ${executed} assertions executed`);

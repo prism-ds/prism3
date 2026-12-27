@@ -219,6 +219,9 @@ export type FigmaNodePlan = {
    *  `on-fill` / `text.rest` and reaches the vector as a per-instance override. Verified to survive
    *  `createComponentFromNode` and nesting one level deeper into an instance. */
   descendantFills?: string;
+  /** For a `NESTED_INSTANCE`: the HOST's ink for the one TEXT inside it (#3038, `PartDef.hostInk: 'label'`), written on that
+   *  text as a per-instance override, as `descendantFills` is on the vectors. Carried only by a part that declares it. */
+  nestTextInk?: string;
   /** For a `NESTED_INSTANCE`: the NAME of the component to instantiate, and the whole reason this node
    *  type exists. A name for the same reason `bound` holds names — the plan is brand-invariant.
    *
@@ -774,6 +777,9 @@ export type AnatomyPlan = {
    *  left-to-right set's (#5510, owner decision 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a
    *  reversed row turns around, so it sorts by this where a plan carries it. No left-to-right plan does. */
   propertyOrder?: string[];
+  /** The Figma name of the switch the panel lists first (#5577, `figmaProperties.panelFirst`), on the plan for `gridAxis`'s
+   *  reason. Omitted where the def names none. */
+  panelFirst?: string;
   /** Carried onto the plan rather than dropped, so the ceilings travel WITH the artifact that
    *  fails to honor them. A plan whose `codeOnly` is empty is claiming Figma holds everything. */
   codeOnly: string[];
@@ -1187,6 +1193,13 @@ const nestPreferOf = (defId: string, part: string, p: PartDef): string => {
   for (const k of Object.keys(p.overrides?.texts ?? {})) if (!d.figmaProperties.texts?.[k]) return fail(`has no text property '${k}' to override`);
   for (const k of Object.keys(p.overrides?.swaps ?? {})) if (!d.figmaProperties.swaps?.[k]) return fail(`has no swap property '${k}' to override`);
   return id;
+};
+
+/** A nest whose words take the host's ink (#3038, `hostInk: 'label'`), checked against the registry: the ink lands on the one
+ *  text the nested component draws, so one with none, or several, is refused. */
+const oneTextOf = (defId: string, part: string, p: PartDef): void => {
+  const texts = Object.entries(componentDefs.find((x) => x.id === p.nests)?.anatomy?.parts ?? {}).filter(([, q]) => q.kind === 'text').map(([n]) => n);
+  if (texts.length !== 1) throw new Error(`${defId}: anatomy part '${part}' pushes its label ink into '${p.nests}', which draws ${texts.length} texts [${texts.join(', ')}] and must draw one (#3038)`);
 };
 
 /**
@@ -2234,6 +2247,7 @@ export const figmaAnatomyPlan = (
     const paints: { fills?: string; strokes?: string } = {};
     let gradientFill: FigmaNodePlan['gradientFill'];
     let descendantFills: string | undefined;
+    let nestTextInk: string | undefined;
     if (p.kind === 'box') {
       // THIS LINE USED TO READ `p.kind === 'box' && p.role === 'target'`, and that was #933: `role`
       // answers "what does the user click", and it was also deciding "what carries colour". The two
@@ -2339,8 +2353,9 @@ export const figmaAnatomyPlan = (
       // as a glyph part of the host would resolve it, so the disabled branch asks for the on-fill form where the host's
       // disabled fill lands. Where the host keys nothing for the slot at this coordinate, nothing is pushed and the
       // nested component's own ink stands. The ink rides `descendantFills` on the NESTED_INSTANCE, which both executors
-      // already paint on every VECTOR inside the node (#2380), so no executor code moves.
-      descendantFills = paintOf(p.hostInk);
+      // already paint on every VECTOR inside the node (#2380). The words' ink (#3038) rides `nestTextInk` instead.
+      if (p.hostInk === 'label') { oneTextOf(def.id, name, p); nestTextInk = paintOf('label'); }
+      else descendantFills = paintOf(p.hostInk);
     }
 
     // The placeholder lands only on a TEXT node, and only where the def declares a TEXT property for
@@ -2686,6 +2701,7 @@ export const figmaAnatomyPlan = (
       ...(gradientFill ? { gradientFill } : {}),
       // An inset instance's ink travels with it, onto the child (below): the wrapper frame draws nothing.
       ...(descendantFills && glyphInset === undefined ? { descendantFills } : {}),
+      ...(nestTextInk ? { nestTextInk } : {}),
       ...(p.layout
         ? {
             layoutMode: p.layout.direction === 'row' ? ('HORIZONTAL' as const) : ('VERTICAL' as const),
@@ -2751,6 +2767,7 @@ export const figmaAnatomyPlan = (
     codeOnly: codeOnlyText(a.codeOnly),
     derived: { ...(a.derived ?? {}) },
     ...(def.figmaProperties?.gridAxis ? { gridAxis: def.figmaProperties.gridAxis } : {}),
+    ...(def.figmaProperties?.panelFirst ? { panelFirst: booleanFigmaName(def.figmaProperties.panelFirst, def.figmaProperties.booleans![def.figmaProperties.panelFirst]!) } : {}),
     ...(def.figmaProperties?.pressState ? { pressState: def.figmaProperties.pressState } : {}),
     footprintVaries: [...(def.figmaProperties?.footprintVaries ?? [])],
     ...(() => {
@@ -3895,7 +3912,7 @@ export const planBoundVars = (n: FigmaNodePlan): string[] =>
 
 /** This node's own paint variables (not its children's). */
 const paintVarsOwn = (n: FigmaNodePlan): string[] =>
-  [n.paints?.fills, n.paints?.strokes, n.descendantFills, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)].filter((x): x is string => !!x);
+  [n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)].filter((x): x is string => !!x);
 
 /** Every variable name a plan REFERENCES without binding — the two geometry names Figma's `x`/`y`
  *  cannot bind but which the payload still resolves by name to read values from.
@@ -4078,6 +4095,9 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
+  // The one switch a def puts at the top (#5577, `figmaProperties.panelFirst`).
+  const lead = grouped.findIndex((p) => p.name === plans[0]?.panelFirst);
+  if (lead > 0) grouped.unshift(...grouped.splice(lead, 1));
   // A right-to-left set lists its properties as the left-to-right set does (#5510, `AnatomyPlan.propertyOrder`).
   const order = plans[0]?.propertyOrder;
   if (!order) return grouped;

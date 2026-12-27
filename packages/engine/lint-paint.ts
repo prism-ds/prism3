@@ -279,6 +279,9 @@
  * ancestor's fill. EXPECTED is the token tier's own pairing (`resolveAllModes` → `roles[ink].against`), a tier the def
  * does not author and the projector never reads. The def's key spelling (`disabled.icon.on-fill`) is never consulted.
  *
+ * (c) A nest's WORDS (`hostInk: 'label'`, #3038) take an ink whose role is not contracted to the fill, so theirs is
+ * measured: at least 4.5:1 on that fill, in every corpus brand and mode.
+ *
  * ITS LIMITS, STATED. The ancestor is the nearest one in the HOST's plan that paints a fill; a nested component's own
  * fill is not in the host's plan, so a push into a component that paints its own fill under the glyph is out of reach
  * (none does today: a flush button has no fill). The arm fails if it measured no push at all.
@@ -348,7 +351,7 @@ import { leverManifest } from './levers';
 // modules by #988's rule; importing a gate SCRIPT here would run its sweep (and possibly its exit)
 // during this file's import.
 import { corpus, MINIMAL_BRAND } from './token-contract';
-import { resolveAllModes } from './modes';
+import { contrastOnSurface, resolveAllModes } from './modes';
 import { contrast, hexToRgb } from './color';
 import { localeFreeCompare } from './locale-free-order';
 
@@ -857,6 +860,7 @@ const paintRows = (n: FigmaNodePlan, path: string, member: string, out: string[]
   if (n.paints?.fills) out.push(`${member}|${p}|fills=${n.paints.fills}`);
   if (n.paints?.strokes) out.push(`${member}|${p}|strokes=${n.paints.strokes}`);
   if (n.descendantFills) out.push(`${member}|${p}|descendantFills=${n.descendantFills}`);
+  if (n.nestTextInk) out.push(`${member}|${p}|nestTextInk=${n.nestTextInk}`);
   // A GRADIENT fill (#1318) is one row carrying its matrix and both stops in order — so a swapped stop
   // order, a moved direction or a rebound stop each changes the hash, where a row per variable would let
   // a swap of the two stops hash identically.
@@ -1152,7 +1156,7 @@ const reachability = (): { covered: { id: string; reached: number; total: number
     const walk = (n: FigmaNodePlan): void => {
       // A gradient's stops are paint too (#1318) — without them the clear ends a directional veil fades to
       // read as bound and painting nothing.
-      for (const v of [n.paints?.fills, n.paints?.strokes, n.descendantFills, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)]) if (v) hit.add(v);
+      for (const v of [n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)]) if (v) hit.add(v);
       for (const c of n.children) walk(c);
     };
     for (const size of sizes) for (const c of combos) for (const st of states)
@@ -1362,10 +1366,11 @@ const hostInks = (): { fails: string[]; checked: number; parts: string[] } => {
   const fails: string[] = [];
   const roleOf = (v: string) => v.replace(/^color\//, '').replace(/\//g, '.');
   // EXPECTED, resolved once: each role's contract surface, per brand and mode.
-  const tiers: { at: string; roles: Record<string, { against?: string } | undefined> }[] = [];
+  const tiers: { at: string; roles: Record<string, { against?: string; hex?: string } | undefined> }[] = [];
   for (const { id, theme } of corpus())
-    for (const m of resolveAllModes(theme)) tiers.push({ at: `${id.split(' ')[0]}/${m.mode}`, roles: m.roles as Record<string, { against?: string } | undefined> });
+    for (const m of resolveAllModes(theme)) tiers.push({ at: `${id.split(' ')[0]}/${m.mode}`, roles: m.roles as Record<string, { against?: string; hex?: string } | undefined> });
   const pushes = new Map<string, { node: string; ink: string; ground: string | undefined; coords: number }>();
+  const words = new Map<string, { node: string; ink: string; ground: string | undefined }>();
   const declared: string[] = [];
   for (const def of censusable()) {
     const parts = def.anatomy!.parts;
@@ -1379,6 +1384,10 @@ const hostInks = (): { fails: string[]; checked: number; parts: string[] } => {
         const e = pushes.get(k) ?? { node: `${def.id}${here}`, ink: n.descendantFills, ground, coords: 0 };
         e.coords++;
         pushes.set(k, e);
+      }
+      if (n.nestTextInk) {
+        if (part?.hostInk !== 'label') fails.push(`host ink: ${def.id}${here} colors the words of its nest in '${n.nestTextInk}' without declaring hostInk 'label' (#3038)`);
+        words.set(`${def.id}${here}|${n.nestTextInk}|${ground}`, { node: `${def.id}${here}`, ink: n.nestTextInk, ground });
       }
       const under = n.paints?.fills ?? ground;
       for (const c of n.children) walk(c, here, under);
@@ -1398,9 +1407,19 @@ const hostInks = (): { fails: string[]; checked: number; parts: string[] } => {
       .map((t) => `${t.at} (${t.roles[roleOf(e.ink)] ? `against ${String(t.roles[roleOf(e.ink)]!.against)}` : 'no such role'})`);
     if (off.length) fails.push(`host ink: ${e.node} pushes '${e.ink}' onto '${e.ground}' at ${e.coords} coordinate(s), but the token tier measures that ink against another surface in ${off.length} of ${tiers.length} brand-modes: ${off.slice(0, 3).join(', ')}`);
   }
+  // WORDS (#3038): measured, not matched. `text.primary` is contracted to the page and Banner lays it on five tints, so the
+  // role's own `against` can't answer. Every pair clears 4.5:1 in every brand and mode, over every color a see-through tint shows.
+  for (const w of words.values()) {
+    const off = tiers.flatMap((t) => {
+      const ink = t.roles[roleOf(w.ink)]?.hex, r = ink && w.ground ? contrastOnSurface(hexToRgb(ink), t.roles as never, roleOf(w.ground)) : NaN;
+      return r >= 4.5 && Number.isFinite(r) ? [] : [`${t.at} ${Number.isFinite(r) ? `${r.toFixed(2)}:1` : 'not measured'}`];
+    });
+    if (off.length) fails.push(`host ink: ${w.node} colors its nest's words '${w.ink}' on '${w.ground}', under 4.5:1 in ${off.length} of ${tiers.length} brand-modes: ${off.slice(0, 3).join(', ')}`);
+  }
+  if (words.size === 0) fails.push('host ink: no nested words take a host\'s ink, so the contrast of none was measured (#3038)');
   if (pushes.size === 0) fails.push(`host ink: the arm measured ZERO pushed inks across ${declared.length} declared hostInk part(s) — its scope has gone empty, and a pass over nothing is not a pass`);
   if (tiers.length === 0) fails.push('host ink: no corpus brand resolved — EXPECTED is missing, so nothing was checked');
-  return { fails, checked: pushes.size, parts: declared };
+  return { fails, checked: pushes.size + words.size, parts: declared };
 };
 
 type PaintKind = 'fill' | 'stroke' | 'text' | 'icon';
@@ -1549,6 +1568,7 @@ const drawnPaints = (defs: readonly ComponentDef[] = componentDefs): { drawn: Dr
         if (n.type === 'GLYPH') glyphs.add(at);
         found.push([n.type === 'GLYPH' ? INLINE_GLYPHS[at]?.kind : n.type === 'INSTANCE_SWAP' || n.type === 'NESTED_INSTANCE' ? 'icon' : undefined, n.descendantFills]);
       }
+      if (n.nestTextInk) found.push(['text', n.nestTextInk]);
       // A color this walk does not read is a paint the rule would silently miss: count every color name on the node.
       const named = JSON.stringify({ ...n, children: undefined }).match(/"color\/[^"]+"/g)?.length ?? 0;
       if (named !== found.length) fails.add(`paint kind: ${at} (${n.type}) carries ${named} color variable(s) and this arm reads ${found.length} — a plan field paints that drawnPaints() does not know`);

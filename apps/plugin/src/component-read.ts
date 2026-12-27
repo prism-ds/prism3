@@ -297,6 +297,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
     const put = (role: ReadRole, v: ReadPaint[]): void => { if (v.length) m.set(role, JSON.stringify(v)); };
     const fills = n.fillStyle ? [styled(n.fillStyle)] : (n.fills ?? []).map(paint);
     put(n.type === 'TEXT' ? 'ink' : 'fill', fills);
+    if (n.words) put('ink', n.words.map(paint));   // a nested component's words, in this one's color (#3038)
     put('stroke', n.strokeStyle ? [styled(n.strokeStyle)] : (n.strokes ?? []).map(paint));
     put('icon', (n.glyph ? [...outlines(n, 'fills'), ...outlines(n, 'strokes')] : n.inner ?? []).map(paint));
     return m;

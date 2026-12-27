@@ -297,7 +297,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `nestItemPrefers` | the same, for a default item inside the component you nest (Dialog's Cancel) |
 | `nestTexts` | the older way to set a nested instance's text. A new def uses `overrides` |
 | `nestPaddingBlock` | the nested instance's own block padding, overridden in Figma only (Password field's Show) |
-| `hostInk` | a nested glyph that takes the host's icon ink, because the host lays a ground under it |
+| `hostInk` | the ink of the host's that a nested component takes, because the host lays a ground under it: `icon` for its glyph (Counter), `label` for its words (Banner's action). One ink in every state of the nested component |
 | `hostInkStates` | the states `hostInk` is pushed at, for a host that also keys `icon` at rest (Number input: `disabled`) |
 | `fixedPaint` | content that keeps its own colors, such as a provider's logo |
 | `aspectLock` | a slot or nest whose width follows its content's proportion (a payment tile) |
@@ -459,6 +459,7 @@ below is yours, and read the field's comment in `packages/engine/component-schem
 |---|---|
 | `stateAxis` | the def's `states` project as a variant axis; name it and list the projected values (a code-only state stays out) |
 | `slotAxes` | slot presence moves the box's padding (Button only, above) |
+| `panelFirst` | the switch the properties panel lists before everything else, where the owner chose one (Banner: `icon`). A key of `booleans` |
 | `gridAxis` | which axis runs across the set's columns; absent, the axis with the most values does |
 | `variantAxisNames` | a variant axis whose panel name differs from its code name |
 | `excludeCoordinates` | a sparse grid (above) |
