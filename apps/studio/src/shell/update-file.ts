@@ -1343,8 +1343,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         chev.append(glyph('chevr'));
       }
       // #4472 (Q-AM1 A): the brands this Theme step adds or stops writing, by name, and what becomes of frames set to one
-      // that goes. A row left out of this update draws no lines, since nothing then changes.
-      const brandLines = themeChanges && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName()).map((l) => line('update-theme-brand', l)) : [];
+      // that goes. A row left out of this update draws no lines, since nothing then changes; nor while the count is out, since
+      // the brands in the one held may be from before a write.
+      const brandLines = themeChanges && !countOut && !liveAtOpen?.error ? brandChangeLines(liveAtOpen?.brands ?? null, shownName()).map((l) => line('update-theme-brand', l)) : [];
       const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
         word: state, held: !on && !!themeChanges, end: chev, extra: brandLines,

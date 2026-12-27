@@ -37963,6 +37963,7 @@ console.log(`\n#4472 — removing, undoing and adding a brand, beside page palet
 // Every word, color name and count here is typed, or read before the step and held against what it is after. MUTATIONS → by name:
 // `colorsOf` reading the swaps alone (state/file-brands.ts) → `Remove takes Harbor`; `restoreInput` in `undoLastLoad` given the
 // brand after the removal → `Undo remove brings the brand back`; `brandLines` always [] (shell/update-file.ts) → `Theme says` and `Updates says`.
+// `!countOut` dropped from `brandLines` → `until the count after the run lands`.
 // One row a brand but the main one, which can't be removed.
 const brandRows = (page, n) => page.waitForFunction((k) => document.querySelectorAll('[data-p3="file-brand"]').length === k, n, WAIT);
 const removeLast = async (page, left) => {
@@ -38071,6 +38072,12 @@ const removeLast = async (page, left) => {
     await updatesOpen(page);
     await file();
     await hooks.need(page, '.p3-upd-qrow[data-id="rtl/text-field"]', WAIT);
+    // #6631 (Q-UT1 A): Updates keeps the untick through its close, and an Undo remove loads no other brand.
+    const kept = await itemToggle(page, 'theme').getAttribute('aria-checked');
+    ok(kept === 'false', `${where}: after Undo remove, Theme is still unticked, as the person left it (${kept})`);
+    await hooks.click(itemToggle(page, 'theme'), WAIT);
+    await file();
+    await page.waitForFunction(() => document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"] [role="checkbox"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
     const c = await shown(), rows = await page.locator('[data-p3="file-brand"]').count();
     ok(rows === 1 && JSON.stringify(c) === JSON.stringify({ brand: [], set: ['+ Icon', 'true'] }), `${where}: after Undo remove nothing is said of Brand B, and the set is listed as before (${JSON.stringify(c)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
@@ -38111,6 +38118,47 @@ const removeLast = async (page, left) => {
     const lines = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((n) => n.textContent));
     ok(sent[0]?.type === 'apply-theme' && !JSON.stringify(sent[0].input).includes('brand-3') && JSON.stringify(lines) === '["Adds Brand 3."]',
       `${where}: the run wrote the brand as it was, and then Updates says the new one is still to be added (${JSON.stringify(lines)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The count from before a write is wrong about the file's brands, so Theme says nothing of them until the next one lands.
+{
+  const where = '4472-meet figma light 1280, the count after a run is slow';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const lines = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((n) => n.textContent));
+  let at = 'the rename';
+  try {
+    await pHost(page, []);
+    await page.evaluate(() => { const H = window.__h; H.extra = { brands: ['brand-b'], present: ['button'] }; H.post({ type: 'file-sets', present: ['button'], setUp: true, due: {}, queued: [] }); });
+    await goPlace(page, 'brand');
+    const first = await page.evaluate(() => window.__h.seq);
+    await hooks.fill(page.locator('[data-p3="file-brand-name"]').last(), 'Summer');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((n) => window.__h.seq > n, first, WAIT);
+    await updatesOpen(page);
+    at = 'the run';
+    await hooks.need(page, '[data-p3="update-go"]:not([disabled])', WAIT);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'apply-theme'), null, WAIT);
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    at = 'the add';
+    // From here the count is asked and not answered, as in a large file.
+    const asked = await page.evaluate(() => { window.__h.count = false; return window.__h.seq; });
+    await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+    await brandRows(page, 2);
+    await page.evaluate(() => { const H = window.__h; H.extra.brands = ['summer']; H.post({ type: 'apply-result', ok: true, modes: 'written', completed: true, headline: '✓ applied', summary: 's', lines: ['done'] }); });
+    await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
+    at = 'after the run';
+    await updatesOpen(page);
+    await hooks.need(page, '[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"]', WAIT);
+    const waiting = await lines();
+    ok(JSON.stringify(waiting) === '[]', `${where}: #4472: until the count after the run lands, Theme doesn't say the renamed brand is still to be added, or its old name dropped (${JSON.stringify(waiting)})`);
+    await page.evaluate(() => window.__h.counted());
+    await page.locator('[data-p3="update-theme-brand"]').waitFor({ timeout: 5000 }).catch(() => {});
+    const landed = await lines();
+    ok(JSON.stringify(landed) === '["Adds Brand 3."]', `${where}: #4472: once it lands, Theme names only the brand still to be added (${JSON.stringify(landed)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);

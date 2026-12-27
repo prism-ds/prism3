@@ -59,3 +59,7 @@ up, behind a tick and a confirm, and the same order of updates run through `main
 nothing here or on `main` removes it, and what did is not known: Figma itself wasn't tested. `test-prune-main.ts` now holds that
 order, a frame on a page nobody opened, and a published library. A Clean up saves a version named "Saved before Prism3 removed
 stale items" first, so the file's version history says whether one ran.
+
+The live check also saw Theme say "Adds Brand 3 Light. Stops writing Brand 3." after both were written. The Queue was holding the
+count from before the run, which is #6713, and #6719 takes the new one. One part was this change's own: while that count is out,
+the row says nothing of whether Theme differs, but still named brands from the old one. It names none now until the count lands.
