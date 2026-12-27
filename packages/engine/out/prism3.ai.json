@@ -7907,42 +7907,42 @@
       ]
     },
     "interactive.neutral.subtle-fill.hover": {
-      "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.50`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
+      "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.30`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
       "meaning": "Interactivity / actions",
       "when_to_use": "The neutral fill at a set opacity, laid over `background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface.",
       "avoid_when": "Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`). On an inverse band, use `inverse.interactive.neutral.overlay.*`.",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.30}"
         },
         "dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.40}"
         },
         "hc-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.30}"
         },
         "hc-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.40}"
         },
         "brand-b-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.30}"
         },
         "brand-b-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.40}"
         },
         "brand-b-hc-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.30}"
         },
         "brand-b-hc-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.40}"
         }
       },
       "tracks": [
@@ -7952,49 +7952,49 @@
         {
           "token": "interactive.neutral.text.hover",
           "min": "4.5:1",
-          "ratio": 12.82,
+          "ratio": 14.01,
           "composited_over": "background.primary",
           "requirement": "MUST keep `interactive.neutral.text.hover` at 4.5:1 or more on `interactive.neutral.subtle-fill.hover` composited over `background.primary` in light, dark, brand-b-light and brand-b-dark modes, and at 7:1 or more in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
         }
       ]
     },
     "interactive.neutral.subtle-fill.pressed": {
-      "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
+      "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.40`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
       "meaning": "Interactivity / actions",
       "when_to_use": "The neutral fill at a set opacity, laid over `background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface.",
       "avoid_when": "Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`). On an inverse band, use `inverse.interactive.neutral.overlay.*`.",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.40}"
         },
         "dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.50}"
         },
         "hc-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.40}"
         },
         "hc-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.50}"
         },
         "brand-b-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.40}"
         },
         "brand-b-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.50}"
         },
         "brand-b-hc-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.40}"
         },
         "brand-b-hc-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.50}"
         }
       },
       "tracks": [
