@@ -269,6 +269,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `positionWhen` | one part that sits at the start, center or end by member (a switch's thumb). Never two parts gated to one value each |
 | `center` | a root that centers its children in a full-width bar at one value of an axis (Tabs) |
 | `rowGap` | the space between the lines of a wrapping row |
+| `overlap` | the step a box's children overlap by, in place of `gap`: a negative gap in Figma, a negative margin in code |
 | `paddingTop` | the space above a part a boolean hides, so the space hides with it |
 | `firstLine` | a glyph beside a text that can wrap, centered on the text's first line |
 | `verticalAlign` | where the glyphs sit in a text's own box, when it isn't centered |
