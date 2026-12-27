@@ -82,7 +82,7 @@ export const SIZE_PARTS: Record<string, string> = {
 export const SIZE_DERIVED: Record<string, 'all' | 'nests' | readonly string[]> = {
   badge: 'all',
   skeleton: 'all',
-  // #2456: no component nests Title yet, so `nests` would leave it medium alone. Held for the owner (Q-TR12).
+  // #2456: Title keeps its four sizes whatever its hosts keep (Q-TR12 A as built, held for the owner).
   title: 'all',
   spinner: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral'],
   'field-label': 'nests',

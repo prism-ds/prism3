@@ -27373,8 +27373,8 @@ arm: {
       'toggle-button': 3, 'toggle-icon-button': 3,
       // Choice tile (#3102): the group loses the tiebreak to Radio.Group and Checkbox.Group; the tile is its part.
       'choice-tile-group': 3, 'choice-tile': 9,
-      // Title (#2456): supports the components that will nest it. 3 until its first host lands: 6 needs a registered host.
-      title: 3,
+      // Title (#2456): a part its hosts nest, as Field label is. Toast is the first.
+      title: 6,
       // Avatar (#4110): a top-level component that supports another, a list row, a card or a comment.
       avatar: 3,
     };
@@ -49804,20 +49804,8 @@ arm: {
   ok(one.length === 28 && styleOff(one, 'default').length === 0 && none.length === 14 && !none.some((p) => /weight=/.test(planComponentName(p))),
     `#2456 title/one body weight: 28 members stay, body regular and bold sharing one style and label keeping two; one weight in both ramps drops the axis (${one.length}, ${none.length}; off: ${styleOff(one, 'default').slice(0, 2).join('; ') || 'none'})`);
 
-  // THE ROW (Q-TR1 A), over a trial Toast that is never registered: its message becomes a nested Title, body small regular
-  // inverse. No shipped def uses the helper yet.
-  const toast = componentDefs.find((d) => d.id === 'toast')!;
-  const { glyphCell: _g, message: _m, content, ...kept } = toast.anatomy!.parts as Record<string, PartDef>;
-  const { 'glyph-cell': _c, type: _t, ...tokens } = toast.tokens;
-  const { message: _x, ...texts } = toast.figmaProperties!.texts ?? {};
-  const trial = {
-    ...toast, tokens, figmaProperties: { ...toast.figmaProperties!, texts }, composition: { ...toast.composition, composesWith: [...toast.composition.composesWith, 'title'] },
-    anatomy: { ...toast.anatomy!, parts: { ...kept, ...titleRow({
-      row: { name: 'content', grow: true, gap: content!.gap!, sizing: { x: 'hug', y: 'hug' } } as never,
-      glyph: { size: 'glyph-size', children: ['successGlyph'], presentWhen: { intent: ['success'] } },
-      title: { variant: { ramp: 'body', size: 'small', weight: 'regular', surface: 'inverse' }, text: 'Saved' },
-    }) } },
-  } as ComponentDef;
+  // THE ROW (Q-TR1 A), on the shipped Toast: its message is a nested Title, body small regular inverse.
+  const trial = componentDefs.find((d) => d.id === 'toast')!;
   const errs = validateComponentDef(trial).errors;
   const row = errs.length ? undefined : figmaAnatomySet(trial, { swapTarget: 'placeholder' }).find((p) => /intent=success/.test(planComponentName(p)))?.root.children.find((c) => c.name === 'content');
   const cell = row?.children.find((c) => c.name === 'titleCell'), nested = cell?.children[0];
@@ -51841,9 +51829,17 @@ arm: {
   }).map(planComponentName);
   ok(glyphBad.length === 0, `#2668 #5483 toast glyph: success shows status-success-solid, Banner's glyph, on inverse.icon.success at icon.size.sm, 12px from the message; neutral shows no glyph (call 3 A)${glyphBad.length ? ` — WRONG: ${glyphBad.join(', ')}` : ''}`);
 
-  // THE MESSAGE: inverse.text.primary, wrapping, the "Status message" placeholder. Its size is #3165's arm, below.
-  const msgBad = plans.filter((p) => { const m = find(p.root as TN, 'message'); return !(m && m.paints?.fills === 'color/inverse/text/primary' && m.layoutGrow === 1); }).map(planComponentName);
-  ok(msgBad.length === 0, `#2668 toast message: inverse.text.primary, wrapping across the row${msgBad.length ? ` — WRONG: ${msgBad.join(', ')}` : ''}`);
+  // THE MESSAGE (#2456): a nested Title on the inverse surface, across the row, reading "Status message" and exposed nowhere
+  // (Q-TR7 A). Its ink is the Title member's own. Its size is #3165's arm, below.
+  const inks = figmaAnatomySet(componentDefs.find((d) => d.id === 'title')!, {});
+  const msgBad = plans.filter((p) => {
+    const cell = find(p.root as TN, 'titleCell'), m = find(p.root as TN, 'title');
+    const own = inks.find((t) => Object.entries(m?.nestVariant ?? { none: '' }).every(([k, v]) => ((t.coord as Record<string, string>)[k] ?? (k === 'size' ? t.size : undefined)) === v));
+    return !(m?.nestTarget === 'title' && JSON.stringify(m.nestVariant) === JSON.stringify({ ramp: 'body', size: 'small', weight: 'regular', surface: 'inverse' })
+      && (own?.root.children[0] as unknown as TN | undefined)?.paints?.fills === 'color/inverse/text/primary' && cell?.layoutGrow === 1 && (m as { layoutAlign?: string }).layoutAlign === 'STRETCH'
+      && JSON.stringify(m.nestOverrides) === JSON.stringify([{ property: 'title text', type: 'TEXT', value: 'Status message' }]) && !(m as { nestExpose?: unknown }).nestExpose);
+  }).map(planComponentName);
+  ok(msgBad.length === 0, `#2668 #2456 toast message: a nested Title in inverse.text.primary reading "Status message", wrapping across the row, not exposed (Q-TR7 A)${msgBad.length ? ` — WRONG: ${msgBad.join(', ')}` : ''}`);
 
   // THE CONTROLS (calls 7, 8, 9): the action a text Button, small, inverse, off, reading "Action"; the close an
   // the neutral FlushIconButton, flush, small, on, showing the close glyph (Q386); 4px apart, at the end edge.
@@ -51856,13 +51852,13 @@ arm: {
       && ctl?.bound?.itemSpacing === 'space/050' && JSON.stringify(ctl.children.map((c) => c.name)) === JSON.stringify(['action', 'close']));
   }).map(planComponentName);
   ok(ctlBad.length === 0, `#2668 toast controls: a text Button small inverse (off, "Action") then the neutral FlushIconButton flush small (on, close glyph), 4px apart (calls 7 A, 8 A, Q386)${ctlBad.length ? ` — WRONG: ${ctlBad.join(', ')}` : ''}`);
-  ok(JSON.stringify(td.composition?.composesWith) === JSON.stringify(['button', 'flush-icon-button']),
-    `#2668 toast nests exactly Button and the neutral FlushIconButton (got ${JSON.stringify(td.composition?.composesWith)})`);
+  ok(JSON.stringify(td.composition?.composesWith) === JSON.stringify(['button', 'flush-icon-button', 'title']),
+    `#2668 #2456 toast nests exactly Button, the neutral FlushIconButton and Title (got ${JSON.stringify(td.composition?.composesWith)})`);
 
-  // THE PROPERTIES (calls 8, 13): message "Status message"; action off; close on. Lowercase names (Q345).
+  // THE PROPERTIES (calls 8, 13): action off; close on. Lowercase names (Q345). No `message`: it is edited on the Title's layer (Q-TR7 A).
   ok(JSON.stringify(planSetProperties(plans)) === JSON.stringify([
-    { name: 'message', type: 'TEXT', default: 'Status message' }, { name: 'action', type: 'BOOLEAN', default: false }, { name: 'close', type: 'BOOLEAN', default: true },
-  ]), `#2668 toast properties: message "Status message", action off, close on, all lowercase (got ${JSON.stringify(planSetProperties(plans))})`);
+    { name: 'action', type: 'BOOLEAN', default: false }, { name: 'close', type: 'BOOLEAN', default: true },
+  ]), `#2668 #2456 toast properties: action off and close on, both lowercase, and no message (got ${JSON.stringify(planSetProperties(plans))})`);
 
   // THE CODE-SIDE BEHAVIOR (calls 4, 5, 6, 10), each stated in codeOnly and the props as literals.
   const co = codeOnlyText(td.anatomy!.codeOnly).join('\n');
@@ -52073,10 +52069,10 @@ arm: {
 // one line with no action and 52 at comfortable with the action. ACTUAL is the projected plan, its text style read as
 // the EMITTED composite and its bound variables resolved through each brand's emitted tree, never through the def's
 // tokens. Mutation: the message back to `type.body.md.default` → `#3165 toast message size`.
-// The glyph takes #3153's line-box cell (the #3169 review, option a): a cell whose floor is the message's own line box,
-// centring the glyph, inside a top-aligned `content`. EXPECTED: the cell's floor equals the line the message's emitted
-// composite resolves to, so the glyph's middle IS line one's. Mutation: the cell's floor bound to a size step instead of
-// the line box → `#3165 toast glyph`.
+// #2456: the message is a nested Title, so its style is read off the Title member the plan names. The row is `firstLine`:
+// top-aligned, naming the glyph's own size and the nested title, whose two cells the executor pads. EXPECTED: that
+// construction, with no cell floor or padding of its own. Where the glyph then sits is `test-first-line.ts`'s to measure.
+// Mutation: `glyph.size` naming another key, or the row centered → `#3165 toast glyph`.
 {
   type PN = { name: string; type?: string; children: PN[]; bound?: Record<string, string>; counterAxisAlignItems?: string; textStyle?: string; nestTarget?: string; visible?: boolean };
   const find = (n: PN, name: string): PN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
@@ -52085,6 +52081,7 @@ arm: {
   const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
   const td = componentDefs.find((d) => d.id === 'toast')!;
   const button = componentDefs.find((d) => d.id === 'button')!;
+  const titles = figmaAnatomySet(componentDefs.find((d) => d.id === 'title')!, {});
   // The action's height is the small Button's own bound height floor, read off Button's plan (the nest's variant), not typed.
   const actionPlan = figmaAnatomySet(button, { swapTarget: 'placeholder' }).find((p) => p.size === 'small' && (p.coord as Record<string, string>).appearance === 'text');
   const actionHeightVar = (actionPlan?.root as PN | undefined)?.bound?.minHeight;
@@ -52107,7 +52104,8 @@ arm: {
   for (const density of ['compact', 'comfortable', 'spacious'] as const) {
     const plans = figmaAnatomySet(applySpacingDensity(td, density), { swapTarget: 'placeholder' });
     for (const p of plans) {
-      const r = p.root as PN, msg = find(r, 'message'), glyph = find(r, 'successGlyph'), close = find(r, 'close'), content = find(r, 'content'), cell = find(r, 'glyphCell');
+      const r = p.root as PN, nested = find(r, 'title') as (PN & { nestVariant?: Record<string, string> }) | undefined, glyph = find(r, 'successGlyph'), close = find(r, 'close'), content = find(r, 'content') as (PN & { firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string } }) | undefined, cell = find(r, 'glyphCell');
+      const msg = nested && titles.find((t) => t.size === nested.nestVariant?.size && ['ramp', 'weight', 'surface'].every((k) => (t.coord as Record<string, string>)[k] === nested.nestVariant?.[k]))?.root.children[0] as PN | undefined;
       for (const w of worlds.filter((x) => x.density === density)) {
         const v = (name: string | undefined) => (name ? num(w.root, at(w.root, name.replace(/\//g, '.'))) : 0);
         const at1 = `${planComponentName(p)} ${w.brand} ${density}`;
@@ -52116,17 +52114,16 @@ arm: {
         if (fontSize !== 14) sizeBad.push(`${at1}: ${msg?.textStyle} is ${fontSize}px`);
         // The close is a flush glyph at the small rung (the FlushIconButton plan's own box), the glyph its bound width.
         const closeH = close ? v('icon/size/sm') : 0, glyphH = glyph ? v(glyph.bound?.height) : 0;
-        // The cell hugs the glyph over its floor, so it is max(floor, glyph) tall; the glyph centers in it.
-        const cellFloor = cell ? v(cell.bound?.minHeight) : 0, cellH = cell ? Math.max(cellFloor, glyphH) : glyphH;
+        // The shorter of the glyph and the line is padded down to the other's middle, so the row's first line is the taller of them.
+        const cellH = glyph ? Math.max(line, glyphH) : 0;
         const padT = v(r.bound?.paddingTop), padB = v(r.bound?.paddingBottom), floor = v(r.bound?.minHeight);
         const height = (lines: number, controls: number) => Math.max(floor, padT + Math.max(cellH, lines * line, controls) + padB);
         measured++;
         const one = height(1, closeH);
         if (Math.abs(one - EXPECT[density]) > 0.5) offLadder.push(`${at1}: ${one.toFixed(1)} (want ${EXPECT[density]})`);
-        // The glyph sits in the line-box cell, the cell top-aligned in `content` beside line one: the cell's floor is the
-        // line, so the glyph's middle is line one's, on two lines too.
-        const inCell = !!cell && cell.children.includes(glyph!) && content?.children.includes(cell);
-        if (glyph && !(inCell && content?.counterAxisAlignItems === 'MIN' && cell?.counterAxisAlignItems === 'CENTER' && Math.abs(cellFloor - line) < 0.01 && Math.abs(cellH / 2 - line / 2) < 0.01)) offLine.push(`${at1}: glyph ${glyphH} in a ${cell ? `${cellFloor}px cell (${cell.bound?.minHeight}), ${cell.counterAxisAlignItems}` : 'no cell'} beside a ${line}px line, content ${content?.counterAxisAlignItems}`);
+        const fl = content?.firstLine, inCell = !!cell && cell.children.includes(glyph!) && content?.children.includes(cell);
+        if (glyph && !(inCell && content?.counterAxisAlignItems === 'MIN' && fl?.glyph === glyph.bound?.height && fl?.text === 'title' && fl?.glyphCell === 'glyphCell' && fl?.textCell === 'titleCell'
+          && !Object.keys(cell?.bound ?? {}).some((k) => /^(min|padding)/.test(k)))) offLine.push(`${at1}: glyph in ${cell ? `a cell binding ${Object.keys(cell.bound ?? {}).join(', ') || 'nothing'}` : 'no cell'}, content ${content?.counterAxisAlignItems}, first line ${JSON.stringify(fl)}`);
         if (!glyph && cell) offLine.push(`${at1}: a glyph cell with no glyph`);
         if (density === 'comfortable') { const a = height(1, v(actionHeightVar)); if (Math.abs(a - 52) > 0.5) withAction.push(`${at1}: ${a.toFixed(1)}`); }
       }
@@ -52136,7 +52133,7 @@ arm: {
   ok(sizeBad.length === 0, `#3165 toast message size: the message's text style is 14px (body.sm) in every brand and density${sizeBad.length ? ` — WRONG: ${sizeBad.slice(0, 4).join('; ')}` : ''}`);
   ok(offLadder.length === 0, `#3165 toast height: a one-line toast with no action measures 36/44/56 (compact/comfortable/spacious), on the ladder (Q3165.1 A)${offLadder.length ? ` — OFF: ${offLadder.slice(0, 4).join('; ')}` : ''}`);
   ok(!!actionHeightVar && withAction.length === 0, `#3165 toast height: with the action, 52 at comfortable, as built (the small Button sets it, ${actionHeightVar})${withAction.length ? ` — OFF: ${withAction.slice(0, 4).join('; ')}` : ''}`);
-  ok(offLine.length === 0, `#3165 toast glyph: the success glyph centers in a cell one message line tall (type.body.sm.line-box), top-aligned beside line one, its middle exactly the line's${offLine.length ? ` — OFF: ${offLine.slice(0, 4).join('; ')}` : ''}`);
+  ok(offLine.length === 0, `#3165 #2456 toast glyph: the success glyph centers on the nested title's first line, in a top-aligned row whose cells pad nothing of their own${offLine.length ? ` — OFF: ${offLine.slice(0, 4).join('; ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #2877: the dialog's end placement
@@ -52729,8 +52726,9 @@ arm: {
     '    close -> flush-icon-button',
     '    action -> button',
     '  content row MAX/MIN',
-    '    message "Status message"',
-    '    glyphCell row CENTER/CENTER',
+    '    titleCell column MIN/MIN',
+    '      title -> title',
+    '    glyphCell row MIN/MIN',
     '      successGlyph -> icon/status-success-solid',
   ]);
   // The cells line up under their label at the right, and keep their order, because a code reads left to right.
