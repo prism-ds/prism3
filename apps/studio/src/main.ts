@@ -2331,6 +2331,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
   if (!ok && !warn && step) updateStopped = { step, headline };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
+    const n = activityRuns;
     // #4859 (option C, replacing Q3170.6 A): the strip draws no result line. The run's words, tone and elapsed time go to
     // Activity's bar row and the run's row, and the strip goes when the run ends.
     const ended = Date.now();
@@ -2363,6 +2364,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     askFileSets(runTheme(steps));
     commit.requestHandEdits();
     updateChanged();
+    commit.postUpdateRun(n, false);   // #6722: after the run's last records, History's among them
     return;
   }
   startStep();
@@ -2669,6 +2671,7 @@ const updateFileLend: UpdateFileLend = {
     updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover);
     activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());
+    commit.postUpdateRun(activityRuns, true);   // #6722: before its first part
     writesMoved();
     startStep();
   },

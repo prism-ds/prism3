@@ -374,6 +374,9 @@ export interface HostCommit {
   /** #3170 Q3170.4 A: "Stop after <set>": the running update stops at its next set boundary (`update-stop`). Figma only;
    *  inert on the web. */
   postUpdateStop(): void;
+  /** #6722: Update file's run `n` starts or has ended (`update-run`), so all it writes is one undo step. Figma only; inert
+   *  on the web. */
+  postUpdateRun(n: number, on: boolean): void;
   /** #4992 S5 (board B9): a person's Stop on the agent's run `id` (`agent-stop`). Figma only; inert on the web. */
   postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
@@ -1163,6 +1166,9 @@ const figmaCommit = (): HostCommit => ({
   postUpdateStop() {
     post({ type: 'update-stop' });
   },
+  postUpdateRun(n, on) {
+    post({ type: 'update-run', n, on });
+  },
   postAgentStop(id) {
     post({ type: 'agent-stop', id });
   },
@@ -1243,6 +1249,7 @@ const webCommit = (): HostCommit => ({
   requestUpdateCheck() {/* no file on web (#2909) */},
   postUpdateSets() {/* no file on web (#2909) */},
   postUpdateStop() {/* no file on web (#3170) */},
+  postUpdateRun() {/* no file on web (#6722) */},
   postAgentStop() {/* no agent link on web (#4992 S5) */},
   postPanelsClean() {/* no file on web (#3137) */},
   onHostMessage() {/* no host messages on web */},

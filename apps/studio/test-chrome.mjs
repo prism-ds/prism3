@@ -40206,6 +40206,61 @@ for (const place of ['drawer', 'rail']) {
 }
 } // 6712
 
+if (runs('6722')) {
+console.log(`\n#6722 — the panel says where a press of Update file starts and ends, so it is one undo step\n${'='.repeat(78)}`);
+// The panel's half; `test-undo-run.ts` holds what the plugin does with it. EXPECTED, typed: one start before the first write and
+// one end after the last record (the queue's and History's), with one number, however the run ends and whether or not the drawer
+// is open. Mutations, each failing by name: the end posted before `writesMoved()` → every case; no end → every case; the start
+// posted after `startStep()` → every case.
+for (const how of ['finished', 'stopped after Theme', 'failed at Theme', 'finished with Updates closed', 'pressed twice']) {
+  const where = `6722 figma light 1280 ${how}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    await pHost(page, ['button']);
+    await page.evaluate(() => {
+      window.__run = [];
+      window.addEventListener('message', (e) => {
+        const m = e.data?.pluginMessage, t = m?.type;
+        if (t === 'update-run') window.__run.push(`${m.on ? 'start' : 'end'} ${m.n}`);
+        else if (['apply-theme', 'update-sets', 'doc-settings-save'].includes(t) || (t === 'add-queue' && !m.ok && Array.isArray(m.ids)) || (t === 'history-keep' && m.run.op === 'update')) window.__run.push(t);
+      });
+      window.__h.post({ type: 'file-sets', present: ['button'], setUp: true, due: window.__h.due, queued: [] });
+    });
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+    const sent = (type, n) => page.waitForFunction(([t, k]) => window.__h.writes.filter((m) => m.type === t).length >= k, [type, n], WAIT);
+    const say = (m) => page.evaluate((x) => window.__h.post(x), m);
+    const got = [];
+    for (let i = 1; i <= (how === 'pressed twice' ? 2 : 1); i++) {
+      step = `press ${i}`;
+      if (await page.locator('[data-key="receipt-done"]').count()) await hooks.click(page.locator('[data-key="receipt-done"]').first(), WAIT);
+      else await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      await pRest(page);
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+      await page.evaluate(() => { window.__run = []; });
+      await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+      await sent('apply-theme', i);
+      if (how === 'finished with Updates closed') await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+      if (how === 'stopped after Theme') await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);
+      const bad = how === 'failed at Theme';
+      await say({ type: 'apply-result', ok: !bad, headline: bad ? '✗ not applied' : '✓ theme applied', summary: bad ? 'not applied' : 'applied' });
+      if (!bad && how !== 'stopped after Theme') { await sent('update-sets', i); await say({ type: 'component-update-result', ok: true, headline: '✓ updated 1 set', summary: 'updated' }); }
+      step = `the end of press ${i}`;
+      await page.waitForFunction(() => window.__run.some((x) => x.startsWith('end')), null, WAIT);
+      await page.waitForTimeout(100);
+      got.push(...await page.evaluate(() => window.__run));
+    }
+    const run = (n, ...parts) => [`start ${n}`, ...parts, 'history-keep', 'add-queue', `end ${n}`];
+    const want = how === 'pressed twice' ? [...run(1, 'apply-theme', 'update-sets'), ...run(2, 'apply-theme', 'update-sets')] : how.startsWith('finished') ? run(1, 'apply-theme', 'update-sets') : run(1, 'apply-theme');
+    ok(JSON.stringify(got) === JSON.stringify(want), `${where}: #6722: the start comes before the first write, and the end after the last record (${got.join(', ')})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6722 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6722
+
 if (runs('5484-card')) {
 console.log(`\n#5484 — the message card, on the built Studio and panel\n${'='.repeat(78)}`);
 // Owner decisions Q-MS13 A, Q-MS16 A and Q-MS2 to Q-MS11 A (2026-12-24), as drawn in "Messages, round three". No part of Studio

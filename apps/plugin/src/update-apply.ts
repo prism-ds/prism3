@@ -37,7 +37,7 @@
  * build's own pass, which configures the members, builds the new ones, declares and wires properties, lays out
  * the grid and reads everything back. Each member's stamp is written LAST, after its record, so a run that stops
  * part-way leaves its finished members current and the rest out of date, and running the update again finishes
- * it. One undo reverts the whole run: nothing here calls `commitUndo`, and `undo-step.ts` closes the step after its last write (#6717).
+ * it. One undo reverts the whole run: nothing here calls `commitUndo`, and `undo-step.ts` closes the step after its last write (#6717), or after the last part of the panel's run (#6722).
  *
  * ── VERIFY, READ OFF THE HOST (§7) ────────────────────────────────────────────────────────────────────────
  *
