@@ -2,7 +2,7 @@
  * Prism3 engine — THE TITLE ROW (#2456, owner decision Q-TR1): the parts that set a glyph beside a nested `Title`, centered on
  * the title's first line. Toast is built with it. Two hosts nest Title in cells of their own instead: List.Item, whose bullet and
  * number sit in a marker column one line tall, bound to the line's own variable; and Banner, whose glyph, text and close button
- * line up on the text's first baseline (#5047), which holds with the title off, where this row has nothing to center on.
+ * line up on the text's first baseline (#5047), whether that text is the title or, with the title off, the body.
  *
  *   row (top-aligned, `firstLine`)
  *     glyphCell — the HOST's glyph parts, named explicitly so the brand icon map and the host's ink reach them
