@@ -140,6 +140,8 @@ const laidOut = (f: File): boolean => {
   // notes with what they changed, and the result names the sheet. Prism3's own words and sizes are the control.
   const ink = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
   const NAMES = ['Names'], BOTH = ['How to read it', 'Names'];
+  // A text whose runs differ only by `field`: Figma cuts it into two only for a caller that asks for that field.
+  const apartBy = (words: Any, field: string): void => { words._over.add('styledTextSegments'); Object.defineProperty(words, 'getStyledTextSegments', { configurable: true, value: (asked: string[]) => (asked.includes(field) ? [{}, {}] : [{}]) }); };
   const cases: [string, (f: File, column: Any, text: Any) => void, string[] | null][] = [
     ['nothing', () => undefined, null],
     ['the sizes layout gives a text', (_f, _c, t) => { t.layoutSizingHorizontal = 'FILL'; t.children[1].layoutSizingHorizontal = 'FILL'; }, null],
@@ -152,6 +154,9 @@ const laidOut = (f: File): boolean => {
     ['centered words', (_f, _c, t) => { t.children[1].textAlignHorizontal = 'CENTER'; }, NAMES],
     ['a mode of its own', (f, _c, t) => { const c = f.host.cols[0]; t.setExplicitVariableModeForCollection(c, c.modes[0].modeId); }, NAMES],
     ['some words set apart', (_f, _c, t) => { t.children[1]._over.add('styledTextSegments'); Object.defineProperty(t.children[1], 'getStyledTextSegments', { configurable: true, value: () => [{}, {}] }); }, NAMES],
+    ['part of a text made a list', (_f, _c, t) => apartBy(t.children[1], 'listOptions'), NAMES],
+    ['part of a text indented', (_f, _c, t) => apartBy(t.children[1], 'indentation'), NAMES],
+    ['a column with its auto layout off', (_f, c) => { c.layoutMode = 'NONE'; }, BOTH],
     ['a column with a fill', (_f, c) => { c.fills = ink; }, BOTH],
     ['a column with a stroke', (_f, c) => { c.strokes = ink; }, BOTH],
     ['a column with round corners', (_f, c) => { c.cornerRadius = 12; }, BOTH],
@@ -164,8 +169,9 @@ const laidOut = (f: File): boolean => {
   for (const [what, change, stays] of cases) {
     const f = await old(), color = sheetsIn(f.sem).sort((a: Any, b: Any) => a.x - b.x)[0], column = inPart(color, 'column');
     change(f, column, column.children[1]);
-    const texts = [...column.children], r = await run(f, { tables: await due(f) }), kept = inPart(color, 'column');
-    const said = styleGuideSummary(r).lines.includes('What you wrote or changed beside a sheet is kept, now under its notes: Color');
+    // A run that stops is this case failing, under its name.
+    const texts = [...column.children], r = await run(f, { tables: await due(f) }).catch(() => null), kept = inPart(color, 'column');
+    const said = !!r && styleGuideSummary(r).lines.includes('What you wrote or changed beside a sheet is kept, now under its notes: Color');
     ok(stays ? kept === column && kept.parent === color && said && JSON.stringify(titlesIn(kept)) === JSON.stringify(stays) && kept.children.every((k: Any) => texts.includes(k)) && (what !== 'a column with padding' || kept.paddingLeft === 24) : !kept && !said,
       `#3928: ${what} on a side text or the column: ${stays ? 'it stays under the notes and the result names the sheet' : 'the column goes, and the result says nothing'} (${kept ? titlesIn(kept) : 'gone'}, ${said ? 'named' : 'not named'})`);
   }

@@ -154,7 +154,7 @@ const restyled = (n: SgNode): boolean => {
   if (list.some((o) => o.overriddenFields.some((k: string) => !OURS_ON_TEXT.has(k)))) return true;
   const runs = new Set(list.filter((o) => o.overriddenFields.includes('styledTextSegments')).map((o) => String(o.id)));
   return [n, ...(n.findAll?.(() => true) ?? []) as SgNode[]].some((k) => pinned(k)
-    || (runs.has(String(k.id)) && ((k as { getStyledTextSegments?(f: readonly string[]): readonly unknown[] }).getStyledTextSegments?.(['fontName', 'fontSize', 'fills', 'textStyleId', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight']).length ?? 1) > 1));
+    || (runs.has(String(k.id)) && ((k as { getStyledTextSegments?(f: readonly string[]): readonly unknown[] }).getStyledTextSegments?.(['fontName', 'fontSize', 'fills', 'textStyleId', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'listOptions', 'indentation']).length ?? 1) > 1));
 };
 /** The side column as every earlier build drew it, but for its width; a field left out here is one Figma starts a frame with empty. */
 const COLUMN: Readonly<Record<string, unknown>> = { name: 'Text', visible: true, opacity: 1, blendMode: 'PASS_THROUGH', clipsContent: true, layoutMode: 'VERTICAL', layoutWrap: 'NO_WRAP', itemSpacing: 48,
@@ -503,7 +503,8 @@ export const sheetWriter = (h: SheetHost) => {
         sheet.insertChild?.(kids(sheet).indexOf(body), column);
         if (![column.paddingTop, column.paddingRight, column.paddingBottom, column.paddingLeft].some(Number)) padded(column, SHEET_PAD, 0);
         column.resize?.(CARD_W, Number(column.height) || 1);
-        column.layoutSizingVertical = 'HUG';
+        // Figma takes HUG only on auto layout, and a column a person turned it off on stays as they have it.
+        if (column.layoutMode !== 'NONE') column.layoutSizingVertical = 'HUG';
       }
     }
     const header = kids(sheet).find((n) => h.part(n) === 'group-header');
