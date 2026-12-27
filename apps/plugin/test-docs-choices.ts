@@ -453,6 +453,15 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await file({ choice: 'all', added: ['b'] });
   await adds({ added: [], list: ['a'] }, { tables: ['c'], added: ['c'], list: ['a', 'c'] });
   ok(guide().choice === 'all' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b']), `stale save: an add over All, set in another panel, leaves the file on All (${JSON.stringify(guide())})`);
+  // #4882: a sheet picked in Docs queues nothing, so the file reads what the list gained off the list. A panel that knew only
+  // `a` picks `c`, then unpicks `a`; `b`, picked in another panel, stays both times. (mutation: the gained keys not read off
+  // the list → `a pick adds`)
+  await file({ added: [] });
+  await adds({ added: [], list: ['a'] }, { added: [], list: ['a', 'c'] });
+  ok(eq(guide().list, ['a', 'b', 'c']) && eq(guide().added, []), `stale save: a pick adds its table and keeps another panel's, queueing nothing (${JSON.stringify(guide())})`);
+  await file({ added: [] });
+  await adds({ added: [], list: ['a'] }, { added: [], list: [] });
+  ok(eq(guide().list, ['b']) && guide().choice === 'chosen', `stale save: a pick removes only what this panel unpicked (${JSON.stringify(guide())})`);
   const add = (await agent('panels-add')).verdict;
   ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
 }
@@ -1224,6 +1233,11 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'build-components', def: 'spinner' });
   const during = await state();
   ok(during?.busy === true && during.state === null, `state: during a run: it says the file is held, and reads nothing (${JSON.stringify(during)})`);
+  // The run posts nothing that has the panel ask again on its own, so the host sends the answer it owes. (mutation:
+  // `docsAgain` dropped from `guarded` → `state: after a run`)
+  const t0 = Date.now(), owed = (m: any): boolean => m?.type === 'docs-state' && m.seq === stateSeq && !!m.state;
+  while (!posted.some(owed) && Date.now() - t0 < 60_000) await new Promise((res) => realTimeout(res, 2));
+  ok(posted.some(owed), 'state: after a run: the answer it put off is sent, with nothing asked again');
 }
 
 console.log(failed ? `\n\u274c ${failed} FAILED \u2014 ${executed} assertions executed` : `\n\u2705 ALL PASS \u2014 ${executed} assertions executed`);
