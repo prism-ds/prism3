@@ -4750,7 +4750,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-heig
   const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const page: Page = { children: [] };
-  const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true });
+  const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, layoutModel: true, nestedItems: true });
   const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
   await prebuildDependencies(slider, { defs, project, host: shim as any, build });
   const r = await build(slider);

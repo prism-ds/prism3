@@ -1,0 +1,12 @@
+## (2026-12-27) — A range Slider's inputs read "Minimum" and "Maximum" (#2781)
+
+**What changed.** The two inputs of a range Slider are labeled "Minimum" and "Maximum" in Figma, the wording approved on #2669 (call 10 A). The label belongs to the FieldLabel inside the TextField inside the Slider, so `PartDef.overrides.texts` now takes a key that names a part first: `label/label`. The projection checks each step. Both executors write it through the `applyNestOverrides` they share, and the read-back and the pictures follow it. `EXECUTOR_REVISION` is 109, and it reaches Slider only.
+
+**What a diff cannot show.**
+- **Words typed two levels down in a set read as untouched.** The as-built record stops at a nested instance, so an update would have replaced "Low" with "Minimum" and said nothing. The record now holds the words set on what a nested component itself nests (`Baseline.words`), beside #3038's ink and by the same rules. Every file today has a record from before it. There, any words on a label the plan now writes are somebody's, unless they already say the same.
+- **A placed slider's own words are read before the set's label is written, and put back in the same turn.** They should outlast the write on Figma, but nobody has measured it. The test models a host that keeps them and one that drops them. It reuses `heldInside` and `putBack` (#3038), which can now find a layer inside a nested instance.
+- **The label's font is loaded first.** None of Slider's own text uses it, and in a run that updates Slider alone nothing else loads it. Figma refuses to change text whose font isn't loaded.
+- **One nested part takes one such path, and no switch beside it.** The words have to be read last, right before the write, and a second read would put a wait between. The projection refuses the rest by name.
+- **An untouched label on a placed slider follows the set.** #5577 and #4421 keep a placed copy's look when a switch's default moves. This is the words of a placeholder, so it is a question for the owner in the PR.
+
+**Limits.** That Figma lists a text set two levels down in `overrides`, and names the layer `I<copy>;<input>;<label>`, is from its documented behavior and is a live step. Files that use the library follow the set when they accept its update. No component a brand can build right to left nests a Slider, and Slider isn't one, so the right-to-left picture is the engine's mirroring of the plan, not a set in a file.
