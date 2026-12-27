@@ -22,6 +22,8 @@ import type { Cause } from '../../../plugin/src/messages';
 // The plugin's pure cause rules (#3326 PR 1 review N1): one merge and one set of phrases for every writer, so a
 // rewording (PR 4) moves them all. `causes.ts` imports nothing at run time, so nothing of the plugin's main thread comes with it.
 import { CAUSE_WHAT, mergeCauses } from '../../../plugin/src/causes';
+// #6675: the canvas's own entries for which sets it draws a Scrim behind, so the order can't disagree with the draw.
+import { SCRIM_BACKDROPS, SCRIM_DEF } from '../../../plugin/src/scrim-backdrops';
 import { entryOf, GROUPS_COPY } from './component-groups';
 
 /** What started a run: the action bar's selection, or the Subcomponents section's "Build all" (call 10 A). */
@@ -48,6 +50,10 @@ export type BuildRun = {
  * dependency and then on its own, six "ALREADY PRESENT" misses in a set that read as "built with problems". Here each
  * set comes after every queued set it nests, directly or through a set the queue does not hold; otherwise the list's
  * order is kept (review N1 on #2812). A set listed twice runs once.
+ *
+ * #6675: a set the canvas draws a Scrim behind (`SCRIM_BACKDROPS`: Dialog) comes after a queued Scrim too. It doesn't
+ * nest Scrim, so a build makes no Scrim for it, and one built first had no scrims. Order only: Scrim is never added to
+ * the queue.
  */
 export const depsFirst = (catalog: Catalog, ids: readonly string[]): string[] => {
   const want = new Set(ids);
@@ -56,7 +62,7 @@ export const depsFirst = (catalog: Catalog, ids: readonly string[]): string[] =>
   const visit = (id: string, path: Set<string>): void => {
     if (done.has(id) || path.has(id)) return;
     path.add(id);
-    for (const n of entryOf(catalog, id)?.nests ?? []) visit(n, path);
+    for (const n of [...(SCRIM_BACKDROPS[id] ? [SCRIM_DEF] : []), ...(entryOf(catalog, id)?.nests ?? [])]) visit(n, path);
     path.delete(id);
     done.add(id);
     if (want.has(id)) out.push(id);
@@ -66,7 +72,7 @@ export const depsFirst = (catalog: Catalog, ids: readonly string[]): string[] =>
 };
 
 /**
- * A run over `ids`, each after the queued sets it nests (`depsFirst`, #3308). `catalog` is required, not optional: an
+ * A run over `ids`, each after the queued sets it nests, or has drawn behind it (`depsFirst`, #3308, #6675). `catalog` is required, not optional: an
  * optional one let the one call that applies the fix (`runSets` in `main.ts`) drop it with every gate green and bring the
  * double build back in list order (review S1 on #3320); required, `typecheck-web` holds that call.
  */

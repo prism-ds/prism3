@@ -59,8 +59,9 @@ import { DOC_BLOCK_SET } from './doc-block';
 import { panelItems, templateItems, type PanelOutcome } from './doc-panel';
 import type { Cause } from './messages';
 import { cause, mergeCauses, CAUSE_WHAT } from './causes';
+import { BACKDROP_PAD, SCRIM_DEF, SCRIM_BACKDROPS } from './scrim-backdrops';
 
-export { CANVAS_FURNITURE };
+export { CANVAS_FURNITURE, BACKDROP_PAD, SCRIM_DEF, SCRIM_BACKDROPS };
 /** Shared plugin data namespace and key the tag lives under. The namespace is `persist-figma.ts`'s `NS`. */
 export const FURNITURE_NS = 'prism3';
 export const FURNITURE_KEY = 'furniture';
@@ -68,30 +69,8 @@ export const FURNITURE_KEY = 'furniture';
 export const LABEL_GAP = 16;
 /** Space between two nested row-label columns, in px. HELD FOR THE OWNER. */
 export const LEVEL_GAP = 8;
-/** How far the backdrop reaches past the inverse members on every side, in px: half the grid's 24px gap, so it
- *  never reaches the neighboring default row. HELD FOR THE OWNER. */
-export const BACKDROP_PAD = 12;
 /** How many outer row axes are labeled (Q171.1: "the outer two or three"). The inverse bracket is extra. */
 export const ROW_LABEL_DEPTH = 3;
-/** THE SCRIM BEHIND A DIALOG EXAMPLE (#5436, owner decision 1 on the Scrim wireframe): the Scrim component, built from
- *  its def and named by its id like every Prism3 component, in place of the retired `_scrim-backdrop` template. Its fill
- *  is the def's binding, `color/scrim/default`, so the furniture binds nothing itself. */
-export const SCRIM_DEF = 'scrim';
-
-/**
- * THE SCRIM BEHIND EACH EXAMPLE (#2609, owner decisions Q303.2 A and Q303.3 A). A Dialog is the panel alone; the
- * modal backdrop, `color.scrim.default`, is drawn here, one Scrim instance (`SCRIM_DEF`, #5436) behind each member, keyed by
- * the def's placement value. Each entry is how far the scrim reaches past the member on each side, `[top, right,
- * bottom, left]` in px: a centered panel floats with scrim all round; a bottom sheet sits on the screen's bottom edge
- * at its full width, so the scrim shows above it only; an end panel (#2877) sits on the screen's end edge at its full
- * height, so the scrim shows on its start side only, the left on this left-to-right canvas. A full-screen dialog covers the page and has no visible
- * backdrop (Q303.8), so it has no entry. Every reach is at most half the grid's 24px gap, `BACKDROP_PAD`, so a
- * scrim never reaches the neighboring member's. HELD FOR THE OWNER, every number here.
- */
-export const SCRIM_BACKDROPS: Readonly<Record<string, { axis: string; reach: Readonly<Record<string, readonly [number, number, number, number]>> }>> = {
-  dialog: { axis: 'placement', reach: { center: [BACKDROP_PAD, BACKDROP_PAD, BACKDROP_PAD, BACKDROP_PAD], bottom: [BACKDROP_PAD, 0, 0, 0], end: [0, 0, 0, BACKDROP_PAD] } },
-};
-
 /** A def's furniture switch: the engine's list, the one switch `planSetLayout` reads too. A right-to-left set has what its
  *  component has (#5510), whether or not the brand still lists it. */
 export const hasFurniture = (defId: string): boolean => CANVAS_FURNITURE.has(sourceIdOf(defId));
