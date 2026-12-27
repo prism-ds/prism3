@@ -313,7 +313,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.apple.padding-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.apple.padding-y",
@@ -361,7 +361,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.facebook.padding-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.facebook.padding-y",

@@ -69,7 +69,7 @@ Use when people already know the number and can type it: a weight, a budget, a d
 - **Focus:** The input takes TextField's 2px focus edge, in place of its border. The buttons never take focus from the keyboard, and a press leaves focus where it was.
 - **Screen readers:** spinbutton (a native `<input type="text">`), with two buttons outside the Tab order
 
-  The input has role="spinbutton", aria-valuenow, aria-valuemin and aria-valuemax where set, aria-valuetext with the unit, and the label as its name. The host wires aria-describedby and aria-invalid as TextField does. The drawn unit is aria-hidden, because aria-valuetext says it. Each button has aria-controls naming the input and its own name, a verb with the label ("Increase weight"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are never aria-hidden. Every name is translatable.
+  The input has role="spinbutton", aria-valuenow, aria-valuemin and aria-valuemax where set, aria-valuetext with the unit, and the label as its name. The host wires aria-describedby and aria-invalid as TextField does. The drawn unit is aria-hidden, because aria-valuetext says it. Each button has aria-controls naming the input and its own name, a verb with the label ("Increase weight"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are never aria-hidden. Every name is translatable. A button press writes the new number to the app's one shared polite live region. While a modal dialog is open, use the dialog's message region, not the toast's. Clear the message when it no longer applies.
 
 ### WCAG
 

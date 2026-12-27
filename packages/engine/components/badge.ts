@@ -153,7 +153,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
-import { LONG_WORDS_BREAK } from '../shared-rules';
+import { DIALOG_MESSAGE_REGION, LONG_WORDS_BREAK } from '../shared-rules';
 
 export const badge: ComponentDef = {
   id: 'badge',
@@ -514,7 +514,7 @@ export const badge: ComponentDef = {
     ],
     keyboard: 'None. A badge takes no focus and has no action. A count on an icon button is reached through the button.',
     focus: 'Never focusable, and no focus ring. The host carries focus.',
-    aria: 'Status label: not aria-hidden, and no role of its own. It reads as text in place, so it must not be given role="status". Inline style: the dot is aria-hidden="true", with no role and no accessible name, and the label reads as plain text in place, with no role="status". Count and dot: aria-hidden="true", and the host composes the meaning into its accessible name, as in "Inbox, 3 unread messages" or "Maya, online". A dot needs that text in the host name. Never describe it by color, as in "red dot". A count that changes while the page is open is announced through one shared polite live region.',
+    aria: `Status label: not aria-hidden, and no role of its own. It reads as text in place, so it must not be given role="status". Inline style: the dot is aria-hidden="true", with no role and no accessible name, and the label reads as plain text in place, with no role="status". Count and dot: aria-hidden="true", and the host composes the meaning into its accessible name, as in "Inbox, 3 unread messages" or "Maya, online". A dot needs that text in the host name. Never describe it by color, as in "red dot". A count that changes while the page is open is announced through one shared polite live region. ${DIALOG_MESSAGE_REGION}. Clear the message when it no longer applies.`,
   },
 
   content: {
