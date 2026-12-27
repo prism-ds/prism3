@@ -13,5 +13,9 @@ their own ceilings (1A). Their lightness is closer than before, 85.0 against 84.
 **When 050 gives way.** A base color on 025 that is nearer 050's lightness, or one on a later step that is lighter than 050, leaves
 050 on the old line. Without that, two steps share a color, or a base placed far from its own lightness throws.
 
+**The remap matcher's first guess is right a little less often.** `test-remap-match.ts`'s two floors go from 92% to 91% and from 85% to
+84% (measured: 92.53 → 91.75 and 85.95 → 84.02). The matcher didn't change. A field's border and `border/tertiary` are one color in
+light now, and it offers plain page roles first. The right role is in the first three as often as before.
+
 **For whoever re-verifies.** Most typed values that moved in `test.ts` are palette steps lighter by a unit or two of L*. The three rules
 each have an arm tagged `#6691` or `#3928`, with typed hexes and surfaces.

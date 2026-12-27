@@ -317,9 +317,12 @@ const older = [5, 8, 12].map((limit) => {
   const { clean, messy, named } = Object.fromEntries(totals) as Record<string, Tally>;
   const at = (n: number, t: Tally): number => n / t.layers;
   // Floors, a little under what was measured when they were written. Raise one when the matcher gets better.
+  // 92% and 85% until #3928 and #6691, and the matcher didn't change. In light, a field's border and `border/tertiary` are now one
+  // color (6 of 776 layers), so a plain page role comes first; and `background/secondary`, knocked off, lands midway to
+  // `foreground/primary` (9 more). The right role is still in the first three as often as before.
   ok(at(clean.alike, clean) === 1, `score/as they are, the first suggestion always has the value (${pct(clean.alike, clean.layers)})`);
-  ok(at(clean.right, clean) >= 0.92 && at(clean.top3, clean) >= 0.96, `score/as they are, the right role is first at least 92% of the time (${pct(clean.right, clean.layers)})`);
-  ok(at(messy.right, messy) >= 0.85 && at(messy.top3, messy) >= 0.92, `score/knocked off, at least 85% (${pct(messy.right, messy.layers)})`);
+  ok(at(clean.right, clean) >= 0.91 && at(clean.top3, clean) >= 0.96, `score/as they are, the right role is first at least 91% of the time (${pct(clean.right, clean.layers)})`);
+  ok(at(messy.right, messy) >= 0.84 && at(messy.top3, messy) >= 0.92, `score/knocked off, at least 84% (${pct(messy.right, messy.layers)})`);
   ok(at(named.right, named) >= 0.88 && named.right > messy.right, `score/the old name helps (${pct(named.right, named.layers)})`);
   ok(older[0].answered >= 33 && older[0].right / older[0].answered >= 0.95, `score/a color from an older product: at least 95% of the suggestions are acceptable (${older[0].right} of ${older[0].answered})`);
 }

@@ -930,7 +930,7 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(text.modes.map((m) => m.name)) === JSON.stringify(['light', 'dark']), '3: a semantic table shows Light and Dark (#4488)');
     const tp = text.rows.find((r) => r.token === 'primary')!;
     const groundName = (c: { groundId: string | null }): string | undefined => vars.find((v) => v.id === c.groundId)?.name;
-    ok(JSON.stringify(tp.cells.map((c) => c.note)) === JSON.stringify(['19.42:1, needs 7', '14.75:1, needs 7']), `3: text.primary on background.primary: 19.42 and 14.75 (${tp.cells.map((c) => c.note).join(' | ')})`);
+    ok(JSON.stringify(tp.cells.map((c) => c.note)) === JSON.stringify(['19.42:1, needs 7', '15.83:1, needs 7']), `3: text.primary on background.primary: 19.42 and 15.83 (${tp.cells.map((c) => c.note).join(' | ')})`);
     ok(tp.cells.every((c) => groundName(c) === 'pds3/color/background/primary'), '3: text.primary stands on background/primary');
     ok(tp.cells[0].from === 'neutral/950', `3: and its step reads by its palette, neutral/950 (${tp.cells[0].from})`);
     ok(tp.cells[0].value === '#0D0D0E' && tp.cells[0].alias === 'pds3/core/palette/neutral/950', '3: text.primary light is #0D0D0E, an alias of neutral/950');
@@ -945,7 +945,7 @@ const main = async (): Promise<void> => {
     ok(iconOnBrand.cells[0].note === '4.55:1, needs 4.5' && groundName(iconOnBrand.cells[0]) === 'pds3/color/foreground/brand', `3: icon.on-brand measures against foreground/brand (${iconOnBrand.cells[0].note})`);
     // A palette-step ground, in another collection: resolved in ITS default mode, not the column's (`groundModeFor`).
     const fgBrand = byTitle('semantic', 'Foreground')!.rows.find((r) => r.token === 'brand')!;
-    ok(fgBrand.cells[0].note === '3.75:1, needs 3' && groundName(fgBrand.cells[0]) === 'pds3/core/palette/neutral/050', `3: foreground.brand on neutral/050, light: 3.75:1, 6.44 before #5185 slice E (${fgBrand.cells[0].note})`);
+    ok(fgBrand.cells[0].note === '4.02:1, needs 3' && groundName(fgBrand.cells[0]) === 'pds3/core/palette/neutral/050', `3: foreground.brand on neutral/050, light: 4.02:1, 3.75 before #3928 (${fgBrand.cells[0].note})`);
     // An ink-on-wash role: the ink measured over the wash composited on the ground. The house brand emits no wash since
     // #4604 (Hover fill None), so this reads aurora's committed emission and contract, on the default wash.
     {
@@ -982,7 +982,7 @@ const main = async (): Promise<void> => {
     // A SEMANTIC TABLE IS A SECTION OF A SHEET (#4488): a row an instance of the Docs row, its words and its two swatches.
     const colorId = 'VariableCollectionId:color', secText = tableFrame(f.sem, 'Text');
     ok(JSON.stringify(pageFrames(f.sem).sort((a, b) => a.x - b.x).map((n) => n.name)) === JSON.stringify(['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color', 'Style guide — Overlays', 'Style guide — Modes']), `5: the semantic colors are five sheets, side by side (${pageFrames(f.sem).map((n) => n.name).join(', ')})`);
-    ok(rowsIn(secText).length === 17 && JSON.stringify(wordsOf(rowsIn(secText)[0])) === JSON.stringify(['primary', '#0D0D0E', 'neutral/950', '19.42:1, needs 7', '#E9E9E9', 'neutral/050', '14.75:1, needs 7']), `5: Text is 17 rows, each with its short name, its values and their contrast (${rowsIn(secText).length}: ${wordsOf(rowsIn(secText)[0]).join(' | ')})`);
+    ok(rowsIn(secText).length === 17 && JSON.stringify(wordsOf(rowsIn(secText)[0])) === JSON.stringify(['primary', '#0D0D0E', 'neutral/950', '19.42:1, needs 7', '#F0F1F1', 'neutral/050', '15.83:1, needs 7']), `5: Text is 17 rows, each with its short name, its values and their contrast (${rowsIn(secText).length}: ${wordsOf(rowsIn(secText)[0]).join(' | ')})`);
     const swatchesOf = (k: N | undefined): N[] => k?.findAll((x) => x.name === 'Mark') ?? [];
     const marks = swatchesOf(rowsIn(secText)[0]);
     ok(marks.length === 2 && marks.every((m, i) => m.parent!.explicitVariableModes[colorId] === `color:${i}`), "5: each text/primary swatch is pinned to its column's mode");
@@ -1074,7 +1074,7 @@ const main = async (): Promise<void> => {
     ok(t?.status === 'updated', '6: reported as updated');
     ok(JSON.stringify(t?.diff) === JSON.stringify({ added: ['pds3/color/text/quaternary'], removed: ['pds3/color/text/success'], changed: ['pds3/color/text/primary'], renamed: [] }), '6: reports text/quaternary added, text/success removed, text/primary changed');
     const low = wordsOf(rowsIn(tableFrame(f.sem, 'Text')).find((k) => k.name === 'pds3/color/text/primary'));
-    ok(low[3] === '3.27:1, below 7', `6: the refreshed contrast names the ratio and the floor it misses (${low[3]})`);
+    ok(low[3] === '3.23:1, below 7', `6: the refreshed contrast names the ratio and the floor it misses (${low[3]})`);
     ok(JSON.stringify(again.stale) === JSON.stringify(['Style guide — Scrim']), '6: the emptied Scrim table is superseded: stale');
     ok(!tableFrame(f.sem, 'Scrim') && JSON.stringify(again.deleted) === JSON.stringify(['Style guide — Scrim']) && again.kept.length === 0, '6: an unedited stale table is deleted');
     const s = styleGuideSummary(again);
@@ -1194,7 +1194,7 @@ const main = async (): Promise<void> => {
     ok(t9('Text — refds').key === 'color|VariableCollectionId:color|refds/color/text' && t9('Primary — refds').key === 'color|VariableCollectionId:core|refds/core/palette/primary', '9: keys stay collection ID + full path');
     ok(t9('Text — refds').rows[0].token === 'primary' && t9('Primary — refds').rows[0].token === '025', '9: rows are named inside their group — "primary", "025"');
     const refLegacyBrand = t9('Foreground — refds').rows.find((r) => r.token === 'brand')!;
-    ok(refLegacyBrand.cells[0].note === '3.75:1, needs 3' && two.vars.find((v) => v.id === refLegacyBrand.cells[0].groundId)?.name === 'refds/core/palette/neutral/050', `9: an refds role measures against refds's own palette step (the house brand's values under a second root; 6.44 before #5185 slice E) (${refLegacyBrand.cells[0].note})`);
+    ok(refLegacyBrand.cells[0].note === '4.02:1, needs 3' && two.vars.find((v) => v.id === refLegacyBrand.cells[0].groundId)?.name === 'refds/core/palette/neutral/050', `9: an refds role measures against refds's own palette step (the house brand's values under a second root; 3.75 before #3928) (${refLegacyBrand.cells[0].note})`);
 
     const f9 = await fullFile(two);
     const id9 = (name: string): string => f9.vars.find((v) => v.name === name)!.id;
@@ -1744,7 +1744,7 @@ const main = async (): Promise<void> => {
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'
-      && item('pds3/core/palette/white')?.value === '#FFFFFF' && item('pds3/color/background/secondary')?.value === '#E9E9E9' && item('pds3/core/palette/transparent')?.value === '#000000 · 0%',
+      && item('pds3/core/palette/white')?.value === '#FFFFFF' && item('pds3/color/background/secondary')?.value === '#F0F1F1' && item('pds3/core/palette/transparent')?.value === '#000000 · 0%',
       `26: a variable names the table it is drawn in, and its value in the default mode (text/primary in ${cat.tables[item('pds3/color/text/primary')!.table]?.title}; white ${item('pds3/core/palette/white')?.value})`);
     // #4762 (owner decision B, 2026-12-02): before any draw, no table reads as drawn, so Update file offers no style guides.
     // (mutation: `drawnOf` answering `current` for a key the file does not hold → `26 #4762 undrawn`)
