@@ -1275,7 +1275,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // lighter; where neither side reaches the distance, it takes the furthest color that still holds its minimum. It never
   // stops reading as red: no step under `DELETE_RED_FLOOR`, and none past 750, where the standard red turns near-black. `undefined` where the two are already apart, or where
   // the brand places danger itself (`dangerPlaced`), so nothing moves there. Everything drawn in danger follows the step.
-  // `DELETE_RED_FLOOR` lets the standard red's 250 through, as it always was: at #3928's lighter step its chroma is 0.079, where it was 0.086.
+  // `DELETE_RED_FLOOR` lets the standard red's 250 through, as before #3928: on the lighter step its chroma is 0.079, where it was 0.086.
+  // Delete can still land elsewhere than it did, since every pale step moved: a few muted reds in dark go from 500 to 250.
   const DANGER_APART = 15, DANGER_DARKEST = 750, DELETE_RED_FLOOR = 0.075;
   const apartFrom = (from: number, other: RGB, holds: (c: RGB) => boolean, d = dir): number | undefined => {
     const ramp = must(ramps.get(r2p.danger), `palette '${r2p.danger}'`);

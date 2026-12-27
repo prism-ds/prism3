@@ -1585,6 +1585,12 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
     ok(hexes(generateRamp(opts)) === want, `#5534 byte-identical: ${name} with no extra pins is the typed ramp, 050 at its own lightness`);
     ok(hexes(generateRamp({ ...opts, pins: [] })) === want, `#5534 byte-identical: ${name} with an empty pin list is the typed ramp, 050 at its own lightness`);
   }
+  // #3928: 050 GIVES WAY to a base color on 025 that is itself nearer 050's lightness. This lilac is L* 94.99, so 050 at L* 95 would be
+  // the same color twice, `#f5eefc #f5eefc`. It stays on the old line instead. Typed from the calculation above, with 050 on that line.
+  // MUTATION: the `ai === 0` half of `knotsOf`'s 050 rule dropped → this arm.
+  const lilac3928 = hexes(generateRamp(baseOpts('#f5eefc', [])));
+  ok(lilac3928 === '#f5eefc #e8e1ef #dbd4e1 #cec8d4 #c1bbc7 #b4afba #a8a3ad #9c97a1 #908b95 #847f88 #78737c #6b676f #5e5a62 #524e55 #454249 #39363d #2e2b31 #232025 #18161b #0e0c10',
+    `#3928 050 gives way: a base color on 025 nearer 050's lightness keeps 050 on the old line, a color of its own (got ${lilac3928.slice(0, 23)})`);
 
   // #3928 (owner Q-VB2 B, 2026-12-26): 050 SITS AT L* 95, AND THE STEPS AFTER IT SPACE OUT EVENLY, in every palette of every corpus brand.
   // Typed: 95, and half an L* for 8-bit rounding. Even is read in OKLCH lightness from 050 to the next fixed step (the brand color, a pin or
@@ -49482,7 +49488,7 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
     `#4171 a pale (l 0.92) and a deep (l 0.15) primary both hold every mode contract (${pale.pass}/${pale.of}, ${deep.pass}/${deep.of})`);
   ok(tint.pass < tint.of, `#4171 a page tinted to step 300 fails a mode contract (${tint.pass}/${tint.of})`);
   // Dark runs the other way (#4273 review): a dark page tinted UP the ramp fails, and the fix is toward black (a higher
-  // step), not toward white. Measured: base 600 fails, 500 fails more, 900 holds every contract. It was 800 until the
+  // step), not toward white. Measured: base 600 fails, 500 fails as much (it failed more until #3928), 900 holds every contract. It was 800 until the
   // control track (#5196): on a page at 800 no neutral step clears 3:1 on `background.tertiary` and under the rest ink
   // both (400 is 2.98 on tertiary, 350 is 2.62 under the ink), so the track warns there; one step darker it holds.
   const dark = (step: number) => contracts({ id: `dark${step}4171`, primary: { l: 0.5, c: 0.18, h: 285 }, ...base, surfaces: { dark: { base: step } } });
@@ -62240,7 +62246,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const own = seq(made(BLUSH, { linkStateRungs: { hover: 1 } }), 'light', 'inverse.text.link', LINK);
   ok(own === '150,100,400,025', `#5976 link states (b): a link spacing the brand sets itself stays as it was (got ${own}, want 150,100,400,025)`);
 
-  // The two palest brands in dark, where 025, 050 and 100 are now closer together (#3928): 3.28 and 3.16. No other three steps on one
+  // The two palest brands in dark, where 025, 050 and 100 are now closer together (#3928): 3.28 and 3.16 from resting to hover, and 3.50 on both from hover to pressed. No other three steps on one
   // side are further apart. Named, each with its own bar, so any other link, or a worse one here, fails. Accepted by the owner on #6691, 2026-12-27.
   const PALE_6691: Record<string, number> = { 'pale dark text.link': 3.2, 'lilac dark text.link': 3.1 };
   // How far apart they look, measured on the colors that ship: 4 ΔE is typed here, over the 2.3 an eye can just tell apart.
