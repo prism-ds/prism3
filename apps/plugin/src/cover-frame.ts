@@ -12,7 +12,7 @@
  * BOUND, SO A THEME MOVES IT LIVE (Q?3 A). The frame's fill binds `<root>/color/background/primary`; the name's ink
  * `<root>/color/text/brand`, the subtitle's and the version's `<root>/color/text/secondary`. Every one holds 4.5:1 on
  * that ground in every example brand and mode (`test-cover-frame.ts` measures it), though the name, at 120 px, would
- * need only 3:1. `text/tertiary` measures 3.5–3.9:1, so it is not used. A file with no such variable yet gets placeholders,
+ * need only 3:1. A file with no such variable yet gets placeholders,
  * bound by the first Update that finds the variable, and only while the placeholder is still there
  * (`furniture-templates.ts`'s `bindBackdrop` rule): a fill or font a designer changed is theirs.
  *

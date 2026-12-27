@@ -2,44 +2,38 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to Documentation and Update file for #3264). -->
 
-Style guides are sheets that show the file's own variables, text styles, effect styles, gradient styles, grid styles and animation styles. Each group of tokens is a table, drawn as a section of its sheet. A rerun updates each one in place. <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_INTRO = '"#dff07d61 --> <!-- src: apps/studio/src/shell/style-guides.ts@"const KIND_LABEL: Record"#1c1d3984 -->
+Style guides are sheets that show the file's own variables, text styles, effect styles, gradient styles, grid styles and animation styles. Each group of tokens is a table, drawn as a section of its sheet. A rerun updates each one in place. <!-- src: apps/studio/src/shell/documentation.ts@"guides: 'The file’s colors"#28b97ba9 -->
 They are in the Figma plugin only. You choose what to draw in the **Docs** area, and **Update file** draws it. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."go: 'Update file'," --> <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'documentation" -->
 
 Because the tables read the file rather than Studio, they show what the file holds right now, including anything you edited by hand. <!-- src: apps/plugin/src/style-guide.ts@"/**\n * THE STYLE-GUIDE GENERATOR (#259, phases 1–2: COLOR; DIMENSION, FONT VARIABLES, TEXT STYLES) — a table per token".."import { contrast, composite"#03df865a -->
 
 ## Before you draw
 
-The tables need the pages that [setup](file-setup.md) adds. The first run that draws a table also builds the parts the sheets are made from. On a file that isn't set up, Docs says "This file isn't set up yet. The first Update file sets it up." <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_NOT_SET_UP" -->
+The tables need the pages that [setup](file-setup.md) adds. The first run that draws a table also builds the parts the sheets are made from. On a file that isn't set up, Docs says "This file isn't set up yet. The first Update file sets it up." <!-- src: apps/studio/src/shell/documentation.ts@"notSetUp: 'This file" -->
 
 Write the theme first if you want the color sheets to show contrast. They read it from the brand saved in the file; without one, each contrast reads "—". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine"#606ddd46 -->
 
 ## Choose what to draw
 
-First, choose which tables this file keeps.
+1. Open **Docs** in the rail. Its first row is **Style guides**, which says what this file holds: how many sheets are up to date, out of date, to draw or left out. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'documentation" --> <!-- src: apps/studio/src/state/docs-page.ts@"export const docsLines" -->
+2. Choose what this file keeps. <!-- src: apps/studio/src/shell/documentation.ts@"choice: { none: 'None', all: 'All', chosen: 'Chosen' }"#a5649dfd -->
+   - **None**: Update file draws no sheets. Sheets already drawn stay until you remove them in the Updates drawer's **Clean up** tab.
+   - **All**: Update file keeps every sheet, and draws new ones as tokens are added.
+   - **Chosen**: Update file keeps the sheets you tick. Choose **Change** to open the list, and search it by name. <!-- src: apps/studio/src/shell/documentation.ts@"change: 'Change'," --> The list is remembered while another choice is on.
+3. Choose **Options** to set how the sheets are drawn, below. Changing one asks for the sheets already drawn again, so the next Update file draws them with it. <!-- src: apps/studio/src/shell/documentation.ts@"options: 'Options'," -->
 
-- **None**: Update file draws no tables. Tables already drawn stay until you remove them in the Updates drawer's **Clean up** tab. <!-- src: apps/studio/src/shell/style-guides.ts@"const CHOICES: readonly".."];" -->
-- **All tables**: Update file keeps every table, and draws new ones as tokens are added. <!-- src: apps/studio/src/shell/style-guides.ts@"const CHOICES: readonly".."];" -->
-- **Chosen tables**: Update file keeps the tables you add, as below. <!-- src: apps/studio/src/shell/style-guides.ts@"const CHOICES: readonly".."];" --> The list is remembered while another choice is on, until you add tables while this file keeps none, which starts a new list. <!-- src: apps/studio/src/state/style-guides.ts@"export const withChoice".."export const withAdded"#4edeeac7 -->
-
-A kept table that someone deletes is drawn again by the next Update file. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesMissingOf".."export const guidesRunOf"#7825e9d4 --> A file set up by an older version starts with the tables it holds as its chosen ones. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesChoiceOf".."export const withChoice"#76b0d966 -->
-
-To choose tables:
-
-1. Open **Docs** in the rail, then the **Style guides** tab. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'documentation" --> <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;" -->
-2. Under **What to draw**, choose a **Collection** (or **Every collection**) and the **Kinds** to include, then tick the groups you want. **Mode**, beside Collection, always reads **Every mode**: each table shows every mode the brand has. One button works on the list in view: it reads **Select all**, or **Deselect all** once anything in view is ticked. <!-- src: apps/studio/src/shell/style-guides.ts@"const h2 = h('h2', 'p3-sg-sec-title', 'What".."btn('p3-btn p3-btn-page" --> What you see is what is drawn: with one collection chosen, only the tables ticked in it are drawn. <!-- src: apps/studio/src/state/style-guides.ts@"/** WHAT YOU SEE IS ".."};"#06623eb5 --> Tables ticked in another collection stay ticked, and **Every collection** draws them again. <!-- src: apps/studio/src/shell/style-guides.ts@"[['', 'Every collection" -->
-3. Set the **Options**. <!-- src: apps/studio/src/shell/style-guides.ts@"const h2 = h('h2', 'p3-sg-sec-title', 'Options" --> Docs keeps your choices in the file. <!-- src: apps/studio/src/shell/documentation.ts@"/**\n * Documentation, the plugin rail's third area (#2909 IA v2 phase 1; owner decisions Q667 A, Q2909.21 A, Q2909.23 A, and".."*     settings-only "#c1d00ceb -->
-4. Choose the add button, which counts the tables in view, such as "Add 2 tables to file". <!-- src: apps/studio/src/shell/style-guides.ts@"const addLabel = (n".."to file');" --> It adds those tables to the Queue in the Updates drawer, as the Components area adds sets. They take the place of any tables you added before from the collections in view. A table the file already holds is drawn again, with the options as they are when Update file runs. Changing a choice or an option adds nothing by itself. <!-- src: apps/studio/src/state/style-guides.ts@"export const addedWith".."export const guidesQueuedOf"#40490fb3 -->
+Docs saves each change in the file, and draws nothing itself. A kept table that someone deletes is drawn again by the next Update file. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesMissingOf".."export const guidesRunOf"#7825e9d4 --> A file set up by an older version starts with the tables it holds as its chosen ones. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesChoiceOf"#0af55161 -->
 
 ## Draw the tables
 
 1. Choose **Updates** in the top bar.
-2. Make sure **Style guides** is checked, under **Docs**: "Drawn with the settings in Docs. A rerun updates each one in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, in the Queue, while there are tables you added that Update file hasn't drawn since, a table the file keeps is missing, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing added draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#76f03f18 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Under it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
+2. Make sure **Style guides** is checked, under **Docs**: "Drawn with the settings in Docs. A rerun updates each one in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, in the Queue, while there are tables to draw, a table the file keeps is missing, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing chosen draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#76f03f18 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Under it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->
 3. Choose **Update file** at the drawer's foot.
    A table it draws leaves the Queue, and the file goes on keeping it. <!-- src: apps/studio/src/state/style-guides.ts@"export const addedAfter"#012123d6 -->
 
 The drawer's receipt says "Style guides drawn" when the run ends, and History lists each table. If the run went wrong, History's **Update again** opens the Updates drawer again. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."updated: (n: number)" --> <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
 
-![The Style guides tab in Docs, with What to draw on the left and Options on the right.](img/style-guides-light.png)
+![The Style guides row in Docs, first on the page, with its state, its choice and Options.](img/style-guides-light.png)
 
 ## What you get
 
@@ -79,9 +73,9 @@ If your file has sheets with a column of text at their left, the next **Update f
 | **Color value** | **Hex**, **RGB-A**, **HSL** or **HSB**. |
 | **Color sample** | How each swatch is drawn: from each token's role, as a generic sample, or as text, border, icon or transparency. |
 
-<!-- src: apps/studio/src/shell/style-guides.ts@"body.append(grp('sg-group-all".."lever('Text decoration"#2d85d92a -->
+<!-- src: apps/studio/src/shell/style-guides.ts@"body.append(grp('sg-group-all".."lever('Text decoration" -->
 The other options in the panel were for the earlier tables. The sheets don't use them.
-Options appear only for the kinds you picked. <!-- src: apps/studio/src/state/style-guides.ts@"/** The kinds a selection".."export const hasLengths"#865e16a3 -->
+Options appear only for the kinds this file keeps. <!-- src: apps/studio/src/state/style-guides.ts@"/** The kinds a selection".."export const hasLengths"#865e16a3 -->
 
 ## Where the tables go
 

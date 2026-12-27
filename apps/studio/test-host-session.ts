@@ -69,7 +69,7 @@ const init = initialHostSession();
 ok(same(plain(init), {
   seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
-  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
+  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
 }), 'initial session: every slot empty');
 
@@ -517,6 +517,20 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(same(d.topics, ['host:docs']), 'doc-settings: only host:docs is invalidated');
 }
 {
+  // #4882: what each Docs output is in the file: the newest answer stands, and one given while a write holds the file changes
+  // nothing. (mutations: a busy answer stored → `docs-state: held`; `seq` not read → `docs-state: late`)
+  const row = { drawn: ['a'], toDraw: [], stale: [] }, state = { guides: row, usage: row, specs: row, cover: row };
+  const a = step(init, { kind: 'docs-state', seq: 2, state, busy: false, error: null });
+  ok(same(a.next.docsState, { seq: 2, state, error: null }) && same(a.topics, ['host:docstate']), 'docs-state: it lands in its slot and moves only its own topic');
+  const held = step(a.next, { kind: 'docs-state', seq: 3, state: null, busy: true, error: null });
+  ok(held.next === a.next && same(held.topics, []), 'docs-state: held: while a write holds the file the last answer stands');
+  const first = step(init, { kind: 'docs-state', seq: 1, state: null, busy: true, error: null });
+  ok(first.next === init && same(first.topics, []), 'docs-state: held first: a busy answer before any other is not kept, so no row says the file could not be read');
+  ok(step(a.next, { kind: 'docs-state', seq: 1, state: { ...state, cover: { ...row, drawn: [] } }, busy: false, error: null }).next === a.next, 'docs-state: late: an older answer is dropped');
+  const failed = step(a.next, { kind: 'docs-state', seq: 4, state: null, busy: false, error: 'no read' });
+  ok(same(failed.next.docsState, { seq: 4, state, error: 'no read' }), 'docs-state: a failed read keeps the last answer, with why');
+}
+{
   // #4469: Export manifest's answer: a manifest is `done` (main.ts downloads it), none is `empty`, a failed read `error`,
   // and each repaints the Spec drawings tab, which subscribes to `host`.
   const done = step({ ...init, manifestExport: 'pending' }, { kind: 'component-manifest', text: '{"v":1}', error: null });
@@ -627,9 +641,9 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   const bad = step(init, { kind: 'file-sets', present: [], setUp: false, error: 'boom', due: {}, queued: [] });
   ok(bad.next.handPass === 'idle', 'Q2909.8 A: a file-sets that could not read the file starts no pass');
   // Each set's hand edits land as they come, one by one, and the pass's end marks it done.
-  const h1 = step(f.next, { kind: 'hand-edits', def: 'button', members: 648, edited: 2 });
-  const h2 = step(h1.next, { kind: 'hand-edits', def: 'tag', members: 24, edited: 0 });
-  ok(same([...h2.next.handEdits], [['button', { members: 648, edited: 2 }], ['tag', { members: 24, edited: 0 }]]), 'Q2909.8 A: hand-edits: each set\'s answer lands beside the ones before it');
+  const h1 = step(f.next, { kind: 'hand-edits', def: 'button', members: 648, edited: 2, edits: 'p' });
+  const h2 = step(h1.next, { kind: 'hand-edits', def: 'tag', members: 24, edited: 0, edits: '' });
+  ok(same([...h2.next.handEdits], [['button', { members: 648, edited: 2, edits: 'p' }], ['tag', { members: 24, edited: 0, edits: '' }]]), 'Q2909.8 A: hand-edits: each set\'s answer lands beside the ones before it');
   ok(same(h1.topics, ['host:update', 'host:components']), 'Q2909.8 A: hand-edits invalidates host:update and host:components');
   const hd = step(h2.next, { kind: 'hand-edits-done' });
   ok(hd.next.handPass === 'done' && hd.next.handEdits.size === 2, 'Q2909.8 A: hand-edits-done ends the pass and keeps its answers');

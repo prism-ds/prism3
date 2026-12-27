@@ -170,8 +170,8 @@ ordered, and step 3 is the one that decides whether the findings are real.
   `--ink`/`--muted`/`--faint` on a ground element and every child follows); leave the `.psec`
   shell, title and description studio, so the frame still says which is tool and which is brand.
 - **Two scales with the same number of tiers are not the same scale.** Studio `--muted`/`--faint`
-  and brand `text.secondary`/`text.tertiary` line up by position and differ by CONTRACT: the
-  engine gates tertiary at 3:1, and `--faint` is 10.5px text needing 4.5:1. Mapping by position
+  and the brand's `text.secondary`/`text.tertiary` lined up by position and differed by CONTRACT: the
+  engine gated tertiary at 3:1 (it is gone since #6693), and `--faint` is 10.5px text needing 4.5:1. Mapping by position
   put token pills at 3.52:1. Map by contract, and measure after.
 - **The intrinsic-width trap.** A `nowrap` element contributes its full single-line width as
   min-content, and a column `width` is only a hint it will blow past (measured three times: #360, #369,

@@ -249,7 +249,6 @@
     "color.inverse.text.primary": "color",
     "color.inverse.text.secondary": "color",
     "color.inverse.text.success": "color",
-    "color.inverse.text.tertiary": "color",
     "color.inverse.text.warning": "color",
     "color.scrim.default": "color",
     "color.text.brand": "color",
@@ -268,7 +267,6 @@
     "color.text.primary": "color",
     "color.text.secondary": "color",
     "color.text.success": "color",
-    "color.text.tertiary": "color",
     "color.text.warning": "color",
     "color.track.fill": "color",
     "color.veil.dark.clear": "color",
@@ -1670,11 +1668,6 @@
       "since": "6.0.0"
     },
     {
-      "path": "color.text.on-inverse.tertiary",
-      "replacedBy": "color.inverse.text.tertiary",
-      "since": "6.0.0"
-    },
-    {
       "path": "color.text.on-inverse.warning",
       "replacedBy": "color.inverse.text.warning",
       "since": "6.0.0"
@@ -2232,11 +2225,6 @@
     {
       "path": "color.appearance.text.on-inverse.success-subtle",
       "replacedBy": "color.inverse.text.success-subtle",
-      "since": "8.0.0"
-    },
-    {
-      "path": "color.appearance.text.on-inverse.tertiary",
-      "replacedBy": "color.inverse.text.tertiary",
       "since": "8.0.0"
     },
     {
@@ -4355,11 +4343,6 @@
       "since": "9.0.0"
     },
     {
-      "path": "color.appearance.inverse.text.tertiary",
-      "replacedBy": "color.inverse.text.tertiary",
-      "since": "9.0.0"
-    },
-    {
       "path": "color.appearance.inverse.text.warning",
       "replacedBy": "color.inverse.text.warning",
       "since": "9.0.0"
@@ -4467,11 +4450,6 @@
     {
       "path": "color.appearance.text.success-subtle",
       "replacedBy": "color.text.success-subtle",
-      "since": "9.0.0"
-    },
-    {
-      "path": "color.appearance.text.tertiary",
-      "replacedBy": "color.text.tertiary",
       "since": "9.0.0"
     },
     {

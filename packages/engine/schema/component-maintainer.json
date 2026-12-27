@@ -2610,6 +2610,7 @@
       "notes": {
         "contested": [],
         "unverified": [
+          "THE DESCRIPTION STARTS ABOVE ITS OWN BOX (#6509), by a negative gap wider than the empty layer before it. Check on a real host that Figma draws the text 4px under the question and keeps 16px above the tiles.",
           "THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.",
           "SWITCHING AN EDITED GROUP TO ONE COLUMN. The one-column tiles are layers of their own, outside a line, so check on a real host whether labels typed at three columns carry over."
         ],
@@ -5111,7 +5112,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "right-to-left — the layout mirrors through logical properties: the close button moves to the start edge and the footer order mirrors. An end panel sits at the left edge and slides in from it (`inset-inline-end: 0`)."
+          "description": "right-to-left — the layout mirrors through logical properties: the close button stays at the end edge, which is the left, and the footer order mirrors. An end panel sits at the left edge and slides in from it (`inset-inline-end: 0`)."
         },
         {
           "class": "brand-setting",

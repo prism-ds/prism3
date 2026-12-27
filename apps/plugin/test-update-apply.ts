@@ -587,6 +587,53 @@ section('pages — component pages out of alphabetical order: listed by the dry 
   ok(!!res2.refusedAll && !res2.reordered, `pages/hash: a page moved since the check refuses the confirm (${res2.refusedAll})`);
 }
 
+/* ── page canvas ─────────────────────────────────────────────────────────────────────────────────────── */
+// #6692, owner decision 2026-12-26: the pages Prism3 made that still have its earlier white go to #F7F7F7, one the owner
+// colored by hand stays. Mutations: the dry run's read dropped → `canvas/dry run`; the apply's write dropped →
+// `canvas/apply`, `canvas/converges`; left out of the hash → `canvas/hash`; left out of the stop's facts → `canvas/stopped`.
+section('page canvas — the pages still on the earlier white: listed by the dry run, set by the apply, nothing else colored');
+{
+  const canvasWorld = async () => {
+    const w = await world(TAG);
+    const solid = (v: number) => [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: v, g: v, b: v } }];
+    const pg = (name: string, v: number, data: Record<string, string> = {}) => ({ name, isPageDivider: false, getSharedPluginData: (_: string, k: string) => data[k] ?? '', setSharedPluginData(_: string, k: string, x: string) { data[k] = x; }, backgrounds: solid(v) as readonly unknown[], children: [], appendChild() {} });
+    const pages = [pg('Cover', 247 / 255), pg('Components', 1), pg('↳ Tag', 1), pg('Notes', 1), pg('Sandbox', 0)];
+    const host = { ...w.host, root: { ...w.host.root, get children() { return pages; }, insertChild() {} } } as unknown as ApplyHost;
+    return { w, pages, host, at: (n: string) => pages.find((p) => p.name === n)!, shades: () => pages.map((p) => Math.round((p.backgrounds[0] as any).color.r * 255)) };
+  };
+  const targets = [{ def: TAG, plans: (await world(TAG)).plans }];
+  const c = await canvasWorld();
+  const pre = await previewUpdate(c.host, targets), v = previewVerdict(pre);
+  ok(JSON.stringify(pre.canvas) === JSON.stringify(['Components', '↳ Tag']) && v.headline === 'Would recolor 2 pages' && v.lines.includes('Page canvas: 2 to set to #F7F7F7 (Components, Tag).'),
+    `canvas/dry run: the two white pages Prism3 made are listed (${JSON.stringify(pre.canvas)}; ${v.headline}; ${v.lines.join(' | ')})`);
+  const res = await applyUpdate(c.host, c.w.api as any, targets, previewHashOf(pre)), done = applyVerdict(res);
+  ok(JSON.stringify(c.shades()) === JSON.stringify([247, 247, 247, 255, 0]) && done.ok && done.headline === '✓ 2 pages recolored' && done.lines.includes('Page canvas: 2 set to #F7F7F7 (Components, Tag).'),
+    `canvas/apply: both are set, and a designer's page and one colored by hand stay (${c.shades().join(', ')}; ${done.headline})`);
+  ok(JSON.stringify(c.w.api._versions) === JSON.stringify(['Saved before Prism3 updated the page canvas']), `canvas/version: one named version first (${JSON.stringify(c.w.api._versions)})`);
+  const again = await previewUpdate(c.host, targets);
+  ok(!again.canvas && !previewVerdict(again).lines.some((l) => l.startsWith('Page canvas')), `canvas/converges: the next check lists none (${previewVerdict(again).headline})`);
+  // A page a person sets to white after the update stays white, the one it left in another color too.
+  c.at('Components').backgrounds = c.at('Notes').backgrounds; c.at('Sandbox').backgrounds = c.at('Notes').backgrounds;
+  const white = await previewUpdate(c.host, targets);
+  await applyUpdate(c.host, c.w.api as any, targets, previewHashOf(white));
+  ok(!white.canvas && c.shades()[1] === 255 && c.shades()[4] === 255, `canvas/white by hand: pages set to white after the update aren't listed and stay white (${JSON.stringify(white.canvas ?? [])}; ${c.shades().join(', ')})`);
+  // A page colored by hand after the check: the confirm writes nothing.
+  const h = await canvasWorld(), pre2 = await previewUpdate(h.host, targets);
+  h.at('↳ Tag').backgrounds = h.at('Sandbox').backgrounds;
+  const stale = await applyUpdate(h.host, h.w.api as any, targets, previewHashOf(pre2));
+  ok(!!stale.refusedAll && h.shades()[1] === 255, `canvas/hash: a page colored since the check refuses the confirm (${stale.refusedAll})`);
+  // Refused by Figma on one page: never a bare ✓, and that page is due again.
+  const f = await canvasWorld(), kept = f.at('↳ Tag').backgrounds;
+  Object.defineProperty(f.at('↳ Tag'), 'backgrounds', { get: () => kept, set() { throw new Error('refused'); } });
+  const said = applyVerdict(await applyUpdate(f.host, f.w.api as any, targets, previewHashOf(await previewUpdate(f.host, targets))));
+  ok(!said.ok && said.headline === '⚠ 1 page recolored · 1 page not recolored' && said.lines.includes('Page canvas: Figma refused the change on Tag. Run Update file again.') && JSON.stringify((await previewUpdate(f.host, targets)).canvas) === JSON.stringify(['↳ Tag']),
+    `canvas/refused: the page Figma refused is named and still due (${said.headline})`);
+  // Stopped right after the canvas, before the first set: what is done is said, and a second run has only the rest.
+  const s = await canvasWorld(); let asked = 0;
+  const halted = await applyUpdate(s.host, s.w.api as any, targets, previewHashOf(await previewUpdate(s.host, targets)), { stop: () => ++asked > 2 });
+  ok(halted.halted?.moved === true && halted.canvas?.length === 2 && !(await previewUpdate(s.host, targets)).canvas, `canvas/stopped: a stop after it keeps the canvas and says the file was changed (${JSON.stringify({ halted: halted.halted, canvas: halted.canvas })})`);
+}
+
 /* ── page moves ───────────────────────────────────────────────────────────────────────────────────────── */
 // #2989, owner decision Q656 A: a Prism3 set still on the page an earlier taxonomy gave it (Breadcrumb Item) is listed
 // by the dry run and moved by the apply onto the page the taxonomy names now, after the named version, and the page it
@@ -7641,7 +7688,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   ok(lookBefore.size > MEMBERS && changed.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/unmoved: none of the ${lookBefore.size} nodes already there changes a layout, size or paint field (${changed.slice(0, 1).join('').slice(0, 400) || 'none changed'})`);
   const shape = membersOf(w.set()).filter((m) => {
     const want = ['label', 'descriptionCell', 'items', ...(/status=error/.test(String(m.name)) ? ['message'] : [])];
-    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === '["description"]');
+    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === (ISSUE === '6509' ? '["descriptionLift","description"]' : '["description"]'));
   });
   ok(shape.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
@@ -10111,11 +10158,14 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   } as ComponentDef;
   const nowPlans = figmaAnatomySet(now, { swapTarget: SWAP_TARGET });
   const panel = now.anatomy!.parts.panel as { builtSize: { widths: Record<string, unknown> } };
+  // #6676: the header packed at its start then, and the right-to-left note named the wrong edge. Both are put back.
+  const header = now.anatomy!.parts.header as { layout: object };
+  const noteWas = JSON.parse(JSON.stringify(now.anatomy!.codeOnly).replace('stays at the end edge, which is the left, and', 'moves to the start edge and'));
   const oldDef = {
     ...now,
     variants: { placement: now.variants.placement, size: ['medium', 'small', 'large'], footer: now.variants.footer },
     axisKinds: { ...now.axisKinds, size: 'authoring' },
-    anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, panel: { ...panel, builtSize: { ...panel.builtSize, widths: { ...panel.builtSize.widths, center: { medium: 560, small: 400, large: 720 } } } } } },
+    anatomy: { ...now.anatomy!, codeOnly: noteWas, parts: { ...now.anatomy!.parts, header: { ...header, layout: { ...header.layout, justify: 'start' } }, panel: { ...panel, builtSize: { ...panel.builtSize, widths: { ...panel.builtSize.widths, center: { medium: 560, small: 400, large: 720 } } } } } },
     figmaProperties: { ...now.figmaProperties!, variantAxes: ['placement', 'size', 'footer'], excludeCoordinates: [{ placement: ['bottom', 'full', 'end'], size: ['small', 'large'] }] },
   } as ComponentDef;
   const w = await world('dialog', figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET }), { componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
