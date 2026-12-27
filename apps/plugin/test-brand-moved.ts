@@ -456,7 +456,8 @@ console.log('\na file with several brands');
 //   arrived   all of it is here.
 // The brands are made by Studio's own Add, Rename and Remove. Mutations: the word not written, or not looked at (`onItsWay`) →
 // `#6009 brands/remove one, started`; the word after a write that stopped read from the file, not its own → `#6009 brands/another
-// window's word`; what a brand's modes are left out of `brandMark` → `#6009 brands/remove one, arrived`.
+// window's word`; `customModes` left out of `brandMark` and
+// `markOf` → `#6009 brands/bare mode removed, arrived`.
 {
   store.initSession(structuredClone(EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3!, { kind: 'example', id: 'prism3' });
   const now = (): BrandInput => { store.rebuild(); if (store.lastError) throw new Error(`premise: ${store.lastError}`); return structuredClone(store.brandState); };
@@ -473,6 +474,8 @@ console.log('\na file with several brands');
   const WORD = `${NS}/${COMING_KEY}`;
   for (const [name, A, B, quiet] of [
     ['add', two, three, false], ['put back', removed, three, false], ['rename', three, renamed, false], ['remove one', three, removed, false], ['remove the last', two, none, false],
+    // A mode with nothing of its own yet, so the list of modes is all that tells the two brands apart.
+    ['bare mode removed', { ...two, customModes: [...(two.customModes ?? []), { name: 'promo', base: 'light' }] } as BrandInput, two, false],
     ['name', two, { ...two, name: 'Another name' }, true], ['border weight', two, { ...two, borderWeight: (two as any).borderWeight === 'thick' ? 'thin' : 'thick' }, true],
   ] as [string, BrandInput, BrandInput, boolean][]) {
     const mineNow = { ...structuredClone(A), density: 'compact' } as BrandInput;
