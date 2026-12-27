@@ -189,11 +189,12 @@ review. `background` is the page; `foreground` is what sits on it:
   `disabled.*` (fill/on-fill/text/icon/border) is one treatment for any intent, and is the
   SOLE disabled family. This is what components bind — the legacy top-level `action.*` fill and the
   scattered per-family disabled states are retired (task #14).
-- `text.*` / `icon.*` — **ink**: `primary/secondary/tertiary`, semantic +
+- `text.*` / `icon.*` — **ink**: `primary/secondary` (plus `icon.tertiary`, icons only at 3:1, #6693), semantic +
   `{semantic}-subtle` (muted), `on-{semantic}` pairs, and `link.*`
   (no disabled). Disabled ink is the cross-cutting `disabled.text` / `disabled.icon`;
   the ink on a disabled fill is `disabled.on-fill` (Carbon's `text-on-color-disabled`,
-  resolved against that fill). `icon` mirrors `text` unless `iconContrast: '3:1'`.
+  resolved against that fill). `icon` mirrors `text` unless `iconContrast: '3:1'`;
+  `icon.tertiary` has no text role to mirror.
 - `border.*` — `primary`/`secondary`/`tertiary` (neutral), semantic, and `focus`.
   The neutral ladder runs to `tertiary` since #1140, and `tertiary` is the
   **strongest** rung: `primary` is the mode's border target, `secondary` ×2.2,
@@ -241,7 +242,7 @@ disabled state) covering the disabled case for any intent. Role keys nest
 
 **Contrast is measured against the floor surface, not the pure extreme.** The
 saturated, contract-bearing foregrounds (action + states, vivid semantic text,
-secondary/tertiary text) clear their ratio against the most-tinted supported
+secondary text, secondary/tertiary icons) clear their ratio against the most-tinted supported
 surface — `neutral.50` in light/hc-light (a step off white), `neutral.850` in
 dark/hc-dark (a step off dark's `neutral.900` page, and hc-dark's raised panel) — because pure white is the *most forgiving*
 light background and a color that only passes there fails on a `neutral.50`

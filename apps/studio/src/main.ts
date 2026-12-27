@@ -38,7 +38,6 @@ import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, 
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
-import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
@@ -48,7 +47,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { brandFor, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
+import { brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type DroppedChoice, type UpdateRun } from './state/update-file';
 import { keeps } from '../../plugin/src/output-choice';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
 import type { BarActions, BarView, ExportRow, ExportView } from './shell/bar';
@@ -455,7 +454,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
   const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes], () => closeMigratedNote()) : null;
-  const m: typeof raw = mg && migrated && raw.kind === 'restore-input' ? { ...raw, input: mg.input } : raw;
+  const m: typeof raw = mg && raw.kind === 'restore-input' && mg.input !== raw.input ? { ...raw, input: mg.input } : raw;   // a repair with nothing to say still counts (#4165)
   const prev = host;
   host = reduce(prev, m);
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
@@ -515,6 +514,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // instead (`heldRestore`), and the strip offers to load it. Only the boot read is held: a restore the host sends later
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
   const late = effect === 'loadBrand' && m.kind === 'restore-input' && !bootRestoreSeen && userActed();
+  // #6631: a later restore of the brand already on screen (#3394's override sync) is not another brand.
+  const sameBrand = bootRestoreSeen && m.kind === 'restore-input' && (m.input as BrandInput | null)?.id === brandState.id;
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
   // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
   // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
@@ -524,7 +525,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
-    loadBrand(storedInput(m.input), { kind: 'file' });
+    loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
     else if (migrated) { migratedNote = migrated; syncErrorBar(); }
   }
@@ -1269,6 +1270,8 @@ let applyPosted: BrandInput | null = null;
 let modesLanded: ReturnType<typeof modesPosted> | null = null;   // #5828: what came of the modes that post named
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
+/** How many times a brand has been loaded over the working one (`replaceWorking`). */
+let brandLoads = 0;
 
 // A PAGE CHANGE REPAINTS THROUGH THE STORE (UI redesign S1.2). The new tab row, the Depth & motion switch
 // and the Pages menu all call `setPage` and nothing else; this legacy surface subscribes once, at module
@@ -1311,17 +1314,19 @@ subscribe('brand', () => {
  *
  *  A lint script could have checked the same thing by pattern; the required parameter checks it by
  *  construction, over every call site, with no scan to keep in scope. */
-const loadBrand = (input: BrandInput, origin: Origin): void => replaceWorking(() => loadInput(input, origin));
+const loadBrand = (input: BrandInput, origin: Origin, loads = true): void => replaceWorking(() => loadInput(input, origin), loads);
 
 /** What every wholesale replacement shares: `loadBrand`'s load, and Undo load's restore (#1037). Any replacement ends
  *  an Undo load offer; `loadReplacing` sets a new one after it. */
-const replaceWorking = (put: () => void): void => {
+const replaceWorking = (put: () => void, loads = true): void => {
   // The store replaces the input, sets the provenance from that same value, and resets the view to
   // the first page and mode (`loadInput`); what is left here is this file's own menus and the render.
   // `loadInput` tells its subscribers once each, after the new brand is resolved (#2487 A13); the `page`
   // subscriber still waits for `loading` to clear, because the `build()` below is this file's one render.
   loading = true;
   undoLoad = null;
+  // #6631 (Q-UT1 A): what Updates holds lasts until another brand is loaded; a reset, and its Undo, load none.
+  if (loads) brandLoads++;
   if (PRISM3_HOST === 'figma') { book.replaced(); undoAside = null; }
   resetAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
@@ -1463,7 +1468,7 @@ const resetWith = (saved: BrandInput | null): void => {
   const name = shownName(brandState);
   const failed = restoreFailure;
   let keep: UndoLoad | null = null;
-  replaceWorking(() => { keep = resetToSaved(saved, name); });
+  replaceWorking(() => { keep = resetToSaved(saved, name); }, false);
   undoLoad = keep;
   undoFailure = failed;
   undoBy = 'reset';
@@ -1484,7 +1489,7 @@ const undoLastLoad = (): void => {
   // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
   // is on offer in its turn, whichever way the person goes.
   const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
-  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset');
   if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
   // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
   if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
@@ -2235,27 +2240,15 @@ const cleanUpGuides = (ids: readonly string[]): void => {
   hostChanged();
   commit.cleanUpStyleGuide(ids);
 };
-/** Documentation › Style guides' reads and writes, lent to the shell (`shell/style-guides.ts`). */
-const styleGuidesLend: StyleGuidesLend = {
-  read: () => ({
-    catalog: host.styleGuideCatalog,
-    run: host.styleGuideRun,
-    state: host.styleGuideState,
-    busy: host.styleGuideState === 'pending' || agentRunning('styleguide'),
-    progress: host.styleGuideState === 'pending' ? host.styleGuideProgress : null,
-    writes: [host.applyState, host.fileSetupState],
-    off: writeOff(),
-  }),
-  request: () => commit.requestStyleGuideCatalog(),
-  showResult: () => { setHost({ openDetail: 'styleguide' }); hostChanged(); },
-};
 
 /** #2909: Documentation's reads and writes, plugin only: the file's settings, kept in the file through the host. */
 const documentationLend: DocumentationLend = {
   read: () => host.docSettings,
+  state: { read: () => host.docsState, open: (on) => { docsOpen = on; if (on) askDocsState(); } },
   off: () => writeOff(),
   save: (next, add) => commit.saveDocSettings(next, add),
-  styleGuides: styleGuidesLend,
+  // The style guides' tables, which their sheets, choice and options are read from.
+  guides: { read: () => host.styleGuideCatalog, ask: () => commit.requestStyleGuideCatalog() },
   leads: () => host.specLeads.map((id) => ({ id, name: setName(id) })),
   // #2830 Q2830.3 A: Draw specs, for the current page, under the build's guard: never beside another components write.
   specs: {
@@ -2281,20 +2274,7 @@ const documentationLend: DocumentationLend = {
     read: () => host.manifestExport,
     export: () => { setHost({ manifestExport: 'pending' }); hostChanged(); commit.requestManifest(); },
   },
-  // #3137 Q3137.6 A, Q3137.7 A: the sets with no usage panel (the live recount's, else the read's), and the panels drawn.
-  // #4809: and, while panels are not added, how many sets the add would give a panel.
-  panels: {
-    missing: () => {
-      const f = panelsRead();
-      return f?.unpaneled ? { n: f.unpaneled.length, all: f.unpaneled.length > 0 && f.unpaneled.length >= (f.panelLeads ?? Infinity) } : null;
-    },
-    addable: () => panelsRead()?.addablePanels ?? null,
-    drawn: () => host.panelsClean.count?.drawn ?? null,
-    count: () => panelsClean(false),
-  },
 };
-/** #3137: the file's last panels read: the live recount's, else the full read's. */
-const panelsRead = () => (liveShown() && host.liveDue && !host.liveDue.error ? host.liveDue : null) ?? (host.fileSets && !host.fileSets.error ? host.fileSets : null);
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
 const panelsClean = (confirm: boolean, hold?: readonly string[], specs = false): void => {
@@ -2325,6 +2305,8 @@ let guidesDrawn: string[] = [];
  *  waiting on the update's verdict. */
 let updateReviewed: readonly CheckedSetView[] = [];
 let updatePhase: 'recheck' | 'apply' | null = null;
+/** #6631: the hand-edit choices the last run dropped, made over other edits than its check again read. */
+let updateDropped: ReadonlyMap<string, DroppedChoice> = new Map();
 /** The update of fewer sets than were checked, checked again: each set must hash as the person reviewed it. */
 const UPDATE_MOVED = 'A set changed in the file since the check. Open Update file again to see what changes now.';
 /** #3308 (Q3308.4 A): the `cover` step is the in-place update over no sets. Its check and its apply read and write only
@@ -2443,7 +2425,10 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
     // #3421: a set reviewed as blocked only by Theme's variables and styles reads otherwise now that Theme wrote them.
     const same = !m.error && recheckHolds(u.defs, updateReviewed, m.sets);
     if (!same) { updatePhase = null; endStep(false, m.error ?? UPDATE_MOVED); return; }
-    postUpdate(u, m.previewHash);
+    // #6631: a set Theme unblocked can have been edited meanwhile, and no choice is sent over edits it wasn't made for.
+    const held = choicesHeld(u.sets, updateReviewed, m.sets);
+    if (step === 'update') updateDropped = held.dropped;
+    postUpdate({ ...u, sets: held.sets }, m.previewHash);
     return;
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),
@@ -2497,6 +2482,9 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
  *  chosen (the boot placeholder before the host's restore answers, or the start moment), or after a failed restore, when
  *  the brand on screen is the demo's: the badge then keeps the read at load (`liveShown`). */
 let dueSeq = 0;
+/** #4882: whether Docs is on screen, which asks what each output is in the file as it opens and with each recount. */
+let docsOpen = false, docsSeq = 0;
+const askDocsState = (): void => { if (commit.isFigma) commit.requestDocsState(panelBrand(liveShown()), ++docsSeq); };
 let dueTimer: ReturnType<typeof setTimeout> | null = null;
 // #3137: and Documentation's answer (the panels switch moves the Usage panels item) and Clean up's panels removal.
 const DUE_AFTER: ReadonlySet<string> = new Set(['file-sets', 'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'agent-finished', 'doc-settings', 'panels-clean-result', 'updates-off']);
@@ -2509,6 +2497,7 @@ const recountDue = (): void => {
     dueTimer = null;
     if (!liveShown()) return;
     commit.requestDue(posted(), ++dueSeq, earlierModeNames());
+    if (docsOpen) askDocsState();
   }, DUE_DEBOUNCE_MS);
 };
 /** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before
@@ -2653,10 +2642,10 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(), noBrand: noBrand(),
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(), noBrand: noBrand(), brandLoads,
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
-    handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
+    handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
@@ -2682,6 +2671,7 @@ const updateFileLend: UpdateFileLend = {
     if (updateRun || restoreFailure || noBrand()) return;
     updateStopped = null;
     updateReviewed = update?.checked ?? [];
+    updateDropped = new Map();
     updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover);
     activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());

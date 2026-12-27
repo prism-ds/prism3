@@ -37,6 +37,8 @@ const notesOf = (r: StoredRepair): string[] => {
     case 'icons': return iconNotes(r);
     // DRAFT wording for the owner (#6677).
     case 'radio-dot': return [`The radio dot size moved from ${String(r.from)}% to ${r.to}%, because ${String(r.from)}% is no longer a choice.`];
+    // #4165: the same color on the same links, so nothing is said.
+    case 'link-rest': return [];
     case 'links-empty': return ['Link styles use the default text types again.'];
     case 'links-required': return [LINKS_NOTE];
     case 'min-viewport': return [`The minimum viewport moved from ${r.from}px to ${r.to}px, because it must be above 0px.`];

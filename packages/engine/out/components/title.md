@@ -13,7 +13,7 @@ The title or lead text of a component: one run of text in a label or body style,
 
 - **Purpose:** Set the title or lead text of a composed component in one shared text part.
 - **Use when:** As the title or lead text of a component you compose, when no component already draws that text.
-- **Avoid when:** As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner or the text of a List.Item. Not for paragraphs of body copy.
+- **Avoid when:** As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner. Not for paragraphs of body copy.
 
 ## Anatomy
 
@@ -82,7 +82,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Often used with:** `icon`, `toast`
+- **Often used with:** `icon`, `toast`, `list-item`
 - **Replaces:**
   - a text layer styled by hand inside each component
 

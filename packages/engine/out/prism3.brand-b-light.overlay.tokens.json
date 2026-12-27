@@ -43,10 +43,10 @@
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.brand-b-primary.550}",
-            "$description": "Link text — default, 4.5:1 on `background.secondary`"
+            "$description": "Link text — rest, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -89,10 +89,10 @@
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.brand-b-primary.550}",
-            "$description": "Link icon — default, 4.5:1 on `background.secondary`"
+            "$description": "Link icon — rest, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -279,10 +279,10 @@
             "$description": "brand text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.brand-b-primary.450}",
-              "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
+              "$description": "Link text on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
@@ -325,10 +325,10 @@
             "$description": "brand icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.brand-b-primary.450}",
-              "$description": "Link icon on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
+              "$description": "Link icon on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",

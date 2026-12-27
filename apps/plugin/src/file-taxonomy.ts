@@ -256,9 +256,6 @@ export const STANDALONE_NESTED: Readonly<Record<string, string>> = {
   // Skeleton: its own page (#4109, provisional and held for the owner). Image nests it for its loading state (#4113,
   // OD-I4 A); a designer places skeletons in any layout.
   skeleton: 'Skeleton page (#4109); nested by Image for its loading state since #4113',
-  // Title: its own page (owner decision Q-TR10 A, #2456). Toast is the first host; List.Item and Banner nest it next, and this
-  // goes with the second.
-  title: 'Title page (Q-TR10 A, #2456); nested by Toast alone until its second host lands',
 };
 
 /**

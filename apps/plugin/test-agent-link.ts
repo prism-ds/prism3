@@ -2670,9 +2670,9 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     `set-override/refuses-below-minimum-write: the confirmed write is refused too, with no Theme write (${calls.join(', ')})`);
 
   // The link clamp: the engine would emit 550 for an asked 300, so the change is refused rather than stored.
-  const cl = await run({ changes: [{ mode: 'light', role: 'text.link.default', palette: 'neutral', step: '300' }], confirm: false });
+  const cl = await run({ changes: [{ mode: 'light', role: 'text.link.rest', palette: 'neutral', step: '300' }], confirm: false });
   ok(cl.ok === false && dataOf(cl).refusals?.[0]?.reason === 'clamped'
-    && verdictOf(cl)?.summary === 'Light · text.link.default → neutral 300 resolves to neutral 550 — links hold 4.5:1. Pick neutral 550 or a step with more contrast.',
+    && verdictOf(cl)?.summary === 'Light · text.link.rest → neutral 300 resolves to neutral 550 — links hold 4.5:1. Pick neutral 550 or a step with more contrast.',
     `set-override/refuses-clamped-link: "${verdictOf(cl)?.summary}"`);
 
   // A role the mode lacks is refused, not skipped; every refusal in a list comes back in one round.
@@ -2816,7 +2816,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
   // 988 since #5196: the control track `track.fill` is two pairs a mode, its surface and the slider ink on it (980 + 2 × 4).
   // 996 since #5564: the text caret and its inverse twin, one pair each a mode (988 + 2 × 4).
-  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 1020 of 1020 pairs at or above their minimum.',
+  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 1012 of 1012 pairs at or above their minimum.',
     `set-override/saved: "${verdictOf(go)?.headline}"`);
   const restore = posted.filter((m) => m.type === 'restore-input').pop();
   ok(JSON.stringify(restore?.input?.overrides) === JSON.stringify({ light: LIGHT }), 'set-override/restore: the panel is sent the brand the file now holds');

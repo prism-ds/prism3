@@ -1184,6 +1184,25 @@
       ]
     },
     {
+      "from": "list-item",
+      "to": "title",
+      "part": "title",
+      "partKind": "nest",
+      "relation": "nest-exposed",
+      "variant": {
+        "ramp": "body",
+        "size": "medium",
+        "weight": "regular",
+        "surface": "default"
+      },
+      "follow": [
+        "size"
+      ],
+      "expose": [
+        "weight"
+      ]
+    },
+    {
       "from": "menu",
       "to": "menu-item",
       "part": "item1",
@@ -3135,15 +3154,20 @@
         "list-item"
       ],
       "nestsTransitively": [
-        "list-item"
+        "list-item",
+        "title"
       ],
       "nestedBy": [],
       "affectedByChange": [],
       "inheritedBy": []
     },
     "list-item": {
-      "nests": [],
-      "nestsTransitively": [],
+      "nests": [
+        "title"
+      ],
+      "nestsTransitively": [
+        "title"
+      ],
       "nestedBy": [
         "list"
       ],
@@ -3659,9 +3683,12 @@
       "nests": [],
       "nestsTransitively": [],
       "nestedBy": [
+        "list-item",
         "toast"
       ],
       "affectedByChange": [
+        "list",
+        "list-item",
         "toast"
       ],
       "inheritedBy": []
@@ -3770,8 +3797,8 @@
     "icon-button-neutral": 1,
     "image": 1,
     "link": 1,
-    "list": 1,
-    "list-item": 0,
+    "list": 2,
+    "list-item": 1,
     "menu": 2,
     "menu-group": 2,
     "menu-item": 1,

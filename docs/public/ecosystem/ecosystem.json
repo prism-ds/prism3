@@ -1846,7 +1846,7 @@
       "lanes": {
         "figma": {
           "status": "partial",
-          "via": "Docs, Specs tab: select any component in Figma, or a copy of one, and draw one sheet with its status, properties and spec",
+          "via": "Docs, Specs row: select any component in Figma, or a copy of one, and draw one sheet with its status, properties and spec",
           "sources": [
             "apps/plugin/src/component-sheet.ts",
             "apps/studio/src/shell/documentation.ts"

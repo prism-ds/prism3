@@ -133,8 +133,10 @@ const addedOver = (own: Record<string, unknown> | null, sent: Record<string, unk
   const on = strings(sent.added), list = strings(sent.list);
   const lay = (has: unknown, was: unknown, now: string[]): string[] => [...strings(has).filter((k) => !on.includes(k) && (now.includes(k) || !strings(was).includes(k))), ...on];
   const added = lay(own.added, over.added, on);
+  // #4882: a sheet picked in Docs queues nothing, so what the list gained is read off the list too, not off the queue alone.
+  const gained = list.filter((k) => !strings(over.list).includes(k));
   if (own.choice === 'all' || sent.choice === 'all') return { added, choice: own.choice, list: own.list };
-  const kept = own.choice === 'none' ? on : lay(own.list, over.list, list), ticked = 'tables' in sent ? sent.tables : own.tables;
+  const kept = own.choice === 'none' ? [...new Set([...on, ...gained])] : [...new Set([...lay(own.list, over.list, list), ...gained])], ticked = 'tables' in sent ? sent.tables : own.tables;
   return { added, choice: 'chosen', list: kept, tables: Array.isArray(ticked) ? [...new Set([...strings(ticked), ...kept.filter((k) => !list.includes(k))])] : ticked };
 };
 

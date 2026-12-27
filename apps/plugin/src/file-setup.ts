@@ -10,8 +10,9 @@
  *
  * TWO PROPERTIES CARRY THE WHOLE DESIGN:
  *   • IDEMPOTENT — a re-run finds pages by NAME and repositions in place; it never duplicates a named
- *     page, and it never deletes (the same additive posture as the theme write, which refuses to delete a
- *     page/variable it cannot prove is stale). Dividers are matched by `isPageDivider`, not by name,
+ *     page, and it deletes one page only: Figma's own empty "Page 1" (`removeFirstPage`, #6686). Every other page
+ *     stays (the same additive posture as the theme write, which refuses to delete a variable it cannot prove is
+ *     stale). Dividers are matched by `isPageDivider`, not by name,
  *     because `---` is deliberately non-unique.
  *   • NEVER MOVES A PAGE THAT EXISTS (#2597) — file-setup and the build position only the pages they
  *     create. A header, divider, placeholder or component page already in the file stays where it is,
@@ -25,7 +26,7 @@
  * structurally (`DocumentNode.children`/`insertChild`/`appendChild`, `createPage`, `createPageDivider`,
  * `loadAllPagesAsync`) with no cast — the same shape every other executor's port takes.
  */
-import { TAXONOMY, NEST_PREFIX, leafPageName, leafForDef } from './file-taxonomy';
+import { TAXONOMY, NEST_PREFIX, FORMER_PAGES, leafPageName, leafForDef } from './file-taxonomy';
 import type { Taxonomy, TaxonomySection } from './file-taxonomy';
 
 /** The minimal page-node surface this module touches — a page's NAME, its divider flag, and (for the
@@ -34,11 +35,14 @@ import type { Taxonomy, TaxonomySection } from './file-taxonomy';
 export interface PageLike {
   name: string;
   readonly isPageDivider?: boolean;
-  /** A page's canvas fill. Optional so the port stays minimal — only `ensureNamed` writes it, and only
-   *  on a page it just created (#1565). The real `PageNode.backgrounds` is a settable `Paint[]`, which
+  /** A page's canvas fill. Optional so the port stays minimal. `ensureNamed` writes it on a page it just created
+   *  (#1565), and `setPageCanvas` on one that still has Prism3's earlier white (#6692). The real `PageNode.backgrounds` is a settable `Paint[]`, which
    *  is assignable to `readonly unknown[]`, so the global `figma` satisfies this addition with no cast —
    *  the same structural fit the header claims for the rest of the port. */
   backgrounds?: readonly unknown[];
+  /** Where the page's canvas mark is kept (`CANVAS_KEY`, #6692). Optional, as above. */
+  getSharedPluginData?(namespace: string, key: string): string;
+  setSharedPluginData?(namespace: string, key: string, value: string): void;
   appendChild(child: unknown): void;
   findOne?(predicate: (node: unknown) => boolean): unknown;
 }
@@ -57,6 +61,8 @@ export interface PagesApi {
     insertChild(index: number, child: PageLike): void;
     appendChild(child: PageLike): void;
   };
+  /** The page the person is on: `removeFirstPage` moves them off it first, since Figma can't remove it (#6686). */
+  readonly currentPage?: PageLike;
   createPage(): PageLike;
   /** Native page divider — `isPageDivider` true, default name `---`. Called with no argument so Figma
    *  supplies the default; a custom `dividerName` must be all dashes/asterisks/spaces and would throw on
@@ -68,18 +74,33 @@ export interface PagesApi {
 
 const isDivider = (p: PageLike): boolean => p.isPageDivider === true;
 
-/**
- * The canvas fill for every page file-setup creates: solid #FFFFFF (owner-directed, #1565). Figma's
- * default page canvas is a mid gray (`{r,g,b} ≈ 0.898`); the owner wants a white ground for the template.
- * The Paint shape matches `file-components.ts`'s `solid()` so the two producers write the same object.
- *
- * Applied ONLY on creation (see `ensureNamed`), never on a re-run — a page a designer has recolored is
- * left alone, the same additive, non-destructive posture as the rest of this module. Divider pages are
- * never filled: they have no canvas, and `ensureNamed` (the only writer) is never called for one.
- */
-const WHITE_PAGE_BACKGROUND: readonly unknown[] = [
-  { type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } },
+/** The solid paint for a page's canvas. The shape matches `file-components.ts`'s `solid()`, so both write the same object. */
+const canvasOf = (v: number): readonly unknown[] => [
+  { type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: v, g: v, b: v } },
 ];
+
+/**
+ * The canvas of every page Prism3 makes: solid #F7F7F7 (owner decision 2026-12-26, #6692), the Prism3 brand's
+ * `color/foreground/primary` in light, so the white boards and usage panels stand out from it. It was #FFFFFF (#1565).
+ *
+ * A VALUE, NOT A VARIABLE, and the same for every brand. Figma's plugin docs name no page among the nodes that take a
+ * variable. Set up file also runs before the theme is in the file, so a color read from the theme would give one file two
+ * canvases. No token is read or changed: the brand's own page color (`color/background/primary`) is a different thing.
+ *
+ * Written on creation (`ensureNamed`), and by Update file on a page that still has the earlier white (`setPageCanvas`). A
+ * page someone colored stays, white included once the page is marked (`CANVAS_KEY`). Divider pages have no canvas and are never filled.
+ */
+const PAGE_CANVAS = canvasOf(247 / 255);
+
+/**
+ * THE MARK THAT A PAGE'S CANVAS IS SETTLED (#6692), on the page itself. White from a person and Prism3's earlier white are
+ * the same paint, so the paint can't say whose it is. A marked page was made with the new canvas, or an update has already
+ * been over it, so any color it has now is a person's, white included, and Update file leaves it.
+ */
+const CANVAS_NS = 'prism3', CANVAS_KEY = 'pageCanvas';
+const canvasSettled = (p: PageLike): boolean => !!p.getSharedPluginData?.(CANVAS_NS, CANVAS_KEY);
+/** CAUGHT: a mark Figma won't write never fails the setup, the build or the update it is part of. */
+const settleCanvas = (p: PageLike): void => { try { p.setSharedPluginData?.(CANVAS_NS, CANVAS_KEY, '1'); } catch { /* unmarked, as a page from before the mark */ } };
 
 /** A named (non-divider) page by exact name, or null. */
 const findNamed = (api: PagesApi, name: string): PageLike | null =>
@@ -108,9 +129,10 @@ const ensureNamed = (api: PagesApi, name: string): { page: PageLike; created: bo
   if (existing) return { page: existing, created: false };
   const page = api.createPage();
   page.name = name;
-  // Owner-directed white canvas, on CREATION only (#1565) — a re-run reaches the branch above and never
-  // touches an existing page's fill, so a designer's recolor survives every later scaffold.
-  page.backgrounds = WHITE_PAGE_BACKGROUND;
+  // On CREATION only (#1565): a re-run reaches the branch above and never touches an existing page's fill, so a
+  // designer's recolor survives every later scaffold.
+  page.backgrounds = PAGE_CANVAS;
+  settleCanvas(page);
   return { page, created: true };
 };
 
@@ -197,11 +219,54 @@ const coverAnchor = (api: PagesApi, cover: PageLike, first?: TaxonomySection): P
   return i >= 0 && first && div && isDivider(div) && after && ownIn(first)(after) ? div : cover;
 };
 
+/** The name Figma gives a new file's one page. ENGLISH ONLY (#6686): Figma documents no other name for it, so in a Figma
+ *  set to a language that names it otherwise, the page stays. */
+const FIGMA_FIRST_PAGE = 'Page 1';
+
+/** What `removeFirstPage` reads of a page before it removes it. A page that can't answer is kept. */
+type FirstPage = PageLike & { readonly children?: readonly unknown[]; readonly guides?: readonly unknown[]; loadAsync?(): Promise<void>; remove?(): void };
+
+/** Figma's own first page, still empty: that name, no layer and no guide. */
+const isEmptyFirstPage = (p: FirstPage): boolean => !isDivider(p) && p.name === FIGMA_FIRST_PAGE && p.children?.length === 0 && !p.guides?.length;
+
+/**
+ * REMOVE FIGMA'S OWN EMPTY "Page 1" (#6686, owner decision 2026-12-26, A), the one page this module ever deletes. Kept
+ * when it has another name, has any layer or guide on it, can't be read, or is the only page left. The person is moved to
+ * `to` first when they are on it, and it stays if that fails. Returns how many pages went (two can share the name).
+ *
+ * CALLED LAST, once Prism3's own pages are there, by Set up file, and by a component build in a file with no Cover, so a
+ * first build that never ran Set up file (an agent's scripts) ends the same. A run stopped before it leaves the page for
+ * the next run. CAUGHT: a page Figma won't remove is a leftover, never a failed run.
+ */
+export const removeFirstPage = async (api: PagesApi, to: PageLike): Promise<number> => {
+  let removed = 0;
+  for (const page of [...api.root.children] as FirstPage[]) {
+    if (page === to || page.name !== FIGMA_FIRST_PAGE) continue;   // before the load, so no other page is loaded for this
+    try {
+      await page.loadAsync?.();
+      if (!isEmptyFirstPage(page)) continue;
+      if (!api.root.children.some((p) => p !== page && !isDivider(p))) continue;
+      if (api.currentPage === page) await api.setCurrentPageAsync(to);
+      // Read again after the waits above: someone else in the file may have drawn on it or renamed it.
+      if (!isEmptyFirstPage(page) || !page.remove) continue;
+      page.remove();
+      removed++;
+    } catch { /* it stays */ }
+  }
+  return removed;
+};
+
+/** `removeFirstPage` for a component build, which leaves a file that has been set up alone: Set up file made its Cover. */
+export const removeFirstPageOnBuild = async (api: PagesApi, to: PageLike, taxonomy: Taxonomy = TAXONOMY): Promise<number> =>
+  findNamed(api, taxonomy.cover) ? 0 : removeFirstPage(api, to);
+
 /** What `scaffoldSkeleton` reconciled — page names created this run, and the File Components page node so
  *  the caller can build the template assets onto it. */
 export interface ScaffoldResult {
   created: string[];
   fileComponentsPage: PageLike | null;
+  /** #6686: whether Figma's own empty "Page 1" was removed. */
+  removedFirstPage: boolean;
 }
 
 /**
@@ -224,7 +289,8 @@ export const scaffoldSkeleton = async (api: PagesApi, taxonomy: Taxonomy = TAXON
   };
 
   // Cover, first. The first section's header hangs off it, or off the divider after it that leads into its pages (#2634).
-  let anchor: PageLike = coverAnchor(api, ensureAt(taxonomy.cover, null), taxonomy.sections[0]);
+  const cover = ensureAt(taxonomy.cover, null);
+  let anchor: PageLike = coverAnchor(api, cover, taxonomy.sections[0]);
   let fileComponentsPage: PageLike | null = null;
 
   for (const [i, section] of taxonomy.sections.entries()) {
@@ -251,7 +317,7 @@ export const scaffoldSkeleton = async (api: PagesApi, taxonomy: Taxonomy = TAXON
     anchor = sectionEndAnchor(api, section, taxonomy.sections[i + 1]) ?? header ?? anchor;
   }
 
-  return { created, fileComponentsPage };
+  return { created, fileComponentsPage, removedFirstPage: await removeFirstPage(api, cover) > 0 };
 };
 
 /**
@@ -415,4 +481,41 @@ export const reorderPages = (api: { root: Pick<PagesApi['root'], 'children' | 'i
   }
   const after = new Set(pagesOutOfOrder(api.root.children, taxonomy));
   return before.filter((name) => !after.has(name));
+};
+
+/* ── page canvas (#6692) ────────────────────────────────────────────────────────────────────────────────── */
+
+/** Exactly the white `ensureNamed` gave a page before #6692: one visible, opaque, plain #FFFFFF paint with no variable. */
+const isGivenWhite = (p: PageLike): boolean => {
+  const bg = p.backgrounds;
+  if (!bg || bg.length !== 1) return false;
+  const x = bg[0] as { type?: string; visible?: boolean; opacity?: number; blendMode?: string; color?: { r: number; g: number; b: number }; boundVariables?: object };
+  return x.type === 'SOLID' && x.visible !== false && (x.opacity ?? 1) === 1 && (x.blendMode ?? 'NORMAL') === 'NORMAL'
+    && x.color?.r === 1 && x.color.g === 1 && x.color.b === 1 && !Object.keys(x.boundVariables ?? {}).length;
+};
+
+/** The pages Prism3 makes, by name, those an earlier version made among them, whose canvas isn't settled yet. */
+const unsettledPages = (children: readonly PageLike[], taxonomy: Taxonomy): PageLike[] => {
+  const own = new Set([taxonomy.cover, ...taxonomy.sections.flatMap((s) => [s.header, ...s.leaves.map(leafPageName)]), ...FORMER_PAGES.map((f) => NEST_PREFIX + f.page)]);
+  return children.filter((p) => !isDivider(p) && own.has(p.name) && !canvasSettled(p));
+};
+
+/** THE PAGES STILL ON THE EARLIER WHITE (#6692), by full page name, in the file's order: the ones Prism3 makes whose canvas
+ *  is exactly the white it gave them. A page with any other color, any other name, or the mark (`CANVAS_KEY`) is never in it.
+ *  White a person set on an unmarked page, before the file's first update, can't be told apart and is in it. Writes nothing. */
+export const pagesOnWhite = (children: readonly PageLike[], taxonomy: Taxonomy = TAXONOMY): string[] => unsettledPages(children, taxonomy).filter(isGivenWhite).map((p) => p.name);
+
+/** GIVE THE PAGES THE CHECK LISTED THE CANVAS (#6692), the Update's apply, and mark every page Prism3 made as settled, so a
+ *  color a person gives one after this run stays, white included. A page not in `listed` is only marked, never recolored.
+ *  Each is tried on its own, so one Figma refuses keeps its white, is named in `refused`, stays unmarked, and is listed
+ *  again by the next check. */
+export const setPageCanvas = (children: readonly PageLike[], listed: readonly string[], taxonomy: Taxonomy = TAXONOMY): { set: string[]; refused: string[] } => {
+  const out = { set: [] as string[], refused: [] as string[] };
+  for (const p of unsettledPages(children, taxonomy)) {
+    if (listed.includes(p.name) && isGivenWhite(p)) {
+      try { p.backgrounds = PAGE_CANVAS; out.set.push(p.name); } catch { out.refused.push(p.name); continue; }
+    }
+    settleCanvas(p);
+  }
+  return out;
 };

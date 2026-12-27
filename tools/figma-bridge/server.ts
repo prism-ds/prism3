@@ -53,6 +53,11 @@
  * files with the link on evicted each other on every retry. A hello without `yield` (the holder's own reconnect, #2497)
  * still replaces. The proof is checked the same either way: pairing is unchanged.
  *
+ * A COMMAND SAYS WHICH FILE IT IS FOR (#3299). The plugin's connection moves to another file when one closes, so every
+ * command that can write names its `file`, and is refused, unsent, when another one is connected (`addressRefusal`, and
+ * why the rule is this one: `apps/plugin/src/agent-file.ts`). It is checked when the call arrives and again as the command
+ * leaves the queue. The command carries the `window` it was checked against, which the plugin's relay checks too.
+ *
  * A RECONNECT KEEPS A COMMAND IN FLIGHT (#2497). The plugin's socket can drop while a long command runs (a
  * ~6-minute update-components did). The waiting call is not failed: it waits `graceMs` for the plugin to come
  * back. The relay's `hello` names the ids it `held` (running, or a result kept for re-sending) and then re-sends
@@ -78,6 +83,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { LATEST_PROTOCOL_VERSION, META } from '../../packages/engine/mcp';
 import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS, TABLES_NEED_A_PERSON, type DevCmd } from '../../apps/plugin/src/agent-protocol';
 import { misplacedArg, nearestKey } from '../../apps/plugin/src/agent-args';
+import { readsOnly } from '../../apps/plugin/src/agent-file';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { CLIENT_NONCE_RE, CODE_ALPHABET, CODE_LENGTH, CLOSE, HELLO_LABEL, PAIR_LABEL, PAIRED_LABEL, TOKEN_LABEL, WELCOME_LABEL, formatCode } from '../../apps/plugin/src/bridge-auth';
 import type { AgentCommand, AgentResult, AgentLinkState, AgentProgress } from '../../apps/plugin/src/agent-protocol';
@@ -331,6 +337,34 @@ type AskedWindow = { readonly conn: unknown; readonly session: string | undefine
 /** DRAFT (#4994): a yes that came back after another file or window took the bridge. */
 export const anotherWindow = (cmd: string, asked: string | null, now: string | null | undefined): string =>
   `The person was asked about ${fileLabel(asked)}, and ${now === asked ? 'another Prism3 window' : fileLabel(now)} is connected now, so ${cmd} wasn't sent and nothing was written. Run its check again in the file they mean.`;
+/** #3299: what a figma_run call says it is for: the file's name, and the window's id where the name isn't enough. */
+export type Address = { file?: string; window?: string };
+/** The plugin window a command goes to: its file's name, and its session id, new each time the plugin opens. */
+export type FileWindow = { file: string | null; window: string | null };
+const named = (w: FileWindow): string => `${w.file ? fileLabel(w.file) : 'a file with no name'} (window ${w.window ?? 'unknown'})`;
+/**
+ * #3299: why `cmd` can't be sent to the window `now`, or null. `sameName` is how many windows that have had this file's name have
+ * connected since the bridge started: two may be one file opened twice or reloaded, or two files with one name, and the
+ * plugin can't tell which, so the name alone isn't enough then. Pure. DRAFT (#3299): the words.
+ */
+export const addressRefusal = (cmd: string, to: Address, now: FileWindow, sameName: number): string | null => {
+  const none = 'so nothing was sent and nothing was written';
+  if (to.file === undefined && to.window === undefined && readsOnly(cmd)) return null;
+  if (to.file === undefined && !readsOnly(cmd)) {
+    return `${cmd} can write, and this call doesn't name its file, ${none}. Connected now: ${named(now)}. If that is the file you mean, send file with its name.`;
+  }
+  if (!now.file || !now.window) return `The connected Prism3 plugin doesn't say which file and window it is, ${none}. Update Prism3 in Figma, then try again.`;
+  if (to.file !== undefined && to.file !== now.file) return `${cmd} is for ${fileLabel(to.file)}, but connected now is ${named(now)}, ${none}. Ask for the first to be opened in Prism3 with its agent link on.`;
+  if (to.window !== undefined && to.window !== now.window) return `${cmd} is for window ${to.window}, but connected now is ${named(now)}, ${none}. A window gets a new id each time Prism3 opens. Check the file, then send its window.`;
+  if (to.window === undefined && sameName > 1) return `${sameName} windows have connected for ${fileLabel(now.file)}, and two files can share a name, ${none}. Connected now: window ${now.window}. Run context to check it is the file you mean, then send window too.`;
+  return null;
+};
+/** #3299: on every answer once the connected window isn't the one the last command went to. DRAFT (#3299): the words. */
+export type FileChanged = { from: FileWindow; to: FileWindow; note: string };
+const fileChanged = (from: FileWindow | null, to: FileWindow | null): FileChanged | null =>
+  !from || !to || (from.window === to.window && (from.window !== null || from.file === to.file)) ? null
+    : { from, to, note: `The connected window changed since your last command: from ${named(from)} to ${named(to)}. Check which file you mean before you write.` };
+
 /** The third use (#4994): a `panels-clean` confirm, which removes the usage panels, the specs (`of: 'specs'`) or the
  *  style-guide tables (`of: 'tables'`) nobody has edited, as its count listed them under the `previewHash` it echoes. */
 export const cleansDocs = (cmd: unknown, args: unknown): boolean =>
@@ -997,6 +1031,8 @@ export type Run = {
   /** Resolves once, when the run settles. */
   done: Promise<RunOutcome>;
   view(): RunView;
+  /** #3299: how the window it was sent to differs from the one the command before it went to; null when it doesn't. */
+  changed(): FileChanged | null;
   /** Hear its progress and console lines from now on; returns the call that stops hearing them. */
   listen(hooks: RunHooks): () => void;
 };
@@ -1015,6 +1051,15 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   let pluginState: AgentLinkState | null = null;
   /** #3296: the port another process holds, when this bridge could not bind it. It then has no plugin to reach and issues no pairing code. */
   let heldPort: number | null = null;
+  /** #3299: every window that has connected, by its session id, with every name its file has had here: a renamed
+   *  file's old name may be another file's now. And where the last command went. */
+  const windows = new Map<string, Set<string | null>>();
+  let lastTo: FileWindow | null = null;
+  const here = (): FileWindow | null => (plugin ? { file: plugin.fileName ?? null, window: plugin.session ?? null } : null);
+  const refusalFor = (cmd: string, to: Address): string | null => {
+    const now = here();
+    return now && addressRefusal(cmd, to, now, [...windows.values()].filter((names) => names.has(now.file)).length);
+  };
   /** `conn` is the connection the command was sent on, or the later one whose hello said it holds it. */
   const pending = new Map<string, { conn: Conn; cmd: string; hungMs: number; hung: NodeJS.Timeout | null; settle(o: RunOutcome): void }>();
   /** Every run, by id, newest last: the ones still working and the last `RUN_KEEP` settled ones. */
@@ -1164,7 +1209,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
   const onPluginMessage = (m: { type?: string; state?: AgentLinkState; held?: unknown; result?: AgentResult; id?: string; progress?: AgentProgress; line?: string }) => {
     if (!m.type) { record(null, 'bridge', 'unparseable message from the plugin'); return; }
     if (m.type === 'hello' || m.type === 'state') {
-      if (m.state) { pluginState = m.state; if (plugin) plugin.fileName = m.state.fileName ?? null; }
+      if (m.state) {
+        pluginState = m.state;
+        if (plugin) { plugin.fileName = m.state.fileName ?? null; if (plugin.session) windows.set(plugin.session, (windows.get(plugin.session) ?? new Set()).add(plugin.fileName)); }
+      }
       if (m.type === 'hello') onHello(m.held);
       return;
     }
@@ -1219,7 +1267,7 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
    * holds the line until it settles or `holdMs` after it was sent, whichever comes first, as before #4646. The run
    * itself is kept past `holdMs`, until it settles.
    */
-  const start = (cmd: string, args: unknown, holdMs: number, hooks: RunHooks = {}, only?: AskedWindow): Run => {
+  const start = (cmd: string, args: unknown, holdMs: number, hooks: RunHooks = {}, only?: AskedWindow, to: Address = {}): Run => {
     const id = `b${now().getTime().toString(36)}-${(++idSeq).toString(36)}`;
     const at = now().toISOString();
     const view: RunView = { id, cmd, status: 'working', createdAt: at, lastUpdatedAt: at, progress: null, error: null, result: null, fileName: null };
@@ -1234,11 +1282,13 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       settleDone(o);
       trimRuns();
     };
+    let changed: FileChanged | null = null;
     let markSent!: () => void;
     const sent = new Promise<void>((res) => { markSent = res; });
     const run: Run = {
       id, sent, done,
       view: () => ({ ...view }),
+      changed: () => changed,
       listen: (h) => { if (view.status === 'working') hookSet.add(h); return () => { hookSet.delete(h); }; },
     };
     runs.set(id, { view, hooks: hookSet, run });
@@ -1246,7 +1296,12 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       markSent();
       if (!plugin) { settle({ error: heldPort !== null ? `no plugin can connect to this bridge: ${portHeldNote(heldPort)}` : 'no plugin is connected — the owner opens the Prism3 plugin in Figma and switches Agent link on' }); release(); return; }
       if (only && !(only.conn === plugin || (only.session !== undefined && only.session === plugin.session))) { settle({ error: anotherWindow(cmd, only.fileName, plugin.fileName) }); release(); return; }
-      const command: AgentCommand = { v: AGENT_PROTOCOL_VERSION, id, cmd, args: args ?? {}, issuedAt: now().toISOString() };
+      // #3299: checked here, as the command leaves: the file can change while it waits its turn or a person is asked.
+      const wrong = refusalFor(cmd, to);
+      if (wrong !== null) { settle({ error: wrong }); release(); return; }
+      changed = fileChanged(lastTo, here());
+      lastTo = here();
+      const command: AgentCommand = { v: AGENT_PROTOCOL_VERSION, id, cmd, args: args ?? {}, issuedAt: now().toISOString(), ...(plugin.session ? { window: plugin.session } : {}) };
       const hold = setTimeout(release, holdMs);
       void done.then(() => { clearTimeout(hold); release(); });
       view.fileName = plugin.fileName ?? null;
@@ -1266,6 +1321,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     holdPort: (port: number): void => { heldPort = port; },
     /** A run by id, while it is kept. */
     run: (id: string): Run | null => runs.get(id)?.run ?? null,
+    /** #3299: why `cmd` can't go to the connected window; null when it can, or none is connected. */
+    refusalFor,
+    /** #3299: how the connected window differs from the one the last command went to. */
+    changed: (): FileChanged | null => fileChanged(lastTo, here()),
     /** #4994: the window a question is about, while it is asked. */
     window: (): AskedWindow => ({ conn: plugin, session: plugin?.session, fileName: plugin?.fileName ?? null }),
     /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
@@ -1288,7 +1347,10 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       return null;
     },
     status: () => ({
-      connected: !!plugin, connectedAt: plugin?.connectedAt ?? null, plugin: pluginState,
+      connected: !!plugin, connectedAt: plugin?.connectedAt ?? null,
+      // #3299: which file, window and build this bridge is talking to, said first and on its own.
+      talkingTo: plugin ? { ...here(), build: pluginState?.build ?? null } : null,
+      plugin: pluginState,
       // A bridge that holds no port issues no pairing code: no plugin can connect to it to use one.
       pairingCode: plugin ? pairing.code() : heldPort !== null ? null : pairing.request(),
       ...(heldPort !== null ? { portHeld: { port: heldPort, note: portHeldNote(heldPort) } } : {}),
@@ -1451,12 +1513,12 @@ const CMD_NOTE = "One of the commands above, or run-code (development builds onl
 export const TOOLS = [
   {
     name: 'figma_status',
-    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live, except when the bridge\'s port is held by another process, where it issues none (`portHeld` says so): the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run\'s causes and Update file\'s steps, and what is running now. `commands` lists the commands the connected plugin\'s build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
+    description: 'Whether the Prism3 plugin in the owner\'s Figma is connected to this bridge, which file, window and build it is in (`talkingTo`), the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live, except when the bridge\'s port is held by another process, where it issues none (`portHeld` says so): the owner enters it in the plugin once per machine, within 10 minutes. For the file\'s own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run\'s causes and Update file\'s steps, and what is running now. `commands` lists the commands the connected plugin\'s build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'figma_run',
-    description: `Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: ${AGENT_COMMANDS.join(', ')}. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call \`brand\`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.`,
+    description: `Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Name the file in every command that can write: file, as figma_status gives it in talkingTo. The connection moves when a person closes one file and has Prism3 open in another, so a command that can write and names no file, or names one that isn't connected, is refused and nothing is written. An answer carries fileChanged when the connected window is not the one your last command went to. Commands: ${AGENT_COMMANDS.join(', ')}. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call \`brand\`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.`,
     // #4646 step 1: run as a task when the client asks for one, and as a plain call when it doesn't.
     execution: { taskSupport: 'optional' as const },
     inputSchema: {
@@ -1464,6 +1526,9 @@ export const TOOLS = [
       properties: {
         cmd: { type: 'string', enum: runCommands(AGENT_COMMANDS), description: CMD_NOTE },
         args: { type: 'object', description: argsDescription(AGENT_COMMANDS) },
+        // DRAFT (#3299): the wording of both.
+        file: { type: 'string', description: 'The name of the Figma file this command is for, exactly as figma_status gives it in talkingTo.file. Needed by every command except status, context, activity, inspect, component-keys, audit-frames, snapshot, size-usage, readback, scan-facts and stop-run. Refused, with nothing written, when another file is connected.' },
+        window: { type: 'string', description: "The plugin window's id, from talkingTo.window. Needed with file when more than one window with that file's name has connected: they may be different files. A window gets a new id each time Prism3 opens." },
         timeoutMs: { type: 'number', description: 'Milliseconds to wait for the result. Default 600000 — apply-theme, or update-components with no def on a large file, can take minutes. build-components builds the def named in args.def, or Button with no def, and any sets it needs that the file lacks. A first build into a new file can take minutes.' },
         saveTo: { type: 'string', description: "Save the result envelope to this file instead of returning it, and answer with a short envelope: the run's id, cmd and ok, savedTo, bytes, fnv, and fields (result.data's number, boolean and null fields, never a string). A path under the save root the bridge was started with (--save-root); a relative path is read from that root. The directory must exist. Refused, before the command runs: no save root, '..', a path outside the root, a symbolic link, a path ending in a slash, and a file that exists." },
         overwrite: { type: 'boolean', description: 'With saveTo: replace a file that already exists. Default false.' },
@@ -1523,6 +1588,8 @@ export const runCallRefusal = (a: Record<string, unknown>): string | null => {
     const near = nearestKey(stray, RUN_KEYS);
     return `figma_run takes no ${stray}, so nothing ran.${near ? ` Did you mean ${near}?` : ''} It takes ${RUN_KEYS.join(', ')}; a command's own arguments go inside args.`;
   }
+  const text = (['file', 'window'] as const).find((k) => a[k] !== undefined && (typeof a[k] !== 'string' || !a[k]));
+  if (text) return `figma_run takes ${text} as text, as figma_status gives it in talkingTo, so nothing ran`;
   if (a.timeoutMs !== undefined && !(typeof a.timeoutMs === 'number' && a.timeoutMs > 0)) return 'figma_run takes timeoutMs: a number of milliseconds above 0, so nothing ran';
   return null;
 };
@@ -1700,7 +1767,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   };
   /** figma_run's checks, before anything is queued: the refusal to answer with, or what to start and how to record it. */
   const prepareRun = (a: Record<string, unknown>):
-    { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; only?: AskedWindow; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(runId: string): (o: Late, error?: unknown) => void } => {
+    { refusal: ReturnType<typeof text> } | { cmd: string; args: unknown; timeoutMs: number; to: Address; only?: AskedWindow; save: { target: SaveTarget; saveTo: string } | null; outcome(o: Outcome, error?: unknown): void; late(runId: string): (o: Late, error?: unknown) => void } => {
     // #5167: run-code's body from codeFile, read first, so the record keeps the code that was sent (V7 is scored from it).
     const code = codeArgs(a);
     const seq = opts.record?.attempt(arm, a.cmd, 'args' in code ? code.args : a.args ?? {});
@@ -1711,11 +1778,15 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     if (stray !== null) { outcome('refused-by-bridge', stray); return { refusal: text({ error: stray }, true) }; }
     if (a.cmd === CONTEXT_CMD && !view.context) { outcome('refused-by-bridge', ARM_REFUSAL); return { refusal: text({ error: ARM_REFUSAL }, true) }; }
     if ('refusal' in code) { outcome('refused-by-bridge', code.refusal); return { refusal: text({ error: code.refusal }, true) }; }
+    // #3299: before a person is asked or anything waits; `start` checks again as the command leaves.
+    const to: Address = { ...(a.file === undefined ? {} : { file: a.file as string }), ...(a.window === undefined ? {} : { window: a.window as string }) };
+    const wrong = bridge.refusalFor(a.cmd, to);
+    if (wrong !== null) { outcome('refused-by-bridge', wrong); return { refusal: text({ error: wrong }, true) }; }
     const timeoutMs = typeof a.timeoutMs === 'number' && a.timeoutMs > 0 ? Math.min(a.timeoutMs, 3_600_000) : 600_000;
     // #4753: a saveTo that can't be written is refused here, before the command is sent.
     const save = checkSaveTarget(saveRoot, a.saveTo, a.overwrite);
     if (save && 'refusal' in save) { outcome('refused-by-bridge', save.refusal); return { refusal: text({ error: save.refusal }, true) }; }
-    return { cmd: a.cmd, args: code.args, timeoutMs, save: save ? { target: save.target, saveTo: a.saveTo as string } : null, outcome, late };
+    return { cmd: a.cmd, args: code.args, timeoutMs, to, save: save ? { target: save.target, saveTo: a.saveTo as string } : null, outcome, late };
   };
   /** A settled run's answer: the result envelope, or, with saveTo, the short envelope once the file is written (#4753).
    *  A write that fails answers an error naming the run, whose result figma_result still returns. */
@@ -1781,7 +1852,17 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     return text({ error }, true);
   };
 
+  /** #3299: an answer, with `fileChanged` once the connected window isn't the one the last command went to, or, for a run,
+   *  wasn't the one before it. Added here and nowhere else, so no answer can leave it out. */
+  const withChange = (answer: ReturnType<typeof text>, run?: Run): ReturnType<typeof text> => {
+    const change = bridge.changed() ?? run?.changed() ?? null;
+    return change === null ? answer : text({ ...answer.structuredContent, fileChanged: change }, 'isError' in answer);
+  };
   server.setRequestHandler('tools/call', async (req, ctx) => {
+    const ran: { run?: Run } = {};
+    return withChange(await answerCall(req, ctx as unknown as Ctx, ran), ran.run);
+  });
+  const answerCall = async (req: { params: { name: string; arguments?: unknown } }, ctx: Ctx, ran: { run?: Run }): Promise<ReturnType<typeof text>> => {
     const name = req.params.name;
     const a = (req.params.arguments ?? {}) as Record<string, unknown>;
     if (name === 'figma_status') {
@@ -1794,9 +1875,10 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     if (name === 'figma_run') {
       const p = prepareRun(a);
       if ('refusal' in p) return p.refusal;
-      const refused = await askBeforeWrite(p, ctx as unknown as Ctx);
+      const refused = await askBeforeWrite(p, ctx);
       if (refused) return refused;
-      const run = bridge.start(p.cmd, p.args, p.timeoutMs, {}, p.only);
+      const run = bridge.start(p.cmd, p.args, p.timeoutMs, {}, p.only, p.to);
+      ran.run = run;
       const stop = run.listen(streamTo(ctx));
       // The clock starts when the command is sent, as before: time spent queued behind another command is not counted.
       await run.sent;
@@ -1827,7 +1909,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
       return text({ runId: v.id, cmd: v.cmd, status: v.status, createdAt: v.createdAt, lastUpdatedAt: v.lastUpdatedAt, progress: v.progress, fileName: v.fileName });
     }
     throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Unknown tool: ${name}`);
-  });
+  };
 
   /*
    * TASKS (#4646 step 1), the `2025-11-25` form. A `tools/call` of figma_run that carries `params.task` is answered at
@@ -1872,11 +1954,11 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     if (asked !== undefined && !(typeof asked === 'number' && Number.isInteger(asked) && asked >= 0)) throw new ProtocolError(ProtocolErrorCode.InvalidParams, 'task.ttl must be a whole number of milliseconds, 0 or more');
     const p = prepareRun((params.arguments ?? {}) as Record<string, unknown>);
     // Refused before anything is queued: answered at once as a plain result, which a task requester accepts.
-    if ('refusal' in p) return p.refusal;
+    if ('refusal' in p) return withChange(p.refusal);
     // #4646 step 3: the person is asked before the task exists, so a decline is a plain result too and no task is made.
     const refused = await askBeforeWrite(p, ctx);
-    if (refused) return refused;
-    const run = bridge.start(p.cmd, p.args, p.timeoutMs, {}, p.only);
+    if (refused) return withChange(refused);
+    const run = bridge.start(p.cmd, p.args, p.timeoutMs, {}, p.only, p.to);
     run.listen(streamTo(ctx));
     const ttl = asked === undefined ? null : Math.min(asked as number, TASK_TTL_MAX_MS);
     // #4753: the answer is made once, when the run settles, so a saveTo is written once however often tasks/result is asked.
@@ -1927,7 +2009,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   setTaskHandler('tasks/list', ifOffered('tasks/list', () => { expireTasks(); return { tasks: [...tasks.values()].map(taskView) }; }));
   setTaskHandler('tasks/result', ifOffered('tasks/result', async (req) => {
     const t = taskOf(req.params.taskId);
-    return { ...(await t.answer), _meta: { [RELATED_TASK_META_KEY]: { taskId: t.run.id } } };
+    return { ...withChange(await t.answer, t.run), _meta: { [RELATED_TASK_META_KEY]: { taskId: t.run.id } } };
   }));
 
   // An arm below 2 has no resources and no skills, so it registers neither and the SDK answers their methods -32601 (#3440).

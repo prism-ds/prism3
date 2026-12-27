@@ -28,6 +28,12 @@
  * radio dot setting. Number: a text node in the item's own type, `color.text.primary`. Icon: a
  * swap slot starting at `check` (`swapDefault`, added here), `color.icon.primary`. One gated part per type.
  *
+ * THE TEXT IS A NESTED TITLE (#2456, owner decision of 2026-12-26): the shared `Title` at body, regular, following the item's
+ * size, so it is set in the same `type.body.*` as the number beside it. It is EXPOSED (Q-TR3 A): its text, size and weight
+ * show in the item's panel. Each variant is built with its marker on the first line at its own size, so a size changed on a
+ * placed item's Title moves the text off the marker's center (Q-TR7). `titleRow` builds this row for a glyph beside a title;
+ * this def keeps its own cells, because a bullet and a number sit in a box one line tall, bound to the line's variable.
+ *
  * NO NEW TOKENS. Every binding is an existing role; the marker column and the List's item gap are space steps.
  */
 import { ComponentDef } from '../component-schema';
@@ -120,7 +126,7 @@ export const listItem: ComponentDef = {
     'size.medium.icon': 'icon.size.md',
     'size.large.icon': 'icon.size.lg',
 
-    // THE TEXT, and the number in the same style, so the numeral matches the text.
+    // THE NUMBER, in the style the nested Title sets the text in, so the numeral matches it.
     'size.x-small.text': 'type.body.xs.default',
     'size.small.text': 'type.body.sm.default',
     'size.medium.text': 'type.body.md.default',
@@ -144,7 +150,7 @@ export const listItem: ComponentDef = {
         minWidth: 120,
         // AN ICON CENTERS ON THE FIRST LINE, whichever is taller (#6200, FieldMessage's pair, #3360): at large the 32px icon
         // stands taller than the 27px line, so the text starts half the difference down. Icon items only.
-        firstLine: { glyph: 'size.{size}.icon', text: 'label', glyphCell: 'markerBox', textCell: 'textCell' },
+        firstLine: { glyph: 'size.{size}.icon', text: 'title', glyphCell: 'markerBox', textCell: 'textCell' },
         children: ['markerBox', 'textCell'],
         note: 'The item: the marker column, then the text. Top-aligned, so a wrapping item keeps its marker on the first line.',
       },
@@ -193,15 +199,17 @@ export const listItem: ComponentDef = {
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         grow: true,
-        children: ['label'],
+        children: ['title'],
         note: 'Holds the text. Beside an icon taller than one line, the text starts lower so the icon stays centered on the first line.',
       },
-      label: {
-        kind: 'text',
-        type: 'size.{size}.text',
+      title: {
+        kind: 'nest',
+        nests: 'title',
         // Fills the row and wraps under itself (the hanging indent): the row's floor bounds it.
-        wrap: true,
-        note: 'The item text. It fills the rest of the row and wraps under itself, never under the marker.',
+        crossAxisFill: true,
+        nesting: { kind: 'nest-exposed', variant: { ramp: 'body', size: 'medium', weight: 'regular', surface: 'default' }, follow: ['size'], expose: ['weight'] },
+        overrides: { texts: { title: 'List item' } },
+        note: 'The item text: a Title in the body style, at the item\'s size. It fills the rest of the row and wraps under itself, never under the marker.',
       },
     },
     codeOnly: [
@@ -246,9 +254,9 @@ export const listItem: ComponentDef = {
 
   figmaProperties: {
     variantAxes: ['type', 'size'],
-    // The text first, at the top of the panel; the number only on ordered members, the icon swap only on icon members.
+    // The number only on ordered members, the icon swap only on icon members. The text is the nested Title's own property,
+    // shown in the item's panel (Q-TR3 A, #2456).
     texts: {
-      children: { part: 'label', default: 'List item', figmaName: 'label' },
       value: { part: 'number', default: '1.', figmaName: 'number' },
     },
     // A required single icon, with no presence toggle: `swap icon`, with no ↳ (the icon-property canon).
@@ -290,13 +298,13 @@ export const listItem: ComponentDef = {
     primaryPurpose: 'Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.',
     whenToUse: 'Only inside a List. Use the List, which adds its items and sets their marker type and size.',
     avoidWhen: 'Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).',
-    commonPartners: ['list', 'icon'],
+    commonPartners: ['list', 'icon', 'title'],
     triggerKeywords: ['list item', 'bullet point', 'list entry'],
     generationPriority: 9,
   },
 
   composition: {
-    composesWith: [],
+    composesWith: ['title'],
     alternativeTo: [],
     replacesPatterns: ['a paragraph with a typed bullet character and spaces before it', 'an icon and a text box laid side by side by hand'],
     supersededBy: [],
@@ -315,6 +323,7 @@ export const listItem: ComponentDef = {
       'Whether the number glyph and the text\'s first line share one baseline on a real host: both bind the same type style and the number sits in a box one line tall, so they should; not measured on a built file.',
     ],
     evolution: [
+      'The text is the shared Title, nested and exposed (#2456, owner decision of 2026-12-26; Q-TR3 A). Before, it was the item\'s own text with a `label` property in the panel.',
       '2026-11-03 (#3330): owner decisions Q1–Q4 A — an `x-small` size below `small`, for every type: `type.body.xs` 12/18 (Q3 A), a 16px bullet or number column (`space.200`), a 6px bullet (`space.075`), and a 16px check (`icon.size.2xs`) in a 24px column (`space.300`, Q2 A). Named `x-small`, Link\'s word for the rung (Q1 A).',
       '2026-10-29 (#3155): owner decisions — the bullet smaller, 6/8/8 (`space.075` / `100` / `100`, medium 8 the owner\'s, small and large Q3155.1 A), bound to the space ladder rather than the radio dot, so it no longer follows density or the radio dot setting; and the icon column one step wider, 32/40/48 (`space.400` / `500` / `600`, medium 40 the owner\'s, small and large Q3155.2 A), revising Q280.1 A\'s 24/32/40. The bullet and number column keeps Q340 A\'s 20/24/32.',
       '2026-10-13 (#2319): owner decisions Q273 — the read list now as List and List.Item (Q273.1), two components with every marker bound (Q273.2), the icon marker as a third type starting at check (Q273.3), body sm / md / lg (Q273.4), no nested list in Figma (Q273.5), no tone (Q273.6), category data (Q273.7), markers at the text\'s strength (Q273.8), native text lists for running text (Q273.9).',

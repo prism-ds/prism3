@@ -1015,7 +1015,7 @@ const INVERSE_GROUP_MOVES: Array<[string, string, readonly string[]]> = [
   // spelling ends: `on-` takes a GROUND, and an inverse SURFACE is a context rather than a ground, so
   // the ink folds into the same `inverse.` group as everything else (`inverse.text.primary`).
   ['icon.on-inverse', 'inverse.icon', ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.visited', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle']],
-  ['text.on-inverse', 'inverse.text', ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.visited', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle']],
+  ['text.on-inverse', 'inverse.text', ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.visited', 'primary', 'secondary', 'success', 'success-subtle', 'warning', 'warning-subtle']],
   ['interactive.primary.inverse', 'inverse.interactive.primary', INVERSE_INTERACTIVE_SLOTS],
   ['interactive.neutral.inverse', 'inverse.interactive.neutral', INVERSE_INTERACTIVE_SLOTS],
   ['interactive.destructive.inverse', 'inverse.interactive.destructive', INVERSE_INTERACTIVE_SLOTS],
@@ -1336,7 +1336,7 @@ export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
       'interactive.primary.text.pressed', 'interactive.primary.text.rest', 'text.brand',
       'text.brand-subtle', 'text.danger', 'text.danger-subtle', 'text.info', 'text.info-subtle',
       'text.link.default', 'text.link.focused', 'text.link.hover', 'text.link.visited', 'text.primary',
-      'text.secondary', 'text.success', 'text.success-subtle', 'text.tertiary', 'text.warning',
+      'text.secondary', 'text.success', 'text.success-subtle', 'text.warning',
       'text.warning-subtle',
     ]],
     ['scrim', [
@@ -1345,7 +1345,7 @@ export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
     ['text', [
       'brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default',
       'link.focused', 'link.hover', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success',
-      'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning',
+      'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'warning',
       'warning-subtle',
     ]],
   ] as Array<[string, readonly string[]]>).flatMap(([group, leaves]) =>
@@ -1388,7 +1388,11 @@ export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
     replacedBy: `color.veil.${pol}.${newR}`,
     since: '10.0.0',
   })),
-])();
+  // #4165: a link's resting state is `rest`, as every other state family names it. A pure name change. These four, and
+  // the 9.0.0 ones that follow them, rename the Figma variables in place, so a layer bound to one stays bound. The `map` below is the "renamed out from under
+  // them" rule for the eight older entries that pointed at a `link.default`: `path` is history, `replacedBy` is the live name.
+  ...['text', 'icon', 'inverse.text', 'inverse.icon'].map((fam) => ({ path: `color.${fam}.link.default`, replacedBy: `color.${fam}.link.rest`, since: '{{CONTRACT_VERSION}}' })),
+].map((d) => ({ ...d, replacedBy: d.replacedBy.replace(/link\.default$/, 'link.rest') })))();
 
 /** Semver levels, ordered — `LEVELS.indexOf` is the comparison. */
 export const LEVELS = ['none', 'patch', 'minor', 'major'] as const;

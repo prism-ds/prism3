@@ -71,11 +71,6 @@
           "$value": "{refds.core.palette.neutral.700}",
           "$description": "Secondary text — 7:1 on `background.secondary`"
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{refds.core.palette.neutral.550}",
-          "$description": "Tertiary text — 4.5:1 on `background.secondary`"
-        },
         "brand": {
           "$type": "color",
           "$value": "{refds.core.palette.red.700}",
@@ -127,10 +122,10 @@
           "$description": "Muted info text — 4.5:1 on `background.primary`"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{refds.core.palette.red.700}",
-            "$description": "Link text — default, 7:1 on `background.secondary`"
+            "$description": "Link text — rest, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -268,10 +263,10 @@
           "$description": "Muted info icon — low-emphasis accent, 4.5:1 on `background.primary`"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{refds.core.palette.red.700}",
-            "$description": "Link icon — default, 7:1 on `background.secondary`"
+            "$description": "Link icon — rest, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -736,11 +731,6 @@
             "$value": "{refds.core.palette.neutral.350}",
             "$description": "Secondary text on an inverse surface — 7:1 on `inverse.background.secondary`"
           },
-          "tertiary": {
-            "$type": "color",
-            "$value": "{refds.core.palette.neutral.500}",
-            "$description": "Tertiary text on an inverse surface — 4.5:1 on `inverse.background.secondary`"
-          },
           "brand": {
             "$type": "color",
             "$value": "{refds.core.palette.red.300}",
@@ -792,10 +782,10 @@
             "$description": "Muted info text — 4.5:1 on `inverse.background.primary`"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{refds.core.palette.red.350}",
-              "$description": "Link text on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+              "$description": "Link text on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
@@ -933,10 +923,10 @@
             "$description": "Muted info icon — low-emphasis accent, 4.5:1 on `inverse.background.primary`"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{refds.core.palette.red.350}",
-              "$description": "Link icon on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+              "$description": "Link icon on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
