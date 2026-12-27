@@ -136,6 +136,7 @@
  * record, and `capture-baseline` records them again.
  */
 import { layerPart } from '@prism3/engine/components';
+import { earlierLoneName } from './build-deps';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
 
@@ -228,12 +229,7 @@ export const builtByPrism3 = (members: readonly OwnershipRead[]): ((m: Ownership
   return (m) => !!m.stamp && STAMP_SHAPE.test(m.stamp) && !(!!m.recordId && !!m.id && m.recordId !== m.id && ids.has(m.recordId));
 };
 
-/**
- * THE NAME AN EARLIER BUILD LEFT A DEF WITH NO AXES UNDER (#6201). Such a def (Scrim) builds one component named by its id
- * alone, but the executor formed that name by reading back the empty one it had written, and Figma answers an empty name
- * with the type's own, `Component`. So a file built before the fix holds `scrim/Component`.
- */
-export const earlierLoneName = (id: string): string => `${id}/Component`;
+export { earlierLoneName };
 
 /** The component Prism3 built under that earlier name, or undefined. Prism3's by stamp and record (`builtByPrism3`), never
  *  by name: a designer's own `scrim/Component` is theirs. Each rebuild added another, so the first in the file is the one

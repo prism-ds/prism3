@@ -36,7 +36,6 @@
  */
 import { formerDefIds, sourceIdOf } from '@prism3/engine';
 import type { AnatomyPlan, ComponentDef } from '@prism3/engine/components';
-import { earlierLoneName } from './member-baseline';
 import { drawnOver } from './scrim-backdrops';
 
 /** The one host call this module makes — the executor's own criteria search. */
@@ -70,6 +69,13 @@ export const setNameOf = (name: string): string => /^(?:_?rtl\/)?[^/]*/.exec(nam
  *  the catalog's to say (`catalog.ts`), never this name's: it also reads a set a brand has since taken off its list. The
  *  rename ledger holds the one copy, since it reads a set's entries by it (#6529). */
 export { sourceIdOf };
+
+/**
+ * THE NAME AN EARLIER BUILD LEFT A DEF WITH NO AXES UNDER (#6201). Such a def (Scrim) builds one component named by its id
+ * alone, but the executor formed that name by reading back the empty one it had written, and Figma answers an empty name
+ * with the type's own, `Component`. So a file built before the fix holds `scrim/Component`.
+ */
+export const earlierLoneName = (id: string): string => `${id}/Component`;
 
 /** A snapshot of every COMPONENT and COMPONENT_SET name in the file — one document-wide search. */
 export const presentNames = (host: DepHost): Set<string> =>

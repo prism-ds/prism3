@@ -23545,7 +23545,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: call 8, Q3306.2 A, #3439 Q-IF.1 A: section boxes: Buttons and Tag (one family each, all in the file) checked, Fields and Other components mixed, Dialog on, Subcomponents off, its needed set (FlushIconButton) now in Icon button's family under Other components (#5391) (${JSON.stringify(st.sec)})`);
     ok(JSON.stringify([...st.setBoxes].sort()) === JSON.stringify([...S_SPLIT_SETS].sort()),
       `${where}: Q3306.1 A: a family with two or more roots has a box on each set the file could add, and no other family has one (${JSON.stringify(st.setBoxes)})`);
-    ok(JSON.stringify(st.held) === JSON.stringify([['flush-icon-button', 'true', S_NEEDED['flush-icon-button'], S_NEEDED['flush-icon-button'], [['needed', 'Needed']]]])
+    ok(JSON.stringify(st.held) === JSON.stringify(['flush-icon-button', 'scrim'].map((id) => [id, 'true', S_NEEDED[id], S_NEEDED[id], [['needed', 'Needed']]]))
       && JSON.stringify(st.linkSec) === JSON.stringify(['true', 'true', S_NEEDED.link, S_NEEDED.link]) && JSON.stringify(st.linkTags) === JSON.stringify([['needed', 'Needed']]),
       `${where}: Q3306.2 A, Q3306.4 A: a needed set is ticked and held, its tag reads Needed, and its box's name and title name the set that needs it (${JSON.stringify({ held: st.held, link: st.linkSec, linkTags: st.linkTags })})`);
     ok(JSON.stringify([...st.queuedTags].sort()) === JSON.stringify([...S_QUEUED].sort()), `${where}: Q3129.4 A: the queued sets' tag reads To add (${JSON.stringify(st.queuedTags)})`);
