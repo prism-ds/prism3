@@ -663,6 +663,7 @@ records: the Figma sets and their variant properties (`schema/component-axes.jso
 digest (`schema/component-surface.json`), the coded components and their props
 (`out/components/components.ai.json`), the guaranteed token names (`schema/token-contract.json`), and the files
 the engine writes for a consumer (`schema/payload-manifest.json`).
+Where a token's name was given to another step, each component's definition says which values read it.
 `COMPONENT_RENAMES` says which disappearance is a rename. The folded change notes follow verbatim, under
 "In detail".
 
@@ -675,7 +676,7 @@ The classification widens the table above from tokens to every name a reader can
 | change | class | why |
 |---|---|---|
 | a set, variant property or value; a coded component, prop or prop value; a guaranteed token is **removed**, **renamed** or **retyped** | breaking | a reference to the old name stops resolving |
-| a prop's **default** moves, a component means something else when a prop is **left out**, a token's name is **given to another step**, or a file is **no longer written** (#6620) | breaking | nothing says so: the old reference still resolves, to something else, or the file isn't there |
+| a prop's **default** moves, a component means something else when a prop is **left out**, a token's name is **given to another step**, a prop's value that reads that token (#6644), or a file is **no longer written** (#6620) | breaking | nothing says so: the old reference still resolves, to something else, or the file isn't there |
 | a prop is **added as required**, or stays and **becomes required** (#6620) | breaking | code that was right without it no longer is |
 | one of those names is **added**, and nothing has to use it | new | nothing that already resolves changes |
 | a set **builds differently** under names that all stay | fix | the names hold; how it is drawn moves |
