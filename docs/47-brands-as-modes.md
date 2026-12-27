@@ -510,7 +510,9 @@ brand's dark is generated, and can then be edited, as Brand B's can.
   With the last added brand gone, frames set to it show the main brand. With another left, they keep
   their colors and fonts, and lose the weights, corners and motion only that brand differed on. The run log names the mode it
   left, and Undo remove takes that mode again. Clean up keeps the mode while a layer pins it, and since this change
-  the colors that mode shows. `test-write-brand.ts` arm P holds these against the file.
+  the colors that mode shows. `test-write-brand.ts` arm P holds these against the file. No later update removes the mode, used or not:
+  it goes only when a person ticks it in Clean up, which loads every page to look for layers on it, and says other files may
+  use it when the collection is published, since Figma counts only this file's layers. `test-prune-main.ts` holds that.
 
 ---
 

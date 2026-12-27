@@ -53,3 +53,9 @@ so it owns no color: matched by name alone, one called `warm` took the main bran
 recorded brand whose page was moved onto a main brand color that starts with its name counts that color as its own. The file
 holds the same record either way, so no rule that reads it can tell the two apart; telling them apart needs a new stored field. Chrome section `4472-meet` holds the
 removal beside page palettes, the changed marks and right-to-left sets, and a brand added while Updates runs.
+
+The live check saw a removed brand's mode, `brand-b-2`, gone after a second update. The plugin has one `removeMode` call, in Clean
+up, behind a tick and a confirm, and the same order of updates run through `main.ts` keeps the mode, its id and its colors. So
+nothing here or on `main` removes it, and what did is not known: Figma itself wasn't tested. `test-prune-main.ts` now holds that
+order, a frame on a page nobody opened, and a published library. A Clean up saves a version named "Saved before Prism3 removed
+stale items" first, so the file's version history says whether one ran.
