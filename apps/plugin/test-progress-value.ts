@@ -23,7 +23,7 @@
 import { makeShim, type Node, type Page } from './component-shim';
 import { planSetToPluginJs } from '@prism3/engine/paste';
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
-import { mirrorPlan } from '../../packages/engine/rtl-plan';
+import { mirrorPlan } from '@prism3/engine/harness';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate } from './src/update-plan';
