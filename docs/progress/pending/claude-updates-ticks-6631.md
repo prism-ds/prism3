@@ -63,3 +63,17 @@ and reads it by the person's own Theme tick. Together they had one more fault. B
 placeholder can be edited, and the Queue then lists its rows. If the answer is that there's none, the ticks made over the placeholder
 were still held, and went to the next brand to arrive, with the drawer open or folded. With no brand chosen, nothing is held now: not a
 tick, a hand-edit choice, a set the check found, or either removal. Section 6631-brand drives the five ways a brand can come.
+
+**A set built unnamed (fourth review).** An unticked queued set could still be built with nothing on the panel saying so. The plugin builds a
+set with everything it nests, and three "Also adds" lines named only the usage panel template's own four sets, not the Icon and Focus
+ring those nest. They now name both, queued or not (`templateAlsoOf`). And with Usage panels unticked, a ticked set the check found still had
+the template built for it: the row that would have said so was held. Unticking Usage panels now stops it. The found set is updated with no
+panel, and its row no longer promises a sheet. Looking for the rest turned up one more: a private part (Slider thumb) that is queued has
+a row, and unticked it was built without being named. It is named now. One with no row still isn't (the owner's decision on #3306).
+
+**The check that holds it.** Section 6631-any draws random files and presses from a fixed seed, and asks of every set a run writes: is its row
+ticked, or is it named? What a run writes comes from `apps/plugin/run-builds.ts`, over the messages the panel posted, with the plugin's own
+`missingDependencies` and `DOC_BLOCK_DEFS`. The order around those two sits in `main.ts`, which can't be imported, so it's restated there, and
+`test-update-doc-block.ts` and `test-docs-choices.ts` hold it to what the real `main.ts` built. A first version with 19 sets in every file never met the
+second fault in 117 runs: the list almost never came down to one ticked row. Files of a few sets met it three times in 98. Floors on each
+line that names a set stop the driver from passing by no longer reaching one.
