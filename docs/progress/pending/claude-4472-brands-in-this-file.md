@@ -61,5 +61,5 @@ order, a frame on a page nobody opened, and a published library. A Clean up save
 stale items" first, so the file's version history says whether one ran.
 
 The live check also saw Theme say "Adds Brand 3 Light. Stops writing Brand 3." after both were written. The Queue was holding the
-count from before the run, which is #6713, and #6719 takes the new one. One part was this change's own: while that count is out,
+count from before the run, which was #6713, fixed by #6719. One part was this change's own: while that count is out,
 the row says nothing of whether Theme differs, but still named brands from the old one. It names none now until the count lands.

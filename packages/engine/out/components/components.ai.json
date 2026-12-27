@@ -5127,7 +5127,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Checkbox box with check/dash glyph and focus ring. Nested by a checkbox row; no label.",
-      "description": "The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.",
+      "description": "The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.",
       "props": [
         {
           "name": "checked",
@@ -5244,7 +5244,7 @@
           "Let the host row expose selection and state and follow its size, so the nested control tracks the row",
           "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
         ],
-        "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it."
+        "contentGuidelines": "The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it."
       },
       "ai": {
         "primaryPurpose": "Render the atomic checkbox control — the painted square with its check or dash glyph and focus ring — for a host row to nest.",
@@ -5345,7 +5345,7 @@
           "description": "Rich content: a node, not a string. The substrate's label is a string above the field; this one sits inline-end, doubles as the hit target, and must be able to hold a link, because a consent line holds one (\"I agree to the Terms of Service\"). A standalone control with no label is checkbox-control, which then requires an external aria-label/aria-labelledby."
         },
         {
-          "name": "description",
+          "name": "helpText",
           "type": "node",
           "required": false,
           "description": "Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that qualifies the choice without lengthening the label."
@@ -5470,7 +5470,7 @@
           "part": "label",
           "overflow": "wrap"
         },
-        "description": {
+        "helpText": {
           "kind": "text",
           "required": false,
           "part": "description",
@@ -5605,7 +5605,7 @@
           "description": "The group heading, rendered as the nested FieldLabel and the group's accessible name (role=\"group\" + aria-labelledby). Names the decision the set answers (\"Notification preferences\"), so each row can be short (\"Email\", \"SMS\", \"Push\")."
         },
         {
-          "name": "description",
+          "name": "helpText",
           "type": "node",
           "required": false,
           "description": "Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option."
@@ -5678,7 +5678,7 @@
           "name": "validationMessage",
           "type": "string | node",
           "required": false,
-          "description": "The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): \"Select at least one option\", never \"Invalid\"."
+          "description": "The error text shown under the options at error, added to the group's aria-describedby after the helper text. Say what is wrong and how to fix it (SC 3.3.3): \"Select at least one option\", never \"Invalid\"."
         },
         {
           "name": "disabled",
@@ -5719,14 +5719,14 @@
         ],
         "keyboard": "Each checkbox row is its own Tab stop and Space toggles it — the same model as a standalone Checkbox.Row, and the key difference from Radio.Group (one Tab stop, arrows within). The group adds no roving tabindex and no arrow navigation; it is a labeled container, not a single composite widget. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on each row's control in turn; the group container is not itself focusable. On a validation error, move focus to the first invalid group (its label / first row) and announce the group-level message.",
-        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds \"required\" to its accessible name, such as \"Notification preferences, required\", and an error message joins its aria-describedby. The group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds \"required\" to its accessible name, such as \"Notification preferences, required\", and an error message joins its aria-describedby. The group's aria-describedby lists the helper text first, then the message, so a screen reader says the label, the helper text, the error, then the option. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Notification preferences\", \"Which contact methods?\"), abstracting the shared word up so its rows read the short remainder (\"Email\", \"SMS\", \"Push\"). Sentence case, no trailing colon — FieldLabel's rules.",
         "errorPattern": "Group-level and specific — \"Select at least one option\", stating what is wrong and how to fix it (SC 3.3.3), never \"Invalid\". The group sets status=error on every row (the danger border on each box) and shows the message once, under the options."
       },
       "contentModel": {
-        "description": {
+        "helpText": {
           "kind": "text",
           "required": false,
           "part": "description",
@@ -5865,7 +5865,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Outlined radio ring; dot and action color on select. Nested by a radio row; no label.",
-      "description": "The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring's diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.",
+      "description": "The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring's diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.",
       "props": [
         {
           "name": "checked",
@@ -5973,7 +5973,7 @@
           "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas",
           "Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select"
         ],
-        "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it."
+        "contentGuidelines": "The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it."
       },
       "ai": {
         "primaryPurpose": "Render the atomic radio control — the outlined circle, its inner selection dot and its focus ring — for a host row to nest.",
@@ -6058,10 +6058,10 @@
           "name": "label",
           "type": "node",
           "required": false,
-          "description": "Rich content, inline-end of the control, and part of the hit target — the Checkbox.Row label model, inherited. Option labels are parallel, mutually exclusive and brief: the same grammatical shape across the set, with no overlap that would make two options both apply. Long labels wrap rather than truncate, with the control centered within the first line-box so it stays on the first line. Per-option detail or price belongs in description, not in the label."
+          "description": "Rich content, inline-end of the control, and part of the hit target — the Checkbox.Row label model, inherited. Option labels are parallel, mutually exclusive and brief: the same grammatical shape across the set, with no overlap that would make two options both apply. Long labels wrap rather than truncate, with the control centered within the first line-box so it stays on the first line. Per-option detail or price belongs in the helper text, not in the label."
         },
         {
-          "name": "description",
+          "name": "helpText",
           "type": "node",
           "required": false,
           "description": "Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat."
@@ -6155,7 +6155,7 @@
           "part": "label",
           "overflow": "wrap"
         },
-        "description": {
+        "helpText": {
           "kind": "text",
           "required": false,
           "part": "description",
@@ -6179,11 +6179,11 @@
           "Use radio for a choice that takes effect instantly — that is Switch.Row, or SegmentedControl"
         ],
         "implementation": [
-          "In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name",
+          "In a row with helper text, point the input's `aria-labelledby` at the label text only, so the helper text is not read as part of the name",
           "Keep `onChange` cheap, since selection follows focus and a screen-reader user arrowing through fires it at every step",
           "On focus restore, focus the checked option rather than the first"
         ],
-        "contentGuidelines": "Option labels are parallel and brief; the detail that distinguishes them goes in the description. The group label names the decision. Errors are group-level and say what to do."
+        "contentGuidelines": "Option labels are parallel and brief; the detail that distinguishes them goes in the helper text. The group label names the decision. Errors are group-level and say what to do."
       },
       "ai": {
         "primaryPurpose": "Present one option within a mutually exclusive set via a labeled row that nests the circle-and-dot control, deriving its selected state from the group that owns the value.",
@@ -6289,7 +6289,7 @@
           "description": "The group heading, rendered as the nested FieldLabel and the group's accessible name (role=\"radiogroup\" + aria-labelledby). Names the decision the set answers (\"Shipping method\", \"How should we contact you?\"), so each row can be short (\"Standard\", \"Express\", \"Overnight\"). Mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\" with no indication of what is being chosen."
         },
         {
-          "name": "description",
+          "name": "helpText",
           "type": "node",
           "required": false,
           "description": "Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option."
@@ -6362,7 +6362,7 @@
           "name": "validationMessage",
           "type": "string | node",
           "required": false,
-          "description": "The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): \"Select a shipping method\", never \"Invalid\"."
+          "description": "The error text shown under the options at error, added to the group's aria-describedby after the helper text. Say what is wrong and how to fix it (SC 3.3.3): \"Select a shipping method\", never \"Invalid\"."
         },
         {
           "name": "disabled",
@@ -6402,7 +6402,7 @@
         ],
         "keyboard": "The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type=\"radio\"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex=\"0\" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).",
-        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the helper text first, then the message, so a screen reader says the label, the helper text, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\"), abstracting the shared word up so its rows read the short remainder (\"Standard\", \"Express\", \"Overnight\"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
@@ -6410,7 +6410,7 @@
         "emptyPattern": "The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data. If the data has no place for \"None\", save it as no answer."
       },
       "contentModel": {
-        "description": {
+        "helpText": {
           "kind": "text",
           "required": false,
           "part": "description",
@@ -6560,7 +6560,7 @@
       "category": "form",
       "status": "draft",
       "summary": "One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.",
-      "description": "One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and description. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).",
+      "description": "One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and helper text. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).",
       "props": [
         {
           "name": "value",
@@ -6575,7 +6575,7 @@
           "description": "The option's name, and the accessible name of its radio or checkbox. Keep labels parallel and brief across the group. A long label wraps."
         },
         {
-          "name": "description",
+          "name": "helpText",
           "type": "node",
           "required": false,
           "description": "Helper text under the label: the price, the wait, the caveat. Read by assistive tech through aria-describedby."
@@ -6667,7 +6667,7 @@
         "role": "radio or checkbox, by the group's selectionMode: a native `<input type=\"radio\">` sharing the group's name, or a native `<input type=\"checkbox\">`",
         "wcag": [
           "1.4.1 Use of Color (a checked tile fills its control and doubles its outline, so color is never the only cue)",
-          "1.4.3 Contrast (Minimum) (the label and the description, at every state but disabled)",
+          "1.4.3 Contrast (Minimum) (the label and the helper text, at every state but disabled)",
           "1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (the box, the control and the focus ring, as intent)",
           "2.5.8 Target Size (Minimum) (the whole tile is the target)",
           "3.3.1 Error Identification (the group's, announced once; the danger border is never the only signal)",
@@ -6675,10 +6675,10 @@
         ],
         "keyboard": "The group sets the model. Single: the group is one tab stop, and arrow keys move and select. Multiple: each tile is its own tab stop, and Space toggles it. Never override Enter, which submits the form.",
         "focus": "The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.",
-        "aria": "Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden=\"true\"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does."
+        "aria": "Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the helper text. Without the first, the helper text is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden=\"true\"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does."
       },
       "content": {
-        "labelPattern": "Parallel, brief and in sentence case, with no end punctuation: \"Standard\", \"Express\", \"Pick up\". Put the detail in the description.",
+        "labelPattern": "Parallel, brief and in sentence case, with no end punctuation: \"Standard\", \"Express\", \"Pick up\". Put the detail in the helper text.",
         "errorPattern": "Never on one tile. The group shows one message under the tiles."
       },
       "contentModel": {
@@ -6688,7 +6688,7 @@
           "part": "label",
           "overflow": "wrap"
         },
-        "description": {
+        "helpText": {
           "kind": "text",
           "required": false,
           "part": "description",
@@ -6698,8 +6698,8 @@
       "docs": {
         "usage": "Use inside a ChoiceTile.Group when options need comparing or a large target helps: a delivery method with a price and a wait, or a set of interests with icons. The tile takes more space than a row, so keep Radio.Row and Checkbox.Row for plain form questions.",
         "do": [
-          "Give every tile in a group the same parts: an icon on all or none, a description on all or none",
-          "Put the fact that decides the choice in the description, such as the price or the wait"
+          "Give every tile in a group the same parts: an icon on all or none, helper text on all or none",
+          "Put the fact that decides the choice in the helper text, such as the price or the wait"
         ],
         "dont": [
           "Place a tile outside a group; a lone opt-in is a Checkbox.Row",
@@ -6713,10 +6713,10 @@
           "Draw the thicker selected outline inside the box, so selecting a tile moves nothing",
           "Keep the radio or checkbox in its hover color while the tile is pressed; its resting outline is too faint on the pressed fill"
         ],
-        "contentGuidelines": "Labels are short and parallel. The description holds one or two facts, not a paragraph."
+        "contentGuidelines": "Labels are short and parallel. The helper text holds one or two facts, not a paragraph."
       },
       "ai": {
-        "primaryPurpose": "Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and description.",
+        "primaryPurpose": "Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and helper text.",
         "whenToUse": "Only inside a ChoiceTile.Group. Use the ChoiceTile.Group, which adds one tile per option and sets which are selected.",
         "avoidWhen": "The options are plain and need no comparing (Radio.Row or Checkbox.Row), it is one independent opt-in (Checkbox.Row), it filters a list (Tag), it switches a view at once (SegmentedControl), or the box holds its own links or buttons.",
         "commonPartners": [
@@ -6814,7 +6814,7 @@
           "description": "The question, rendered as the nested FieldLabel and the group's accessible name through aria-labelledby."
         },
         {
-          "name": "description",
+          "name": "helpText",
           "type": "node",
           "required": false,
           "description": "Helper text for the whole group, shown under the question and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every tile; a detail about one option goes on that tile."
@@ -6851,7 +6851,7 @@
             "3",
             "4"
           ],
-          "description": "Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only."
+          "description": "Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have helper text, and two when they have labels only."
         },
         {
           "name": "value",
@@ -6911,7 +6911,7 @@
           "name": "validationMessage",
           "type": "string | node",
           "required": false,
-          "description": "The error text under the tiles at error, added to the group's aria-describedby after the description. Say how to fix it: \"Choose a delivery option\", never \"Invalid\"."
+          "description": "The error text under the tiles at error, added to the group's aria-describedby after the helper text. Say how to fix it: \"Choose a delivery option\", never \"Invalid\"."
         },
         {
           "name": "disabled",
@@ -6968,7 +6968,7 @@
         ],
         "keyboard": "Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last that are not disabled. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.",
         "focus": "The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.",
-        "aria": "Put `role=\"radiogroup\"` (single) or `role=\"group\"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces \"radio button, 1 of 3\" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile. The group's `aria-describedby` lists the description first, then the message, so a screen reader says the question, the description, the error, then the tile."
+        "aria": "Put `role=\"radiogroup\"` (single) or `role=\"group\"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces \"radio button, 1 of 3\" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile. The group's `aria-describedby` lists the helper text first, then the message, so a screen reader says the question, the helper text, the error, then the tile."
       },
       "content": {
         "labelPattern": "Ask the question or name the decision: \"How should we send it?\", \"What are your interests?\". Sentence case, no trailing colon.",
@@ -6976,7 +6976,7 @@
         "emptyPattern": "Starts with nothing selected. At single a choice cannot be undone, so an optional group needs a \"None\" option."
       },
       "contentModel": {
-        "description": {
+        "helpText": {
           "kind": "text",
           "required": false,
           "part": "description",
@@ -6993,10 +6993,10 @@
         }
       },
       "docs": {
-        "usage": "Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for descriptions, more for short labels.",
+        "usage": "Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for helper text, more for short labels.",
         "do": [
           "Word the question so it says whether to pick one or several",
-          "Choose one or two columns when tiles have descriptions, and three or four for short labels",
+          "Choose one or two columns when tiles have helper text, and three or four for short labels",
           "Give an optional single group a \"None\" option, because a radio cannot be deselected"
         ],
         "dont": [
@@ -7008,7 +7008,7 @@
         "implementation": [
           "Let the group own the value, the name, required and validation; a tile never manages its own",
           "Lay the tiles out as a grid of equal columns that stretches each line to its tallest tile",
-          "On a small screen use one column when any tile has a description, and two when none does",
+          "On a small screen use one column when any tile has helper text, and two when none does",
           "Move the arrow keys in reading order, not by row and column"
         ],
         "contentGuidelines": "The label asks the question and the tiles answer it. Errors say what to choose."
@@ -7115,7 +7115,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Switch track, thumb and focus ring. Nested by a switch row; no label.",
-      "description": "The atomic switch control — the painted pill track, its traveling thumb and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies (off and on differ by thumb position, track color and stroke; in the error status, by thumb position and track color; when disabled, by thumb position and stroke), the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.",
+      "description": "The atomic switch control — the painted pill track, its traveling thumb and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies (off and on differ by thumb position, track color and stroke; in the error status, by thumb position and track color; when disabled, by thumb position and stroke), the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.",
       "props": [
         {
           "name": "checked",
@@ -7221,7 +7221,7 @@
           "Let the host row pass selection and state through, and follow its size, so the nested control tracks the row",
           "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
         ],
-        "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row that composes it."
+        "contentGuidelines": "The atom has no copy of its own; all label, helper and error text belongs to the row that composes it."
       },
       "ai": {
         "primaryPurpose": "Render the atomic switch control — the painted pill, its traveling thumb and the focus ring — for a host row to nest.",
@@ -7315,7 +7315,7 @@
           "description": "Rich content, and part of the hit target — the Checkbox.Row label model, inherited. Names the setting as a stable noun or adjective phrase in sentence case (\"Airplane mode\"), never the state (\"Airplane mode is on\") and never an action (\"Turn on airplane mode\"). It does not change on toggle: a label that flips Enable/Disable is disorienting and is a common bug."
         },
         {
-          "name": "description",
+          "name": "helpText",
           "type": "node",
           "required": false,
           "description": "Helper text, read by assistive tech through aria-describedby. Shown under the label: the consequence of the setting, what turning it on does."
@@ -7424,7 +7424,7 @@
           "part": "label",
           "overflow": "wrap"
         },
-        "description": {
+        "helpText": {
           "kind": "text",
           "required": false,
           "part": "description",
@@ -7453,11 +7453,11 @@
         ],
         "implementation": [
           "Announce through the one polite `role=\"status\"` region the whole app shares, never a region of this component's own (Textarea's character count is the one exception). It is on the page and empty from app start; clear your message when it no longer applies. While a modal dialog is open, use the dialog's message region, not the toast's",
-          "In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name",
+          "In a row with helper text, point the input's `aria-labelledby` at the label text only, so the helper text is not read as part of the name",
           "Default to optimistic: flip immediately, then revert and say what failed if the effect did not take",
           "Guard the re-toggle race: until the effect resolves, set `aria-disabled=\"true\"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don't use the native disabled attribute, which drops keyboard focus"
         ],
-        "contentGuidelines": "The label names the setting and never changes. The description says what turning it on will do. Async failures say what did not happen and that it reverted."
+        "contentGuidelines": "The label names the setting and never changes. The helper text says what turning it on will do. Async failures say what did not happen and that it reverted."
       },
       "ai": {
         "primaryPurpose": "Set a binary on/off value that takes effect immediately, with no save step, via a labeled row that nests the track-and-thumb control.",
@@ -8761,7 +8761,7 @@
         "wcag": [
           "1.4.1 Use of Color, as intent (the text carries the meaning, so a tone or a dot is not the only signal)",
           "1.4.3 Contrast (the label text clears 4.5:1 on its own fill, measured in every mode of the example brands. The bold neutral label, `color.inverse.text.primary` on `color.inverse.foreground.tertiary`, is also a mode contract at 4.5:1, so the engine checks it for every brand in every mode and names any shortfall. An inline label clears 4.5:1 against the page and card surfaces)",
-          "1.4.11 Non-text Contrast (applies to the dot, which has no text, so the colored circle is the information. The neutral dot's fill, `color.inverse.foreground.tertiary`, is a mode contract against the page at the non-text bar, 3:1 and 4.5:1 in high contrast, so the engine checks it for every brand in every mode. The tone dots' bold fills clear 3:1 against the page as measured in every mode of the example brands; that is a measurement, not a contract. For a status label or count the text carries the meaning, and the separation from the page is design intent rather than a 1.4.11 requirement. The subtle label's 1px neutral edge, `color.border.tertiary`, is a mode contract at the same bar on every page and surface tier, and the bold neutral fill is contracted as above. The bold tone fills clear 3:1 against the page in the same measurement, not by contract. The same holds for the inline style's dot: its label says the same thing, so 1.4.11 does not require 3:1, and the dot clears 3:1 against the page and card surfaces as design intent)",
+          "1.4.11 Non-text Contrast (applies to the dot, which has no text, so the colored circle is the information. The neutral dot's fill, `color.inverse.foreground.tertiary`, is a mode contract against the page at the non-text bar, 3:1 and 4.5:1 in high contrast, so the engine checks it for every brand in every mode. The tone dots' bold fills clear 3:1 against the page as measured in every mode of the example brands; that is a measurement, not a contract. For a status label or count the text carries the meaning, and the separation from the page is design intent rather than a 1.4.11 requirement. The subtle label's 1px neutral edge, `color.border.tertiary`, is a mode contract at the same bar on the page and on the surfaces a form field's border clears, and the bold neutral fill is contracted as above. The bold tone fills clear 3:1 against the page in the same measurement, not by contract. The same holds for the inline style's dot: its label says the same thing, so 1.4.11 does not require 3:1, and the dot clears 3:1 against the page and card surfaces as design intent)",
           "4.1.2 Name, Role, Value (a count or dot joins its host's accessible name, so the host says what it means)",
           "4.1.3 Status Messages (a count that changes after render reaches assistive technology through a polite live region)"
         ],
@@ -10166,7 +10166,7 @@
           "type": "boolean",
           "default": true,
           "required": false,
-          "description": "Whether the rule is only visual. true (the default) hides it from assistive technology with aria-hidden=\"true\". Set false when the rule marks a real break in the content: it becomes a separator, an <hr> for a horizontal rule, drawn in border.tertiary so it reaches 3:1 on every background. It has no effect on a labeled divider, where the label marks the break."
+          "description": "Whether the rule is only visual. true (the default) hides it from assistive technology with aria-hidden=\"true\". Set false when the rule marks a real break in the content: it becomes a separator, an <hr> for a horizontal rule, drawn in border.tertiary so it reaches 3:1 on the page. It has no effect on a labeled divider, where the label marks the break."
         },
         {
           "name": "label",
@@ -10211,7 +10211,7 @@
         "role": "none with `aria-hidden=\"true\"` by default, because a divider is decorative unless set otherwise; with `decorative=false`, separator (native `<hr>` for a horizontal rule, `role=\"separator\"` with `aria-orientation=\"vertical\"` for a vertical one); a labeled divider takes no role, its two lines hidden and its label read as plain text",
         "wcag": [
           "1.3.1 Info and Relationships — a rule that marks a real break in content is a separator, so assistive technology hears the break a sighted reader sees",
-          "1.4.11 Non-text Contrast — a decorative divider carries no information and needs no contrast minimum. A divider that marks a real boundary (decorative=false) uses border.tertiary, which reaches 3:1 on every background.",
+          "1.4.11 Non-text Contrast — a decorative divider carries no information and needs no contrast minimum. A divider that marks a real boundary (decorative=false) uses border.tertiary, which reaches 3:1 on the page and on the surfaces its color's metadata lists.",
           "1.4.3 Contrast (Minimum) — a labeled divider's label is text.secondary, which clears 4.5:1 on the page backgrounds its color's metadata lists. Its two lines are decorative and need no minimum."
         ],
         "focus": "None. A divider is not focusable and takes no place in the tab order.",

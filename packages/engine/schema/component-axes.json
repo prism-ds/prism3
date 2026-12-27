@@ -425,9 +425,9 @@
     },
     "members": 6,
     "properties": {
-      "description": "BOOLEAN",
+      "help": "BOOLEAN",
       "items": "SLOT",
-      "↳ description text": "TEXT"
+      "↳ help text": "TEXT"
     }
   },
   "checkbox-row": {
@@ -444,9 +444,9 @@
     },
     "members": 6,
     "properties": {
-      "description": "BOOLEAN",
+      "help": "BOOLEAN",
       "label": "TEXT",
-      "↳ description text": "TEXT"
+      "↳ help text": "TEXT"
     }
   },
   "choice-tile": {
@@ -478,10 +478,10 @@
     },
     "members": 120,
     "properties": {
-      "description": "BOOLEAN",
+      "help": "BOOLEAN",
       "icon": "BOOLEAN",
       "label": "TEXT",
-      "↳ description text": "TEXT",
+      "↳ help text": "TEXT",
       "↳ swap icon": "INSTANCE_SWAP"
     }
   },
@@ -509,9 +509,9 @@
     },
     "members": 48,
     "properties": {
-      "description": "BOOLEAN",
+      "help": "BOOLEAN",
       "items": "SLOT",
-      "↳ description text": "TEXT"
+      "↳ help text": "TEXT"
     }
   },
   "code-input": {
@@ -1414,9 +1414,9 @@
     },
     "members": 6,
     "properties": {
-      "description": "BOOLEAN",
+      "help": "BOOLEAN",
       "items": "SLOT",
-      "↳ description text": "TEXT"
+      "↳ help text": "TEXT"
     }
   },
   "radio-row": {
@@ -1433,9 +1433,9 @@
     },
     "members": 6,
     "properties": {
-      "description": "BOOLEAN",
+      "help": "BOOLEAN",
       "label": "TEXT",
-      "↳ description text": "TEXT"
+      "↳ help text": "TEXT"
     }
   },
   "scrim": {
@@ -1725,9 +1725,9 @@
     },
     "members": 4,
     "properties": {
-      "description": "BOOLEAN",
+      "help": "BOOLEAN",
       "label": "TEXT",
-      "↳ description text": "TEXT"
+      "↳ help text": "TEXT"
     }
   },
   "tab-item": {

@@ -26,9 +26,9 @@ let executed = 0, failed = 0, lastCheck = '';
 const ok = (pass, name) => { executed++; lastCheck = name; if (!pass) { failed++; console.error(`✗ ${name}`); } };
 
 const TYPED = {
-  prism3: { fill: 'rgb(2, 109, 253)', focus: 'rgb(2, 109, 253)', tab: 'rgb(0, 96, 226)', rule: 'rgb(179, 180, 181)', field: 'rgb(128, 130, 132)', image: 'rgb(233, 233, 233)', radius: 4, least: 80, weight: '500' },
-  aurora: { fill: 'rgb(0, 124, 187)', focus: 'rgb(0, 124, 187)', tab: 'rgb(0, 110, 167)', rule: 'rgb(180, 180, 182)', field: 'rgb(129, 130, 134)', image: 'rgb(233, 233, 234)', radius: 8, least: 104, weight: '500' },
-  harbor: { fill: 'rgb(0, 102, 102)', focus: 'rgb(0, 102, 102)', tab: 'rgb(0, 102, 102)', rule: 'rgb(181, 179, 178)', field: 'rgb(131, 129, 126)', image: 'rgb(243, 240, 236)', radius: 4, least: 104, weight: '600' },
+  prism3: { fill: 'rgb(2, 109, 253)', focus: 'rgb(2, 109, 253)', tab: 'rgb(0, 96, 226)', rule: 'rgb(183, 184, 185)', field: 'rgb(129, 130, 133)', image: 'rgb(240, 241, 241)', radius: 4, least: 80, weight: '500' },
+  aurora: { fill: 'rgb(0, 124, 187)', focus: 'rgb(0, 124, 187)', tab: 'rgb(0, 110, 167)', rule: 'rgb(184, 184, 186)', field: 'rgb(130, 130, 135)', image: 'rgb(240, 241, 241)', radius: 8, least: 104, weight: '500' },
+  harbor: { fill: 'rgb(0, 102, 102)', focus: 'rgb(0, 102, 102)', tab: 'rgb(0, 102, 102)', rule: 'rgb(185, 183, 182)', field: 'rgb(132, 130, 127)', image: 'rgb(243, 240, 236)', radius: 4, least: 104, weight: '600' },
 };
 const INK = 'rgb(255, 0, 255)';   // the tool's own ink, a color no brand here has
 

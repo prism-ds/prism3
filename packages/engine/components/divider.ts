@@ -16,8 +16,8 @@
  *
  * IT CHANGES THE COLOR IN CODE (#2569, owner Q259 3A). A decorative rule paints `color.border.secondary`, a
  * decorative rung at ~2:1. A separator (decorative=false) marks a boundary someone has to perceive, so it
- * paints `color.border.tertiary`, the first neutral edge the engine contracts at 3:1 on every page and surface
- * tier; this closes the tinted-surface limit Q208/Q227 documented (#2498). The binding is `separator.rule.border`, a
+ * paints `color.border.tertiary`, the first neutral edge the engine contracts at 3:1, on the surfaces a form
+ * field's border clears (#6691); this narrows the tinted-surface limit Q208/Q227 documented (#2498). The binding is `separator.rule.border`, a
  * CODE-ONLY paint: the Figma set keeps the decorative default, and `lint-paint.ts` names the key as unreached.
  *
  * ── `inset`: A FIGMA VARIANT AXIS (owner Q190.2 A) ───────────────────────────────────────────────
@@ -150,7 +150,7 @@ export const divider: ComponentDef = {
     { name: 'orientation', type: "enum: 'horizontal' | 'vertical'", values: ['horizontal', 'vertical'], default: 'horizontal', required: false, description: 'Which way the rule runs. horizontal spans the width of its container and separates content stacked above and below it; vertical spans the height of its container and separates items side by side. A vertical rule sets aria-orientation="vertical"; horizontal is the default and needs no attribute.' },
     { name: 'inset', type: "enum: 'none' | 'inset' | 'middle-inset'", values: ['none', 'inset', 'middle-inset'], default: 'none', required: false, description: 'How far the rule sits in from its container\'s edges. none runs edge to edge; inset starts the rule 16px in from the start edge, so it lines up with indented content such as list text after an avatar; middle-inset indents both ends. The start edge follows text direction. A vertical rule takes none or middle-inset only.' },
     { name: 'emphasis', type: "enum: 'bold' | 'subtle'", values: ['bold', 'subtle'], default: 'bold', required: false, description: 'How strongly the rule reads. bold (the default) draws it in border.secondary; subtle draws it in border.primary, the lighter border color, for a break that should recede. Both are decorative strengths: a rule that marks a real break sets decorative to false instead.' },
-    { name: 'decorative', type: 'boolean', default: true, required: false, description: 'Whether the rule is only visual. true (the default) hides it from assistive technology with aria-hidden="true". Set false when the rule marks a real break in the content: it becomes a separator, an <hr> for a horizontal rule, drawn in border.tertiary so it reaches 3:1 on every background. It has no effect on a labeled divider, where the label marks the break.' },
+    { name: 'decorative', type: 'boolean', default: true, required: false, description: 'Whether the rule is only visual. true (the default) hides it from assistive technology with aria-hidden="true". Set false when the rule marks a real break in the content: it becomes a separator, an <hr> for a horizontal rule, drawn in border.tertiary so it reaches 3:1 on the page. It has no effect on a labeled divider, where the label marks the break.' },
     { name: 'label', type: 'string', required: false, description: 'One short word that breaks the rule in the middle, such as Or. Setting it makes a labeled divider: a line on each side, centered on the label. No inset only. A vertical labeled divider keeps the label upright, with a line above and below it. Screen readers read the label as plain text and skip the two lines. Pass the translated word.' },
   ],
 
@@ -185,7 +185,7 @@ export const divider: ComponentDef = {
     // THE STROKE WEIGHT (#3382): the hairline, so the inside stroke covers the hairline-thick box exactly.
     'rule.stroke': 'border-width.hairline',
     // A SEPARATOR'S COLOR (#2569, owner Q259 3A) — code only: a divider with decorative=false paints the first
-    // neutral edge contracted at 3:1 on every page and surface tier. No Figma member draws it (see header).
+    // neutral edge contracted at 3:1, on the surfaces a form field's border clears (#6691). No Figma member draws it (see header).
     'separator.rule.border': 'color.border.tertiary',
     // THE LABEL (#3051, Q3051.4 A and Q3051.5 A): the medium label style in the secondary text ink, the part that
     // carries meaning, so it is held at 4.5:1 against the page tiers its `.ai.json` lists (`test.ts` #3051).
@@ -406,9 +406,9 @@ export const divider: ComponentDef = {
     role: 'none with `aria-hidden="true"` by default, because a divider is decorative unless set otherwise; with `decorative=false`, separator (native `<hr>` for a horizontal rule, `role="separator"` with `aria-orientation="vertical"` for a vertical one); a labeled divider takes no role, its two lines hidden and its label read as plain text',
     wcag: [
       '1.3.1 Info and Relationships — a rule that marks a real break in content is a separator, so assistive technology hears the break a sighted reader sees',
-      // The tinted-surface limit (owner Q208 A) is closed by #2569 (Q259 3A): a separator binds `border.tertiary`,
-      // contracted at 3:1 against every page and surface tier in every mode. DRAFT copy, owner item.
-      '1.4.11 Non-text Contrast — a decorative divider carries no information and needs no contrast minimum. A divider that marks a real boundary (decorative=false) uses border.tertiary, which reaches 3:1 on every background.',
+      // A separator binds `border.tertiary` (#2569, Q259 3A), contracted at 3:1 in every mode on the surfaces a form
+      // field's border clears (#6691, Q-BT1 A). DRAFT copy, owner item.
+      '1.4.11 Non-text Contrast — a decorative divider carries no information and needs no contrast minimum. A divider that marks a real boundary (decorative=false) uses border.tertiary, which reaches 3:1 on the page and on the surfaces its color\'s metadata lists.',
       '1.4.3 Contrast (Minimum) — a labeled divider\'s label is text.secondary, which clears 4.5:1 on the page backgrounds its color\'s metadata lists. Its two lines are decorative and need no minimum.',
     ],
     focus: 'None. A divider is not focusable and takes no place in the tab order.',

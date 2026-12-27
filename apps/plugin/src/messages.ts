@@ -210,16 +210,14 @@ export type UiToMain =
    *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. #5948:
    *  `guidesOver` beside it, on an add, is the queue and the list the panel last knew, so the add is laid over the file's own. */
   | { type: 'doc-settings-save'; settings: unknown; add?: 'new' | 'again' }
-  /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
+  /** #4876: Update file's Specs step: every component Docs keeps a spec for whose spec is missing or behind. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
-  /** #4876: `due`, Update file's Specs step: every component Docs keeps a spec for whose spec is missing or behind. */
-  | { type: 'draw-specs'; due?: true }
+  | { type: 'draw-specs' }
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
   | { type: 'manifest-export' }
-  /** #4881 (owner decision A): Docs › Spec drawings asks which family leads' sets are on the current page, so Draw specs
-   *  can say what it will draw, or stay off where it would draw nothing. Answered with one `spec-page`. */
-  | { type: 'spec-page-request' }
+  /** #5410: Docs asks which components a usage or a specs sheet can be drawn for. Answered with one `docs-leads`. */
+  | { type: 'docs-leads-request' }
   /** #4808 (owner decision 2026-12-02): the bar's Reset, which returns the levers to the last save. A read of the
    *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
@@ -239,9 +237,9 @@ export type UiToMain =
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
   | { type: 'due-request'; input?: BrandInput; seq: number; /** #5828: as `apply-theme` carries it. */ modesWere?: Readonly<Record<string, readonly string[]>> }
-  /** #4882: what each Docs output is in this file (`docs-state`), against the panel's brand. A read. `edits`: then read which
+  /** #4882: what each Docs output is in this file (`docs-state`), against the brand in the file. A read. `edits`: then read which
    *  were edited by hand too, a layer walk, answered by a second `docs-state` with the same `seq`. */
-  | { type: 'docs-state-request'; input?: BrandInput; seq: number; edits?: true }
+  | { type: 'docs-state-request'; seq: number; edits?: true }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
@@ -278,7 +276,8 @@ export type UiToMain =
   /** #2909 Q2909.8 A: the full update check, scoped to the sets the checklist flags. Answered with one `update-check`. A
    *  read; never refused by the run guard. `input`: the panel's brand, as `file-sets-request`'s, so the counts shown are
    *  the ones the run's update writes after its Theme step stores that brand. */
-  | { type: 'update-check-request'; defs: string[]; input?: BrandInput }
+  /** `seq` comes back on its answer and its readings, so the panel takes no earlier check's for this one's. */
+  | { type: 'update-check-request'; defs: string[]; input?: BrandInput; seq?: number }
   /** #2909: Update file's in-place update of the ticked sets, under the check's `previewHash`, with the checklist's
    *  choice for hand edits. The confirmed `update-components`, through the same action; answered with its
    *  `component-update-result`. `input`: the panel's brand, the one the check measured, so the plans the apply lays are
@@ -485,10 +484,11 @@ export type DocsEdited = { readonly layer: string; readonly name: string; readon
  * #4882: one output in this file (`docs-state.ts`). An item is a table key for the style guides, a component's id for usage
  * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
  * Update file draws. `unknown`: drawn, but only Update file's check can say whether they are behind. `off`: drawn on a
- * component whose updates are off, so left as they are. `edited` is absent until it has been read.
+ * component whose updates are off, so left as they are. `waits`: of `toDraw` and `stale`, the usage sheets whose component is
+ * due for a change of its own, which Updates makes and Docs' button doesn't. `edited` is absent until it has been read.
  */
 export type DocsRow = { readonly choice?: 'none' | 'all' | 'chosen'; readonly drawn: string[]; readonly toDraw: string[]; readonly stale: DocsStale[];
-  readonly unknown?: string[]; readonly off?: string[]; readonly failed?: DocsFailure[]; readonly edited?: DocsEdited[] };
+  readonly unknown?: string[]; readonly off?: string[]; readonly waits?: string[]; readonly failed?: DocsFailure[]; readonly edited?: DocsEdited[] };
 export type DocsState = { readonly [K in DocsOutput]: DocsRow };
 /** One variable, or one text style, as the page's tree lists it. */
 export interface StyleGuideCatalogItem {
@@ -883,11 +883,8 @@ export type MainToUi =
   /** #4469: the answer to `manifest-export`: the file's component manifest as JSON to download, or `null` when the file
    *  holds none (no set built or updated since the manifest existed), with `error` when it could not be read. */
   | { type: 'component-manifest'; text: string | null; error?: string }
-  /** #4881: the family leads whose set is on the current page, by def id, in the order `specTargets` reads them: what
-   *  Documentation › Specs' Draw specs would draw. On `spec-page-request`, on every page change in Figma, and after each
-   *  components write, which can land a set on the page. Empty on a page that holds no lead set. */
-  /** #5410: `leads`, every component a spec or a usage panel can be drawn for, in the engine's order: Docs' lists. */
-  | { type: 'spec-page'; defs: readonly string[]; leads?: readonly string[] }
+  /** #5410: every component a usage or a specs sheet can be drawn for, by def id, in the engine's order: Docs' lists. */
+  | { type: 'docs-leads'; leads: readonly string[] }
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
   | { type: 'saved-input'; input: BrandInput | null; error?: string }
@@ -989,7 +986,7 @@ export type MainToUi =
   | { type: 'hand-edits'; done: true }
   /** #2909 Q2909.8 A: the scoped full check's answer: each set's counts, and the hash an `update-sets` must echo. `error`
    *  when the check threw; then nothing else is filled. */
-  | { type: 'update-check'; previewHash: string; sets: CheckedSet[]; missing: string[]; refused: { def: string; reason: string }[]; error?: string;
+  | { type: 'update-check'; seq?: number; previewHash: string; sets: CheckedSet[]; missing: string[]; refused: { def: string; reason: string }[]; error?: string;
       /** #4100: the icons nothing builds any more: the ones an opted-in delete would act on, and the ones it would leave. */
       retire?: { offer: { id: string; name: string }[]; kept: { name: string; why: string }[] };
       /** #5556: the sizes the brand turned off that this file still holds: per set, the ones a ticked removal takes, and a
@@ -998,7 +995,7 @@ export type MainToUi =
   /** #3302 Q3302.1–.3 A: how far the scoped check has got, before its answer: `done` sets of `total` checked, `next` the
    *  set being checked now (null when none is), and `set` the one just checked, as its own preview reads (the answer may
    *  still change its line, once every set's moves are worked out). The first, `done` 0, once every set is found. */
-  | { type: 'update-check-progress'; done: number; total: number; next: string | null; set?: CheckedSet }
+  | { type: 'update-check-progress'; seq?: number; done: number; total: number; next: string | null; set?: CheckedSet }
   /** The result of an `agent-command` — the protocol's own envelope, relayed to the bridge unchanged. */
   | { type: 'agent-result'; result: AgentResult }
   /** A build's progress reading while an agent command runs, streamed to the bridge (#684's reading). */

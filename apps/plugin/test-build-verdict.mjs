@@ -1702,8 +1702,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 // → `#1990 the arc is not drawn at once — opacity at start 1`.
 {
   const { page, errors } = await openPanel();
-  const ctl = '[data-p3="docs-specs-draw"]';
-  await post(page, { type: 'spec-page', defs: ['button'] });
+  const ctl = '[data-p3="docs-manifest-export"]';
   await hooks.click(page.locator('[data-p3="rail-documentation"]'));
   await hooks.need(page, ctl);
   const sel = `${ctl} .p3-spin`;

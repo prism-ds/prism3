@@ -20,7 +20,7 @@
     { "file": "test-store.ts", "floor": 78 },
     { "file": "test-saving.ts", "floor": 18 },
     { "file": "test-host-session.ts", "floor": 322 },
-    { "file": "test-docs-page.ts", "floor": 25 },
+    { "file": "test-docs-page.ts", "floor": 37 },
     { "file": "test-style-guides.ts", "floor": 25 },
     { "file": "test-update-file.ts", "floor": 166 },
     { "file": "test-status-strip.ts", "floor": 41 },

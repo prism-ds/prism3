@@ -9,9 +9,9 @@
 
 ## Overview
 
-One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and description. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).
+One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and helper text. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).
 
-- **Purpose:** Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and description.
+- **Purpose:** Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and helper text.
 - **Use when:** Only inside a ChoiceTile.Group. Use the ChoiceTile.Group, which adds one tile per option and sets which are selected.
 - **Avoid when:** The options are plain and need no comparing (Radio.Row or Checkbox.Row), it is one independent opt-in (Checkbox.Row), it filters a list (Tag), it switches a view at once (SegmentedControl), or the box holds its own links or buttons.
 
@@ -24,9 +24,9 @@ Shown on the default member: selection `unchecked`, indicator `radio`, size `med
 3. **Control cell** — Holds the control on the first line of the text.
 4. **Radio control** — The radio, shown when the group takes one choice. It keeps its hover color while the tile is pressed.
 5. **Checkbox control** — The checkbox, shown when the group takes several choices. It keeps its hover color while the tile is pressed.
-6. **Text stack** — The optional icon above the label and description.
+6. **Text stack** — The optional icon above the label and helper text.
 7. **Visual** (optional) — An optional, decorative icon above the label. Hidden by default.
-8. **Texts** — The label and the description under it.
+8. **Texts** — The label and the helper text under it.
 9. **Label** — The option's name, at the same weight checked or not. A long label wraps and the tile grows.
 10. **Description** (optional) — The optional helper text, in the muted text color at rest, and in the label's color on hover, on press and when checked, so it stays readable on the fill. Hidden by default.
 11. **Focus ring** — The shared focus ring, around the whole tile while its control has keyboard focus.
@@ -52,8 +52,8 @@ Use inside a ChoiceTile.Group when options need comparing or a large target help
 
 ### Do
 
-- Give every tile in a group the same parts: an icon on all or none, a description on all or none
-- Put the fact that decides the choice in the description, such as the price or the wait
+- Give every tile in a group the same parts: an icon on all or none, helper text on all or none
+- Put the fact that decides the choice in the helper text, such as the price or the wait
 
 ### Don't
 
@@ -67,12 +67,12 @@ Use inside a ChoiceTile.Group when options need comparing or a large target help
 - **Focus:** The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.
 - **Screen readers:** radio or checkbox, by the group's selectionMode: a native `<input type="radio">` sharing the group's name, or a native `<input type="checkbox">`
 
-  Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden="true"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does.
+  Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the helper text. Without the first, the helper text is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden="true"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does.
 
 ### WCAG
 
 - 1.4.1 Use of Color (a checked tile fills its control and doubles its outline, so color is never the only cue)
-- 1.4.3 Contrast (Minimum) (the label and the description, at every state but disabled)
+- 1.4.3 Contrast (Minimum) (the label and the helper text, at every state but disabled)
 - 1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (the box, the control and the focus ring, as intent)
 - 2.5.8 Target Size (Minimum) (the whole tile is the target)
 - 3.3.1 Error Identification (the group's, announced once; the danger border is never the only signal)
@@ -86,9 +86,9 @@ Use inside a ChoiceTile.Group when options need comparing or a large target help
 
 ## Content guidelines
 
-Labels are short and parallel. The description holds one or two facts, not a paragraph.
+Labels are short and parallel. The helper text holds one or two facts, not a paragraph.
 
-- **Labels:** Parallel, brief and in sentence case, with no end punctuation: "Standard", "Express", "Pick up". Put the detail in the description.
+- **Labels:** Parallel, brief and in sentence case, with no end punctuation: "Standard", "Express", "Pick up". Put the detail in the helper text.
 - **Errors:** Never on one tile. The group shows one message under the tiles.
 
 ### What it holds
@@ -98,7 +98,7 @@ Write to the length given; past it, the last column says what the component does
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
 | `label` | `richText` | — | `wrap`: wraps onto more lines |
-| `description` | `text` | — | `wrap`: wraps onto more lines |
+| `helpText` | `text` | — | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -121,7 +121,7 @@ Write to the length given; past it, the last column says what the component does
 | --- | --- | --- | --- | --- |
 | `value` | string | — | yes | The option's identity in its group. Selection is derived from it: the tile is checked when the group's value is this value (single) or includes it (multiple). |
 | `label` | node | — | yes | The option's name, and the accessible name of its radio or checkbox. Keep labels parallel and brief across the group. A long label wraps. |
-| `description` | node | — | no | Helper text under the label: the price, the wait, the caveat. Read by assistive tech through aria-describedby. |
+| `helpText` | node | — | no | Helper text under the label: the price, the wait, the caveat. Read by assistive tech through aria-describedby. |
 | `icon` | slot | — | no | An optional icon above the label. Decorative: the label carries the name. Give every tile in a group an icon, or none. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | Set by the group, never by one tile alone: the group passes its validation status to every tile, and error draws the danger border on each. |
 | `disabled` | boolean | `false` | no | Native disabled: this option is out of play while the others work. It leaves the tab order and is not submitted. |
@@ -625,8 +625,8 @@ Keyed by `selection`, `indicator`, `status`, `state`.
 | `label` | text | `Choice option` |
 | `icon` | boolean | `false` |
 | `↳ swap icon` | instance swap | — |
-| `description` | boolean | `false` |
-| `↳ description text` | text | `Supporting text` |
+| `help` | boolean | `false` |
+| `↳ help text` | text | `Supporting text` |
 
 ---
 

@@ -82,8 +82,8 @@ a marker inside each family, so the inverse form of any role is `inverse.` + its
 | token | light | dark | meaning |
 |---|---|---|---|
 | `foreground.primary` | ~white/neutral.25 | neutral.850 | the default surface placed on the page (a card) |
-| `foreground.secondary` | ~neutral.50 | neutral.800 | a second surface (a panel / nested) |
-| `foreground.tertiary` | ~neutral.100 | neutral.750 | a third surface step |
+| `foreground.secondary` | neutral.100 on a white page (050 until #6691) | neutral.800 | a second surface (a panel / nested) |
+| `foreground.tertiary` | neutral.150 on a white page (100 until #6691) | neutral.750 | a third surface step |
 | `inverse.foreground.primary…tertiary` | neutral.900…700 | … | dark surfaces in light mode (the strong/bold neutral fill; ex-`foreground.primary=950` lands here) |
 | `foreground.{brand,success,warning,danger,info}` | semantic.600 | … | **bold** solid semantic fills (filled badge / banner / button) |
 | `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a tinted one lighter than neutral 400 (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
@@ -222,6 +222,12 @@ and `border.focus` are its text/border expressions.
 (the focus ring colour) and `inverse.border.focus` (the same ring, for elements on an
 inverse surface). In **high contrast** the border targets escalate (≥4.5:1)
 because borders — not surface tints — carry structure in HC (see §4).
+
+**`border.tertiary` is as heavy as a field's border** (owner Q-BT1 A, 2026-12-26, #6691). It is the quietest step that clears
+3:1 on the surfaces `field.border.rest` does: the page and `background.secondary` in light, with the second and third surfaces
+added in dark. That is neutral 450 in light and dark. It cleared 3:1 on every page and card surface before (#2498), which made
+it 500 in light, heavier than the fields beside it. In light it can now be just under 3:1 on `background.tertiary` (2.97:1 in
+Prism3) and on the second and third card surfaces. The line in Steps holds to the same surfaces (owner 4A, 2026-12-27). High contrast doesn't change.
 
 The neutral ladder runs to **tertiary** since #1140, on both grounds. It was the only
 surface/ink category stopping at secondary, and the rung it lacked is the *strongest*
@@ -385,6 +391,16 @@ steps lose their tint toward white and start far apart, so a page at 050 was a m
 - **An added brand** brings the palette its page or inverse section is on, though the file has none by that name.
 - **Harbor**, whose brief asks for a warm off-white, has a warm gray palette, `sand`, for its page.
 
+#### Decided (2026-12-27, #6691): on a white page the second and third surfaces are 100 and 150
+
+Owner decision 2B. With 050 at its own lightness (§6d), a selected segment on an 050 track was 1.06:1 from it, too faint to see.
+
+- **The surfaces.** `foreground.secondary` is 100 and `foreground.tertiary` is 150. They fill the track of a segmented control,
+  of progress and of a switch that is off, a quiet neutral badge, and a skeleton. The card stays at 025.
+- **What it gives in Prism3's light.** The segment is 1.21:1 from its track, which was 1.13:1 before the palette moved.
+- **Only a white page.** On any other page the surfaces are the next steps past the page, as before. The page's own tiers don't move.
+- **The card's border** is 100 in Prism3, which the brand file sets. It was 050.
+
 #### Decided (2026-12-23, #5976): on a gray light page, quiet status backgrounds are the status color at 10%
 
 Owner decisions Q-R10.7 B and Q-BL3.1 A. They took the first ramp step past the page, so the darker the page, the more
@@ -426,6 +442,25 @@ and fell away from it, so a pastel rose's light button was gray-mauve and a navy
 
 Measured on 214 brands in light, dark and both high contrast modes before the build: no contrast check that
 passed failed, and no floor changed. Pictures and numbers: #5976, "Brand look, part 1".
+
+## 6d. The pale steps sit where their names say (2026-12-26, #3928)
+
+#### Decided (2026-12-26, #3928): 050 is at the lightness its name says, and the steps after it space out evenly
+
+Owner decision Q-VB2 B. A step's name gives its CIE L*: 100 minus a tenth of the number, so 050 is 95. It was read off the line
+from 025 to 500, which left it at 92, a jump from 025 of about twice what the names say.
+
+- **The rule.** Every generated ramp places 050 at L* 95, and the steps from there to the next fixed point (500, the brand
+  color or a pinned color) space out evenly. Prism3's gray 050 goes from `#e9e9e9` to `#f0f1f1`, and 100 from `#dbdbdc` to `#e2e2e3`.
+- **A brand's exact colors don't move.** The brand color and pinned colors stay on their steps. Where a brand color
+  sits on 025 but is nearer 050's lightness, or is lighter than 050 on a later step, 050 stays on the old line.
+- **The steps modes pick can change,** because each is still the first that clears its bar. Every contrast bar holds in every
+  mode of every example brand.
+- **The reference brand** (owner 1A, 2026-12-27, #6691). Its red 150 and 200 and its amber 150 are listed as known differences
+  from the hand-built palette. Their lightness now matches it, and its color there is stronger than one ramp gives.
+- **Exact brand color on a button** (owner 3A, 2026-12-27, #6691). `exactBrandColor` acts on a color too bright to stand 3:1 off
+  the page. The page's quieter tiers are lighter now, so a color just under that limit clears it, and takes the usual one
+  step darker for a white label.
 
 ## 7. Engine impact
 

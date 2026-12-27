@@ -115,9 +115,9 @@ const live = project();
  *  A `slot-text` entry would be wrong for it: an update would read each edited slot as text to carry, and turn on a
  *  `show` switch the set does not have. The groups' `items` slot holds only options (Q307 A), never a sentence. */
 const NEW_TEXT_BESIDE_SLOT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  'checkbox-group': { '↳ description text': 'the group\'s own description (#5843); its items slot admits only Checkbox.Row' },
-  'radio-group': { '↳ description text': 'the group\'s own description (#5843); its items slot admits only Radio.Row' },
-  'choice-tile-group': { '↳ description text': 'the group\'s own description (#6509); its items slot holds choice tiles, never a sentence' },
+  'checkbox-group': { '↳ help text': 'the group\'s own helper text (#5843); its items slot admits only Checkbox.Row' },
+  'radio-group': { '↳ help text': 'the group\'s own helper text (#5843); its items slot admits only Radio.Row' },
+  'choice-tile-group': { '↳ help text': 'the group\'s own helper text (#6509); its items slot holds choice tiles, never a sentence' },
 };
 
 // #3225 — per def, the TEXT properties (panel names) on a part that is a sibling of a native slot part, read off the

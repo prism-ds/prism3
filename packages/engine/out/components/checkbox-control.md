@@ -9,7 +9,7 @@
 
 ## Overview
 
-The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.
+The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.
 
 - **Purpose:** Render the atomic checkbox control — the painted square with its check or dash glyph and focus ring — for a host row to nest.
 - **Use when:** Inside Checkbox.Row, the common case. On its own only when a host with a separate label names it and the collection owns the selection, such as a table select-all, a selectable card or a selectable list row, with its own ARIA wiring.
@@ -77,7 +77,7 @@ Do not place this on its own as a form control. It is the box Checkbox.Row nests
 
 ## Content guidelines
 
-The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it.
+The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it.
 
 - **Labels:** None — the atom carries no label. The consent line and its rules live on Checkbox.Row (checkbox-row).
 - **Errors:** None of its own — the error boundary is the status=error danger border, set by the host row or group; the message is the host's (Checkbox.Group shows it under its options).
