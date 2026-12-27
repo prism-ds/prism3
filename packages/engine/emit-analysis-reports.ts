@@ -109,7 +109,7 @@ const refOfPlanName = (name: string, ns: 'var' | 'text' | 'effect'): string => {
 const nodeRefs = (n: FigmaNodePlan): string[] => {
   const vars = [
     ...Object.values(n.bound ?? {}),
-    n.paints?.fills, n.paints?.strokes, n.descendantFills,
+    n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk,
     ...(n.gradientFill?.stops ?? []).map((s) => s.variable),
     n.absoluteInset, n.absoluteStrokeInset, n.cornerInset,
   ].filter((x): x is string => !!x);
@@ -131,7 +131,7 @@ type CompUse = { keys: string[]; keysNotDrawn?: string[]; parts: Record<string, 
 /** Every token name a plan node binds, its children's included, as the plan writes it (no mapping to the emission). */
 const planNames = (n: FigmaNodePlan, out: Set<string>): Set<string> => {
   for (const v of [
-    ...Object.values(n.bound ?? {}), n.paints?.fills, n.paints?.strokes, n.descendantFills,
+    ...Object.values(n.bound ?? {}), n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk,
     ...(n.gradientFill?.stops ?? []).map((s) => s.variable), n.absoluteInset, n.absoluteStrokeInset, n.cornerInset,
     n.textStyle, n.effectStyle,
   ]) if (v) out.add(v);

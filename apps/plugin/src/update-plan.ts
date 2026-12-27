@@ -709,6 +709,14 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
 export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>): { changed: string[]; added: string[]; removed: string[] } | null => {
   if (!m.baseline) return null;
   const edit = baselineDiff(m.baseline, now);
+  // #3038: a record from before `Baseline.ink` can't say a label was recolored, and Prism3 had written no ink then. So where the
+  // plan writes one now, any ink already there is somebody's.
+  if (!m.baseline.ink && plan) {
+    const inked = new Set<string>();
+    const walk = (n: AnatomyPlan['root']): void => { if (n.nestTextInk) inked.add(n.name); n.children.forEach(walk); };
+    walk(plan.root);
+    for (const p of Object.keys(now.ink ?? {})) { const at = p.split('/').pop()!; if (inked.has(layers.get(at) ?? at) && !edit.changed.includes(p)) edit.changed.push(p); }
+  }
   if (!m.updating) return edit;
   const kept = new Set(m.updating);
   const changed = edit.changed.filter((p) => kept.has(p));

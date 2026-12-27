@@ -2266,7 +2266,8 @@ Type: color. Bound by 26 component(s).
 | accordion | `body` | placeholder | every member, hidden at expansion=collapsed (48 of 48) |
 | avatar | `label` | initials | type: initials (10 of 30) |
 | badge | `danger.status.inline.subtle.label`, `info.status.inline.subtle.label`, `neutral.status.contained.subtle.label`, `neutral.status.contained.surface.label`, `neutral.status.inline.subtle.label`, `success.status.inline.subtle.label`, `warning.status.inline.subtle.label` | label | emphasis: subtle, surface · type: status (14 of 50) |
-| banner | `body`, `label` | bodyText | every member (10 of 10) |
+| banner | `body`, `label` | action | every member (10 of 10) |
+|  |  | bodyText | every member (10 of 10) |
 |  |  | closeLine | every member (10 of 10) |
 |  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
 |  |  | title | every member (10 of 10) |
