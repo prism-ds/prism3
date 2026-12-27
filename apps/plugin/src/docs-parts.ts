@@ -11,7 +11,7 @@
  *   Strip      `_Docs-strip`    a palette's steps in one line, each a swatch over its name
  *   Modes      `_Docs-modes`    `Type` = row | brands | head: a role's name and a wide swatch for each mode, its value on it
  *   Badge      `_Docs-badge`     `Type` = do | dont
- *   Text       `_Docs-text`      a heading and a short text, for the narrow column
+ *   Text       `_Docs-text`      a heading and a short text, for the notes under a header
  *
  * BUILT ONLY WHEN A DOCS OUTPUT NEEDS THEM (#5826): a run hands `ensureDocsParts` the parts it draws with (`headerPart`,
  * `rowPart`, …), and those the page lacks are built. A part no output imports is not in the plugin's bundle either. Set up
@@ -47,11 +47,11 @@ export type SpecimenType = (typeof SPECIMEN_TYPES)[number];
 export const SAMPLE = 'Harbor lights';
 export const SAMPLE_ARABIC = 'أضواء الميناء';
 
-/** The drawing's widths: the sheet, its side padding, the narrow column's text, and what is left for sections. */
-export const SHEET_W = 2200;
+/** The drawing's widths: the sheet, its side padding, what is left for sections, and each of the two notes over them. */
+export const SHEET_W = 1720;
 export const SHEET_PAD = 80;
-export const COLUMN_W = 400;
-export const SECTION_W = SHEET_W - 2 * SHEET_PAD - COLUMN_W - SHEET_PAD;
+export const SECTION_W = SHEET_W - 2 * SHEET_PAD;
+export const NOTE_W = (SECTION_W - SHEET_PAD) / 2;
 const NAME_W = 300;
 /** A row's two swatch columns share what the name leaves. */
 const CELL_W = (SECTION_W - NAME_W) / 2;
@@ -424,7 +424,7 @@ export const modesPart: PartDef = { part: 'modes', build: async ({ paint, text, 
   return s;
 } };
 export const sectionPart = titled('section', ['section', 'body'], 4, SECTION_W, 24);
-export const textPart = titled('text', ['heading', 'body'], 14, COLUMN_W, 0);
+export const textPart = titled('text', ['heading', 'body'], 14, NOTE_W, 0);
 
 /** Whether a new instance of each part just built lists every property the part gained. Each probe is removed at once. */
 const listed = (owned: Kit['owned']): boolean => [...new Set(owned.map(([c]) => c))].every((c) => {
@@ -432,6 +432,22 @@ const listed = (owned: Kit['owned']): boolean => [...new Set(owned.map(([c]) => 
   if (!probe) return true;
   try { const has = Object.keys(probe.componentProperties ?? {}); return owned.every(([of, id]) => of !== c || has.includes(id)); } finally { probe.remove?.(); }
 });
+
+/**
+ * LET A PART FOLLOW THE WIDTH IT IS PUT AT (#3928), in the component, as `pinRows` pins swatches: a layer in an instance
+ * takes no width of its own. Each layer as wide as the room it has fills it from then on, so a part a file already has, made
+ * for a wider sheet and maybe restyled, fits this one, and an instance at the part's own width looks the same. Tabs past the
+ * edge go on a second line. Its fonts are loaded first.
+ */
+export const followWidth = (part: PartNode): void => {
+  if (part.layoutMode !== 'VERTICAL') return;
+  const room = Number(part.width) - Number(part.paddingLeft ?? 0) - Number(part.paddingRight ?? 0);
+  for (const k of part.children ?? []) {
+    if (k.name === 'Tabs' && k.layoutMode === 'HORIZONTAL' && k.layoutWrap !== 'WRAP') { k.layoutWrap = 'WRAP'; k.counterAxisSpacing = 16; k.layoutSizingHorizontal = 'FILL'; continue; }
+    followWidth(k);
+    if (k.layoutSizingHorizontal !== 'FILL' && Math.abs(Number(k.width) - room) < 0.5) k.layoutSizingHorizontal = 'FILL';
+  }
+};
 
 /** Find the parts `want` names on `page`, and build the ones it lacks. Never throws for a missing style, variable or font.
  *  A new part is ready only once its instances list its properties, which Figma does from its next turn (#4900, JOB 128):

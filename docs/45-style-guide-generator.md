@@ -128,12 +128,12 @@ The first real run of #2818 put the eight inverse guides in a second row inside 
 
 The owner approved one look for style guides, usage panels and specs (the drawings are linked on #4488, comment 7970217852), with every recommendation: simpler sheets, Light and Dark only, on the brand's own page color, with hand-edited drawings kept in one Earlier docs frame. The color sheets are the first, drawn by `style-guide-sheet.ts` from the shared parts in `docs-parts.ts`.
 
-- **Three sheets,** Color, Interactive color and Inverse color, each 2200 wide, side by side and 200 apart, first down the semantic page. A sheet is a group (`STYLE_GUIDE_GROUPS`) and each table is a **section** of it, under the key it had. So None, All and Chosen, the filter, a stop, the drag-out rule, the print and Clean up all work on a section as they did on a table.
+- **Three sheets,** Color, Interactive color and Inverse color, each 1720 wide (2200 with the side column they had until #3928), side by side and 200 apart, first down the semantic page. A sheet is a group (`STYLE_GUIDE_GROUPS`) and each table is a **section** of it, under the key it had. So None, All and Chosen, the filter, a stop, the drag-out rule, the print and Clean up all work on a section as they did on a table.
 - **A section** is a title, one line (`color/text/… · 18 roles`), and a row per role: its short name, then for Light and for Dark a swatch, the value, the palette step at the end of its aliases, and its contrast ("6.79:1, needs 4.5"; "3.27:1, below 7"; "No contrast rule"). Interactive is split by what it is for. Descriptions stay on the variables.
 - **A swatch stands on the background its contrast is measured on,** so the ratio beside it is the one seen. An inverse role with no inverse background of its own takes the inverse page, and no other role ever stands on an inverse one. A filled swatch covers its background.
 - **Light and Dark** are found by name; a file that names neither shows its first two modes. The other modes wait for the Modes sheet.
 - **A row is one instance.** One `setProperties` writes its seven words, its two swatches carry their mode from the component (`pinRows`), and what is left is one paint a swatch, two where a role is measured on another ground. A block fills hidden, with no layout, and lays out once. Nothing on a sheet is a grid. The section's print reads a row as one instance, its properties and the overrides Figma lists, not layer by layer.
-- **What a designer types stays.** Each heading, header and text keeps a record of the words Prism3 last wrote (`WORDS_KEY`), and only a word that still reads so is refreshed. A heading goes with its group's rows, not its place. A sheet that has lost its last section goes only while its header and narrow column still read as Prism3 wrote them and hold nothing else.
+- **What a designer types stays.** Each heading, header and text keeps a record of the words Prism3 last wrote (`WORDS_KEY`), and only a word that still reads so is refreshed. A heading goes with its group's rows, not its place. A sheet that has lost its last section goes only while its header and notes still read as Prism3 wrote them and hold nothing else.
 - **Moving over.** A table of the earlier look reads as due (`drawnRowsIn`), so Update file lists it; nothing changes until someone runs it. A run draws each section first, then retires the old table: removed while it is as Prism3 left it, else moved whole into **Earlier docs**, the last frame on the page, where Clean up offers it on every run. The group Prism3 drew for the old tables goes with its last one, and the sheets take its place. A run that stops or fails partway leaves the old table beside whatever is drawn, still due, and the next run finishes it.
 - **Superseded by this:** the inverse guides' column alignment under Semantic colors, and moving them out of a frame a designer made (2026-10-19, Q412 A). A frame a designer made around the old color tables stays theirs, without them.
 
@@ -146,7 +146,7 @@ The rest of the approved look: what was still a table is a section of a sheet, d
 - **The sheets.** On `↳ Primitive tokens`, side by side: **Palettes**, **Dimensions** (the raw sizes, with border widths and opacity while they are raw) and **Fonts** (Q4488.8). On `↳ Semantic tokens`, after the color sheets: **Overlays**, **Type**, **Space and size**, **Shape and depth** and **Motion**. On `↳ Grids & layouts`, one sheet, **Grids and layouts**, with the content widths under the grids.
 - **Scrim and Veil** have a sheet of their own after Inverse color (#2964, Q596 A), so Color and Inverse color pair one to one.
 - **A palette is a strip:** each step a swatch over its number, in one instance. The hex and the roles that use a step are on the variable.
-- **Type.** A row is a style's name, its sample in the style, its size and line height, and its font style. Where the file sets Arabic, a row is the Latin sample and the Arabic one side by side (Q4488.7 A, #5818): the same style, the Arabic one pinned to its script's mode in the component. The narrow column names the fonts and says what changes in Arabic.
+- **Type.** A row is a style's name, its sample in the style, its size and line height, and its font style. Where the file sets Arabic, a row is the Latin sample and the Arabic one side by side (Q4488.7 A, #5818): the same style, the Arabic one pinned to its script's mode in the component. Each row names its font, and the sheet's note names the Arabic one and says what changes in it.
 - **Bars** are four times their size, twice or once where the longest would pass the column, each half bound to the variable as its left padding (§6: the one width a plugin can set inside an instance). A size drawn at its own size stands on a stage instead: control heights, icon sizes, radii, border widths, opacity, shadows, gradients, grids and motion cards. A stage's shapes are layers of its own, not instances, so each is bound straight to its variable or style. The shadows for a dark mode stand on that mode's page color.
 - **Radii moved.** A radius outside `core` is a role, so its table is on Semantic tokens, in Shape and depth, even where no radius aliases another. A run moves a table drawn on Primitive tokens there, and a table Prism3 moved doesn't read as moved by hand.
 - **An old group goes with its last table only while it is as Prism3 left it.** One whose title or layer name was changed, whose description was turned on, or that carries a note, a link, a lock or a dev status stays, empty.
@@ -167,11 +167,26 @@ Light and Dark are on every color sheet, and every other mode and brand is on on
 - **Each swatch is bound and pinned,** to its mode and, where there are brands, to its brand. The pins and the widths are the part's (`pinModes`), so a row writes neither. A see-through color is drawn over that mode's page color.
 - **Ten fit a row.** Whole brands share a row while they fit. Past ten, the next brand, or a brand's other modes, are blocks of their own below, pinned row by row.
 - **In Docs,** each section is one thing to pick, under "Modes". A role stays listed under the color sheet that draws it.
-- **The color sheets' "Other modes" text** points here once the file has this sheet.
+- **The "How to read these" card** (#3928) points here once the page has this sheet.
 - **A tint** held as a step at an opacity (#1646) is now read as the color it makes. The color sheets printed "—" for it.
 - **A brand's own variable is never bound.** Its path ends as the role's does, so the sheets' page color and parts could take it, and then stayed in Light in every mode (`boundable`).
 
 It shows colors only. A brand's own radii, fonts and shadows aren't on it. The sheet's words are DRAFT.
+
+### Decided (2026-12-26, #3928): two notes under the header, and no side column
+
+The owner chose layout B (Q-VB3): the same "Names" text was on nine of the thirteen sheets, and most of the rest said how to read a sheet, not how to use what is on it.
+
+- **Two notes,** "How to choose" and "Watch for", side by side under each header, written for that sheet (`notesOf`). The sections keep their 1560, so a sheet is 1720 wide.
+- **True for any brand.** A sentence that holds for some files only is left out where the file doesn't bear it out: a role, a shadow, a family of text styles or a pattern it names has to be there, and the Arabic font is read from the styles.
+- **One card, "How to read these",** first on `↳ Semantic tokens`, 200 before the first sheet. It says what a sample is bound to, how a name is split, with a name from the file, what each swatch and contrast line means, and which modes are where. It is drawn once: one a designer deleted stays deleted, one they moved stays there, and it stands only where nothing else does. It goes with the page's last sheet while nobody has written on it.
+- **Three facts went to the section's own line:** bars at four times their size, grids at an eighth, and a pattern with no card is one Figma can't hold as a style.
+- **The parts a file already has are kept.** `followWidth` lets the header and the text part fill the width they are put at, in the component, since a layer in an instance takes no width of its own.
+- **Moving over.** A sheet's frame says how it is laid out (`SHEET_LOOK`). One an earlier build drew has its first unchanged section due, so Update file lists it, and the run that draws it lays out every sheet on that page. Only sections whose own line changed are drawn again besides (`lookOf`). The mark is written last, once the row is whole, so a run stopped, closed or refused partway leaves what is left due, and the next one finishes it.
+- **What a person wrote beside a sheet stays.** A side text Prism3 wrote goes. One somebody retyped, recolored, hid, or put a note, link or lock on, and any layer they added, moves with its column to under the notes, and the run's result names the sheet. A header they retyped, a sheet they moved and a width they set stay.
+- **A section changed by hand isn't drawn again.** Its sheet is still laid out when another section on the page is drawn. A page whose every section was changed by hand waits until one is.
+
+The notes, the card and the result's sentence are DRAFT.
 
 ### Decided (2026-12-24, #6524): a redrawn row keeps the notes and links on it
 

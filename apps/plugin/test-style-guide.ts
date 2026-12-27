@@ -981,7 +981,7 @@ const main = async (): Promise<void> => {
     ok(first.tables.every((t) => t.status === 'created'), '5: every table created on a first run');
     // A SEMANTIC TABLE IS A SECTION OF A SHEET (#4488): a row an instance of the Docs row, its words and its two swatches.
     const colorId = 'VariableCollectionId:color', secText = tableFrame(f.sem, 'Text');
-    ok(JSON.stringify(pageFrames(f.sem).sort((a, b) => a.x - b.x).map((n) => n.name)) === JSON.stringify(['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color', 'Style guide — Overlays', 'Style guide — Modes']), `5: the semantic colors are five sheets, side by side (${pageFrames(f.sem).map((n) => n.name).join(', ')})`);
+    ok(JSON.stringify(pageFrames(f.sem).sort((a, b) => a.x - b.x).map((n) => n.name)) === JSON.stringify(['How to read these', 'Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color', 'Style guide — Overlays', 'Style guide — Modes']), `5: the semantic colors are five sheets, side by side, after the card (${pageFrames(f.sem).map((n) => n.name).join(', ')})`);
     ok(rowsIn(secText).length === 18 && JSON.stringify(wordsOf(rowsIn(secText)[0])) === JSON.stringify(['primary', '#0D0D0E', 'neutral/950', '19.42:1, needs 7', '#E9E9E9', 'neutral/050', '14.75:1, needs 7']), `5: Text is 18 rows, each with its short name, its values and their contrast (${rowsIn(secText).length}: ${wordsOf(rowsIn(secText)[0]).join(' | ')})`);
     const swatchesOf = (k: N | undefined): N[] => k?.findAll((x) => x.name === 'Mark') ?? [];
     const marks = swatchesOf(rowsIn(secText)[0]);
@@ -1589,8 +1589,8 @@ const main = async (): Promise<void> => {
     const keys = new Set(wraps.map((w) => w.pluginData['prism3-style-guide']));
     ok(wraps.length === 32 && keys.size === 32 && wraps.every((w) => w.parent?.type !== 'PAGE' && (w.name.endsWith('Interactive') || w.name.endsWith('Inverse interactive') || w.name.endsWith('every mode') || w.children.filter((c) => c.pluginData['prism3-style-guide-part'] === 'table').length === 1))
       && first.ran && first.value.tables.length === 32 && first.value.tables.every((t) => t.status === 'created')
-      && pageFrames(f15.prim).length === 1 && pageFrames(f15.sem).length === 5,
-      `15: exactly one set of tables results: 32, each key once, the palettes on one sheet and the roles on five, each with one set of rows (${wraps.length} tables, ${keys.size} keys)`);
+      && pageFrames(f15.prim).length === 1 && pageFrames(f15.sem).length === 6,
+      `15: exactly one set of tables results: 32, each key once, the palettes on one sheet and the roles on five beside one card, each with one set of rows (${wraps.length} tables, ${keys.size} keys)`);
     const third = await request(() => draw(f15.api, contract, { collections: ['legacy'] }));
     ok(third.ran && !guard.busy('style-guide'), '15: once that run reports, the next is let through');
   }
@@ -2446,9 +2446,9 @@ const main = async (): Promise<void> => {
     // (2) A FRESH FILE DRAWS EACH SHEET ONCE, side by side on its page, in the table's order, 200 apart.
     await draw(gf.api, contract);
     const titlesOn = (p: N): string[] => pageFrames(p).sort((a, b) => a.x - b.x).map((n) => n.name.replace(/^Style guides? — /, ''));
-    ok(JSON.stringify(titlesOn(gf.prim)) === JSON.stringify(['Palettes', 'Dimensions', 'Fonts']) && JSON.stringify(titlesOn(gf.sem)) === JSON.stringify(['Color', 'Type', 'Space and size', 'Shape and depth']),
+    ok(JSON.stringify(titlesOn(gf.prim)) === JSON.stringify(['Palettes', 'Dimensions', 'Fonts']) && JSON.stringify(titlesOn(gf.sem)) === JSON.stringify(['How to read these', 'Color', 'Type', 'Space and size', 'Shape and depth']),
       `37: a fresh file's sheets stand in the table's order (${titlesOn(gf.prim).join(', ')} | ${titlesOn(gf.sem).join(', ')})`);
-    ok([gf.prim, gf.sem].every((p) => pageFrames(p).sort((a, b) => a.x - b.x).every((n, i) => n.x === i * 2400 && n.y === 0)), '37: side by side, 200 apart');
+    ok([gf.prim, gf.sem].every((p, k) => pageFrames(p).sort((a, b) => a.x - b.x).every((n, i) => n.x === (k && i ? i * 1920 - 1160 : i * 1920) && n.y === 0)), '37: side by side, 200 apart');
     const inGroup = (p: N, title: string): string[] => guidesOf(groupFrame(p, title))!.children.map((k) => k.name.replace('Style guide — ', ''));
     ok(JSON.stringify(inGroup(gf.sem, 'Shape and depth')) === JSON.stringify(['Radius', 'Border width']) && JSON.stringify(inGroup(gf.sem, 'Space and size')) === JSON.stringify(['Space', 'Control height', 'Icon size']) && JSON.stringify(inGroup(gf.sem, 'Type')) === JSON.stringify(['Text styles', 'Font weight roles']),
       `37: each sheet's sections in plan order, the text styles before the roles they are made of (${inGroup(gf.sem, 'Shape and depth').join(', ')} | ${inGroup(gf.sem, 'Space and size').join(', ')} | ${inGroup(gf.sem, 'Type').join(', ')})`);
@@ -2483,7 +2483,7 @@ const main = async (): Promise<void> => {
     const full = await draw(gf.api, contract);
     ok(space.removed && JSON.stringify(full.groups?.removed) === JSON.stringify(['Style guide — Space and size']) && styleGuideSummary(full).summary.includes('1 sheet removed, empty: Style guide — Space and size'),
       `37: a full run removes a sheet it drew once it holds nothing, and says so (${JSON.stringify(full.groups?.removed)})`);
-    ok(pageOverlaps(gf.sem).length === 0 && titlesOn(gf.sem).join(', ') === 'Color, Type, Shape and depth', `37: the sheets beside it close up over it (${titlesOn(gf.sem).join(', ')}; ${pageOverlaps(gf.sem).join('; ') || 'no overlap'})`);
+    ok(pageOverlaps(gf.sem).length === 0 && titlesOn(gf.sem).join(', ') === 'How to read these, Color, Type, Shape and depth', `37: the sheets beside it close up over it (${titlesOn(gf.sem).join(', ')}; ${pageOverlaps(gf.sem).join('; ') || 'no overlap'})`);
   }
   console.log('38. a table Prism3 no longer draws is offered, removed only on confirm (Q412 A, #2816)');
   {

@@ -44,7 +44,7 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
       const f = { family: at('fontFamily') ?? n.fontName.family, style: String(at('fontStyle') ?? n.fontName.style) }, size = at('fontSize') ?? n.fontSize, lh = px('lineHeight', n.lineHeight), ls = px('letterSpacing', n.letterSpacing), wraps = n.textAutoResize === 'HEIGHT' || n.textAutoResize === 'NONE';
       s.push(`font:${/italic/i.test(f.style) ? 'italic ' : ''}${(n.boundVariables?.fontStyle ? undefined : at('fontWeight')) ?? WEIGHT[f.style.replace(/ ?Italic/, '') || 'Regular'] ?? 400} ${size}px '${stand[f.family] ?? f.family}',sans-serif`,
         `line-height:${lh?.unit === 'PIXELS' ? `${lh.value}px` : lh?.unit === 'PERCENT' ? lh.value / 100 : 1.2}`,
-        `letter-spacing:${ls?.unit === 'PERCENT' ? `${ls.value / 100}em` : `${ls?.value ?? 0}px`}`, `color:${color(n, shown(n.fills)[0])}`, wraps ? `width:${n.width}px` : 'white-space:pre', ...(n.characters === '' ? ['min-height:1lh'] : []), ...(n.textAlignHorizontal === 'RIGHT' ? ['text-align:right'] : []));
+        `letter-spacing:${ls?.unit === 'PERCENT' ? `${ls.value / 100}em` : `${ls?.value ?? 0}px`}`, `color:${color(n, shown(n.fills)[0])}`, grows || stretch ? '' : wraps ? `width:${n.width}px` : 'white-space:pre', ...(n.characters === '' ? ['min-height:1lh'] : []), ...(n.textAlignHorizontal === 'RIGHT' ? ['text-align:right'] : []));
       return `<div style="${esc(s.join(';'))}">${esc(n.characters)}</div>`;
     }
     const bound = (k: string): Any => (n.boundVariables?.[k] ? valueAt(n, n.boundVariables[k].id) : undefined);

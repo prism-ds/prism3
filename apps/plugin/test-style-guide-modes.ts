@@ -6,7 +6,7 @@
  *
  *   1. ONE BRAND in four modes: one section, a block for each family, each swatch bound and pinned, its value in an ink that reads.
  *   2. TWO BRANDS, in a file Apply Theme wrote: the roles that differ in eight columns, the others in four, each column pinned
- *      to its mode and its brand. The narrow column's counts.
+ *      to its mode and its brand. The sheet's notes, and the card that names it.
  *   3. MORE THAN FITS: three brands, and one brand in twelve modes, go on in rows below, pinned one by one.
  *   4. NOT NEEDED: a file in Light and Dark alone has no Modes sheet.
  *   5. RUNNING IT AGAIN: nothing is due, a brand that changes makes it due, a hand edit is one; Docs lists each section once.
@@ -79,7 +79,7 @@ const wrongIn = (f: File, s: Any): string[] => {
 {
   const f = committed('harbor'), r = await run(f, { types: ['color'] }), s = section(f, 'Colors in every mode');
   eq([r.misses, r.unbound], [[], 0], '1: nothing is missed');
-  eq(named(f.sem, 'Style guide — Modes').children[1].children[1].children.map((n: Any) => n.name), ['Style guide — Colors in every mode'], '1: one section on its sheet');
+  eq(named(f.sem, 'Style guide — Modes').children[2].children[0].children.map((n: Any) => n.name), ['Style guide — Colors in every mode'], '1: one section on its sheet');
   eq(heading(blocks(s)[1]), ['Foreground', '15 roles'], '1: a block for each family');   // #5483 added the selected segment's fill
   eq([shownText(blocks(s)[0].children[1]), blocks(s)[0].children[2].name], [['Light', 'Dark', 'HC light', 'HC dark'], 'hds/color/background/primary'], '1: under a head that names the modes, with no line of brands');
   const row = rowOf(s, 'color/text/brand');
@@ -89,12 +89,12 @@ const wrongIn = (f: File, s: Any): string[] => {
   eq(wrongIn(f, s), [], '1: every swatch reads the role\'s value in its mode, in the ink that reads on it');
   const n = f.host.vars.filter((v) => v.variableCollectionId === 'VariableCollectionId:color').length;
   eq(s.findAll((x: Any) => x.type === 'INSTANCE' && f.host.vars.some((v) => v.name === x.name)).length, n, '1: and every role is there');
-  const text = (title: string): Any => named(f.sem, `Style guide — ${title}`).children[1].children[0].children.map((t: Any) => shownText(t));
-  eq(text('Modes'), [['What’s here', `All ${n} color roles, in every mode this file has.`], ['How to read it', 'Each column is pinned to its mode, and each swatch is bound to its variable. A see-through color is drawn over that mode’s page.'], ['Names', 'A name is the end of the variable’s path.']], '1: the narrow column');
-  eq(text('Color').at(-1), ['Other modes', 'This sheet shows Light and Dark. The Modes sheet shows the rest.'], '1: the color sheets point at it');
+  const modesText = (x: File): Any => named(x.sem, 'How to read these').children.map((t: Any) => shownText(t)).find(([title]: string[]) => title === 'Modes')?.[1];
+  eq(shownText(named(f.sem, 'Style guide — Modes').children[1].children[0]), ['How to choose', 'There is nothing to choose here. Set the mode on a frame, and every role inside it follows. Use this sheet to see what a color becomes before you switch.'], '1: its note says what it is for, and no word of a brand');
+  eq(modesText(f), 'The color sheets show Light and Dark. The Modes sheet shows the rest.', '1: the card points at it');
   const g = committed('harbor');
   await run(g, { tables: ['Text'] });
-  eq(named(g.sem, 'Style guide — Color').children[1].children[0].children.map((t: Any) => shownText(t)).at(-1), ['Other modes', 'This sheet shows Light and Dark. A color’s values in every other mode are on its variable.'], '1: but not where the file has no Modes sheet');
+  eq(modesText(g), 'The color sheets show Light and Dark. A color’s values in every other mode are on its variable.', '1: but not where the file has no Modes sheet');
 }
 
 // -- 2. two brands ---------------------------------------------------------------------------------------------------------
@@ -102,7 +102,7 @@ const TWO = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
 {
   const f = paged(await themedFile(TWO)), layer = f.host.cols.find((c) => c.name === 'brand')!, color = f.host.cols.find((c) => c.name === 'color')!;
   const r = await run(f, { types: ['color'] }), apart = section(f, 'Colors that change with the brand'), same = section(f, 'Colors every brand shares');
-  eq(named(f.sem, 'Style guide — Modes')?.children[1].children[1].children.map((n: Any) => n.name), ['Style guide — Colors that change with the brand', 'Style guide — Colors every brand shares'], '2: two sections, the roles that differ first');
+  eq(named(f.sem, 'Style guide — Modes')?.children[2].children[0].children.map((n: Any) => n.name), ['Style guide — Colors that change with the brand', 'Style guide — Colors every brand shares'], '2: two sections, the roles that differ first');
   eq([r.misses, r.unbound], [[], 0], '2: nothing is missed');
   // Worked out here: a role differs where either brand reads another color in any one mode.
   const roles = f.host.vars.filter((v) => v.variableCollectionId === color.id), at = (id: string, m: string, b: string): string => JSON.stringify(readsAs(f, id, { [color.id]: m, [layer.id]: b }));
@@ -119,7 +119,7 @@ const TWO = (EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3;
   eq([cells(rowOf(same, 'color/background/primary')).length, heading(blocks(same)[0])[1]], [4, '3 roles the same in every brand'], '2: a shared role has the first brand\'s four alone');
   const twins = [f.fc, f.sem].flatMap((p) => p.findAll(() => true)).filter((n: Any) => [...(n.fills ?? []), ...(n.strokes ?? [])].some((q: Any) => q.boundVariables?.color && variable(f, q.boundVariables.color.id).variableCollectionId === layer.id));
   eq(twins.map((n: Any) => n.name).slice(0, 5), [], '2: no layer of a sheet or a part is bound to a brand\'s own variable, which would not follow the mode');
-  eq(shownText(named(f.sem, 'Style guide — Modes').children[1].children[0].children[0]), ['What’s here', `The ${differ.length} color roles that differ between Prism3 and Brand B. The other ${roles.length - differ.length} are the same in both, and follow with one brand’s columns.`], '2: the narrow column counts them');
+  ok(shownText(named(f.sem, 'Style guide — Modes').children[1].children[0])[1].includes('Set the mode or the brand on a frame'), '2: its note names the brand too');
 
   // -- 5. running it again ---
   eq(await dueIn(f), [], '5: just drawn, nothing is due');
@@ -178,7 +178,7 @@ const wholeSmall = (cols: Any[], vars: Any[]): DocsHost => { const h = committed
 {
   const f = committed('harbor', ['light', 'dark']);
   await run(f, { types: ['color'] });
-  eq([!!named(f.sem, 'Style guide — Modes'), f.fc.children.some((n: Any) => n.name === '_Docs-modes'), named(f.sem, 'Style guide — Color').children[1].children[0].children.map((t: Any) => shownText(t)[0])], [false, false, ['How to read it', 'Names']], '4: Light and Dark alone need no Modes sheet, no part for one and no text about it');
+  eq([!!named(f.sem, 'Style guide — Modes'), f.fc.children.some((n: Any) => n.name === '_Docs-modes'), named(f.sem, 'How to read these').children.map((t: Any) => shownText(t)[0]).includes('Modes')], [false, false, false], '4: Light and Dark alone need no Modes sheet, no part for one and no text about it');
   const two = small(2, 2);
   await run(two, { types: ['color'] });
   eq(cells(rowOf(section(two, 'Colors that change with the brand'), 'text/brand')).length, 4, '4: two brands in Light and Dark do');

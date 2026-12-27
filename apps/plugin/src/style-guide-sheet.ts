@@ -1,9 +1,9 @@
 /**
- * THE STYLE GUIDE SHEETS (#4488, owner decision 2026-12-22): a 2200px sheet drawn from the shared Docs parts
+ * THE STYLE GUIDE SHEETS (#4488, owner decision 2026-12-22): a 1720px sheet drawn from the shared Docs parts
  * (`docs-parts.ts`), side by side on its page. A sheet is the group its tables sit in (`style-guide-groups.ts`), and each table is one SECTION of it, so choosing tables, stopping
  * a run, and telling a designer's edit from Prism3's own drawing all work as they did.
  *
- *   sheet (Style guide — Color) ── header, body ── column (the narrow text), sections ── section (Style guide — Text) ── block
+ *   sheet (Style guide — Color) ── header, notes, body ── sections ── section (Style guide — Text) ── block
  *
  * WHAT A ROW COSTS (#5189, the drawing's own risk): one instance, one append, one name, one `setProperties` for its seven
  * words, and one paint per swatch, two more where a role is measured on another ground. Where its marks are and what its
@@ -20,7 +20,7 @@
  * The words here are DRAFT.
  */
 import { formatRatio } from '@prism3/engine';
-import { COLUMN_W, MODE_SLOTS, SECTION_W, SHEET_PAD, SHEET_W, TAB_SLOTS, STRIP_SLOTS, type DocsPart, type DocsPartsResult, type ModeColumn, type ModesType, type RowType, type SpecimenType } from './docs-parts';
+import { MODE_SLOTS, SECTION_W, SHEET_PAD, SHEET_W, TAB_SLOTS, STRIP_SLOTS, followWidth, type DocsPart, type DocsPartsResult, type ModeColumn, type ModesType, type PartNode, type RowType, type SpecimenType } from './docs-parts';
 import { readRecord, writeRecord } from './file-record';
 import { formatPx, trimNum } from './format-px';
 import { SHOWS_KEY, allOf, carries, goneWith, readCarried, readShows, sameRow, showsRecord, writeCarried, type Carried, type Drawn, type NotKept, type Shown } from './style-guide-notes';
@@ -30,7 +30,17 @@ import type { SgCell, SgContrast, SgMode, SgNode, SgRow, SgTable } from './style
 export const LOOK_KEY = 'prism3-style-guide-look';
 /** What `LOOK_KEY` holds on a section whose rows this build drew. `sheet`, the first, was drawn before #6683 and #6685. Raise it
  *  when a section's samples change and its rows' values don't, so a file already drawn is drawn again. */
-export const SECTION_LOOK = '2';
+const SECTION_LOOK = '2';
+/** The look a section of this table is drawn in. The third says in its own line what the side column said for it (#3928): the
+ *  scale its bars or grids are drawn at, or why a pattern has no card. */
+export const lookOf = (key: string): string => (/^(dimension|grid|animation)\|/.test(key) ? '3' : SECTION_LOOK);
+/** What `LOOK_KEY` holds on a sheet laid out as this build does: two notes under its header and no side column. `sheet`, the
+ *  first, is one an earlier build drew, or one whose layout a closed run didn't finish. */
+export const SHEET_LOOK = 'notes';
+/** The width a sheet had with its side column. */
+const FORMER_SHEET_W = 2200;
+/** The card's width: its texts, and the sheet's padding on each side. */
+export const CARD_W = 400 + 2 * SHEET_PAD;
 /** On an instance Prism3 writes words into: what it last wrote, by property. */
 const WORDS_KEY = 'prism3-style-guide-words';
 /** On a section's block: which of its table's groups it draws ('' for a table with one). */
@@ -44,20 +54,19 @@ const SECTION_GAP = 80;
 const ROWS_PER_YIELD = 8;
 
 /** Each sheet by its group's id, in the order they sit side by side: what its header says. */
-const BOUND = 'Each swatch is bound to its variable, so a new brand repaints it.';
 export const SHEETS: Readonly<Record<string, string>> = {
-  'semantic-colors': `The color roles that surfaces, text, icons and borders use. ${BOUND}`,
-  'interactive-colors': `The colors of anything people click or tap, at rest and in each state. ${BOUND}`,
-  'inverse-colors': `The color roles for a dark area on a light page, or a light one on a dark page. ${BOUND}`,
-  overlays: `See-through colors laid over a page or a picture: a scrim behind a dialog, a veil between a photo and its text. ${BOUND}`,
+  'semantic-colors': 'The color roles for pages, surfaces, text, icons and borders.',
+  'interactive-colors': 'The colors of anything people click or tap, at rest and in each state.',
+  'inverse-colors': 'The color roles for a dark area on a light page, or a light one on a dark page.',
+  overlays: 'See-through colors laid over a page or a picture.',
   modes: '',
   'semantic-fonts': '',
   'space-size': 'The steps every gap, padding and control height comes from.',
-  palettes: 'The colors every role draws from. Use the roles in designs, not these.',
-  dimensions: 'The sizes every role draws from. Use the roles in designs, not these.',
-  'primitive-fonts': 'The fonts, sizes and weights every text style is made of. Use the text styles in designs, not these.',
-  'shape-depth': 'The corners, lines and shadows that give a surface its shape. Each one is bound to its variable or style.',
-  motion: 'How things move: each pattern, what it plays, and what it does when someone has asked for less motion.',
+  palettes: 'The colors every role draws from.',
+  dimensions: 'The sizes that spacing, corners and heights draw from.',
+  'primitive-fonts': 'The fonts, sizes and weights every text style is made of.',
+  'shape-depth': 'The corners, lines and shadows that give a surface its shape.',
+  motion: 'How things move, and what plays when someone has asked for less motion.',
   grids: 'The columns a page is laid out on at each width, and how wide its content gets.',
 };
 export const isSheet = (t: { readonly group?: string | null }): boolean => !!t.group && t.group in SHEETS;
@@ -76,37 +85,58 @@ const ledeOf = (id: string, tables: readonly SgTable[]): string => {
   const t = tables.find((x) => x.type === 'typography'), at = t && t.modes.length > 1 ? ` at ${t.modes[0].name} size` : '';
   return t?.rows.some((r) => arabicOf(r).length) ? `The text styles in Latin and Arabic, drawn in each script’s own font${at}.` : `The text styles, drawn in the brand’s own fonts${at}.`;
 };
-/** The narrow column's texts. `shown` is the modes a color sheet draws where the file has more, else null; `tables` is what
- *  the sheet holds, which the Type sheet's texts are read from. */
-const columnOf = (id: string, tables: readonly SgTable[], shown: readonly SgMode[] | null, modesSheet = false): readonly (readonly [string, string])[] => {
-  const names = ['Names', 'The full path is in each section’s first line. Rows show the end of it.'] as const;
-  if (id === 'modes') {
-    const apart = tables.filter((t) => t.key.endsWith('/brands')).reduce((n, t) => n + t.rows.length, 0), all = tables.reduce((n, t) => n + t.rows.length, 0), brands = brandsIn(tables);
-    return [['What’s here', brands.length ? `The ${apart} color ${apart === 1 ? 'role' : 'roles'} that differ between ${listed(brands)}. The other ${all - apart} are the same in ${brands.length === 2 ? 'both' : 'every one'}, and follow with one brand’s columns.` : `All ${all} color roles, in every mode this file has.`],
-      ['How to read it', `Each column is pinned to its mode${brands.length ? ' and brand' : ''}, and each swatch is bound to its variable. A see-through color is drawn over that mode’s page.`], ['Names', 'A name is the end of the variable’s path.']];
+/** What each group of text styles is for. A file with another group has it on the sheet, and no word on it here. */
+const TYPE_JOBS: readonly (readonly [readonly string[], string])[] = [[['display', 'title'], 'for headings'], [['body'], 'for reading'], [['label'], 'for controls'], [['caption'], 'for small supporting text'], [['eyebrow'], 'the short line above a heading'], [['code'], 'for code']];
+/** A sheet's two notes, "How to choose" and "Watch for" (#3928, Q-VB3 B). A sentence that is true of some files only is left
+ *  out where `tables`, every one the sheet can hold, doesn't bear it out. */
+const notesOf = (id: string, tables: readonly SgTable[]): readonly (readonly [string, string])[] => {
+  const rows = tables.flatMap((t) => t.rows), has = (...ends: string[]): boolean => ends.every((e) => rows.some((r) => r.name.endsWith(e)));
+  const say = (...parts: (string | false)[]): string => parts.filter(Boolean).join(' ');
+  const note = (choose: string, watch: string): readonly (readonly [string, string])[] => ([['How to choose', choose], ['Watch for', watch]] as const).filter(([, words]) => words);
+  switch (id) {
+    case 'semantic-colors': return note(say('Start from the job, not the color. Background is the page. Foreground is anything placed on it: a card, a panel, a dialog.', has('text/primary', 'text/secondary') && 'For text, start with primary and use secondary for supporting copy.'),
+      say('Status colors mean status. Use them for a success, a warning or an error, not to decorate.', has('text/on-success') && 'Text on a solid status fill takes the matching on- color, such as on-success.'));
+    case 'interactive-colors': return note(say('Pick the intent first.', has('interactive/primary/fill/rest', 'interactive/neutral/fill/rest', 'interactive/destructive/fill/rest') && 'Primary is for the main action in a view, neutral is for the actions beside it, and destructive is for an action that removes something.'),
+      'Take every state from the same set, so hover and pressed step from the rest color you chose. Text links are on the Color sheet, under link.');
+    case 'inverse-colors': return note(say('Use the role you would use on the page, with inverse in front.', has('inverse/text/secondary') && 'The names match, so inverse/text/secondary does on an inverse area what text/secondary does on the page.'),
+      'These are fitted to the inverse backgrounds, not to a band in the brand color. On a solid brand fill, use text/on-brand.');
+    case 'overlays': return note(say(has('scrim/default') && 'Use the scrim behind a dialog, where the page has to wait.', has('veil/dark/medium', 'veil/light/medium') && 'Use a veil between a photo and its text: a dark veil under light text, a light veil under dark text.'),
+      say(has('veil/dark/medium', 'veil/dark/subtle') && 'Start with the medium veil for body text and the subtle one for large headings, then check the text on your own photo.', 'Each swatch is over the page’s own background, so a color looks different over a picture.'));
+    case 'modes': return note(`There is nothing to choose here. Set the mode${brandsIn(tables).length ? ' or the brand' : ''} on a frame, and every role inside it follows. Use this sheet to see what a color becomes before you switch.`,
+      'A design that breaks when the mode changes usually has a palette color in it instead of a role.');
+    case 'semantic-fonts': {
+      const styles = tables.find((t) => t.type === 'typography')?.rows ?? [], there = new Set(styles.map((r) => r.token.split('/')[0]));
+      const jobs = TYPE_JOBS.flatMap(([groups, job]) => { const g = groups.filter((x) => there.has(x)); return g.length ? [`${listed(g)} ${g.length > 1 ? 'are' : 'is'} ${job}`] : []; });
+      const arabic = [...new Set(styles.flatMap((r) => arabicOf(r).slice(0, 1).map((c) => c.str).filter((f) => f !== latinOf(r)[0].str)))].filter((f): f is string => !!f);
+      return note(say('Pick by job, then by size.', jobs.length > 0 && `${cased(listed(jobs))}.`),
+        say('Use a style whole. A size or weight set by hand stops following the brand.', arabic.length > 0 && `Arabic is set in ${listed(arabic)}, with no letter spacing, which would break the joins between letters.`));
+    }
+    case 'space-size': return note('The closer two things belong, the smaller the gap between them. Use small steps inside a control, middle steps between related items, and large steps between sections.', 'Put buttons and fields in one row at the same control height, so their edges line up.');
+    case 'shape-depth': return note(say('Use smaller corners on smaller things.', has('shadow/lg', 'shadow/xl') && 'Save shadows for what floats above the page: lg for a menu or popover, xl for a dialog.'),
+      say(has('border-width/hairline') && 'A surface that stays on the page can take a hairline border instead.', 'A shadow is hard to see on a dark page, so give the surface a border there.'));
+    case 'motion': return note(say('Find the component first, then the moment, such as enter or exit.', has('Fade/in', 'Fade/out') && 'For something with no pattern of its own, use Fade/in and Fade/out.'),
+      'Use enter and exit as a pair. An exit is its own pattern, not the entrance played backward.');
+    case 'palettes': return note(say('Use a role from the Color sheet in designs, not a step from here.', tables.every((t) => t.modes.length < 2) && 'A role changes with the mode; a palette step stays the same color.'),
+      `Come here to check a brand color or to see where a role’s value comes from. A palette’s steps run from light to dark${has('black-alpha/10') ? '; the alpha ones run from faint to strong' : ''}.`);
+    case 'dimensions': return note('Use the roles on Space and size and Shape and depth in designs, not these steps.', 'Come here to see which sizes the system has before you ask for a new one.');
+    case 'primitive-fonts': return note('Use a text style from the Type sheet in designs. It sets the font, size, weight and spacing together.', 'Come here to see which weights the brand has. A weight that isn’t listed isn’t one the brand uses.');
+    case 'grids': return note('Pick the grid by the width of your frame. Line content up with column edges, and let a wide section span whole columns.',
+      rows.some((r) => r.specimen?.kind === 'grid' && r.specimen.cap !== null) ? 'Past the widest content size, the margins grow and the content stops.' : 'The number of columns and the space between them can change from one width to the next.');
+    default: return [];
   }
-  if (id === 'palettes') return [['How to read it', 'Each palette runs in the order of its steps. The number under a swatch is its step.'], names];
-  if (id === 'primitive-fonts') return [names];
-  if (id === 'motion') return [['How to read it', 'A card plays its style. A pattern with no card is one Figma can’t hold as a style.'], ['Reduced motion', 'What each one does for someone who has asked for less motion.']];
-  if (id === 'grids') return [['How to read it', 'Each frame is drawn at an eighth of its size, as wide as its breakpoint, with the columns its grid style gives it.']];
-  if (id === 'space-size' || id === 'dimensions') return [['How to read it', 'Bars are drawn at four times their size, so small steps can be told apart.'], names];
-  if (id === 'shape-depth') return [['How to read it', 'Under each shape are the end of its name and its value in pixels.'], names];
-  if (id === 'semantic-fonts') {
-    const t = tables.find((x) => x.type === 'typography');
-    if (!t) return [names];
-    const by = new Map<string, Set<string>>();
-    for (const r of t.rows) { const f = latinOf(r)[0].str ?? ''; if (!by.has(f)) by.set(f, new Set()); by.get(f)!.add(r.token.split('/')[0]); }
-    const fonts = by.size === 1 ? `${[...by.keys()][0]} for every style.` : [...by].map(([f, g]) => `${f} for ${listed([...g])}.`).join(' ');
-    const ar = t.rows.flatMap((r) => { const [a] = arabicOf(r), [l] = latinOf(r); return a ? [{ a, l }] : []; }), other = [...new Set(ar.filter(({ a, l }) => a.str !== l.str).map(({ a }) => a.str))];
-    const moves = t.rows.some((r) => latinOf(r).some((c) => c.num !== latinOf(r)[0].num));
-    const larger = ar.some(({ a, l }) => (a.num ?? 0) > (l.num ?? 0)), out: [string, string][] = [['Fonts', `${fonts}${other.length ? ` ${other.join(' and ')} for Arabic.` : ''}`]];
-    if (moves) out.push(['Sizes', `Some sizes change on ${listed(t.modes.slice(1).map((m) => m.name))}. That size is beside the ${t.modes[0].name} one.`]);
-    if (ar.length) out.push(['What changes', `Arabic has no letter spacing, because it would break the joins between letters.${larger ? ' Small text is set larger, and lines are taller.' : ''}`]);
-    if (ar.length && t.rows.some((r) => /italic/i.test(`${r.name} ${latinOf(r)[0].face ?? ''}`))) out.push(['Italic', 'The Arabic font has no italic, so italic styles stay upright.']);
-    return out;
-  }
-  return [['How to read it', id === 'overlays' ? 'Each swatch shows the color over the page’s own background in that mode.' : 'The swatch shows how the color is used: Aa for text, a diamond for icons, an outline for borders, and a filled swatch for the rest. Aa, diamonds and outlines sit on the background their contrast is measured against.'], names,
-    ...(shown ? [['Other modes', `This sheet shows ${shown.map(titled).join(' and ')}. ${modesSheet ? 'The Modes sheet shows the rest.' : 'A color’s values in every other mode are on its variable.'}`] as const] : [])];
+};
+/** The card at the start of the semantic page: how to read every sheet. `tables` is the page's whole plan; `shown` is the
+ *  modes its color sheets draw where the file has more, else null; `modesSheet`, whether the page has a Modes sheet. */
+export const cardOf = (tables: readonly SgTable[], shown: readonly SgMode[] | null, modesSheet: boolean): readonly (readonly [string, string])[] => {
+  const colors = tables.filter((t) => t.type === 'color' && t.kind === 'semantic' && !t.columns && t.path), t = colors.find((x) => x.path!.endsWith('/text')) ?? colors[0], row = t?.rows.find((r) => r.token === 'secondary') ?? t?.rows[0];
+  return [
+    ['How to read these', 'Every swatch and sample is bound to its variable or style, so it changes when the brand does. The words and numbers beside it change on the next Update file.'],
+    ['Names', `The gray line under a heading is the start of the name, and each row is the end.${t && row ? ` ${t.path}/… with the row ${row.token} is ${row.name}.` : ''}`],
+    ...(t ? [['Swatches', 'Aa is a text color, a diamond is an icon, an outline is a border, and a filled swatch is any other color.'],
+      ['Contrast', '4.64:1, needs 4.5 is the contrast measured on the background the sample sits on, then the least it can be.']] as const : []),
+    ...(shown ? [['Modes', `The color sheets show ${listed(shown.map(titled))}. ${modesSheet ? 'The Modes sheet shows the rest.' : 'A color’s values in every other mode are on its variable.'}`]] as const : []),
+    ['Which sheets to use', 'Design with the Semantic tokens page. The Primitive tokens page holds the raw values those are made from.'],
+  ];
 };
 const wordsIn = (n: SgNode): Record<string, unknown> => Object.fromEntries(Object.entries(n.componentProperties ?? {}).map(([k, p]) => [k.split('#')[0], p.value]));
 /** What Prism3 last wrote into an instance; empty where it wrote nothing, or what it kept can't be read. */
@@ -274,9 +304,9 @@ const blocksOf = (t: SgTable): Block[] => {
   const whole = (noun: string, stage: Shape[], rows: Line[], more = ''): Block[] => [{ key: '', title: t.title, line: `${line(t.rows.length, noun)}${more}`, stage, rows }];
   const px = (r: SgRow): string => perMode(r.cells, (c) => trimNum(c.num ?? 0, 2));
   if (t.type === 'color' && t.kind === 'primitive') return sheetModes(t.modes).map((m, i, all) => ({ key: all.length > 1 ? m.name : '', title: all.length > 1 ? `${t.title}, ${titled(m)}` : t.title, line: line(t.rows.length, 'step'), stage: [], rows: stripLines(t, i) }));
-  if (t.type === 'grid') return whole('style', t.rows.map((row) => ({ kind: 'grid', row, caption: `${row.token} · ${row.cells[0].value}` })), t.rows.map((row) => plain(row, row.token, gridWords(row))));
+  if (t.type === 'grid') return whole('style', t.rows.map((row) => ({ kind: 'grid', row, caption: `${row.token} · ${row.cells[0].value}` })), t.rows.map((row) => plain(row, row.token, gridWords(row))), ' · drawn at an eighth of their size');
   if (t.type === 'animation') return whole('pattern', t.rows.filter((r) => r.variableId).map((row) => ({ kind: 'animation', row, caption: row.token })),
-    t.rows.map((row) => plain(row, row.token, [row.extra?.[1].value, `${row.variableId ? 'Plays ' : ''}${row.cells[0].value}.`, `Reduced motion: ${row.extra?.[0].value ?? '—'}`].filter(Boolean).join(' '))));
+    t.rows.map((row) => plain(row, row.token, [row.extra?.[1].value, `${row.variableId ? 'Plays ' : ''}${row.cells[0].value}.`, `Reduced motion: ${row.extra?.[0].value ?? '—'}`].filter(Boolean).join(' '))), t.rows.some((r) => !r.variableId) ? ' · a pattern with no card is one Figma can’t hold as a style' : '');
   if (t.type === 'color') return t.path?.endsWith('/interactive')
     ? grouped().map(([g, rows]) => ({ key: g, title: g ? `${t.title}, ${g}` : t.title, line: line(rows.length, 'role', g), stage: [], rows: swatchLines(t, rows) }))
     : whole('role', [], swatchLines(t, t.rows.map((row) => ({ name: row.token, row }))));
@@ -305,9 +335,9 @@ const blocksOf = (t: SgTable): Block[] => {
   }
   const scale = scaleOf(t.rows);
   if (!scale) return whole('width', [], t.rows.map((r) => plain(r, r.token, `${perMode(r.cells)}${r.cells[0]?.rem ? ` · ${r.cells[0].rem}` : ''}`)));
-  return whole(path === 'space' || t.kind === 'primitive' ? 'step' : 'size', [], t.rows.map((r) => barLine(r, scale)), scale === 4 ? '' : scale === 2 ? ' · bars at twice their size' : ' · bars at their own size');
+  return whole(path === 'space' || t.kind === 'primitive' ? 'step' : 'size', [], t.rows.map((r) => barLine(r, scale)), scale === 4 ? ' · bars at four times their size' : scale === 2 ? ' · bars at twice their size' : ' · bars at their own size');
 };
-/** The parts a run's sections are drawn with, beyond the header, the section's title and the column's text. */
+/** The parts a run's sections are drawn with, beyond the header, the section's title and the notes' text. */
 export const partsFor = (tables: readonly SgTable[]): DocsPart[] => {
   const blocks = tables.flatMap(blocksOf);
   return [...new Set(blocks.flatMap((b): DocsPart[] => [...b.rows.map((r) => r.part), ...(b.stage.length ? ['stage', 'example'] as const : [])]))];
@@ -330,6 +360,8 @@ export interface SheetHost {
   page: unknown[];
   record(n: SgNode, part: string): void;
   part(n: SgNode): string;
+  /** Whether a person put a note, link, lock or the like on it or in it. */
+  noted(n: SgNode): boolean;
   yieldTo(): Promise<void>;
   miss(m: string): void;
   /** Milliseconds by step, for the console's line: `rows` to make them, `paint`, `words`, `wait` for Figma. */
@@ -394,13 +426,14 @@ export const sheetWriter = (h: SheetHost) => {
   const instance = async (part: 'header' | 'section' | 'text', kind: string): Promise<SgNode | null> => {
     const main = h.parts[part] as SgNode | undefined;
     if (!main?.createInstance || !await fontsOf(main)) return null;
+    if (part !== 'section') followWidth(main as unknown as PartNode);
     const i = h.made(main.createInstance() as SgNode);
     h.record(i, kind);
     return i;
   };
 
-  /** The narrow column's texts: Prism3's refreshed, each found by the title it was given, one the column never had added, and
-   *  one that no longer applies taken out while it reads as Prism3 wrote it. The column records which it had, so a text a
+  /** The texts of a sheet's notes or of the card: Prism3's refreshed, each found by the title it was given, one it never had added, and
+   *  one that no longer applies taken out while it reads as Prism3 wrote it. The frame records which it had, so a text a
    *  designer deleted stays deleted. */
   const texts = async (column: SgNode, want: readonly (readonly [string, string])[]): Promise<void> => {
     const were = readRecord(column, WORDS_KEY), had = were.split('|').filter(Boolean);
@@ -411,34 +444,93 @@ export const sheetWriter = (h: SheetHost) => {
     for (const [Title, Description] of want) {
       const mine = kids(column).filter((t) => wroteIn(t).Title === Title), t = mine.length || had.includes(Title) ? null : await instance('text', 'text');
       for (const k of t ? [t] : mine) write(k, { Title, Description });
-      if (t) { column.appendChild?.(t); had.push(Title); }
+      if (t) { column.appendChild?.(t); t.layoutSizingHorizontal = 'FILL'; had.push(Title); }
     }
     if (had.join('|') !== were) writeRecord(column, WORDS_KEY, had.join('|'));
   };
 
-  /** A new sheet's layers: the header, the narrow column and the empty sections. The caller names, marks and places it. */
-  const build = async (id: string, tables: readonly SgTable[], shown: readonly SgMode[] | null): Promise<{ frame: SgNode; sections: SgNode }> => {
+  const padded = (f: SgNode, top: number, bottom: number): void => { f.paddingTop = top; f.paddingRight = SHEET_PAD; f.paddingBottom = bottom; f.paddingLeft = SHEET_PAD; };
+  /** The two notes' frame, put under the header. */
+  const notesIn = (sheet: SgNode): SgNode => {
+    const f = frame('Notes', 'notes');
+    sheet.insertChild?.(kids(sheet).findIndex((n) => h.part(n) === 'group-header') + 1, f);
+    padded(f, SHEET_PAD, 0);
+    lay(f, 'HORIZONTAL', SHEET_PAD, SHEET_W);
+    return f;
+  };
+  /** What a person did to a text Prism3 wrote: its words, a note or link, or how it looks. */
+  const isTheirs = (n: SgNode, dev: ReadonlyMap<string, readonly { url: string; name?: string }[]>): boolean => !wroteIn(n).Title || !asWritten(n) || h.noted(n) || carries(n, dev)
+    || ((n as { overrides?: readonly { overriddenFields: readonly string[] }[] }).overrides ?? []).some((o) => o.overriddenFields.some((k) => /^(fills|textStyleId|opacity|visible)$/.test(k)));
+  /** Lay a sheet out as this build does, whatever an earlier one or a closed run left: the side column goes with the texts
+   *  Prism3 wrote in it, and what a person wrote, changed or put there stays, in its own frame under the notes. The widths go
+   *  last. A width somebody changed is left. Gives whether anything of a person's was kept. */
+  const relay = async (sheet: SgNode): Promise<boolean> => {
+    const body = kids(sheet).find((n) => h.part(n) === 'body'), column = body && kids(body).find((n) => h.part(n) === 'column');
+    let kept = false;
+    if (column) {
+      const dev = await h.devLinks(sheet);
+      for (const k of kids(column).slice()) if (!isTheirs(k, dev)) k.remove?.();
+      kept = kids(column).length > 0 || h.noted(column) || dev.has(String(column.id));
+      if (!kept) column.remove?.();
+      else {
+        sheet.insertChild?.(kids(sheet).indexOf(body), column);
+        padded(column, SHEET_PAD, 0);
+        column.resize?.(CARD_W, Number(column.height) || 1);
+        column.layoutSizingVertical = 'HUG';
+      }
+    }
+    const header = kids(sheet).find((n) => h.part(n) === 'group-header');
+    if (header?.type === 'INSTANCE') {
+      const main = await header.getMainComponentAsync?.() as SgNode | null | undefined;
+      if (main && await fontsOf(main)) followWidth(main as unknown as PartNode);
+    }
+    for (const f of [body, sheet]) if (f && Math.abs(Number(f.width) - FORMER_SHEET_W) < 0.5) { f.resize?.(SHEET_W, Number(f.height) || 1); f.layoutSizingVertical = 'HUG'; }
+    if (header && header.layoutSizingHorizontal !== 'FILL') header.layoutSizingHorizontal = 'FILL';
+    return kept;
+  };
+  /** The card: found or new, its texts filled in. The caller marks and places it. */
+  const card = async (had: SgNode | null, words: readonly (readonly [string, string])[], put: (f: SgNode) => void): Promise<SgNode> => {
+    const f = had ?? h.createFrame();
+    if (!had) {
+      f.name = 'How to read these';
+      f.fills = h.page;
+      f.clipsContent = false;
+      padded(f, SHEET_PAD, SHEET_PAD);
+      lay(f, 'VERTICAL', 48, CARD_W);
+      put(f);
+    }
+    await texts(f, words);
+    return f;
+  };
+
+  /** A new sheet's layers: the header, its notes and the empty sections. The caller names, marks and places it. */
+  const build = async (id: string, tables: readonly SgTable[]): Promise<{ frame: SgNode; sections: SgNode }> => {
     const f = h.createFrame();
     f.fills = h.page;
     f.clipsContent = false;
     lay(f, 'VERTICAL', 0, SHEET_W);
     const header = await instance('header', 'group-header');
-    if (header) f.appendChild?.(header);
-    const body = frame('Body', 'body'), column = frame('Text', 'column'), sections = frame('Sections', 'guides');
+    if (header) { f.appendChild?.(header); header.layoutSizingHorizontal = 'FILL'; }
+    await texts(notesIn(f), notesOf(id, tables));
+    const body = frame('Body', 'body'), sections = frame('Sections', 'guides');
     f.appendChild?.(body);
-    for (const c of [column, sections]) body.appendChild?.(c);
-    lay(column, 'VERTICAL', 48, COLUMN_W);
+    body.appendChild?.(sections);
     lay(sections, 'VERTICAL', SECTION_GAP, SECTION_W);
-    body.paddingTop = SHEET_PAD; body.paddingRight = SHEET_PAD; body.paddingBottom = SHEET_PAD; body.paddingLeft = SHEET_PAD;
+    padded(body, SHEET_PAD, SHEET_PAD);
     lay(body, 'HORIZONTAL', SHEET_PAD, SHEET_W);
-    await texts(column, columnOf(id, tables, shown));
     return { frame: f, sections };
   };
 
-  /** The header's words, and a tab for each sheet beside this one, its own marked; and the narrow column's texts. */
-  const head = async (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], tables: readonly SgTable[], shown: readonly SgMode[] | null): Promise<void> => {
-    const column = kids(sheet).flatMap(kids).find((n) => h.part(n) === 'column');
-    if (column) await texts(column, columnOf(id, tables, shown, tabs.includes('Modes')));
+  /** The header's words, and a tab for each sheet beside this one, its own marked; its notes; and, for a sheet not marked
+   *  `SHEET_LOOK`, the layout, which the caller marks once the row is whole. Gives whether a person's work left the column. */
+  const head = async (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], tables: readonly SgTable[]): Promise<boolean> => {
+    const laid = readRecord(sheet, LOOK_KEY) === SHEET_LOOK, notes = kids(sheet).find((n) => h.part(n) === 'notes') ?? (laid ? null : notesIn(sheet));
+    if (notes) await texts(notes, notesOf(id, tables));
+    const kept = !laid && await relay(sheet);
+    headWords(sheet, title, id, brand, tabs, tables);
+    return kept;
+  };
+  const headWords = (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], tables: readonly SgTable[]): void => {
     const header = kids(sheet).find((n) => h.part(n) === 'group-header');
     if (!header) return;
     const names = tabs.slice(0, TAB_SLOTS);
@@ -700,5 +792,5 @@ export const sheetWriter = (h: SheetHost) => {
   };
   /** A section's own frame, empty. */
   const wrapOf = (): SgNode => { const f = h.createFrame(); f.fills = []; f.clipsContent = false; lay(f, 'VERTICAL', SECTION_GAP, SECTION_W); return f; };
-  return { build, head, section, wrapOf, notKept, settled };
+  return { build, head, card, section, wrapOf, notKept, settled };
 };

@@ -3,7 +3,7 @@
  *
  *   npx tsx apps/plugin/test-style-guide-sheets.ts
  *
- *   1. WHAT IS DRAWN: three sheets side by side, 2200 wide on the brand's own page color; a section per color family with its
+ *   1. WHAT IS DRAWN: three sheets side by side, 1720 wide on the brand's own page color, after the card that says how to read them; two notes on each; a section per color family with its
  *      path said once; short names; Light and Dark; each swatch bound to its variable and standing on what it is measured on.
  *   2. WHAT A ROW COSTS: one instance, and at most ten host writes; no grid; one layout per section.
  *   3. A RERUN changes nothing but the rows, keeps a designer's words, and refreshes Prism3's.
@@ -56,6 +56,10 @@ const COLORS = ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Interacti
 const run = (f: File, options: StyleGuideOptions = {}, more: StyleGuideRun = {}) =>
   runStyleGuide(f.host.api, contractOf(f.brand), { tables: COLORS, ...options }, { yieldTo: async () => undefined, parts: (want) => ensureDocsParts(f.host.api, f.fc, want), brand: 'Harbor', ...more });
 const named = (p: Any, name: string): Any => p.findOne((n: Any) => n.name === name);
+/** The sheets on a page, without the card before them. */
+const CARD = 'How to read these';
+const sheetsIn = (p: Any): Any[] => p.children.filter((n: Any) => n.name !== CARD);
+const titlesIn = (n: Any): string[] => n.children.map((k: Any) => words(k)[0]);
 const words = (n: Any): string[] => n.findAll((x: Any) => x.type === 'TEXT' && x.name !== 'Mark').map((x: Any) => x.characters);
 const varName = (f: File, id: string): string => f.host.vars.find((v) => v.id === id)?.name ?? '?';
 const painted = (f: File, paints: Any): string => varName(f, paints?.[0]?.boundVariables?.color?.id);
@@ -109,17 +113,21 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
 // -- 1. what is drawn -----------------------------------------------------------------------------------------------------
 {
   const f = file(), r = await run(f), at = (n: Any): number[] => [n.x, n.y, n.width];
-  const inOrder = [...f.sem.children].sort((a: Any, b: Any) => a.x - b.x);
+  const inOrder = [...sheetsIn(f.sem)].sort((a: Any, b: Any) => a.x - b.x);
   eq(inOrder.map((n: Any) => n.name), ['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color', 'Style guide — Overlays'], '1: four color sheets, Overlays after Inverse color (#2964)');
-  eq(inOrder.map(at), [[0, 0, 2200], [2400, 0, 2200], [4800, 0, 2200], [7200, 0, 2200]], '1: side by side, 200 apart, 2200 wide');
+  eq(inOrder.map(at), [[760, 0, 1720], [2680, 0, 1720], [4600, 0, 1720], [6520, 0, 1720]], '1: side by side, 200 apart, 1720 wide');
   ok(f.sem.children.every((n: Any) => painted(f, n.fills) === 'hds/color/background/primary'), '1: on the brand\'s own page color');
   eq(r.misses, [], '1: nothing is missed');
   const color = f.sem.children[0], header = color.children[0];
-  eq(words(header).slice(0, 5), ['Harbor / Style guides /', 'Color', 'Harbor', 'Color', 'The color roles that surfaces, text, icons and borders use. Each swatch is bound to its variable, so a new brand repaints it.'], '1: the header says the brand, the path and what the sheet shows');
+  eq(words(header).slice(0, 5), ['Harbor / Style guides /', 'Color', 'Harbor', 'Color', 'The color roles for pages, surfaces, text, icons and borders.'], '1: the header says the brand, the path and what the sheet shows');
   const tabs = [1, 2, 3, 4, 5].map((i) => named(header, `Tab ${i}`));
   eq(tabs.map((t) => t.visible && [t.children[1].characters, t.children[0].visible, painted(f, t.children[1].fills)]),
     [['Color', true, 'hds/color/text/primary'], ['Interactive color', false, 'hds/color/text/secondary'], ['Inverse color', false, 'hds/color/text/secondary'], ['Overlays', false, 'hds/color/text/secondary'], false], '1: a tab for each sheet there is, its own marked');
-  eq(words(named(color, 'Text')).filter((_, i) => i % 2 === 0), ['How to read it', 'Names', 'Other modes'], '1: the narrow text column');
+  eq([color.children.map((n: Any) => n.name), sheetsIn(f.sem).map((s) => titlesIn(named(s, 'Notes')))], [['_Docs-header', 'Notes', 'Body'], Array(4).fill(['How to choose', 'Watch for'])], '1: two notes under each header, and nothing beside the sections');
+  eq(new Set(sheetsIn(f.sem).map((s) => words(named(s, 'Notes')).join())).size, 4, '1: each sheet\'s its own');
+  const card = named(f.sem, CARD);
+  eq([at(card), titlesIn(card), words(card)[3], words(card)[9]], [[0, 0, 560], ['How to read these', 'Names', 'Swatches', 'Contrast', 'Modes', 'Which sheets to use'],
+    'The gray line under a heading is the start of the name, and each row is the end. color/text/… with the row secondary is hds/color/text/secondary.', 'The color sheets show Light and Dark. A color’s values in every other mode are on its variable.'], '1: the card, first on the page');
   const sections = named(color, 'Sections').children;
   eq(sections.map((s: Any) => s.name.replace('Style guide — ', '')), ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Disabled', 'Glass', 'Field', 'Track'], '1: a section per family, in the file\'s order');
   eq(named(named(f.sem, 'Style guide — Overlays'), 'Sections').children.map((s: Any) => s.name), ['Style guide — Scrim', 'Style guide — Veil'], '1: Scrim and Veil are a sheet of their own (#2964)');
@@ -191,17 +199,17 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const before = print(f.sem);
   const r = await run(f);
   ok(print(f.sem) === before, '3: a rerun of an unchanged file draws the same sheets');
-  ok(r.tables.every((t) => t.status === 'updated') && !r.swapped && f.sem.children.length === 4 && f.fc.children.length === 5, '3: in place, with no second sheet or part');
+  ok(r.tables.every((t) => t.status === 'updated') && !r.swapped && f.sem.children.length === 5 && f.fc.children.length === 5, '3: in place, with no second sheet or part');
   eq(await due(f), [], '3: and nothing is due after it');
   const text = named(f.sem, 'Style guide — Text'), heading = (): Any => text.children[0].children[0];
   setWord(heading(), 'Title', 'Ink');
-  const column = named(f.sem.children[0], 'Text').children[1];
+  const column = named(f.sem.children[0], 'Notes').children[1];
   setWord(column, 'Description', 'Ask the brand team.');
   f.host.vars.splice(f.host.vars.findIndex((v) => v.name === 'hds/color/text/link/visited'), 1);
   eq(await due(f), ['Text'], '3: a role removed from the file makes its table due');
   await run(f);
   eq(words(heading()), ['Ink', 'color/text/… · 17 roles'], '3: a title a designer typed stays, and Prism3\'s count beside it is refreshed');
-  ok(words(column)[1] === 'Ask the brand team.', '3: and so does a text in the narrow column');
+  ok(words(column)[1] === 'Ask the brand team.', '3: and so does a note');
 
   // A heading someone retitled stays with its own rows when a group before it goes, and when a group comes back before it.
   const g = file(), blocks = (): Any[] => named(g.sem, 'Style guide — Interactive').children, first = (b: Any): string => b.children[2].name;
@@ -216,22 +224,22 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   eq(blocks().map((b) => words(b.children[0])[0]), ['Interactive, primary', 'Danger actions', 'Interactive, neutral'], '3: and when that group comes back');
 
   // A mode added after a sheet was drawn: the text it never needed is added, once, and a deleted one is not put back.
-  const h = file('harbor', ['light', 'dark']), titles = (): string[] => words(named(h.sem, 'Text')).filter((_, i) => i % 2 === 0);
+  const h = file('harbor', ['light', 'dark']), titles = (): string[] => titlesIn(named(h.sem, CARD));
   await run(h, { tables: ['Text'] });
   const two = titles(), hc = h.host.cols.find((c) => c.name === 'color')!;
   hc.modes.push({ modeId: 'color:2', name: 'hc-light' });
   for (const v of h.host.vars) if (v.variableCollectionId === hc.id) v.valuesByMode['color:2'] = v.valuesByMode['color:0'];
   await run(h, { tables: ['Text'] });
   const three = titles();
-  named(h.sem, 'Text').children[1].remove();
+  named(h.sem, CARD).children[1].remove();
   await run(h, { tables: ['Text'] });
-  eq([two, three, titles()], [['How to read it', 'Names'], ['How to read it', 'Names', 'Other modes'], ['How to read it', 'Other modes']], '3: a mode added later brings the text on other modes, and a deleted text stays deleted');
+  eq([two, three, titles()], [['How to read these', 'Names', 'Swatches', 'Contrast', 'Which sheets to use'], ['How to read these', 'Names', 'Swatches', 'Contrast', 'Which sheets to use', 'Modes'], ['How to read these', 'Swatches', 'Contrast', 'Which sheets to use', 'Modes']], '3: a mode added later brings the card\'s text on modes, and a deleted text stays deleted');
 
   // Light and Dark renamed after a run: the text names what the sheet shows.
   const color = g.host.cols.find((c) => c.name === 'color')!;
   color.modes[0].name = 'day'; color.modes[1].name = 'night';
   await run(g, { tables: ['Interactive'] });
-  eq([words(blocks()[0].children[1]), words(named(g.sem, 'Text').children[2])[1]], [['', 'Day', 'Night'], 'This sheet shows Day and Night. A color’s values in every other mode are on its variable.'], '3: modes renamed: the columns and the text both say so');
+  eq([words(blocks()[0].children[1]), words(named(g.sem, CARD).children[4])[1]], [['', 'Day', 'Night'], 'The color sheets show Day and Night. A color’s values in every other mode are on its variable.'], '3: modes renamed: the columns and the text both say so');
 }
 
 // -- 4. a file with today's tables ----------------------------------------------------------------------------------------
@@ -254,7 +262,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   ok(!!earlier && [edited, moved].every((t) => !t.removed && earlier.findOne((n: Any) => n === t)) && words(edited)[0] === 'My note', '4: in Earlier docs, with the edit');
   ok(sem.frame.removed && inv.frame.removed, '4: the groups the tables sat in are gone');
   const sheets = f.sem.children.filter((n: Any) => /^Style guide — /.test(n.name));
-  eq(sheets.map((n: Any) => [n.name, n.x, n.y]), [['Style guide — Color', 300, 700], ['Style guide — Inverse color', 2700, 700]], '4: and the sheets take their place');
+  eq(sheets.map((n: Any) => [n.name, n.x, n.y]), [['Style guide — Color', 1060, 700], ['Style guide — Inverse color', 2980, 700]], '4: and the card and the sheets take their place');
   ok(!borders.removed && borders.children.length === 1, '4: the other groups are left');
   ok(earlier.y >= Math.max(...f.sem.children.filter((n: Any) => n !== earlier).map((n: Any) => n.y)), '4: Earlier docs is at the bottom');
   eq(await due(f), [], '4: nothing is left due');
@@ -332,7 +340,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
     return { count: () => n, stop: () => { Object.defineProperty(f.host, 'writes', { configurable: true, writable: true, value: w }); } };
   };
   const blocks = (f: File): Any[] => named(f.sem, 'Style guide — Interactive')?.children ?? [];
-  const whole = (f: File, redraw: boolean): boolean => f.sem.children.length === 1 && blocks(f).length === 2 && blocks(f).every((b) => b.visible !== false && b.children.length === 4)
+  const whole = (f: File, redraw: boolean): boolean => sheetsIn(f.sem).length === 1 && f.sem.children.length === 2 && blocks(f).length === 2 && blocks(f).every((b) => b.visible !== false && b.children.length === 4)
     && words(blocks(f)[1].children[0])[0] === (redraw ? 'Danger actions' : 'Interactive, destructive');
   for (const redraw of [true, false]) {
     const all = await small(redraw), counted = refuseAt(all, -1);
@@ -366,7 +374,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const icon = named(f.sem, 'Style guide — Icon'), was = print(icon);
   await run(f, { tables: ['Text'] });
   eq(named(f.sem, 'Sections').children.map((s: Any) => s.name.replace('Style guide — ', '')), ['Background', 'Text', 'Icon'], '6: a table added later takes its place between the others');
-  ok(print(icon) === was && f.sem.children.length === 1, '6: the others are left, and no other sheet is made');
+  ok(print(icon) === was && sheetsIn(f.sem).length === 1, '6: the others are left, and no other sheet is made');
 }
 
 // -- 7. clean up ----------------------------------------------------------------------------------------------------------
@@ -383,12 +391,12 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const none = await untouchedTables(f.host.pages);
   eq(none.map((t) => t.name), ['Style guide — Background', 'Style guide — Text'], '7: with style guides on None, both sections are offered');
   await removeRetiredTables(f.host.api, contractOf('harbor'), none.map((t) => t.id), true);
-  eq(f.sem.children.length, 0, '7: and the emptied sheet goes with them');
+  eq(f.sem.children.length, 0, '7: and the emptied sheet and the card go with them');
 
   // What a designer added to the sheet, or typed on it, keeps the sheet.
   for (const [what, edit] of [
-    ['a note added under the narrow column', (h: File, sheet: Any) => { const t = h.host.api.createText(); t.name = 'My note'; named(sheet, 'Text').appendChild(t); }],
-    ['a text retyped in it', (_: File, sheet: Any) => setWord(named(sheet, 'Text').children[1], 'Description', 'Ask the brand team.')],
+    ['a layer added beside the notes', (h: File, sheet: Any) => { const t = h.host.api.createText(); t.name = 'My note'; named(sheet, 'Notes').appendChild(t); }],
+    ['a text retyped in it', (_: File, sheet: Any) => setWord(named(sheet, 'Notes').children[1], 'Description', 'Ask the brand team.')],
     ['a retyped header', (_: File, sheet: Any) => setWord(sheet.children[0], 'Description', 'Our colors.')],
   ] as [string, (h: File, sheet: Any) => void][]) {
     const h = file();
@@ -495,7 +503,7 @@ for (const title of ['Text', 'Interactive']) for (const byHand of [false, true])
   const one = file('harbor', ['light']);
   await run(one, { tables: ['Text'] });
   const row = named(one.sem, 'Style guide — Text').children[0].children[2];
-  ok(named(row, 'Second').visible === false && words(named(one.sem, 'Text')).filter((_, i) => i % 2 === 0).length === 2, '8: a file with Light alone draws one column, and says nothing of other modes');
+  ok(named(row, 'Second').visible === false && !titlesIn(named(one.sem, CARD)).includes('Modes'), '8: a file with Light alone draws one column, and says nothing of other modes');
   const bare = file(), r = await runStyleGuide(bare.host.api, null, { tables: ['Text'] }, { yieldTo: async () => undefined, parts: (want) => ensureDocsParts(bare.host.api, bare.fc, want) });
   eq(words(named(bare.sem, 'Style guide — Text').children[0].children[2])[3], '—', '8: with no saved brand a contrast reads "—", never "No contrast rule"');
   ok(words(bare.sem.children[0].children[0])[0] === 'Style guides /' && r.notes.length === 1, '8: and the header leaves the brand out');
