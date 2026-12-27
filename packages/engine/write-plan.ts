@@ -107,8 +107,8 @@ const codeSyntaxOf = (v: FigmaVar): { codeSyntax: CodeSyntax | null } => ({ code
  * value/alias at the same index — exactly how the materialiser has always done it.
  */
 /**
- * THE BRAND LAYER, ONCE (#4472, docs/47 §2.16, §3 step 6). The four collection groups the layer regroups (`color`,
- * `core` fonts, `radius`, `motion`), after `applyBrandLayer` has run over them, plus the `brand` collection's files and
+ * THE BRAND LAYER, ONCE (#4472, docs/47 §2.16, §3 step 6). The six collection groups the layer regroups (`color`,
+ * `core` fonts, `radius`, `size`, `control`, `motion`), after `applyBrandLayer` has run over them, plus the `brand` collection's files and
  * the other builders' output the plans need. `figmaArtifacts` writes these files and Apply Theme's plans are built from
  * them, so the file the plugin writes and the emission `regen --check` holds are the same regrouping. With one brand
  * `applyBrandLayer` returns its groups untouched and `brand` is empty, so every plan is what it was before the layer.
@@ -130,10 +130,12 @@ export const figmaLayered = (theme: Theme): FigmaLayered => {
     { key: 'color', files: color },
     { key: 'core.font', files: buildFigmaFont(theme) },
     { key: 'radius', files: dims.radius },
+    { key: 'size', files: dims.size },         // #5279: a brand's own density
+    { key: 'control', files: dims.control },
     { key: 'motion', files: buildFigmaMotion(theme) },
   ], buildFigmaShadow(theme));
   const group = (key: string): FigmaCollectionFile[] => layered.groups.find((g) => g.key === key)!.files;
-  return { palette, color: group('color'), dims: { ...dims, radius: group('radius') }, font: group('core.font'), motion: group('motion'), brand: layered.brand, shadow: layered.shadow };
+  return { palette, color: group('color'), dims: { ...dims, radius: group('radius'), size: group('size'), control: group('control') }, font: group('core.font'), motion: group('motion'), brand: layered.brand, shadow: layered.shadow };
 };
 /** The layered groups, built only when the theme has a brand layer: a one-brand theme's builders run as they always did. */
 const layeredOf = (theme: Theme, given?: FigmaLayered): FigmaLayered | null => given ?? (brandLayerOf(theme) ? figmaLayered(theme) : null);
@@ -193,8 +195,9 @@ export const buildWritePlan = (
 // host-neutral pass shape as the colour plan — create-all-then-alias, one target per mode — so
 // the plugin executor (`applyFloatPlan`) can reuse the two-pass structure of `applyWritePlan`.
 //
-// Each axis is ONE `FloatCollectionPlan`: `core-dimension`/`space`/`size`/`border-width`/`focus`/
-// `opacity` are single-mode (`Default`); `radius` is 1 or 2 modes (`Default` [+ `wireframe`]); and
+// Each axis is ONE `FloatCollectionPlan`: `core-dimension`/`space`/`border-width`/`focus`/
+// `opacity` are single-mode (`Default`); `radius` is `Default` [+ `wireframe`] [+ each mode with its own softness];
+// `size` and `control` are `Default` [+ each mode with its own density] (#5279); and
 // `layout` carries one mode per breakpoint the brand ships. Cross-collection aliases (space→
 // dimension, size→dimension/space, radius→dimension, layout grid→space) bind by NAME across ALL
 // float collections — the executor resolves them against one global name map, exactly like the
@@ -273,9 +276,9 @@ export const buildFloatWritePlan = (theme: Theme, layered?: FigmaLayered): Float
     named([dims.dimension]),
     named([dims.space]),
     named(dims.radius), // 1 or 2 modes (Default [+ wireframe])
-    named([dims.size]),
+    named(dims.size), // Default, and each mode with its own density (#5279)
     named([dims.icon]),   // #324 — the visual slot's bindable size
-    named([dims.control]), // #900 — a small control's OWN box (checkbox/radio/switch)
+    named(dims.control), // the same modes as `size`. #900 — a small control's OWN box (checkbox/radio/switch)
     named([dims.borderWidth]),
     named([dims.focus]),
     named([dims.opacity]),

@@ -62,6 +62,9 @@
  *   Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES (#4165) — an update and the agent paste rename the four variables, and a
  *      two-brand file's sixteen twins, in place. Mutations: every `DEPRECATIONS` row onto a `link.rest` dropped from
  *      `deriveVariableRenames` → `#4165 Q: … four link variables`; `link-rest-brand-twins-4165` dropped → `#4165 Q: … hidden twins`.
+ *   S  A MODE'S OWN DENSITY (#5279) — over a file that exists, Dark's heights land in a new `dark` mode and Brand B's in its
+ *      twins; every id holds, and so do a mode and a variable a person added. Mutation: `size` left out of
+ *      `figmaLayered` → `#5279 S: … Brand B's spacious`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -989,6 +992,38 @@ const main = async () => {
       ok(snap(rows) === want[0], `#4165 Q: ${what}, ${path}: the four link variables are renamed with the same ids and colors, so a layer bound to one stays bound (${names(rows)})`);
       ok(snap(hidden) === want[1] && f.vars.length === count, `#4165 Q: ${what}, ${path}: so are the ${twins} hidden twins, and nothing is added or removed (${count} → ${f.vars.length} variables; ${names(hidden)})`);
     }
+  }
+
+  // ── S  A MODE'S OWN DENSITY ───────────────────────────────────────────────────────────────────────────────────────
+  console.log("S — a mode's and a brand's own density, over a file that already exists (#5279)");
+  for (const [path, run] of [['Update file', async (f: FileShim, i: BrandInput) => { await apply(i, f); }], ['the agent paste', (f: FileShim, i: BrandInput) => PASTE(i, f)]] as const) {
+    const levers = (i: BrandInput, more: Record<string, unknown>): BrandInput => ({ ...i, modeLevers: { ...(i as any).modeLevers, ...more } }) as BrandInput;
+    const DARK = levers(prism3Alone(), { dark: { density: 'compact' } });
+    const f = fileFor([prism3Alone(), prism3]);
+    await run(f, prism3Alone());
+    // A person's own work in the two collections: a mode of their own on `size`, with a height set in it, and a variable.
+    const size = col(f, 'size'), mine = size.addMode('kiosk'), H = 'pds3/size/md/height';
+    v(f, H).setValueForMode(mine, 72);
+    const own = f.createVariable('kiosk/rail', size, 'FLOAT');
+    own.setValueForMode(size.modes[0].modeId, 96);
+    const was = f.vars.map((x: any) => [x.id, x.name]), sizeId = size.id;
+    const kept = (): boolean => { const now = new Map(f.vars.map((x: any) => [x.id, x.name])); return was.every(([id, n]) => now.get(id) === n) && col(f, 'size').id === sizeId && v(f, H).valuesByMode[mine] === 72 && own.valuesByMode[size.modes[0].modeId] === 96; };
+    const px = (name: string, mode: string): unknown => { let x = at(f, name, mode); if (typeof x === 'string' && x.includes('/brand/')) x = at(f, x, 'prism3'); return typeof x === 'string' ? at(f, x, 'Default') : x; };
+    ok(px(H, 'Default') === 44 && !modeId(size, 'dark'), `#5279 S premise, ${path}: the file has 44px and no dark mode on size (${J(px(H, 'Default'))})`);
+    await run(f, DARK);
+    ok(px(H, 'dark') === 36 && px(H, 'Default') === 44 && px('pds3/control/size/md/track', 'dark') === 24,
+      `#5279 S: ${path}: Dark's compact heights land in a dark mode, and the rest holds: 36px in dark, 44px still in Default (${J([px(H, 'dark'), px(H, 'Default')])})`);
+    ok(kept(), `#5279 S: ${path}: every variable keeps its id and name, the size collection is the same one, and a person's own mode and variable hold`);
+    const before = J(f.vars.length) + JSON.stringify(f.vars.map((x: any) => [x.id, x.valuesByMode]));
+    await run(f, DARK);
+    ok(J(f.vars.length) + JSON.stringify(f.vars.map((x: any) => [x.id, x.valuesByMode])) === before, `#5279 S: ${path}: a second run moves nothing`);
+    // An added brand's own density comes through its twin; taking it off again removes the twin and leaves the height.
+    const TWO = levers(prism3, Object.fromEntries(['brand-b-light', 'brand-b-dark'].map((m) => [m, { ...(prism3 as any).modeLevers?.[m], density: 'spacious' }])));
+    await run(f, TWO);
+    ok(at(f, H, 'Default') === 'pds3/brand/size/md/height' && at(f, 'pds3/brand/size/md/height', 'brand-b') === 'pds3/core/dimension/56' && px(H, 'Default') === 44 && kept(),
+      `#5279 S: ${path}: Brand B's spacious 56px comes through brand, prism3's stays 44px, and every id holds (${J(at(f, 'pds3/brand/size/md/height', 'brand-b'))})`);
+    await run(f, prism3);
+    ok(!v(f, 'pds3/brand/size/md/height') && px(H, 'Default') === 44 && kept(), `#5279 S: ${path}: with Brand B back on the file's density its twin goes and the height stays 44px`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

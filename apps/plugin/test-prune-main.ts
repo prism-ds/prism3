@@ -603,6 +603,24 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     `#5642 main/apply is silent for a Dark with Light's type (${JSON.stringify(((b?.lines ?? []) as string[]).filter((l) => /Dark/.test(l)))})`);
 }
 
+// #5279 (owner decision A, 2026-12-27) — A MODE'S OWN HEADING SIZES AND TEXT SPACING STAY OUT OF FIGMA, AND THE RUN LOG SAYS SO,
+// through main.ts's own Apply Theme. The lines are typed here (docs/34). Mutation: `typeLeftBehindNotes` dropped from main.ts's
+// list → `#5279 main/apply says so`.
+{
+  const PLAIN = { id: 'leftbehind', modes: ['light', 'dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' } } } as unknown as BrandInput;
+  const with_ = (dark: Record<string, unknown>): BrandInput => ({ ...PLAIN, modeLevers: { dark } }) as unknown as BrandInput;
+  for (const r of themePlans(PLAIN).textPlan) {
+    if (!file.faces.some((x) => x.family === r.fontFamilyPrimary && x.style === r.fontStyle)) file.faces.push({ family: r.fontFamilyPrimary, style: r.fontStyle });
+  }
+  const said = async (b: BrandInput): Promise<string> => {
+    const r = await send({ type: 'apply-theme', input: b }, ['apply-result']);
+    return JSON.stringify([r?.ok, ((r?.lines ?? []) as string[]).filter((l) => /heading sizes|text spacing/.test(l))]);
+  };
+  const both = await said(with_({ typeSizes: { display: { sm: 40 } }, lineHeights: { normal: 'relaxed' } })), none = await said(with_({ density: 'compact' }));
+  ok(both === JSON.stringify([true, ["Dark uses Light's heading sizes and text spacing in Figma. Code keeps Dark's own."]]), `#5279 main/apply says so: one line in the run log (${both})`);
+  ok(none === '[true,[]]', `#5279 main/apply is silent for a Dark with only its own density, which Figma carries (${none})`);
+}
+
 // #5642 (owner decision Q4 A, 2026-12-21) — EVERY LEFTOVER MODE ON `core` IS NAMED IN THE RUN LOG, NOT ONLY A BRAND'S. Three
 // files, each through main.ts's own Apply Theme, `core` first cleared of any mode but its default:
 //   1. a leftover matching no brand: prism3 with a plain `promo` mode that has its own display family, then prism3;

@@ -280,8 +280,8 @@ byte-identical**, and each engine phase proves it with `regen --check` and `ref-
    style's binding as a use. Its gates: `test.ts` #5278 (each brand's twins against its shadow compiled on its own),
    `test-write-brand.ts` arm H, and `test:readback-parity`'s effect-style arm, which compares each layer's bindings as
    written, since no exporter reads a local binding.
-   **Not yet:** per-brand heading sizes, density and text spacing, which the Figma emission doesn't carry per mode today
-   for any mode (#5279). The plugin writer (step 6) is what puts the layer in a file.
+   **Density, built (#5279, 2026-12-27).** A brand's own density moves its `size/*` and `control/*` rows through twins, as
+   its radius does (§4.13). **Not carried:** per-brand heading sizes and text spacing, which Prism3 names instead. The plugin writer (step 6) is what puts the layer in a file.
 6. **Plugin.** Add a brand from a design.md, or from a copy of a brand's light (§2.17). The one-time conversion when a
    second brand arrives: save a named version, create `brand` with the file's brand as its first mode, copy each value
    the layer carries, re-point the originals (their ids stay, so every binding holds), then add the new brand, and name
@@ -453,7 +453,7 @@ styles follow the longer alias chain still needs a check in Figma; #5679 carries
 
 #5642 Q3 A. Dark with its own family, weight or default italic adds no `dark` mode to `core`. Figma shows
 Light's type in Dark, and Apply Theme's run log says so. Code keeps Dark's own type, so for such a brand Figma and code
-differ, as they already do for density and text spacing (#5279).
+differ, as they do for heading sizes and text spacing (§4.13).
 
 **Built in #5677.** The Figma emission writes no `dark` mode on `core`. Since §4.6 no custom mode adds one either.
 
@@ -477,6 +477,24 @@ and can't go back to light, and neither theme carries high contrast. The token C
 Q-WB2 A. `theme_brand` and `export_theme` take the added brands as `brands`. A call with one brand returns exactly what it did.
 
 **Built in #6138.**
+
+### 4.13 Decided (2026-12-27, #5279): a mode's own density reaches Figma; its heading sizes and text spacing don't, and Prism3 says so
+
+#5279 A. Density has a place in Figma: `size` and `control` are plain numbers, so each takes a mode, as `radius` does. Heading
+sizes don't yet: `type-sets` already uses its modes for desktop and mobile, so they need a design first. Text spacing is a fixed
+percent on each text style, which has no modes.
+
+**Built.**
+
+- **Dark with its own density** adds a `dark` mode to `size` and `control`. Switching a frame's `color` mode doesn't move it: the
+  frame's `size` and `control` modes are set too, as `radius` works today.
+- **An added brand's density** goes through its `brand` twins, so the frame's `brand` mode moves it.
+- **Heights only** (`28` §5.4.3): a component's padding and gaps stay at the brand's density. An option row's label inset does
+  move, since it is worked out from the control's height.
+- **High contrast** adds no mode: it has no density of its own.
+- **A mode with no density of its own** changes no file. Its other settings add nothing to `size` or `control`.
+- **What stays behind is said** in three places: under the settings on Type, in Update file's run log, and in the guides. The
+  words are DRAFT.
 
 ---
 

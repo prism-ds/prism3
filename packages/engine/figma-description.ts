@@ -289,6 +289,9 @@ export const figmaTextSpacingRoleDescription = (kind: 'line height' | 'letter sp
 
 const msWithModes = (ms: number, byMode: Array<[string, number]>): string =>
   byMode.length ? `${ms}ms (${byMode.map(([m, v]) => `${v}ms in ${m}`).join('; ')})` : `${ms}ms`;
+/** A line that states a px, with each mode that holds another one (#5279, DRAFT): "Control row height — 44px; 36px in dark". */
+export const figmaInModes = (line: string, byMode: Array<[string, number]>): string =>
+  byMode.length ? `${line}${line.endsWith('.') ? '' : ';'} ${byMode.map(([m, px]) => `${px}px in ${m}`).join('; ')}${line.endsWith('.') ? '.' : ''}` : line;
 export const figmaDurationPrimitiveDescription = (ms: number): string => `${ms}ms — duration primitive`;
 export const figmaDurationDescription = (role: string, ms: number, byMode: Array<[string, number]>, reduced: boolean): string => {
   const t = msWithModes(ms, byMode);
