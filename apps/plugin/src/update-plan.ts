@@ -68,7 +68,7 @@ import type { ApplyProgress } from './update-apply';
 import { BASELINE_KEY, BASELINE_V, KEEPS_SIZE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
-import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
+import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
 import { pageMovesDue, pageMovesLine, tableMovesDue, type PageMove, type TableMove } from './page-moves';
 import { blockHeadersDue, blockHeadersLines, type BlockHeaderDue } from './page-header';
 import { SECTION_HEADER_SET, isTemplateSet } from './file-components';
@@ -1929,6 +1929,9 @@ export type UpdatePreview = {
   /** #2568, owner decision Q260 A — the component pages not in alphabetical order, by full page name, which the apply
    *  moves into place (`pagesOutOfOrder`). Absent when none. */
   pages?: string[];
+  /** #6692 — the pages Prism3 made that still have its earlier white canvas, by full page name, which the apply sets to
+   *  #F7F7F7 (`pagesOnWhite`). Read for the file, like `pages`. Absent when none. */
+  canvas?: string[];
   /** #2989, owner decision Q656 A — the sets on a page an earlier taxonomy placed them on, which the apply moves to the
    *  page it names now (`pageMovesDue`). Read for the file, like `pages`. Absent when none. */
   pageMoves?: PageMove[];
@@ -2336,6 +2339,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // THE PAGE ORDER (#2568): read once for the file, whichever sets the targets name, since the pages are the file's.
   const pages = host.root.children ? pagesOutOfOrder(host.root.children) : [];
   if (pages.length) out.pages = pages;
+  // THE PAGE CANVAS (#6692): read once for the file, like the page order.
+  const canvas = host.root.children ? pagesOnWhite(host.root.children) : [];
+  if (canvas.length) out.canvas = canvas;
   // THE SETS ON A FORMER PAGE (#2989): read once for the file, like the page order.
   const pageMoves = host.root.children ? pageMovesDue(host.root.children) : [];
   if (pageMoves.length) out.pageMoves = pageMoves;
@@ -2961,6 +2967,13 @@ export const breakingClause = (sets: readonly { breaking?: Breaking[] }[]): stri
 export const pagesLine = (pages: readonly string[] | undefined): string =>
   pages?.length ? `Component pages: ${pages.length} to reorder (${pages.map(stripNestPrefix).join(', ')}).` : '';
 
+/** DRAFT wording for the owner (#6692): the pages whose canvas goes from white to #F7F7F7, before and after the run, and any
+ *  Figma refused. Empty when none. */
+export const canvasLine = (pages: readonly string[] | undefined, done: boolean): string =>
+  pages?.length ? `Page canvas: ${pages.length} ${done ? 'set' : 'to set'} to #F7F7F7 (${pages.map(stripNestPrefix).join(', ')}).` : '';
+export const canvasRefusedLine = (pages: readonly string[] | undefined): string =>
+  pages?.length ? `Page canvas: Figma refused the change on ${pages.map(stripNestPrefix).join(', ')}. Run Update file again.` : '';
+
 /** The colour variables out of canonical order (#2860), named as the variables panel shows them: the name under its
  *  `<root>/color/`. A report only; the plugin cannot move a variable, so it says what to drag. Empty when none.
  *  DRAFT wording, not owner-approved. */
@@ -2989,7 +3002,7 @@ export const iconDuplicatesLine = (groups: readonly (readonly string[])[] | unde
  *  set to move and no page to reorder. A set that can't be checked is refused by the confirm, so it adds no work. The
  *  apply then saves no named version, and the dry run says so. */
 export const aboutOnly = (r: UpdatePreview): boolean =>
-  (aboutIsWork(r.about) || coverIsWork(r.cover)) && !r.pages?.length && !r.pageMoves?.length && !r.tableMoves?.length && !r.blockHeaders?.length && r.sets.every((p) => p.blockers.length > 0 || (noChanges(p) && !p.counts.revisionUnknown));
+  (aboutIsWork(r.about) || coverIsWork(r.cover)) && !r.pages?.length && !r.canvas?.length && !r.pageMoves?.length && !r.tableMoves?.length && !r.blockHeaders?.length && r.sets.every((p) => p.blockers.length > 0 || (noChanges(p) && !p.counts.revisionUnknown));
 
 /** The verdict for a dry run. `ok` is false only where a set could not be checked. `lines` is the Activity drawer's
  *  copy (#2177): one per set, then the closing lines, the same list `summary` is joined from. */
@@ -3011,9 +3024,11 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
   // DRAFT wording for the owner (#3172): a block header to place, when no set moves.
   const headers = r.blockHeaders?.length ?? 0;
   const moveTo = relocate ? `Would move ${n(relocate, 'set')} to ${relocate === 1 ? 'its page' : 'their pages'}` : headers ? `Would place ${n(headers, 'section header')}` : '';
-  const headline = r.sets.length + r.refused.length === 0 ? (reorder ? `Would reorder ${n(reorder, 'page')}` : moveTo || about || 'No sets to check')
+  // DRAFT wording for the owner (#6692): page canvases to set and no other page or set work.
+  const paint = r.canvas?.length ? `Would recolor ${n(r.canvas.length, 'page')}` : '';
+  const headline = r.sets.length + r.refused.length === 0 ? (reorder ? `Would reorder ${n(reorder, 'page')}` : moveTo || paint || about || 'No sets to check')
     : blocked ? `✗ ${n(blocked, 'set')} can't be checked`
-      : changing ? `Would change ${changing} of ${r.sets.length}` : reorder ? `Would reorder ${n(reorder, 'page')}` : moveTo ? moveTo : about ? about
+      : changing ? `Would change ${changing} of ${r.sets.length}` : reorder ? `Would reorder ${n(reorder, 'page')}` : moveTo ? moveTo : paint ? paint : about ? about
         : earlier || claimable ? '✓ No changes found' : '✓ All sets up to date';
   const lines = [
     // Each set's line, then each field it differs from its plan in, NAMED (#2295): where, what, the plan's value and
@@ -3044,6 +3059,7 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
     ...breakingSection(r.sets, false),
     ...r.refused.map((x) => `${x.def}: can't be checked. ${x.reason}.`),
     pagesLine(r.pages),
+    canvasLine(r.canvas, false),
     pageMovesLine([...(r.pageMoves ?? []), ...(r.tableMoves ?? [])], false),
     ...blockHeadersLines(r.blockHeaders, false),
     coverDueLine(r.cover),

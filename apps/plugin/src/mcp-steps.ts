@@ -43,7 +43,7 @@ import type { PasteStepLeft } from './theme-left-out';
 import { clearRecord, recordIndexOf, recordPartKey, RECORD_KEY } from './theme-record';
 import { isEngineDescription } from './prune-figma';
 import type { StyleKind } from './prune-figma';
-import { resolveComponentPage } from './file-setup';
+import { removeFirstPageOnBuild, resolveComponentPage } from './file-setup';
 import type { PagesApi } from './file-setup';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
@@ -683,6 +683,7 @@ export const componentFigma = (host: PluginAPI, notes: { loadAllPages?: string; 
  *  non-fatal, since `root.children` (all it reads) is readable without loading page contents. */
 const pagesApiOf = (notes: { loadAllPages?: string }): PagesApi => ({
   root: figma.root as unknown as PagesApi['root'],
+  get currentPage() { return figma.currentPage as unknown as NonNullable<PagesApi['currentPage']>; },
   createPage: () => figma.createPage() as unknown as ReturnType<PagesApi['createPage']>,
   createPageDivider: (n?: string) => figma.createPageDivider(n) as unknown as ReturnType<PagesApi['createPageDivider']>,
   setCurrentPageAsync: (p) => figma.setCurrentPageAsync(p as unknown as PageNode),
@@ -692,10 +693,14 @@ const pagesApiOf = (notes: { loadAllPages?: string }): PagesApi => ({
 });
 
 /** Put the script on the def's section page (#1554) — once, the only page switch this script makes. */
-const placeOnPage = async (defId: string, notes: { loadAllPages?: string }): Promise<string> => {
-  const page = await resolveComponentPage(pagesApiOf(notes), defId);
+const placeOnPage = async (defId: string, notes: { loadAllPages?: string; firstPageRemoved?: true }): Promise<string> => {
+  const api = pagesApiOf(notes);
+  const page = await resolveComponentPage(api, defId);
   if (!page) return figma.currentPage.name;
   await figma.setCurrentPageAsync(page as unknown as PageNode);
+  // #6686: these scripts never run Set up file, so an agent's first build removes Figma's own empty "Page 1" here. Said in
+  // the step's report, under `host`.
+  if (await removeFirstPageOnBuild(api, page)) notes.firstPageRemoved = true;
   return page.name;
 };
 

@@ -57,7 +57,7 @@ const ok = (cond: boolean, label: string): void => {
 
 /* ── the host: the strict shim, a fresh file's one page, and the UI channel ─────────────────────────────────────── */
 
-type ShimPage = { id: string; name: string; type: 'PAGE'; isPageDivider: boolean; parent: unknown; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
+type ShimPage = { remove(): void; id: string; name: string; type: 'PAGE'; isPageDivider: boolean; parent: unknown; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
 const pages: ShimPage[] = [];
 let pageSeq = 0;
 /** Take `c` out of whatever holds it now, as Figma does when a node is appended elsewhere. */
@@ -68,6 +68,7 @@ const mkPage = (divider: boolean): ShimPage => {
     appendChild(c) { detach(c); this.children.push(c); c.parent = this as unknown as Node; },
     insertChild(at, c) { detach(c); c.parent = this as unknown as Node; this.children.splice(Math.max(0, Math.min(at, this.children.length)), 0, c); },
     findOne(pred) { return this.children.find(pred) ?? null; },
+    remove() { pages.splice(pages.indexOf(this), 1); },
   };
   pages.push(p);
   return p;
@@ -150,6 +151,8 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(shim, 'loadAllPagesAsync') && fi
 await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
 const setup = await send({ type: 'file-setup' }, ['file-setup-result']);
 ok(setup?.type === 'file-setup-result' && setup.ok === true, `setup: Set up file answers ok (${said(setup)})`);
+// #6686: Figma's own empty "Page 1" goes with it, and the summary says so. Mutation: the scaffold's removal dropped → this.
+ok(!pages.some((p) => p.name === 'Page 1') && pages[0]?.name === 'Cover' && String(setup?.summary).includes(', removed the empty Page 1'), `setup/page 1: the fresh file's empty "Page 1" is gone, and the summary says so (${pages.map((p) => p.name).slice(0, 3).join(', ')}; ${setup?.summary})`);
 
 // 2. The queue, as the panel makes it from the five ticks.
 const placeOf = (id: string) => { const at = leafForDef(id); return at ? { page: at.leaf.page, section: at.section.header } : null; };
