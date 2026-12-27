@@ -2280,6 +2280,9 @@
         "defaultValue": {
           "type": "string | string[]"
         },
+        "description": {
+          "type": "node"
+        },
         "disabled": {
           "type": "boolean",
           "default": false

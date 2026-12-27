@@ -46,7 +46,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
-import { LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE } from '../shared-rules';
+import { LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE, TOAST_OVER_DIALOG } from '../shared-rules';
 
 export const toast: ComponentDef = {
   id: 'toast',
@@ -304,7 +304,7 @@ export const toast: ComponentDef = {
   },
 
   accessibility: {
-    role: 'The toast sits in one shared `role="status"` live region (polite, `aria-atomic="true"`), inside a landmark labeled "Notifications". The toast itself takes no role and never takes focus.',
+    role: 'The toast sits in one shared `role="status"` live region (polite, `aria-atomic="true"`), inside a landmark labeled "Notifications". While a modal dialog is open, it sits in the dialog\'s own. The toast itself takes no role and never takes focus.',
     wcag: [
       '4.1.3 Status Messages (the message is announced through a live region without moving focus)',
       '2.2.1 Timing Adjustable (a toast with no action shows for at least 5 seconds, pausing on hover, focus and a hidden window; a toast with an action does not time out)',
@@ -317,8 +317,8 @@ export const toast: ComponentDef = {
       '2.5.8 Target Size (Minimum) (the close button is a 20px glyph; it passes by spacing, its 24px circle clear of every other target, and targets 44×44px through a code-side hit area; the action\'s code-side hit area is at least 44 wide and never less than 24 tall, and the two areas never overlap)',
     ],
     keyboard: 'F6 moves focus into the notifications region, to the newest toast\'s first control. Tab moves between the action and the close button. Escape or Shift+F6 returns focus to where it was. Enter and Space act on the focused button.',
-    focus: 'Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex="-1"`.',
-    aria: 'The live region is role="status" with aria-atomic="true", present and empty from app start. The success glyph is aria-hidden. The close button\'s accessible name is "Dismiss" and the region\'s label is "Notifications"; both are translatable. Nothing mirrors in motion.',
+    focus: 'Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex="-1"`, or to the open dialog.',
+    aria: 'The live region is role="status" with aria-atomic="true", present and empty from app start (in a modal dialog, from when it opens). The success glyph is aria-hidden. The close button\'s accessible name is "Dismiss" and the region\'s label is "Notifications"; both are translatable. Nothing mirrors in motion.',
   },
 
   content: {
@@ -342,6 +342,8 @@ export const toast: ComponentDef = {
     ],
     implementation: [
       MODAL_LIVE_REGION,
+      TOAST_OVER_DIALOG,
+      'While a dialog is open: call `preventDefault()` on an Escape keydown in the toast, or the dialog closes too. F6 goes to the top dialog\'s region. A press in the toast counts as inside the dialog. The main region is inert, so focus that would go there goes to the dialog (`tabindex="-1"`)',
       'Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other',
       PANEL_EDGE,
       LONG_WORDS_BREAK,

@@ -552,6 +552,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 | description | checkbox-group | — | — |
 |  | checkbox-row | — | — |
 |  | choice-tile | — | — |
+|  | choice-tile-group | — | — |
 |  | dialog | — | — |
 |  | menu-item | — | — |
 |  | radio-group | — | — |
