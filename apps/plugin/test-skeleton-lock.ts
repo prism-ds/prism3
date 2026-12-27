@@ -4,8 +4,7 @@
  *
  *   npx tsx apps/plugin/test-skeleton-lock.ts
  *
- * Built, checked and updated by the real code in the component shim. "Before" is Skeleton as drawn up to revision 106: no lock,
- * and records with no size in them.
+ * Built, checked and updated by the real code in the component shim. "Before" is Skeleton as drawn up to revision 106: no lock.
  *
  * INDEPENDENCE (docs/34): the sizes and the one locked variant are typed here and read off the shim's nodes. The stand-in keeps
  * a lock as Figma does (the proportion the box had when it was locked) but does not resize one side with the other: that is
@@ -14,9 +13,9 @@
  * Mutations this fails by name:
  *   · the plugin locks at the ratio's 1px box → `new/built`, `older/updated`; the pasted script → `paste/built`;
  *   · every variant locked, or none → `new/built`;
- *   · the size left out of the check (`KEEPS_SIZE` empty) → `resized/kept`; out of the kept record (`finishUpdated`) → `resized later/kept, run 2`;
- *   · an older record not read against the plan → `resized/kept`; `left.size` not read → `stopped/resized after`; not left as an edit by `asEdited` → `edited during/kept`; dropped by
- *     `upgradeRecord` → `resized later/accepted, earlier format`.
+ *   · the size left out of the check (`KEEPS_SIZE` empty) → `resized/kept`; not read on a variant an update left part-way
+ *     → `stopped/resized after`;
+ *   · an accepted size not recorded (`finishUpdated`), or dropped by `upgradeRecord` → `resized later/accepted`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import { planSetToPluginJs } from '@prism3/engine/paste';
@@ -46,7 +45,7 @@ const LATER = project({ ...skeleton, tokens: { ...skeleton.tokens, fill: 'color.
 
 type Box = Node & { name: string; width: number; height: number; children: Box[]; resize(w: number, h: number): void; lockAspectRatio(): void; unlockAspectRatio(): void; targetAspectRatio?: { x: number; y: number } | null; fills?: unknown; setSharedPluginData(a: string, b: string, v: string): void; getSharedPluginData(a: string, b: string): string };
 const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (figma: unknown) => Promise<{ misses?: string[] }>;
-/** `older`: the file as revision 106 left it, with every variant stamped 106 and no size in its records. */
+/** `older`: the file as revision 106 left it, with every variant stamped 106. */
 const world = async (plans: AnatomyPlan[], o: { paste?: true; older?: true } = {}) => {
   const page: Page = { children: [] };
   const all = [...NOW, ...BEFORE, ...LATER];
@@ -56,8 +55,6 @@ const world = async (plans: AnatomyPlan[], o: { paste?: true; older?: true } = {
   const members = (): Box[] => (page.children.find((n) => n.type === 'COMPONENT_SET') as unknown as Box).children;
   const at = (shape: string): Box => members().find((m) => m.name.startsWith(`shape=${shape},`))!;
   if (o.older) for (const m of members()) {
-    const { size: _size, ...rest } = JSON.parse(m.getSharedPluginData(NS, BASELINE_KEY)) as Record<string, unknown>;
-    m.setSharedPluginData(NS, BASELINE_KEY, JSON.stringify(rest));
     m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|\d+$/, '|106'));
   }
   const update = async (next: AnatomyPlan[], u: { handEdits?: HandEditChoice; yieldTo?: () => Promise<void> } = {}) => {
@@ -115,7 +112,6 @@ for (const [name, e] of Object.entries(EDITS)) {
   ok(shown(m, e.shape) === e.overwritten, `resized/overwrite: ${name} goes to Prism3's only when Overwrite is chosen (${shown(m, e.shape)})`);
 }
 {
-  // After this version: the record holds the size, so a kept one must not be recorded as built.
   const w = await world(NOW), m = w.at('circle');
   m.resize(64, 64);
   for (const run of [1, 2]) {
@@ -167,7 +163,7 @@ for (const [name, e] of Object.entries(EDITS)) {
 /* ── edited while the update runs ───────────────────────────────────────────────────────────────────────── */
 {
   // A resize ALONE made in the moment a run is writing isn't seen, in any set (#6294). With another change on the same box the edit
-  // is, and then its size has to be recorded as somebody's too, or undoing the other change would lose it.
+  // is, and its size has to stand on its own, or undoing the other change would lose it.
   const bad: string[] = [];
   let pauses = 0;
   for (let at = 1; at <= 80; at++) {

@@ -64,7 +64,7 @@ import { heldInside, keepShown, notKept, putBack, showingNested, type KeepNode, 
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
-import { BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { KEEPS_SIZE, BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -3606,8 +3606,6 @@ const writeComponentSet = async (
         if (prior?.ink?.[p] !== undefined) now.ink[p] = prior.ink[p];
         else delete now.ink[p];
       }
-      // And the size somebody gave the member (#4392), for the same reason.
-      if (!entry.accept && entry.keep.has('.')) now.size = prior?.size;
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };
@@ -3621,8 +3619,10 @@ const writeComponentSet = async (
         else delete now.fields[p];
       }
       // An edit made while the run went on stays an edit, whatever the choice for the ones the check listed.
+      // #4392: the size somebody gave it and accepted, and a size accepted before on a box still kept.
+      const size = !KEEPS_SIZE.has(plans[0]!.component) || !entry.keep.has('.') || (entry.accept && since?.changed.has('.')) ? undefined : entry.accept ? now.size : prior?.size;
       if (since) now = asEdited(now, prior, since);
-      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(m.id ? { id: String(m.id) } : {}) }));
+      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
     } catch (err) { return `${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`; }
     // THE STAMP, LAST (§7): only now does the member read current. Then the marker comes off.
     m.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(mName) ?? '');

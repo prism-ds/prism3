@@ -87,9 +87,10 @@
  * is an edit too. A record from before it is read by `editsOn` instead, which knows from the plan where Prism3 writes one.
  * Limit: a host that lists no overrides makes no claim.
  *
- * AND THE SIZE A MEMBER STANDS AT (#4392), where a side is fixed and no variable sets it (`Baseline.size`). The node hashes leave
- * sizes out, since a theme change moves them, so a skeleton somebody resized in its set was put back without a word. Read by
- * `editsOn`, for the sets in `KEEPS_SIZE` only; every other set, and a layer inside a member, is #6294.
+ * AND A SIZE SOMEBODY GAVE A MEMBER AND ACCEPTED (#4392, `Baseline.size`), for the sets in `KEEPS_SIZE` only. The node hashes leave
+ * sizes out, since a theme change moves them, so a skeleton somebody resized in its set was put back without a word. `editsOn`
+ * compares the size it stands at with the one its plan builds, so a record holds a size only where the two differ and that was
+ * accepted. Every other set, and a layer inside a member, is #6294.
  *
  * AND A SHORT HASH OF EACH FIELD OF EACH NODE (#5266), as one string per node beside the nodes' (`Baseline.fields`).
  * A diagnostic, never a verdict: nothing compares it to decide a hand edit, so it moves no member's state and no
@@ -195,6 +196,9 @@ const sizeOf = (n: SnapNode): Size => {
   const at = (k: 'width' | 'height', mode: unknown): number | null => (mode === 'FIXED' && !bound[k] && typeof n[k] === 'number' ? round(n[k]) as number : null);
   return [at('width', down ? n.counterAxisSizingMode : n.primaryAxisSizingMode), at('height', down ? n.primaryAxisSizingMode : n.counterAxisSizingMode)];
 };
+/** The sets whose members keep a size somebody gave them in the set (#4392). A set joins only while the sizes it is built at have
+ *  never changed: a record is read against today's plan, so a changed one would read as an edit. */
+export const KEEPS_SIZE: ReadonlySet<string> = new Set(['skeleton']);
 /** Did a side both sizes hold move? Under half a pixel is the host's rounding. */
 export const sizeMoved = (was: Size | undefined, now: Size | undefined): boolean => !!was && !!now && was.some((v, i) => v !== null && now[i] !== null && Math.abs(v - now[i]!) >= 0.5);
 
@@ -819,9 +823,10 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     const sig = artworkSignature(n);
     if (sig !== null) art[path] = fnv(sig);
   }
-  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(sizeOf(snap).some((v) => v !== null) ? { size: sizeOf(snap) } : {}), fields, fv: FIELDS_V };
+  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), fields, fv: FIELDS_V };
   // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
   Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
+  Object.defineProperty(b, 'size', { value: sizeOf(snap), enumerable: false });
   return b;
 };
 
@@ -943,7 +948,6 @@ export const asEdited = (now: Baseline, was: Baseline | null, e: Edits): Baselin
   for (const p of e.changed) {
     if (p === REACTIONS_PATH) { out.reactions = was?.reactions !== undefined && was.reactions !== now.reactions ? was.reactions : EDITED; continue; }
     if (now.nodes[p] === undefined) continue;
-    if (p === '.' && out.size) out.size = was?.size;
     put(p, was);
     if (out.nodes[p] === undefined || !(hashDiffers(out, now, p) || artDiffers(out, now, p))) { put(p, null); out.nodes[p] = EDITED; }
   }
