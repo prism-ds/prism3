@@ -535,7 +535,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (unchosen && m.kind === 'restore-input' && effect !== 'loadBrand') {
     let reason: string | null = null;
     try { brandTheme(m.input as BrandInput); } catch (e) { reason = (e as Error).message; }
-    if (reason !== null) { restoreFailure = { kind: 'rejected', reason, brand: failedBrandOf(m.input) }; build(); }
+    // Updates, open over "Checking the file…", is drawn again: the build doesn't reach it, and the host may send nothing it isn't asked for.
+    if (reason !== null) { restoreFailure = { kind: 'rejected', reason, brand: failedBrandOf(m.input) }; build(); updateChanged(); }
   }
   if (unchosen && m.kind === 'restore-input-error') { restoreFailure = { kind: 'unreadable', reason: m.message, brand: null }; build(); }
   // #1197 — THE PLUGIN'S FRESH-FILE START MOMENT. The web reaches this state in `bootBrand`, which
@@ -2118,7 +2119,7 @@ const noBrand = (): 'none' | 'reading' | null => (restoreFailure ? null : firstR
 /** Apply Theme, the one place that posts it. The previous run's detail is stale the instant a new write starts, so it
  *  collapses with the state. */
 const runApply = (choices?: Parameters<typeof commit.postTheme>[1]): void => {
-  if (applyBusy() || noBrand()) return;
+  if (applyBusy() || restoreFailure || noBrand()) return;
   setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), choices, earlierModeNames()); modesLanded = modesPosted();
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
