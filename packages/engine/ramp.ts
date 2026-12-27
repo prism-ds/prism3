@@ -219,6 +219,13 @@ const knotsOf = (opts: RampOpts, extras: Anchor[], labelOf: (o: OKLCH) => string
       const L500 = solveLForLuminance((ylo + yhi) / 2, hue, cFor, lMax, lMin);
       knots.push({ i: i500, L: L500 });
     }
+    // 050 sits at the lightness its name says, CIE L* 95 (#3928, owner Q-VB2 B), and the steps after it space out evenly to
+    // the next knot. A base color on 025 that is itself nearer 050's lightness would make the two steps one color, so
+    // there 050 stays on the even line from 025.
+    const i050 = STEP_NUMS.indexOf(50);
+    const baseTaken = ai === 0 && snapStep(lstar(oklchToRgb(anchor!.oklch))) === 50;
+    if (i050 !== ai && !pinned.has(i050) && !baseTaken)
+      knots.push({ i: i050, L: solveLForLuminance(yOfLstar(targetOf(50)), hue, cFor, lMax, lMin) });
   }
   return [...knots].sort((a, b) => a.i - b.i);
 };
@@ -233,6 +240,9 @@ export const PIN_HUE_LIMIT = 10;
 /** The Univers targets in CIE L*. Weight = (100 − target) × 10; 100 is white (000) and 0 is black
  *  (999), neither a palette step. The 20 between are this scale's steps, 025 to 950. */
 const UNIVERS_TARGETS = [100, 97.5, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0];
+
+/** The CIE L* a step's own name gives it. */
+const targetOf = (num: number): number => 100 - num / 10;
 
 /** The step a color of CIE L* `L` snaps to: the nearest Univers target (a tie goes to the lighter
  *  one), or 'white' / 'black' when that target has no step. */
@@ -262,6 +272,8 @@ const pinLabel = (o: OKLCH): string =>
   inGamut(o) ? hex(oklchToRgb(o)).toUpperCase() : `oklch(${f3(o.l)} ${f3(o.c)} ${f1(o.h)})`;
 /** CIE L* of a relative luminance. */
 const lstarOfY = (y: number) => 116 * Math.cbrt(y) - 16;
+/** And back, for the lightnesses a palette step can have (above L* 8). */
+const yOfLstar = (L: number) => ((L + 16) / 116) ** 3;
 
 /**
  * Snap each extra pin to its step and check it can be placed (#5534). Refuses rather than nudges.

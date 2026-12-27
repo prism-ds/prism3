@@ -178,7 +178,7 @@ export type ModeCfg = {
   kind: 'standard' | 'hc' | 'wireframe';
   primaryMin: number; secondaryMin: number; tertiaryMin: number; actionMin: number;
   // The neutral edge ladder's three targets (#2569): `borderTarget` is `border.primary`'s, the other two
-  // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on every page and surface ground.
+  // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on the surfaces a field's border is.
   borderTarget: number; borderSecondaryTarget: number; borderTertiaryTarget: number; nonTextMin: number;
   // The step a subtle status tint sits on (#5185 rule 2, owner #5194 2026-12-09): the first ramp step past the
   // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 900 page: 850. High contrast
@@ -3088,20 +3088,21 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // target (`borderTarget * 2.2`), clamped to what the ramp offers, and its description drops "decorative"
   // there (owner Q270.6): at ~9.9:1 the word misdescribes the edge.
   put('border.secondary', pickClosest(ramp, baseRgb, cfg.borderSecondaryTarget), `Stronger border / divider — ${cfg.kind === 'hc' ? '' : 'decorative, '}~${+cfg.borderSecondaryTarget.toFixed(2)}:1`, 'background.primary', 0);
-  // `tertiary` is the FIRST ACCESSIBLE BORDER: it clears `nonTextMin` (3:1, HC's own 4.5:1) against EVERY
-  // ground it can sit on — the three page tiers and the three surface tiers — so a boundary that has to be
-  // perceived (SC 1.4.11) has a role that holds on a tinted surface too (#2498). In the standard modes the
-  // target IS the floor, so the pick is the quietest step that clears it everywhere; HC keeps its escalated
-  // target and clamps to the strongest step, which clears the floor on HC's flat grounds trivially.
+  // `tertiary` is the FIRST ACCESSIBLE BORDER: it clears `nonTextMin` (3:1, HC's own 4.5:1) on the surfaces a form
+  // field's resting border does (#6691, owner Q-BT1 A), so a boundary that has to be perceived (SC 1.4.11) and a field
+  // beside it read as one weight. Those are the page and `background.secondary` (the page alone where a brand measures its
+  // controls there), and in dark the second and third card surfaces and a lifted panel too. It cleared all six page
+  // and card surfaces before (#2498), and in light the darkest, step 100, made it heavier than a field.
+  // In the standard modes the target IS the floor, so the pick is the quietest step that clears it on each; HC keeps its
+  // escalated target and clamps to the strongest step, which clears the floor on HC's flat grounds trivially.
   //
-  // Contracted twice, because one pair cannot say "every ground": against the page (the `against` every
-  // border names), and — as `alsoAgainst` — against whichever of the other five grounds it measures LOWEST
-  // on, the binding one. A brand whose ramp cannot clear every ground is named by the contrast sweep there.
-  // `test.ts` (#2569) measures all six grounds from the emitted hexes, never from this list.
-  const edgeGrounds = (['background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary', 'foreground.raised'] as const)
+  // Contracted twice, because one pair cannot name every surface: against the page (the `against` every border names),
+  // and, as `alsoAgainst`, against whichever of the others it measures LOWEST on. A brand whose ramp cannot clear one
+  // is named by the contrast sweep there. `test.ts` (#6691) types the surfaces out, never reading this list.
+  const edgeGrounds = [fieldGroundName, ...(cfg.family === 'dark' ? ['foreground.secondary', 'foreground.tertiary'] : []), ...(cfg.raised ? ['foreground.raised'] : [])]
     .map((k) => ({ k, rgb: asGround(k, rgbByRole.get(k)!) }));
   const borderTertiary = pickClosest(ramp, baseRgb, cfg.borderTertiaryTarget, cfg.nonTextMin, edgeGrounds.map((g) => g.rgb));
-  put('border.tertiary', borderTertiary, `Accessible border — the first edge that clears ${cfg.nonTextMin}:1 (SC 1.4.11) on every page and surface tier`, 'background.primary', cfg.nonTextMin);
+  put('border.tertiary', borderTertiary, `Accessible border — the first edge that clears ${cfg.nonTextMin}:1 (SC 1.4.11) on the surfaces a form field's border does`, 'background.primary', cfg.nonTextMin);
   roleAt('border.tertiary').alsoAgainst = {
     against: must(edgeGrounds.map((g) => ({ k: g.k, r: contrast(borderTertiary.rgb, g.rgb) })).sort((a, b) => a.r - b.r)[0], 'border.tertiary: an edge ground').k,
     min: cfg.nonTextMin,
