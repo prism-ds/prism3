@@ -124,7 +124,7 @@ for (const set of [NOW, `rtl/${NOW}`]) {
   // Built with a `width` that is gone since: the wide ones are today's, and the narrow ones join them.
   const plans = plansOf(set).slice(0, 2), old = ['wide', 'narrow'].flatMap((width) => plans.map((p) => ({ ...p, coord: { width, ...p.coord }, gridAxisOrder: ['width', ...(p.gridAxisOrder ?? [])] }) as unknown as AnatomyPlan));
   const { host, node } = await fileWith(old, plans);
-  const pre = (await previewUpdate(host, [{ def: set, plans }], undefined, [{ def: NOW, kind: 'merge', axis: 'width', into: 'wide', issue }])).sets[0];
+  const pre = (await previewUpdate(host, [{ def: set, plans }], undefined, [{ def: NOW, kind: 'merge', axis: 'width', into: 'wide', gone: ['narrow'], issue }])).sets[0];
   ok((node().children as Node[]).length === 4 && pre?.merges?.length === 2 && !pre.counts.drop && !pre.blockers.length, `merge: ${set}'s two narrow variants join the wide ones, and none is left behind (${JSON.stringify([pre?.merges?.length, pre?.counts.drop, pre?.blockers])})`);
 }
 

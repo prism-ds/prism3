@@ -2583,7 +2583,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         for (const n of kidNames)
           for (const kv of n.split(', ')) {
             const [k, v] = kv.split('=');
-            const d = (out[k] ??= { type: 'VARIANT', variantOptions: [] });
+            const d = (out[k] ??= { type: 'VARIANT', defaultValue: v, variantOptions: [] });
             if (!d.variantOptions!.includes(v)) d.variantOptions!.push(v);
           }
         return Object.assign(out, defs);

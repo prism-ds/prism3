@@ -69,7 +69,7 @@ import { itemEditsHeld } from './item-edits';
 import { docPanelReaches, isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, retypedSince, waitsFor, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, retypedSince, waitingAround, waitsFor, waitsWith, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -982,7 +982,7 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
   });
 };
 
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; around: () => Promise<Map<string, boolean>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -1018,9 +1018,11 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       : await ownWorkNow(gone, mg.member, into, mg.into, { was, renamed: opts.since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger: opts.ledger });
     x.placed = (await gone.getInstancesAsync?.()) ?? [];
   }
+  // And the sets that nest this one, as they stand now.
+  const by = merging.length ? (await waitingAround(host.root, await opts.around(), opts.ledger)).get(t.def) : undefined;
   // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
   try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
-  const why = waitsFor(merging.flatMap((x) => (x.own || faceOf(x.gone, NONE) !== x.was ? [{ ...x.mg, own: true as const }] : [])));
+  const why = waitsWith(by) || waitsFor(merging.flatMap((x) => (x.own || faceOf(x.gone, NONE) !== x.was ? [{ ...x.mg, own: true as const }] : [])));
   if (why) { out.refused = why; return out; }
   for (const { mg, gone, into, placed } of merging) {
     for (const i of placed) {
@@ -1712,6 +1714,8 @@ export const applyUpdate = async (
   const ordered = nestedFirst(targets);
   const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];
   const furnishing: (SetPreview & { def: string })[] = [];
+  // #5896: the sets this run overwrites, so none that nests in one waits with it.
+  const taken = new Set(targets.filter((t) => { const p = preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)); return !!p?.merges && !p.updatesOff && !p.blockers.length && choiceFor(opts.choices, p.set) === 'overwrite'; }).map((t) => t.def));
   for (const t of ordered) {
     const p = preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def));
     const live = p ? await liveFor(host, t, p.set, opts.ledger) : undefined;
@@ -1721,7 +1725,8 @@ export const applyUpdate = async (
     // UPDATES OFF (#2956, skip-and-report): left as it is, whatever its plan or its blockers say, and reported calmly.
     // Nothing on it is written, so every hand edit on it stays where the designer left it.
     if (p.updatesOff) { res.outcomes.push({ def: t.def, set: p.set, off: p.updatesOff, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
-    const why = preflight(p) ?? (choiceFor(opts.choices, p.set) === 'overwrite' ? null : waitsFor(p.merges) || null);
+    const own = choiceFor(opts.choices, p.set) === 'overwrite' ? '' : waitsFor(p.merges);
+    const why = preflight(p) ?? ([own, waitsWith(p.heldBy?.filter((d) => !taken.has(d)))].filter(Boolean).join('. ') || null);
     if (why) { res.outcomes.push({ def: t.def, set: p.set, refused: why, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
     // Nothing for the build's pass to do. `noBaseline` counts (#2364): a set whose members all lack a record reads no
     // `update`, and was called already up to date. A member from an earlier plugin (`revisionUnknown`) does not (#2379):
@@ -1763,6 +1768,20 @@ export const applyUpdate = async (
   }
   views.clear();
   const renamed = new Map<string, string>();
+  /** #5896: whether each set of this run that merges variants away waits: not one it overwrites, and else one edited since the check,
+   *  which found it clean. A set the run doesn't write is read by `waitingAround`. */
+  const around = async (): Promise<Map<string, boolean>> => {
+    const out = new Map<string, boolean>([...taken].map((d) => [d, false]));
+    for (const { t, p, live } of ready) if (p.merges && !taken.has(t.def)) {
+      let edited = false;
+      for (const mg of p.merges) {
+        const c = kidsOf(live).find((x) => x.name === mg.member), was = c && checked.get(p)?.members.get(idOf(c));
+        if (was && changedSince(was, await snapshotMember(c), renamed)) edited = true;
+      }
+      out.set(t.def, edited);
+    }
+    return out;
+  };
   // #3803: A KEPT CARRY THIS VERSION CAN'T READ, on a set with no write to clear it. A set the build writes clears it
   // there (#3796 review B2); a set with nothing else to do kept it, so the dry run named it on every check. It is cleared
   // here, for every set given that reaches no write and was not refused, after any named version and never on a stop
@@ -1986,7 +2005,7 @@ export const applyUpdate = async (
       }
     }
     let begun: SetOutcome | undefined;
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
       // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
       // recorded as built: its checks didn't finish.
       if (begun?.keptDefaults || begun?.notKept) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });

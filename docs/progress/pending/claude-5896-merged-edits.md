@@ -38,3 +38,15 @@ Q-HE5 A).
 - **A field Figma won't say on either variant is no edit,** or every old file would wait. The run log now names each one
   (`logUnsaid`), so the live run can look for them.
 - **Still not seen** when it's the only change: the guide lists them.
+- **A nested component Prism3 renamed or merged is no edit,** in this run or a later one (`withRenamedMains`, #6339). The live check
+  found a Nav item variant nobody had touched kept as edited, because Link had merged under it while its set waited. The record
+  names a nested component by name. It is read back through the rename ledger and never rewritten, so it holds after a stop, over
+  several updates, and in a file an older build updated. A merge entry now lists the values it merged away (`gone`), since the
+  record may still name one. #6339's first try was held back because an edit made during a run could read as none: a record of
+  one no longer keeps a hash that an earlier name explains (`recordLeft`), and a turned or blended instance is never read back.
+- **A set waits with the sets around it** (`waitingAround`). Link merged its current-page variants while Nav item waited, so the
+  waiting current item lost its bar, though the set itself was never written. Read off the whole file, because a set left out of
+  the run waits all the same, and again right before the merge. Overwrite for the outer set lets both go. The cost: one edited
+  Nav item holds all of Link.
+- **The stand-in** now lists the instances other sets nest of a Link variant, so a merge re-points them, and gives a variant
+  property its default, as Figma does. Without the first, neither fault could show.

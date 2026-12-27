@@ -52,7 +52,7 @@ import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode,
 import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
 import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
 import { captureSlotText, holdsSlotText, keptTextLive, slotSince, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
-import { ENGINE_VERSION, colorVariablesOutOfOrder, combineOf, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, keptAxisValue, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
+import { ENGINE_VERSION, colorVariablesOutOfOrder, combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, keptAxisValue, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
@@ -66,7 +66,7 @@ import { itemEditsHeld } from './item-edits';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -331,6 +331,9 @@ export type SetPreview = {
    *  edits this read listed. `linked`: the plan whose links its record misses (#5984), where it misses some. `other`: the nested
    *  parts edited on the variant that stays. */
   merges?: { member: string; into: string; own?: true; face?: string; linked?: string; other?: string[] }[];
+  /** #5896 — the sets that wait over a variant of their own (`waitsFor`) and still use one this set merges away, so this set waits
+   *  with them unless they are overwritten in the same run (`waitsWith`). Absent when none. */
+  heldBy?: string[];
   /** Every coordinate member with no stamp, by name: skipped by the update, never a drop (#2283). */
   unstamped: string[];
   /** The unstamped members Adopt may claim: each is the match for a planned coordinate (renames and axis changes
@@ -747,7 +750,10 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
 
 /** A member's records, with the links Prism3 added after they were written (#5984, `withLateLinks`): a layer's link counts
  *  only where its plan makes that same link, a renamed property read under its new name. */
-const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): HostMember => {
+const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): HostMember => {
+  // And with each nested component Prism3 renamed or merged since read under its name now (`withRenamedMains`), plan or none.
+  const under = withRenamedMains(stored.baseline, now, stored.snap, ledger), under0 = withRenamedMains(stored.left, now, stored.snap, ledger);
+  const m = under === stored.baseline && under0 === stored.left ? stored : { ...stored, baseline: under, ...(under0 ? { left: under0 } : {}) };
   if (!plan || !m.baseline) return m;
   let parts: Map<string, AnatomyPlan['root']> | undefined;
   const linksOf = (p: string, n: SnapNode): { held: string[]; text?: string } => {
@@ -935,6 +941,41 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
     causeSink.seen.add(line);
     try { causeSink.log(line); } catch { /* a log that fails decides nothing */ }
   }
+};
+
+type LiveMember = { name?: unknown; getSharedPluginData?: (ns: string, k: string) => string };
+/**
+ * #5896: WHICH SETS EACH SET HAS TO WAIT WITH, by def. A set that waits is left as it is, and it wouldn't be if a set it nests merged
+ * a variant it uses: its instances would move to the variant that stays, and take that one's look (a current nav item lost the
+ * bar its Link had). So the nested set waits too, for as long as the one around it does, and so on inwards.
+ *
+ * READ OFF THE WHOLE FILE, never off the run's own sets: a set left out of the run waits all the same. `known` says it for the
+ * sets the caller has read with their plans. A set whose updates are off isn't one of these: somebody chose that.
+ */
+export const waitingAround = async (root: Pick<UpdateHost['root'], 'findAllWithCriteria'>, known: ReadonlyMap<string, boolean>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, breathe?: () => Promise<void>): Promise<Map<string, string[]>> => {
+  const mergesOf = (def: string) => ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.kind === 'merge' && r.def === sourceIdOf(def));
+  const pairsOf = (name: string): [string, string][] => coordPairs(coordKey(name) ?? '');
+  const goes = (def: string, name: string): boolean => mergesOf(def).some((r) => pairsOf(name).some(([a, v]) => a === r.axis && v !== r.into));
+  const around: { def: string; uses: Set<string>; waits: boolean }[] = [];
+  for (const s of root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as LiveSet[]) {
+    const def = currentDefId(String(s.name ?? ''), ledger);
+    if (!mergesOf(def).length || readUpdatesOff(s)) continue;
+    const kids = ((s.children ?? []) as LiveMember[]).filter((c) => !!c.getSharedPluginData?.(NS, STAMP_KEY)), name = (c: LiveMember): string => String(c.name ?? '');
+    if (!kids.some((c) => goes(def, name(c)))) continue;
+    const read = new Map<string, HostMember>(), uses = new Set<string>();
+    for (const c of kids) { read.set(name(c), await readMember(c, name(c))); await breathe?.(); }
+    for (const m of read.values()) for (const n of nodesByPath(m.snap).values()) {
+      const main = n.mainComponent as { name?: string; parent?: { name?: string; type?: string } | null } | undefined, nested = main?.parent?.type === 'COMPONENT_SET' ? currentDefId(main.parent.name ?? '', ledger) : '';
+      if (nested && nested !== def && goes(nested, main!.name ?? '')) uses.add(nested);
+    }
+    if (!uses.size) continue;
+    const at = (m: HostMember): HostMember => linkedLate(def, m, baselineOf(m.snap), undefined, new Map(), ledger);
+    const stays = (n: string): string => JSON.stringify(pairsOf(n).map(([a, v]) => [a, mergesOf(def).find((r) => r.axis === a)?.into ?? v]));
+    const waits = known.get(def) ?? [...read.values()].some((m) => { const into = goes(def, m.name) && [...read.values()].find((x) => JSON.stringify(pairsOf(x.name)) === stays(m.name)); return !!into && !!ownWork(at(m), at(into)); });
+    around.push({ def, uses, waits });
+  }
+  const held = (def: string, met: readonly string[] = []): string[] => around.filter((x) => x.uses.has(def) && !met.includes(x.def)).flatMap((x) => [...(x.waits ? [x.def] : []), ...held(x.def, [...met, x.def])]);
+  return new Map([...new Set(around.flatMap((x) => [...x.uses]))].map((def): [string, string[]] => [def, [...new Set(held(def))]]).filter(([, l]) => l.length));
 };
 
 /** #5896: the same for a variant that keeps its set from merging it: twice in a real file nothing could say which field did. */
@@ -2468,6 +2509,12 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (off.length > done.length) p.counts.sizesOff = off.length - done.length; else delete p.counts.sizesOff;
     if (done.length) p.counts.retained = (p.counts.retained ?? 0) + done.length;
   }
+  // #5896: a set that merges variants away waits with each waiting set that uses one, whichever sets the run names.
+  if (out.sets.some((p) => p.merges?.length && !p.updatesOff)) {
+    const defOf = new Map(order.map(({ t, v }) => [v.kind === 'found' ? v.name : '', t.def] as const)), def = (p: SetPreview): string => defOf.get(p.set) ?? p.set;
+    const held = await waitingAround(host.root, new Map(out.sets.map((p) => [def(p), !!p.merges?.some((m) => m.own)] as const)), ledger, breathe);
+    for (const p of out.sets) { const by = p.merges?.length && held.get(def(p)); if (by) { p.heldBy = by; p.previewHash = fnv(JSON.stringify([p.previewHash, by])); } }
+  }
   // #2831: what each published set's update breaks for library consumers, once everything above has named its changes.
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }
   // #2542: the sets that move on their pages, read once every set has been.
@@ -2961,9 +3008,12 @@ export const waitsFor = (merges: SetPreview['merges']): string => {
   const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
   return `It merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Overwrite for this set. To keep one, move it out of the set first, then check again`;
 };
+/** #5896, DRAFT: why a set waits with the sets around it, or ''. */
+export const waitsWith = (by: readonly string[] | undefined): string => (!by?.length ? ''
+  : `It merges away variants that ${by.join(' and ')} still ${by.length === 1 ? 'uses' : 'use'}, and ${by.join(' and ')} ${by.length === 1 ? 'waits' : 'wait'} for a variant that was edited by hand, or that Prism3 can't check for hand edits. Update ${by.join(' and ')} first, or in the same run with Overwrite`);
 /** The same on the set's row and in the check, before anyone confirms. */
-const waitsLine = (p: Pick<SetPreview, 'merges' | 'blockers' | 'updatesOff'>): string => {
-  const why = p.blockers.length || p.updatesOff ? '' : waitsFor(p.merges);
+const waitsLine = (p: Pick<SetPreview, 'merges' | 'blockers' | 'updatesOff' | 'heldBy'>): string => {
+  const why = p.blockers.length || p.updatesOff ? '' : [waitsFor(p.merges), waitsWith(p.heldBy)].filter(Boolean).join('. ');
   return why && `This set won't update as it is. ${why}.`;
 };
 

@@ -54,7 +54,8 @@
  * on every member that nests it. Where both records hold it, `baselineDiff` compares this hash in place of the node's.
  * Beside the node hashes for `reactions`' reason: the node hashes are unchanged, so `v` holds, and a record written
  * before it existed holds no `own` and is compared whole, as it always was. One limit stays: the main is named by name
- * (v3), so a RENAME of the nested component still moves the host's hash.
+ * (v3), so a RENAME of the nested component still moves the host's hash; the check reads it back through the rename ledger
+ * (`withRenamedMains`).
  *
  * AND EACH NODE THAT HOLDS A BOUND PAINT, WITH THAT PAINT'S OPACITY LEFT OUT (#3527), as one hash per node beside the
  * nodes' (`Baseline.tint`). A bound paint's opacity is the host's, not the designer's: the executor stores the
@@ -130,6 +131,7 @@
  * #1516); a genuine member whose id moved names no other member. v1 records carry no id, so they read as no
  * record, and `capture-baseline` records them again.
  */
+import { COMPONENT_RENAMES, coordPairs, formerDefIds, keptAxisValue, sourceIdOf, type ComponentRename } from '@prism3/engine';
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
@@ -320,8 +322,7 @@ const readDefaults = (holder: Record<string, unknown>): Record<string, unknown> 
   if (!defs || typeof defs !== 'object') return null;
   const out: Record<string, unknown> = {};
   for (const [k, d] of Object.entries(defs as Record<string, { type?: unknown; defaultValue?: unknown }>)) {
-    if (d?.type === 'VARIANT') continue;
-    out[propId(k)] = plain(d?.defaultValue);
+    out[propId(k)] = plain(d?.defaultValue);   // a variant property's too, which `withRenamedMains` reads
   }
   return out;
 };
@@ -491,6 +492,9 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
       // the verify after the build had painted it. Their type and fills only, copied now, and NON-ENUMERABLE as `parent`
       // is: the record hashes the snapshot's own keys, so no record moves.
       const insides = instanceInsides(n);
+      let turned = true;   // where the host won't say, too
+      try { turned = Math.abs(Number(n.rotation ?? 0)) > 0.001 || !['PASS_THROUGH', 'NORMAL'].includes(String(n.blendMode ?? 'NORMAL')); } catch { /* as above */ }
+      Object.defineProperty(out, 'turned', { enumerable: false, value: turned });
       Object.defineProperty(out, 'findAll', { enumerable: false, value: (f: (x: SnapNode) => boolean): SnapNode[] => insides.filter(f) });
       // #5896: what is set on the layers inside, read when asked. Not enumerable either, so no record holds it.
       Object.defineProperty(out, 'inside', { enumerable: false, value: () => setInside(n, live) });
@@ -1082,7 +1086,8 @@ export const recordLinks = (node: unknown, snap: SnapNode, to: (link: string) =>
 
 /** #5890: write `snap` as how an update left a member, with a person's edits left as edits (`asEdited`) against `was`. */
 export const recordLeft = (node: unknown, snap: SnapNode, was: Baseline | null, e: Edits | null): void => {
-  const n = node as DataNode, now = baselineOf(snap), record = e ? asEdited(now, was, e) : now;
+  // A hash that differs only by a nested component's earlier name can't stand for the edit: it reads as none (`withRenamedMains`).
+  const n = node as DataNode, now = baselineOf(snap), record = e ? asEdited(now, withRenamedMains(was, now, snap), e) : now;
   // A member with no as-built record is brought to the plan unasked, so an edit found on it gives it one.
   if (e && !readBaseline(node)) { markUnproven(node); n.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...record, ...(n.id ? { id: String(n.id) } : {}) })); }
   n.setSharedPluginData?.(NS, LEFT_KEY, JSON.stringify(record));
@@ -1254,6 +1259,63 @@ export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, l
     for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
       if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };
     out = next as Baseline;
+  }
+  return out;
+};
+
+/**
+ * A NESTED COMPONENT PRISM3 RENAMED OR MERGED SINCE THE RECORD (#5896, #6339). The record holds which component an instance is of by
+ * its NAME, so an update of the nested set moved the hash of every variant around it that wasn't written in the same run, and each
+ * read as edited by hand.
+ *
+ * READ BACK WHEN ASKED, NEVER WRITTEN DOWN. The rename ledger says every name the component can have had, and a path is as
+ * recorded where the instance, under one of those names and otherwise as it stands, reproduces the recorded hash. So it holds after a
+ * run that stopped anywhere, in a file an older build updated, and however often the nested set updated in between. A color, a value
+ * or a swap a person made reproduces nothing and stays an edit; a swap between two variants that have since merged is none.
+ *
+ * Only an `inst` record (#4070) is read this way: it holds what was set on the instance, and nothing its main hands it.
+ */
+type Main = { name?: string; parent?: { name?: string; type?: string } | null; defaults?: Record<string, unknown> };
+/** Every name `m` can have had, as the record writes it. A merged option is put back at each of its values, wherever it stood, and one
+ *  the set has gained since is left out where `m` is on the value every older variant took. */
+const formerNames = (m: Main, ledger: readonly ComponentRename[]): string[] => {
+  const name = m.name ?? '', set = m.parent?.type === 'COMPONENT_SET' ? m.parent.name ?? '' : null, cut = name.indexOf('/');
+  if (set === null && cut < 0) return [];
+  type Was = { id: string; pairs: [string, string][] };
+  const all: Was[] = [], seen = new Set<string>();
+  const text = (w: Was): string => (set === null ? `${w.id}/${w.pairs[0][1]}` : `${w.id}/${w.pairs.map(([a, v]) => `${a}=${v}`).join(', ')}`);
+  const add = (id: string, pairs: [string, string][]): void => { const k = text({ id, pairs }); if (all.length < 2000 && !seen.has(k)) { seen.add(k); all.push({ id, pairs }); } };
+  add(set ?? name.slice(0, cut), set === null ? [['', name.slice(cut + 1)]] : coordPairs(name));
+  for (let i = 0; i < all.length; i++) {
+    const { id, pairs } = all[i], mine = ledger.filter((r) => r.def === sourceIdOf(id));
+    const at = (axis: string): number => (set === null ? 0 : pairs.findIndex(([a]) => a === axis)), without = (n: number): [string, string][] => pairs.filter((_p, j) => j !== n);
+    const joined = mine.find((r): r is Extract<ComponentRename, { kind: 'combine' }> => r.kind === 'combine' && at(r.axis) >= 0);
+    if (joined) {
+      // Which of the two sets it was in: the one that held this id, or the one renamed into it.
+      const n = at(joined.axis), rest = without(n);
+      if (pairs[n][1] === joined.own) add(id, rest); else if (pairs[n][1] === m.defaults?.[joined.axis]) for (const was of formerDefIds(id, ledger)) add(was, rest);
+    } else for (const was of formerDefIds(id, ledger)) add(was, pairs);
+    for (const r of mine) {
+      if (r.kind === 'value' && !r.reused && at(r.axis) >= 0 && pairs[at(r.axis)][1] === r.to) add(id, pairs.map(([a, v], j) => [a, j === at(r.axis) ? r.from : v]));
+      else if (set === null) continue;
+      else if (r.kind === 'axis' && at(r.to) >= 0) add(id, pairs.map(([a, v]) => [a === r.to ? r.from : a, v]));
+      else if (r.kind === 'merge' && at(r.axis) < 0) for (const v of [r.into, ...r.gone]) for (let n = 0; n <= pairs.length; n++) add(id, [...pairs.slice(0, n), [r.axis, v], ...pairs.slice(n)]);
+      else if (r.kind === 'move' && Object.entries(r.to).every(([a, v]) => pairs[at(a)]?.[1] === v)) add(id, pairs.flatMap(([a, v]): [string, string][] => (a === r.axis ? [[a, r.from]] : a in r.to ? [] : [[a, v]])));
+    }
+    if (set !== null) for (const [n, [a, v]] of pairs.entries()) if (a !== joined?.axis && v === (keptAxisValue(id, a, ledger) ?? m.defaults?.[a])) add(id, without(n));
+  }
+  return all.slice(1).map(text);
+};
+/** The record, with each nested component Prism3 renamed since read under its name now. Pure; `stored` itself where none is. An
+ *  instance turned or blended is passed over: no hash holds that, and a record may be keeping it as an edit (#5890). */
+export const withRenamedMains = <B extends Baseline | null | undefined>(stored: B, now: Baseline, snap: SnapNode, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): B => {
+  let out = stored;
+  if (stored) for (const [p, n] of nodesByPath(snap)) {
+    const was = stored.inst?.[p];
+    if (n.type !== 'INSTANCE' || was === undefined || now.inst?.[p] === undefined || n.turned || !hashDiffers(stored, now, p) || inkDiffers(stored, now, p)) continue;
+    const under = [instSignature(n), instTwin(n)].flatMap((s) => (s === null ? [] : [JSON.parse(s) as Record<string, unknown>]));
+    if (formerNames(n.mainComponent as Main ?? {}, ledger).some((main) => under.some((s) => fnv(JSON.stringify({ ...s, main })) === was)))
+      out = { ...out, inst: { ...out!.inst, [p]: now.inst[p] } } as B;
   }
   return out;
 };

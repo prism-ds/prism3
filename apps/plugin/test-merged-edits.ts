@@ -199,9 +199,9 @@ for (const [how, runs] of RUNS) for (const edited of [false, true]) {
   const small = nav(SMALL), current = nav(SMALL_CUR); if (edited) red(small);
   let last: any;
   for (const defs of runs) last = await runOf(defs);
-  ok(links.length === 2 && links.every((m) => m.removed === true), `${how}/link: no Link variant was edited, only the icon they nest was renamed first, and both current-page ones merge${edited ? ', beside a nav item that waits' : ''}`);
+  ok(links.length === 2 && links.every((m) => !!m.removed === !edited), `${how}/link: no Link variant was edited, only the icon they nest was renamed first, and ${edited ? 'both current-page ones stay for the nav item that waits' : 'both current-page ones merge'}`);
   ok(edited ? !small.removed && !current.removed && last.lines.some((l: string) => l.startsWith('nav-item: not updated.') && l.includes(SMALL) && !l.includes(SMALL_CUR)) : small.removed === true && current.removed === true,
-    `${how}/nav item: ${edited ? 'with one red, the set waits and names that one alone' : 'both small ones merge'}, though the Link they nest was redrawn first (${last.lines.find((l: string) => l.startsWith('nav-item: '))})`);
+    `${how}/nav item: ${edited ? 'with one red, the set waits and names that one alone' : 'both small ones merge'}, ${edited ? '' : ', though the Link they nest was redrawn first'} (${last.lines.find((l: string) => l.startsWith('nav-item: '))})`);
 }
 {
   // Set inside a nested component: Prism3 colors the arrow inside every Link by a variable, so both variants list a color there.
@@ -291,7 +291,7 @@ const prop = (m: any, name: string, value: unknown): void => { const l = below(m
     for (const defs of runs) await runOf(defs);
     out.push(small.removed ? 'merges' : 'waits');
   }
-  ok(out.join() === 'merges,waits', `stays edited/nested: an edit in the medium one's nested Link leaves the small one to merge, or, once an earlier run has redrawn both and no one can say, the set waits (${out.join()})`);
+  ok(out.join() === 'merges,merges', `stays edited/nested: an edit in the medium one's nested Link leaves the small one to merge, in one run and after an earlier one that redrew both (${out.join()})`);
 }
 {
   // Accepted before #5862, so the small one's record holds its red as built, and then the medium one edited too.

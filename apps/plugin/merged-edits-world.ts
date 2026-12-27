@@ -186,9 +186,11 @@ export const chain = async (): Promise<{ nav: (n: string) => any; links: any[] }
     for (const c of page.children) c.parent = page as never;
   }
   // A page's own search answers with bare nodes; a ring's variant makes its instance as the file's search has it.
-  const rings = (shim.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as any[]).find((x) => x.name === 'focus-ring').children as any[];
-  for (const m of page.children.find((n) => n.name === 'focus-ring')!.children as any[]) m.createInstance ??= () => rings.find((x) => x.name === m.name).createInstance();
+  const found = (set: string): any[] => (shim.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as any[]).find((x) => x.name === set).children;
+  for (const set of ['focus-ring', 'link']) for (const m of page.children.find((n) => n.name === set)!.children as any[]) m.createInstance ??= () => found(set).find((x) => x.name === m.name).createInstance();
   const link = page.children.find((n) => n.name === 'link') as any;
+  // As on a real file, a Link variant lists the instances other sets nest of it, so merging it re-points those too.
+  for (const m of link.children) m.getInstancesAsync = async () => below(page).filter((n) => n.type === 'INSTANCE' && n._liveMain === m);
   return { nav: (n) => setOf().children.find((m: Node) => m.name === n), links: link.children.filter((m: Node) => String(m.name).includes('selection=selected')) };
 };
 export const CHAIN = ['icon', 'focus-ring', 'link', 'nav-item'];
