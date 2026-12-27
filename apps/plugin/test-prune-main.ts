@@ -459,8 +459,11 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   if (!white) throw new Error('premise: the applied file holds no `…/core/palette/white`');
   const wname = String(white.name);
   white.resolvedType = 'STRING'; white.valuesByMode = { m: 'hand-typed' };
-  const refused = await send({ type: 'apply-theme', input }, ['apply-result']);
-  if (refused?.ok !== false) throw new Error(`premise: a retyped palette variable is not a collision (${refused?.headline})`);
+  // #6009: its value was changed by hand, so the panel asks first; Replace goes on to the collision.
+  const asked = await send({ type: 'apply-theme', input }, ['apply-result']);
+  if (asked?.brandMoved?.variables !== true) throw new Error(`premise: a value changed by hand is asked about (${asked?.headline})`);
+  const refused = await send({ type: 'apply-theme', input, replace: true }, ['apply-result']);
+  if (refused?.ok !== false || !refused.collisions?.length) throw new Error(`premise: a retyped palette variable is not a collision (${refused?.headline})`);
   const key = `variable:core:${wname}`;
   const again = await send({ type: 'apply-theme', input, collisions: { [key]: 'rename' } }, ['apply-result']);
   const renamed = file.vars.find((v: any) => v.name === `${wname} (Prism3)`);

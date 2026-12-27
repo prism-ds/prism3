@@ -223,6 +223,14 @@ onVersion = async () => { await inWindow(160); };
 const w9 = await send({ type: 'apply-theme', input: withHue(315) }, 'apply-result');
 ok(w9?.ok === false && !('modes' in w9) && w9?.brandMoved?.variables === true, `#6009 other window/during the version: variables that arrive while the version saves stop the write (${w9?.ok})`);
 await send({ type: 'apply-theme', input: withHue(312), replace: true }, 'apply-result');
+const core = file.collections.find((c: any) => c.name === 'core');
+file.createVariable('mine/1', core, 'FLOAT').setValueForMode(core.modes[0].modeId, 4);
+const w10 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+const added = file.createVariable('theirs/1', core, 'FLOAT');
+added.description = 'As Theme describes its own.';
+const w11 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+added.remove();
+ok(w10?.ok === true && w11?.ok === false, `#6009 other window/new variable: one a person adds stops nothing, and one another window's Theme added does (${w10?.ok}, ${w11?.ok})`);
 
 /* ── an agent ── */
 console.log('\nan agent applies a theme while the panel is open');

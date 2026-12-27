@@ -6,7 +6,7 @@
 
 **Why the variables too.** With two windows on one file in Figma, comparing the saved brand alone let the old brand back with no question. For that to happen, the first window's own copy of the saved brand must still have been the old one, or empty: every other way past the check is closed. Why it was, only Figma can say. So the variables' values are compared as well, before the run and again after the version is saved. When they moved and the saved brand didn't, the panel asks and offers no Load, since the saved brand here is the old one. At open there is nothing earlier to compare with, so the colors are held against the record Theme left beside the saved brand.
 
-**What that also asks about.** A Prism3 variable changed by hand while the panel is open, or a color changed by hand before it opened. Theme wrote over both before, without a word.
+**What that also asks about.** A Prism3 variable changed by hand while the panel is open, or a color changed by hand before it opened. Theme wrote over both before, without a word. A variable added by hand isn't asked about: Theme doesn't touch it.
 
 **The stand-in.** `FileShim.otherWindow` is a second window whose variables arrive here and whose root data waits for `deliver`. It models what the live check showed, not a measured rule of Figma's.
 
