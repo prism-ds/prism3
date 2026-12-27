@@ -27905,7 +27905,7 @@ arm: {
     const WORDS_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
       { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'label' with nesting 'nest-exposed'/ },
       { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk 'label' but the def binds no 'label' paint key/ },
-      { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: 'glyph' } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
+      { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: ['glyph'] } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
     ];
     for (const c of WORDS_CASES) {
       const errs = validateComponentDef(c.def).errors;

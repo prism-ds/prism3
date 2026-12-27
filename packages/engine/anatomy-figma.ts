@@ -776,10 +776,11 @@ export type AnatomyPlan = {
   root: FigmaNodePlan;
   /** On a member of an `rtlSets` set: its set's property names in the order the panel lists them, which is the
    *  left-to-right set's (#5510, owner decision 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a
-   *  reversed row turns around, so it sorts by this where a plan carries it. No left-to-right plan does. */
+   *  reversed row turns around, so it sorts by this where a plan carries it. A left-to-right plan carries one only where its def
+   *  puts several switches first (`figmaProperties.panelFirst`), and it lists those alone: the rest keep their order after them. */
   propertyOrder?: string[];
   /** The Figma name of the switch the panel lists first (#5577, `figmaProperties.panelFirst`), on the plan for `gridAxis`'s
-   *  reason. Omitted where the def names none. */
+   *  reason. Omitted where the def names none, or several (`propertyOrder`). */
   panelFirst?: string;
   /** Carried onto the plan rather than dropped, so the ceilings travel WITH the artifact that
    *  fails to honor them. A plan whose `codeOnly` is empty is claiming Figma holds everything. */
@@ -2772,7 +2773,11 @@ export const figmaAnatomyPlan = (
     codeOnly: codeOnlyText(a.codeOnly),
     derived: { ...(a.derived ?? {}) },
     ...(def.figmaProperties?.gridAxis ? { gridAxis: def.figmaProperties.gridAxis } : {}),
-    ...(def.figmaProperties?.panelFirst ? { panelFirst: booleanFigmaName(def.figmaProperties.panelFirst, def.figmaProperties.booleans![def.figmaProperties.panelFirst]!) } : {}),
+    // One switch rides on `panelFirst`; several ride on `propertyOrder`, which puts what it lists first and leaves the rest as it was.
+    ...(() => {
+      const first = (def.figmaProperties?.panelFirst ?? []).map((k) => booleanFigmaName(k, def.figmaProperties!.booleans![k]!));
+      return first.length > 1 ? { propertyOrder: first } : first.length ? { panelFirst: first[0] } : {};
+    })(),
     ...(def.figmaProperties?.pressState ? { pressState: def.figmaProperties.pressState } : {}),
     footprintVaries: [...(def.figmaProperties?.footprintVaries ?? [])],
     ...(() => {

@@ -492,8 +492,9 @@ export const banner: ComponentDef = {
 
   figmaProperties: {
     variantAxes: ['tone', 'edge'],
-    // #5577 (owner question 3 A, 2026-12-22): the owner's own order, with `↳ link` kept under `body`.
-    panelFirst: 'icon',
+    // #5577 (owner question 3 A, 2026-12-22): the owner's own order, with `↳ link` kept under `body`. `title` is named since
+    // its words are the nested Title's (#2456): a switch with no property under it would otherwise follow `body`.
+    panelFirst: ['icon', 'title'],
     texts: {
       // #3225 (Q-BN2.1 A, Q-BN2.3 A): keyed by `children`, the code prop it maps to; the default is the old slot
       // placeholder, so a banner never edited looks the same after Update.
