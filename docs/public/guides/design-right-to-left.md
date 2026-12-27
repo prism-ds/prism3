@@ -18,20 +18,20 @@ Arabic type works by itself. The components need it turned on first. <!-- src: p
 ## Turn it on
 
 1. In **Theme** › **Brand** › **Languages**, turn on **Arabic**. [Add Arabic type](theme-a-brand.md#add-arabic-type) covers the font and the sizes. <!-- src: apps/studio/src/domains/languages.ts@"arabic: 'Arabic'," -->
-2. In **Export**, choose **Download** on **Brand brief**, and open the `design.md` file in a text editor. Studio has no control for the component list yet. <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" -->
-3. Between the two `---` lines, add a line of its own that lists the components you need:
+2. Below the Arabic font, tick the components you need in the list of right-to-left components. In the plugin, each one you tick is added to Updates. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#31cc7518 -->
+3. Choose **Updates**, keep **Theme** checked, and choose **Update file**. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
+
+On the web, Studio saves your choices in the brand and builds nothing. Bring the brand into the plugin, then tick each new set on **Components**. Its name ends in "(right to left)". <!-- src: apps/plugin/src/catalog.ts@"const listed = (codeName: string): string =>" -->
+
+In the brand's `design.md`, the same list is one line between the two `---` lines, if you would rather write it there. Once the file is in the plugin, tick each new set on **Components** here too.
 
 ```yaml
 rtlComponents: [text-field, checkbox-group]
 ```
 
-4. On **Start**, bring the file back with **Import a design.md**. <!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" -->
-5. In the plugin, open **Components** and tick each new set. Its name ends in "(right to left)". <!-- src: apps/plugin/src/catalog.ts@"const listed = (codeName: string): string =>" -->
-6. Choose **Updates**, keep **Theme** checked, and choose **Update file**. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
+There are twelve to choose from. A group brings the row or tile it's made of, which stays ticked while the group is. <!-- src: packages/engine/rtl-plan.ts@"  /** The name to use for a nested component".."  const nameOf = "#a372a2eb -->
 
-You can list twelve components. A group brings the row or tile it's made of. <!-- src: packages/engine/rtl-plan.ts@"  /** The name to use for a nested component".."  const nameOf = "#a372a2eb -->
-
-| Component | Write |
+| Component | In `design.md` |
 |---|---|
 | Text field | `text-field` |
 | Textarea | `textarea` |
@@ -75,9 +75,9 @@ Parts whose names start with an underscore belong to the sets. Figma leaves them
 
 ## Change or remove them later
 
-- **To take a component off the list.** Delete its name from the list in the brief, and import the brief again.
+- **To take a component off the list.** Untick it under Languages.
   Its set stays in the file and is no longer updated. <!-- src: apps/studio/src/state/update-file.ts@"export const offRowsOf = "#163ea810 -->
-- **To turn Arabic off.** Clear its check under Languages, and `rtlComponents` goes with it. <!-- src: apps/studio/src/state/languages-input.ts@"export const setArabicOff = ".."setPath(b, 'rtlComponents', undefined);\n});" --> Studio lists what goes, and **Turn off Arabic** confirms it. <!-- src: apps/studio/src/domains/languages.ts@"off: 'Turn off Arabic'," -->
+- **To turn Arabic off.** Clear its check under Languages, and `rtlComponents` goes with it. <!-- src: apps/studio/src/state/languages-input.ts@"export const setArabicOff = ".."setPath(b, 'rtlComponents', undefined);\n});" --> Studio lists what goes, and **Turn off Arabic** confirms it. Sets already in the file stay there. <!-- src: apps/studio/src/domains/languages.ts@"off: 'Turn off Arabic'," -->
 
 ## What code does by itself
 

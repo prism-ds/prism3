@@ -58,6 +58,7 @@ import { DEPRECATED_MARK, RETAINED_KEY, checkedSetOf, previewUpdate, previewVerd
 import { sizesLeftOut } from './src/size-removal';
 import { DOC_PANEL_KEY, DOC_PANEL_PRINT, panelPrint } from './src/doc-panel';
 import { SPEC_PANEL_KEY } from './src/spec-tag';
+import { SPEC_PANEL_PRINT } from './src/spec-panel';
 import { parseCommand } from './src/agent-protocol';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 import { DEFS, START, below, check, count, drop, finish, flat, j, keep, kids, offer, ofSize, ok, project, retained, row, says, send, set, states, tidy, update, w, withSizes } from './size-removal-world';
@@ -217,6 +218,16 @@ const OFF = { 'checkbox-control': [30, 30, 0], 'checkbox-row': [2, 2, 0], tag: [
   for (const [label, key] of [['usage', DOC_PANEL_KEY], ['spec', SPEC_PANEL_KEY]] as const) {
     const [offered, stayed, line] = await tryWith(() => { const f = panel(key); return () => drop(f); });
     ok(!offered && stayed && line.includes('1 instance uses it (Tag usage on Components)'), `missed/${label} panel: an instance in a panel that is not as Prism3 drew it keeps the size (${line})`);
+  }
+  // #6758: one that can't be read is no proof it is as drawn. As recorded, and then its record won't be read.
+  // (mutation: the catch in `readSize` answering true → these two)
+  for (const [label, key, print] of [['usage', DOC_PANEL_KEY, DOC_PANEL_PRINT], ['spec', SPEC_PANEL_KEY, SPEC_PANEL_PRINT]] as const) {
+    const [offered, stayed, line] = await tryWith(() => {
+      const f = panel(key), read = f.getSharedPluginData;
+      f.getSharedPluginData = (ns: string, k: string) => { if (k === print) throw new Error('in getSharedPluginData: not now'); return read(ns, k); };
+      return () => drop(f);
+    });
+    ok(!offered && stayed && line.includes('1 instance uses it (Tag usage on Components)'), `missed/${label} panel unread: an instance in a panel that can't be read keeps the size (${line})`);
   }
   {
     const [offered, stayed, line] = await tryWith(() => {

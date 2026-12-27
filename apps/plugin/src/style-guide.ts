@@ -43,6 +43,7 @@ import { examplePart, headerPart, modesPart, pinModes, pinRows, pinScript, rowPa
 import { CARD_W, LOOK_KEY, SHEET_GAP, SHEET_LOOK, cardOf, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, lookOf, partsFor, sheetModes, sheetWriter, stepOf, textsAsLeft } from './style-guide-sheet';
 import type { NotKept } from './style-guide-notes';
 import { within } from './agent-writes';
+import { overrideTypes } from './member-baseline';
 import { realYield } from './write-components';
 import { pacer } from './pace';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
@@ -2044,8 +2045,7 @@ const boundOf = (bv: unknown, k: string): string | null => {
   return ids.length ? ids.join(',') : null;
 };
 /** The overrides a segment lists over its text style (`SEMANTIC_WEIGHT`, `SEMANTIC_ITALIC`, …), sorted; '' when none. */
-const overridesOf = (v: unknown): string => (Array.isArray(v)
-  ? v.map((o) => (o && typeof o === 'object' ? String((o as { type?: unknown }).type) : String(o))).sort().join(',') : '');
+const overridesOf = (v: unknown): string => overrideTypes(v).sort().join(',');
 const typeByBinding = (t: FontRead, overrides = false): string => {
   if (typeof t.textStyleId === 'string' && t.textStyleId) {
     const over = overrides ? overridesOf(t.textStyleOverrides) : '';

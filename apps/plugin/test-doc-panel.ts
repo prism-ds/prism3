@@ -265,6 +265,7 @@ import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
 import { listItemOwnText } from './list-item-own-text';
+import { LINKED, textStyleOverrides } from './text-override-shape';
 import { bannerOwnText } from './banner-own-text';
 import { editsHeld } from './src/item-edits';
 import { fontLoader, tailFinder } from './src/host-lookups';
@@ -734,7 +735,7 @@ function styleText(t: N, styleId: string): void {
       if (fields.includes('fontSize')) seg.fontSize = t.fontSize ?? 14;
       // #4513: what is set over the style with the style kept, as `StyledTextSegment.textStyleOverrides` lists it: a
       // semantic bold or italic set by hand (`emphasize`), and on a linked text the link's own two.
-      if (fields.includes('textStyleOverrides')) seg.textStyleOverrides = r.id ? [...(t._emphasis ? [{ type: t._emphasis === 'Italic' ? 'SEMANTIC_ITALIC' : 'SEMANTIC_WEIGHT' }] : []), ...(t._linked ? [{ type: 'HYPERLINK' }, { type: 'TEXT_DECORATION' }] : [])] : [];
+      if (fields.includes('textStyleOverrides')) seg.textStyleOverrides = r.id ? textStyleOverrides(...(t._emphasis ? [t._emphasis === 'Italic' ? 'SEMANTIC_ITALIC' as const : 'SEMANTIC_WEIGHT' as const] : []), ...(t._linked ? LINKED : [])) : [];
       if (fields.includes('fontWeight')) seg.fontWeight = font.style === 'Semi Bold' ? 600 : 400;
       return seg;
     });
@@ -3366,7 +3367,7 @@ section('#4513 … — a bold a panel inherits from a component is not a hand ed
     const find = (n: N) => walk(n).find((q) => q.type === 'TEXT' && q.name === 'heading')!;
     const t = find(panelsOn(p)[0]), twin = find(blockMains.get('Do-Dont')!);
     liveInstances = styledTexts = false; blockMains = undefined;
-    const bold = (n: N, end: number) => { n.getStyledTextSegments = () => [{ start: 0, end, textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }, { start: end, end: 7, textStyleOverrides: [] }]; };
+    const bold = (n: N, end: number) => { n.getStyledTextSegments = () => [{ start: 0, end, textStyleOverrides: textStyleOverrides('SEMANTIC_WEIGHT') }, { start: end, end: 7, textStyleOverrides: textStyleOverrides() }]; };
     bold(twin, 2); bold(t, 2);
     const same = await panelUnedited(api, panelsOn(p)[0]);
     bold(t, 7);

@@ -1588,7 +1588,7 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
  * is saved before the first move; refused or unavailable, the sets stay where they are, and the next dry run lists
  * the moves.
  */
-const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { stood?: ReadonlyMap<string, Stood>; furnish?: Furnish; choices?: UpdateChoices; ledger?: readonly ComponentRename[]; nameOf?: (def: string) => string | undefined; reread?: Reread }): Promise<void> => {
+const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { stood?: ReadonlyMap<string, Stood | null>; furnish?: Furnish; choices?: UpdateChoices; ledger?: readonly ComponentRename[]; nameOf?: (def: string) => string | undefined; reread?: Reread }): Promise<void> => {
   // #4954: with no draw, nothing due is drawn.
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
@@ -1622,7 +1622,8 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   // #5510: then the right-to-left sets below, where a set this run drew now reaches them. Something was written, so the
   // version is saved.
   const pages = res.version ? await livePages(host, targets, preview, res, opts) : [];
-  for (const p of pages) for (const name of settleRtlAfterUpdate(p, opts.stood?.get(String(p.id)))) {
+  const settled = (p: (typeof pages)[number]): string[] => { const was = opts.stood?.get(String(p.id)); if (was === null) return []; try { return settleRtlAfterUpdate(p, was); } catch { return []; } };
+  for (const p of pages) for (const name of settled(p)) {
     const o = res.outcomes.find((x) => x.set === name);
     if (o) { o.setMoved = true; delete o.asPreviewed; } else res.rode = [...new Set([...(res.rode ?? []), name])];
   }
@@ -1706,7 +1707,7 @@ export const applyUpdate = async (
     await rereadAfter(host.root, nodes, all);
     if ((api as { root?: unknown }).root !== host.root) await rereadAfter((api as { root?: unknown }).root, nodes, all);
   };
-  const stood = new Map<string, Stood>();
+  const stood = new Map<string, Stood | null>();
   const opts = { ...options, reread, stood };
   const views = new Map<SetPreview, HostSetView>();
   const preview = await previewUpdate(host, targets, opts.breathe, opts.ledger, undefined, undefined, undefined, (p, view) => views.set(p, { ...view, definitions: view.definitions && JSON.parse(JSON.stringify(view.definitions)) }));
@@ -1718,7 +1719,8 @@ export const applyUpdate = async (
   // #5415: a held Cover row: the check still lists the cover, so the hash above holds, and this run leaves it.
   if (opts.choices?.holdCover) delete preview.cover;
   // #5510: what lies over each page's right-to-left row before anything is written, which the row isn't moved off.
-  for (const p of await livePages(host, targets, preview, res, opts)) stood.set(String(p.id), stoodOver(p));
+  // #6758: a page that can't be read has none, so its row is left where it is.
+  for (const p of await livePages(host, targets, preview, res, opts)) { let was: Stood | null; try { was = stoodOver(p); } catch { was = null; } stood.set(String(p.id), was); }
   // PREFLIGHT EVERY SET, before anything is written anywhere.
   const ordered = nestedFirst(targets);
   const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];
