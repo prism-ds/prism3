@@ -862,7 +862,7 @@
     },
     "progress": {
       "members": 12,
-      "sha256": "d6adad012f701cfdbe7dfb958eef71ad714fb5dd5e784c2c7e02043b13251ed9",
+      "sha256": "63acc1bf1b210d24b0cf6cf12ec3dbd7cf6d271168369066cd8a8173b3723a72",
       "properties": [
         "label text:TEXT",
         "message:BOOLEAN",

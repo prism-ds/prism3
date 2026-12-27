@@ -1,5 +1,6 @@
 /**
- * A LONG PROGRESS VALUE WRAPS AT HALF THE ROW, AND ITS LINES END AT THE END EDGE (#6432, owner decision A, 2026-12-26).
+ * A LONG PROGRESS VALUE WRAPS AT HALF THE ROW (#6432, owner decision A, 2026-12-26). On a bar its lines end at the end edge;
+ * beside a ring they start beside the ring (owner decision B, 2026-12-27).
  *
  *   npx tsx apps/plugin/test-progress-value.ts
  *
@@ -14,6 +15,7 @@
  *
  * Mutations this fails by name:
  *   · `wrap: 'half'` or `textAlign` off a value part → `new/…`, `long/…`; the gap not subtracted in `halfRowWidth` → `long/half`;
+ *   · `textAlign: 'end'` on a ring's value → `new/drawn`, `long/ring`, `rtl/side`;
  *   · the text's side not turned in `mirrorPlan` → `rtl/side`; `set('textAlignHorizontal'` back to `LEFT` → `new/drawn`;
  *   · the two fields left out of the as-built record → `hand/kept`.
  *
@@ -44,7 +46,9 @@ const NOW = figmaAnatomySet(progress, { swapTarget: SWAP_TARGET });
 /** `plans` with every text changed by `f`. */
 const texts = (plans: AnatomyPlan[], f: (n: Plan) => void): AnatomyPlan[] => plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; nodesOf(q.root).filter((n) => n.type === 'TEXT').forEach(f); return q; });
 const BEFORE = texts(NOW, (n) => { delete n.maxWidth; delete n.textAlignHorizontal; });
-const RTL = NOW.map((p) => mirrorPlan(progress, p) as AnatomyPlan);
+/** Right to left: mirrored, and every text that states no side at the right, as `rtlSets` writes it (`#5510(k)` holds it to that).
+ *  Progress can't be listed there yet. */
+const RTL = texts(NOW.map((p) => mirrorPlan(progress, p) as AnatomyPlan), (n) => { n.textAlignHorizontal ??= 'RIGHT'; });
 
 const VALUES = ['value', 'valueComplete', 'ringValue', 'ringValueComplete'];
 const LONG = '45 MB of 100 MB, about 3 minutes left', LABEL = 'Uploading the photos from your trip to the coast last summer';
@@ -77,7 +81,7 @@ const world = async (plans: AnatomyPlan[], { paste = false, layout = true }: { p
 };
 const side = (v: Kid): string => `${String(v.maxWidth ?? 'none')} ${String(v.textAlignHorizontal)}`;
 const sides = (vs: Kid[]): string => [...new Set(vs.map((v) => `${v.name} ${side(v)}`))].join(', ');
-const WANT = 'value 176 RIGHT, valueComplete 176 RIGHT, ringValue 156 RIGHT, ringValueComplete 156 RIGHT';
+const WANT = 'value 176 RIGHT, valueComplete 176 RIGHT, ringValue 156 LEFT, ringValueComplete 156 LEFT';
 const sorted = (s: string): string => s.split(', ').sort().join(', ');
 const ACTIVE = /shape=linear, type=determinate, status=active/, COMPLETE = /shape=linear, type=determinate, status=complete/, OPEN = /shape=linear, type=indeterminate/;
 /** The header's two texts, measured: `label x+width | value x+width`. */
@@ -88,7 +92,7 @@ console.log("Progress's value wraps at half the row (#6432)");
 /* ── a new file, by the plugin and by the pasted script ─────────────────────────────────────────────────── */
 for (const paste of [false, true]) {
   const w = await world(NOW, { paste }), by = paste ? 'paste' : 'new', own = w.misses.filter((m) => /[vV]alue/.test(m));
-  ok(w.values().length === 9 && sorted(sides(w.values())) === sorted(WANT) && !own.length, `#6432 ${by}/drawn: all 9 values stop at half their row and end at the end edge, "100%" included (${sides(w.values())}; ${own[0] ?? 'no miss'})`);
+  ok(w.values().length === 9 && sorted(sides(w.values())) === sorted(WANT) && !own.length, `#6432 ${by}/drawn: all 9 values stop at half their row, "100%" included; a bar's end at the end edge and a ring's start beside the ring (${sides(w.values())}; ${own[0] ?? 'no miss'})`);
   const label = w.members().map((m) => within(m, 'label')).filter((l): l is Kid => !!l);
   ok(label.length === 4 && label.every((l) => l.textAlignHorizontal === 'LEFT' && l.maxWidth === undefined || l.maxWidth === null), `${by}/label: the 4 labels still start at the start edge, with no width to stop at (${[...new Set(label.map(side))].join()})`);
 }
@@ -98,6 +102,8 @@ for (const paste of [false, true]) {
   const w = await world(NOW), bar = w.member(ACTIVE), value = within(bar, 'value')!, label = within(bar, 'label')!;
   ok(measured(bar) === 'label 0+334 | value 342+18', `short/one line: "50%" is as wide as its words at the end of the row, and the label has the rest (${measured(bar)})`);
   ok(measured(w.member(COMPLETE)) === 'label 0+328 | valueComplete 336+24', `short/complete: "100%" the same (${measured(w.member(COMPLETE))})`);
+  const small = w.member(/shape=circular, type=determinate, status=active, size=small/), was = within(small, 'ringValue')!;
+  ok(was.x === 32 && was.width === 18, `short/ring: "50%" sits 8px after the 24px ring, as wide as its words (${was.x}+${was.width})`);
   value.characters = LONG; label.characters = LABEL;
   ok(measured(bar) === 'label 0+176 | value 184+176', `#6432 long/half: a long value and a long label each take 176 of 360, and the value ends at 360 (${measured(bar)})`);
   value.visible = false;
@@ -112,13 +118,15 @@ for (const paste of [false, true]) {
   }
   const ring = w.member(/shape=circular, type=determinate, status=active, size=medium/), beside = within(ring, 'ringValue')!;
   beside.characters = LONG;
-  ok(beside.x === 48 && beside.width === 156, `#6432 long/ring: a long ring value sits beside the 40px ring and stops at 156, half of 320 less the gap (${beside.x}+${beside.width})`);
+  ok(beside.x === 48 && beside.width === 156 && beside.textAlignHorizontal === 'LEFT', `#6432 long/ring: a long ring value stops at 156, half of 320 less the gap, and its lines start beside the 40px ring (${beside.x}+${beside.width}, ${String(beside.textAlignHorizontal)})`);
 }
 
 /* ── right to left ──────────────────────────────────────────────────────────────────────────────────────── */
 {
   const w = await world(RTL), bar = w.member(ACTIVE), value = within(bar, 'value')!;
-  ok(w.values().length === 9 && w.values().every((v) => v.textAlignHorizontal === 'LEFT'), `#6432 rtl/side: right to left, every value's lines end at the left (${sides(w.values())})`);
+  ok(sorted(sides(w.values())) === sorted('value 176 LEFT, valueComplete 176 LEFT, ringValue 156 RIGHT, ringValueComplete 156 RIGHT'), `#6432 rtl/side: right to left, a bar's values end at the left, and a ring's start at the right, beside the ring (${sides(w.values())})`);
+  const row = within(w.member(/shape=circular, type=determinate, status=active, size=medium/), 'ringRow')!;
+  ok(row.children!.map((c) => c.name).join() === 'ringValue,ring', `#6432 rtl/ring: the value is to the left of its ring (${row.children!.map((c) => c.name).join()})`);
   value.characters = LONG; within(bar, 'label')!.characters = LABEL;
   const got = [within(bar, 'value')!, within(bar, 'label')!].map((t) => `${t.name} ${t.x}+${t.width}`).join(' | ');
   ok(got === 'value 0+176 | label 184+176' && value.characters === LONG, `#6432 rtl/half: the value is at the left and the label has the right half, with the same words (${got})`);
@@ -154,7 +162,7 @@ for (const [what, hand, reads] of [
   const r = await w.update(NOW);
   ok(reads(v) && r.pre.handEdits.some((h) => h.member === m.name && /value$/.test(h.path)), `#6432 hand/kept: a value ${what} in the set stays so, and the check names it (${side(v)}; ${JSON.stringify(r.pre.handEdits.map((h) => h.path))})`);
   const rest = w.values().filter((x) => x !== v);
-  ok(rest.length === 8 && rest.every((x) => x.textAlignHorizontal === 'RIGHT'), `hand/rest, ${what}: the other 8 values are updated (${sides(rest)})`);
+  ok(rest.length === 8 && rest.every((x) => typeof x.maxWidth === 'number' && x.textAlignHorizontal === (/^ring/.test(String(x.name)) ? 'LEFT' : 'RIGHT')), `hand/rest, ${what}: the other 8 values are updated (${sides(rest)})`);
   await w.update(NOW, 'overwrite');
   ok(side(v) === '176 RIGHT', `hand/overwrite, ${what}: Overwrite takes it to Prism3's (${side(v)})`);
 }

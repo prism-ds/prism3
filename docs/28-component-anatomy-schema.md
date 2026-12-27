@@ -798,7 +798,8 @@ field-label def lists it under `notes.unverified` until a live rebuild confirms 
 **A value beside a label wraps at half the row** (#6432, owner decision 2026-12-26). `PartDef.wrap: 'half'` is the same
 mechanism with another width: the row's width at the root's build width, less its gaps, halved. A Progress value takes at
 most 176 of the bar's 360 and the label keeps the other half. `PartDef.textAlign: 'end'` keeps each wrapped line at the end
-edge, and the right-to-left mirror turns it. The width is a literal, so the first tradeoff above holds here too.
+edge, and the right-to-left mirror turns it. A value beside a ring doesn't take it: its lines start beside the ring (owner
+decision 2026-12-27). The width is a literal, so the first tradeoff above holds here too.
 
 ### 5.6 Decided (2026-08-12, #739): `anatomy` nests inside `ComponentDef`
 

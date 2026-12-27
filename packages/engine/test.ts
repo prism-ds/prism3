@@ -49681,8 +49681,8 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
       `#5483 progress label: every linear member's label fills the room the value leaves and wraps, and the value keeps its width (got ${heads.map((h) => h.map((c) => `${c.name} grow=${c.layoutGrow ?? 0} ${c.textAutoResize ?? 'hug'}`).join(' + ')).join(' | ')})`);
   }
 
-  // #6432 (owner decision A, 2026-12-26): a value wraps at half its row, so the label keeps the other half, and its lines
-  // end at the end edge. The widths are typed: a bar is built at 360 and a ring at 320, less the 8px gap, halved. How it
+  // #6432 (owner decision A, 2026-12-26): a value wraps at half its row, so the label keeps the other half. A bar's lines
+  // end at the end edge, and a ring's start beside the ring (owner decision B, 2026-12-27). The widths are typed: a bar is built at 360 and a ring at 320, less the 8px gap, halved. How it
   // lays out, the pasted script and the update are `apps/plugin/test-progress-value.ts`'s. Mutations: either field off a
   // value part, or `halfRowWidth`'s gap not subtracted → the first; the side not turned in `mirrorPlan`, or `rtlSets`
   // writing over it → the second; a refusal dropped → its row in the third.
@@ -49693,14 +49693,14 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
     const textsOf = (root: unknown): string => flat(root as TNode).filter((n) => n.type === 'TEXT').map((n) => `${n.name} ${n.maxWidth ?? '-'} ${n.textAlignHorizontal ?? '-'}`).join(', ');
     const tally = (roots: unknown[]): string => [...roots.map(textsOf).reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>())].map(([t, n]) => `${n}x[${t}]`).sort().join(' ');
     const got = tally(set.map((p) => p.root));
-    ok(got === '1x[label - -, valueComplete 176 RIGHT] 1x[label - -] 2x[] 2x[label - -, value 176 RIGHT] 2x[ringValueComplete 156 RIGHT] 4x[ringValue 156 RIGHT]',
-      `#6432 progress value: every value stops at half its row (176 of 360, 156 of 320) and ends at the end edge, "100%" included, and the label has neither (${got})`);
+    ok(got === '1x[label - -, valueComplete 176 RIGHT] 1x[label - -] 2x[] 2x[label - -, value 176 RIGHT] 2x[ringValueComplete 156 -] 4x[ringValue 156 -]',
+      `#6432 progress value: every value stops at half its row (176 of 360, 156 of 320), "100%" included; a bar's ends at the end edge, a ring's starts beside the ring, and the label has neither (${got})`);
     const back = set.filter((p) => JSON.stringify(mirrorPlan(progress, mirrorPlan(progress, p))) !== JSON.stringify(p)).length, turned = tally(set.map((p) => mirrorPlan(progress, p).root));
     const field = componentDefs.find((d) => d.id === 'field-message')!, fp = field.anatomy!.parts, words = Object.keys(fp).find((n) => fp[n]!.kind === 'text')!;
     const ended = { ...field, anatomy: { ...field.anatomy!, parts: { ...fp, [words]: { ...fp[words]!, textAlign: 'end' } } } } as ComponentDef;
     const listed = rtlSets(['text-field'], componentDefs.map((d) => (d.id === 'field-message' ? ended : d))).find((x) => x.name === '_rtl/field-message')!;
     const kept = [...new Set(listed.plans.flatMap((p) => flat(p.root as unknown as TNode)).filter((n) => n.name === words).map((n) => n.textAlignHorizontal))].join();
-    ok(back === 0 && turned.includes('2x[value 176 LEFT, label - -]') && !turned.includes('RIGHT') && kept === 'LEFT',
+    ok(back === 0 && turned.includes('2x[value 176 LEFT, label - -]') && turned.includes('4x[ringValue 156 -]') && !turned.includes('RIGHT') && kept === 'LEFT',
       `#6432 right to left: the value comes first and its lines end at the left, mirroring twice gives the bar back, and a set a brand builds keeps that side (${turned}; ${back} not given back; built ${kept})`);
 
     const P = progress.anatomy!.parts;

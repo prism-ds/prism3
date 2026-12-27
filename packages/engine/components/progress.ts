@@ -277,18 +277,17 @@ export const progress: ComponentDef = {
       ringValue: {
         kind: 'text',
         type: 'value-type',
+        // As the bar's, and its lines start beside the ring (owner decision B, 2026-12-27): there is no far edge to end at.
         wrap: 'half',
-        textAlign: 'end',
         paintSlot: 'body',
         optional: true,
         presentWhen: { shape: ['circular'], type: ['determinate'], status: ['active', 'error'] },
-        note: 'The ring\'s value, beside it. On by default: a ring has no end to mark, so the value is how its amount reads. An indeterminate ring has none.',
+        note: 'The ring\'s value, beside it. On by default: a ring has no end to mark, so the value is how its amount reads. A long one wraps at half the row, and its lines start beside the ring. An indeterminate ring has none.',
       },
       ringValueComplete: {
         kind: 'text',
         type: 'value-type',
         wrap: 'half',
-        textAlign: 'end',
         paintSlot: 'body',
         optional: true,
         presentWhen: { shape: ['circular'], status: ['complete'] },
@@ -363,7 +362,7 @@ export const progress: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — the label and the value wrap rather than truncating. The value takes up to half the row, less the gap, and each of its lines ends at the end edge, so the label keeps the other half. In code that is half the row at any width. In Figma it is a fixed width, half of what the bar is built at, so on an instance made much narrower or wider the value text\'s max width is set by hand.',
+          'text expansion — the label and the value wrap rather than truncating. The value takes up to half the row, less the gap. On a bar each of its lines ends at the end edge, and the label keeps the other half. Beside a ring its lines start beside the ring. In code that is half the row at any width. In Figma it is a fixed width, half of what the bar is built at, so on an instance made much narrower or wider the value text\'s max width is set by hand.',
       },
       {
         class: 'runtime-behavior',

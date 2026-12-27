@@ -34,7 +34,7 @@ Shown on the default member: shape `linear`, type `determinate`, status `active`
 13. **Ring glyph** — The ring's pale track, the same color as the linear track: a full circle 3px wide at 24px and 4px wide at 40px.
 14. **Arc glyph** — The arc over the track, from twelve o'clock clockwise, with round ends. On a determinate ring it is the value, half the ring in the still member; on an indeterminate ring it is a third of the ring, one still frame of its turn. Brand color while active, danger at error.
 15. **Full ring glyph** — The full ring at complete, in the success color.
-16. **Ring value** (optional) — The ring's value, beside it. On by default: a ring has no end to mark, so the value is how its amount reads. An indeterminate ring has none.
+16. **Ring value** (optional) — The ring's value, beside it. On by default: a ring has no end to mark, so the value is how its amount reads. A long one wraps at half the row, and its lines start beside the ring. An indeterminate ring has none.
 17. **Ring value complete** (optional) — The ring's value at complete, "100%", beside the full ring.
 18. **Message complete** (optional) — The outcome when the work finishes: a check glyph and a past-tense caption in the success color.
 19. **Message error** (optional) — The outcome when the work fails: the error glyph and a caption in the danger color that names the problem and the next step.
