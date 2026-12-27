@@ -513,7 +513,7 @@
       "control": "list",
       "itemLabel": "component id",
       "tip": "The components that also get a right-to-left version in Figma.",
-      "description": "The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions."
+      "description": "The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, Number input, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions."
     },
     {
       "key": "radioDot",
