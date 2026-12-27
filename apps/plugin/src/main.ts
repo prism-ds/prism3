@@ -62,7 +62,7 @@ import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from 
 import { rereadAfter } from './run-read';
 import { onVersion, saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, fallbackLine, updateLog, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type ApplyResult, type UpdateChoices } from './update-apply';
-import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
+import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf, removeFirstPageOnBuild } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
 import { ensureDocsParts } from './docs-parts';
@@ -1237,6 +1237,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // #6121: the run's own way to ask for a font, handed to the executor in place of the host's: once per face over every set
     // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
     const once = facade(figma, { loadFontAsync: fontLoader(figma) });
+    let firstPageGone = false;
     const buildOne = async (target: ComponentDef, reports: ComponentProgress[], landed: Landed, deferPanel = false) => {
       // A right-to-left set goes on its component's page (#5510).
       const page = await resolveComponentPage(figma, sourceIdOf(target.id));
@@ -1250,6 +1251,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         // lands on the set they just built rather than watching an empty current page.
         await figma.setCurrentPageAsync(page as unknown as PageNode);
         targetPage = page as unknown as CompPageTarget;
+        // #6686: a first build in a file Set up file never ran on. The person is already on `page`.
+        if (await removeFirstPageOnBuild(figma, page)) firstPageGone = true;
         if (!stood.has(page.name)) stood.set(page.name, stoodOver(page as unknown as HeaderPage));
         // This def's earlier labels and backdrop come off FIRST, so the build's placement of a new set never measures
         // furniture left behind by a set someone deleted. Redrawn below once the set has landed.
@@ -1460,6 +1463,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         ...fromClauses([
           ...head.map((x) => [', ', x] as const), [', ', missNote], ['. ', staleItem],
           ['. ', alsoBuiltItem(alsoBuilt)], ['. ', builtDocBlockItem(docBlock)], ...pageHeaderItems(headers).map((x) => ['. ', x] as const),
+          ['. ', firstPageGone ? FIRST_PAGE_GONE.replace('r', 'R') : ''],
           ...furnitureItems(furniture, 'build').map((x) => ['. ', x] as const), ['. ', docBlockLine(furniture, 'build', fix)],
           ...fontLines.map((x, i) => [i ? ' ' : '. ', x] as const),
         ]),
@@ -3020,6 +3024,9 @@ const exportManifest = (): void => {
   } catch { postToUi({ type: 'component-manifest', text: null, error: 'the file\'s plugin data could not be read' }); }
 };
 
+/** DRAFT wording for the owner (#6686): Figma's own "Page 1" went, in Set up file's summary and a first build's. */
+const FIRST_PAGE_GONE = 'removed the empty Page 1';
+
 const fileSetup = async (sink: ActionSink): Promise<void> => {
   const held = holdCover;
   try {
@@ -3090,8 +3097,8 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     const coverNote = coverLine(cover);
     // #4469: the component manifest, written so a set-up file holds one, its sets that are gone dropped.
     await noteManifest(() => []);
-    const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
-    sink.data({ fileSetup: { pagesCreated: scaffold.created, fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
+    const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${scaffold.removedFirstPage ? `, ${FIRST_PAGE_GONE}` : ''}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
+    sink.data({ fileSetup: { pagesCreated: scaffold.created, ...(scaffold.removedFirstPage ? { firstPageRemoved: true } : {}), fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
     // #6016: a part Figma refused is a warning, and the setup is still complete, so Update file's run goes on. DRAFT headline.
     const partly = movesRefused || !!cover.refused;
     sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });

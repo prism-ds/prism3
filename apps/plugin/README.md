@@ -317,6 +317,11 @@ Rules, all enforced in the config + `test-file-setup.ts`:
   labels only, no content.
 - **Dividers are native** — `figma.createPageDivider()` (default name `---`, `isPageDivider` true), matched
   back by the flag, not the name (so a repeated `---` is not an idempotency hazard). One before each section.
+- **The canvas is #F7F7F7** (#6692), written when a page is made. Update file also sets it on a page Prism3 made that
+  is still exactly the white it was given before; a page with any other color stays. A divider has no canvas.
+- **Figma's own empty "Page 1" goes** (#6686), last, once Prism3's pages are there. It is the only page a setup or a build
+  deletes: it must have that name in English, no layer and no guide, and not be the only page. A component build does the
+  same in a file with no Cover.
 - **`↳ ` prefix** (U+21B3 + space) on every component page; `Cover` and the section headers have none.
 - **Components and Subcomponents pages are alphabetical** (#2568, owner decisions Q260 A and Q265 B), each
   section within itself, by visible name without the `↳ `, case-insensitive — the section's `alphabetical`

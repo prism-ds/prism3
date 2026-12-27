@@ -2,7 +2,7 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the Update file checklist for #3264). -->
 
-Setting up a file gives it the page structure Prism3 builds into, plus the helper components the other steps draw with. <!-- src: apps/plugin/src/main.ts@"const fileSetup = async".."}\n};"#0a0529ce --> It also writes the file's component manifest, the list of Prism3 sets agents read, and drops any set no longer in the file. <!-- src: apps/plugin/src/main.ts@"// #4469: the component manifest, written so"#0b6f2e6c -->
+Setting up a file gives it the page structure Prism3 builds into, plus the helper components the other steps draw with. <!-- src: apps/plugin/src/main.ts@"const fileSetup = async".."}\n};"#3d365679 --> It also writes the file's component manifest, the list of Prism3 sets agents read, and drops any set no longer in the file. <!-- src: apps/plugin/src/main.ts@"// #4469: the component manifest, written so"#0b6f2e6c -->
 It is the first item of the **Updates** drawer's Queue, **Set up file**, listed while the file isn't set up yet, or lacks something setup builds: "The pages, and the templates for their headers and labels." <!-- src: apps/studio/src/state/update-file.ts@"setup: 'Set up file'".."setupSub: 'The pages" -->
 
 ## Set up a new file
@@ -25,6 +25,10 @@ The file's page list ends up in this order: <!-- src: apps/plugin/src/file-taxon
 - A divider, then `Sandbox`, with `↳ File Components`
 
 The dividers are Figma's own `---` divider pages. <!-- src: apps/plugin/test-update-apply.ts@"const pg = (name: string, isPageDivider = false): P => ({ name, isPageDivider, appendChild() {} });\n  const pages: P[] = [pg('Cover'), pg('---', true), pg('Components'), pg('↳ Tabs'), pg('↳ Divider'), pg('Notes'), pg('↳ Badge'), pg('↳ Tag')," --> The section pages (Foundations, Components, Subcomponents, Sandbox) are empty headers in the page list. <!-- src: apps/plugin/src/file-taxonomy.ts@"* The owner-confirmed".."* between sections, "#53a54c27 -->
+
+Each page Prism3 makes has a light gray canvas, `#F7F7F7`, so white boards stand out from it. A page you color yourself keeps its color. <!-- src: apps/plugin/src/update-plan.ts@"export const canvasLine".."to #F7F7F7" -->
+
+Figma's own empty `Page 1` is removed. It stays if it holds anything, if you renamed it, or if Figma is set to a language that names it otherwise. <!-- src: apps/plugin/src/file-setup.ts@"const FIGMA_FIRST_PAGE".."const isEmptyFirstPage" -->
 
 Component pages are not created here. Each component page, such as `↳ Buttons` or `↳ Checkbox`, appears the first time a set for it is added, so a file never holds empty component pages. <!-- src: apps/plugin/src/file-taxonomy.ts@"{ page: 'Buttons', defs".."// #2343 PR 5: the social" --> `↳ Icons & assets`, under Foundations, appears the same way. <!-- src: apps/plugin/src/file-taxonomy.ts@"{ page: 'Icons & assets" --> Pages under Components and Subcomponents sit in alphabetical order. <!-- src: apps/plugin/src/file-taxonomy.ts@"// Alphabetical in the file (".."alphabetical: true,"#e05beba2 --> <!-- src: apps/plugin/src/file-taxonomy.ts@"// Alphabetical in the file too".."alphabetical: true,"#6345de6b -->
 

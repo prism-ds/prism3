@@ -912,6 +912,30 @@ await section('size/pages', async () => {
     `size/pages: dialog is placed on '↳ Dialog' first, and every one of its chunks switches to '↳ Dialog' (${dialog.map((s) => `${s.kind}:${pageOf(s)}`).slice(0, 2).join(', ')}, …)`);
 });
 
+/* ── first page (#6686) ──────────────────────────────────────────────────────────────────────────────── */
+// An agent's pasted scripts never run Set up file, so the script that places a set removes Figma's own empty "Page 1".
+// Mutation: the call dropped from `placeOnPage` → `first page/pasted`.
+await section('first page', async () => {
+  const place = number(componentScripts(PARITY[1][1], ['badge'])).filter((s) => s.kind === 'component-place');
+  const paste = async (layers: unknown[]) => {
+    const pages: any[] = [];
+    const add = (name: string, isPageDivider = false, children: unknown[] = []) => { const p = { type: 'PAGE', name, isPageDivider, children, guides: [], loadAsync: async () => {}, remove() { pages.splice(pages.indexOf(p), 1); } }; pages.push(p); return p; };
+    let current = add('Page 1', false, layers);
+    const host = {
+      root: { children: pages, insertChild: (i: number, n: unknown) => { const at = pages.indexOf(n); if (at >= 0) pages.splice(at, 1); pages.splice(i, 0, n); } },
+      get currentPage() { return current; },
+      createPage: () => add(''), createPageDivider: () => add('---', true),
+      setCurrentPageAsync: async (p: typeof current) => { current = p; }, loadAllPagesAsync: async () => {},
+    };
+    const r: StepReport = await new AsyncFunction('figma', place[0].js)(host);
+    return { r, names: pages.map((p) => p.name), on: current.name, canvas: (pages.find((p) => p.name === '↳ Badge')?.backgrounds?.[0] as any)?.color?.r };
+  };
+  const a = await paste([]), b = await paste([{}]);
+  ok(place.length === 1 && a.r.ok && (a.r.host as any)?.firstPageRemoved === true && !a.names.includes('Page 1') && a.on === '↳ Badge' && a.canvas === 247 / 255,
+    `first page/pasted: an agent's first build removes the empty "Page 1", says so, and makes its page #F7F7F7 (${a.names.join(', ')}; ${a.r.threw ?? 'ok'})`);
+  ok(b.r.ok && !(b.r.host as any)?.firstPageRemoved && b.names.includes('Page 1'), `first page/pasted, in use: one with a layer on it stays (${b.names.join(', ')})`);
+});
+
 /* ── size/one member (#3418) ─────────────────────────────────────────────────────────────────────────── */
 // The header's rule: a single indivisible unit that will not fit is a THROWN ERROR, never a script over the ceiling. A
 // set's indivisible unit is one member in a chunk, and `planSetChunks` ships it alone and over budget rather than

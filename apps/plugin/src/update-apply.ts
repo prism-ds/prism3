@@ -57,7 +57,7 @@ import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, ke
 import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, saysNow, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
-import { reorderPages, stripNestPrefix } from './file-setup';
+import { reorderPages, setPageCanvas, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
 import { unplacedMiss } from './style-guide';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
@@ -68,7 +68,7 @@ import { withDocBlock } from './doc-block';
 import { docPanelReaches, isLivePanel, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -107,6 +107,8 @@ export const previewHashOf = (r: UpdatePreview): string =>
   // A set's move (#2542), the page list (#2568) and the set's blockers are in the hash, so a set or a page someone moves,
   // or a font or variable that comes or goes (#2601), between the check and the confirm refuses the apply.
   fnv(JSON.stringify([r.sets.map((s) => [s.set, s.previewHash, ...(s.setMove ? [s.setMove] : []), ...(s.blockers.length ? [s.blockers] : []), ...(s.furniture ? [s.furniture] : [])]), r.missing, r.refused, ...(r.pages ? [r.pages] : []),
+    // #6692: the pages whose canvas is still white, only when there are any.
+    ...(r.canvas ? [{ canvas: r.canvas }] : []),
     // #6414: the sets that move along with a panel, the same way.
     ...(r.rides ? [{ rides: r.rides }] : []),
     // #2989: the sets to move to their pages, only when there are any, so a file with none hashes as it did before.
@@ -340,6 +342,9 @@ export type ApplyResult = {
   rode?: string[];
   /** #2568 — the component pages the apply put in alphabetical order, by full page name. Absent when none. */
   reordered?: string[];
+  /** #6692 — the pages whose canvas the apply set to #F7F7F7, and any Figma refused, by full page name. Absent when none. */
+  canvas?: string[];
+  canvasRefused?: string[];
   /** #2989 — the sets moved to the page the taxonomy names now, and the pages that left empty (never deleted). Absent
    *  when none. */
   relocated?: PageMove[];
@@ -1763,6 +1768,8 @@ export const applyUpdate = async (
   const moving = preview.sets.filter((p) => p.setMove && !p.blockers.length);
   // THE PAGE ORDER (#2568) is work of its own: a file whose sets are all up to date can still have pages to reorder.
   const reorder = !!preview.pages?.length && typeof host.root.insertChild === 'function' && !!host.root.children;
+  // THE PAGE CANVAS (#6692) is work of its own the same way.
+  const painting = !!preview.canvas?.length && !!host.root.children;
   // THE SETS ON A FORMER PAGE (#2989) are work of their own too, on a host that can make and move pages.
   const relocate = !!preview.pageMoves?.length && !!host.root.children && typeof (host as unknown as { createPage?: unknown }).createPage === 'function'
     && typeof (host as unknown as { loadAllPagesAsync?: unknown }).loadAllPagesAsync === 'function';
@@ -1775,10 +1782,10 @@ export const applyUpdate = async (
   const about = aboutIsWork(preview.about) || coverIsWork(preview.cover);
   // THE ICONS TICKED FOR REMOVAL (#4100) are work of their own: the version below is saved before any is removed.
   const retiring = !!opts.choices?.retire?.length;
-  if (!ready.length && !moving.length && !reorder && !relocate && !retable && !headering && !furnishing.length && !about && !retiring) { await clearUnread(); await settle(host, targets, preview, res, opts); await finishAbout(host, api, preview, res, opts.today); return res; }
+  if (!ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !furnishing.length && !about && !retiring) { await clearUnread(); await settle(host, targets, preview, res, opts); await finishAbout(host, api, preview, res, opts.today); return res; }
   // THE ABOUT FRAME ALONE SAVES NO VERSION (owner decision Q498 B): no set changes, so Q7's way back has nothing to
   // cover. `settle` still saves one before any re-spacing it finds, as for any other second write.
-  if (!ready.length && !moving.length && !reorder && !relocate && !retable && !headering && !furnishing.length && !retiring) {
+  if (!ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !furnishing.length && !retiring) {
     res.aboutOnly = true;
     await clearUnread();
     await settle(host, targets, preview, res, opts);
@@ -1800,7 +1807,7 @@ export const applyUpdate = async (
   // Refused or unavailable, nothing is written.
   const setIds = [...new Set([...ready.map((x) => x.p.set), ...moving.map((p) => p.set), ...furnishing.map((p) => p.set), ...(relocate ? preview.pageMoves!.map((m) => m.set) : [])])];
   try {
-    res.version = (await saveVersion(host, { run: 'update', sets: setIds.map((set) => ({ set, name: opts.nameOf?.(set) })), pageOrder: reorder, about: aboutIsWork(preview.about), cover: coverIsWork(preview.cover), pageMoves: relocate, headers: headering })).title;
+    res.version = (await saveVersion(host, { run: 'update', sets: setIds.map((set) => ({ set, name: opts.nameOf?.(set) })), pageOrder: reorder, canvas: painting, about: aboutIsWork(preview.about), cover: coverIsWork(preview.cover), pageMoves: relocate, headers: headering })).title;
   } catch (err) {
     res.refusedAll = `the named version could not be saved (${failureDetail(err)}), so nothing was written`;
     return res;
@@ -1818,6 +1825,11 @@ export const applyUpdate = async (
     const root = host.root;
     const done = reorderPages({ root: { get children() { return root.children ?? []; }, insertChild: (i, p) => root.insertChild!(i, p) } });
     if (done.length) res.reordered = done;
+  }
+  if (painting) {
+    const done = setPageCanvas(host.root.children!);
+    if (done.set.length) res.canvas = done.set;
+    if (done.refused.length) res.canvasRefused = done.refused;
   }
   // THE SETS ON A FORMER PAGE MOVE NEXT (#2989), before any set is written, so each set below is updated, furnished and
   // re-spaced on the page it now belongs on. Moved, never rebuilt: every id, instance and hand edit comes with it.
@@ -1876,7 +1888,7 @@ export const applyUpdate = async (
   // #6014: a Stop pressed during those moves is heard here, so no set is written and, in `settle`, no labels drawn.
   if (opts.stop?.()) {
     halt(0);
-    if (res.reordered || res.relocated || res.emptied || res.relocatedTables || res.headers || res.upgraded || res.rerecorded) res.halted!.moved = true;
+    if (res.reordered || res.canvas || res.relocated || res.emptied || res.relocatedTables || res.headers || res.upgraded || res.rerecorded) res.halted!.moved = true;
   }
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
     if (res.halted) break;
@@ -2376,6 +2388,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   for (const x of r.refused) { lines.push(`${x.def}: not updated. ${x.reason}.`); causes.push(cause('bad', x.def, CAUSE_WHAT.notUpdated, [`${x.reason}.`])); }
   // Owner-approved wording (#2568, Q264 A), the dry run's "to reorder" as done.
   if (reordered) lines.push(`Component pages: ${reordered} reordered (${r.reordered!.map(stripNestPrefix).join(', ')}).`);
+  if (r.canvas) lines.push(canvasLine(r.canvas, true));
+  if (r.canvasRefused) { const line = canvasRefusedLine(r.canvasRefused); lines.push(line); causes.push(cause('warn', null, CAUSE_WHAT.updated, [line])); }
   // #2989: the sets moved to their pages, and any page the move left empty, for the owner to delete by hand.
   if (relocated || tablesMoved) lines.push(pageMovesLine([...(r.relocated ?? []), ...(r.relocatedTables ?? [])], true));
   // #5144 (DRAFT wording, pre-approved): a table the move could not place stays where it was, named as the style-guide run names it.
@@ -2439,6 +2453,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       : tablesMoved ? `✓ ${n(tablesMoved, 'table')} moved to ${tablesMoved === 1 ? 'its page' : 'their pages'}`
                       // DRAFT wording for the owner (#3172): a run whose only work was a block header.
                       : headers ? `✓ ${n(headers, 'section header')} placed`
+                      // DRAFT wording for the owner (#6692): a run whose only page work was the canvas.
+                      : r.canvas ? `✓ ${n(r.canvas.length, 'page')} recolored`
                       // #4938: a run whose only set work was descriptions wrote to its sets, so never "already up to date". The
                       // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
                       : described ? `✓ ${n(written, 'set')} updated`
@@ -2464,17 +2480,19 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   }
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
-  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !iconFaults.length && !refusedFrames.length;
+  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !r.canvasRefused && !iconFaults.length && !refusedFrames.length;
   const breaking = breakingClause(r.outcomes);
   // #5144: a table left unplaced is never a bare ✓: the mark turns ⚠ and the clause says how many.
   const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
-  const headMark = notPlaced || iconFaults.length || refusedFrames.length ? headline.replace(/^✓/u, '⚠') : headline;
+  // DRAFT clause for the owner (#6692), the same way.
+  const canvasClause = r.canvasRefused ? ` · ${n(r.canvasRefused.length, 'page')} not recolored` : '';
+  const headMark = notPlaced || r.canvasRefused || iconFaults.length || refusedFrames.length ? headline.replace(/^✓/u, '⚠') : headline;
   const framesClause = refusedFrames.length ? `${refusedFrames.map(([name]) => name).join(' and ')} not drawn` : '';
   // With nothing else done, the refused frame is the whole headline: "already up to date" would say more than happened.
   const head = !framesClause ? headMark : /^⚠ (already up to date|No changes found)$/u.test(headMark) ? `⚠ ${framesClause}` : `${headMark} · ${framesClause}`;
   // #4100: icons removed beside other work are never left out of the headline.
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
-  return { ok, completed, headline: `${head}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written,
+  return { ok, completed, headline: `${head}${unplacedClause}${canvasClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written,
     // #5866: a clean run that still leaves something to look at, so the panel does not let it go with a toast.
     ...(held || whole || breaking ? { look: true as const } : {}), results: setResults(r) };
 };
