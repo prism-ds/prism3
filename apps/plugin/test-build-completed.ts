@@ -68,9 +68,8 @@
  * after the usage panel (Q2830.3 A: specs are drawn on request only) → `specs/never on build`, `specs/never on update`.
  * #3091 (section 6d): `watchSets`' listener a no-op, so a set deleted or added by hand stays miscounted until the next
  * read → `hand/delete` and `hand/add`.
- * #4881 (section 8e): the `spec-page` re-post after `postVerdict` dropped → `specpage/after a build`.
- * The panel's Draw specs (section 8) scoped to the file, not the current page (`main.ts`'s `draw-specs` case passing
- * `'file'`, or `specTargets` ignoring `page`) → `specs/this page`. Draw specs' causes dropped (sections 8a, 8b, #3404) →
+ * Update file's Specs step (section 8) drawing the whole file, not what is due (`main.ts`'s `draw-specs` case passing
+ * `'file'`) → `causes/draw specs none`. Draw specs' causes dropped (sections 8a, 8b, #3404) →
  * `causes/draw specs noted`, `causes/draw specs none`, `causes/draw specs refused`, `causes/every verdict`; their kind
  * taken from what was drawn, not the mark (a ✗ cause under ⚠, against Q89 A) → `causes/draw specs refused`; ✓ put back
  * for a run that drew every panel with a note (against Q90 A) → `causes/draw specs noted`; section 8c's some-drawn
@@ -1187,23 +1186,23 @@ ok(afterHold.some((m) => m.def === 'badge') && afterHold.some((m) => m.done === 
   shim.loadAllPagesAsync = loadAll7;
 }
 
-// 8. #2830 Q2830.3 A: Documentation › Specs' Draw specs, the panel's `draw-specs`, through `main.ts`'s own switch and the
-//    real `drawSpecs`. It draws for the sets on the CURRENT page only: the file holds Badge and Switch row (sections 1 and
-//    6) on pages of their own, the current page is Switch row's, and the panel's message names nothing else. The expected
-//    sets are literals; the actual side is the spec panels tagged in the file after the run.
+// 8. #4876: Update file's Specs step, the panel's `draw-specs`, through `main.ts`'s own switch and the real `drawSpecs`. It
+//    draws the specs Docs keeps that are missing or behind, whatever page is open: the file holds Badge and Switch row
+//    (sections 1 and 6), and keeps a spec for Switch row alone. The expected sets are literals; the actual side is the spec
+//    panels tagged in the file after the run.
 const pageOfSet = (id: string): ShimPage | undefined => pages.find((p) => p.children.some((c) => c.type === 'COMPONENT_SET' && c.name === id));
 const rowPage = pageOfSet(LEVER_DEF);
 ok(!!rowPage && !!pageOfSet('badge') && rowPage !== pageOfSet('badge') && !specPanels().length,
   `fixture: Badge and ${LEVER_DEF} sit on pages of their own, and no spec panel is in the file yet (${pageOfSet('badge')?.id}, ${rowPage?.id}, ${specPanels().length})`);
-// #5416: the file keeps a spec for every component, or the draw is refused (held in `test-docs-choices.ts`).
-panelsOn();
+const keepSpecs = (...list: string[]): void => { sharedData.set(DOCS_KEY, JSON.stringify({ panels: true, cover: true, styleGuide: null, panelsAdded: true, specs: { choice: 'chosen', list } })); };
+keepSpecs(LEVER_DEF);
 const shownPage = shim.currentPage;
-shim.currentPage = rowPage;
+shim.currentPage = pageOfSet('badge')!;
 const drew = await askRun({ type: 'draw-specs' }, 'component-update-result');
 shim.currentPage = shownPage;
 const specDefs = (): string[] => { const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)]; return [...new Set(pages.flatMap((p) => p.children.flatMap(walk)).map((n) => readSpecTag(n)?.def).filter((d): d is string => !!d))].sort(); };
 ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. drew 1 specs sheet/.test(String(drew.headline)),
-  `specs/this page: the panel's Draw specs draws the spec panel for the set on the current page alone, ${LEVER_DEF}, not Badge on its own page ("${drew?.headline}": ${String(drew?.summary ?? '').slice(0, 160)}; tagged ${JSON.stringify(specDefs())})`);
+  `specs/due: Update file's step draws the one spec the file keeps, ${LEVER_DEF}, not Badge, whose page is open ("${drew?.headline}": ${String(drew?.summary ?? '').slice(0, 160)}; tagged ${JSON.stringify(specDefs())})`);
 
 // 8a. #3404 Q90 A: section 8's run drew its one panel, but with a note, so it is not ok, and its headline says so with ⚠,
 //     not ✓; Q89 A: its cause's kind follows that mark, `warn`. Literal, the note as the fixture words it. Mutation: the
@@ -1216,25 +1215,23 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
 }
 
 // 8b. #3404: a Draw specs verdict that is not ok says why. Two runs through the panel's `draw-specs` and the real
-//     `drawSpecs`: from a page with no set on it (✗, nothing drawn), and from Switch row's page while the host refuses
+//     `drawSpecs`: with nothing due (✗, nothing drawn), and with Badge's due while the host refuses
 //     every new frame (the family's panel fails, caught and reported). The causes expected are literal: the run's own,
 //     worded by its headline, its kind from its mark (Q89 A: ⚠ → warn, as `runCause`), its reasons the items its lines
 //     print. Mutations: Draw specs' causes dropped → `causes/draw specs none`, `causes/draw specs refused` and
 //     `causes/every verdict`; the kind taken from what was drawn (a ✗ cause under ⚠) → `causes/draw specs refused`.
 {
-  const bare = mkPage(false);
-  shim.currentPage = bare;
   const none = await askRun({ type: 'draw-specs' }, 'component-update-result');
   ok(none?.ok === false && none?.headline === '✗ no sets to spec'
-    && JSON.stringify(none?.causes) === JSON.stringify([{ kind: 'bad', subject: null, what: 'no sets to spec', reasons: ["No family's lead set is on this page."] }]),
-    `causes/draw specs none: with no set on the page, the verdict's cause is the run's own, the summary its reason (${JSON.stringify({ headline: none?.headline, causes: none?.causes })})`);
-  shim.currentPage = rowPage;
+    && JSON.stringify(none?.causes) === JSON.stringify([{ kind: 'bad', subject: null, what: 'no sets to spec', reasons: ["No family's lead set is in this file."] }]),
+    `causes/draw specs none: with nothing due, the verdict's cause is the run's own, the summary its reason (${JSON.stringify({ headline: none?.headline, causes: none?.causes })})`);
+  keepSpecs(LEVER_DEF, 'badge');
   const realFrame = shim.createFrame;
   shim.createFrame = () => { throw new Error('in createFrame: refused'); };
   const refused = await askRun({ type: 'draw-specs' }, 'component-update-result');
   shim.createFrame = realFrame;
-  shim.currentPage = shownPage;
-  const want = `No specs sheet for ${LEVER_DEF}: Figma refused the write (Error: in createFrame: refused)`;
+  panelsOn();
+  const want = `No specs sheet for badge: Figma refused the write (Error: in createFrame: refused)`;
   ok(refused?.ok === false && refused?.headline === '⚠ drew 0 of 1 specs sheets'
     && JSON.stringify(refused?.causes) === JSON.stringify([{ kind: 'warn', subject: null, what: 'drew 0 of 1 specs sheets', reasons: [want] }]),
     `causes/draw specs refused: a panel the host refused is the verdict's cause, its line the reason (${JSON.stringify({ headline: refused?.headline, causes: refused?.causes })})`);
@@ -1267,76 +1264,16 @@ ok(JSON.stringify(specDefs()) === JSON.stringify([LEVER_DEF]) && !!drew && /^. d
     `causes/draw specs threw: a run that threw is a failure, as its ✗ headline, the error its reason (${JSON.stringify({ headline: threw?.headline, causes: threw?.causes })})`);
 }
 
-// 8d. #4881 (owner decision A): Docs › Specs hears, before any press, which family leads' sets are on the current page
-//     (`spec-page`), through `main.ts`'s own switch and Figma's page-change event. Expected lists are literals: Switch
-//     row's page holds the switch-row lead (its nested switch-control is a member, not a lead); a page with no set holds
-//     none; a page change says the new page's list without being asked. The shim's pages carry no search of their own,
-//     so each page here gets Figma's, walking its children. Mutations: `postSpecPage` posting every lead in the file →
-//     `specpage/bare`; the `currentpagechange` listener not registered → `specpage/follows`.
-{
-  const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)];
-  const searchable = (p: any): any => { p.findAllWithCriteria ??= (c: { types: string[] }) => walk(p).slice(1).filter((n) => c.types.includes(n.type)); return p; };
-  const bare = searchable(mkPage(false));
-  searchable(rowPage);
-  shim.currentPage = rowPage;
-  const onRow = (await ask({ type: 'spec-page-request' }, 'spec-page')).at(-1);
-  ok(JSON.stringify(onRow?.defs) === JSON.stringify(['switch-row']),
-    `specpage/request: asked on Switch row's page, the host names its one lead set (${JSON.stringify(onRow)})`);
-  shim.currentPage = bare;
-  const onBare = (await ask({ type: 'spec-page-request' }, 'spec-page')).at(-1);
-  ok(JSON.stringify(onBare?.defs) === JSON.stringify([]),
-    `specpage/bare: asked on a page with no set, the host names none (${JSON.stringify(onBare)})`);
-  const pageChange = async (to: unknown): Promise<any> => {
-    shim.currentPage = to;
-    posted.length = 0;
-    for (const fn of listeners['currentpagechange'] ?? []) fn(undefined);
-    return posted.filter((m) => m?.type === 'spec-page').at(-1);
-  };
-  const toRow = await pageChange(rowPage);
-  const toBare = await pageChange(bare);
-  ok(JSON.stringify(toRow?.defs) === JSON.stringify(['switch-row']) && JSON.stringify(toBare?.defs) === JSON.stringify([]),
-    `specpage/follows: each page change in Figma says the new page's lead sets, unasked (to Switch row's page ${JSON.stringify(toRow)}, to a bare page ${JSON.stringify(toBare)})`);
-  shim.currentPage = shownPage;
-
-  // 8e. #4881, the third trigger (the #4906 review, should-fix 1): a components write re-posts the page's list after its
-  //     verdict, unasked, so the line beside Draw specs is true once a build lands a set on the page in view. From a bare
-  //     page, the panel builds Progress, a set the file does not hold yet; the build moves the view to the page it lands on, as Figma's does (`setCurrentPageAsync`,
-  //     made real for this run alone and firing no page-change event, so the verdict is the only thing that can post).
-  //     Expected: after the verdict, with no `spec-page-request` sent, a `spec-page` naming Progress, literal. Mutation: the
-  //     re-post after `postVerdict` dropped (`main.ts`) → `specpage/after a build`.
-  shim.currentPage = bare;
-  const realSetPage = shim.setCurrentPageAsync;
-  shim.setCurrentPageAsync = async (p: unknown) => { shim.currentPage = searchable(p); };
-  const landed = await build('progress');
-  shim.setCurrentPageAsync = realSetPage;
-  const at = posted.findIndex((m) => m?.type === 'component-result');
-  const after = posted.slice(at + 1).filter((m) => m?.type === 'spec-page');
-  ok(at >= 0 && landed?.completed === true && !!pageOfSet('progress') && shim.currentPage === pageOfSet('progress')
-    && after.length > 0 && JSON.stringify(after.at(-1)?.defs) === JSON.stringify(['progress']),
-    `specpage/after a build: a build from a bare page that lands Progress on the page in view says that page's lead sets after its verdict, unasked (${JSON.stringify({ headline: landed?.headline, inView: shim.currentPage === pageOfSet('progress'), after })})`);
-  shim.currentPage = shownPage;
-}
-
-// 9. The review of #3034 (Nit 1, and its gap): `specTargets` counts two sets of one name over the WHOLE file before it
-//    keeps the current page's, so the panel's Draw specs skips the family the agent's whole-file command skips; and it
-//    knows the page by its id, not by the object (the plugin API is not promised to hand back one object per page). The
-//    file is literal plain nodes: Badge twice, once on each of two pages, and Switch row once. The page passed in is a
-//    fresh object carrying the id, never the page node itself.
+// 9. Two sets of one name (the review of #3034): `specTargets` skips that family and says why, and draws the others. The file is
+//    literal plain nodes: Badge twice, once on each of two pages, and Switch row once.
 {
   const { specTargets } = await import('./src/spec-panel');
   const p1 = { id: '9:1', type: 'PAGE', parent: null }, p2 = { id: '9:2', type: 'PAGE', parent: null };
   const set = (name: string, parent: unknown) => ({ type: 'COMPONENT_SET', name, removed: false, parent });
   const nodes = [set('badge', p1), set('badge', p2), set(LEVER_DEF, p1)];
-  const api = { root: { findAllWithCriteria: () => nodes } } as unknown as Parameters<typeof specTargets>[0];
-  const onPage = specTargets(api, undefined, { id: '9:1' });
-  const inFile = specTargets(api);
-  const names = (r: ReturnType<typeof specTargets>) => r.targets.map((t) => t.def.id).sort();
-  const twice = (r: ReturnType<typeof specTargets>) => r.skipped.some((x) => /badge: the file has 2 sets named badge/.test(x));
-  ok(JSON.stringify(names(onPage)) === JSON.stringify([LEVER_DEF]) && twice(onPage) && JSON.stringify(names(inFile)) === JSON.stringify([LEVER_DEF]) && twice(inFile),
-    `specs/one rule: two sets named badge on two pages are skipped by the panel's Draw specs as by the agent's command, counted over the file (page ${JSON.stringify({ targets: names(onPage), skipped: onPage.skipped })}; file ${JSON.stringify({ targets: names(inFile), skipped: inFile.skipped })})`);
-  const other = specTargets(api, undefined, { id: '9:2' });
-  ok(names(other).length === 0 && twice(other),
-    `specs/page by id: a fresh object for page 9:2, which holds the other badge alone, skips that badge for its twin and draws nothing (${JSON.stringify({ targets: names(other), skipped: other.skipped })})`);
+  const inFile = specTargets({ root: { findAllWithCriteria: () => nodes } } as unknown as Parameters<typeof specTargets>[0]);
+  ok(JSON.stringify(inFile.targets.map((t) => t.def.id)) === JSON.stringify([LEVER_DEF]) && inFile.skipped.some((x) => /badge: the file has 2 sets named badge/.test(x)),
+    `specs/one rule: two sets named badge on two pages are skipped, and the skip is said (${JSON.stringify(inFile.skipped)})`);
 }
 
 // #3326 PR 1 review S2: A BUILD WITH MISSES OF ITS OWN. Tag binds variables and styles this file does not hold, so its

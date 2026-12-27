@@ -9,7 +9,7 @@
  * part missing`; None saying "up to date" → `none: …`; a failed item said again as due → `failed: said once`; `off` or `unknown`
  * left out → `off`, `unknown`; the empty state read from the choices alone → `empty: …`.
  */
-import { bySheet, docsLines, sheetChoice, sheetItems, sheetsBy, withOption, withSheetPicked } from './src/state/docs-page';
+import { bySheet, docsFoot, docsLines, sheetChoice, sheetItems, sheetsBy, usageSheetsOf, withOption, withSheetPicked } from './src/state/docs-page';
 import { guidesRunOf, readSaved } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
@@ -30,7 +30,7 @@ is(docsLines('usage', row({ drawn: ['a'], toDraw: ['b'], stale: [{ id: 'c', why:
 is(docsLines('usage', row({ stale: [{ id: 'a', why: ['moved'] }, { id: 'b', why: ['look', 'words'] }, { id: 'c', why: ['look'] }] })),
   [{ tone: 'due', text: '3 components out of date: Prism3 draws them differently now, and a component was moved' }], 'reasons: the commonest first, two at most');
 is(docsLines('specs', row({ choice: 'none', drawn: ['a'] })), [{ tone: 'none', text: '1 component drawn' }, { tone: 'none', text: 'None keeps what is drawn until you remove it in Updates › Clean up.' }], 'none: what is drawn stays, and is not called up to date');
-is(docsLines('usage', row({ unknown: ['a', 'b'] })), [{ tone: 'none', text: '2 components not checked yet. Update file checks them.' }], 'unknown: said, never as up to date');
+is(docsLines('usage', row({ unknown: ['a', 'b'] })), [{ tone: 'none', text: '2 components not checked yet. Check them in Updates.' }], 'unknown: said, never as up to date');
 is(docsLines('usage', row({ off: ['a'] })), [{ tone: 'none', text: '1 component left as it is: updates are off' }], 'off: said, never as due');
 is(docsLines('specs', row({ drawn: ['a'], toDraw: ['b', 'c'], failed: [{ id: 'b', reason: '"Notes" is in the way' }] })),
   [{ tone: 'bad', text: 'Couldn’t draw 1 component: "Notes" is in the way' }, { tone: 'due', text: '1 component to draw' }, { tone: 'ok', text: '1 component up to date' }], 'failed: said once, with its reason, and the rest still due');
@@ -65,6 +65,21 @@ is([under.choice, under.list], ['chosen', ['b', 'c', 'd']], 'unpick under All: e
 const opt = withOption(cat, rec({ choice: 'chosen', list: ['a1'] }), { ...rec({}).opt, rem: true });
 is([opt.opt.rem, opt.added], [true, ['a1', 'b']], 'option: every sheet already drawn is asked for again');
 is(withOption(cat, rec({ choice: 'none' }), rec({}).opt).added, [], 'option: under None nothing is');
+
+// ── the foot (Q-DX2 A) ── (mutations: `waits` still counted → `foot: a sheet that waits`; an unknown read as current → `foot: unknown`)
+const none = row({ choice: 'none' });
+const st = (o: object): any => ({ guides: none, usage: none, specs: none, cover: none, ...o });
+is(docsFoot(null), { runs: [], text: 'Reading this file…', waits: null }, 'foot: still reading');
+is(docsFoot(st({}), false), { runs: [], text: 'Opens Updates, which sets this file up first.', waits: null, opens: true }, 'foot: a file not set up');
+is(docsFoot(st({})), { runs: [], text: 'Nothing is chosen yet.', waits: null }, 'foot: nothing chosen');
+is(docsFoot(st({ usage: row({ drawn: ['a'] }) })), { runs: [], text: 'Docs are up to date.', waits: null }, 'foot: all current');
+is(docsFoot(st({ usage: row({ drawn: ['a'], unknown: ['b'] }) })).text, 'Nothing to draw.', 'foot: unknown is not called up to date');
+is(docsFoot(st({ specs: row({ toDraw: ['a'] }), guides: row({ toDraw: ['t'] }) })), { runs: ['guides', 'specs'], text: '2 to draw: Style guides, Specs. Saves a version first.', waits: null }, "foot: to draw, in the page's order");
+is(docsFoot(st({ cover: row({ stale: [{ id: 'cover', why: ['name'] }] }) })).text, '1 to update: Cover. Saves a version first.', 'foot: to update');
+const held = row({ toDraw: ['c'], stale: [{ id: 'a', why: ['words'] }, { id: 'b', why: ['look'] }], waits: ['a', 'c'] });
+is(usageSheetsOf(held), ['b'], 'foot: a run updates the sheet that waits for nothing');
+is(docsFoot(st({ usage: held })), { runs: ['usage'], text: '1 to update: Usage. Saves a version first.', waits: 'Usage for 2 components waits: the components are out of date too. Update them in Updates.' }, 'foot: a sheet that waits for its component is said, and not counted');
+is(docsFoot(st({ usage: row({ stale: [{ id: 'a', why: ['words'] }], waits: ['a'] }) })), { runs: [], text: 'Nothing to draw.', waits: 'Usage for 1 component waits: the component is out of date too. Update it in Updates.' }, 'foot: only waiting ones, so nothing runs');
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${executed} assertions executed` : `\n✅ ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

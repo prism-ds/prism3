@@ -5,11 +5,12 @@
  *
  * A ROW IS THE SAME THINGS, ALWAYS: its name; its state in this file, from the host (`docs-state`, worded in
  * `state/docs-page.ts`); and the choice None, All or Chosen (#5410). Chosen opens one list with a search, the same for sheets
- * and for components. Style guides keeps its options behind Options. Two rows aren't there yet: Cover keeps its add and its
- * switch until build brief PR 7, and Specs keeps Draw specs, for the page open in Figma, until PR 4's one button.
+ * and for components. Style guides keeps its options behind Options. One row isn't there yet: Cover keeps its add and its
+ * switch until build brief PR 7.
  *
- * CHOOSING DRAWS NOTHING. Update file draws what the rows say is to draw or out of date, so the three "Add ... to file"
- * buttons are gone: choosing All did what they did. An option changed asks for the drawn sheets again (`withOption`).
+ * CHOOSING DRAWS NOTHING. The one button at the foot, Update file, draws what the rows say is to draw or out of date (Q-DX2 A):
+ * it opens Updates on a run of the Docs rows alone (`openUpdateFile`), so there is still one write. The components, Theme and
+ * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`).
  *
  * HOW IT TALKS TO THE REST. It reads the file's settings through `lend.read` and saves through `lend.save`; the state is
  * asked for as the page opens and after each recount (`lend.state.open`). It draws its elements once and paints them in
@@ -18,12 +19,13 @@
  * New strings are DRAFT until the owner has read them on the built page.
  */
 import { subscribe } from '../state/store';
-import type { ActionState, DocSettingsView } from '../state/host-session';
+import type { DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
-import { DOCS_ROW_COPY, bySheet, docsLines, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
+import { DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsFoot, docsLines, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
-import { glyph, h, hook, marked, pageHead, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
+import { glyph, h, hook, pageHead, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
+import { UPDATE_COPY } from '../state/update-file';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
 /** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes what Update file has to draw, `again` re-adds what it holds. */
@@ -43,15 +45,18 @@ export type DocumentationLend = {
   readonly leads: () => readonly DocsItem[];
   /** The style guides' tables in this file, and the ask for them. */
   readonly guides: { readonly read: () => { readonly catalog: StyleGuideCatalog; readonly error: string | null } | null; readonly ask: () => void };
-  /** Specs' Draw specs (Q2830.3 A): its last state, whether another write holds the canvas, why it cannot run now (the
-   *  file's brand did not restore) or null, and the draw itself, for the current page (`draw-specs`). #4881 (owner
-   *  decision A): `sets`, the names of the family leads whose set is on the current page, what the draw would draw:
-   *  empty on a page with none, where Draw specs is off; null until the host has said. `ask` asks the host for them. */
-  readonly specs: {
-    readonly read: () => { readonly state: ActionState; readonly busy: boolean; readonly off: string | null; readonly sets: readonly string[] | null;
-      /** #5416: how many components the page holds, kept or not: `sets` names the kept ones, which are what it draws. */ readonly here: number };
-    readonly ask: () => void;
-    readonly draw: () => void;
+  /** Ask the host for `leads`. */
+  readonly askLeads: () => void;
+  /** #4882 (Q-DX2 A): the button at the foot. `open` starts Update file on the Docs rows, in Updates; `run` is that write while
+   *  it goes, or any run of it, with its Stop; `busy`: another write holds the file. `themeDue`: the theme on screen isn't in
+   *  the file. `adds`: the components a usage or a specs sheet is made from that the file lacks, which a run builds first. */
+  readonly update: {
+    readonly open: () => void;
+    readonly busy: () => boolean;
+    readonly run: () => { readonly what: string; readonly stop: { readonly label: string; readonly disabled: boolean } } | null;
+    readonly stop: () => void;
+    readonly themeDue: () => boolean;
+    readonly adds: () => readonly string[];
   };
   /** #4469: Export manifest: its last state, and the request, which the host answers with the file's manifest. */
   readonly manifest: {
@@ -65,7 +70,7 @@ export const DOCS_COPY = {
   desc: {
     guides: 'The file’s colors, type, sizes and styles, drawn from its own tokens.',
     usage: 'Usage notes beside each component.',
-    specs: 'Measured drawings of a component. Update file draws them for the components you choose, or draw this page’s now.',
+    specs: 'Measured drawings of the components you choose.',
     cover: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   } as Record<DocsOutput, string>,
   /** The choice, for every output (#5410), and the line under All and Chosen. None's is in the row's state. */
@@ -90,14 +95,6 @@ export const DOCS_COPY = {
   notSetUp: 'This file isn’t set up yet. The first Update file sets it up.',
   /** #5414, DRAFT for the owner: the add, until Cover is a row like the others (build brief PR 7). */
   coverAdd: 'Add cover to file',
-  specsDraw: 'Draw specs',
-  /** #5416, DRAFT: beside Draw specs, on a page whose components the file keeps no specs for. */
-  specsNotKept: 'The components on this page aren’t among the ones you chose above.',
-  specsBusy: 'Drawing specs',
-  /** #4881 (owner decision A). DRAFT, for owner approval. Beside Draw specs: on a page with no lead set, where to go; on
-   *  a component page, what will be drawn. Up to three names in full; past three, the first two and how many more. */
-  specsNoPage: 'Open a component page to draw its specs.',
-  specsWill: (names: readonly string[]): string => `Draws specs for ${names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.`,
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
   /** #4469 (owner decision A). DRAFT, for owner approval. */
   manifest: 'Component manifest',
@@ -122,8 +119,10 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   const err = hook(h('p', 'p3-sub p3-sg-error', ''), 'docs-error');
   err.setAttribute('role', 'alert');
   page.append(note, err);
-  root.append(head, page);
-  cleanups.push(() => { head.remove(); page.remove(); });
+  const scroll = h('div', 'p3-review-scroll');
+  scroll.append(page);
+  root.append(head, scroll);
+  cleanups.push(() => { head.remove(); scroll.remove(); });
 
   /** The last record this page saved, while the host has yet to answer every save (#2995, nit 6). Each save is
    *  answered once (`doc-settings`); until the last answer lands, the record is built and painted from this, not the
@@ -324,34 +323,6 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     chooser('specs', card, lend.leads, () => (lend.read() ? known().specs ?? null : null),
       (v) => saveComponents('specs', { choice: v, list: known().specs?.list ?? [] }),
       (id, on) => { const c = known().specs; if (c) saveComponents('specs', withPicked(c, [id], on, lend.leads().map((x) => x.id))); });
-    const draw = hook(h('button', 'p3-btn p3-btn-page'), 'docs-specs-draw');
-    draw.type = 'button';
-    draw.append(pendingLabel(DOCS_COPY.specsDraw, DOCS_COPY.specsBusy));
-    draw.onclick = () => { if (draw.getAttribute('aria-disabled') !== 'true') lend.specs.draw(); };
-    // #4881 (owner decision A): beside the button, what it will draw on this page, or where to go on a page with nothing.
-    const where = hook(h('p', 'p3-sub', ''), 'docs-specs-where');
-    where.id = 'p3-docs-specs-where';
-    draw.setAttribute('aria-describedby', where.id);
-    const result = hook(h('p', 'p3-upd-summary', ''), 'docs-specs-result');
-    result.setAttribute('aria-live', 'polite');
-    card.append(draw, where, result);
-    paints.push(() => {
-      const { state, busy, off, sets, here } = lend.specs.read();
-      const pending = state === 'pending';
-      setBusy(draw, pending);
-      // #4881: on a page with no lead set the draw could only fail, so it is off, and the line says where to go.
-      const nothing = sets !== null && sets.length === 0;
-      where.textContent = sets === null ? '' : nothing ? (here ? DOCS_COPY.specsNotKept : DOCS_COPY.specsNoPage) : DOCS_COPY.specsWill(sets);
-      where.hidden = sets === null;
-      // Another write out, no brand, or nothing on this page: unavailable, and named so; drawing, it says so in its own label.
-      if (!pending && (busy || off || nothing)) draw.setAttribute('aria-disabled', 'true');
-      else draw.removeAttribute('aria-disabled');
-      draw.title = off ?? '';
-      const v = state && state !== 'pending' ? state : null;
-      const said = v ? `${v.headline}. ${v.summary}` : '';
-      if (result.dataset.said !== said) { result.dataset.said = said; result.replaceChildren(...marked(said)); }   // unchanged words are not announced again
-      result.hidden = !v;
-    });
   }
 
   // ── Cover ── (#5414: an add, then a switch, until it is a row like the others, build brief PR 7)
@@ -393,6 +364,41 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     });
   }
 
+  // ── The foot: the one button (#4882, Q-DX2 A) ──
+  {
+    const foot = hook(h('div', 'p3-review-foot p3-docs-foot'), 'docs-foot');
+    const text = h('div', 'p3-docs-foottext');
+    const line = hook(h('p', undefined, ''), 'docs-foot-line');
+    line.id = 'p3-docs-foot-line';
+    line.setAttribute('aria-live', 'polite');
+    const more = hook(h('p', 'p3-sub', ''), 'docs-foot-more');
+    more.id = 'p3-docs-foot-more';
+    text.append(line, more);
+    const go = hook(h('button', 'p3-btn p3-btn-primary', DOCS_FOOT_COPY.go), 'docs-update');
+    go.type = 'button';
+    go.setAttribute('aria-describedby', `${line.id} ${more.id}`);
+    go.onclick = () => lend.update.open();
+    const stop = hook(h('button', 'p3-btn p3-btn-page', ''), 'docs-stop');
+    stop.type = 'button';
+    stop.onclick = () => lend.update.stop();
+    foot.append(text, go, stop);
+    root.append(foot);
+    cleanups.push(() => foot.remove());
+    paints.push(() => {
+      const run = lend.update.run(), r = lend.state.read(), f = docsFoot(r?.state ?? null, catalog()?.setUp !== false), busy = !run && lend.update.busy();
+      const off = run ? null : lend.off();
+      const adds = f.runs.includes('usage') || f.runs.includes('specs') ? lend.update.adds() : [];
+      say(line, run ? run.what : off ?? (busy ? DOCS_FOOT_COPY.busy : r && !r.state && !f.opens ? DOCS_COPY.stateError : f.text));
+      say(more, run || off || busy ? '' : [adds.length ? UPDATE_COPY.alsoAdds(adds) : null, f.waits, lend.update.themeDue() ? DOCS_FOOT_COPY.theme : null].filter(Boolean).join(' '));
+      const had = document.activeElement === go || document.activeElement === stop;
+      go.hidden = !!run;
+      go.disabled = !!off || busy || !(f.runs.length || f.opens);
+      stop.hidden = !run;
+      if (run) { stop.textContent = run.stop.label; stop.disabled = run.stop.disabled; }
+      if (had && document.activeElement !== go && document.activeElement !== stop) (run ? stop : go).focus({ preventScroll: true });
+    });
+  }
+
   const paintAll = (): void => {
     note.hidden = catalog()?.setUp !== false;
     say(err, lend.read()?.error ? DOCS_COPY.saveError : lend.guides.read()?.error ? DOCS_COPY.readError : '');
@@ -403,6 +409,5 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   lend.state.open(true);
   cleanups.push(() => lend.state.open(false));
   lend.guides.ask();
-  // The components by name, and which of them this page of the file holds (#4881); the host says again on each page change.
-  lend.specs.ask();
+  lend.askLeads();
 };
