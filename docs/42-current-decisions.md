@@ -174,6 +174,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
 | `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B) | 2026-12-08 | `docs/30-versioning-and-compatibility.md` | #5185 |
+| Prism3 hasn't shipped, so build the correct fix and protect no consumer it doesn't have | 2026-12-26 | `docs/30-versioning-and-compatibility.md` | — |
 | Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
 | a switch spells its selection axis `[off, on]`; checkbox and radio keep `[unchecked, checked]` | 2026-09-07 | `docs/28-component-anatomy-schema.md` §5.7.1 | #1326 |
 | a DOM-backed boolean prop is bare, and a synthetic-state boolean takes `is` | 2026-09-07 | `docs/28-component-anatomy-schema.md` §5.7.2 | #1326 |

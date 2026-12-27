@@ -4007,11 +4007,11 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 }
 
 // =============================================================================================
-// #5556 (owner, 2026-12-22) — BUTTON.NEUTRAL SMALL OFF: BANNER'S ACTION IS THE DEFAULT BUTTON, AND NO MISS IS REPORTED
+// #5556 and #5047 (owner, 2026-12-22) — BANNER'S ACTION IS THE STANDARD BUTTON WHETHER OR NOT THE FILE KEEPS BUTTON.NEUTRAL SMALL
 // =============================================================================================
 // Button.Neutral built first, then Banner, as `main.ts` builds, for one brand with and without the size. Owners are
-// LITERALS. Mutation: make `applySizePlan` keep the preference → the `off` arm reports a `nestPrefer` miss.
-for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['kept', ['small', 'medium'], 'button-neutral']] as const) {
+// LITERALS. Until #3038 the action preferred Button.Neutral. Mutation: `prefersWhenBuilt` back on Banner's action → the `kept` arm.
+for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['kept', ['small', 'medium'], 'button']] as const) {
   const brand = { ...(exampleBrands as Record<string, BrandInput>).prism3, componentSizes: { 'button-neutral': [...sizes] } } as BrandInput;
   const project = projectOnce((d) => figmaAnatomySet(materializeForBrand(d, brand), { swapTarget: SWAP }));
   const f = fullFor(componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } }));

@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, NO_PICKS, pickedOf, picksAfter, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -729,6 +729,28 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     && UPDATE_COPY.valuePair('16', '18') === '16 → 18' && UPDATE_COPY.changed === 'Changed' && UPDATE_COPY.added === 'Added' && UPDATE_COPY.themeStyleKind.text === 'Text styles'
     && UPDATE_COPY.themeNote === 'Theme is in or out as a whole. Hold it on the list with its checkbox.',
     '#5198 slice 2 words: the counts, the pair, the words and the note read as drawn on the q4-theme-slide board');
+}
+
+// #6631: a reading of the file draws its defaults under the person's own ticks and unticks. Literals throughout. Mutations, each
+// failing by name: `pickedOf` without `!p.cleared` → `#6631 cleared: …`; `ticksWith` with every set in → `#6631 kept: …`; without
+// its items → `#6631 rows: …`; `picksAfter` keeping what ran, or dropping an untick → `#6631 after a run: …`.
+{
+  const D = { ...defaultTicks(CAT, SET_UP), panels: true, guides: true, cover: true };
+  const on = (p: typeof NO_PICKS, sets: string[]): string[] => [...ticksWith(D, p, sets).update];
+  const some = withPick(NO_PICKS, ['tag'], false);
+  ok(same(on(NO_PICKS, ['button', 'tag']), ['button', 'tag']) && same(on(some, ['button', 'tag', 'badge']), ['button', 'badge']),
+    `#6631 kept: an untick stays, and a new row arrives ticked (${on(some, ['button', 'tag', 'badge']).join(', ')})`);
+  const clear = withPick({ ...NO_PICKS, cleared: true }, ['button', 'item=theme'], true);
+  ok(same(on(clear, ['button', 'tag', 'badge']), ['button']) && !pickedOf(clear, 'title'), `#6631 cleared: only what was ticked since is in, a new row out (${on(clear, ['button', 'tag', 'badge']).join(', ')})`);
+  const t = ticksWith(D, clear, []);
+  ok(same([t.setup, t.theme, t.panels, t.guides, t.specs, t.cover], [false, true, false, false, false, false]), '#6631 rows: cleared, then Theme ticked: Theme alone of the rows that are not sets');
+  const ran = picksAfter(withPick({ ...clear, kept: new Map([['icon', 'overwrite'], ['tag', 'accept']]) }, ['tag'], false), ['item=theme', 'tag', 'icon']);
+  ok(ran.cleared && same([...ran.own], [['button', true], ['tag', false]]) && same([...ran.kept], []), `#6631 after a run: what ran is used up, the untick and the tick it never reached stay (${JSON.stringify([...ran.own])})`);
+  // MUTATION: `ticksWith` keeping every choice (`kept: p.kept`) → this arm, by name.
+  const hand = { ...some, kept: new Map([['tag', 'overwrite'], ['badge', 'accept']] as const) };
+  ok(same([...ticksWith(D, hand, []).kept], [['badge', 'accept']]) && same([...ticksWith(D, hand, ['tag']).kept], [['tag', 'overwrite'], ['badge', 'accept']]) && same([...ticksWith(D, { ...hand, cleared: true }, []).kept], []),
+    `#6631 hand edits: a set taken out has no choice left where the choice alone would put it in (${JSON.stringify([...ticksWith(D, hand, []).kept])})`);
+  ok(same([...withPick(some, ['tag'], null).own], []), '#6631 a set taken out of the queue is forgotten');
 }
 
 // #4882 PR 1: Docs' outputs in one set of words, typed here by hand.

@@ -19,7 +19,8 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dropMarkOutlinesPlugin, markOutlinesIn } from './drop-mark-outlines.mjs';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
-import { packDefTextPlugin } from './pack-def-text.mjs';
+import { packDefTextPlugin, packPanelDefTextPlugin } from './pack-def-text.mjs';
+import { slimCatalogPlugin } from './slim-catalog.mjs';
 import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
 import { slimLeverManifestPlugin } from './slim-lever-manifest.mjs';
 import { dropTokenProsePlugin } from './drop-token-prose.mjs';
@@ -287,7 +288,10 @@ const buildUiHtml = async (id) => {
     // PRISM3_NETWORK (#3138): false only in the offline variant, where every network branch (the web-font loader) drops.
     define: { PRISM3_HOST: '"figma"', PRISM3_BUILD: JSON.stringify(id), PRISM3_TEST_HOOKS: String(!release), PRISM3_DEV: String(!release), PRISM3_NETWORK: String(!offline) },
     minifySyntax: release,   // as `mainOpts` (#2530): a dead dev branch is dropped, not kept as text
-    minifyWhitespace: release,   // as `mainOpts` (#4232): names kept, whitespace gone
+    minifyWhitespace: release,   // as `mainOpts` (#4232)
+    // #4869: as `mainOpts`, names are shortened and each function keeps its own beside it, for an error's trace. Never one without the other.
+    minifyIdentifiers: release,
+    keepNames: release,
     // The studio chrome stylesheet is a real .css file since #769, imported by the studio's entry.ts as TEXT.
     // This loader is what keeps the UI a SINGLE self-contained document: esbuild's default `.css`
     // loader emits a separate stylesheet, which an iframe shipping `allowedDomains:["none"]` has no
@@ -299,8 +303,9 @@ const buildUiHtml = async (id) => {
     // the shell's variables, fonts and rules as TEXT, so the UI stays one self-contained file. Without
     // it this build stops at `Could not resolve "p3:chrome-css"`.
     // #5787: a provider mark no picture draws comes without its outlines (`drop-mark-outlines.mjs`).
-    // #4869: a release packs the definitions' text here as it does in the main thread (`pack-def-text.mjs`).
-    plugins: [release ? packDefTextPlugin : maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
+    // #4869: a release packs the definitions' text here as it does in the main thread, and more of it (`pack-def-text.mjs`).
+    // #5041: the component catalog comes without the fields the definitions beside it already hold (`slim-catalog.mjs`).
+    plugins: [release ? packPanelDefTextPlugin : maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin, slimCatalogPlugin],
     write: false,
     logLevel: 'silent',
   });
