@@ -1813,14 +1813,13 @@
       "lanes": {
         "figma": {
           "status": "partial",
-          "via": "Docs, Specs tab: the components to keep specs for, drawn by Update file, or Draw specs for the current page",
+          "via": "Docs, Specs row: the components to keep specs for, drawn by Update file at the foot of the page",
           "sources": [
             "apps/plugin/src/spec-panel.ts",
             "apps/studio/src/shell/documentation.ts"
           ],
           "messages": [
-            "draw-specs",
-            "spec-page-request"
+            "draw-specs"
           ]
         },
         "agent": {
@@ -1835,6 +1834,25 @@
           "connections": [
             "agent-link",
             "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "component-sheet",
+      "label": "Draw a sheet for any selected component",
+      "group": "Write to Figma",
+      "lanes": {
+        "figma": {
+          "status": "partial",
+          "via": "Docs, Specs row: select any component in Figma, or a copy of one, and draw one sheet with its status, properties and spec",
+          "sources": [
+            "apps/plugin/src/component-sheet.ts",
+            "apps/studio/src/shell/documentation.ts"
+          ],
+          "messages": [
+            "draw-sheet",
+            "sheet-plan"
           ]
         }
       }

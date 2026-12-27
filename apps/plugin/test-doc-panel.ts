@@ -265,7 +265,8 @@ import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
 import { listItemOwnText } from './list-item-own-text';
-import { itemEditsHeld } from './src/item-edits';
+import { bannerOwnText } from './banner-own-text';
+import { editsHeld } from './src/item-edits';
 import { fontLoader, tailFinder } from './src/host-lookups';
 import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, rerecordDocPanels, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
@@ -2342,13 +2343,13 @@ section('#6136 … — a part the anatomy points at that Figma refuses to show i
 const plansOf = (id: string) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET });
 /** Several sets built on `p` by ONE component host, as a file holds them, and that host (for an update). `older`: the plans a set
  *  was built from, where they are not today's. */
-const buildAll = async (p: N, ids: readonly string[], older: Record<string, AnatomyPlan[]> = {}) => {
+const buildAll = async (p: N, ids: readonly string[], older: Record<string, AnatomyPlan[]> = {}, holds: readonly string[] = []) => {
   const all = ids.flatMap((id) => [...plansOf(id), ...(older[id] ?? [])]);
   const api = makeShim({
     vars: [...new Set(all.flatMap((pl) => [...planBoundVars(pl.root), ...planPaintVars(pl.root)]))],
     styles: [...new Set(all.flatMap((pl) => planTextStyles(pl.root)))],
     effects: [...new Set(all.flatMap((pl) => planEffectStyles(pl.root)))],
-    comps: [SWAP_TARGET, 'focus-ring', 'icon/close', 'icon/check'],
+    comps: [SWAP_TARGET, 'focus-ring', 'icon/close', 'icon/check', ...holds],
     page: p as unknown as { children: Node[] },
     liveRoot: true,
     identities: true,
@@ -3020,7 +3021,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
   const line = (old: N) => walk(old).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!;
   // A PANEL SOMEBODY EDITED holds every line on List item's own text, so List item waits and the panel is set aside whole: the
   // rewritten line and the others with it, however often the update runs. Once that copy is deleted, List item follows.
-  // Mutation: the panels left out of `itemEditsHeld` → `item title/edited before`.
+  // Mutation: the panels left out of `editsHeld` → `item title/edited before`.
   const row = (old: N) => walk(old).find((x) => x.type === 'INSTANCE' && x.name === 'item1')!, inRow = (old: N) => walk(row(old)).find((x) => x.type === 'TEXT')!;
   const RED = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
   for (const [label, off, edit, stays] of [
@@ -3058,7 +3059,7 @@ section('item title/… — List item rebuilt around a nested Title drops every 
       return f;
     };
     const said: string[][] = [];
-    for (const f of [sheet('List item'), sheet('Ours'), sheet('Ours', 'F:gone')]) { p.children.splice(0); p.appendChild!(f); said.push(await itemEditsHeld(host([p]), mk('COMPONENT_SET', 'list-item', [own]))); }
+    for (const f of [sheet('List item'), sheet('Ours'), sheet('Ours', 'F:gone')]) { p.children.splice(0); p.appendChild!(f); said.push(await editsHeld(host([p]), 'list-item', mk('COMPONENT_SET', 'list-item', [own]))); }
     ok(said[0].length === 0 && said[1].join().includes('edited by hand: "List specs". ') && said[2].join().includes('edited by hand: "List specs" (a copy, on the page ↳ item title specs). '),
       'item title/spec sheet: one typed on holds List item, a duplicate of it too, and an untouched one does not', JSON.stringify(said));
   }
@@ -3066,6 +3067,101 @@ section('item title/… — List item rebuilt around a nested Title drops every 
   ok(e.kept.length === 1 && e.kept[0] === e.old && texts(e.old).includes('Our own rule') && e.now.length === 1 && e.left === 0,
     `item title/edited after: a line typed on the panel once List item changed keeps it aside too`, what(e));
   titledItems = false;
+  liveInstances = false;
+}
+
+/* ── #2456: a banner somebody edited on a sheet ─────────────────────────────────────────────────────────────────── */
+section('banner title/… — Banner\'s own title layer goes, so Banner waits while a sheet shows one somebody edited (#2456)');
+{
+  // Prism3 puts a Banner in two places, the examples on its usage and spec sheets. Figma drops what was set on a layer that goes, so
+  // the model (`rebuilt`) puts a fresh Title in each example once the set's variants hold one. EXPECTED is typed: while an edit
+  // would go, no variant changes, the run names the sheet, and the edit is still on it; else the sheet is drawn again in place.
+  // Mutation: `editsHeld` answering none for Banner → `banner title/typed`, `recolored`, `hidden`, `kept aside` and `copy`.
+  liveInstances = true;
+  const RED = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+  const d = componentDefs.find((x) => x.id === 'banner')!, HOLDS = ['button', 'flush-icon-button', 'link', 'title', ...['info', 'success', 'warning', 'danger'].map((t) => `icon/status-${t}-solid`)];
+  const examples = (panel: N): N[] => walk(panel).filter((n) => n.type === 'INSTANCE' && n.name === 'specimen');
+  const titleIn = (sp: N): N => walk(sp).find((n) => n.name === 'title')!;
+  const run = async (label: string, edit: (panel: N, p: N) => void, reset?: (panel: N, p: N) => void, during?: (panel: N) => void) => {
+    const p = page(`↳ banner title ${label}`);
+    const { api, sets: [set] } = await buildAll(p, ['banner'], { banner: figmaAnatomySet(bannerOwnText, { swapTarget: SWAP_TARGET }) }, HOLDS);
+    for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', ...HOLDS].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24, createInstance: () => mk('INSTANCE', name) }));
+    for (const m of set.children) members.set(String(m.id), m);
+    const panels = host([p]);
+    const uh = fixHostMethods({ ...api, root: fixHostMethods({ ...(api.root as object), findAllWithCriteria: (c: never) => labelHost(panels).root.findAllWithCriteria(c) }) }) as unknown as UpdateHost & PanelApi & FurnitureApi;
+    await drawDocPanel(uh, set, d, { names });
+    const old = panelsOn(p)[0], at = [Number(old.x), Number(old.y)].join();
+    for (const sp of examples(old)) {
+      sp.findAll = (t: (n: never) => boolean) => walk(sp).filter((n) => t(n as never)) as never;
+      // What is set on the title is listed under its id, as Figma lists a nested layer's overrides on the instance.
+      const set0 = Object.getOwnPropertyDescriptor(sp, 'overrides')!.get!;
+      Object.defineProperty(sp, 'overrides', { configurable: true, get: () => [...set0() as object[], ...(titleIn(sp)._set ? [{ id: String(titleIn(sp).id), overriddenFields: [String(titleIn(sp)._set)] }] : [])] });
+    }
+    const premise = [examples(old).length, examples(old).every((sp) => titleIn(sp).type === 'TEXT' && titleIn(sp).characters === 'Title'), await panelUnedited(uh, old)].join();
+    edit(old, p);
+    const target: UpdateTarget[] = [{ def: 'banner', plans: plansOf('banner'), doc: { def: d, names } }];
+    const titled = (): number => set.children.filter((m) => titleIn(m)?.type === 'INSTANCE').length;
+    const rebuilt = (): void => { if (titled()) for (const sp of panelsOn(p).flatMap(examples)) { const t = titleIn(sp), up = t.parent as N; if (t.type === 'TEXT') { t.remove!(); up.appendChild!(mk('INSTANCE', 'title', [mk('TEXT', 'label', [], { characters: 'Title' })])); } } };
+    const once = async () => {
+      const pre = await previewUpdate(uh, target);
+      const furnish = async (def: string) => { rebuilt(); return furnishUpdate(uh, { outcomes: [{ def }] }, target, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+      let late = during;
+      const res = await applyUpdate(uh as never, uh as never, target, previewHashOf(pre), { furnish, ...(during ? { stop: () => { late?.(old); late = undefined; return false; } } : {}) } as never);
+      rebuilt();
+      return { blocked: pre.sets[0].blockers.join('; '), said: res.outcomes[0]?.refused ?? res.refusedAll ?? '', titled: titled() };
+    };
+    const runs = [await once(), await once()], all = panelsOn(p);
+    const after = reset && (reset(old, p), await once());
+    return { p, old, at, premise, runs, after, all, live: all.filter((n) => tagOf(n).state === 'live') };
+  };
+  type R = Awaited<ReturnType<typeof run>>;
+  const what = (x: R): string => `${x.premise}; ${x.runs.map((r) => `${r.titled} titled, ${r.said || r.blocked || 'not held'}`).join(' → ')}${x.after ? ` → ${x.after.titled} titled, ${x.after.said || 'not held'}` : ''}; sheets ${x.all.map((n) => `${n.name}${n === x.old ? ' (old)' : ''}`).join(' | ')}`;
+  const heldBy = (x: R, name: string): boolean => x.runs.every((r) => r.titled === 0 && [r.blocked, r.said].some((l) => l === `It waits, because it would lose text edited by hand on the banners in ${name}. Reset that text, then run Update file again`));
+  const plain = await run('untouched', () => undefined);
+  ok(/^[1-9]\d*,true,true$/.test(plain.premise) && plain.runs[0].titled === 10 && plain.runs[0].said === '' && plain.all.length === 1 && plain.live.length === 1 && [plain.live[0].x, plain.live[0].y].map(Number).join() === plain.at && !String(plain.live[0].name).endsWith('(edited)'),
+    'banner title/untouched: one Update gives all 10 variants the Title, and the sheet nobody touched stays one sheet, where it was', what(plain));
+  for (const [label, put, reads, back] of [
+    ['typed', (t) => { t.characters = 'Our own title'; }, (t) => t.characters === 'Our own title', (t) => { t.characters = 'Title'; }],
+    ['recolored', (t) => { t.fills = RED; t._set = 'fills'; }, (t) => t.fills === RED, (t) => { delete t._set; }],
+    ['hidden', (t) => { t.visible = false; t._set = 'visible'; }, (t) => t.visible === false, (t) => { t.visible = true; delete t._set; }],
+  ] as [string, (t: N) => void, (t: N) => boolean, (t: N) => void][]) {
+    let stays = false;
+    const x = await run(label, (o) => put(titleIn(examples(o)[0])), (o) => { stays = !o.removed && reads(titleIn(examples(o)[0])); back(titleIn(examples(o)[0])); });
+    ok(heldBy(x, '"Banner usage"') && stays && x.after!.titled === 10 && x.after!.said === '', `banner title/${label}: with one example's title ${label} by hand, two runs leave Banner as it was, name the sheet and keep the edit; once it is reset, the next gives all 10 variants the Title`, what(x));
+  }
+  {
+    // Another line edited too, which is what would set the sheet aside and call it kept (#6701).
+    const x = await run('typed, and a line', (o) => { titleIn(examples(o)[0]).characters = 'Our own title'; walk(o).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!.characters = 'Our own line.'; });
+    ok(heldBy(x, '"Banner usage"') && x.all.length === 1 && titleIn(examples(x.old)[0]).characters === 'Our own title' && texts(x.old).includes('Our own line.'), 'banner title/typed, and a line: a sheet with both edited keeps both, and is not said to be kept with the words gone', what(x));
+  }
+  {
+    const x = await run('a line alone', (o) => { walk(o).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!.characters = 'Our own line.'; });
+    ok(x.runs[0].titled === 10 && x.runs[0].said === '' && x.all.length === 2 && x.old.name === 'Banner usage (edited)' && texts(x.old).includes('Our own line.'), 'banner title/a line alone: Prism3 types nothing on an example, so a sheet with another line edited is set aside with that line, and Banner is updated', what(x));
+  }
+  {
+    // Edited once the check has read the sheet, before Banner is written. Mutation: the read in `applyUpdate` dropped → this arm.
+    const x = await run('while it starts', () => undefined, undefined, (o) => { titleIn(examples(o)[0]).characters = 'Our own title'; });
+    ok(x.runs[0].blocked === '' && x.runs[0].said.includes('on the banners in "Banner usage". ') && x.runs[1].titled === 0 && titleIn(examples(x.old)[0]).characters === 'Our own title', 'banner title/while it starts: an edit made after the check holds Banner too, and stays', what(x));
+  }
+  {
+    // A sheet set aside earlier, and a copy on another frame's tag: each is read, and the copy is named as one with its page.
+    const aside = await run('kept aside', (o) => { titleIn(examples(o)[0]).characters = 'Our own title'; o.name = 'Banner usage (edited)'; o.setSharedPluginData!('prism3', 'docPanel', JSON.stringify({ ...tagOf(o), state: 'kept' })); });
+    ok(heldBy(aside, '"Banner usage (edited)"') && titleIn(examples(aside.old)[0]).characters === 'Our own title', 'banner title/kept aside: a sheet set aside earlier holds Banner as well', what(aside));
+    const copy = await run('copy', (o) => { titleIn(examples(o)[0]).characters = 'Our own title'; o.setSharedPluginData!('prism3', 'docPanel', JSON.stringify({ ...tagOf(o), id: 'F:gone' })); });
+    ok(heldBy(copy, '"Banner usage" (a copy, on the page ↳ banner title copy)') && titleIn(examples(copy.old)[0]).characters === 'Our own title', 'banner title/copy: a duplicate of the sheet is named as a copy, with its page, and keeps its words', what(copy));
+  }
+  {
+    const own = mk('COMPONENT', 'tone=info, edge=contained', [mk('TEXT', 'title', [], { characters: 'Title' })]), p = page('↳ banner title specs');
+    const said: string[] = [];
+    for (const [typed, id] of [['Title', ''], ['Ours', ''], ['Ours', 'F:gone']]) {
+      const sp = mk('INSTANCE', 'specimen', [mk('TEXT', 'title', [], { characters: typed })], { getMainComponentAsync: async () => own, overrides: [] }), f = mk('FRAME', 'Banner specs', [sp]);
+      sp.findAll = (t: (n: never) => boolean) => walk(sp).filter((n) => t(n as never)) as never;
+      f.setSharedPluginData!('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'banner', set: 'S:1', state: 'live', id: id || f.id }));
+      p.children.splice(0); p.appendChild!(f);
+      said.push((await editsHeld(host([p]), 'banner', mk('COMPONENT_SET', 'banner', [own]))).join());
+    }
+    ok(said[0] === '' && said[1].includes('on the banners in "Banner specs". ') && said[2].includes('on the banners in "Banner specs" (a copy, on the page ↳ banner title specs). '), 'banner title/spec sheet: one typed on holds Banner, a duplicate of it too, and an untouched one does not', JSON.stringify(said));
+  }
   liveInstances = false;
 }
 

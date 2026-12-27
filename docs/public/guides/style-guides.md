@@ -22,9 +22,13 @@ Write the theme first if you want the color sheets to show contrast. They read i
    - **Chosen**: Update file keeps the sheets you tick. Choose **Change** to open the list, and search it by name. <!-- src: apps/studio/src/shell/documentation.ts@"change: 'Change'," --> The list is remembered while another choice is on.
 3. Choose **Options** to set how the sheets are drawn, below. Changing one asks for the sheets already drawn again, so the next Update file draws them with it. <!-- src: apps/studio/src/shell/documentation.ts@"options: 'Options'," -->
 
-Docs saves each change in the file, and draws nothing itself. A kept table that someone deletes is drawn again by the next Update file. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesMissingOf".."export const guidesRunOf"#7825e9d4 --> A file set up by an older version starts with the tables it holds as its chosen ones. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesChoiceOf"#0af55161 -->
+Docs saves each change in the file, and draws nothing until you ask it to. A kept table that someone deletes is drawn again by the next Update file. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesMissingOf".."export const guidesRunOf"#7825e9d4 --> A file set up by an older version starts with the tables it holds as its chosen ones. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesChoiceOf"#0af55161 -->
 
 ## Draw the tables
+
+From Docs, choose **Update file** at the foot of the page. It draws what Docs says is to draw or out of date, and nothing else: not the theme, and not the components. The Updates drawer opens on the run. <!-- src: apps/studio/src/state/docs-page.ts@"  go: 'Update file'," -->
+
+Or draw them with the rest of an update:
 
 1. Choose **Updates** in the top bar.
 2. Make sure **Style guides** is checked, under **Docs**: "Drawn with the settings in Docs. A rerun updates each one in place." <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."guidesSub: 'Drawn with" --> The row is listed, in the Queue, while there are tables to draw, a table the file keeps is missing, or a table the file holds no longer matches its tokens, such as after a theme change or a renamed variable. Otherwise it isn't listed, so a first run with nothing chosen draws no tables. <!-- src: apps/studio/src/state/style-guides.ts@"export const guidesQueuedOf".."export const guidesDrawOptions"#76f03f18 --> <!-- src: apps/studio/src/state/update-scope.ts@"export const guidesTickedOf"#4c496a7e --> Under it, the row says how many tables the run will draw, such as "2 tables". <!-- src: apps/studio/src/state/update-file.ts@"guidesCount: (n: number" -->

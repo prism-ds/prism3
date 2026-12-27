@@ -1986,11 +1986,11 @@ export type FigmaProperties = {
    *  available rather than whichever axis sorts last. Validated against the def's own axis names, so
    *  a `gridAxis` naming an axis this def does not project is an error rather than a silent fallback. */
   gridAxis?: string;
-  /** THE SWITCH THE PANEL LISTS FIRST (#5577, owner question 3 A, 2026-12-22: Banner's `icon`, as in the owner's own order).
-   *  A key of `booleans`, whose switch shows no other property. It leads every text, group and lone switch, and the rest keep the
-   *  order `planSetProperties` gives them. For a new set only: Figma can't move a property, so an update leaves an
+  /** THE SWITCHES THE PANEL LISTS FIRST, in order (#5577, owner question 3 A, 2026-12-22: Banner's `icon`, then `title`, as in
+   *  the owner's own order). Keys of `booleans`, whose switches show no other property. They lead every text, group and lone
+   *  switch, and the rest keep the order `planSetProperties` gives them. For a new set only: Figma can't move a property, so an update leaves an
    *  existing set's order as it is. */
-  panelFirst?: string;
+  panelFirst?: readonly string[];
   /** WHERE "While pressing" GOES on a set that has no `pressed` look (#2428, owner decision Q344). The prototype
    *  reactions (`apps/plugin/src/reactions.ts`, #2466) are planned for a set whose state axis holds rest, hover and
    *  pressed. Code input's cell holds rest and hover but no pressed: pressing a cell focuses the code input, so its
@@ -3234,8 +3234,8 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
     if (!sv.includes(fp.pressState))
       e.push(`figmaProperties.pressState: '${fp.pressState}' is not a value of the state axis [${sv.join(', ')}] — no member sits at it`);
   }
-  if (fp.panelFirst !== undefined && !Object.keys(fp.booleans ?? {}).includes(fp.panelFirst))
-    e.push(`figmaProperties.panelFirst: '${fp.panelFirst}' is not one of this def's switches [${Object.keys(fp.booleans ?? {}).join(', ')}] — the property the panel leads with must be one the set declares (#5577)`);
+  for (const first of fp.panelFirst ?? []) if (!Object.keys(fp.booleans ?? {}).includes(first))
+    e.push(`figmaProperties.panelFirst: '${first}' is not one of this def's switches [${Object.keys(fp.booleans ?? {}).join(', ')}] — the property the panel leads with must be one the set declares (#5577)`);
   if (fp.gridAxis !== undefined) {
     const names = figmaAxisNames(def);
     if (!names.includes(fp.gridAxis))

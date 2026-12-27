@@ -160,8 +160,7 @@
       "title": "BOOLEAN",
       "↳ body content": "SLOT",
       "↳ body text": "TEXT",
-      "↳ link": "BOOLEAN",
-      "↳ title text": "TEXT"
+      "↳ link": "BOOLEAN"
     }
   },
   "breadcrumb-item": {

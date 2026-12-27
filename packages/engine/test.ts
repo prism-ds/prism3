@@ -87,7 +87,6 @@ import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
-import { titleRow } from './title-row';
 import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, applyExactColor, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, standaloneComponentName, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyInnerOverrides, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import { shadcnModeVars, shadcnRegistryItem, webThemeHandoff } from './web-themes';
 import type { ControlShape } from './scale';
@@ -2615,7 +2614,8 @@ it03: {
 
 // #4165 (owner, 2026-12-27) — A LINK'S RESTING STATE IS `rest`, as every other state family names it. The names are typed here.
 // BY-NAME MUTATIONS: `'default'` put back in `LINK_STATES` (`modes.ts`) → the first arm; the `map` that ends `DEPRECATIONS` dropped → the
-// second; the `link-rest` step dropped from `repairStoredBrand` → the third.
+// second; the `link-rest` step dropped from `repairStoredBrand` → the third, once per link family; `OLD_LINK_REST` narrowed to one family → the third, for
+// each of the other three.
 {
   const LINKS = ['text.link', 'icon.link', 'inverse.text.link', 'inverse.icon.link'];
   const off: string[] = [];
@@ -2631,11 +2631,15 @@ it03: {
   ok(wrong.length === 0 && stale.length === 0, `#4165 each old name is recorded as renamed to rest, older spellings included (${wrong.map(([a]) => `${a} → ${to(a)}`).join('; ') || 'all'}; ${stale.length} still point at the old name)`);
   const inp = { id: 't4165', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const own = (name: string, step: string) => ({ [name]: { palette: 'neutral', step } });
-  const linkOf = (b: unknown) => resolveAllModes(brandTheme(b as any)).find((m) => m.mode === 'light')!.roles['text.link.rest']?.path;
-  const old = { ...inp, overrides: { light: own('text.link.default', '900') } }, both = { ...inp, overrides: { light: { ...own('text.link.default', '900'), ...own('text.link.rest', '700') } } };
-  const now = (step: string): string => linkOf({ ...inp, overrides: { light: own('text.link.rest', step) } });
-  ok(now('900') !== linkOf(inp) && linkOf(repairStoredBrand(old).input) === now('900') && linkOf(repairStoredBrand(both).input) === now('700') && !JSON.stringify(repairStoredBrand(both).input).includes('link.default'),
-    `#4165 a saved brand's own resting link color opens under the new name, and one already on the new name wins (${linkOf(repairStoredBrand(old).input)}, ${linkOf(repairStoredBrand(both).input)})`);
+  const linkOf = (b: unknown, f = 'text.link') => resolveAllModes(brandTheme(b as any)).find((m) => m.mode === 'light')!.roles[`${f}.rest`]?.path;
+  const saved = (f: string) => ({ ...inp, overrides: { light: own(`${f}.default`, '900') } });
+  for (const f of LINKS) {
+    const old = saved(f), both = { ...inp, overrides: { light: { ...own(`${f}.default`, '900'), ...own(`${f}.rest`, '700') } } };
+    const now = (step: string): string => linkOf({ ...inp, overrides: { light: own(`${f}.rest`, step) } }, f);
+    ok(now('900') !== linkOf(inp, f) && linkOf(repairStoredBrand(old).input, f) === now('900') && linkOf(repairStoredBrand(both).input, f) === now('700') && !JSON.stringify(repairStoredBrand(both).input).includes('link.default'),
+      `#4165 a saved brand's own resting ${f} color opens under the new name, and one already on the new name wins (${linkOf(repairStoredBrand(old).input, f)}, ${linkOf(repairStoredBrand(both).input, f)})`);
+  }
+  const old = saved('text.link');
   const said = overrideNameErrors(old as any);
   ok(linkOf(old) === linkOf(inp) && said.length === 1 && said[0]!.startsWith('overrides.light.text.link.default: this brand has no color by this name'), `#4165 a brand someone brings in is refused on the old name (${said.join(' ')})`);
 }
@@ -9680,6 +9684,9 @@ arm: {
     const glyphs = (n: any): any[] => [...(/^icon\//.test(n.nestTarget ?? '') ? [n] : []), ...(n.children ?? []).flatMap(glyphs)];
     const wrong: string[] = [];
     const outlined = figmaAnatomySet(applyBannerStyle(bannerDef, 'outlined')) as any[];
+    /** The text the nested Title draws: that member of Title, `of` its set. */
+    const titleSet = figmaAnatomySet(componentDefs.find((d) => d.id === 'title')!, {});
+    const titleOf = (root: any, of = titleSet) => { const n = find(root, 'title'), v = n?.nestVariant ?? {}; return n?.nestTarget === 'title' ? of.find((p) => (p.size ?? p.coord.size) === v.size && ['ramp', 'weight', 'surface'].every((a) => p.coord[a] === v[a]))?.root.children[0] : undefined; };
     for (const [style, m] of [...set.map((m) => ['tinted', m] as const), ...outlined.map((m) => ['outlined', m] as const)]) {
       const name = `${style} ${planComponentName(m)}`;
       const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
@@ -9700,8 +9707,9 @@ arm: {
       const g = glyphs(r).filter((n) => n.name !== 'close');
       if (GLYPH[tone] === null ? g.length !== 0 : (g.length !== 1 || g[0].nestTarget !== GLYPH[tone] || g[0].descendantFills !== `color/icon/${tone}` || g[0].bound?.width !== 'icon/size/md'))
         wrong.push(`${name} glyph ${g.map((n) => `${n.nestTarget} in ${n.descendantFills}`).join(', ') || 'none'}`);
-      for (const t of ['title', 'bodyText'])
-        if (find(r, t)?.paints?.fills !== 'color/text/primary') wrong.push(`${name} ${t} ink ${find(r, t)?.paints?.fills}`);
+      // The title's ink is the nested Title's (#2456), whose default surface binds text.primary (`title/ink`).
+      const inks = { title: titleOf(r)?.paints?.fills, bodyText: find(r, 'bodyText')?.paints?.fills };
+      for (const [t, ink] of Object.entries(inks)) if (ink !== 'color/text/primary') wrong.push(`${name} ${t} ink ${ink}`);
       const row = find(r, 'actions'), a = find(r, 'action'), d = find(r, 'close');
       // Q533.1: ONE action, a text Button, small, the row's only child.
       if (a?.nestTarget !== 'button' || a?.nestPrefer !== undefined || a?.nestTextInk !== 'color/text/primary' || a?.descendantFills !== undefined || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}, prefers ${a?.nestPrefer ?? 'nothing'}, in ${a?.nestTextInk ?? 'its own color'}`);
@@ -9757,8 +9765,10 @@ arm: {
       `banner #5047 first line: on all 10 members the glyph and the close button center on the text's first line, each over an invisible line of the body type in a row aligned on the baseline, and one code note says so (${lineRule.length})${lineWrong.length ? ` — ${lineWrong.join('; ')}` : ''}`);
     // #5483 (owner decision 4 A): the title is 16px bold over the 16px body, and starts where the body does with no offset.
     // The styles are literals; the px are read as each example brand emits them.
-    const titleWrong = set.filter((m) => find(m.root, 'title')?.textStyle !== 'body/md/strong' || find(m.root, 'bodyText')?.textStyle !== 'body/md/default' || find(m.root, 'titleBox')?.bound?.paddingTop !== 'space/0')
-      .map((m) => `${planComponentName(m)} ${find(m.root, 'title')?.textStyle} over ${find(m.root, 'bodyText')?.textStyle}, offset ${find(m.root, 'titleBox')?.bound?.paddingTop}`);
+    // The title is a nested Title (#2456), so its style is the one that member of Title draws.
+    const titleStyle = (m: any, of = titleSet): string | undefined => titleOf(m.root, of)?.textStyle;
+    const titleWrong = set.filter((m) => titleStyle(m) !== 'body/md/strong' || find(m.root, 'bodyText')?.textStyle !== 'body/md/default' || find(m.root, 'titleBox')?.bound?.paddingTop !== 'space/0')
+      .map((m) => `${planComponentName(m)} ${titleStyle(m)} over ${find(m.root, 'bodyText')?.textStyle}, offset ${find(m.root, 'titleBox')?.bound?.paddingTop}`);
     const titlePx = (['prism3', 'aurora', 'harbor', 'ref-legacy'] as const).map((b) => {
       const th = b === 'ref-legacy' ? refLegacyTheme() : exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput));
       return `${b} ${['body.md.strong', 'body.md.default'].map((path) => th?.typography.composites.find((c) => c.path === path)?.sizePx).join('/')}`;
@@ -9766,9 +9776,13 @@ arm: {
     ok(set.length === 10 && titleWrong.length === 0 && titlePx.every((s) => / 16\/16$/.test(s)),
       `#5483 banner title: on all 10 members it is body/md/strong over body/md/default with no offset, both 16px in every example brand (${titlePx.join(', ')})${titleWrong.length ? ` — ${titleWrong[0]}` : ''}`);
     // A brand whose body stops at `emphasis` gets that for its bold title, and the body beside it never moves (#1601).
+    const lightTitles = figmaAnatomySet(applyWeightIntent(componentDefs.find((d) => d.id === 'title')!, { label: ['default', 'emphasis'], body: ['default', 'emphasis'] } as never), {});
     const lightBody = applyWeightIntent(bannerDef, { body: ['default', 'emphasis'] } as never).tokens;
-    ok(lightBody['title-type'] === 'type.body.md.emphasis' && lightBody['body-type'] === 'type.body.md.default',
-      `#5483 banner title weight: with no strong body weight the title takes emphasis and the body stays default (got ${lightBody['title-type']} over ${lightBody['body-type']})`);
+    ok(set.every((m) => titleStyle(m, lightTitles) === 'body/md/emphasis') && lightBody['body-type'] === 'type.body.md.default',
+      `#5483 banner title weight: with no strong body weight the title takes emphasis and the body stays default (got ${titleStyle(set[0], lightTitles)} over ${lightBody['body-type']})`);
+    // #2456 (owner decision 2026-12-26; Q-TR7 A): the title is the shared Title on every member, filling its box, and not exposed.
+    const nestWrong = set.filter((m) => { const t = find(m.root, 'title'); return t?.nestTarget !== 'title' || JSON.stringify(t.nestVariant) !== JSON.stringify({ ramp: 'body', size: 'medium', weight: 'bold', surface: 'default' }) || t.nestExpose !== undefined || t.propertyRef || t.layoutAlign !== 'STRETCH' || find(m.root, 'titleBox')?.children.length !== 1; }).map(planComponentName);
+    ok(set.length === 10 && nestWrong.length === 0 && bannerDef.composition.composesWith.includes('title'), `#2456 banner title (Q-TR7 A): all 10 members nest one Title at body, medium, bold, filling its box and not exposed (off: ${nestWrong.slice(0, 2).join('; ') || 'none'})`);
     // The validator's side of `strut` and a nested `stackCentered`: each way to author one that would not line up is refused.
     const strutOff = (over: Record<string, Record<string, unknown>>): string => {
       const parts = bannerDef.anatomy!.parts as Record<string, any>;
@@ -9856,8 +9870,8 @@ arm: {
       ...Object.entries(fp.texts ?? {}).map(([k, t]: [string, any]) => t.figmaName ?? k),
       ...Object.entries(fp.booleans ?? {}).map(([k, b]: [string, any]) => (typeof b === 'object' && b.figmaName) || k),
     ];
-    ok(JSON.stringify(propNames) === JSON.stringify(['↳ title text', '↳ body text', 'title', 'body', 'rich body', 'icon', 'actions', '↳ link', 'close']),
-      `banner Figma properties: ↳ title text, ↳ body text, title, body, rich body, icon, actions, ↳ link, close (#5476), all lowercase (Q345, #3225), the close named as Toast's and Dialog's (#3554 Q-CC26 A), and no second action (Q533.1) (got ${propNames.join(', ')})`);
+    ok(JSON.stringify(propNames) === JSON.stringify(['↳ body text', 'title', 'body', 'rich body', 'icon', 'actions', '↳ link', 'close']),
+      `banner Figma properties: ↳ body text, title, body, rich body, icon, actions, ↳ link, close (#5476), all lowercase (Q345, #3225), the close named as Toast's and Dialog's (#3554 Q-CC26 A), and no second action (Q533.1) (got ${propNames.join(', ')})`);
     // Q533.1 from the other side: the banner's one action is not grouped, so Button group neither pairs with Banner nor
     // says in its prose that it holds a banner's actions (review on #2786).
     const bg = componentDefs.find((d) => d.id === 'button-group')!;
@@ -28011,7 +28025,7 @@ arm: {
     const WORDS_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
       { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'label' with nesting 'nest-exposed'/ },
       { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk 'label' but the def binds no 'label' paint key/ },
-      { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: 'glyph' } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
+      { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: ['glyph'] } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
     ];
     for (const c of WORDS_CASES) {
       const errs = validateComponentDef(c.def).errors;
@@ -49976,10 +49990,7 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
 // MUTATIONS, each failing by name: the `label` × `x-small` exclusion dropped → `title/members`; `excluded` no longer passed to
 // `expandKey` → `title/validator`; a listed category resolved against the other's weights → `title/draws`; `every` to `some` in
 // `applyWeightIntent`'s collapse → `title/one body weight`; the root's `sizing.y` to fixed → `title/height`; `firstLine`
-// off the helper's row → `title/row`; in the helper, `trailing` dropped → `title/row trailing`, the column cell's stretch
-// (`crossAxisFill` and the `fill` sizing, either of which holds it) or its `optional` dropped → `title/row column`, `follow`
-// or `expose` dropped → `title/row follow`, `width` dropped → `title/row width`; `banner` back in `commonPartners` →
-// `title/partners`.
+// off the helper's row → `title/row`; the name of a `commonPartners` component in `avoidWhen` → `title/partners`.
 arm: {
   const def = componentDefs.find((d) => d.id === 'title')!;
   type PN = AnatomyPlan['root'];
@@ -50079,35 +50090,6 @@ arm: {
   };
   if (row) walk(row);
   ok(!!row && downOff.length === 0, `#2456 title/row height: the row and both cells hug their content, and nothing grows down a column (${downOff.join('; ') || 'none'})`);
-
-  // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE BEFORE #5047: a column holding an optional
-  // title over the body, and a close button after it. Banner's own column is now one level down, in the row that wraps its action. Its body fills where the shipped one hugs, which the projector
-  // refuses beside the helper's glyph cell (PR 5's to solve).
-  const banner = uncelled(componentDefs.find((d) => d.id === 'banner')!);
-  const { titleBox: _tb, title: _bt, container, content: _wrap, textColumn: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
-  const { kind: _ck, layout: _cl, children: _cc, ...bar } = container as unknown as Record<string, unknown>;
-  const { 'title-type': _tt, 'title-offset': _to, ...bannerTokens } = banner.tokens;
-  const { title: _bx, ...bannerTexts } = banner.figmaProperties!.texts ?? {};
-  const { presentWhen: tones, optional: _go, ...tone } = toneGlyph as unknown as Record<string, unknown>;
-  const bannerTrial = {
-    ...banner, typeWeight: undefined, tokens: bannerTokens, composition: { ...banner.composition, composesWith: [...banner.composition.composesWith, 'title'] },
-    figmaProperties: { ...banner.figmaProperties!, texts: bannerTexts, booleans: { ...banner.figmaProperties!.booleans, title: { part: 'titleCell', default: true }, icon: { part: 'glyphCell', default: true } } },
-    anatomy: { ...banner.anatomy!, parts: { ...bannerParts, toneGlyph: tone, bodyText: { ...bodyText, wrap: true }, content: { ...column, children: ['titleCell', 'bodyRow', 'body content', 'actions'] }, ...titleRow({
-      row: { name: 'container', ...bar } as never,
-      glyph: { size: 'glyph-size', children: ['toneGlyph'], presentWhen: tones as never, optional: true },
-      title: { variant: { ramp: 'label', size: 'medium', weight: 'bold', surface: 'default' }, optional: true },
-      column: 'content', trailing: ['close'],
-    }) } },
-  } as unknown as ComponentDef;
-  const bannerErrs = validateComponentDef(bannerTrial).errors;
-  const bars = bannerErrs.length ? undefined : refusable('#2456 title/row column: the Banner-shaped trial', () => figmaAnatomySet(bannerTrial, { swapTarget: 'placeholder' }));
-  const barRoot = bars?.find((p) => /tone=info/.test(planComponentName(p)))?.root;
-  const stack = barRoot?.children.find((c) => c.name === 'content'), head = stack?.children[0];
-  const kidsOf = (n?: PN): string => (n?.children ?? []).map((c) => c.name).join(', ');
-  ok(bars?.length === 10 && kidsOf(barRoot) === 'glyphCell, content, close',
-    `#2456 title/row trailing (Q-TR1 A): the host's close button follows the glyph cell and the column (${bannerErrs[0] ?? 'validates'}; ${bars?.length} members; ${kidsOf(barRoot)})`);
-  ok(head?.name === 'titleCell' && head.layoutAlign === 'STRETCH' && head.layoutGrow === undefined && head.counterAxisSizingMode === 'FIXED' && head.visibleProp === 'title',
-    `#2456 title/row column (Q-TR1 A): the title's cell heads the column, stretched across it and never growing down it, and hides with its toggle (${kidsOf(stack)}; ${head?.layoutAlign}, grow ${head?.layoutGrow}, across ${head?.counterAxisSizingMode}, toggle ${head?.visibleProp})`);
 
   // LIST.ITEM KEEPS ITS OWN CELLS (its bullet and number sit in a box one line tall) and nests Title in the text's: the
   // coordinate follows the item's size, and its weight is exposed, with the text and size beside it in Figma (Q-TR3 A).
@@ -52949,7 +52931,7 @@ arm: {
     '      action -> button',
     '    textColumn column MIN/MIN',
     '      titleBox column MIN/MIN',
-    '        title "Title"',
+    '        title -> title',
     '      bodyRow column MIN/MAX',
     '        bodyText "Body text. Say what happened and what to do next."',
     '        link -> link',

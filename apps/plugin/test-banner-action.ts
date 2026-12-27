@@ -51,7 +51,8 @@ const banner = defOf('banner');
 const NOW = project(banner);
 const { panelFirst: _first, ...panel } = banner.figmaProperties!;
 const { hostInk: _ink, ...action } = banner.anatomy!.parts.action!;
-const BEFORE = project({ ...banner, figmaProperties: panel, anatomy: { ...banner.anatomy!, parts: { ...banner.anatomy!.parts, action: { ...action, prefersWhenBuilt: 'button-neutral' } } } } as ComponentDef);
+// The title is the nested one on both sides, so the update here is the action's alone; `test-first-line.ts` has the title's (#2456).
+const BEFORE = project({ ...banner, figmaProperties: { ...panel, panelFirst: ['title'] }, anatomy: { ...banner.anatomy!, parts: { ...banner.anatomy!.parts, action: { ...action, prefersWhenBuilt: 'button-neutral' } } } } as ComponentDef);
 /** A later brand change that rewrites every Banner: more space around it. */
 const LATER = project({ ...banner, tokens: { ...banner.tokens, pad: 'space.300' } });
 
@@ -78,7 +79,7 @@ const world = async (plans: AnatomyPlan[], neutral = true, paste = false) => {
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     comps: [...new Set([SWAP_TARGET, 'icon/close', ...nodes.flatMap((n) => [n.swapTarget, n.nestTarget])])].filter((c): c is string => !!c && !/^button(-neutral)?$/.test(c)),
-    componentProps: { link: { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } }, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } },
+    componentProps: { title: { 'title text#1:0': { type: 'TEXT', defaultValue: 'Title' } }, link: { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } }, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } },
     page, liveRoot: true, identities: true, scaleConstrained: true, wrapNode: figmaInstances(page),
   }) as any; // eslint-disable-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   await applyComponentPlan(BUTTON, api);
@@ -141,7 +142,7 @@ const uniq = (xs: string[]): string => [...new Set(xs)].join(' | ');
 console.log("Banner's action takes the banner's text color, and icon leads the panel (#3038, #5577)");
 
 /* ── a new file ─────────────────────────────────────────────────────────────────────────────────────────── */
-const PANEL = 'icon · title · ↳ title text · body · ↳ body text · ↳ link · actions · close · rich body';
+const PANEL = 'icon · title · body · ↳ body text · ↳ link · actions · close · rich body';
 {
   for (const neutral of [true, false]) {
     const w = await world(NOW, neutral), inks = w.members().map((m) => inkOf(w.act(m))), mains = w.members().map((m) => mainName(w.act(m)));
@@ -166,7 +167,7 @@ const PANEL = 'icon · title · ↳ title text · body · ↳ body text · ↳ l
     // The owner's own order, dragged by hand: `icon` to the top. And a banner placed and changed by hand.
     const defs = w.set().componentPropertyDefinitions as Record<string, unknown>;
     const at = w.instance(w.members()[0]!);
-    const typed: Record<string, unknown> = { '↳ title text': 'Payment failed', '↳ body text': 'Update your card.', icon: false, actions: true, close: true, title: true, 'rich body': true };
+    const typed: Record<string, unknown> = { '↳ body text': 'Update your card.', icon: false, actions: true, close: true, title: true, 'rich body': true };
     for (const [k, v] of Object.entries(typed)) put(at, k, v);
     const order0 = w.order(), keys0 = Object.keys(defs).join();
     const r = await w.update(NOW);
@@ -176,7 +177,7 @@ const PANEL = 'icon · title · ↳ title text · body · ↳ body text · ↳ l
     ok(w.order() === order0 && Object.keys(w.set().componentPropertyDefinitions as object).join() === keys0 && !r.pre.properties.add.length && !r.pre.properties.remove.length && !r.pre.properties.rename.length,
       `#5577 older/panel order, ${file}: the update moves no property, so every one keeps its id and its place (${w.order()})`);
     const lost = Object.entries(typed).filter(([k, v]) => read(at, k) !== v).map(([k]) => k);
-    ok(!lost.length, `older/placed banner, ${file}: its typed title and body, and its hidden icon and shown action, close and rich body, are as they were (${lost.join(', ') || 'none lost'})`);
+    ok(!lost.length, `older/placed banner, ${file}: its typed body, and its hidden icon and shown action, close and rich body, are as they were (${lost.join(', ') || 'none lost'})`);
     const again = await w.update(NOW);
     ok(again.pre.counts.current === 10 && again.pre.handEdits.length === 0, `older/second run, ${file}: all 10 read current, with no hand edit (${JSON.stringify(again.pre.counts)})`);
   }
@@ -195,11 +196,11 @@ const PANEL = 'icon · title · ↳ title text · body · ↳ body text · ↳ l
   };
   Object.defineProperty(set, 'componentPropertyDefinitions', { ...real, get: () => dragged(real.get!.call(set) as Record<string, unknown>) });
   const at = w.instance(w.members()[1]!);
-  put(at, '↳ title text', 'Payment failed'); put(at, 'actions', true); put(at, 'icon', false);
-  const HAND = 'icon · title · ↳ title text · body · ↳ body text · ↳ link · close · actions · rich body', order0 = w.order();
+  put(at, '↳ body text', 'Payment failed'); put(at, 'actions', true); put(at, 'icon', false);
+  const HAND = 'icon · title · body · ↳ body text · ↳ link · close · actions · rich body', order0 = w.order();
   const r = await w.update(NOW), again = await w.update(NOW);
   ok(order0 === HAND && w.order() === HAND && applyVerdict(r.res).ok && again.pre.counts.current === 10, `#5577 older/ordered by hand: a panel somebody dragged keeps its order through an update and a second run (${w.order()})`);
-  ok(read(at, '↳ title text') === 'Payment failed' && read(at, 'actions') === true && read(at, 'icon') === false, 'older/ordered by hand, placed: the banner placed from it keeps its title, its action and its hidden icon');
+  ok(read(at, '↳ body text') === 'Payment failed' && read(at, 'actions') === true && read(at, 'icon') === false, 'older/ordered by hand, placed: the banner placed from it keeps its body, its action and its hidden icon');
 }
 
 /* ── placed banners whose action somebody changed ───────────────────────────────────────────────────────── */
@@ -273,14 +274,14 @@ const recolor = (m: Kid): void => { (textIn(m) as { fills: unknown }).fills = [R
   let stops = 0;
   for (let at = 1; at <= 120; at++) {
     const w = await world(BEFORE), c = changed(w, 'drops'), hand = w.members()[4]!, whole = w.instance(w.members()[0]!);
-    recolor(w.act(hand)); put(whole, '↳ title text', 'Payment failed'); put(whole, 'icon', false);
+    recolor(w.act(hand)); put(whole, '↳ body text', 'Payment failed'); put(whole, 'icon', false);
     let n = 0;
     await w.update(NOW, { yieldTo: async () => { if (++n >= at) throw new Error('stopped'); } });
     if (n < at) break;
     stops++;
     const done = w.members().filter((m) => inkOf(w.act(m)) === TEXT).length;
     part.add(done);
-    const keeps = (): string => ['typed', 'both', 'inPage'].map((k) => (c as Record<string, { shows(): string }>)[k]!.shows().split(',')[0]).join() + `,${c.red.shows().split(', ')[1]},${c.both.shows().split(', ')[1]},${inkOf(w.act(hand))},${read(whole, '↳ title text')},${read(whole, 'icon')}`;
+    const keeps = (): string => ['typed', 'both', 'inPage'].map((k) => (c as Record<string, { shows(): string }>)[k]!.shows().split(',')[0]).join() + `,${c.red.shows().split(', ')[1]},${c.both.shows().split(', ')[1]},${inkOf(w.act(hand))},${read(whole, '↳ body text')},${read(whole, 'icon')}`;
     const WHOLE = 'Retry,Pay now,Renew,red,red,red,Payment failed,false', mid = keeps();
     await w.update(NOW);
     const left = w.members().filter((m) => m !== hand && !(inkOf(w.act(m)) === TEXT && mainName(w.act(m)) === 'button/rest')).length;

@@ -1,6 +1,5 @@
 /**
- * WHETHER A COMPONENT MATCHES ITS DEFINITION, AND WHETHER A SHEET OF IT IS OUT OF DATE (#4365 PR 2). Pure, and run in the
- * panel. Two questions with two answers:
+ * WHETHER A COMPONENT MATCHES ITS DEFINITION, AND WHETHER A SHEET OF IT IS OUT OF DATE (#4365 PR 2). Pure. Two questions with two answers:
  *
  * THE STATUS lays what was read (`component-read.ts`) against the definition resolved for the file's own brand
  * (`componentSpec` of the materialized definition), and lays that against what Prism3's records say
@@ -67,7 +66,8 @@ export const STATUS_WORDS = {
 } as const;
 
 const same = (file: string, token: string): boolean => file === token || file.endsWith(`/${token}`);
-const seeThrough = (o: number | undefined): string => (o === undefined ? '' : ` at ${trimNum(o * 100, 0)}%`);
+/** What a paint's own opacity adds to its name. */
+export const seeThrough = (o: number | undefined): string => (o === undefined ? '' : ` at ${trimNum(o * 100, 0)}%`);
 export const valueText = (v: ReadValue | ReadPaint | undefined): string => (v === undefined ? '' : 'variable' in v ? v.variable + seeThrough(v.opacity) : 'style' in v ? v.style
   : 'raw' in v ? v.raw : 'held' in v ? v.held : 'gradient' in v ? v.stops.map((s) => valueText(s.color)).join(' → ') + seeThrough(v.opacity) : 'not readable');
 /** A definition's path below its root, as the reader writes it. */
