@@ -1,0 +1,231 @@
+/**
+ * THEME WRITES ONLY WHAT DIFFERS (#6595), over the file shim, through `runApplyTheme` as the plugin runs it.
+ *
+ *   npx tsx apps/plugin/test-theme-writes.ts
+ *
+ * On a file holding every set, Theme took 4 to 8 minutes with little changed: it set all 9,666 values and 9,000 names, scopes
+ * and descriptions again each time, 19,357 writes, and Figma works through what uses a variable at each one. It reads each
+ * first now. Two things are held: that it writes little, and that reading first loses nothing.
+ *
+ * INDEPENDENCE (docs/34). The counts are the host's own calls, taken by a view around the shim (`counting`), and the caps are
+ * typed here. What the file should hold is the first Theme's file, whole, compared as text; no arm asks the writer what it
+ * wrote. `FLOAT32` hands numbers back as Figma stores them, which the shim alone does not.
+ *
+ * Arms, and the mutation each fails under, in `src/write-differs.ts` unless named:
+ *   same/writes         nothing changed: no variable and no text style is written. Theme's writers handed `host.variables`
+ *                       (`apply-theme.ts`), or `same` always false → fails.
+ *   same/links          a value that links is never set plain on the way. `linked` always false → fails.
+ *   same/reads          the reads that pays for stay under a cap. `inId` back to `collection.id` (`write-figma.ts`) → fails.
+ *   same/float32        the same on a host that hands numbers back at float32. `Math.fround` dropped, or `/ 100` from
+ *                       `samePct` → fails.
+ *   color/writes        one color changed: every variable write is a value that moved, and each that moved is written.
+ *   edited/<what>       somebody changes every value, link, scope, description or text style field: Theme puts back every one.
+ *                       A comparison dropped from `same`, `looked` or `holdsRow` → the arm of that field.
+ *   meanwhile/kept      a value another window lands while Theme runs, before its turn, is met by a read made at its turn.
+ *                       The values read once a run → fails.
+ *   miss/plain          a link whose target is gone goes back to the plain value, and is named, as before. `linked` going by
+ *                       the target's name alone → fails.
+ *   miss/wash           the same for a tint whose opacity step is gone. The opacity left out of `linked` → fails.
+ *   turned/no loop      two links that change places never point at each other on the way. `linked` true for any link → fails.
+ */
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { runApplyTheme, themePlans } from './src/apply-theme';
+import { onlyWhatDiffers, plannedLinks } from './src/write-differs';
+import { applyFloatPlan, applyWritePlan } from './src/write-figma';
+import { FileShim } from './file-shim';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+type Any = any;
+
+/* ── a host that counts what it is asked ── */
+type Tally = Map<string, number>;
+const kindOf = (o: Any): string | null => {
+  const m = o && typeof o === 'object' && typeof o.id === 'string' ? /^(VariableID|VariableCollectionId|S:text|S)/.exec(o.id)?.[1] : undefined;
+  return m && o.type !== 'VARIABLE_ALIAS' ? ({ VariableID: 'variable', VariableCollectionId: 'collection', 'S:text': 'text style', S: 'style' } as Record<string, string>)[m]! : null;
+};
+/** Each number as Figma hands it back: a value at float32, a percentage as a float32 fraction. */
+const f32 = (x: Any, k = ''): Any => (typeof x === 'number' ? Math.fround(x) : !x || typeof x !== 'object' ? x : Array.isArray(x) ? x.map((y) => f32(y))
+  : x.unit === 'PERCENT' ? { ...x, value: Math.fround(x.value / 100) * 100 } : Object.fromEntries(Object.entries(x).map(([j, y]) => [j, f32(y, j)])));
+/** `host`, each variable, collection and style it hands out seen through a view: a read, a set (` =`) and a call (`()`) each
+ *  count once by kind and name. The host is called with its own objects, so it is left as an uncounted run leaves it. */
+const counting = (host: Any, tally: Tally, float32 = false, onSet?: (v: Any, value: Any) => void): Any => {
+  const views = new WeakMap<object, object>(), real = new WeakMap<object, object>();
+  const add = (k: string): void => { tally.set(k, (tally.get(k) ?? 0) + 1); };
+  const bare = (x: Any): Any => (x && typeof x === 'object' ? real.get(x) ?? x : x);
+  const out = (x: Any): Any => (Array.isArray(x) && kindOf(x[0]) ? x.map(out) : x instanceof Promise ? x.then(out) : kindOf(x) ? view(x, kindOf(x)!) : x);
+  const view = (o: Any, kind: string): Any => {
+    if (views.has(o)) return views.get(o);
+    const v = new Proxy(o, {
+      get: (t, k) => {
+        const x = t[k];
+        if (typeof k === 'symbol' || k === 'then') return x;
+        if (typeof x !== 'function') { add(`${kind}.${k}`); return float32 && typeof x === 'object' ? f32(x) : x; }
+        return (...a: Any[]) => { add(`${kind}.${k}()`); if (k === 'setValueForMode') onSet?.(t, a[1]); return out(x.apply(t, a.map(bare))); };
+      },
+      set: (t, k, x) => { add(`${kind}.${String(k)} =`); t[k] = x; return true; },
+    });
+    views.set(o, v); real.set(v, o);
+    return v;
+  };
+  const host2: Any = new Proxy(host, { get: (t, k) => {
+    if (k === 'variables') return host2;
+    const x = t[k];
+    return typeof x === 'function' ? (...a: Any[]) => out(x.apply(t, a.map(bare))) : x;
+  } });
+  return host2;
+};
+const n = (t: Tally, re: RegExp): number => [...t].reduce((k, [name, c]) => (re.test(name) ? k + c : k), 0);
+const VARIABLE_WRITE = /^variable\.(.* =|setValueForMode\(\)|setVariableCodeSyntax\(\)|remove\(\))$/, TEXT_WRITE = /^text style\.(.* =|setBoundVariable\(\)|setSharedPluginData\(\))$/;
+const VARIABLE_READ = /^(variable|collection)\.\w+$/;
+
+/* ── the file ── */
+const BRAND = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).prism3!;
+const themed = async (brand = BRAND): Promise<FileShim> => {
+  const f = new FileShim();
+  f.faces = themePlans(brand).textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle }));
+  await runApplyTheme(brand, f as Any);
+  // The mark Figma keeps on a style, which this shim has no place for: without it an edited description reads as a style somebody else made.
+  for (const s of f.styles.text) Object.defineProperty(s, 'getSharedPluginData', { enumerable: false, configurable: true, writable: true, value: () => '1' });
+  return f;
+};
+/** Everything a Theme writes, by name, so two files compare. An object's keys are sorted: an order is no difference. */
+const sorted = (_k: string, x: Any): Any => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x);
+const linesOf = (f: FileShim): string[] => [
+  ...f.vars.flatMap((v) => [...Object.entries(v.valuesByMode).map(([m, x]) => `${v.name} ${m} ${JSON.stringify(x, sorted)}`), `${v.name} ${JSON.stringify([v.scopes, v.description, v.hiddenFromPublishing, v.codeSyntax])}`]),
+  ...f.styles.text.map((s) => JSON.stringify(s, sorted)),
+];
+const differing = (a: string[], b: string[]): string[] => { const had = new Set(a); return b.filter((x) => !had.has(x)); };
+const again = async (f: FileShim, o: { brand?: BrandInput; float32?: boolean; onSet?: (v: Any, value: Any) => void; tick?: () => void } = {}): Promise<Tally> => {
+  const t: Tally = new Map();
+  await runApplyTheme(o.brand ?? BRAND, counting(f, t, o.float32, o.onSet), undefined, { check() {}, async stage() {}, async tick() { o.tick?.(); } });
+  return t;
+};
+const isLink = (x: Any): boolean => x?.type === 'VARIABLE_ALIAS' || x?.color?.type === 'VARIABLE_ALIAS';
+
+console.log('Theme again, nothing changed (#6595)');
+{
+  const f = await themed(), was = linesOf(f);
+  let unlinked = 0;
+  const t = await again(f, { onSet: (v, value) => { if (Object.values(v.valuesByMode).some(isLink) && !isLink(value)) unlinked++; } });
+  const vars = n(t, VARIABLE_WRITE), text = n(t, TEXT_WRITE), reads = n(t, VARIABLE_READ);
+  ok(f.vars.length > 1500 && f.styles.text.length > 50, `same/premise: the default brand's full theme (${f.vars.length} variables, ${f.styles.text.length} text styles)`);
+  ok(vars === 0 && text === 0, `same/writes: no variable and no text style is written (${vars} and ${text}; 18,586 and 664 before)`);
+  ok(unlinked === 0, `same/links: no value that links is set plain on the way (${unlinked})`);
+  ok(reads > 1000 && reads < 295_000, `same/reads: under 295,000 reads of variables and collections (${reads})`);
+  ok(differing(was, linesOf(f)).length === 0, 'same/file: the file is as it was');
+}
+{
+  const f = await themed(), t = await again(f, { float32: true });
+  ok(n(t, VARIABLE_WRITE) === 0 && n(t, TEXT_WRITE) === 0, `same/float32: nor on a host that hands numbers back at float32 (${n(t, VARIABLE_WRITE)} and ${n(t, TEXT_WRITE)})`);
+}
+
+console.log('One color changed');
+{
+  const f = await themed(), was = linesOf(f);
+  const brand = { ...BRAND, brandColors: BRAND.brandColors!.map((c: Any) => (c.name === 'accent' ? { ...c, oklch: { ...c.oklch, h: c.oklch.h + 5 } } : c)) } as BrandInput;
+  const t = await again(f, { brand }), moved = differing(was, linesOf(f)), fresh = await themed(brand);
+  ok(moved.length > 5 && moved.length < 60 && n(t, VARIABLE_WRITE) === moved.length, `color/writes: each variable write is one that moved (${n(t, VARIABLE_WRITE)} writes, ${moved.length} moved)`);
+  ok(differing(linesOf(fresh), linesOf(f)).length === 0, 'color/file: the file is what a new file with that brand holds');
+}
+
+console.log('Somebody changed it first: every one is put back');
+{
+  const other = (f: FileShim, v: Any): Any => f.vars.find((x) => x !== v && x.resolvedType === v.resolvedType && !Object.values(x.valuesByMode).some(isLink))!;
+  const nudge = (x: Any): Any => (typeof x === 'number' ? x + 0.25 : typeof x === 'string' ? `${x} edited` : 'r' in x ? { ...x, r: x.r > 0.5 ? x.r - 0.01 : x.r + 0.01 }
+    : x.easingFunctionCubicBezier ? { ...x, easingFunctionCubicBezier: { ...x.easingFunctionCubicBezier, y2: x.easingFunctionCubicBezier.y2 + 0.1 } } : { ...x, easingFunctionSpring: { bounce: x.easingFunctionSpring.bounce + 0.1 } });
+  /** Every value the edit applies to, in every mode. Set on the file, not through it: no font has to be loaded for an edit. */
+  const values = (f: FileShim, edit: (v: Any, x: Any) => Any): void => { for (const v of f.vars) for (const [m, x] of Object.entries(v.valuesByMode)) { const to = edit(v, x); if (to !== undefined) v.valuesByMode[m] = to; } };
+  const text = (edit: (s: Any) => void) => (f: FileShim): void => f.styles.text.forEach(edit);
+  const EDITS: Record<string, [(f: FileShim) => void, number]> = {
+    'a plain value': [(f) => values(f, (_v, x) => (isLink(x) ? undefined : nudge(x))), 500],
+    'a color\'s alpha': [(f) => values(f, (_v, x) => (x && typeof x === 'object' && 'r' in x ? { ...x, a: 0.5 } : undefined)), 200],
+    'a link to another variable': [(f) => values(f, (v, x) => (x?.type === 'VARIABLE_ALIAS' ? { ...x, id: other(f, v).id } : undefined)), 1000],
+    'a link made plain': [(f) => { const plain = new Map(f.vars.map((v) => [v.resolvedType, Object.values(other(f, v).valuesByMode)[0]])); values(f, (v, x) => (isLink(x) ? plain.get(v.resolvedType) : undefined)); }, 1000],
+    'a plain value made a link': [(f) => { const sound = new Set(f.vars.filter((v) => v.resolvedType === 'FLOAT').slice(0, 1)); values(f, (v, x) => (v.resolvedType === 'FLOAT' && !isLink(x) && !sound.has(v) ? { type: 'VARIABLE_ALIAS', id: [...sound][0].id } : undefined)); }, 200],
+    'a wash\'s opacity': [(f) => values(f, (_v, x) => (x?.color ? { ...x, opacity: 0.5 } : undefined)), 4],
+    'a description': [(f) => f.vars.forEach((v) => { v.description += ' edited'; }), 1500],
+    'its scopes': [(f) => f.vars.forEach((v) => { if (v.resolvedType !== 'TIMING' && v.resolvedType !== 'EASING') v.scopes = v.scopes.length ? [] : ['GAP']; }), 1500],
+    'its code name': [(f) => f.vars.forEach((v) => { if (v.codeSyntax.WEB) v.setVariableCodeSyntax('WEB', 'mine'); }), 300],
+    'a style\'s description': [text((s) => { s.description += ' edited'; }), 50],
+    'a style\'s font': [text((s) => { s.fontName = { ...s.fontName, style: 'Mine' }; }), 50],
+    'a style\'s family binding': [text((s) => s.setBoundVariable('fontFamily', null)), 50],
+    'a style\'s size binding': [text((s) => { s.boundVariables.fontSize = { type: 'VARIABLE_ALIAS', id: 'VariableID:other' }; }), 50],
+    'a style\'s cut binding': [text((s) => s.setBoundVariable('fontStyle', null)), 50],
+    'a style\'s line height': [text((s) => { s.lineHeight = { unit: 'PERCENT', value: s.lineHeight.value + 1 }; }), 50],
+    'a style\'s line height in pixels': [text((s) => { s.lineHeight = { unit: 'PIXELS', value: s.lineHeight.value }; }), 50],
+    'a style\'s letter spacing': [text((s) => { s.letterSpacing = { unit: 'PERCENT', value: s.letterSpacing.value + 1 }; }), 50],
+    'a style\'s bound line height': [text((s) => { s.boundVariables.lineHeight = { type: 'VARIABLE_ALIAS', id: 'VariableID:other' }; }), 50],
+    'a style\'s case': [text((s) => { s.textCase = s.textCase === 'UPPER' ? 'LOWER' : 'UPPER'; }), 50],
+    'a style\'s decoration': [text((s) => { s.textDecoration = 'STRIKETHROUGH'; }), 50],
+    'an underline\'s place': [text((s) => { if (s.textDecoration === 'UNDERLINE') s.textDecorationOffset = { unit: 'PERCENT', value: 77 }; }), 5],
+  };
+  for (const [what, [edit, least]] of Object.entries(EDITS)) {
+    const f = await themed(), was = linesOf(f);
+    edit(f);
+    const edited = differing(was, linesOf(f)).length;
+    await again(f);
+    const left = differing(was, linesOf(f));
+    ok(edited >= least && left.length === 0, `edited/${what}: ${edited} changed, ${left.length} left${left.length ? ` (${left[0]!.slice(0, 160)})` : ''}`);
+  }
+  // `hiddenFromPublishing` is Theme's only where the plan says it: a `color` role's is the designer's, as it was.
+  const f = await themed(), was = linesOf(f), roles = new Set(themePlans(BRAND).colorPlan.color.create.map((r) => r.name));
+  for (const v of f.vars) if (!roles.has(v.name)) v.hiddenFromPublishing = !v.hiddenFromPublishing;
+  const edited = differing(was, linesOf(f)).length;
+  await again(f);
+  ok(edited > 1000 && differing(was, linesOf(f)).length === 0, `edited/hidden from publishing: ${edited} changed, ${differing(was, linesOf(f)).length} left`);
+}
+{
+  // Another window's change that lands while Theme runs. Every variable of the last collection written is changed at the first
+  // hand-back, before its turn.
+  const f = await themed(), was = linesOf(f), motion = new Set(themePlans(BRAND).motionPlan.flatMap((p) => p.rows.map((r) => r.name)));
+  let landed = 0;
+  await again(f, { tick: () => { if (landed) return; for (const v of f.vars) if (motion.has(v.name) && v.resolvedType === 'TIMING') for (const [m, x] of Object.entries(v.valuesByMode)) if (typeof x === 'number') { v.valuesByMode[m] = x + 1; landed++; } } });
+  ok(landed > 5 && differing(was, linesOf(f)).length === 0, `meanwhile/kept: ${landed} values that land before their turn are read at their turn, and set (${differing(was, linesOf(f)).length} left)`);
+}
+
+console.log('A link that is missed, and two that change places');
+/** The writer over the port Theme hands it. */
+const write = (f: FileShim, plans: Any): ReturnType<typeof applyFloatPlan> =>
+  applyFloatPlan(plans, onlyWhatDiffers(f as Any, plannedLinks(plans.map((p: Any) => ({ modes: p.modes, rows: p.aliases }))), ['space']), undefined, undefined, ['space']);
+const row = (name: string, value: number) => ({ name, scopes: ['GAP'], description: '', hidden: false, valuesByMode: [value], codeSyntax: null });
+const plan = (rows: [string, number][], links: Record<string, string>) => [{ name: 'space', modes: ['Default'], create: rows.map(([a, b]) => row(a, b)), aliases: Object.entries(links).map(([name, to]) => ({ name, targetsByMode: [to] })) }] as Any;
+{
+  // `b` links to a variable of the target's name in a collection this Theme doesn't write, so its own target is missing.
+  const f = new FileShim(), theirs = f.createVariable('r/space/gone', f.createVariableCollection('theirs'), 'FLOAT');
+  await applyFloatPlan(plan([['r/space/b', 8]], {}), f as Any);
+  const b = f.vars.find((v) => v.name === 'r/space/b'), mode = Object.keys(b.valuesByMode)[0]!;
+  b.setValueForMode(mode, { type: 'VARIABLE_ALIAS', id: theirs.id });
+  const r = await write(f, plan([['r/space/b', 8]], { 'r/space/b': 'r/space/gone' }));
+  ok(b.valuesByMode[mode] === 8 && r.misses.length === 1, `miss/plain: the plain value is back, and the miss is named (${JSON.stringify(b.valuesByMode[mode])}; ${r.misses.join()})`);
+}
+{
+  // A tint links to its color at an opacity, and the only step of that name is in a collection this Theme doesn't write.
+  const f = new FileShim(), step = f.createVariable('r/opacity/10', f.createVariableCollection('theirs'), 'FLOAT'), ink = { r: 0, g: 0, b: 0, a: 1 };
+  const role = (name: string) => ({ name, scopes: [], description: '', valuesByMode: [ink], codeSyntax: null });
+  const color = { modes: ['light'], create: [role('r/color/ink'), role('r/color/tint')], aliases: [{ name: 'r/color/tint', targetsByMode: ['r/color/ink'], opacityByMode: [{ name: 'r/opacity/10' }] }] };
+  const port = onlyWhatDiffers(f as Any, plannedLinks([{ modes: color.modes, rows: color.aliases }]), ['color']), go = () => applyWritePlan({ palette: [], color } as Any, port, undefined, undefined, undefined, ['color']);
+  await go();
+  const [t, to] = ['r/color/tint', 'r/color/ink'].map((x) => f.vars.find((v) => v.name === x)), mode = Object.keys(t.valuesByMode)[0]!;
+  t.valuesByMode[mode] = { color: { type: 'VARIABLE_ALIAS', id: to.id }, opacity: { type: 'VARIABLE_ALIAS', id: step.id } };
+  const r = await go();
+  ok(JSON.stringify(t.valuesByMode[mode]) === JSON.stringify(ink) && r.misses.length === 1, `miss/wash: the tint is plain again, and the miss is named (${JSON.stringify(t.valuesByMode[mode])}; ${r.misses.join()})`);
+}
+{
+  // `a` links to `b`; the next brand links `b` to `a`, and `a` to `c`. Figma refuses a loop, so `b` can't be linked while `a` still points at it.
+  const f = new FileShim(), rows: [string, number][] = [['r/space/b', 2], ['r/space/a', 1], ['r/space/c', 3]];
+  await applyFloatPlan(plan(rows, { 'r/space/a': 'r/space/b' }), f as Any);
+  const to = (v: Any): Any => f.vars.find((x) => x.id === (Object.values(v.valuesByMode)[0] as Any)?.id);
+  let loops = 0;
+  const looped = (): void => { for (const v of f.vars) { let x = v; for (let i = 0; x && i < 9; i++) x = to(x); if (x) loops++; } };
+  for (const v of f.vars) { const set = v.setValueForMode; v.setValueForMode = function (this: Any, ...a: Any[]) { set.apply(this, a); looped(); }; }
+  await write(f, plan(rows, { 'r/space/b': 'r/space/a', 'r/space/a': 'r/space/c' }));
+  const [b, a, c] = f.vars;
+  ok(to(b) === a && to(a) === c && loops === 0, `turned/no loop: both links land, and at no write do two point at each other (${loops})`);
+}
+console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
+process.exit(failed ? 1 : 0);
