@@ -7,7 +7,7 @@
  * message, a dialog's heading and a list's item copy" are one decision made four times. Title is that part for the row
  * that sets a glyph or a marker beside a text: the glyph stays in each host, and the text is this component, so a size or a
  * weight changes in one place (owner decisions Q-TR1 to Q-TR6, 2026-12-21, on #2456). `titleRow` (`title-row.ts`) builds
- * the row around it. Toast and List.Item nest it; Banner follows in a PR of its own.
+ * the row around it. Toast, List.Item and Banner nest it.
  *
  * SHAPE. `ramp` [body, label] × `size` [medium, x-small, small, large] × `weight` [regular, bold] × `surface` [default,
  * inverse] = 32, less the 4 of label × x-small, because no brand emits a 12px label style: 28 members. No state axis: the
@@ -147,8 +147,8 @@ export const title: ComponentDef = {
   ai: {
     primaryPurpose: 'Set the title or lead text of a composed component in one shared text part.',
     whenToUse: 'As the title or lead text of a component you compose, when no component already draws that text.',
-    avoidWhen: 'As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner. Not for paragraphs of body copy.',
-    commonPartners: ['icon', 'toast', 'list-item'],
+    avoidWhen: 'As the name of a form field (use FieldLabel), or for text a component already draws, such as the label of a Button. Not for paragraphs of body copy.',
+    commonPartners: ['icon', 'toast', 'list-item', 'banner'],
     triggerKeywords: ['title', 'component title', 'row title', 'lead text'],
     generationPriority: 6,
   },
@@ -173,7 +173,7 @@ export const title: ComponentDef = {
     evolution: [
       'THE BRIEF\'S `as` IS NOT A PROP HERE. The brief separates the semantic element from the size and ships both. This def keeps the separation and leaves the element to the host (Banner\'s `headingLevel`), because the approved proposal names four axes and one text (owner decision Q-TR9 A, 2026-12-22).',
       'The brief\'s `tone` (a semantic ink), `align` and `visuallyHidden` are not built: the proposal gives Title one ink per surface. Nor are its two line-count props, because text always wraps (D3 on #1758).',
-      'Its own page under Subcomponents and FieldLabel\'s queue drawing are owner decisions (Q-TR10 A, Q-TR11 A, 2026-12-22). Generation priority is the scale\'s 6, a part a host nests, since Toast and List.Item nest it.',
+      'Its own page under Subcomponents and FieldLabel\'s queue drawing are owner decisions (Q-TR10 A, Q-TR11 A, 2026-12-22). Generation priority is the scale\'s 6, a part a host nests, since Toast, List.Item and Banner nest it.',
       'THE NAME AND THE AXES (#2456, owner decisions of 2026-12-21): Title; `surface` with default and inverse; text, size and weight exposed by a host that nests it. Banner and Toast do not expose it (Q-TR7 A, 2026-12-22), because the first-line pad is a number written at build and does not follow a size changed on a placed instance.',
       'The field is moving toward one text component whose element is a value of its own, and heading order toward lint rules (brief §13).',
     ],

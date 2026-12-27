@@ -52,7 +52,7 @@ export const wordsOf = (key: string): string => { const L = leverOf(key); return
 export const leverBlock = (key: string, opts: { label?: string; group?: boolean; forId?: string; desc?: string; alsoSays?: string } = {}): LeverBlock => {
   const L = leverOf(key);
   const label = opts.label ?? L?.label ?? key;
-  // A schema input that is not a manifest lever (Brand's name, namespace, personality and modes, S3) has no
+  // A schema input that is not a manifest lever (Brand's name, namespace and modes, S3) has no
   // manifest description, so its page hands one in (concept v6's words) or shows no info button. A page may
   // also hand one in over a manifest lever's (Surfaces & fills' Background fills, S4c): the Studio's words
   // for that page, while the engine's description stays what MCP, the manifest and the emission read.
@@ -248,8 +248,9 @@ export const stateLine = (text: string, kind: 'hint' | 'warn' = 'hint'): HTMLEle
   p.append(h('span', undefined, text));
   return p;
 };
-/** #6062: under a control whose value a personality word set, the word, in the Auto line's form. DRAFT wording. */
-export const PERSONALITY_SOURCE = (word: string): string => `Auto · set by the personality word “${word}”`;
+/** #6062: under a control whose value a word in the brand file set, in the Auto line's form. The words have no control of
+ *  their own (#6715), so the line says to pick on this one. DRAFT wording. */
+export const PERSONALITY_SOURCE = (word: string): string => `Auto · from the word “${word}” in the brand file. Pick another value to change it.`;
 /** Where lever `key`'s value comes from while a personality word sets it; null once the brand sets it. */
 export const personalityLine = (key: string): HTMLElement | null => {
   const { word } = leverInUse(key);
@@ -706,28 +707,16 @@ export const checkRow = (id: string, role: string, name: string, onToggle: (on: 
   };
 };
 
-/** A word that is on or off: a button with `aria-pressed` (concept v6's chips). It draws no check glyph (#3263, owner
- *  decision 2026-11-18 A, following Q3117.1 B): the pressed chip shows its state by its edge, and by the `Highlight`
- *  fill under forced colors, so pressing a word never changes its width or moves the row's wrap. */
-export const toggleChip = (role: string, word: string, onToggle: (on: boolean) => void): { el: HTMLButtonElement; set: (on: boolean) => void } => {
-  const el = hook(h('button', 'p3-btn p3-btn-page p3-chip'), role);
-  el.type = 'button';
-  el.dataset.word = word;
-  el.append(h('span', 'p3-btn-label', word));
-  el.onclick = () => onToggle(el.getAttribute('aria-pressed') !== 'true');
-  return { el, set: (on) => { if (el.getAttribute('aria-pressed') !== String(on)) el.setAttribute('aria-pressed', String(on)); } };
-};
-
-/** One of two to four words, as chips (#2192): `toggleChip`'s look, single-select, with no check glyph (#3117, owner
+/** One of two to four words, as chips (#2192): single-select, with no check glyph (#3117, owner
  *  decision Q3117.1 B): the pressed chip shows its state by its edge alone, as the segmented `choice` does, so a pick
  *  never changes a chip's width or the row's wrap. A `role="group"` named by `label`; each chip a button with
- *  `aria-pressed`, exactly one pressed. Keyboard as Personality's chips: each
+ *  `aria-pressed`, exactly one pressed. Keyboard: each
  *  chip is a Tab stop, Enter or Space presses it. Pressing the pressed chip writes nothing. Same signature as
  *  `choice`, so a lever moves between the two without its writes changing. */
 export const chipChoice = <V extends string>(label: string, role: string, options: readonly { v: V; l: string }[], onPick: (v: V) => void): {
   el: HTMLElement; set: (v: V) => void;
 } => {
-  // `p3-chips-one`: a single choice, which stacks rather than wrap (#3553 Q-UI2 A); Personality's many-word chips wrap.
+  // `p3-chips-one`: a single choice, which stacks rather than wrap (#3553 Q-UI2 A).
   const el = hook(h('div', 'p3-chips p3-chips-one'), role);
   el.setAttribute('role', 'group');
   el.setAttribute('aria-label', label);
