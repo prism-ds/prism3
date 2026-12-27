@@ -66,7 +66,7 @@ portions of it"* threshold §5 attaches its licence-inclusion requirement to. Th
 anyway: it costs nothing, and it removes the judgment call for whoever reads this next.
 
 These glyphs are not from Remix Icon. Each was drawn for this project, because the source set has no
-glyph for the need, and each is covered by this repository's own license, not by `LICENSE` beside this file.
+glyph for the need, and each is covered by the `LICENSE` at the root of this repository (all rights reserved), not by the one beside this file.
 `provenance.json` beside this file records every glyph's origin, and `lint-icon-provenance.ts` holds this list
 equal to its `project` records:
 
