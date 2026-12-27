@@ -159,7 +159,7 @@ console.log('edits made after the check, Overwrite included');
     let was = '';
     const make = (): void => { edit(); was = state(placed); };
     if (when === 'as the version saves') during.onSave = make;
-    else { const m = member(when === 'as its instances are read' ? SMALL : SMALL_CUR), list = m.getInstancesAsync ?? (async () => []); m.getInstancesAsync = async () => { if (!was) make(); return list(); }; }
+    else { let saved = false; during.onSave = () => { saved = true; }; const m = member(when === 'as its instances are read' ? SMALL : SMALL_CUR), list = m.getInstancesAsync ?? (async () => []); m.getInstancesAsync = async () => { if (saved && !was) make(); return list(); }; }
     const r = await run(how); runs++;
     const said = r.lines.some((l) => l.startsWith('nav-item: not updated. It merges away 1 variant') && l.includes(SMALL));
     if (r.check.sets[0].handEdited || !was || state(placed) !== was || !said) wrong.push(`${name}, ${how}, ${when}`);
@@ -198,7 +198,9 @@ for (const [how, runs] of RUNS) for (const edited of [false, true]) {
   const { nav, links } = await chain();
   const small = nav(SMALL), current = nav(SMALL_CUR); if (edited) red(small);
   let last: any;
-  for (const defs of runs) last = await runOf(defs);
+  // On its own Link waits for the nav items, unless somebody turned their updates off.
+  for (const defs of runs) { const alone = !edited && !defs.includes('nav-item'); setOf().setSharedPluginData('prism3', 'updatesOff', alone ? 'designer' : ''); last = await runOf(defs); }
+  setOf().setSharedPluginData('prism3', 'updatesOff', '');
   ok(links.length === 2 && links.every((m) => !!m.removed === !edited), `${how}/link: no Link variant was edited, only the icon they nest was renamed first, and ${edited ? 'both current-page ones stay for the nav item that waits' : 'both current-page ones merge'}`);
   ok(edited ? !small.removed && !current.removed && last.lines.some((l: string) => l.startsWith('nav-item: not updated.') && l.includes(SMALL) && !l.includes(SMALL_CUR)) : small.removed === true && current.removed === true,
     `${how}/nav item: ${edited ? 'with one red, the set waits and names that one alone' : 'both small ones merge'}, ${edited ? '' : ', though the Link they nest was redrawn first'} (${last.lines.find((l: string) => l.startsWith('nav-item: '))})`);

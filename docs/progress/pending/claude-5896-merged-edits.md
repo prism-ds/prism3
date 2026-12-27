@@ -44,11 +44,12 @@ Q-HE5 A).
   several updates, and in a file an older build updated. A merge entry now lists the values it merged away (`gone`), since the
   record may still name one. #6339's first try was held back because an edit made during a run could read as none: a record of
   one no longer keeps a hash that an earlier name explains (`recordLeft`), and a turned or blended instance is never read back.
-- **A set waits with the sets around it** (`waitingAround`). Link merged its current-page variants while Nav item waited, so the
-  waiting current item lost its bar, though the set itself was never written. Read off the whole file, because a set left out of
-  the run waits all the same, and again right before the merge. Overwrite for the outer set lets both go. The cost: one edited
-  Nav item holds all of Link.
-- **The rule for that works forward, from Prism3's side only.** Two versions of it read the recorded name back and then tried to prove
+- **A nested set waits for every variant Prism3 built that uses what it would merge away, unless the same run rewrites that variant**
+  (`holders`). Link merged its current-page variants while Nav item waited, so the waiting current item lost its bar, though the set
+  itself was never written. The first version asked which sets hold Link, and let through each reason nobody had thought of: a refused
+  set, one renamed by hand, a variant kept as edited. There a switch somebody made was undone, and nothing said so. Now it starts from
+  the instances and needs a reason to go on. `left out/each` lists 13 of them. Two are let go, and said: a set somebody turned off, and a deprecated variant.
+- **The rule for a recorded name works forward, from Prism3's side only.** Two versions of it read the recorded name back and then tried to prove
   nobody had switched the instance. Each used something from the file (its defaults, its option names), and each merged away a switch
   by hand: once to the plain Link, once in a Link whose option somebody had renamed. Now `landsOn` works out where Prism3 puts a
   component it once called by the recorded name, from the rename ledger and today's definition. It counts only where the instance

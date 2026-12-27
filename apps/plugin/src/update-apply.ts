@@ -69,7 +69,7 @@ import { editsHeld, waitsOnEdits } from './item-edits';
 import { docPanelReaches, isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, waitingAround, waitsFor, waitsWith, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, freesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -227,6 +227,8 @@ export type SetOutcome = {
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
    *  surviving member, then the member removed. Each with how many instances moved. Absent when none. */
   merged?: { member: string; into: string; instances: number }[];
+  /** #5896 — the sets nobody updates any more that those merges changed (`freesLine`). */
+  frees?: string[];
   /** #5629 — the old sets this one took over from, as `SetPreview.combine` lists them, with what was moved. */
   combined?: NonNullable<SetPreview['combine']>;
   /** #5629 — the placed instances still on the old set that stepped aside, each named, so the designer can find it. */
@@ -989,7 +991,7 @@ const ownSince = async (t: UpdateTarget, mg: NonNullable<SetPreview['merges']>[n
   return now ? faceMark(gone, now) !== mg.face || !was || !!changedSince(was, now, since.renamed)
     : ownWorkNow(gone, mg.member, into, mg.into, { was, renamed: since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger });
 };
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; around: () => Promise<Map<string, boolean>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; around: (p: SetPreview) => ReturnType<ReturnType<typeof holders>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -1024,11 +1026,12 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     x.placed = (await gone.getInstancesAsync?.()) ?? [];
   }
   // And the sets that nest this one, as they stand now.
-  const by = merging.length ? (await waitingAround(host.root, await opts.around(), opts.ledger)).get(t.def) : undefined;
+  const { by, frees } = merging.length ? await opts.around(preview) : { by: [], frees: [] };
   // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
   try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
   const why = waitsWith(by) || waitsFor(merging.flatMap((x) => (x.own || faceOf(x.gone, NONE) !== x.was ? [{ ...x.mg, own: true as const }] : [])));
   if (why) { out.refused = why; return out; }
+  if (frees.length) out.frees = frees;
   for (const { mg, gone, into, placed } of merging) {
     for (const i of placed) {
       const w = Number(i.width), h = Number(i.height);
@@ -1720,8 +1723,13 @@ export const applyUpdate = async (
   const ordered = nestedFirst(targets);
   const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];
   const furnishing: (SetPreview & { def: string })[] = [];
-  // #5896: the sets this run overwrites, so none that nests in one waits with it.
-  const taken = new Set(targets.filter((t) => { const p = preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)); return !!p?.merges && !p.updatesOff && !p.blockers.length && choiceFor(opts.choices, p.set) === 'overwrite'; }).map((t) => t.def));
+  // #5896: every set of the run with the choice made for it, so a set waits for one it is used in only where that one is left.
+  const goers: Goer[] = [];
+  for (const t of ordered) {
+    const p = t.single ? undefined : preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), set = p && await liveFor(host, t, p.set, opts.ledger);
+    if (p && set) goers.push({ p, set, overwrite: choiceFor(opts.choices, p.set) === 'overwrite' });
+  }
+  const heldNow = holders(goers, opts.ledger);
   for (const t of ordered) {
     const p = preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def));
     const live = p ? await liveFor(host, t, p.set, opts.ledger) : undefined;
@@ -1732,7 +1740,8 @@ export const applyUpdate = async (
     // Nothing on it is written, so every hand edit on it stays where the designer left it.
     if (p.updatesOff) { res.outcomes.push({ def: t.def, set: p.set, off: p.updatesOff, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
     const own = choiceFor(opts.choices, p.set) === 'overwrite' ? '' : waitsFor(p.merges);
-    const why = preflight(p) ?? ([own, waitsWith(p.heldBy?.filter((d) => !taken.has(d)))].filter(Boolean).join('. ') || null);
+    const goer = p.merges && goers.find((g) => g.p === p);
+    const why = preflight(p) ?? ([own, goer ? waitsWith((await heldNow(goer)).by) : ''].filter(Boolean).join('. ') || null);
     if (why) { res.outcomes.push({ def: t.def, set: p.set, refused: why, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
     // Nothing for the build's pass to do. `noBaseline` counts (#2364): a set whose members all lack a record reads no
     // `update`, and was called already up to date. A member from an earlier plugin (`revisionUnknown`) does not (#2379):
@@ -1774,21 +1783,16 @@ export const applyUpdate = async (
   }
   views.clear();
   const renamed = new Map<string, string>();
-  /** #5896: whether each set of this run that still has variants to merge away waits: one was edited since the check, Overwrite or not.
-   *  A set the run doesn't write is read by `waitingAround`. */
-  const around = async (): Promise<Map<string, boolean>> => {
-    const out = new Map<string, boolean>();
-    for (const { t, p, live } of ready) {
-      const since = checked.get(p);
-      if (!p.merges || !since) continue;
-      let own = false;
-      for (const mg of p.merges) {
-        const at = (name: string): LiveNode | undefined => kidsOf(live).find((c) => c.name === name), gone = at(mg.member), into = at(mg.into);
-        own ||= !!gone && !!into && await ownSince(t, mg, gone, into, { ...since, renamed }, opts.ledger);
-      }
-      out.set(t.def, own);
-    }
-    return out;
+  /** #5896: which sets keep one from merging, asked again right before it does: a variant edited since the check isn't rewritten. */
+  const around = async (p: SetPreview): ReturnType<ReturnType<typeof holders>> => {
+    const now = goers.map((g): Goer => {
+      const r = ready.find((x) => x.p === g.p), since = checked.get(g.p);
+      return !r || !since ? g : { ...g, changed: async (c) => {
+        const mg = g.p.merges?.find((x) => x.member === (c as LiveNode).name), into = mg && kidsOf(r.live).find((x) => x.name === mg.into), was = since.members.get(idOf(c));
+        return mg ? !!into && ownSince(r.t, mg, c, into, { ...since, renamed }, opts.ledger) : !was || !!changedSince(was, await snapshotMember(c), renamed);
+      } };
+    });
+    return holders(now, opts.ledger)(now.find((g) => g.p === p)!);
   };
   // #3803: A KEPT CARRY THIS VERSION CAN'T READ, on a set with no write to clear it. A set the build writes clears it
   // there (#3796 review B2); a set with nothing else to do kept it, so the dry run named it on every check. It is cleared
@@ -2393,6 +2397,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     }
     if (o.sizesLeft) lines.push(o.sizesStopped ? SIZES_COPY.stopped : SIZES_COPY.how);
     // #2956: this run turned the set's updates off by itself, with the approved reason.
+    if (o.frees) lines.push(`${o.set}: ${freesLine(o.frees)}.`);
     if (o.turnedOff) lines.push(UPDATES_OFF_COPY.turnedOff(o.set));
     // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
     // the set reads "updated with problems", its reason the line's own to-draw clause. No copy of its own.
