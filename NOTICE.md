@@ -28,4 +28,4 @@ owner and keeps its own license.
 The OKLab color conversion in `packages/engine/color.ts` uses the matrices its author published, and credits them there.
 
 The tools that build and test Prism3 are npm packages that `package-lock.json` names. They are installed, not copied
-here, and nothing Prism3 ships contains them.
+here, and each keeps its own license.
