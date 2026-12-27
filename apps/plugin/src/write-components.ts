@@ -55,12 +55,13 @@
  * assertion instead, because with no caller the port could have drifted out of satisfaction with the
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
-import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
+import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
-import { heldInside, keepShown, notKept, putBack, showingNested, type KeepNode, type KeptDefault } from './keep-default';
+import { facesOf } from './slot-carry';
+import { heldInside, keepShown, notKept, putBack, showingNested, type HeldInside, type KeepNode, type KeptDefault } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
@@ -2389,11 +2390,23 @@ const writeComponentSet = async (
           moving.push({ prop: o.property, key, was: !o.value, unread, list: await asked(() => showingNested(node as KeepNode, key, !o.value, nestedKeep.drawn, (who, why) => unread.push(notKept(component, who, `${n.name} ${o.property}`, !o.value, why)))) });
           if (changed()) break;
         }
+      // #2781: a text one level further down, on the label inside a nested field. Its faces are loaded first. Where it is about
+      // to change on a set already in the file, what people typed on the placed copies is read, and put back after the write.
+      const deep = node && firstVisit && !kept ? (n.nestOverrides ?? []).filter((o) => o.type === 'TEXT' && o.part) as { property: string; value: string; part: string }[] : [];
+      let words: HeldInside | null = null;
+      if (deep.length) await facesOf(loadFace)(node);
+      if (deep.length && ex && nestedKeep && !changed()) {
+        const at = (node.findAll?.((x) => x.type === 'INSTANCE' && x.name === deep[0].part) ?? []) as CompNode[];
+        const reads = (o: { property: string }): unknown => Object.entries(at[0].componentProperties ?? {}).find(([k]) => k.split('#')[0] === o.property)?.[1].value;
+        if (at.length === 1 && deep.some((o) => reads(o) !== o.value)) { words = await asked(() => heldInside(component, at[0] as KeepNode, null, loadFace)); changed(); }
+      }
       if (node && firstVisit && n.nestOverrides && !kept)
         // #3828: the swap value read through `oneComp`, as the nest and swap targets are (#1796), and a name two plain
         // components hold named in the shared AMBIGUOUS words, never picked by document order.
-        for (const m of applyNestOverrides(node as Parameters<typeof applyNestOverrides>[0], n.nestOverrides, (name) => { const c = oneComp(name); return c?.id ? String(c.id) : null; }, (name) => (twice(name) ? nestMissAdvice('AMBIGUOUS', name) : null)))
+        for (const m of applyNestOverrides(node as Parameters<typeof applyNestOverrides>[0], deep.length ? n.nestOverrides.filter((o) => !deep.includes(o as never)) : n.nestOverrides, (name) => { const c = oneComp(name); return c?.id ? String(c.id) : null; }, (name) => (twice(name) ? nestMissAdvice('AMBIGUOUS', name) : null)))
           misses.push(`${n.name}${m}`);
+      if (deep.length && !kept) for (const m of applyInnerOverrides(node as Parameters<typeof applyInnerOverrides>[0], n.nestOverrides!, applyNestOverrides)) misses.push(`${n.name}${m}`);
+      if (words && !kept) nestedKeep!.missed(putBack(words));
       if (!kept) for (const { prop, key, was, list, unread } of moving) {
         // The set didn't move, so no copy did. One that can't be read may have, so its copies are kept.
         try { if (node.componentProperties?.[key]?.value === was) continue; } catch { /* kept below */ }
@@ -3606,6 +3619,11 @@ const writeComponentSet = async (
       if (!entry.accept && now.ink) for (const p of entry.keep) {
         if (prior?.ink?.[p] !== undefined) now.ink[p] = prior.ink[p];
         else delete now.ink[p];
+      }
+      // And the words typed inside it (#2781), for the same reason.
+      if (!entry.accept && now.words) for (const p of entry.keep) {
+        if (prior?.words?.[p] !== undefined) now.words[p] = prior.words[p];
+        else delete now.words[p];
       }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {

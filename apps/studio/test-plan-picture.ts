@@ -157,6 +157,12 @@ for (const orientation of ['horizontal', 'vertical']) {
   const drawn = JSON.stringify(pictures.member('steps', { orientation })).match(/"name":"connector[HV]"/g)?.length;
   ok(drawn === 2, `MEMBER: Steps, ${orientation}, draws three steps, two lines, none after the last (${drawn})`);
 }
+// #2781. Mutation: the words not passed down in `expand` → this. The `inputs` switch is off by default, so it is turned on here.
+{
+  const on = pictureSource((d) => (d.id !== 'slider' ? d : { ...d, figmaProperties: { ...d.figmaProperties!, booleans: { ...d.figmaProperties!.booleans, showInputs: { ...d.figmaProperties!.booleans!.showInputs!, default: true } } } }));
+  const labels = [...JSON.stringify(on.member('slider', { type: 'range' })).matchAll(/"characters":"(Label|Minimum|Maximum)"/g)].map((m) => m[1]).join();
+  ok(labels === 'Minimum,Maximum', `MEMBER: a range Slider's inputs are drawn as Minimum and Maximum (${labels})`);
+}
 ok(JSON.stringify(pictures.member('switch-row')).includes('control/size/md/thumb'), 'MEMBER: a nested set is drawn into its host');
 
 console.log(`\n${executed - failed}/${executed} plan-picture assertions passed.`);

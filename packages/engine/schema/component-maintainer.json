@@ -7053,10 +7053,10 @@
           "NO ERROR MEMBERS IN FIGMA. Q354 puts every control that can be invalid on the fields' `status` axis. The approved proposal (call 2 A, 10 members) holds that a slider's own value is always in range, so an error comes from a paired input or outside validation, and the field message carries it; there is no error skin on the track. So the set has no `status` axis, and code carries `validation` (default, error) onto the nested message. Held for the owner: a `status` axis would make 20 members."
         ],
         "unverified": [
-          "Figma draws three milestone labels (the ends and one between) spaced evenly, so a middle value sits exactly only at the halfway point; code places one label under each value in milestones (Q550 d). A file that needs more labels between the ends has none to turn on.",
-          "The nested inputs in Figma show TextField's own label (\"Label\"): a host cannot set a property two levels down (#2781); in code the inputs are labeled \"Minimum\" and \"Maximum\"."
+          "Figma draws three milestone labels (the ends and one between) spaced evenly, so a middle value sits exactly only at the halfway point; code places one label under each value in milestones (Q550 d). A file that needs more labels between the ends has none to turn on."
         ],
         "evolution": [
+          "2026-12-27 (#2781): a range's two inputs read \"Minimum\" and \"Maximum\" in Figma, the wording of call 10 A. They read \"Label\", because a host could not set a text two levels down.",
           "2026-12-22 (#5577, owner decision): the label is hidden by default, so `hideLabel` defaults to true and the `header` axis leads with `value`. It led with `both`.",
           "2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.",
           "2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.",

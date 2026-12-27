@@ -323,11 +323,12 @@ const segment = () => ({
 
 // A nested TextField in the inputs row, filled with a value (call 7 A), at the Slider's size (#5483). It grows, so two
 // share the row equally.
-const inputNest = (value: string) => ({
+// A range's two say which end each is, on the label inside the field (#2781; the words are call 10 A).
+const inputNest = (value: string, label?: string) => ({
   kind: 'nest' as const,
   nests: 'text-field',
   nesting: { kind: 'nest-fixed' as const, variant: { size: 'medium', status: 'default', state: 'filled' }, follow: ['size'], variantWhen: { state: { disabled: { state: 'disabled' } } } },
-  overrides: { texts: { value } },
+  overrides: { texts: { value, ...(label ? { 'label/label': label } : {}) } },
   grow: true,
 });
 
@@ -565,8 +566,8 @@ export const slider: ComponentDef = {
         note: 'Paired number inputs for exact entry: one for a single value, two for a range. Off by default.',
       },
       inputSingle: { ...inputNest('50'), presentWhen: { type: ['single'] }, note: 'The number input of a single value.' },
-      inputMin: { ...inputNest('30'), presentWhen: { type: ['range'] }, note: 'The minimum input of a range.' },
-      inputMax: { ...inputNest('70'), presentWhen: { type: ['range'] }, note: 'The maximum input of a range.' },
+      inputMin: { ...inputNest('30', 'Minimum'), presentWhen: { type: ['range'] }, note: 'The minimum input of a range.' },
+      inputMax: { ...inputNest('70', 'Maximum'), presentWhen: { type: ['range'] }, note: 'The maximum input of a range.' },
       message: {
         kind: 'nest',
         nests: 'field-message',
@@ -801,9 +802,9 @@ export const slider: ComponentDef = {
     ],
     unverified: [
       'Figma draws three milestone labels (the ends and one between) spaced evenly, so a middle value sits exactly only at the halfway point; code places one label under each value in milestones (Q550 d). A file that needs more labels between the ends has none to turn on.',
-      'The nested inputs in Figma show TextField\'s own label ("Label"): a host cannot set a property two levels down (#2781); in code the inputs are labeled "Minimum" and "Maximum".',
     ],
     evolution: [
+      '2026-12-27 (#2781): a range\'s two inputs read "Minimum" and "Maximum" in Figma, the wording of call 10 A. They read "Label", because a host could not set a text two levels down.',
       '2026-12-22 (#5577, owner decision): the label is hidden by default, so `hideLabel` defaults to true and the `header` axis leads with `value`. It led with `both`.',
       '2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.',
       '2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.',

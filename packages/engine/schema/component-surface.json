@@ -936,7 +936,7 @@
     },
     "slider": {
       "members": 120,
-      "sha256": "0f82e151202613f4bc02b510d8a424a7177856bf60bff614069357891a967d55",
+      "sha256": "c8aadf9299507eeb67421604efab3615172166fc6bc441a6db16dd4942cfbd3e",
       "properties": [
         "inputs:BOOLEAN",
         "message:BOOLEAN",
