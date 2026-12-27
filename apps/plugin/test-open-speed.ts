@@ -12,7 +12,9 @@
  * The same file gives the same count to within a few hundred in 2,190,000,000, whatever else the machine is doing, two
  * builds of the same code are within 0.1%, and in an engine with no JIT the count follows the time. More than 10% over main's fails.
  *
- * THE PANEL needs two readings, because no count alone is right. Two counts are steady to under 1% up to the first
+ * THE PANEL is read at the first paint that has the app view in it (`PANEL`, visible), not the first paint of anything:
+ * a loading line would otherwise be all that is measured, however slow the panel behind it. It needs two readings,
+ * because no count alone is right. Two counts are steady to under 1% up to that
  * paint: the characters of script run (V8's block coverage: each block's length times its runs) and the elements made.
  * But V8 compiles hot code, so they don't follow the time: builds of a few weeks before ran 55% more script and painted
  * at the same moment, and 25% more in a regular expression cost 56 ms. So a rise of over 10% in either count only starts
@@ -20,15 +22,17 @@
  * later. With neither count risen, no clock is read, so a busy runner can't fail a PR that does no more work. On a
  * machine with every core taken, two copies of one panel read up to 7% apart.
  *
- * WHAT IT CAN'T SEE: time that is neither main-thread launch, nor script run, nor elements made before the first paint: one
- * huge native call, a costlier style rule. And Figma itself: these are QuickJS and Chromium, not the desktop app.
+ * WHAT IT CAN'T SEE: time that is neither main-thread launch, nor script run, nor elements made before the panel's first paint: one
+ * huge native call, a costlier style rule. Nor what is filled into the app view after it is first drawn. And Figma itself: these are QuickJS and Chromium, not the desktop app.
  *
  * NEVER A PASS BY DEFAULT (docs/34). Main not found or not built, a tool missing, a launch that didn't reach
- * `figma.showUI` or a panel that threw is `cannot run`, a failure by name. The comparison proves it can fail first.
+ * `figma.showUI`, a panel that threw or never showed, or a reading of 0 on either side is `cannot run`, a failure by name.
+ * The comparison proves it can fail first.
  *
  * Mutations this fails by name: a loop building 300,000 objects at the top of `src/main.ts` → `main thread: launch runs no
  * more than 10% …`; a regular expression run over a long string 10,000 times at the end of `src/ui/entry.ts` → `panel: its
- * first paint is …`. And one it must pass: 60,000 small strings built there raise the script count 13% and the paint 2%.
+ * first paint is …`, and the same with `<p>Loading</p>` inside `#app` in `src/ui/index.html`
+ * (the loading line). And one it must pass: 60,000 small strings built there raise the script count 13% and the paint 2%.
  */
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -43,6 +47,9 @@ const REPO = join(HERE, '../..');
 /** What a person can notice, as a share of main's (header). */
 const NOTICEABLE = 0.10;
 const OPENS = 15;
+/** The app view's root: what says the panel itself is there, and not a loading line in its place. */
+const PANEL = '[data-p3="frame"]';
+const PANEL_WAIT = 30000;
 
 let failed = 0;
 let executed = 0;
@@ -55,7 +62,12 @@ const n = (v: number): string => Math.round(v).toLocaleString('en-US');
 const cannot = (why: string): never => { throw new CannotRun(`cannot run: ${why}`); };
 
 const rise = (was: number, now: number): number => now / was - 1;
-const noticeable = (was: number, now: number): boolean => (was > 0 ? now - was > was * NOTICEABLE : cannot(`main's reading is ${was}`));
+/** A reading of nothing is a reading that failed, on either side: it would read as no rise, or as 100% less. */
+const noticeable = (was: number, now: number): boolean => {
+  if (!(was > 0)) cannot(`main's reading is ${was}`);
+  if (!(now > 0)) cannot(`this tree's reading is ${now}`);
+  return now - was > was * NOTICEABLE;
+};
 const change = (was: number, now: number): string => `${rise(was, now) >= 0 ? '+' : '−'}${(100 * Math.abs(rise(was, now))).toFixed(1)}%`;
 const middle = (v: number[]): number => [...v].sort((a, b) => a - b)[v.length >> 1]!;
 
@@ -89,8 +101,21 @@ const launchWork = async (mainJs: string, dir: string): Promise<number> => {
   return refs ? Number(refs[1]!.replace(/,/g, '')) : cannot(`valgrind printed no instruction count: ${r.err.slice(-300)}`);
 };
 
-/** Open one panel and read it at its first paint. */
-const atFirstPaint = async <T>(uiHtml: string, before: (p: Page) => Promise<() => Promise<T>>): Promise<T & { paint: number }> => {
+/** Every frame until the panel is visible in one; a task queued from that frame runs once it is painted. It is text, so
+ *  `tsx` adds nothing the page doesn't have, and no file, so the coverage below doesn't count it. */
+const UNTIL_PANEL = `window.panelPaint = new Promise((done) => {
+  const look = () => {
+    if (!document.querySelector('${PANEL}')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) { requestAnimationFrame(look); return; }
+    const after = new MessageChannel();
+    after.port1.onmessage = () => done(performance.now());
+    after.port2.postMessage(0);
+  };
+  requestAnimationFrame(look);
+  setTimeout(() => done(-1), ${PANEL_WAIT});
+});`;
+
+/** Open one panel and read it at the first paint with the panel in it. */
+const atPanelPaint = async <T>(uiHtml: string, before: (p: Page) => Promise<() => Promise<T>>): Promise<T & { paint: number }> => {
   reading = uiHtml;
   const context = await browser.newContext({ viewport: { width: 720, height: 760 } });
   try {
@@ -99,18 +124,18 @@ const atFirstPaint = async <T>(uiHtml: string, before: (p: Page) => Promise<() =
     page.on('pageerror', (e) => errors.push(e.message));
     await page.route(/^https?:/, (r) => r.abort());   // Google Fonts: the network is not the plugin's own work
     const read = await before(page);
+    await page.addInitScript(UNTIL_PANEL);
     await page.goto(pathToFileURL(uiHtml).href);
-    const paint = await page.evaluate(() => new Promise<number>((done) => {
-      new PerformanceObserver((l) => { const e = l.getEntriesByName('first-contentful-paint')[0]; if (e) done(e.startTime); }).observe({ type: 'paint', buffered: true });
-    }));
+    const paint = await page.evaluate(() => (window as unknown as { panelPaint: Promise<number> }).panelPaint);
     const got = await read();
     if (errors.length) cannot(`${uiHtml} threw while it opened: ${errors[0]}`);
+    if (!(paint > 0)) cannot(`${uiHtml} showed no panel (${PANEL}) in ${PANEL_WAIT / 1000} s`);
     return { ...got, paint };
   } finally { await context.close(); }
 };
-/** The characters of script run, and the elements and other nodes made, by the first paint. */
+/** The characters of script run, and the elements and other nodes made, by the panel's first paint. */
 const panelWork = (uiHtml: string): Promise<{ script: number; nodes: number }> =>
-  atFirstPaint(uiHtml, async (page) => {
+  atPanelPaint(uiHtml, async (page) => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Performance.enable');
     await cdp.send('Profiler.enable');
@@ -144,6 +169,10 @@ const release = async (tree: string, whose: string): Promise<{ main: string; ui:
 
 // 1. Each comparison can fail.
 ok(noticeable(100, 111) && !noticeable(100, 110) && !noticeable(100, 50), 'self-check: 11% more is noticeable, and 10% more or half as much is not');
+const refused = (was: number, now: number): boolean => {
+  try { noticeable(was, now); return false; } catch (e) { return e instanceof CannotRun; }
+};
+ok(refused(0, 100) && refused(100, 0), 'self-check: a reading of 0, main\'s or this tree\'s, is cannot run');
 
 const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-open-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
@@ -151,6 +180,12 @@ writeFileSync(join(dir, 'host.js'), HOST);
 writeFileSync(join(dir, 'launched.js'), LAUNCHED);
 
 try {
+  // A loading line, with the panel 500 ms behind it: the reading must be the panel's, not the line's.
+  const loading = join(dir, 'loading.html');
+  writeFileSync(loading, `<p>Loading</p><script>setTimeout(() => { document.body.innerHTML = '<div data-p3="frame">Panel</div>'; }, 500);</script>`);
+  const behind = (await atPanelPaint(loading, async () => async () => ({}))).paint;
+  ok(behind >= 500, `self-check: a loading line is not read as the panel (read at ${n(behind)} ms, the panel drawn at 500)`);
+
   const { sha, label } = mainCommit(gitIn(REPO));
   const [now, was] = await Promise.all([release(REPO, 'this tree\'s'), treeAt(REPO, sha).then((t) => release(t, 'main\'s'))]);
   console.log(`  compared with main at ${sha.slice(0, 8)} (${label})`);
@@ -172,7 +207,7 @@ try {
     console.log(`  the panel does over ${100 * NOTICEABLE}% more before its first paint (${counts}), so both are timed`);
     const paints: Record<'was' | 'now', number[]> = { was: [], now: [] };
     for (let i = 0; i < OPENS; i++) for (const k of i % 2 ? ['now', 'was'] as const : ['was', 'now'] as const)
-      paints[k].push((await atFirstPaint(k === 'was' ? was.ui : now.ui, async () => async () => ({}))).paint);
+      paints[k].push((await atPanelPaint(k === 'was' ? was.ui : now.ui, async () => async () => ({}))).paint);
     const [a, b] = [middle(paints.was), middle(paints.now)];
     ok(!noticeable(a, b), `panel: its first paint is no more than ${100 * NOTICEABLE}% later than main's (${n(a)} to ${n(b)} ms, ${change(a, b)}, the middle of ${OPENS})`,
       'Opening the panel is noticeably slower. Look for work done before the first paint that could wait until it is needed.');
