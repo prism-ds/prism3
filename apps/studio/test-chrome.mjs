@@ -40064,8 +40064,9 @@ for (const place of ['drawer', 'rail']) {
     const on = (item, done, i) => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item, done, total: 2, fill: { done: i, total: 24 } });
     const said = () => page.evaluate((q) => { const b = document.querySelector(q); return b ? b.getAttribute('aria-label') ?? b.innerText : null; }, STOP);
     await pHost(page, ['button', 'tag']);
-    await page.evaluate(() => { window.__h.theme = false; window.__h.post({ type: 'file-sets', present: ['button', 'tag'], setUp: true, due: window.__h.due, queued: [] }); });
-    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+    // Theme isn't due here. The panel's first count can be answered before this says so, so the one waited for is the next.
+    const counted = await page.evaluate(() => { const H = window.__h; H.theme = false; H.post({ type: 'file-sets', present: ['button', 'tag'], setUp: true, due: H.due, queued: [] }); return H.seq; });
+    await page.waitForFunction((n) => window.__h.seq > n, counted, WAIT);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     await pRest(page);
