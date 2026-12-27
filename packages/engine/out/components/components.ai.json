@@ -10847,7 +10847,6 @@
         "children": {
           "kind": "richText",
           "required": true,
-          "part": "label",
           "budget": {
             "unit": "sentences",
             "target": 1
@@ -10883,7 +10882,8 @@
         "avoidWhen": "Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).",
         "commonPartners": [
           "list",
-          "icon"
+          "icon",
+          "title"
         ],
         "triggerKeywords": [
           "list item",
@@ -10898,7 +10898,9 @@
         "reduceMotion": "Nothing moves."
       },
       "composition": {
-        "composesWith": [],
+        "composesWith": [
+          "title"
+        ],
         "alternativeTo": [],
         "supersedes": [],
         "supersededBy": [],
@@ -19560,10 +19562,11 @@
       "ai": {
         "primaryPurpose": "Set the title or lead text of a composed component in one shared text part.",
         "whenToUse": "As the title or lead text of a component you compose, when no component already draws that text.",
-        "avoidWhen": "As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner or the text of a List.Item. Not for paragraphs of body copy.",
+        "avoidWhen": "As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner. Not for paragraphs of body copy.",
         "commonPartners": [
           "icon",
-          "toast"
+          "toast",
+          "list-item"
         ],
         "triggerKeywords": [
           "title",

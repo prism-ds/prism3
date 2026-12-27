@@ -135,10 +135,11 @@ console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].starts
 const main = await import('./src/main');
 const A = main.ACTIONS as unknown as Record<string, (...a: unknown[]) => Promise<void>>;
 const sink = { post: () => undefined, data: () => undefined };
-const brand = Object.values(exampleBrands as Record<string, BrandInput>)[0];
+// Another brand the second time, so that run has something to write: Theme leaves alone what the file holds (#6595).
+const brands = Object.values(exampleBrands as Record<string, BrandInput>);
 for (const run of [1, 2]) {
   events.length = 0;
-  await A.applyTheme(brand, undefined, sink);
+  await A.applyTheme(brands[run - 1], undefined, sink);
   const commits = events.filter((e) => e === 'commit').length, first = events.indexOf('write');
   ok(commits === 1 && events[0] === 'commit' && first > 0,
     `#4158 Apply Theme, run ${run}: one commitUndo, before its first write (${commits} commits; first write at ${first}; ${events.filter((e) => e === 'write').length} writes)`);

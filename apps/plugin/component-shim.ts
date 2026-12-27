@@ -1987,12 +1987,15 @@ export const makeShim = (opts: ShimOpts = {}) => {
               const live = inst._liveMain as Node | undefined;
               // #3038 — ONE LAYER PER TEXT, KEPT, as the host keeps it: its paint is the main's until one is written here, and then
               // its own, which `overrides` lists (`figmaInstances`). A swap to another main has other texts, so what was written goes.
-              const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown; fills?: unknown; fontName?: unknown; id?: unknown }, key: unknown = name): Node => {
+              const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown; fills?: unknown; fontName?: unknown; id?: unknown; characters?: unknown; visible?: unknown; componentPropertyReferences?: Record<string, string> | null }, key: unknown = name): Node => {
                 if (!inst._innerTexts) Object.defineProperty(inst, '_innerTexts', { enumerable: false, value: new Map() });
                 const kept = inst._innerTexts as Map<unknown, Node>;
                 let t = kept.get(key);
                 if (!t) {
                   t = { name, type: 'TEXT', id: `I${String(inst.id)};${String(m.id ?? name)}`, get fontSize() { return m.fontSize; }, get lineHeight() { return m.lineHeight; }, get fontName() { return m.fontName; },
+                    // #2456: its words are the instance's own value for the TEXT property the main's layer shows, else the main's.
+                    get characters() { const k = m.componentPropertyReferences?.characters; return k ? (inst.componentProperties as Record<string, { value: unknown }> | undefined)?.[k]?.value ?? m.characters : m.characters; },
+                    get visible() { return '_shown' in this ? (this as Node)._shown : m.visible; }, set visible(v: unknown) { if (v === this.visible) return; Object.defineProperty(this, '_shown', { configurable: true, enumerable: false, writable: true, value: v }); },
                     get fills() { return '_ink' in this ? (this as Node)._ink : m.fills; }, set fills(v: unknown) { Object.defineProperty(this, '_ink', { configurable: true, enumerable: false, writable: true, value: v });
                       inst._words = { ...(inst._words as object | undefined), [name]: v }; } } as unknown as Node;   // where `reach-draw.ts` sees the write
                   kept.set(key, t);
@@ -2820,14 +2823,14 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
   return new Proxy(raw, {
     get(t, k, r) {
       if (k === 'overrides') {
-        // #3038: a text inside whose paint was written here, listed under its own id, as the host lists a sublayer's.
+        // #3038: a text inside whose paint was written here, or that was hidden or shown (#2456), listed under its own id, as the host lists a sublayer's.
         const live = t._liveMain as Node | undefined, texts = new Set<unknown>();
         const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) if (c.type === 'TEXT') texts.add(c); else if (c.type !== 'INSTANCE') take(c); };
         if (live) take(live);
-        const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => '_ink' in x && (!live || texts.has(m)));
+        const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => ('_ink' in x || '_shown' in x) && (!live || texts.has(m)));
         // #2781: and an instance inside whose own properties were set here (`nestedItems`).
         const nested = ((t.children as Node[] | undefined) ?? []).filter((c) => c.type === 'INSTANCE' && c._setHere);
-        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: ['fills', 'boundVariables'] }))];
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] }))];
       }
       if (k === 'boundVariables') return bvView;
       // `mainComponent` is the live main on the host, so its own bindings read from it.

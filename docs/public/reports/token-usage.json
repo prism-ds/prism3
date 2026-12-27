@@ -18793,10 +18793,6 @@
             "label"
           ],
           "parts": {
-            "label": {
-              "members": 12,
-              "where": {}
-            },
             "number": {
               "members": 4,
               "where": {
@@ -32825,14 +32821,6 @@
             "size.large.text"
           ],
           "parts": {
-            "label": {
-              "members": 3,
-              "where": {
-                "size": [
-                  "large"
-                ]
-              }
-            },
             "number": {
               "members": 1,
               "where": {
@@ -33444,14 +33432,6 @@
             "size.medium.text"
           ],
           "parts": {
-            "label": {
-              "members": 3,
-              "where": {
-                "size": [
-                  "medium"
-                ]
-              }
-            },
             "number": {
               "members": 1,
               "where": {
@@ -34247,14 +34227,6 @@
             "size.small.text"
           ],
           "parts": {
-            "label": {
-              "members": 3,
-              "where": {
-                "size": [
-                  "small"
-                ]
-              }
-            },
             "number": {
               "members": 1,
               "where": {
@@ -35119,14 +35091,6 @@
             "size.x-small.text"
           ],
           "parts": {
-            "label": {
-              "members": 3,
-              "where": {
-                "size": [
-                  "x-small"
-                ]
-              }
-            },
             "number": {
               "members": 1,
               "where": {

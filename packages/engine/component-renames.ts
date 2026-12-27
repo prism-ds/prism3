@@ -164,7 +164,6 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'switch-row', kind: 'part', from: 'trackBox', to: 'controlCell', issue: 2759 },
   { def: 'field-label', kind: 'part', from: 'text', to: 'label', issue: 2759 },
   { def: 'badge', kind: 'part', from: 'text', to: 'label', issue: 2759 },
-  { def: 'list-item', kind: 'part', from: 'text', to: 'label', issue: 2759 },
   // #3148 (owner decision Q847 A) — BrandMark is ProviderLogo: the sets are third-party providers' logos, not the
   // design system's own brand. Each mark is a single top-level component, so an update renames `brand-mark/<kind>/<name>`
   // to `provider-logo/<kind>/<name>` in place, every component keeping its id. The #2343 entries below were written
@@ -255,9 +254,6 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'banner', kind: 'part', from: 'dangerGlyph', to: 'toneGlyph', issue: 2797 },
   { def: 'banner', kind: 'property-rename', from: 'dismiss', to: 'close', issue: 3554 },
   { def: 'toast', kind: 'part', from: 'checkCircleGlyph', to: 'successGlyph', issue: 3554 },
-  // #3554 (owner decision Q-CC19 A) — List.Item's TEXT property takes its layer's name, `label` (the layer was renamed
-  // under #2759 above). Renamed in place, so every placed item keeps the text a designer typed into it.
-  { def: 'list-item', kind: 'property-rename', from: 'text', to: 'label', issue: 3554 },
   // #3554 Q-CC17 A (owner decision 2026-11-11): Breadcrumb.Item's current-page text is the main-text `label` (Q350), so
   // the layer is renamed in place and a placed current page keeps the text a designer typed into it.
   { def: 'breadcrumb-item', kind: 'part', from: 'current', to: 'label', issue: 3554 },
@@ -355,6 +351,9 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'flush-icon-button', kind: 'combine', axis: 'tone', own: 'primary', aside: 'flush-icon-button-primary', left: ['flush-icon-button-destructive'], issue: 5629 },
   // #2456: Toast's message is a nested Title, edited on its layer. Nothing is carried: no toast has been placed (owner decision, 2026-12-26).
   { def: 'toast', kind: 'property', property: 'message', issue: 2456 },
+  // The same for List.Item's text: the nested Title's own `title text` shows in the item's panel instead (Q-TR3 A).
+  { def: 'list-item', kind: 'property', property: 'label', issue: 2456 },
+  { def: 'list-item', kind: 'property', property: 'text', issue: 2456 },   // its name before #3554
 ];
 
 /**
