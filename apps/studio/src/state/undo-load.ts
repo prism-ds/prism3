@@ -10,7 +10,12 @@
  * is somebody's work without them. A load over an untouched example loses nothing, so there is nothing to undo.
  *
  * HOW LONG IT LASTS: until the next edit, read as the loaded brand no longer matching its own baseline (`isDirty`), or
- * until the next load, which replaces or drops it. Kept in memory only, never persisted: one step back, not a slot.
+ * until the next load, which replaces or drops it. One step back, not a slot. Kept in memory only,
+ * except one that began as a removal (below).
+ *
+ * UNDO REMOVE (#4472, Q-AM1): removing a brand from the file is an edit, not a load, so it is always kept (`stashEdit`) and
+ * the offer is measured from the brand as the removal left it (`after`), not from the load's baseline. On the web the
+ * browser keeps it across a reload, through the saver (`saving.ts`, `keepUndo`).
  *
  * Pure: `main.ts` holds the stash and draws the offer; `store.restoreInput` puts the brand back.
  */
@@ -19,7 +24,13 @@ import { isDirty, needsOverwriteConfirm, type Provenance } from '../provenance';
 
 /** The brand a load replaced: its input and provenance as they were, its last-good input (the live input when that
  *  resolves; an earlier one when the live brand arrived refused), and its name for the offer's hint. */
-export type UndoLoad = { readonly input: BrandInput; readonly provenance: Provenance; readonly lastGood: BrandInput; readonly name: string };
+export type UndoLoad = { readonly input: BrandInput; readonly provenance: Provenance; readonly lastGood: BrandInput; readonly name: string;
+  /** The brand as an edit left it, where an edit made the offer. */
+  readonly after?: BrandInput;
+  /** The offer began as a brand removed from the file (#4472), so the browser keeps it across a reload until it ends. */
+  readonly removed?: true;
+  /** The gradients kept aside that a Reset put on primary, by name, where the saved brand hasn't a color they used (#4472). */
+  readonly fell?: readonly string[] };
 
 /** What to keep before a load replaces `current`: a copy, when the load `asked` first (`replaceAsks`; by default, when it
  *  would lose edits); else null. */
@@ -29,6 +40,10 @@ export const stashBefore = (current: BrandInput, prov: Provenance, name: string,
 /** The offer's hint: "Back to ‹brand›, with your edits" (APPROVED, Q-BK2 A), or DRAFT "Back to ‹brand›" with none. */
 export const undoHint = (u: UndoLoad): string => `Back to ${u.name}${isDirty(u.input, u.provenance) ? ', with your edits' : ''}`;
 
+/** What to keep before an edit that has its own Undo: a copy, always. The caller adds `after` once the edit is in. */
+export const stashEdit = (current: BrandInput, prov: Provenance, name: string, lastGood: BrandInput): UndoLoad =>
+  ({ input: structuredClone(current), provenance: prov, lastGood: structuredClone(lastGood), name });
+
 /** Whether the offer still stands: the loaded brand is untouched since it loaded. The first edit ends it. */
 export const stillOffered = (u: UndoLoad | null, current: BrandInput, prov: Provenance): u is UndoLoad =>
-  u !== null && !isDirty(current, prov);
+  u !== null && !isDirty(current, u.after ? { ...prov, baseline: u.after } : prov);

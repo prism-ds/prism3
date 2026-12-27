@@ -591,6 +591,29 @@ export const computePrunePlan = (input: PruneInput): PrunePlan => {
 };
 
 /**
+ * #4472 (Q-AM1 A): the variables a kept mode still shows, taken out of the plan. A removed brand's mode stays while a layer
+ * pins it (`keptModes`), and its values alias the brand's own colors, which no plan writes any more. Deleting those would
+ * change the layers the mode was kept for, so they stay until the mode goes. Pure.
+ */
+export const keepUsedByKeptModes = (
+  p: PrunePlan,
+  cols: readonly { id: string; name: string; modes: readonly VarMode[] }[],
+  vars: readonly { id: string; name: string; variableCollectionId: string; valuesByMode: Readonly<Record<string, unknown>> }[],
+): PrunePlan => {
+  const used = new Set<string>();
+  for (const k of p.keptModes ?? []) {
+    const col = cols.find((c) => c.name === k.collection);
+    for (const m of col?.modes ?? []) if (m.name === k.mode) for (const v of vars) {
+      const to = v.variableCollectionId === col!.id ? v.valuesByMode[m.modeId] as { type?: string; id?: string } | undefined : undefined;
+      if (to?.type === 'VARIABLE_ALIAS' && to.id) used.add(to.id);
+    }
+  }
+  if (!used.size) return p;
+  const names = new Set(vars.filter((v) => used.has(v.id)).map((v) => `${cols.find((c) => c.id === v.variableCollectionId)?.name}|${v.name}`));
+  return { ...p, variables: p.variables.map((g) => ({ ...g, names: g.names.filter((n) => !names.has(`${g.collection}|${n}`)) })).filter((g) => g.names.length) };
+};
+
+/**
  * Apply Theme's note for the styles this brand does not plan (#1737): `orphanStyles`'s set, counted per kind, in the
  * shape of the orphan-variable note beside it. Reported, never deleted: Prune is the delete path. Empty when there is
  * none. Copy DRAFT for the owner.
@@ -940,7 +963,8 @@ export const supersededBrandModesItem = (xs: readonly { collection: string; mode
 };
 
 /**
- * Apply Theme's run-log line for the other leftover modes on `core` (#5642, owner decision Q4 A): each mode an earlier
+ * Apply Theme's run-log line for the other leftover modes on `core` (#5642, owner decision Q4 A), and, since #4472, for the
+ * `brand` modes of a brand removed or renamed: each mode an earlier
  * theme gave it that this one doesn't write and `supersededBrandModesItem` doesn't name. "Lists", not "offers to
  * remove": Clean up keeps a mode a layer pins, and names it. '' when there is none. Copy DRAFT for the owner.
  */

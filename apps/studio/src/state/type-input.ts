@@ -252,7 +252,7 @@ export const setItalicStyle = (g: string, to: ItalicStyle, italicG: ReadonlySet<
 };
 /** #5761 (owner, 2026-12-24: A): an added brand's own italic-only text types, in `mode`, one of its modes: its list, else the
  *  main brand's, which it follows until it has one. Null in any other mode, where the setting is the main brand's.
- *  Every custom mode the input holds is a brand's, with a `brand` record or without one (Add a mode writes none, and the
+ *  Every custom mode the input holds is a brand's, with a `brand` record or without one (an older custom mode has none, and the
  *  engine treats it as a brand of its own, #5642). A generated mode is not in the input. */
 export const addedBrandItalics = (mode: string): ReadonlySet<string> | null =>
   (brandState.customModes ?? []).some((m) => m.name === mode)
