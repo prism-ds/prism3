@@ -17,5 +17,8 @@ their own ceilings (1A). Their lightness is closer than before, 85.0 against 84.
 84% (measured: 92.53 → 91.75 and 85.95 → 84.02). The matcher didn't change. A field's border and `border/tertiary` are one color in
 light now, and it offers plain page roles first. The right role is in the first three as often as before.
 
+**Link states in dark.** On four made-up test brands two states are closer than the usual limit: resting to hover on the two palest (3.28 and
+3.16, limit 4), and pressed to visited on two more (4.47 and 5.01, limit 6). The owner accepted it (#6691, 2026-12-27), so each has its own limit, typed by name.
+
 **For whoever re-verifies.** Most typed values that moved in `test.ts` are palette steps lighter by a unit or two of L*. The three rules
 each have an arm tagged `#6691` or `#3928`, with typed hexes and surfaces.

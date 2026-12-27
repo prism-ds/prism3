@@ -1853,7 +1853,7 @@ for (const b of brands) {
   // One pair falls a hair short since #5792's brighter status backgrounds: a made-up brand whose dark link starts so high
   // that pressed sits on 100 and visited on the ramp's last step, 025, 5.99 apart. The ramp has no step further. Named, with
   // its own bar, so any other pair, or a worse one here, still fails.
-  // Two more since #3928 put 050 and 100 nearer the end: 4.47 and 5.01. Asked of the owner on #6691.
+  // Two more since #3928 put 050 and 100 nearer the end: 4.47 and 5.01. Accepted by the owner on #6691, 2026-12-27.
   const RAMP_END: Record<string, number> = { 't-dark/dark pressed→visited': 5.9, 't-red/dark pressed→visited': 4.4, 't-yellow/dark pressed→visited': 5 };
 
   // SELF-CHECK (docs/34 shape 9) — prove the ΔE detector actually fires before trusting a green run over
@@ -62254,8 +62254,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const own = seq(made(BLUSH, { linkStateRungs: { hover: 1 } }), 'light', 'inverse.text.link', LINK);
   ok(own === '150,100,400,025', `#5976 link states (b): a link spacing the brand sets itself stays as it was (got ${own}, want 150,100,400,025)`);
 
-  // The two palest brands in dark, where 025, 050 and 100 are now closer together (#3928): 3.28 and 3.2. No other three steps on one
-  // side are further apart. Named, each with its own bar, so any other link, or a worse one here, fails. Asked of the owner on #6691.
+  // The two palest brands in dark, where 025, 050 and 100 are now closer together (#3928): 3.28 and 3.16. No other three steps on one
+  // side are further apart. Named, each with its own bar, so any other link, or a worse one here, fails. Accepted by the owner on #6691, 2026-12-27.
   const PALE_6691: Record<string, number> = { 'pale dark text.link': 3.2, 'lilac dark text.link': 3.1 };
   // How far apart they look, measured on the colors that ship: 4 ΔE is typed here, over the 2.3 an eye can just tell apart.
   const close = TYPED.map(([n, p, mode, f]) => {
