@@ -30926,12 +30926,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
 // thought of; here the file and the presses are random, from a fixed seed. What a run writes isn't the panel's word: the messages it posts go
 // to `apps/plugin/run-builds.ts`, which works out every set the plugin builds or updates for them from the plugin's own code. Each has to be a ticked row,
 // or named on one that's in: "+ …", "Also adds: …", or Usage panels' own list, open or closed. A private part with no row is
-// built unnamed (the owner's decision on #3306).
+// built unnamed (the owner's decision on #3306). A set whose own checkbox is out is never updated, named or not: an update brings in no other set.
 // Drawn: sets due, up to date, unrecorded, with kept edits, with updates off, blocked, queued and absent; Theme due or not, and a
 // second reading against the file's own brand; usage panels on or off in Docs, sets without one, the template there or not; specs; a cover; a new
 // file; right-to-left copies, with Arabic type or none. Pressed: any row's checkbox, the box over the list, a hand-edit choice, the check of unrecorded sets.
 // Not drawn: a set that's in the file with a part missing; a run that's stopped or fails; the file moving under the open list
-// (section 6631); an agent's write. Mutations are in the PR.
+// (section 6631); an agent's write. Mutations it fails: the lines naming the template's sets without what those nest; `first` without
+// `t2.panels`; a private part with a row not named; an untick ignored (`runQueue`); a found set left on Usage panels' list.
 if (runs('6631-any')) {
 console.log(`\n#6631 — in any state of the list, what is written is ticked or named\n${'='.repeat(78)}`);
 const SEEDS = { light: 6631, dark: 1366 }, OPENINGS = 60;
@@ -31006,7 +31007,7 @@ await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
         const inRun = (r) => { const b = r.querySelector('[role="checkbox"]'), c = r.querySelector('.p3-upd-keptsel select'); return b ? b.getAttribute('aria-checked') === 'true' : !!c && c.value !== 'keep'; };
         const said = (hook) => [...D.querySelectorAll(`[data-p3="${hook}"]`)].filter((x) => { const r = x.closest('.p3-upd-pick'); return !r || inRun(r); }).flatMap((x) => x.textContent.replace(/^(\+ |Also adds: )/, '').replace(/\.$/, '').split(', '));
         const nameOf = (r) => r.querySelector('.p3-upd-setname').textContent;
-        return { ticked: rows.filter(inRun).map((r) => r.dataset.id), out: rows.filter((r) => !inRun(r) && r.querySelector('[role="checkbox"], select')).map((r) => r.dataset.id), names: Object.fromEntries(rows.map((r) => [r.dataset.id, nameOf(r)])),
+        return { ticked: rows.filter(inRun).map((r) => r.dataset.id), out: rows.filter((r) => !inRun(r) && r.querySelector('[role="checkbox"], select')).map((r) => r.dataset.id), boxOut: rows.filter((r) => r.querySelector('[role="checkbox"][aria-checked="false"]')).map((r) => r.dataset.id), names: Object.fromEntries(rows.map((r) => [r.dataset.id, nameOf(r)])),
           said: Object.fromEntries(['update-add-needs', 'update-add-also', 'update-panels-also', 'update-specs-also', 'update-panels-row'].map((x) => [x, said(x)])), go: D.querySelector('[data-p3="update-go"]')?.disabled === false };
       });
       if (seen.go) {
@@ -31031,7 +31032,7 @@ for (const [i, run] of all.entries()) {
     const row = run.seen.names[id], lines = Object.entries(run.seen.said).filter(([, l]) => l.includes(row ?? names[id])).map(([k]) => k);
     for (const l of lines) how[l] = (how[l] ?? 0) + 1;
     if (lines.length && run.seen.out.includes(id)) how.untickedNamed++;
-    if (!lines.length && !(id.startsWith('_') && !row)) faults.push(`${run.where}: ${id}, ${run.seen.out.includes(id) ? 'unticked' : 'no row'}, written by "${by}" (${JSON.stringify({ acts: run.acts, sent: run.sent.map((m) => `${m.type} ${m.def ?? m.defs ?? ''}`), said: run.seen.said, state: run.state })})`);
+    if (by === 'update' && run.seen.boxOut.includes(id) || !lines.length && !(id.startsWith('_') && !row)) faults.push(`${run.where}: ${id}, ${run.seen.out.includes(id) ? 'unticked' : 'no row'}, written by "${by}" (${JSON.stringify({ acts: run.acts, sent: run.sent.map((m) => `${m.type} ${m.def ?? m.defs ?? ''}`), said: run.seen.said, state: run.state })})`);
   }
 }
 ok(faults.length === 0, `6631 any: every set a run writes is ticked or named, over ${all.length} runs (${faults.length} not)${faults.length ? `:\n      ${faults.slice(0, 6).join('\n      ')}` : ''}`);

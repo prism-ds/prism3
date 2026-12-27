@@ -75,5 +75,6 @@ a row, and unticked it was built without being named. It is named now. One with 
 ticked, or is it named? What a run writes comes from `apps/plugin/run-builds.ts`, over the messages the panel posted, with the plugin's own
 `missingDependencies` and `DOC_BLOCK_DEFS`. The order around those two sits in `main.ts`, which can't be imported, so it's restated there, and
 `test-update-doc-block.ts` and `test-docs-choices.ts` hold it to what the real `main.ts` built. A first version with 19 sets in every file never met the
-second fault in 117 runs: the list almost never came down to one ticked row. Files of a few sets met it three times in 98. Floors on each
+second fault in 117 runs: the list almost never came down to one ticked row. Files of a few sets, a third of them opened by
+unticking all that's queued, meet it in 110. Floors on each
 line that names a set stop the driver from passing by no longer reaching one.
