@@ -1559,6 +1559,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -8615,6 +8618,9 @@
       },
       {
         "id": "choice-tile"
+      },
+      {
+        "id": "choice-tile-group"
       },
       {
         "id": "dialog"

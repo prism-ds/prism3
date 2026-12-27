@@ -39,7 +39,7 @@
  *
  * PURE: no `node:*`, no import of the component catalog. The materializers pass the defs in.
  */
-import { SLOT_VALUES, slotAxisFigmaName, type ComponentDef } from './component-schema';
+import { SLOT_VALUES, slotAxisFigmaName, type ComponentDef, type PartDef } from './component-schema';
 
 /** The brand-input field: component id → the sizes kept. A component not listed keeps every size. */
 export type ComponentSizesInput = Record<string, string[]>;
@@ -257,9 +257,13 @@ export const narrowSizes = (def: ComponentDef, sizes: readonly string[], nestedO
         return off.length ? [{ size: [s], [axis]: off }] : [];
       })),
   ];
-  // A per-size literal (`builtSize` on the size axis, Code input's cells) keeps only the kept sizes' entries.
+  // A per-size literal (`builtSize` on the size axis, Code input's cells) keeps only the kept sizes' entries. So does a least
+  // height (#5730, the sign-in button's small), which goes when no size it names is kept.
   const pick = <T,>(r: Record<string, T> | undefined): Record<string, T> | undefined => r && Object.fromEntries(Object.entries(r).filter(([k]) => keep.includes(k)));
-  const parts = def.anatomy?.parts && Object.fromEntries(Object.entries(def.anatomy.parts).map(([n, part]) => {
+  const parts = def.anatomy?.parts && Object.fromEntries(Object.entries(def.anatomy.parts).map(([n, whole]) => {
+    const { leastHeight, minHeightPx, ...rest } = whole;
+    const held = Object.fromEntries(Object.entries({ leastHeight, minHeightPx }).flatMap(([k, r]) => { const left = pick(r); return left && Object.keys(left).length ? [[k, left]] : []; }));
+    const part = leastHeight || minHeightPx ? { ...rest, ...held } as PartDef : whole;
     const b = (part as { builtSize?: { axis: string; widths: Record<string, unknown>; heights?: Record<string, number> } }).builtSize;
     if (!b || b.axis !== 'size') return [n, part];
     return [n, { ...part, builtSize: { ...b, widths: pick(b.widths)!, ...(b.heights ? { heights: pick(b.heights) } : {}) } }];

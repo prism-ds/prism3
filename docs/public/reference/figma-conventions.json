@@ -2007,7 +2007,16 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile-group.md"
       },
       {

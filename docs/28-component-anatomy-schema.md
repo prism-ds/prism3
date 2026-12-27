@@ -712,8 +712,9 @@ brand's compact mode draws a medium button with an icon at 38px against a 36px m
 46px. Nothing is squeezed, and code with a minimum height and the same padding grows the same way. At the brand's own
 density a one-line button keeps its height (`#1758 one-line button height`, `packages/engine/test.ts`).
 
-SignInButton hugs the same way (#1758). In a comfortable brand's compact mode all three providers draw 30px at small
-(minimum 28) and 38px at medium (minimum 36), so a stack stays level.
+SignInButton hugs the same way (#1758). In a comfortable brand's compact mode Apple and Facebook
+draw 28px at small (minimum 28) and 36px at medium (minimum 36), and Google, whose line is taller, 30 and 38. **Accepted (owner decision, 2026-12-26, #5730):** a compact brand's
+small sign-in button is built at a fixed 36px, and this mode still reads 28 in Figma. Code takes the larger of the two in every mode.
 
 **Accepted for the fields too (owner decision, 2026-12-22, #1758).** Text field, Password field, Search field and Card
 number field hug the same way, and match Select, which already did. The field's minimum, in px, against what one line of

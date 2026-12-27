@@ -223,6 +223,8 @@ export type ShimOpts = {
    *  compute. Unlisted styles read `DEFAULT_STYLE_METRICS`, because on the host every style HAS both; a case
    *  that asserts a height names its own numbers here rather than trusting the default. */
   styleMetrics?: Record<string, { fontSize: number; lineHeight: { unit: 'PIXELS' | 'PERCENT' | 'AUTO'; value?: number } }>;
+  /** #5730: text style name → the variable its size is bound to, by the name `vars` gives it. */
+  styleSizeVars?: Record<string, string>;
   /** VARIABLE MODES THAT MOVE THE TYPE (#5510), opt-in: a collection, its modes in order (the first is the default) and
    *  what each mode gives a text style, as a brand's `script` collection does. A text then reads the metrics of the mode in
    *  force on it: the nearest mode set on it or on anything above it, else the default. As on the host, a detached tree has
@@ -788,7 +790,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
   const windowMembers = new Set(opts.refuseRefsWindow?.members ?? []);
   let windowOpenedAt: number | undefined;
   const unavailable = new Set((opts.unavailableFonts ?? []).map(fontKey));
-  const textStyles = (opts.styles ?? []).map((name) => ({ id: `S:${opts.styleIdPrefix ?? ''}${name}`, name, fontName: opts.styleFont ?? STYLE_FONT }));
+  const textStyles = (opts.styles ?? []).map((name) => ({ id: `S:${opts.styleIdPrefix ?? ''}${name}`, name, fontName: opts.styleFont ?? STYLE_FONT,
+    // #5730: the size a style holds and the variable it is bound to, which a provider's own face reads off the style.
+    fontSize: (opts.styleMetrics?.[name] ?? DEFAULT_STYLE_METRICS).fontSize,
+    ...(opts.styleSizeVars?.[name] ? { boundVariables: { fontSize: { type: 'VARIABLE_ALIAS', id: `V:${opts.styleSizeVars[name]}` } } } : {}) }));
   const fontOfStyle = (id: string): FontName | undefined => textStyles.find((s) => s.id === id)?.fontName;
   // Members LEAVE the page when they join a set, as they do live — otherwise `set.children` and the
   // page disagree about who owns what, which is the state the skip-by-name check reads.
@@ -1801,6 +1806,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
   // VIEW ONTO THE SET-LEVEL PROPERTY'S ONE `defaultValue` (see the accessor below). It is threaded from every
   // call site because `defs` lives inside `combineAsVariants`, below this helper; omitting it (a plain node
   // guard) keeps the pre-#1513 behavior.
+  /** #6660: how a text held its words before a property drove them. */
+  const ownWords = new WeakMap<Node, PropertyDescriptor>();
   const guardRefs = (set: Node, propLookup?: (id: string) => { type: string; defaultValue?: unknown } | undefined): void => {
     for (const n of [set, ...(set.findAll as () => Node[])()]) {
       // #1428 — a node INSIDE a nested instance is a sublayer of ANOTHER component, so it cannot hold one
@@ -1875,6 +1882,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
           const charId = (v ?? {}).characters;
           const pd = charId ? propLookup?.(charId) : undefined;
           if (pd?.type === 'TEXT') {
+            if (!ownWords.has(n)) ownWords.set(n, Object.getOwnPropertyDescriptor(n, 'characters')!);
             Object.defineProperty(n, 'characters', {
               configurable: true, enumerable: true,
               get: () => pd.defaultValue,
@@ -2648,7 +2656,17 @@ export const makeShim = (opts: ShimOpts = {}) => {
         delete defs[key];
         for (const n of (set.findAll as () => Node[])()) {
           const refs = n.componentPropertyReferences as Record<string, string> | null;
-          if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) delete refs[f];
+          if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) {
+            delete refs[f];
+            // #6660: a text it drove keeps the words it showed, as its own. Left as the view above, a write to one would reach
+            // every text the property had driven.
+            const own = f === 'characters' ? ownWords.get(n) : undefined;
+            if (own) {
+              let words = n.characters;
+              ownWords.delete(n);
+              Object.defineProperty(n, 'characters', { configurable: true, enumerable: true, get: () => words, set: (v: unknown) => { if (own.set) { own.set.call(n, v); words = own.get!.call(n); } else words = v; } });
+            }
+          }
         }
       };
       set.declaredIds = () => Object.keys(defs);

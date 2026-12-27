@@ -1,0 +1,11 @@
+## (2026-12-26) — The sign-in button's small size is never under 36px, and its words are one size (#5730)
+
+**What changed.** A compact brand's small button is built at a fixed 36px minimum height, where it followed `size.sm.height` to 28. The words are 14, 14 and 18px for Apple, Google and Facebook: the other two's small label takes the medium label type, and Google's own face takes the size of the label type at its published 14/20 proportion (`LiteralFont.followsType`, the plan's `literalFont.sizeStyle`). Executor revision 105; 104 is #4421's, so this lands after it.
+
+**Why a fixed number.** The first build added a token, `size.sm.min-height`, which also held 36px in a mode with its own density. The owner turned it down: only this button would use it. So the def names the least (`PartDef.leastHeight`), and `applySpacingDensity` writes the number (`minHeightPx`) where the brand's own height is lower. The accepted gap is Figma only: a brand that gives one mode compact density still sees 28px there. Code takes the larger of the two, so it holds in every mode.
+
+**Why Google's size is bound and not typed as 14, 14 and 18.** No brand can move its Latin label sizes, so three typed numbers would match in Latin. Another script does move them: Arabic labels are 16, 16 and 20px, and a brand can name its own. The executor reads the size, and the variable it is bound to, off the label text style in the file, so Google's words follow in both. The least size a medium Arabic label may take (14px, owner decision A) is a PR of its own.
+
+**Why Apple's and Facebook's small padding is 4px.** At 6px their 23px Arabic line stood the button at 37px beside Google's 36. The review found it. No one-line Latin button changes height at its brand's own density. In a default brand's compact mode, the accepted gap above, Apple's and Facebook's small now read 28 and Google's 30.
+
+**Traps.** The in-place pass that clears leftover bindings read the plan's `bound` only, so it took the new size binding off again on every update (`words/written`). The same pass leaves the number an unbound minimum last held, so the fixed 36 has to be written after it (`small/compact`). The read-back needs a port that names a style's size (`ReadPorts.styleSize`), and a reader without one reports the label as unreadable rather than passing it.
