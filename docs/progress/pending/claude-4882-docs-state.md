@@ -11,3 +11,6 @@
 **A trap.** `node:` anywhere in `main.js` fails the plugin build, as an object key does once minified. The edited layers' id is `layer` for that reason.
 
 **Kept while the plugin is open.** A failure's reason is not saved in the file. After a reopen the item reads as to draw, which is true, without the reason.
+
+**Ported onto a later `main`.** Two things moved under it. The words a usage panel is checked against are now the whole family's (#5968), so `panelBehind` takes the set, the ledger and today's entries, not one pair of entries. And the panels grew: the largest is about 3,500 host calls on the stand-in, so the hand-edit walk, which yields between sheets only, now takes a half slice (`PACE_MS / 2`). On the full slice one turn made 8,298 calls against the cap of 8,000.
+
