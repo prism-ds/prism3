@@ -44045,10 +44045,10 @@ const bannerWithHuggingBody = (): ComponentDef => {
     // block to float against.
     'code-input-cell.content':
       "a code cell holds one character on one line, or the caret alone on the active empty cell (the two are gated on state and never present together), so centring places the only line in the middle of the cell.",
-    // `progress` (#2670): the ring and its value. The value is one short line ("50%") in a row that hugs it, so it never
-    // wraps, and the approved wireframe centers it on the ring.
+    // `progress` (#2670): the ring and its value. The value is one short line ("50%"), and the approved wireframe centers it
+    // on the ring. Since #6432 a long one wraps, and the two stay centered: the ring is the amount, not a line's icon.
     'progress.ringRow':
-      "the ring's value is one short line in a row that hugs it, so it never wraps; the approved wireframe centers it on the ring.",
+      "the ring stands beside its whole value, not at a line of it: the approved wireframe centers the two, and a long value wraps (#6432) as one block centered on the ring.",
     // `breadcrumb-item` (#2666): the separator sits only beside an ancestor or the overflow button, each drawn on one
     // line. In code an ancestor's label wraps only when its one link is wider than the container (#1758). The
     // current page's label wraps in code (#1758, B1), and its member holds that label alone, so nothing centers on it.
@@ -49667,6 +49667,45 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
       `#5483 progress label: every linear member's label fills the room the value leaves and wraps, and the value keeps its width (got ${heads.map((h) => h.map((c) => `${c.name} grow=${c.layoutGrow ?? 0} ${c.textAutoResize ?? 'hug'}`).join(' + ')).join(' | ')})`);
   }
 
+  // #6432 (owner decision A, 2026-12-26): a value wraps at half its row, so the label keeps the other half, and its lines
+  // end at the end edge. The widths are typed: a bar is built at 360 and a ring at 320, less the 8px gap, halved. How it
+  // lays out, the pasted script and the update are `apps/plugin/test-progress-value.ts`'s. Mutations: either field off a
+  // value part, or `halfRowWidth`'s gap not subtracted → the first; the side not turned in `mirrorPlan`, or `rtlSets`
+  // writing over it → the second; a refusal dropped → its row in the third.
+  {
+    type TNode = PNode & { maxWidth?: number; textAlignHorizontal?: string; layoutGrow?: number };
+    const set = figmaAnatomySet(progress, { swapTarget: 'placeholder' });
+    const flat = (n: TNode): TNode[] => [n, ...(n.children as TNode[]).flatMap(flat)];
+    const textsOf = (root: unknown): string => flat(root as TNode).filter((n) => n.type === 'TEXT').map((n) => `${n.name} ${n.maxWidth ?? '-'} ${n.textAlignHorizontal ?? '-'}`).join(', ');
+    const tally = (roots: unknown[]): string => [...roots.map(textsOf).reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>())].map(([t, n]) => `${n}x[${t}]`).sort().join(' ');
+    const got = tally(set.map((p) => p.root));
+    ok(got === '1x[label - -, valueComplete 176 RIGHT] 1x[label - -] 2x[label - -, value 176 RIGHT] 2x[ringValueComplete 156 RIGHT] 2x[] 4x[ringValue 156 RIGHT]',
+      `#6432 progress value: every value stops at half its row (176 of 360, 156 of 320) and ends at the end edge, "100%" included, and the label has neither (${got})`);
+    const back = set.filter((p) => JSON.stringify(mirrorPlan(progress, mirrorPlan(progress, p))) !== JSON.stringify(p)).length, turned = tally(set.map((p) => mirrorPlan(progress, p).root));
+    const field = componentDefs.find((d) => d.id === 'field-message')!, fp = field.anatomy!.parts, words = Object.keys(fp).find((n) => fp[n]!.kind === 'text')!;
+    const ended = { ...field, anatomy: { ...field.anatomy!, parts: { ...fp, [words]: { ...fp[words]!, textAlign: 'end' } } } } as ComponentDef;
+    const listed = rtlSets(['text-field'], componentDefs.map((d) => (d.id === 'field-message' ? ended : d))).find((x) => x.name === '_rtl/field-message')!;
+    const kept = [...new Set(listed.plans.flatMap((p) => flat(p.root as unknown as TNode)).filter((n) => n.name === words).map((n) => n.textAlignHorizontal))].join();
+    ok(back === 0 && turned.includes('2x[value 176 LEFT, label - -]') && !turned.includes('RIGHT') && kept === 'LEFT',
+      `#6432 right to left: the value comes first and its lines end at the left, mirroring twice gives the bar back, and a set a brand builds keeps that side (${turned}; ${back} not given back; built ${kept})`);
+
+    const P = progress.anatomy!.parts;
+    const says = (patch: Record<string, object>, tokens: Record<string, string> = {}): string => validateComponentDef({ ...progress, tokens: { ...progress.tokens, ...tokens }, anatomy: { ...progress.anatomy!, parts: { ...P, ...Object.fromEntries(Object.entries(patch).map(([n, x]) => [n, { ...P[n]!, ...x }])) } } } as unknown as ComponentDef).errors.join(' | ');
+    const REFUSED: [string, string, RegExp][] = [
+      ['a column', says({ header: { layout: { ...P.header!.layout!, direction: 'column' } } }), /'value' declares wrap 'half' but its parent 'header' is not a row below the root/],
+      ['a row that wraps', says({ header: { layout: { ...P.header!.layout!, wrap: true } } }), /'value' declares wrap 'half' but its parent 'header' is not a row below the root/],
+      ['a row nothing fills', says({ label: { wrap: undefined } }), /'value' declares wrap 'half' but nothing beside it in 'header' fills the row/],
+      ['a row with no width to halve', says({ header: { crossAxisFill: undefined } }), /'value' declares wrap 'half' under 'header', whose width cannot be derived from the root's build width/],
+      ['a gap off the space ladder', says({}, { 'header-gap': 'icon.size.md' }), /'value' declares wrap 'half' but its parent 'header' has the gap 'header-gap', which does not bind a step of the space ladder \(icon\.size\.md\)/],
+      ['a hugging row inside a row', says({ container: { layout: { ...P.container!.layout!, direction: 'row' } } }), /'ringValue' declares wrap 'half' but its row 'ringRow' hugs inside the row 'container'/],
+      ['a side on a box', says({ header: { textAlign: 'end' } }), /'header' is kind 'box' but declares 'textAlign'/],
+      ['a side that is not the end', says({ value: { textAlign: 'right' } }), /'value': textAlign is "right" — the field is 'end' or absent/],
+      ['a side on one line', says({ value: { wrap: undefined } }), /'value' declares 'textAlign' but does not wrap/],
+    ];
+    const open = REFUSED.filter(([, e, re]) => !re.test(e)).map(([what, e]) => `${what}: ${e.slice(0, 160) || 'accepted'}`);
+    ok(open.length === 0 && says({}) === '', `#6432 schema: a wrap at half the row, and a side for its lines, are each refused by name where they mean nothing (${REFUSED.length} cases; ${open.join(' / ') || 'all refused'})`);
+  }
+
   // Call 3: the ring's value text sits beside the ring, on by default.
   const ringRow = part(MEMBERS[4], 'ringRow');
   ok(JSON.stringify((ringRow?.children ?? []).map((c) => c.name)) === JSON.stringify(['ring', 'ringValue']) && progress.figmaProperties?.booleans?.showValue !== undefined
@@ -53259,8 +53298,8 @@ arm: {
       ['own icons', { ...own, icons: { map: { 'resize-grip': 'corner' }, glyphs: { corner: { path: 'M20 20H10L20 10Z' } } } } as BrandInput]];
     const PREFIX = /^_?rtl\//, bare = (t: string): string => t.replace(PREFIX, '');
     const undo = (n: RtlNodePlan): RtlNodePlan => {
-      const { textAlignHorizontal: _t, ...r } = n;
-      return { ...r, ...(n.nestTarget ? { nestTarget: bare(n.nestTarget) } : {}), ...(n.nestPrefer ? { nestPrefer: bare(n.nestPrefer) } : {}), ...(n.slotPreferred ? { slotPreferred: n.slotPreferred.map(bare) } : {}),
+      const { textAlignHorizontal: at, ...r } = n;   // `LEFT` is a text that ends at the end edge (#6432), which the mirror turns back
+      return { ...r, ...(at === 'LEFT' ? { textAlignHorizontal: at } : {}), ...(n.nestTarget ? { nestTarget: bare(n.nestTarget) } : {}), ...(n.nestPrefer ? { nestPrefer: bare(n.nestPrefer) } : {}), ...(n.slotPreferred ? { slotPreferred: n.slotPreferred.map(bare) } : {}),
         ...(n.slotPreferredWhenBuilt ? { slotPreferredWhenBuilt: n.slotPreferredWhenBuilt.map(bare) } : {}), children: n.children.map(undo) };
     };
     const astray: string[] = [], moved: string[] = [], sizesOf: Record<string, number> = {};
@@ -59899,7 +59938,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'nav-item.label': 'a vertical label wraps to two lines in code, and a horizontal one when it is wider than its row; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'pagination-item.previousLabel': 'a long word wraps in code; the design file holds one line (owner decision 2026-12-24)',
     'pagination-item.nextLabel': 'as pagination-item.previousLabel',
-    'progress.valueText': 'a long value wraps in code (owner decision 2026-12-24); the design file holds one line until its drawing changes, which makes this admission stale',
     'step-item.label': 'a step name wraps onto a second line in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'tooltip.label': 'the text wraps at 240px in code; the design file draws the bubble hugging one line (codeOnly: the maximum width)',
   };

@@ -710,8 +710,18 @@ export type PartFields = {
    *  width plus a sibling overruns the placement width by the sibling's width. ITS PRECONDITIONS, asserted by
    *  `anatomyErrors`: a `text` part, whose parent is the ROOT, a `row` with a `placementWidth`, no padding, and
    *  a `gap` bound to a step of the space ladder. The max width is a literal on the main component, so a host
-   *  that stretches the instance wider does not move the wrap point. */
-  wrap?: boolean | 'hug';
+   *  that stretches the instance wider does not move the wrap point.
+   *
+   *  `'half'` (#6432, owner decision 2026-12-26) — HUG the words and wrap at HALF THE ROW, so what shares the row keeps the
+   *  other half (a progress bar's value beside its label). Projects `maxWidth`, as `'hug'` does: the row's width at the
+   *  root's build width, less its gaps, halved. A row that hugs is read at its column's width. ITS PRECONDITIONS, asserted
+   *  by `anatomyErrors`: a `row` below the root that doesn't itself wrap, whose width can be derived from the root's, with a
+   *  gap on the space ladder, and, where the row fills, a sibling that takes the rest. A literal, like `'hug'`'s: an
+   *  instance made wider or narrower keeps the wrap point. */
+  wrap?: boolean | 'hug' | 'half';
+  /** For a `text` part that wraps: its lines end at the row's END edge (#6432), the right in a left-to-right set and the
+   *  left in a right-to-left one (`rtl-plan.ts`). Absent, they start at the start edge, as every text does. */
+  textAlign?: 'end';
   /** For a `text` part: the text box is at least this many LINES of its own type's line height tall —
    *  a multi-line field's visible rows (textarea). NAMED AS A PROP, never a count: the value is the
    *  numeric `default` of the def's own prop by this name (`'rows'` → 3), so the Figma control and the
@@ -1804,7 +1814,7 @@ export type BoxKey =
   | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset' | 'atNextStart';
 export type TextKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'literal' | 'paintSlot' | 'type'
-  | 'verticalAlign' | 'wrap' | 'lines' | 'characters' | 'strut';
+  | 'verticalAlign' | 'textAlign' | 'wrap' | 'lines' | 'characters' | 'strut';
 export type SlotKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'aspectLock' | 'fixedPaint' | 'nesting'
   | 'pin' | 'swapDefault';
@@ -5346,6 +5356,13 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       : (q.grow ? [] : [`'${name}' does not grow along its row '${up}' ('grow')`]);
     return [...pad, ...step, ...nestedRowWidthErrors(up, depth + 1)];
   };
+  // WHY A GAP CAN'T BE READ IN PX: what it binds that is no step of the space ladder, or 'unbound'. Undefined when it can.
+  const gapOffLadder = (gapKey: string | undefined): string | undefined => {
+    const refs = gapKey === undefined ? [] : Object.entries(def.tokens ?? {})
+      .filter(([k]) => new RegExp(`^${gapKey.replace(/\./g, '\\.').replace(/\{[^}]+\}/g, '[^.]+')}$`).test(k)).map(([, v]) => v);
+    const off = refs.filter((r) => { const m = /^space\.([0-9]+)$/.exec(r); return m?.[1] === undefined || !SPACE_LADDER.includes(m[1]); });
+    return !refs.length || off.length ? off.join(', ') || 'unbound' : undefined;
+  };
   // Overlays sit outside the child tree by construction (they take another part's position
   // rather than their own cell), so reachability is measured against the parts that aren't overlays.
   const seen = new Set<string>();
@@ -5719,13 +5736,38 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       else if (pp.padding)
         e.push(`anatomy part '${n}' declares wrap 'hug' but its parent '${parent}' declares padding — the max width is the build width less the row's gaps, and does not subtract padding`);
       else if ((pp.children ?? []).length > 1) {
-        const gapKey = pp.gap;
-        const refs = gapKey === undefined ? [] : Object.entries(def.tokens ?? {})
-          .filter(([k]) => new RegExp(`^${gapKey.replace(/\./g, '\\.').replace(/\{[^}]+\}/g, '[^.]+')}$`).test(k)).map(([, v]) => v);
-        const offLadder = refs.filter((r) => { const m = /^space\.([0-9]+)$/.exec(r); return m?.[1] === undefined || !SPACE_LADDER.includes(m[1]); });
-        if (!refs.length || offLadder.length)
-          e.push(`anatomy part '${n}' declares wrap 'hug' but its parent '${parent}' has siblings and its gap '${gapKey ?? '(none)'}' does not bind a step of the space ladder (${offLadder.join(', ') || 'unbound'}) — the max width subtracts one gap per sibling, in px`);
+        const off = gapOffLadder(pp.gap);
+        if (off !== undefined)
+          e.push(`anatomy part '${n}' declares wrap 'hug' but its parent '${parent}' has siblings and its gap '${pp.gap ?? '(none)'}' does not bind a step of the space ladder (${off}) — the max width subtracts one gap per sibling, in px`);
       }
+    }
+    // ---- THE WRAP AT HALF THE ROW (`wrap: 'half'`, #6432) ----
+    // The max width is (the row's width − its gaps) ÷ 2, derived as the nested hugging wrap's is. A row that hugs has no
+    // width of its own, so the sum reads its column's.
+    if (p.wrap === 'half' && p.kind === 'text') {
+      const parent = claimed.get(n);
+      const pp = parent ? parts[parent] : undefined;
+      const up = parent ? claimed.get(parent) : undefined;
+      const hugs = pp?.layout?.sizing.x === 'hug';
+      const says = `anatomy part '${n}' declares wrap 'half' `;
+      if (!parent || !up || pp?.layout?.direction !== 'row' || pp.layout.wrap)
+        e.push(`${says}but its parent '${parent ?? '(none)'}' is not a row below the root that keeps its children on one line — half the row is what its neighbor is left, and a column, or a row that wraps, leaves it the whole width`);
+      else {
+        if (hugs && parts[up]?.layout?.direction !== 'column')
+          e.push(`${says}but its row '${parent}' hugs inside the row '${up}' — a row that hugs is read at its column's width, and it has none`);
+        else for (const why of nestedRowWidthErrors(hugs ? up : parent)) e.push(`${says}under '${parent}', whose width cannot be derived from the root's build width: ${why}`);
+        if (!hugs && !(pp.children ?? []).some((c) => c !== n && (parts[c]?.wrap === true || parts[c]?.grow)))
+          e.push(`${says}but nothing beside it in '${parent}' fills the row — the other half is kept for a sibling that takes what the text leaves`);
+        const off = gapOffLadder(pp.gap);
+        if (off !== undefined)
+          e.push(`${says}but its parent '${parent}' has the gap '${pp.gap ?? '(none)'}', which does not bind a step of the space ladder (${off}) — the max width subtracts the gaps, in px`);
+      }
+    }
+    // ---- LINES THAT END AT THE END EDGE (`textAlign`, #6432) ----
+    if (p.textAlign !== undefined) {
+      if (p.kind !== 'text') e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'textAlign' — only a 'text' part has lines to align; a row places its children with 'layout.justify'`);
+      else if (p.textAlign !== 'end') e.push(`anatomy part '${n}': textAlign is ${JSON.stringify(p.textAlign)} — the field is 'end' or absent, and absent starts each line at the start edge`);
+      else if (!p.wrap) e.push(`anatomy part '${n}' declares 'textAlign' but does not wrap — a text on one line is as wide as its words, so nothing would move. Give it a 'wrap', or drop the field`);
     }
     // ---- THE ROOT'S BUILD WIDTH (`placementWidth`, #1757) ----
     // A literal the executors resize the root to, so every rule is about where a resize means something: a

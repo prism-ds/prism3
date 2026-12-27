@@ -154,6 +154,7 @@ const text = (n: PictureNode, css: Css): string => {
     color: n.literalPaints?.fills?.[0] ?? (n.paints?.fills ? v(n.paints.fills) : undefined),
     'white-space': wraps ? 'pre-wrap' : 'pre',
     'max-width': n.maxWidth ? `${n.maxWidth}px` : undefined,
+    'text-align': n.textAlignHorizontal?.toLowerCase(),
     'min-height': n.minLines ? `calc(${n.minLines} * ${type(style, '-lh')})` : undefined,
   }, esc(n.characters ?? ''));
 };
