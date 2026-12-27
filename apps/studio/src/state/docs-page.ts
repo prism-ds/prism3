@@ -13,7 +13,7 @@ import { STYLE_GUIDE_GROUPS } from '@prism3/engine';
 import { guidesChoiceOf, withChoice, type GuidesChoice, type SavedStyleGuide } from './style-guides';
 import type { StyleGuideCatalog } from '../../../plugin/src/messages';
 import { withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
-import type { DocsOutput, DocsRow, DocsWhy } from '../../../plugin/src/messages';
+import type { DocsOutput, DocsRow, DocsState, DocsWhy } from '../../../plugin/src/messages';
 
 export const DOCS_ROW_COPY = {
   name: { guides: 'Style guides', usage: 'Usage', specs: 'Specs', cover: 'Cover' } as Record<DocsOutput, string>,
@@ -26,7 +26,7 @@ export const DOCS_ROW_COPY = {
   drawn: (what: string): string => `${what} drawn`,
   noneKeeps: 'None keeps what is drawn until you remove it in Updates › Clean up.',
   /** Built before Prism3 kept a record, as Updates says of a component it can't judge yet. */
-  unknown: (what: string): string => `${what} not checked yet. Update file checks them.`,
+  unknown: (what: string): string => `${what} not checked yet. Check them in Updates.`,
   off: (what: string, n: number): string => `${what} left as ${n === 1 ? 'it is' : 'they are'}: updates are off`,
   failed: (what: string, n: number, why: string): string => `Couldn’t draw ${what}: ${why}${n > 1 ? ', and more' : ''}`,
   failedRun: (why: string): string => `The last run ended before it drew any: ${why}`,
@@ -36,6 +36,20 @@ export const DOCS_ROW_COPY = {
     component: 'the component or the brand’s settings changed', version: 'it shows an earlier Prism3 version', name: 'it shows an earlier brand name',
     theme: 'the theme arrived after it', retry: 'the last draw failed',
   } as Record<DocsWhy, string>,
+} as const;
+
+/** The foot (build brief PR 4): what its one button, Update file, draws, or why it draws nothing. */
+export const DOCS_FOOT_COPY = {
+  go: 'Update file',
+  reading: 'Reading this file…',
+  due: (names: readonly string[], stale: boolean): string => `${names.length} to ${stale ? 'update' : 'draw'}: ${names.join(', ')}. Saves a version first.`,
+  current: 'Docs are up to date.',
+  none: 'Nothing is chosen yet.',
+  notSetUp: 'Opens Updates, which sets this file up first.',
+  nothing: 'Nothing to draw.',
+  busy: 'Another run is writing to this file.',
+  waits: (n: number): string => `Usage for ${n} component${n === 1 ? '' : 's'} waits: the component${n === 1 ? ' is' : 's are'} out of date too. Update ${n === 1 ? 'it' : 'them'} in Updates.`,
+  theme: 'Your theme changes aren’t in this file yet, so sheets are drawn from the theme it has. Apply them in Updates.',
 } as const;
 
 /** One line of a row: `due` asks for a run, `bad` says one failed, `none` is only information. */
@@ -112,4 +126,21 @@ export const docsLines = (o: DocsOutput, r: DocsRow): DocsLine[] => {
   // Clean up doesn't offer a cover yet, so its row says nothing of it.
   if (r.choice === 'none' && r.drawn.length && o !== 'cover') out.push({ tone: 'none', text: c.noneKeeps });
   return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
+};
+
+/** The components whose usage sheet is behind and whose component is not, which Docs' Update file updates (`DocsRow.waits`). */
+export const usageSheetsOf = (r: DocsRow | undefined): string[] => (r ? r.stale.map((s) => s.id).filter((id) => !r.waits?.includes(id)) : []);
+
+/** The foot from the rows: which outputs Update file would draw, in the page's order, and the line beside it. Null: still reading. */
+export type DocsFoot = { readonly runs: readonly DocsOutput[]; readonly text: string; readonly waits: string | null; /** A file not set up: the button opens Updates, whose run sets it up. */ readonly opens?: true };
+export const docsFoot = (s: DocsState | null, setUp = true): DocsFoot => {
+  const c = DOCS_FOOT_COPY;
+  if (!setUp) return { runs: [], text: c.notSetUp, waits: null, opens: true };
+  if (!s) return { runs: [], text: c.reading, waits: null };
+  const order = ['guides', 'usage', 'specs', 'cover'] as const, n = s.usage.waits?.length ?? 0;
+  const owed = (o: DocsOutput): number => s[o].toDraw.length + s[o].stale.length - (o === 'usage' ? n : 0);
+  const runs = order.filter((o) => owed(o) > 0);
+  const quiet = order.every((o) => (s[o].choice ?? 'none') === 'none') ? c.none : n || order.some((o) => s[o].unknown?.length) ? c.nothing : c.current;
+  const stale = s.guides.stale.length + s.specs.stale.length + s.cover.stale.length + usageSheetsOf(s.usage).length > 0;
+  return { runs, text: runs.length ? c.due(runs.map((o) => DOCS_ROW_COPY.name[o]), stale) : quiet, waits: n ? c.waits(n) : null };
 };

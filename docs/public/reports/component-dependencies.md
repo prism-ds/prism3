@@ -42,7 +42,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | tab-item | tabs | tabs |
 | tag | tag-group | tag-group |
 | text-field | slider | slider |
-| title | list-item, toast | list, list-item, toast |
+| title | banner, list-item, toast | banner, list, list-item, toast |
 
 A component not in this table is nested by nothing; a change to it reaches only itself.
 
@@ -56,7 +56,7 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | accordion | 1 | _accordion-indicator, divider, focus-ring | _accordion-indicator, divider, focus-ring |
 | avatar | 1 | badge | badge |
 | badge | 0 | — | — |
-| banner | 2 | button, flush-icon-button, link | button, flush-icon-button, focus-ring, link, spinner |
+| banner | 2 | button, flush-icon-button, link, title | button, flush-icon-button, focus-ring, link, spinner, title |
 | breadcrumb-item | 2 | _breadcrumb-separator, flush-icon-button, link | _breadcrumb-separator, flush-icon-button, focus-ring, link |
 | breadcrumbs | 3 | breadcrumb-item, link | _breadcrumb-separator, breadcrumb-item, flush-icon-button, focus-ring, link |
 | button | 1 | focus-ring, spinner | focus-ring, spinner |
@@ -143,6 +143,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | banner | action | nest | button | nest-fixed | appearance=text, size=small, surface=default, inset=flush, state=rest, leading icon=false, trailing icon=false | — | — |
 | banner | close | nest | flush-icon-button | nest-fixed | shape=flush, size=small, surface=default, tone=neutral, state=rest | — | — |
 | banner | link | nest | link | nest-fixed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | — | — |
+| banner | title | nest | title | nest-fixed | ramp=body, size=medium, weight=bold, surface=default | — | — |
 | breadcrumb-item | crumb | nest | link | nest-exposed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | size | state |
 | breadcrumb-item | overflow | nest | flush-icon-button | nest-exposed | shape=flush, size=small, surface=default, tone=neutral, state=rest | — | state |
 | breadcrumb-item | separator | nest | _breadcrumb-separator | nest-fixed | type=chevron | — | — |
