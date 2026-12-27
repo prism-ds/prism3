@@ -33,7 +33,6 @@ import { leaveGuard, type LeaveTarget } from './src/state/leave-guard';
 import * as D from './src/state/depth-motion-input';
 import * as S from './src/state/shape-input';
 import * as T from './src/state/type-input';
-import { addCustomMode } from './src/state/brand-input';
 import { setSurfaceBase, setRoleOverride } from './src/state/fills-input';
 
 let failed = 0;
@@ -768,14 +767,15 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
     ok(same(list(), [[], []]) && takes() && same(store.brandState.typography!.italicDefault, ['display']), `#5761 upright where the main brand is italic: an empty list of its own (${JSON.stringify(list())})`);
     boot();
   }
-  // A custom mode with no `brand` record is a brand of its own too (#5642): Add a mode writes none, nor did an older file.
+  // A custom mode with no `brand` record is a brand of its own too (#5642): Add a mode wrote none, before Add a brand (#4472).
   // MUTATION: `addedBrandItalics` asking for `m.brand !== undefined` → both arms of each.
   {
     const older = structuredClone(shipped) as BrandInput;
     older.customModes = [...(older.customModes ?? []), { name: 'promo', base: 'light' }];
+    const plain = structuredClone(older);
     older.modeLevers = { ...older.modeLevers, promo: { italicDefault: ['display'] } };
     const CASES: [string, () => string, string[]][] = [
-      ['a brand made with Add a mode', () => { boot(); const n = addCustomMode()!; store.rebuild(); return n; }, []],
+      ['an older file’s custom mode with no settings', () => { store.initSession(structuredClone(plain), { kind: 'example', id: 'prism3' }); return 'promo'; }, []],
       ['an older file’s custom mode', () => { store.initSession(structuredClone(older), { kind: 'example', id: 'prism3' }); return 'promo'; }, ['display']],
     ];
     for (const [what, start, had] of CASES) {
