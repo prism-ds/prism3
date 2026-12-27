@@ -14,6 +14,8 @@
  *   setup/…    status, the list, the pages, the brand, two components; read off the host, not off the answers.
  *   version/…  scripts from another version, and a file a newer Prism3 wrote.
  *   wrong/…    a mistyped `cmd`, `args` and component id.
+ *   reopen/…   the plugin's own answers do ask for Update file and Theme, and a panel opened again holds the agent's brand,
+ *              which is what the page's sentence about closing Prism3 rests on. Goes with #6074.
  *
  * INDEPENDENCE (docs/34). The scripts and steps are read from the page and never from `agent-connect.ts`; only `page/current`
  * asks the generator. What a step did is read from the host's pages, variables and plugin data. The twelve ids, the times
@@ -22,8 +24,9 @@
  * Mutations this fails by name: `sendSnippet` changed and the page not written again → `page/current`; a component dropped
  * from `STARTER_SET` → `page/starter`; `MAILBOX.leaseMs` raised → `page/times`; the `stale` row deleted → `page/codes`;
  * `apply-theme` renamed in the page's steps → `setup/theme`; the read script returning the build report → `setup/short`; "Wait
- * for a clear yes" deleted → `page/yes`; the partial-run sentence sending a person to **Update file** again →
- * `page/stale panel`.
+ * for a clear yes" deleted → `page/yes`; what not to send deleted → `page/only`; the sentence about reopening Prism3 deleted,
+ * or the partial-run sentence sending a person to **Update file** again → `page/stale panel`; `restoreToUi` posting no brand →
+ * `reopen/brand`.
  */
 import { readFileSync } from 'node:fs';
 import { emptyFile } from './empty-file';
@@ -164,6 +167,22 @@ const args = await ask('build-components', '{"id": "link"}');
 ok(args.error?.code === 'bad-args' && args.error.message.includes('id'), `wrong/args: the setting is named (${j(args.error)})`);
 const id = await ask('add-queue', '{"ids": ["link", "buton"], "on": true}');
 ok(id.ok === false && String(id.result?.verdict?.error).includes('buton') && queued().length === 0, `wrong/id: the id is named, and none of the list is kept (${j(id.result?.verdict?.error)})`);
+
+say('\nreopen — a second brand, whose answers ask for things the page says to reopen Prism3 for');
+file.faces = file.faces.filter((f: any) => f.style !== 'Bold');   // so the brand's weights ask for a Theme setting
+const second = await ask('apply-theme', `{"input": ${block('json brand').replace('#5b3df5', '#c02020').replace(/}$/, ', "tagStyle": "underline"}')}}`);
+const older = await ask('build-components', '{"def": "tag"}');
+const asks = [second, older].map((r) => String(r.result?.verdict?.summary));
+ok(second.ok === true && /set Theme › /.test(asks[0]) && asks.every((a) => a.includes('Run Update file')), `reopen/asks: the brand's answer and an older component's still ask for Update file or Theme, so the page's sentence is still needed (${j(asks.map((a) => /[^.]*Run Update file[^.]*/.exec(a)?.[0]))})`);
+// Prism3 closed and opened: a fresh `main.ts` on the same file, and what it sends its new panel.
+const sent: any[] = [];
+ui.postMessage = (m: any) => { sent.push(m); };
+const AGAIN = './src/main?opened again';
+await import(AGAIN);
+panel({ type: 'ui-ready' });
+await new Promise((res) => later(res, 100));
+const opened = sent.find((m) => m.type === 'restore-input')?.input;
+ok(opened?.primary === '#c02020' && opened.tagStyle === 'underline', `reopen/brand: opened again, the panel is given the agent's brand (${j(opened)})`);
 
 panel({ type: 'agent-link', on: false });
 console.log = say;
