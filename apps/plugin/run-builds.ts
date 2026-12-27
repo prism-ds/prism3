@@ -13,8 +13,8 @@
  * a set too many there, never one too few. A set the file holds is taken as whole: one glyph missing from Icon isn't modeled.
  */
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import type { BrandInput } from '@prism3/engine';
+import { isEntry } from '@prism3/engine/harness';
 import type { AnatomyPlan, ComponentDef } from '@prism3/engine/components';
 import { catalogFor, type Catalog } from './src/catalog';
 import { defForTarget, missingDependencies } from './src/build-deps';
@@ -56,7 +56,7 @@ export const writtenBy = (cat: Catalog, file: RunFile, sent: readonly Sent[]): W
   return out;
 };
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isEntry(import.meta.url)) {
   const runs = JSON.parse(readFileSync(0, 'utf8')) as { brand: BrandInput | null; file: RunFile; sent: Sent[] }[];
   const cats = new Map<string, Catalog>(), listed = [...COMPONENT_CATALOG_DATA, ...RTL_CATALOG_DATA];
   const catOf = (b: BrandInput | null): Catalog => { const k = JSON.stringify(b); if (!cats.has(k)) cats.set(k, catalogWith(b)); return cats.get(k)!; };
