@@ -27,7 +27,7 @@ import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugi
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
 /** #6009: a refused apply whose file holds another brand by now; `loadable` when this build can read that one, `variables`
- *  when only the file's variables show the change, so there is no brand to load. */
+ *  when the plugin can't tell whether its variables and styles are its saved brand's, so there is no brand to load. */
 export type BrandMoved = { readonly loadable: boolean; readonly variables?: true };
 /** The person's choice for each collision, by key (#1909, Q112 A). */
 export type CollisionChoices = Readonly<Record<string, 'skip' | 'rename'>>;

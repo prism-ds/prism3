@@ -4,13 +4,23 @@
 
 **Why the file's brand and not the one on screen.** An imported brand is unlike the file's and must still apply. Only the file moving under the panel is a reason to stop. The check runs before anything else and again after the version is saved, because that save can take seconds. A file whose saved brand is gone, with its variables as they were, stops nothing. Nor does one that now holds the brand being written.
 
-**Why the variables too.** With two windows on one file in Figma, comparing the saved brand alone let the old brand back with no question. For that to happen, the first window's own copy of the saved brand must still have been the old one, or empty: every other way past the check is closed. Why it was, only Figma can say. So the variables' values are compared as well, before the run and again after the version is saved. When they moved and the saved brand didn't, the panel asks and offers no Load, since the saved brand here is the old one. At open there is nothing earlier to compare with, so the colors are held against the record Theme left beside the saved brand.
+**Why the variables too.** With two windows on one file in Figma, comparing the saved brand alone let the old brand back with no question. For that to happen, the first window's own copy of the saved brand must still have been the old one, or empty: every other way past the check is closed. Why it was, only Figma can say. So the variables' values are compared as well, before the run and again after the version is saved. When they moved and the saved brand didn't, the panel asks and offers no Load, since the saved brand here is the old one.
 
-**What that also asks about.** A Prism3 variable changed by hand while the panel is open, or a color changed by hand before it opened. Theme wrote over both before, without a word. A variable added by hand isn't asked about: Theme doesn't touch it.
+**The styles, and a stamp for the panel that opens later.** Theme bakes shadows, gradients and grids into styles, so a change to one moved no variable and was written over. The styles are read too, less any field bound to a variable. At open there is nothing earlier to compare with, so each Theme write leaves a stamp (`themeHeld`): what every variable and style reads as just after it, hashed, tied to the saved brand. The value record beside it couldn't answer. It holds what the engine planned, before a font's own spelling, a Skip or Rename, or Figma's rounding, and a style's print there is of the plan's row.
+
+**The rule: when the plugin can't tell, it asks.** A failed read, no stamp, or a stamp for another brand all ask. So a file whose theme an older Prism3 or the agent paste wrote is asked about once, until the panel next writes it. The paste leaves no stamp.
+
+**`set-override` too.** It adds its change to the saved brand and writes the whole of it, so on an old saved brand one border color brought the old palette back. It is refused as `file-moved`, at the preview, at the write, and again after the version is saved.
+
+**What no read of the variables and styles can see.** The brand's name, the button icons, the smallest button width and the border weight change neither. Only the saved brand shows those, so if it is late, they are written over with no question.
+
+**What it also asks about.** A Prism3 variable or style changed by hand. Theme wrote over both before, without a word. One added by hand isn't asked about: Theme doesn't touch it.
+
+**Trap: styles with no mark.** An agent paste through its ledger, and the test stand-in, leave styles unmarked. The check also knows Theme's styles by the engine's own description, or it would skip them silently.
 
 **The stand-in.** `FileShim.otherWindow` is a second window whose variables arrive here and whose root data waits for `deliver`. It models what the live check showed, not a measured rule of Figma's.
 
-**Replace covers one brand. It allows the brand the last refusal was about. If the file moves again before the click, the panel asks again.
+**Replace covers one brand.** It allows the brand the last refusal was about. If the file moves again before the click, the panel asks again.
 
 **"Unsaved" is the panel's word.** `due-request` carries `unsaved`, which is Reset's own rule (`canReset`). Comparing the panel with the file would read a teammate's change, or a brand migrated at load, as the designer's edits, and lock the agent out.
 

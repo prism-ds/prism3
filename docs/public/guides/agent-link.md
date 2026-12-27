@@ -74,7 +74,7 @@ No command draws a frame, a text layer or a component instance in your design, o
 
 Every write an agent asks for passes the same checks as Update file, and is refused for the same reasons. <!-- src: apps/plugin/src/run-guard.ts@"/**\n * ONE WRITE AT A TIME, FILE-WIDE (#3697 R7, owner decision 2026-11-12; was one run per operation, #1957).".."*/"#9c0a254d -->
 
-A color override's confirm is refused as `changes-moved` when its changes aren't the ones it previewed, and as `brand-moved` when the file's brand changed after the preview. Either way, nothing is written: preview again. <!-- src: apps/plugin/src/set-override.ts@"export const confirmMoved".."echoed === planHash " -->
+A color override's confirm is refused as `changes-moved` when its changes aren't the ones it previewed, and as `brand-moved` when the file's brand changed after the preview. Either way, nothing is written: preview again. <!-- src: apps/plugin/src/set-override.ts@"export const confirmMoved".."echoed === planHash " --> A preview or a confirm is refused as `file-moved` when Prism3 can't tell whether the file's variables and styles are its saved brand's, since the write could put an older brand back. Run **Update file** with **Theme** ticked, then preview again. <!-- src: apps/plugin/src/set-override.ts@"fileMoved: " -->
 
 ## Safety
 

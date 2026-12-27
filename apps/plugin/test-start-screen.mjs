@@ -916,7 +916,7 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   await post(page, { ...REFUSED, brandMoved: { loadable: false, variables: true } });
   await page.waitForSelector(DLG, { timeout: 4000 }).catch(() => {});
   const vm = await page.evaluate((sel) => ({ text: document.querySelector(sel)?.textContent ?? '', b: [...document.querySelectorAll(`${sel} .p3-bardlg-foot button`)].map((x) => x.textContent) }), DLG);
-  ok(JSON.stringify(vm.b) === JSON.stringify(['Cancel', 'Replace it']) && vm.text.includes("in the file's variables") && !vm.text.includes("can't read"), `#6009 panel: a change only the variables show says so, and offers no Load (${JSON.stringify(vm.b)}, "${vm.text.slice(0, 160)}")`);
+  ok(JSON.stringify(vm.b) === JSON.stringify(['Cancel', 'Replace it']) && vm.text.includes('The file may have changed') && vm.text.includes("Prism3 can't tell") && !vm.text.includes('Someone, or an undo') && !vm.text.includes("can't read"), `#6009 panel: a file the plugin can't vouch for says so, and offers no Load (${JSON.stringify(vm.b)}, "${vm.text.slice(0, 160)}")`);
   if (vm.b.length) await hooks.click(page.locator('[data-p3="brand-moved-cancel"]'));
   await post(page, REFUSED);
   await hooks.click(page.locator('[data-p3="brand-moved-load"]'));

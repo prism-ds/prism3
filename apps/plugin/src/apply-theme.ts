@@ -30,7 +30,8 @@ const RESOLVE_PASSES = 8;
 import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
-import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
+import { markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
+import { readValues, stampHeld } from './file-moved';
 import { beforeMoves, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
@@ -284,7 +285,11 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
       if (print) stampRecord(host.root, recordOf(plans), print);
-      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames: [...sr, ...tr], modeMoves: moves };
+      // #6009: and what the file reads as now, so a later panel can tell whether its variables and styles are this brand's
+      // (`file-moved.ts`). Whole or not: a run that missed a target still left these values with this brand.
+      const held = await readValues(host, true, pace?.tick);
+      await stampHeld(host.root, markOf(input), held, pace?.tick);
+      return { held, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames: [...sr, ...tr], modeMoves: moves };
     },
   );
   return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts };

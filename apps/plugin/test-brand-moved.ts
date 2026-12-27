@@ -27,7 +27,14 @@
  *   · the brand marked known when it is sent, not when the panel takes it → `#6009 load/not taken`, `#6009 agent/not taken`;
  *   · an answer to any number counted, not only the last brand sent → `#6009 load/late answer`;
  *   · the file's variables not compared (`valuesMoved` false) → `#6009 other window/stopped`;
- *   · the colors not held against the record at open (`recordAgrees` true) → `#6009 other window/opened after`;
+ *   · the stamp not asked at open (`heldAgrees` true) → `#6009 other window/opened after`, `#6009 density/opened after`;
+ *   · the styles not read (`kinds` empty) → `#6009 shadow/open panel`, `#6009 gradient/opened after`;
+ *   · a read that failed counted as nothing moved → `#6009 can't tell/unread at the write`, and with the one at open counted as known
+ *     → `…/unread at open` too (that alone changes nothing: the check at the write asks whenever either was unread);
+ *   · no stamp counted as the brand's → `#6009 can't tell/no stamp`;
+ *   · `set-override` not stopped in `stopTheme` → `#6009 set-override/stopped`; its preview not asked → `…/preview`; the brand
+ *     its changes were made on not compared → `…/during the version, brand`;
+ *   · the check's pace dropped → `#6009 cost/paced`; every variable's marks read each time → `#6009 cost/reads`;
  *   · a file that already holds the brand being written stopped too → `#6009 same brand/written`;
  *   · a stop's answer sent as a run that failed part-way → `#6009 #5828 moved during the version/modes`.
  */
@@ -36,6 +43,7 @@ import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { NS, storedInput } from './src/persist-figma';
 import { EMISSION_KEY } from './src/theme-emission';
+import { HELD_KEY, readValues } from './src/file-moved';
 
 let failed = 0;
 let executed = 0;
@@ -283,6 +291,135 @@ const kept = !posted.some((m) => m.type === 'restore-input');
 const r12 = await send({ type: 'apply-theme', input: withHue(91) }, 'apply-result');
 ok(edited && a4?.ok === true && kept && r12?.ok === false && !!r12?.brandMoved && hueIn(held()) === 120,
   `#6009 agent/edit made meanwhile: an edit made while the agent writes is not reloaded over, and Update file then asks (edited ${edited}, agent ${a4?.ok}, kept ${kept}, ${r12?.ok}, hue ${hueIn(held())})`);
+
+/* ── what the other window changed was not a color, or no variable at all ── */
+console.log('\nanother window changes sizes, text or styles');
+await due(withHue(312), false);
+/** The panel's own write of `b`, over whatever is there: the start of each case. */
+const settle = async (b: BrandInput): Promise<void> => {
+  let r = await send({ type: 'apply-theme', input: b }, 'apply-result');
+  if (r?.brandMoved) r = await send({ type: 'apply-theme', input: b, replace: true }, 'apply-result');
+  if (r?.ok !== true) throw new Error(`premise: the panel's brand is written (${r?.headline})`);
+};
+const reopen = async (): Promise<void> => { await send({ type: 'ui-ready' }, 'restore-input'); };
+/** Every style as the file holds it, by kind. */
+const styles = (): string => JSON.stringify(Object.entries(file.styles).map(([k, l]) => [k, l.map((x: any) => [x.name, x.effects, x.paints, x.layoutGrids, x.fontName, x.fontSize, x.lineHeight, x.letterSpacing, x.textCase, x.boundVariables])]));
+const windowWrites = async (b: BrandInput): Promise<{ deliver(): void }> => {
+  const w = file.otherWindow();
+  if (!(await runApplyTheme(b, w.host as any)).guarded.ok) throw new Error('premise: the other window wrote its brand');
+  return w;
+};
+const gradient = (angle: number): object => ({ gradients: [{ name: 'brand', kind: 'linear', angle, stops: [{ palette: 'primary', step: 600, position: 0 }, { palette: 'primary', step: 300, position: 1 }] }] });
+file.faces.push(...file.faces.map((f) => ({ family: 'Other Face', style: f.style })));
+const FAMILY = { typography: { ...(base as any).typography, families: { display: 'Other Face', title: 'Other Face', body: 'Other Face', label: 'Other Face', caption: 'Other Face', eyebrow: 'Other Face' } } };
+for (const [name, mineIs, theirsIs, stylesOnly] of [
+  ['density', {}, { density: 'compact' }, false],
+  ['radius', {}, { radiusScale: 2 }, false],
+  ['text', {}, FAMILY, false],
+  ['shadow', {}, { shadow: { softness: 1.8 } }, true],
+  ['gradient', gradient(135), gradient(45), true],
+] as const) {
+  const A = withHue(312, mineIs), B = withHue(312, theirsIs);
+  await settle(A);
+  const was = [values(), styles()];
+  await windowWrites(B);
+  const now = [values(), styles()];
+  if (now.join() === was.join() || (stylesOnly && now[0] !== was[0])) throw new Error(`premise: ${name} moves ${stylesOnly ? 'styles alone' : 'the file'}`);
+  const open = await send({ type: 'apply-theme', input: A }, 'apply-result');
+  ok(open?.ok === false && open?.brandMoved?.variables === true && [values(), styles()].join() === now.join(), `#6009 ${name}/open panel: another window's change is asked about, and stays (${open?.ok}, ${JSON.stringify(open?.brandMoved)})`);
+  await reopen();
+  const late = await send({ type: 'apply-theme', input: A }, 'apply-result');
+  ok(late?.ok === false && late?.brandMoved?.variables === true && [values(), styles()].join() === now.join(), `#6009 ${name}/opened after: a panel opened on the old saved brand asks too (${late?.ok}, ${JSON.stringify(late?.brandMoved)})`);
+}
+await settle(withHue(312));
+await reopen();
+const quiet = await send({ type: 'apply-theme', input: withHue(312, { density: 'compact' }) }, 'apply-result');
+ok(quiet?.ok === true, `#6009 opened after/nothing moved: a panel opened on a file as Theme left it does not ask (${quiet?.ok}, ${JSON.stringify(quiet?.brandMoved)})`);
+
+/* ── the plugin can't tell ── */
+console.log('\nthe plugin can\'t tell, so it asks');
+const realVars = (file as any).getLocalVariablesAsync;
+const unreadable = (on: boolean): void => { (file as any).getLocalVariablesAsync = on ? async () => { throw new Error('the host would not say'); } : realVars; };
+await settle(withHue(312));
+await windowWrites(withHue(20));
+const at20 = values();
+unreadable(true);
+await reopen();
+await send({ type: 'saved-input-request' }, 'saved-input');   // answered once the read made at open has ended
+unreadable(false);
+const c1 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+ok(c1?.ok === false && c1?.brandMoved?.variables === true && values() === at20, `#6009 can't tell/unread at open: variables it couldn't read as it opened are not taken as known (${c1?.ok}, ${JSON.stringify(c1?.brandMoved)})`);
+await settle(withHue(312));
+const at312 = values();
+unreadable(true);
+const c2 = await send({ type: 'apply-theme', input: withHue(313) }, 'apply-result');
+unreadable(false);
+ok(c2?.ok === false && c2?.brandMoved?.variables === true && values() === at312, `#6009 can't tell/unread at the write: variables it can't read now are asked about (${c2?.ok}, ${JSON.stringify(c2?.brandMoved)}, "${c2?.summary}")`);
+file.root.setSharedPluginData(NS, HELD_KEY, '');
+await reopen();
+const c3 = await send({ type: 'apply-theme', input: withHue(313) }, 'apply-result');
+ok(c3?.ok === false && c3?.brandMoved?.variables === true, `#6009 can't tell/no stamp: a file another tool or an older Prism3 wrote is asked about (${c3?.ok}, ${JSON.stringify(c3?.brandMoved)})`);
+
+/* ── an agent's set-override, which writes the whole saved brand ── */
+console.log('\nan agent saves a color override');
+const override = async (confirm: boolean, previewHash?: string): Promise<any> => {
+  posted.length = 0;
+  const id = `o${++n}`;
+  toMain({ type: 'agent-command', command: { v: 1, id, cmd: 'set-override', issuedAt: new Date().toISOString(), args: { changes: [{ mode: 'light', role: 'interactive.primary.border.rest', palette: 'primary', step: '700' }], confirm, ...(previewHash ? { previewHash } : {}) } } });
+  return until(() => posted.find((m) => m?.type === 'agent-result' && m.result?.id === id)?.result);
+};
+const why = (r: any): string => r?.result?.data?.refusals?.[0]?.reason;
+await settle(withHue(312));
+await due(withHue(312), false);
+const o1 = await override(false);
+const hash = o1?.result?.data?.previewHash;
+ok(o1?.ok === true && typeof hash === 'string', `premise: with nothing moved, the override previews (${o1?.ok}, ${JSON.stringify(o1?.error)})`);
+await windowWrites(withHue(140));
+const at140 = values();
+versions = 0;
+const o2 = await override(true, hash);
+ok(o2?.ok === false && why(o2) === 'file-moved' && values() === at140 && versions === 0, `#6009 set-override/stopped: one border color doesn't bring the old brand's palette back (${o2?.ok}, ${why(o2)}, ${versions} versions, "${o2?.result?.verdict?.summary}")`);
+const o3 = await override(false);
+ok(o3?.ok === false && why(o3) === 'file-moved', `#6009 set-override/preview: told at the preview too (${o3?.ok}, ${why(o3)})`);
+await settle(withHue(312));
+let at = '';
+for (const [name, other] of [['variables', () => windowWrites(withHue(150))], ['brand', () => teammate(withHue(160))]] as const) {
+  await due(withHue(312), false);
+  onVersion = async () => { await other(); at = values(); };
+  const o4 = await override(true, hash);
+  ok(o4?.ok === false && why(o4) === 'file-moved' && at !== '' && values() === at, `#6009 set-override/during the version, ${name}: what arrives while the version saves stops it (${o4?.ok}, ${why(o4)})`);
+  await settle(withHue(312));
+}
+await due(withHue(312), false);
+const o5 = await override(true, hash);
+ok(o5?.ok === true && (held() as any)?.overrides?.light?.['interactive.primary.border.rest']?.step === '700', `#6009 set-override/written: with the file as Theme left it, the override is saved (${o5?.ok}, ${why(o5)})`);
+toMain({ type: 'brand-taken', sent: posted.find((m) => m.type === 'restore-input')?.sent });
+const o6 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+ok(o6?.ok === true, `#6009 set-override/then the panel writes: its own write is known (${o6?.ok}, ${JSON.stringify(o6?.brandMoved)})`);
+
+const all = await readValues(file as any, true);
+const wrote = themePlans(withHue(312));
+const planned = wrote.stylesPlan.effects.length + wrote.stylesPlan.paints.length + wrote.gridPlan.length + wrote.textPlan.length;
+const known = file.vars.filter((v: any) => all?.themed.has(v.id)).length;
+ok(known === file.vars.filter((v: any) => v.name !== 'mine/1').length && Object.values(file.styles).flat().filter((x: any) => all?.themed.has(x.id)).length >= planned, `#6009 read/all of it: every variable (${known}) and every style (${planned} planned) Theme wrote is one the check knows as Theme's`);
+
+/* ── what the check costs ── */
+console.log('\nthe check hands the thread back, and reads little');
+const things = file.vars.length + Object.values(file.styles).flat().length;
+await windowWrites(withHue(170));
+let marks = 0;
+(file as any).getLocalVariablesAsync = async (...a: unknown[]) => (await realVars(...a)).map((v: any) => new Proxy(v, { get: (t, k) => { if (k === 'description' || k === 'codeSyntax') marks++; const x = t[k]; return typeof x === 'function' ? x.bind(t) : x; } }));
+const now0 = Date.now, timeout0 = globalThis.setTimeout;
+let clock = now0(), hands = 0;
+Date.now = () => (clock += 60);   // every reading is a whole pace later, so every offer is taken
+(globalThis as any).setTimeout = (f: () => void, ms?: number, ...a: unknown[]) => { if (!ms) hands++; return timeout0(f, ms, ...a); };
+toMain({ type: 'apply-theme', input: withHue(312) });   // stopped, so all it does is the check
+posted.length = 0;
+for (let i = 0; i < 60_000 && !posted.some((m) => m.type === 'apply-result'); i++) await new Promise((r) => timeout0(r, 0));
+Date.now = now0; (globalThis as any).setTimeout = timeout0; unreadable(false);
+const c4 = posted.find((m) => m.type === 'apply-result');
+ok(c4?.brandMoved?.variables === true && things > 500 && hands >= things, `#6009 cost/paced: a hand-back is offered after each of ${things} variables and styles (${hands} taken when each is due)`);
+ok(marks === 0, `#6009 cost/reads: a variable already known is asked for its values alone (${marks} other reads)`);
 
 console.log(`\n${executed - failed}/${executed} open-panel brand assertions passed.`);
 process.exit(failed ? 1 : 0);   // the agent link's poll is still scheduled

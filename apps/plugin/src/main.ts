@@ -95,7 +95,7 @@ import { brandMark, markOf, pendingModeRenames, restoreInput, storedInput, holds
 import { contractAsHeld, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
-import { readValues, recordAgrees, valuesMoved, type FileValues } from './file-moved';
+import { heldAgrees, readValues, valuesMoved, type FileValues } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
@@ -532,54 +532,71 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
  * the theme changed (#110). Idempotent find-by-name; colour axis (`core` + `color`).
  */
 /** #6009: THE FILE AS THIS PANEL LAST READ OR WROTE IT; null before the first read. `mark` is the saved brand (`brandMark`),
- *  `values` its variables (`file-moved.ts`), since the saved brand alone did not show another window's change in Figma. `sure`
- *  is false when the two disagreed as they were read: whose brand the variables are, the file doesn't say, so a write asks.
+ *  `values` its variables and styles (`file-moved.ts`), since the saved brand alone did not show another window's change in
+ *  Figma. `sure` is false when the file didn't show that the two go together: whose they are, it doesn't say, so a write asks.
+ *  `replace`: the person said to write over them, readable or not.
  *  Never the brand on screen: an imported brand must still apply. */
-type FileSeen = { mark: string; values: FileValues | null; sure: boolean };
+type FileSeen = { mark: string; values: FileValues | null; sure: boolean; replace?: true };
 let fileSeen: FileSeen | null = null;
 /** #6009: the file the last `brandMoved` refusal was about. */
 let fileTold: FileSeen | null = null;
+/** #6009: the file as the last Theme write left it, whoever ran it. */
+let fileWritten: FileSeen | null = null;
 /** #6009: the read `restoreToUi` starts as the panel opens, which a Theme write waits for. */
 let openRead: Promise<void> = Promise.resolve();
-const readSeen = async (): Promise<FileSeen> => {
-  const values = await readValues(figma.variables, brandMark(figma.root).mark !== '');
-  return { mark: brandMark(figma.root).mark, values, sure: !!values && recordAgrees(figma.root, values) };
+/** #6009: the brand first, then the rest, handing the thread back as a build does (`pace.ts`): a brand that arrives during the
+ *  read then reads as moved at the next check, never as known. */
+const readNow = async (): Promise<{ mark: string; values: FileValues | null }> => {
+  const { mark } = brandMark(figma.root);
+  return { mark, values: await readValues(figma, mark !== '', handBack(), fileSeen?.values) };
 };
+const readSeen = async (): Promise<FileSeen> => {
+  const now = await readNow();
+  return { ...now, sure: await heldAgrees(figma.root, now.mark, now.values, handBack()) };
+};
+/** #6009: the saved brand (`brandMark`) the running `set-override` made its changes on. */
+let overrideFrom = '';
+/** #6009: whether the file still has that saved brand, with the variables and styles it wrote, or none of either to put back. */
+const holdsBrand = async (mark: string): Promise<boolean> => { const now = await readSeen(); return (now.sure || now.values?.vars.size === 0) && now.mark === mark; };
 /** #6009: the last brand sent to the panel after open, by number, which it answers (`brand-taken`) once it shows it. */
 let brandSent: { n: number; seen: FileSeen | null } = { n: 0, seen: null };
-const sendBrand = (seen: FileSeen): { sent: number } => { brandSent = { n: brandSent.n + 1, seen }; return { sent: brandSent.n }; };
-/** #6009: the file just after a Theme write of `input`, which is therefore whose variables these are. */
-const seenAfter = async (input: BrandInput): Promise<FileSeen> => ({ mark: markOf(input), values: await readValues(figma.variables, brandMark(figma.root).mark !== ''), sure: true });
+const sendBrand = (seen: FileSeen | null): { sent: number } => { brandSent = { n: brandSent.n + 1, seen }; return { sent: brandSent.n }; };
 /** #6009: why a Theme write may not go on, as a throw `applyTheme` answers. From the panel: the file's brand is not the one
  *  this panel knows, so writing would put an old one back over a teammate's or an agent's. A file with no brand, or
- *  with `input` already, has none to lose. From an agent (#6009, choice 2 A): the panel holds edits the file does not, which the write would then load over;
- *  `set-override` asks that itself, and sends the panel its own brand. */
-class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean; variables?: true } | null, readonly line: string) { super(line); } }
+ *  with `input` already, has none to lose. From an agent (#6009, choice 2 A): the panel holds edits the file does not, which the write would then load over.
+ *  `set-override` asks that itself, and sends the panel its own brand. It starts from the saved brand, so it stops unless the
+ *  file still holds that brand with the values it wrote. */
+class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean; variables?: true } | null, readonly line: string, readonly refusal?: OverrideRefusal) { super(line); } }
 const stopTheme = async (input: BrandInput, sink: ActionSink): Promise<void> => {
   if (sink !== uiSink) {
-    if (agentCmd !== 'set-override' && panelInput && panelUnsaved && !holdsInput(figma.root, panelInput) && markOf(panelInput) !== markOf(input)) throw new ThemeStop(null, wholeRunRefusal('theme-unsaved').line);
+    const reason = agentCmd === 'set-override' ? (!(await holdsBrand(overrideFrom)) ? 'file-moved' : null)
+      : panelInput && panelUnsaved && !holdsInput(figma.root, panelInput) && markOf(panelInput) !== markOf(input) ? 'theme-unsaved' : null;
+    if (reason) { const r = wholeRunRefusal(reason); throw new ThemeStop(null, r.line, r); }
     return;
   }
   await openRead;
-  const now = await readSeen();
+  const now = await readNow();
   const was = fileSeen;
   const { mark, loadable } = brandMark(figma.root);
   if (!mark && now.values?.vars.size === 0) return;   // no theme in the file, so none to lose
+  const told: FileSeen = { ...now, sure: true, replace: true };
   // The saved brand moved to another that is not the one being written.
   if (was && mark && mark !== was.mark) {
     if (mark === markOf(input)) return;
-    fileTold = now;
+    fileTold = told;
     throw new ThemeStop({ loadable }, loadable ? BRAND_MOVED_LINE : BRAND_MOVED_UNREAD);
   }
-  // It didn't, and the variables did, or the plugin can't tell: whose they are, this window's saved brand doesn't say.
-  if (was?.sure && (was.values && now.values ? !valuesMoved(was.values, now.values) : was.values === now.values)) return;
-  fileTold = now;
+  // It didn't. The variables and styles didn't either, or the file now shows they are the saved brand's.
+  if (was && (was.sure ? (was.values && now.values ? !valuesMoved(was.values, now.values) : !!was.replace && !was.values && !now.values)
+    : await heldAgrees(figma.root, was.mark, now.values, handBack()))) return;
+  // They did, or the plugin can't tell: whose they are, this window's saved brand doesn't say.
+  fileTold = told;
   throw new ThemeStop({ loadable: false, variables: true }, VALUES_MOVED_LINE);
 };
 /** DRAFT (#6009): the refusal's words; the panel's dialog says what each choice does. */
 const BRAND_MOVED_LINE = "This file's brand changed since Prism3 last read it. Nothing was written. Load the file's brand, or replace it with the one on screen.";
 const BRAND_MOVED_UNREAD = "This file's brand changed since Prism3 last read it, and this version of Prism3 can't read it. Nothing was written. You can replace it with the one on screen.";
-const VALUES_MOVED_LINE = "This file's variables aren't the ones Prism3 last read or wrote here, and its saved brand doesn't show why. Nothing was written. You can replace them with the brand on screen.";
+const VALUES_MOVED_LINE = "Prism3 can't tell whether this file's variables and styles are still its saved brand's. Nothing was written. You can replace them with the brand on screen.";
 
 const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void> => {
   let began = false;   // #5828: whether the write had started when it threw, so a mode may have its new name
@@ -615,7 +632,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     }
     // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
-    const seen = await seenAfter(input);
+    const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, sure: true };
     if (sink === uiSink) fileSeen = seen;
     else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames, modeMoves } = guarded.result;
@@ -816,12 +833,12 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, ...(sink === uiSink ? { modes: 'written' as const } : {}) }, sink);
   } catch (e) {
     if (e instanceof ThemeStop) {
-      if (!e.verdict) sink.data({ refusals: [wholeRunRefusal('theme-unsaved')] });
+      if (e.refusal) sink.data({ refusals: [e.refusal] });
       postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: e.line, lines: [e.line], ...(e.verdict ? { brandMoved: e.verdict } : {}) }, sink);
       return;
     }
-    // #6009: a write that got part-way moved the variables itself, so they are what this panel knows now.
-    if (began && sink === uiSink && fileSeen) fileSeen = { ...fileSeen, values: await readValues(figma.variables, brandMark(figma.root).mark !== '') };
+    // #6009: a write that got part-way moved the variables and styles itself, so they are what this panel knows now.
+    if (began && sink === uiSink && fileSeen) fileSeen = { ...fileSeen, values: (await readNow()).values };
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
     postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure], ...(began && sink === uiSink ? { modes: 'part' as const } : {}) }, sink);
@@ -3670,12 +3687,17 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
     sink.data({ refusals: [r], ...extra });
     sink.post({ type: 'override-result', ok: false, preview: !applied, applied: false, headline: r.line, summary: r.line, lines: [r.line] });
   };
+  const from = brandMark(figma.root).mark;
   let stored: BrandInput | null;
   try { stored = restoreInput(figma.root); } catch { refused(wholeRunRefusal('unreadable-brand')); return; }
   if (!stored) { refused(wholeRunRefusal('no-brand')); return; }
   // A stored brand the engine refuses to build is one this build can't read, as far as an override is concerned.
   let plan: ReturnType<typeof planOverride>;
   try { plan = planOverride(stored, changes); } catch (e) { refused(wholeRunRefusal('unreadable-brand'), { error: (e as Error)?.message ?? String(e) }); return; }
+  // #6009: the changes go on the saved brand, and the whole of it is written, so a saved brand older than the file's variables
+  // and styles would put them all back. The write asks this itself (`stopTheme`). A preview asks too, since its before and
+  // after would be the older brand's, but not while a write is part-way through changing them.
+  if (!applied && !guard.busy() && !(await holdsBrand(from))) { refused(wholeRunRefusal('file-moved')); return; }
   if (!plan.ok || !applied) {
     sink.data(overrideData(plan));
     const v = overrideVerdict(plan, false);
@@ -3689,20 +3711,22 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   // The Theme write, through the table: the same function object the panel's Apply reaches, read at call time.
   const posts: MainToUi[] = [];
   // #4656: the write's readings go on to the agent's sink, so the bridge hears the run is alive while the Theme writes.
-  const inner: ActionSink = { post: (m) => { if (m.type === 'run-progress') sink.post(m); else posts.push(m); }, data: (d) => { sink.data({ theme: d }); } };
+  let stopped: OverrideRefusal | null = null as OverrideRefusal | null;   // #6009: `stopTheme`'s, which wrote nothing
+  const inner: ActionSink = { post: (m) => { if (m.type === 'run-progress') sink.post(m); else posts.push(m); }, data: (d) => { const [r] = (d as { refusals?: OverrideRefusal[] }).refusals ?? []; if (r) stopped = r; else sink.data({ theme: d }); } };
   // The panel's brand as the write starts: an edit the designer makes while it runs must not be reloaded over.
   const asked = panelInput ? canon(panelInput) : null;
+  overrideFrom = from;
   let threw: string | null = null;
   try { await ACTIONS.applyTheme(plan.input, undefined, inner); } catch (e) { threw = failureDetail(e); }
   const busy = posts.find((m) => m.type === 'refused');
   if (busy) { sink.post(busy); return; }
+  if (stopped) { refused(stopped, { previewHash: plan.previewHash }); return; }
   sink.data(overrideData(plan));
   // The Theme write stores the brand once its variables are written, misses or not, so the panel is sent what the file
   // holds, unless the panel's brand moved while it ran: then the panel keeps its edits, and Theme counts as due.
-  const seen = await seenAfter(plan.input);
   if (holdsInput(figma.root, plan.input) && (panelInput ? canon(panelInput) : null) === asked) {
     panelInput = plan.input; panelUnsaved = false;   // #6009
-    postToUi({ type: 'restore-input', input: plan.input, ...sendBrand(seen) });
+    postToUi({ type: 'restore-input', input: plan.input, ...sendBrand(fileWritten) });
   }
   if (threw !== null) {
     const failure = `write failed: ${threw}`;
@@ -4219,7 +4243,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'apply-theme':
       // #1909: the panel's Skip or Rename for each collision, when it posts them; none is the refusal as before.
-      if (msg.replace === true && fileTold !== null) fileSeen = { ...fileTold, sure: true };   // #6009: "Replace it", for the brand it was told about
+      if (msg.replace === true && fileTold !== null) fileSeen = fileTold;   // #6009: "Replace it", for the brand it was told about
       void ACTIONS.applyTheme(msg.input, isChoices(msg.collisions) ? msg.collisions : undefined, uiSink, ...(msg.modesWere ? [msg.modesWere] : []));
       return;
     case 'build-components':

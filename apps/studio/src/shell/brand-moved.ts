@@ -16,7 +16,9 @@ export const BRAND_MOVED_COPY = {
   intro: "Someone, or an undo, changed this file's brand after Prism3 last read it. Nothing was written.",
   loadHint: "Load puts the file's brand on screen in place of yours. Undo reset brings yours back.",
   unreadable: "This version of Prism3 can't read the file's brand, so it can't be loaded here.",
-  variables: "The change is in the file's variables, not in its saved brand, so it can't be loaded here. If someone else is updating this file, cancel and try again when they finish.",
+  unsure: 'The file may have changed',
+  unsureIntro: "Prism3 can't tell whether this file's variables and styles are still its saved brand's. Nothing was written.",
+  variables: "The saved brand here may be an older one, so there's no Load. If someone else is updating this file, cancel and try again when they finish.",
   replaceHint: "Replace writes the brand on screen over the file's. A version is saved first, so the file's can be restored.",
   load: "Load the file's brand",
   replace: 'Replace it',
@@ -53,7 +55,8 @@ export const mountBrandMoved = (lend: BrandMovedLend, cleanups: (() => void)[]):
     const dlg = hook(h('div', 'p3-bardlg p3-upd'), 'brand-moved-dialog');
     dlg.setAttribute('role', 'dialog');
     dlg.setAttribute('aria-modal', 'true');
-    dlg.setAttribute('aria-label', BRAND_MOVED_COPY.title);
+    const title = now.variables ? BRAND_MOVED_COPY.unsure : BRAND_MOVED_COPY.title;
+    dlg.setAttribute('aria-label', title);
     dlg.tabIndex = -1;
     dlg.addEventListener('keydown', (e) => {
       trapTab(dlg, e);
@@ -63,9 +66,9 @@ export const mountBrandMoved = (lend: BrandMovedLend, cleanups: (() => void)[]):
     const x = button('brand-moved-x', 'p3-btn-ghost p3-btn-icon', '', lend.cancel);
     x.setAttribute('aria-label', BRAND_MOVED_COPY.close);
     x.append(glyph('x'));
-    head.append(h('h2', 'p3-bardlg-title', BRAND_MOVED_COPY.title), x);
+    head.append(h('h2', 'p3-bardlg-title', title), x);
     const body = hook(h('div', 'p3-bardlg-col p3-upd-body'), 'brand-moved-body');
-    for (const line of [BRAND_MOVED_COPY.intro, now.loadable ? BRAND_MOVED_COPY.loadHint : now.variables ? BRAND_MOVED_COPY.variables : BRAND_MOVED_COPY.unreadable, BRAND_MOVED_COPY.replaceHint]) body.append(h('p', 'p3-sub', line));
+    for (const line of [now.variables ? BRAND_MOVED_COPY.unsureIntro : BRAND_MOVED_COPY.intro, now.loadable ? BRAND_MOVED_COPY.loadHint : now.variables ? BRAND_MOVED_COPY.variables : BRAND_MOVED_COPY.unreadable, BRAND_MOVED_COPY.replaceHint]) body.append(h('p', 'p3-sub', line));
     const foot = h('div', 'p3-bardlg-foot');
     foot.append(button('brand-moved-cancel', 'p3-btn-page', BRAND_MOVED_COPY.cancel, lend.cancel),
       button('brand-moved-replace', 'p3-btn-page', BRAND_MOVED_COPY.replace, lend.replace));
