@@ -721,7 +721,8 @@ export const chipChoice = <V extends string>(label: string, role: string, option
   el.setAttribute('role', 'group');
   el.setAttribute('aria-label', label);
   const btns = options.map((o) => {
-    const b = hook(h('button', 'p3-btn p3-btn-page p3-chip'), `${role}-${o.v}`);
+    // `p3-chip-one`: one pick among several takes the choice's blue (#5484, Q-CT15 A); `toggleChip`'s on-or-off words don't.
+    const b = hook(h('button', 'p3-btn p3-btn-page p3-chip p3-chip-one'), `${role}-${o.v}`);
     b.type = 'button';
     b.dataset.value = o.v;
     b.append(h('span', 'p3-btn-label', o.l));
