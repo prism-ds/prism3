@@ -26,7 +26,7 @@ Shown on the default member: shape `text`, size `medium`.
 5. **Middle bar** — The bar on the middle line, about 80% of the width.
 6. **Last line** — The last line, the same height as the others.
 7. **Last bar** — The bar on the last line, about 40% of the width, so the lines end like a ragged paragraph.
-8. **Block** — The shape for media, a card or an avatar: a rectangle with rounded corners, or a circle. It fills the skeleton and resizes with it; hold Shift while resizing a circle to keep it round.
+8. **Block** — The shape for media, a card or an avatar: a rectangle with rounded corners, or a circle. It fills the skeleton and resizes with it.
 
 ## Styles
 

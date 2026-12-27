@@ -792,11 +792,10 @@
     },
     "toast": {
       "members": 2,
-      "sha256": "f447287603483303d4a6bb54f624641bfc725bbfd21286af285e0bc298dc065e",
+      "sha256": "b92869aeb628526212e2e19f9d068a168d447be019506f60817fbf85457672e1",
       "properties": [
         "action:BOOLEAN",
-        "close:BOOLEAN",
-        "message:TEXT"
+        "close:BOOLEAN"
       ]
     },
     "_breadcrumb-separator": {
@@ -992,7 +991,7 @@
     },
     "skeleton": {
       "members": 4,
-      "sha256": "97c33b5ae6c26baf80ae9afb3244b610df6368dfcbe537a69ce4f459ac723c65",
+      "sha256": "697cd4e1d85af3771419e55ae27b1279d0aea3ed8b7a85cef724fcaf95314e8c",
       "properties": []
     },
     "popover": {

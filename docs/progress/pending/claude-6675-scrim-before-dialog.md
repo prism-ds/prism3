@@ -1,0 +1,5 @@
+## (2026-12-27) — A queued Scrim is built before a queued Dialog (#6675)
+
+**What changed.** `depsFirst` (`build-queue.ts`) now puts a set the canvas draws a Scrim behind after a queued Scrim, so one run on an empty file draws Dialog's scrims whichever was ticked first. The entries it reads are the draw's own `SCRIM_BACKDROPS`, moved to `apps/plugin/src/scrim-backdrops.ts`, which imports nothing, so the panel can read them.
+
+**Why / what a diff cannot show.** Dialog doesn't nest Scrim, so neither the catalog's `nests` nor the plugin's pre-build (#1633) knew the order. It is order only: a Dialog queued alone adds no Scrim and keeps today's message (asked in the PR). An agent's `build-components` builds the one set it names and has no queue, so its order is whatever it sends. The other things the canvas draws beside a set (`_Label`, `_inverse-backdrop`, `_Doc-block`) are templates, not queued sets. In a test host, `update-check` read "property changes" on every set until the shim's `liveSets` handed back real sets.

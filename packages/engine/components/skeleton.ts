@@ -20,10 +20,8 @@
  * stepped ragged-right widths (100 / 80 / 40%). Rect fills its built 320×180 and resizes freely. Circle fills its
  * built 40×40 square, the medium avatar size, and resizes with the instance.
  *
- * NOT LOCKED (OD-S6 A asked for a 1:1 lock; flagged in the PR). `aspectRatio` reads its proportion off a variant
- * axis whose every value is a `W:H` ratio, and Skeleton's `shape` axis is not one. A lock on an inner box that binds
- * its width would not help either: resizing the instance would resize the root around a circle that stays bound.
- * The lock has to sit on the root at `shape=circle` only, which needs a schema change, held for the owner.
+ * THE CIRCLE IS LOCKED 1:1 (OD-S6 A, #4392) on its root, through `builtSize.lock`, so a resized circle stays a circle.
+ * On the root and not the block inside it: a designer resizes the root, and the block fills it.
  *
  * ── PAINT: ONE SURFACE IN PIECES ─────────────────────────────────────────────────────────────────
  *
@@ -115,7 +113,7 @@ export const skeleton: ComponentDef = {
         // Text and rect are built at 320 wide, the fields' width, and fill what they are placed in; rect is 180 tall
         // (16:9) and its block grows down it. Circle is built at 40×40, the medium avatar size (a literal, as Dialog's
         // widths are, so `CONTRACT_VERSION` does not move), and the same block, fully round, fills it.
-        builtSize: { axis: 'shape', widths: { text: 320, circle: 40, rect: 320 }, heights: { circle: 40, rect: 180 }, grow: 'block' },
+        builtSize: { axis: 'shape', widths: { text: 320, circle: 40, rect: 320 }, heights: { circle: 40, rect: 180 }, grow: 'block', lock: ['circle'] },
         children: ['firstLine', 'middleLine', 'lastLine', 'block'],
         note: 'The box the skeleton holds open for the content. It paints nothing.',
       },
@@ -189,7 +187,7 @@ export const skeleton: ComponentDef = {
         presentWhen: { shape: ['circle', 'rect'] },
         paintSlots: ['fill'],
         paintGroup: 'shape',
-        note: 'The shape for media, a card or an avatar: a rectangle with rounded corners, or a circle. It fills the skeleton and resizes with it; hold Shift while resizing a circle to keep it round.',
+        note: 'The shape for media, a card or an avatar: a rectangle with rounded corners, or a circle. It fills the skeleton and resizes with it.',
       },
     },
     // No entry leads with `shape`, `size` or a state name (`admits()`, #867).

@@ -594,15 +594,21 @@ export const formerSwitchThumbs = (density: Density): number[] =>
 /** THE RADIO DOT SETTING (#3086, owner Q816 A: one share, no new token). `radioDot` sets `control.size.{sm,md,lg}.dot`
  *  as a share of the box edge, in percent, at every size. 50 is `CONTROL_DOT_RATIO`, the default and today's dot.
  *  Only the token's VALUE moves: Radio already binds `control.size.*.dot`, so no name is added and CONTRACT holds. */
-export const RADIO_DOT_SHARES = [50, 60, 70, 80] as const;
+export const RADIO_DOT_SHARES = [50, 60, 70] as const;
 export type RadioDotShare = typeof RADIO_DOT_SHARES[number];
 export const RADIO_DOT_DEFAULT: RadioDotShare = 50;
+/** 80 was a choice until #6677 (owner Q-RD1 A). A saved brand (`stored-brand.ts`) and a design.md (`design-md.ts`) that
+ *  hold it still open, read as 70, the largest choice left. Null for any other value. */
+export const currentRadioDot = (share: unknown): RadioDotShare | null => (share === 80 ? 70 : null);
 /** The ring's stroke, `border-width.thick` (2px, fixed in `tree.ts`), which Radio's ring binds (#1348). A dot wider than
  *  the box minus this stroke on both sides would cover the ring. `test.ts` reads both ends of that claim from the
  *  emitted tree and the def rather than from this constant. */
 export const CONTROL_RING_PX = 2;
+/** The least space between the dot and the inside of the ring, per side (#6677, owner Q-RD1 A). The two take one color, so
+ *  a dot that touches the ring reads as a solid disc. */
+export const RADIO_DOT_GAP_PX = 1;
 
-/** One radio dot's px: `edge × share`, snapped to the 2px sub-grid and capped at `edge − 2 × ring`.
+/** One radio dot's px: `edge × share`, snapped to the 2px sub-grid and capped at `edge − 2 × (ring + gap)`.
  *
  *  THE DEFAULT IS THE IDENTITY. At 50 the dot is `edge × CONTROL_DOT_RATIO` exactly, as it was before the setting, so a
  *  brand that leaves it unset is byte-identical by construction rather than by a rounding that happens to agree.
@@ -613,11 +619,12 @@ export const CONTROL_RING_PX = 2;
  *  primitive (owner: no new token). So a dot on the grid aliases its step, and one off it is a literal px (`tree.ts`
  *  `controlLeaf`). Every box edge is a multiple of 4, so the result is always even and always an integer.
  *
- *  THE CAP. `edge − 2 × CONTROL_RING_PX`: the dot may fill the ring's inside but never cover the ring. It only binds at
- *  compact density (80% of a 12px box snaps to 10, inside a ring that leaves 8). */
+ *  THE CAP. `edge − 2 × (CONTROL_RING_PX + RADIO_DOT_GAP_PX)`: at least 1px shows between the dot and the ring at every
+ *  size (#6677). It binds on the 12px box at 60 and 70, and on the 16px box at 70. The default never reaches it: half of
+ *  the smallest box, 12, is 6, and the cap there is 6. */
 export const radioDotPx = (edge: number, share: RadioDotShare = RADIO_DOT_DEFAULT): number =>
   share === RADIO_DOT_DEFAULT ? edge * CONTROL_DOT_RATIO
-    : Math.min(Math.round((edge * share) / 100 / 2) * 2, edge - 2 * CONTROL_RING_PX);
+    : Math.min(Math.round((edge * share) / 100 / 2) * 2, edge - 2 * (CONTROL_RING_PX + RADIO_DOT_GAP_PX));
 
 export type ControlSizeStep = { name: string; height: number; width: number; dot: number; inset: number; track: number; thumb: number };
 

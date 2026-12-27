@@ -83,7 +83,7 @@ const file = async (sets: readonly OldId[], hosts: readonly string[] = []) => {
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => names(p.root as unknown as PN))])].filter((n) => !n.startsWith('flush-icon-button')),
-    page, liveRoot: true, identities: true, liveComponents: true, scaleConstrained: true, compTexts: { button: { label: 'Button' } },
+    page, liveRoot: true, identities: true, liveComponents: true, scaleConstrained: true, compTexts: { button: { label: 'Button' }, title: { 'title text': 'Title' } },
   }) as any;
   // THE PLACED INSTANCES, reached from their main as Figma reaches them. Set on every component as it is made, so the
   // members an update adds answer too.
