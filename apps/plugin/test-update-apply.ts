@@ -596,7 +596,7 @@ section('page canvas — the pages still on the earlier white: listed by the dry
   const canvasWorld = async () => {
     const w = await world(TAG);
     const solid = (v: number) => [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: v, g: v, b: v } }];
-    const pg = (name: string, v: number) => ({ name, isPageDivider: false, backgrounds: solid(v) as readonly unknown[], children: [], appendChild() {} });
+    const pg = (name: string, v: number, data: Record<string, string> = {}) => ({ name, isPageDivider: false, getSharedPluginData: (_: string, k: string) => data[k] ?? '', setSharedPluginData(_: string, k: string, x: string) { data[k] = x; }, backgrounds: solid(v) as readonly unknown[], children: [], appendChild() {} });
     const pages = [pg('Cover', 247 / 255), pg('Components', 1), pg('↳ Tag', 1), pg('Notes', 1), pg('Sandbox', 0)];
     const host = { ...w.host, root: { ...w.host.root, get children() { return pages; }, insertChild() {} } } as unknown as ApplyHost;
     return { w, pages, host, at: (n: string) => pages.find((p) => p.name === n)!, shades: () => pages.map((p) => Math.round((p.backgrounds[0] as any).color.r * 255)) };
@@ -612,6 +612,11 @@ section('page canvas — the pages still on the earlier white: listed by the dry
   ok(JSON.stringify(c.w.api._versions) === JSON.stringify(['Saved before Prism3 updated the page canvas']), `canvas/version: one named version first (${JSON.stringify(c.w.api._versions)})`);
   const again = await previewUpdate(c.host, targets);
   ok(!again.canvas && !previewVerdict(again).lines.some((l) => l.startsWith('Page canvas')), `canvas/converges: the next check lists none (${previewVerdict(again).headline})`);
+  // A page a person sets to white after the update stays white, the one it left in another color too.
+  c.at('Components').backgrounds = c.at('Notes').backgrounds; c.at('Sandbox').backgrounds = c.at('Notes').backgrounds;
+  const white = await previewUpdate(c.host, targets);
+  await applyUpdate(c.host, c.w.api as any, targets, previewHashOf(white));
+  ok(!white.canvas && c.shades()[1] === 255 && c.shades()[4] === 255, `canvas/white by hand: pages set to white after the update aren't listed and stay white (${JSON.stringify(white.canvas ?? [])}; ${c.shades().join(', ')})`);
   // A page colored by hand after the check: the confirm writes nothing.
   const h = await canvasWorld(), pre2 = await previewUpdate(h.host, targets);
   h.at('↳ Tag').backgrounds = h.at('Sandbox').backgrounds;

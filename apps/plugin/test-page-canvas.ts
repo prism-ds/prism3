@@ -12,7 +12,8 @@
  * `canvas/by hand`; the own-name test dropped → `canvas/theirs`; the emptiness test dropped → `page 1/holds a layer`; the
  * guides test → `page 1/holds a guide`; the name test → `page 1/named`; the move off it → `page 1/open`; the last-page test
  * → `page 1/last`; the second read → `page 1/drawn on meanwhile`; the Cover test for a build → `build/set up`; the load →
- * `page 1/fresh`; the catch → `page 1/refused`.
+ * `page 1/fresh`; the catch → `page 1/refused`; the mark not written on a new page → `canvas/white by hand, new file`; not
+ * written by the update → `canvas/white by hand, older file`; not read → both; a refused page marked → `canvas/stopped`.
  */
 import { pagesOnWhite, removeFirstPage, removeFirstPageOnBuild, resolveComponentPage, scaffoldSkeleton, setPageCanvas, type PageLike, type PagesApi } from './src/file-setup';
 
@@ -34,9 +35,12 @@ const file = (o: { firstName?: string; failAt?: number; stay?: boolean } = {}) =
   const calls = { made: 0, removed: [] as string[], went: [] as string[] };
   let current: Page;
   const mk = (name: string, divider = false): Page => {
+    const data = new Map<string, string>();
     let bg: readonly unknown[] = divider ? [] : solid(FIGMA_GRAY);
     const p: Page = {
       name, isPageDivider: divider, layers: [], guides: [], loaded: false,
+      getSharedPluginData: (ns, k) => data.get(`${ns}/${k}`) ?? '',
+      setSharedPluginData(ns, k, v) { data.set(`${ns}/${k}`, v); },
       get backgrounds() { return bg; },
       set backgrounds(v) { if (divider) throw new Error('a divider has no canvas'); bg = v; },
       get children() { if (!p.loaded) throw new Error('the page is not loaded'); return p.layers; },
@@ -161,7 +165,8 @@ console.log('Page canvas: the pages still on the earlier white');
   await resolveComponentPage(f.api, 'badge');
   f.add('↳ Code Cell');
   const paint = (n: string, bg: Paint[]) => { f.at(n)!.backgrounds = bg; };
-  for (const p of f.pages) if (!p.isPageDivider) p.backgrounds = solid(1);
+  // As an earlier version left it: white, and no mark.
+  for (const p of f.pages) if (!p.isPageDivider) { p.backgrounds = solid(1); p.setSharedPluginData!('prism3', 'pageCanvas', ''); }
   // By hand: the owner's two at #F7F7F7, then every way a page can be other than the white Prism3 gave it.
   paint('Cover', solid(247 / 255)); paint('↳ Primitive tokens', solid(247 / 255));
   paint('Foundations', solid(0)); paint('↳ Semantic tokens', solid(1, 1, 254 / 255)); paint('↳ Grids & layouts', solid(1, 1, 1, { opacity: 0.5 }));
@@ -173,16 +178,39 @@ console.log('Page canvas: the pages still on the earlier white');
   // One refuses, as a page Figma won't write to does.
   const badge = f.at('↳ Badge')!, own = Object.getOwnPropertyDescriptor(badge, 'backgrounds')!;
   Object.defineProperty(badge, 'backgrounds', { ...own, set() { throw new Error('refused'); } });
-  const one = setPageCanvas(f.pages);
+  const one = setPageCanvas(f.pages, listed);
   ok(same(one.refused, ['↳ Badge']) && one.set.length === 3 && same(pagesOnWhite(f.pages), ['↳ Badge']), `canvas/stopped: a page Figma refuses is named, the others are set, and it alone is still due (${JSON.stringify(one)})`);
   Object.defineProperty(badge, 'backgrounds', own);
-  setPageCanvas(f.pages);
+  setPageCanvas(f.pages, ['↳ Badge']);
   ok(due.every((n) => hex(f.at(n)) === '#F7F7F7'), `canvas/set: each is #F7F7F7 (${due.map((n) => hex(f.at(n))).join(', ')})`);
   const kept = f.pages.filter((p) => !due.includes(p.name));
   ok(kept.filter((p) => p.name !== 'Notes').every((p) => JSON.stringify(p.backgrounds) === was.get(p)), `canvas/by hand: a page with any other canvas keeps it exactly (${kept.filter((p) => JSON.stringify(p.backgrounds) !== was.get(p)).map((p) => p.name).join(', ') || 'none changed'})`);
   ok(hex(f.at('Notes')) === '#FFFFFF', `canvas/theirs: a white page Prism3 didn't make stays white (${hex(f.at('Notes'))})`);
   const end = JSON.stringify(f.pages.map((p) => p.backgrounds));
-  ok(!pagesOnWhite(f.pages).length && same(setPageCanvas(f.pages), { set: [], refused: [] }) && JSON.stringify(f.pages.map((p) => p.backgrounds)) === end, 'second run: nothing is due and nothing is written');
+  ok(!pagesOnWhite(f.pages).length && same(setPageCanvas(f.pages, []), { set: [], refused: [] }) && JSON.stringify(f.pages.map((p) => p.backgrounds)) === end, 'second run: nothing is due and nothing is written');
+  // White given after the update is a person's, on a page it set and on one it left in another color.
+  paint('Sandbox', solid(1)); paint('Foundations', solid(1));
+  const due2 = pagesOnWhite(f.pages); setPageCanvas(f.pages, due2);
+  ok(!due2.length && hex(f.at('Sandbox')) === '#FFFFFF' && hex(f.at('Foundations')) === '#FFFFFF',
+    `canvas/white by hand, older file: once updated, a page set to white isn't listed and stays white (${due2.join(', ') || 'none listed'}; ${hex(f.at('Sandbox'))}, ${hex(f.at('Foundations'))})`);
+}
+{
+  const f = file();
+  await scaffoldSkeleton(f.api); await resolveComponentPage(f.api, 'badge');
+  for (const n of ['Cover', '↳ Badge']) f.at(n)!.backgrounds = solid(1);
+  const seen: string[] = [];
+  for (let run = 0; run < 2; run++) { const l = pagesOnWhite(f.pages); seen.push(...l); setPageCanvas(f.pages, l); }
+  await scaffoldSkeleton(f.api);
+  ok(!seen.length && hex(f.at('Cover')) === '#FFFFFF' && hex(f.at('↳ Badge')) === '#FFFFFF',
+    `canvas/white by hand, new file: a page made #F7F7F7 and set to white stays white through two updates and a setup (${seen.join(', ') || 'none listed'}; ${hex(f.at('Cover'))}, ${hex(f.at('↳ Badge'))})`);
+}
+{
+  // Set to white by someone between the update's check and its write: not listed, so not recolored.
+  const f = file();
+  await scaffoldSkeleton(f.api);
+  f.at('Cover')!.setSharedPluginData!('prism3', 'pageCanvas', ''); f.at('Cover')!.backgrounds = solid(1);
+  const r = setPageCanvas(f.pages, []);
+  ok(!r.set.length && hex(f.at('Cover')) === '#FFFFFF', `canvas/not listed: a white page the check didn't list is never recolored (${hex(f.at('Cover'))})`);
 }
 
 console.log(`${failures ? `\npage-canvas: ${failures} FAILED` : '\npage-canvas: all assertions pass'} — ${executed} assertions executed`);

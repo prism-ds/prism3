@@ -40,6 +40,9 @@ export interface PageLike {
    *  is assignable to `readonly unknown[]`, so the global `figma` satisfies this addition with no cast —
    *  the same structural fit the header claims for the rest of the port. */
   backgrounds?: readonly unknown[];
+  /** Where the page's canvas mark is kept (`CANVAS_KEY`, #6692). Optional, as above. */
+  getSharedPluginData?(namespace: string, key: string): string;
+  setSharedPluginData?(namespace: string, key: string, value: string): void;
   appendChild(child: unknown): void;
   findOne?(predicate: (node: unknown) => boolean): unknown;
 }
@@ -85,9 +88,19 @@ const canvasOf = (v: number): readonly unknown[] => [
  * canvases. No token is read or changed: the brand's own page color (`color/background/primary`) is a different thing.
  *
  * Written on creation (`ensureNamed`), and by Update file on a page that still has the earlier white (`setPageCanvas`). A
- * page someone colored stays. Divider pages have no canvas and are never filled.
+ * page someone colored stays, white included once the page is marked (`CANVAS_KEY`). Divider pages have no canvas and are never filled.
  */
 const PAGE_CANVAS = canvasOf(247 / 255);
+
+/**
+ * THE MARK THAT A PAGE'S CANVAS IS SETTLED (#6692), on the page itself. White from a person and Prism3's earlier white are
+ * the same paint, so the paint can't say whose it is. A marked page was made with the new canvas, or an update has already
+ * been over it, so any color it has now is a person's, white included, and Update file leaves it.
+ */
+const CANVAS_NS = 'prism3', CANVAS_KEY = 'pageCanvas';
+const canvasSettled = (p: PageLike): boolean => !!p.getSharedPluginData?.(CANVAS_NS, CANVAS_KEY);
+/** CAUGHT: a mark Figma won't write never fails the setup, the build or the update it is part of. */
+const settleCanvas = (p: PageLike): void => { try { p.setSharedPluginData?.(CANVAS_NS, CANVAS_KEY, '1'); } catch { /* unmarked, as a page from before the mark */ } };
 
 /** A named (non-divider) page by exact name, or null. */
 const findNamed = (api: PagesApi, name: string): PageLike | null =>
@@ -111,6 +124,7 @@ const ensureNamed = (api: PagesApi, name: string): { page: PageLike; created: bo
   // On CREATION only (#1565): a re-run reaches the branch above and never touches an existing page's fill, so a
   // designer's recolor survives every later scaffold.
   page.backgrounds = PAGE_CANVAS;
+  settleCanvas(page);
   return { page, created: true };
 };
 
@@ -472,22 +486,28 @@ const isGivenWhite = (p: PageLike): boolean => {
     && x.color?.r === 1 && x.color.g === 1 && x.color.b === 1 && !Object.keys(x.boundVariables ?? {}).length;
 };
 
-const whitePages = (children: readonly PageLike[], taxonomy: Taxonomy): PageLike[] => {
-  // The pages Prism3 makes, by name, those an earlier version made among them.
+/** The pages Prism3 makes, by name, those an earlier version made among them, whose canvas isn't settled yet. */
+const unsettledPages = (children: readonly PageLike[], taxonomy: Taxonomy): PageLike[] => {
   const own = new Set([taxonomy.cover, ...taxonomy.sections.flatMap((s) => [s.header, ...s.leaves.map(leafPageName)]), ...FORMER_PAGES.map((f) => NEST_PREFIX + f.page)]);
-  return children.filter((p) => !isDivider(p) && own.has(p.name) && isGivenWhite(p));
+  return children.filter((p) => !isDivider(p) && own.has(p.name) && !canvasSettled(p));
 };
 
 /** THE PAGES STILL ON THE EARLIER WHITE (#6692), by full page name, in the file's order: the ones Prism3 makes whose canvas
- *  is exactly the white it gave them. A page with any other color, or any other name, is never in it. Writes nothing. */
-export const pagesOnWhite = (children: readonly PageLike[], taxonomy: Taxonomy = TAXONOMY): string[] => whitePages(children, taxonomy).map((p) => p.name);
+ *  is exactly the white it gave them. A page with any other color, any other name, or the mark (`CANVAS_KEY`) is never in it.
+ *  White a person set on an unmarked page, before the file's first update, can't be told apart and is in it. Writes nothing. */
+export const pagesOnWhite = (children: readonly PageLike[], taxonomy: Taxonomy = TAXONOMY): string[] => unsettledPages(children, taxonomy).filter(isGivenWhite).map((p) => p.name);
 
-/** GIVE THOSE PAGES THE CANVAS (#6692), the Update's apply. Each is tried on its own, so one Figma refuses keeps its white,
- *  is named in `refused`, and is listed again by the next check. */
-export const setPageCanvas = (children: readonly PageLike[], taxonomy: Taxonomy = TAXONOMY): { set: string[]; refused: string[] } => {
+/** GIVE THE PAGES THE CHECK LISTED THE CANVAS (#6692), the Update's apply, and mark every page Prism3 made as settled, so a
+ *  color a person gives one after this run stays, white included. A page not in `listed` is only marked, never recolored.
+ *  Each is tried on its own, so one Figma refuses keeps its white, is named in `refused`, stays unmarked, and is listed
+ *  again by the next check. */
+export const setPageCanvas = (children: readonly PageLike[], listed: readonly string[], taxonomy: Taxonomy = TAXONOMY): { set: string[]; refused: string[] } => {
   const out = { set: [] as string[], refused: [] as string[] };
-  for (const p of whitePages(children, taxonomy)) {
-    try { p.backgrounds = PAGE_CANVAS; out.set.push(p.name); } catch { out.refused.push(p.name); }
+  for (const p of unsettledPages(children, taxonomy)) {
+    if (listed.includes(p.name) && isGivenWhite(p)) {
+      try { p.backgrounds = PAGE_CANVAS; out.set.push(p.name); } catch { out.refused.push(p.name); continue; }
+    }
+    settleCanvas(p);
   }
   return out;
 };

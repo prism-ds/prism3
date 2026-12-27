@@ -1788,6 +1788,7 @@ export const applyUpdate = async (
   if (!ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !furnishing.length && !retiring) {
     res.aboutOnly = true;
     await clearUnread();
+    if (host.root.children) setPageCanvas(host.root.children, []);   // #6692: marks the pages, colors none
     await settle(host, targets, preview, res, opts);
     if (res.version) delete res.aboutOnly;
     await finishAbout(host, api, preview, res, opts.today);
@@ -1826,8 +1827,9 @@ export const applyUpdate = async (
     const done = reorderPages({ root: { get children() { return root.children ?? []; }, insertChild: (i, p) => root.insertChild!(i, p) } });
     if (done.length) res.reordered = done;
   }
-  if (painting) {
-    const done = setPageCanvas(host.root.children!);
+  // Run whether or not a page is due (#6692): the first update that writes marks each page, so a later color is a person's.
+  if (host.root.children) {
+    const done = setPageCanvas(host.root.children, preview.canvas ?? []);
     if (done.set.length) res.canvas = done.set;
     if (done.refused.length) res.canvasRefused = done.refused;
   }
