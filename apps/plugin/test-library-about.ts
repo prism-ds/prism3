@@ -32,6 +32,7 @@
  *   - `publishDescription`'s range taking every release → `publish/range`;
  *   - the record made whatever changed in `drawAbout` → `type/an edit made while the styles go on`; no record by faces
  *     → `type/closed while the styles go on`;
+ *   - the old frame read for an edit before the fonts load (`drawAbout`) → `type/an edit made while a redraw loads its fonts`;
  *   - a styled text's print reading the size its font measures (`measured` off in `aboutPrint`) → `type/a new theme is not an edit`;
  *   - `drawAbout` ignoring the thumbnail → `draw/beside the thumbnail`;
  *   - the fingerprint check dropped (every old frame removed) → `redraw/edited kept`;
@@ -331,6 +332,21 @@ section('type — the brand\'s text styles, then its font by its variables, then
   }
   ok(waits > 10 && !lost.length, `type/an edit made while the styles go on, at any of ${waits} waits: reads as edited and is kept (lost: ${lost.join(', ') || 'none'})`);
   ok(waits > 10 && !stray.length, `type/closed while the styles go on, at any of ${waits} waits: not an edit, and the next run leaves one frame (${stray.join(', ') || 'none left over'})`);
+  // Edited while a redraw reads the file's type and loads its fonts, before the new frame is there: the edited one is kept aside.
+  const gone: string[] = [];
+  let loads = 0;
+  for (let at = 1; at === 1 || at <= loads; at++) {
+    const g = fileWithCover(true, styled);
+    await draw(g);
+    const old = tagged(g.cover)[0];
+    let n = 0;
+    const after = (call: (...a: any[]) => Promise<unknown>) => async (...a: any[]) => { const r = await call(...a); if (++n === at) nodes(old)[0].characters = 'Theirs'; return r; };
+    const api = { ...g.api, loadFontAsync: after(g.api.loadFontAsync), getLocalTextStylesAsync: after(g.api.getLocalTextStylesAsync), variables: { ...g.api.variables, getLocalVariablesAsync: after(g.api.variables.getLocalVariablesAsync) } };
+    const r = await drawAbout(api as unknown as AboutApi, g.root, { updated: '2026-10-21', engine: '0.237.0', contract: '14.7.0' });
+    loads = n;
+    if (old.removed || !g.cover.children.includes(old) || nodes(old)[0].characters !== 'Theirs' || r.kept !== 'About this library (edited)' || tagged(g.cover).length !== 1) gone.push(String(at));
+  }
+  ok(loads > 4 && !gone.length, `type/an edit made while a redraw loads its fonts, at any of ${loads} waits: kept aside (lost: ${gone.join(', ') || 'none'})`);
   // No text style yet: the title font by its variables, at the weight the brand has.
   const VARS = [['family/title', 'DM Sans'], ['style/title/max', 'Bold']].map(([k, value]) => ({ id: `V:${k}`, name: `pds3/core/font/${k}`, resolveForConsumer: (n: unknown) => { if (!n) throw new Error('Expected a SceneNode'); return { value }; } }));
   const bare = fileWithCover();

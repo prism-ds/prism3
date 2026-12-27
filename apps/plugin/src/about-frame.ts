@@ -336,23 +336,24 @@ export const drawAbout = async (
   if (!page) return { drawn: false, skipped: 'the file has no Cover page. Run Update file — its first run sets the file up', fontMisses: [] };
   const engine = o.engine ?? ENGINE_VERSION;
   const contract = o.contract ?? CONTRACT_VERSION;
+  const thumb = ownFrame(page) ? null : (await api.getFileThumbnailNodeAsync?.().catch(() => null)) as ANode | null | undefined;
+  const type = await brandType(api);
+  // One look for each, the nearest style or the font by its variables. A variable is read on a layer already on the page, for its modes.
+  const looksAt: LooksAt = (font, px) => {
+    const all = looksFor(type, ownFrame(page)?.frame ?? page.children[0], { group: font.style === REGULAR.style ? 'body' : 'title', px, weight: font.style === REGULAR.style ? 'regular' : 'bold' });
+    return all.filter((l, i) => !i || l.bind);
+  };
+  const loaded = await loadLooks(api, [REGULAR, SEMIBOLD, BOLD, ...TYPE.flatMap(([f, px]) => looksAt(f, px).map((l) => l.font))]);
+  // Read once the fonts are here, so an edit made while they loaded is kept aside too.
   const own = ownFrame(page);
   const edited = own ? await editedBy(own.frame, own.record.print) : false;
   // Where it goes: where the old one was, else beside the thumbnail frame on this page, else past the page's content.
   let at = { x: 0, y: 0 };
   if (own) at = { x: own.frame.x ?? 0, y: own.frame.y ?? 0 };
   else {
-    const thumb = (await api.getFileThumbnailNodeAsync?.().catch(() => null)) as ANode | null | undefined;
     const box = thumb && page.children.includes(thumb) ? { right: (thumb.x ?? 0) + (thumb.width ?? 0), top: thumb.y ?? 0 } : contentBox(page);
     if (box) at = { x: box.right + ABOUT_GAP, y: box.top };
   }
-  const type = await brandType(api);
-  // One look for each, the nearest style or the font by its variables. A variable is read on a layer already on the page, for its modes.
-  const looksAt: LooksAt = (font, px) => {
-    const all = looksFor(type, own?.frame ?? page.children[0], { group: font.style === REGULAR.style ? 'body' : 'title', px, weight: font.style === REGULAR.style ? 'regular' : 'bold' });
-    return all.filter((l, i) => !i || l.bind);
-  };
-  const loaded = await loadLooks(api, [REGULAR, SEMIBOLD, BOLD, ...TYPE.flatMap(([f, px]) => looksAt(f, px).map((l) => l.font))]);
   const misses: string[] = [], worn = new Map<ANode, Look>();
   const frame = buildFrame(api, aboutContent({ updated: o.updated, engine, contract, ix: o.ix }), looksAt, loaded, misses, worn);
   page.appendChild(frame);
