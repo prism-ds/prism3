@@ -98,6 +98,8 @@ export type AgentLinkDeps = {
   now?: () => Date;
   schedule(fn: () => void, ms: number): unknown;
   cancel(handle: unknown): void;
+  /** #6717: a command's result is in the file, and the link record after it. */
+  onStored?(): void;
   /** Called whenever the published state changes (the panel's control re-renders from it). */
   onState?(s: AgentLinkState): void;
   /** #4646 (Q2 A on #4677): the open file's name, read on each publish. Absent, or a throw, publishes null. */
@@ -365,6 +367,7 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
       // with a usable id, so the stored key and the envelope's id always agree.
       storeResult(root, stamped({ ...r, id }, next));
       publish({ lastCommand: { id, cmd: r.cmd, ok: r.ok, finishedAt: r.finishedAt, headline: headlineOf(r) } });
+      deps.onStored?.();
       return r;
     } finally {
       busy = false;

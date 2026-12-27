@@ -17,7 +17,7 @@
  * changes are literals.
  *
  * Mutations that fail here by name:
- *   · `commitUndo()` dropped from `guarded` (`main.ts`) → `#4158 Apply Theme, run 1: one commitUndo, before its first write`
+ *   · `undo.start()` dropped from `guarded` (`main.ts`) → `#4158 Apply Theme, run 1: one commitUndo, before its first write`
  *     (and run 2); called inside the run instead (after `fn`) → the same arms;
  *   · `recordSets` writing one key again (`ledgerParts` returning `[one]` always) → `#4162 a record past the cap: …`;
  *   · the clearing loop dropped → `#4162 a record that shrinks back under the budget clears the parts it left`.

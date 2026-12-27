@@ -36,8 +36,8 @@
  *
  * UNDO IS ONE STEP FOR THE WHOLE SET, and we get that by NOT calling `figma.commitUndo()` during a run: by
  * Figma's own default, plugin actions are not committed to undo history individually, so the entire run
- * collapses into a single undo entry. The one call is as a write STARTS (`guarded`, `main.ts`, #4158), which
- * closes the step an earlier run is in, so the step is this run's alone. Chunking would let us commit per chunk and it is deliberately not
+ * collapses into a single undo entry. It is called as a write STARTS (`guarded`, `main.ts`, #4158), which closes the
+ * step an earlier run is in, and once after its last write (`undo-step.ts`, #6717), so the step is this run's alone. Chunking would let us commit per chunk and it is deliberately not
  * done — a designer who did not mean to build presses ⌘Z once and the set is gone, because "Build Button
  * set" was one action from where they were standing. This is the one host behavior here that is a
  * DECISION rather than a measurement, so it is stated rather than left to be inferred from an absence.
@@ -1779,7 +1779,7 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
 // does is press the button again — on top of them.
 //
 // WHY MARK RATHER THAN DELETE, since deleting is the obvious repair. `figma.commitUndo()` is called
-// only as a write starts (see the header), so the whole run is ONE undo entry and a single undo already
+// only before a write and after it (see the header), so the whole run is ONE undo entry and a single undo already
 // unwinds a partial write completely. A cleanup pass would therefore duplicate an unwind that exists,
 // spend hundreds of host calls on the least reliable code path available — a host that has just refused a
 // call — and destroy the evidence a designer or an agent needs to diagnose the failure. So the nodes stay
