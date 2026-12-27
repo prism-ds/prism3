@@ -1,0 +1,7 @@
+## (2026-12-24) — Contrast opens on what fails, and fixes it there (#5484)
+
+**What changed.** Color › Contrast leads with every color below contrast in the mode in view, worst first: what it measures and on what, what was chosen, what Automatic gives, and two buttons, "Use automatic" and "Choose another shade", which opens the shades in place (Q-CT5 A). With nothing to fix it says the mode passes. "Close to the limit" shows those pairs in the preview. The settings that measure contrast fold into one closed, counted group, "How contrast is checked", which a search opens.
+
+**Why / what a diff cannot show.** One fix can answer for several failures, so they are grouped by the color a person set: the color itself, the text an icon matches, the ground, or, where none of those holds, the set color whose removal makes the failure go (`state/contrast-fixes.ts`). A dark tint can drag a link below contrast without touching it, which no naming rule finds. The count is of colors, where the preview header counts checks: a color on two grounds is one color and two checks. A color fixed by a shade stays in the list until its shades are closed, so nothing moves under the press.
+
+Carried onto `main` as step 6 of the Color and Type redesign. What Automatic gives is read by its own path, as the rows read it since step 3, so a fix no longer assumes the row's own ramp; a text link's shades are measured on the surfaces it sits on too.

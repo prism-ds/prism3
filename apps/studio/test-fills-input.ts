@@ -51,6 +51,7 @@ import * as store from './src/state/store';
 import * as F from './src/state/fills-input';
 import { groundHexer, rolePairs } from './src/state/contrast-pairs';
 import { groundStepsOf } from './src/state/floor-refusal';
+import * as CF from './src/state/contrast-fixes';
 import * as BI from './src/state/brand-input';
 import * as P from './src/state/palette-input';
 import { validateDesignMd, importErrorText } from './src/state/start-input';
@@ -1244,6 +1245,43 @@ console.log('\n#6058 the Gradients switch');
     back('sea primary', 'renamed, Update file, renamed again, Reset: the gradient has the saved name'); }
   F.removeGradient(0); F.setGradientsOn(true);
   ok(store.brandState.gradients === true, '#6058 removed one by one, on ships the default gradient');
+  reset();
+}
+
+// ── #5484 (Q-CT5 A): what is below contrast, traced to the color a person set, and fixed there ──────────────────────
+// The ratios and shades are typed; the brand after a fix is held against the brand as it was loaded. MUTATIONS → by name:
+// `causeOf` returning the failing role always → `traces every failure to the one color set by hand`; `drawnFrom` returning
+// its role → the same, on a button's text; `auto` reading the held shade → `says what was chosen and what Automatic is`.
+{
+  const held = (role: string, palette: string, step: string): void => {
+    const b = structuredClone(prism3) as { overrides?: Record<string, Record<string, unknown>> };
+    b.overrides = { ...b.overrides, light: { ...b.overrides?.light, [role]: { palette, step } } };
+    reset(b as BrandInput);
+  };
+  reset();
+  ok(CF.fixesIn('light').length === 0 && CF.fixesIn('dark').length === 0, '#5484 the example brand needs no fix in Light or Dark');
+  held('text.secondary', 'neutral', '300');
+  const [f, ...more] = CF.fixesIn('light');
+  ok(more.length === 0 && f?.lead.role === 'text.secondary' && f.lead.check.ratio.toFixed(2) === '2.05' && f.lead.check.min === 4.5 && f.also.map((x) => x.role).join() === 'icon.secondary',
+    `#5484 a text color set too light is one fix, and the icon that matches it goes with it (${JSON.stringify([f?.lead.role, f?.lead.check.ratio, f?.also.map((x) => x.role), more.length])})`);
+  const auto = f!.set!.auto()!;
+  ok(JSON.stringify([f?.set?.held, auto.path?.split('.').slice(-2)]) === '[{"palette":"neutral","step":"300"},["neutral","550"]]' && CF.autoRatio(f!, auto)!.toFixed(2) === '4.87',
+    `#5484 the fix says what was chosen and what Automatic is (${JSON.stringify([f?.set?.held, auto.path])})`);
+  ok(CF.fixesIn('dark').length === 0, '#5484 a color set in Light needs no fix in Dark');
+  f!.set!.write(undefined); store.rebuild();
+  ok(pristine() && CF.fixesIn('light').length === 0, '#5484 Use automatic leaves the brand as it was before the color was set');
+  // One color set by hand at a time, on each kind of row: every failure it makes is one fix, on that color.
+  for (const [role, palette, step, also] of [
+    ['foreground.brand-subtle', 'primary', '800', 'text.link.rest'], ['interactive.primary.fill.hover', 'primary', '300', ''], ['interactive.primary.text.rest', 'primary', '300', 'interactive.primary.border.rest'],
+    ['border.brand', 'primary', '200', ''], ['field.border.rest', 'neutral', '100', ''], ['inverse.text.secondary', 'neutral', '800', 'inverse.icon.secondary'],
+  ] as const) {
+    held(role, palette, step);
+    const fixes = CF.fixesIn('light');
+    ok(fixes.length === 1 && fixes[0]!.set?.role === role && fixes[0]!.set.held?.step === step && (!also || fixes[0]!.also.some((x) => x.role === also)),
+      `#5484 traces every failure to the one color set by hand, ${role} (${JSON.stringify(fixes.map((x) => [x.lead.role, x.set?.role, x.also.map((y) => y.role)]))})`);
+  }
+  ok(JSON.stringify(['text.secondary', 'border.primary', 'interactive.primary.fill.hover', 'inverse.interactive.neutral.icon.rest', 'text.link.visited', 'disabled.text'].map(CF.plainName))
+    === JSON.stringify(['Secondary text', 'Primary border', 'Primary buttons: fill, hover', 'Neutral buttons: icon, inverse', 'Text link, visited', 'Disabled text']), '#5484 a color is named in plain words, away from its section');
   reset();
 }
 
