@@ -80,6 +80,8 @@ When a set in the Queue carries hand edits, its row shows **Hand-edited** after 
 - **Overwrite**: the update writes Prism3's values over your edits.
 - **Accept as baseline**: your edits become the values later updates compare against.
 
+A choice is for the edits the set had when you made it. If they change in Figma before the update writes the set, the choice is dropped, the row says so, and you choose again. <!-- src: apps/studio/src/state/update-file.ts@"choiceDropped: (c"#e171721b -->
+
 If the update passes changes on to files that use this library, a callout above the button counts them by what they do to those files, for example "12 changes reach files that use this library: 8 break their instances (Button), 4 are retired (Select)." **Show the changes** lists each one in a short box that scrolls, and the button reads "Update, including *N* library changes". The changes reach those files at the next library publish. <!-- src: apps/studio/src/state/update-file.ts@"goLibrary: (n: number".."libraryList: 'Changes" -->
 
 Before its first write, the update saves a named version in the file's version history, which the drawer's foot says: "Saves a version first." If Figma refuses the save, nothing is written. <!-- src: apps/studio/src/state/update-file.ts@"saves: 'Saves a version" --> The receipt names that version, as Figma's version history lists it. When a run saves more than one, it names the first, which brings back everything the run changed. <!-- src: apps/studio/src/state/update-file.ts@"export const versionWords"#a05e132c -->

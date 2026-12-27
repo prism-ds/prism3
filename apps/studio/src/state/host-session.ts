@@ -320,7 +320,7 @@ export interface HostSession {
   readonly updatesOffError: { readonly def: string; readonly off: boolean; readonly error: string } | null;
   /** #2909 Q2909.8 A: the background hand-edit pass after load, each set's answer as it lands, and whether it is out
    *  (`running`, set by the panel as it asks), `done`, or not asked yet (`idle`). */
-  readonly handEdits: ReadonlyMap<string, { readonly members: number; readonly edited: number }>;
+  readonly handEdits: ReadonlyMap<string, { readonly members: number; readonly edited: number; readonly edits: string }>;
   readonly handPass: 'idle' | 'running' | 'done';
   /** #2909 Q2909.8 A: the full check scoped to the flagged sets, as the host last answered it; `pending` while one is
    *  out (set by the panel as it asks); `null` before the first. */
@@ -627,7 +627,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
           ...(m.error && !m.applied ? { unread: m.error } : {}) } };
       }
     case 'hand-edits':
-      return { ...s, handEdits: new Map([...s.handEdits, [m.def, { members: m.members, edited: m.edited }]]) };
+      return { ...s, handEdits: new Map([...s.handEdits, [m.def, { members: m.members, edited: m.edited, edits: m.edits }]]) };
     case 'hand-edits-done':
       return { ...s, handPass: 'done' };
     case 'update-check':

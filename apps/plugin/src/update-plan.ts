@@ -244,6 +244,8 @@ export type SetPreview = {
   page: string;
   setKey: string;
   previewHash: string;
+  /** #6631 — which hand edits the set holds (`editsPrintOf`). Absent when nothing differs from its record. */
+  editsPrint?: string;
   counts: { members: number; current: number; update: number; add: number; drop: number; rename: number; handEdited: number; noBaseline: number; unstamped: number; revisionUnknown: number; reapplied: number;
     /** Of `noBaseline`, those whose record is from an earlier format (#2379 review). */
     earlierRecord?: number;
@@ -775,6 +777,24 @@ export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: 
   if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
   return { m, edit, damaged, rx, rxv };
 };
+
+/**
+ * WHICH HAND EDITS A SET HOLDS (#6631), as one short print: each member's layers that differ from its as-built record, and
+ * what each holds now. A count can't say it, since one edit undone and another made leaves the same number. A choice to keep,
+ * overwrite or accept is for the edits it was made over, so the panel holds it only while this reads the same.
+ *
+ * READ WITH NO PLAN AND NO THEME, from the member and its record alone, so the pass after load (`handEditsOf`) and the check
+ * (`previewSet`) give the same print for the same file. It takes in more than `editsOn` calls an edit (a stopped update's own
+ * writes): that can only ask a person again, never let an edit by. `''` when nothing differs.
+ */
+const PRINTED = ['nodes', 'art', 'own', 'tint', 'inst', 'ink', 'fields'] as const;
+const editsPrintOf = (m: HostMember, now: Baseline): unknown[] => {
+  if (!m.stamp || !m.baseline) return [];
+  const d = baselineDiff(m.baseline, now);
+  const at = [...new Set([...d.changed, ...d.added, ...d.removed, ...(m.baseline.ink ? [] : Object.keys(now.ink ?? {}))])].sort();
+  return at.length ? [[m.id, at.map((p) => [p, p === REACTIONS_PATH ? now.reactions : PRINTED.map((k) => now[k]?.[p])])]] : [];
+};
+const editsPrint = (l: readonly unknown[]): string => (l.length ? fnv(JSON.stringify(l)) : '');
 
 /** STORED, WHERE THE LINKS ARE ADDED (#5984): each member of `set` whose own record misses links Prism3 has added since
  *  gets them recorded. Every other member, and every path not proven, keeps its record. NEVER THROWS: a member left as it
@@ -1351,10 +1371,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // THE PREVIEW HASH covers what the preview says AND the file state it was read from — each member's id,
   // stamp and current node hashes — so a confirm (PR 2) can refuse an apply over a file that moved after
   // the preview even where the preview's own text would not have changed.
-  const fingerprint = read.members.map((m) => { const b = baselineOf(m.snap); return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null]; });
+  const prints: unknown[] = [];
+  const fingerprint = read.members.map((m) => { const b = baselineOf(m.snap); prints.push(...editsPrintOf(m, b)); return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null]; });
   const previewHash = fnv(JSON.stringify([body, fingerprint]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
-  return { ...body, previewHash, ...(engines.length ? { engines } : {}) };
+  return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
 
 // ---- reading the host --------------------------------------------------------------------------------------
@@ -1895,22 +1916,24 @@ const locateView = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Pro
  * check the ledger cannot answer. A preview of the status, never what an update acts on: the full check scoped to the
  * flagged sets reads every member again before anything is written. `null` for a set the file does not hold.
  */
-export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, onView?: (view: HostSetView) => void): Promise<{ members: number; edited: number } | null> => {
+export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, onView?: (view: HostSetView) => void): Promise<{ members: number; edited: number; edits: string } | null> => {
   const v = await locateView(host, t, breathe);
   if (v.kind !== 'found') return null;
   // #3313: the read handed on, so the Update check can lay its plans against it instead of reading the set again.
   onView?.(v.view);
   let edited = 0;
+  const prints: unknown[] = [];
   const layers = partRenames(t.def);
   const planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
   for (const x of v.view.members) {
     if (!x.stamp || !x.baseline) continue;
     const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
+    prints.push(...editsPrintOf(x, now));
     const m = linkedLate(t.def, x, now, plan, layers);
     const d = editsOn(m, now, plan, layers)!;
     if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline!, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
-  return { members: v.view.members.length, edited };
+  return { members: v.view.members.length, edited, edits: editsPrint(prints) };
 };
 
 export type UpdatePreview = {
@@ -2692,7 +2715,7 @@ const besideOf = (p: SetPreview): string[] => (p.blockers.length ? [] : [...(p.c
  *  be. */
 export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   def, hash: p.previewHash, members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
-  handEdited: p.counts.handEdited, noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
+  handEdited: p.counts.handEdited, edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
   ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.

@@ -276,7 +276,9 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
   { kind: 'style-guide-result', ok: true, headline: '✓ x', summary: 's' , lines: null, retired: [] });
 // #2831: a checked set's consumer-breaking line crosses as given; one that is not a string is left off, the set kept.
 {
-  const base = { def: 'button', hash: 'h', members: 4, update: 2, add: 0, drop: 1, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false };
+  const base = { def: 'button', hash: 'h', members: 4, update: 2, add: 0, drop: 1, handEdited: 0, edits: '', noBaseline: 0, blocked: false, upToDate: false };
+  // #6631: which hand edits a set holds. With no print, its count stands in, so a choice is never held to nothing.
+  accepts('update-check with no print of the hand edits reads their count', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, handEdited: 3, edits: 7 }] } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, handEdited: 3, edits: '3' }], error: null });
   // #4100: the icon offer. A malformed one offers nothing: a delete is never offered on a guess. (mutation: `iconOfferOf`
   // passing `offer` through unchecked → `update-check with a malformed icon offer`)
   const RT = { offer: [{ id: '1:1', name: 'icon/plus' }], kept: [{ name: 'icon/check', why: 'edited by hand' }] };

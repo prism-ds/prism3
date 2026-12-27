@@ -2489,12 +2489,12 @@ const handEditsPass = async (): Promise<void> => {
       if (!t) { await breathe(); continue; }
       await breathe();
       if (stale()) return;
-      let r: { members: number; edited: number } | null = null;
+      let r: Awaited<ReturnType<typeof handEditsOf>> = null;
       // #3313: the set's read kept for the Update check, unless the file changed while it was read.
       const since = viewEpoch();
       try { r = await handEditsOf(host, t, breathe, (view) => keepView(view, since)); } catch { r = null; }
       if (stale()) return;
-      if (r) postToUi({ type: 'hand-edits', def: t.def, members: r.members, edited: r.edited });
+      if (r) postToUi({ type: 'hand-edits', def: t.def, members: r.members, edited: r.edited, edits: r.edits });
       await breathe();
     }
     if (!stale()) postToUi({ type: 'hand-edits', done: true });

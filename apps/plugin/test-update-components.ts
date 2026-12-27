@@ -134,7 +134,7 @@ import { BASELINE_KEY, UNPROVEN_KEY, BASELINE_V, FIELD_KEYS, FIELDS_V, SIGNATURE
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import {
   readSetView, dryRunSet, hostPorts, previewUpdate, captureBaselines, previewVerdict, captureVerdictText,
-  adoptMembers, adoptVerdictText, ADOPTED, causeSink, handEditsOf,
+  adoptMembers, adoptVerdictText, ADOPTED, causeSink, checkedSetOf, handEditsOf,
   previewLine, variablesLine,
   type HostSetView, type HostMember, type UpdateHost, type SetPreview, type UpdatePreview,
 } from './src/update-plan';
@@ -750,9 +750,14 @@ section('writes — the dry run writes nothing');
   // file-state fingerprint inside the hash can see it.
   childNamed(membersOf(b.set)[3], 'content').opacity = 0.5;
   const moved = await previewUpdate(b.shim, [{ def: TAG, plans: b.plans }]);
-  const text = (x: typeof moved) => JSON.stringify({ ...x.sets[0], previewHash: '' });
+  const text = (x: typeof moved) => JSON.stringify({ ...x.sets[0], previewHash: '', editsPrint: '' });
   ok(text(moved) === text(twice), 'premise: the preview reads the same with the node edited again');
   ok(moved.sets[0].previewHash !== twice.sets[0].previewHash, 'writes/hash: a file that moved after the preview reads a different hash, even where the preview text did not');
+  // #6631: which edits a set holds, as the panel holds a Keep, Overwrite or Accept to. The count is the same both times. Mutations:
+  // `editsPrintOf` leaving out what a layer holds → `edits/other`; the pass reading by a rule of its own → `edits/pass`.
+  const prints = [twice, moved].map((x) => checkedSetOf(x.sets[0], 'tag').edits), counts = [twice, moved].map((x) => x.sets[0].counts.handEdited);
+  ok(counts[0] === counts[1] && prints[0] !== '' && prints[1] !== '' && prints[0] !== prints[1], `edits/other: the same number of hand edits, one of them changed, reads as other edits (${counts.join(', ')}; ${prints.join(', ')})`);
+  ok((await handEditsOf(b.shim, { def: TAG, plans: [] }))?.edits === prints[1], 'edits/pass: the pass after load, which lays no plan, reads the same edits as the check');
 }
 
 /* ── capture ─────────────────────────────────────────────────────────────────────────────────────────── */

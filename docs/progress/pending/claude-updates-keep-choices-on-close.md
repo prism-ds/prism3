@@ -16,6 +16,17 @@ other way. They last until the plugin closes or another brand is loaded. That co
 "Another brand" is a load: an example, a file, a new brand, Undo load. Reset and its Undo are not, and nor is the host sending the brand
 on screen again after it syncs overrides (#3394).
 
+**A choice is for the hand edits it was made over, not for the set.** Once choices last, an Overwrite could be sent over edits made after it.
+The plugin now sends a print of which hand edits a set holds (`editsPrintOf`: each differing layer and what it holds), and the drawer keeps the
+print each Keep, Overwrite or Accept was made over. Any check that reads another print drops the choice, and the row says so.
+
+- **A count wouldn't do.** One edit undone and another made leaves the same number.
+- **The print is read with no plan and no theme**, so the pass after load and the check agree on the same file, and Theme's own write doesn't move it.
+- **A run needed its own guard.** A set Theme unblocks is checked again after Theme, and that check was let through whatever it read. Its choice is
+  now compared there too (`choicesHeld`): the set runs on Keep, and its row in the run says the choice wasn't used. Once the update itself starts,
+  #5890 already leaves what somebody edits meanwhile.
+- **A choice made before the set's edits were read** is asked again once they are, since nothing says what it was made over.
+
 After a run, as #6642: what it wrote is used up, every untick stays, and so does the tick of a row it didn't reach or that failed.
 
 Chrome sections that closed the drawer to get a clean list now load another brand. Section 4100's "every opening starts unticked" now

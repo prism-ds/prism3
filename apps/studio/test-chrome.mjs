@@ -30351,14 +30351,16 @@ const pHost = (page, due) => page.evaluate((ids) => {
   const file = (own = false) => ({ present: Object.keys(H.due), due: { ...H.due, ...(own ? H.stored : {}) }, queued: [...H.queued], ...H.extra });
   H.post = post;
   H.counted = () => { H.count = true; post({ type: 'file-due', seq: H.seq, theme: H.theme, ...file() }); };
+  // The pass after load: each set with hand edits, and which they are where a case says (`H.sets`).
+  H.pass = () => { for (const def of H.hands) post({ type: 'hand-edits', def, members: 9, edited: 1, ...(H.sets?.[def]?.edits ? { edits: H.sets[def].edits } : {}) }); };
   H.free = () => { H.hold = false; for (const m of H.held.splice(0)) post(m); };
   window.addEventListener('message', (e) => {
     const m = e.data?.pluginMessage;
-    if (m?.type === 'file-sets-request') { H.reads++; H.brand = !!m.input; post({ type: 'file-sets', seq: m.seq, setUp: true, ...file(!m.input) }); }
+    if (m?.type === 'file-sets-request') { H.reads++; H.brand = !!m.input; post({ type: 'file-sets', seq: m.seq, setUp: true, ...file(!m.input) }); H.pass(); }
     else if (m?.type === 'due-request') { H.seq = m.seq; if (H.count) post({ type: 'file-due', seq: m.seq, theme: H.theme, ...file() }); }
     else if (m?.type === 'update-check-request') {
       H.checks++;
-      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: H.hands.includes(def) ? 1 : 0, noBaseline: 0, blocked: (H.blocked ?? []).includes(def), upToDate: false })), ...(H.retire ? { retire: H.retire } : {}) };
+      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: H.hands.includes(def) ? 1 : 0, noBaseline: 0, blocked: (H.blocked ?? []).includes(def), upToDate: false, ...(H.sets?.[def] ?? {}) })), ...(H.retire ? { retire: H.retire } : {}) };
       if (H.hold) H.held.push(a); else post(a);
     } else if (m?.type === 'updates-off' && !m.ok) { H.due[m.def] = m.off ? { state: 'off', by: 'designer' } : { state: 'due', reason: 'definition' }; post({ ...m, ok: true }); }
     else if (['update-sets', 'apply-theme', 'update-stop'].includes(m?.type)) H.writes.push(m);
@@ -31364,6 +31366,153 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
   } finally { await ctx.close(); }
 }
 } // 6631-close
+// #6631: A HAND-EDIT CHOICE IS FOR THE EDITS IT WAS MADE OVER. More edits, or as many others, made in Figma since: it is dropped,
+// never sent, and the row says so. With Updates closed, open, and during a run. The words are typed here (DRAFT copy).
+if (runs('6631-edits')) {
+console.log(`\n#6631 — a hand-edit choice is never sent over edits made since\n${'='.repeat(78)}`);
+const DUE = { state: 'due', reason: 'definition' }, KEPT = { state: 'kept', held: { members: 1, changes: ['padding-x → space/3'] } };
+const LABEL = { overwrite: 'Overwrite', accept: 'Accept as baseline', keep: 'Keep' };
+const gone = (c) => `${LABEL[c]} was dropped because the hand edits changed. Choose again.`;
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6631 edits ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'open', cases = 0;
+  const setHost = (fn, arg) => page.evaluate(`(${fn})(window.__h, ${JSON.stringify(arg ?? null)})`);
+  const sel = page.locator('[data-key="hand=tag"], [data-key="kept=tag"]');
+  const openIt = async () => { await hooks.click(page.locator('[data-p3="update-file"]'), WAIT); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); await pRest(page); };
+  const closeIt = async () => { if (!(await page.locator('[data-p3="update-drawer"]').count())) return; await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT); };
+  /** The hand edits Tag holds, as the check and the pass read them. */
+  const edits = (tag) => setHost((h, x) => { h.sets = { tag: x }; }, tag);
+  const choose = async (v) => { await hooks.selectOption(sel, v); await pRest(page); };
+  const look = async () => [await sel.inputValue(), (await page.locator('[data-p3="update-drawer"] .p3-upd-pick[data-id="tag"] [data-p3="update-choice-dropped"]').allTextContents()).join()];
+  /** Its own brand, so nothing chosen in the case before is held; Tag with one hand edit. */
+  const start = async (state = DUE, blocked = {}) => {
+    await closeIt();
+    await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: `edits-${++cases}` } });
+    await settle(page);
+    await setHost((h, x) => { h.theme = !!x.blocked.themeBlocked; h.due = { button: x.DUE, tag: x.state }; h.hands = ['tag']; h.writes.length = 0; h.sets = { tag: { handEdited: 1, edits: 'one', ...x.blocked } }; h.counted(); }, { DUE, state, blocked });
+    await settle(page);
+    await openIt();
+  };
+  const go = async () => { await setHost((h) => { h.writes.length = 0; }); await hooks.click(page.locator('[data-p3="update-go"]'), WAIT); };
+  const sent = async () => { await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'update-sets'), null, WAIT); return page.evaluate(() => window.__h.writes.find((m) => m.type === 'update-sets').sets ?? {}); };
+  const end = async (result = {}) => {
+    await setHost((h, x) => { const m = h.writes.find((y) => y.type === 'update-sets'); h.post({ type: 'component-update-result', ok: true, completed: true, headline: '✓ updated', summary: 's', lines: ['done'], sets: m.defs.length, results: m.defs.map((def) => ({ def, did: 'updated' })), ...x }); }, result);
+    await hooks.need(page, '[data-p3="update-receipt-done"]', WAIT);
+    const text = await page.locator('[data-p3="update-drawer"]').textContent();
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    await pRest(page);
+    return text;
+  };
+  const is = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const say = (x) => JSON.stringify(x);
+  try {
+    await pHost(page, ['button', 'tag']);
+    step = 'not read yet';
+    // The pass after load hasn't reached Tag, and a check reads a Kept edits set only once a choice is made.
+    await setHost((h) => { h.read = h.pass; h.pass = () => {}; });
+    await start(KEPT);
+    await choose('overwrite');
+    const g1 = await look();
+    await choose('overwrite');
+    const g2 = await look();
+    await setHost((h) => { h.pass = h.read; });
+    // MUTATION: a choice made before its edits were read taken as read (`undefined` and null let through) → this arm, by name.
+    ok(is(g1, ['keep', 'The hand edits have now been read. Choose again.']) && is(g2, ['overwrite', '']), `${where}: a choice made before the set's hand edits were read is asked again once they are (${say([g1, g2])})`);
+
+    for (const c of ['overwrite', 'accept', 'keep']) {
+      step = `${c}, closed`;
+      await start();
+      if (c === 'keep') await choose('overwrite');
+      await choose(c);
+      await closeIt();
+      await openIt();
+      const same = await look();
+      await closeIt();
+      await edits({ handEdited: 5, edits: 'five' });
+      await openIt();
+      const a = await look();
+      await go();
+      const s = await sent();
+      await end();
+      // MUTATION: `dropMoved` not asked → these three, by name.
+      ok(is(same, [c, '']) && is(a, ['keep', gone(c)]) && is(s, {}), `${where}: ${LABEL[c]} is held through a close over the same edits; with four more made while closed it is dropped, the row says so, and nothing is sent for it (${say([same, a, s])})`);
+    }
+
+    step = 'as many, but others';
+    await start();
+    await choose('overwrite');
+    await closeIt();
+    await edits({ handEdited: 1, edits: 'another' });
+    await openIt();
+    const b = await look();
+    await choose('overwrite');
+    const b2 = await look();
+    await go();
+    const s2 = await sent();
+    await end();
+    // MUTATION: the edits compared by their count (`handEdited`) → this arm, by name.
+    ok(is(b, ['keep', gone('overwrite')]) && is(b2, ['overwrite', '']) && is(s2, { tag: 'overwrite' }), `${where}: one edit undone and another made: Overwrite is dropped; chosen again over the new one, it is sent (${say([b, b2, s2])})`);
+
+    step = 'open';
+    await start();
+    await choose('overwrite');
+    await edits({ handEdited: 2, edits: 'two' });
+    // An agent's write ends beside the open drawer, which reads the file again in place.
+    const k = await page.evaluate(() => window.__h.checks);
+    await page.evaluate(async () => { window.__h.post({ type: 'agent-started', id: 'e1', cmd: 'update-file', apply: true, busy: true }); await new Promise((r) => setTimeout(r, 60)); window.__h.post({ type: 'agent-finished', id: 'e1', cmd: 'update-file' }); });
+    await page.waitForFunction((n) => window.__h.checks > n, k, WAIT);
+    await pRest(page);
+    const d = await look();
+    ok(is(d, ['keep', gone('overwrite')]), `${where}: edited with Updates open, then read again in place: Overwrite is dropped and the row says so (${say(d)})`);
+
+    step = 'open, and pressed before any new check';
+    await start();
+    await choose('overwrite');
+    await edits({ handEdited: 2, edits: 'two' });
+    await go();
+    await sent();
+    const hash = await page.evaluate(() => [window.__h.writes.find((m) => m.type === 'update-sets').previewHash, `H-${window.__h.checks}`]);
+    // The plugin refuses a check the file no longer matches, writes nothing, and the panel reads the file again.
+    await end({ ok: false, completed: false, headline: '✗ nothing updated', sets: 0, results: [] });
+    const e = await look();
+    ok(hash[0] === hash[1] && is(e, ['keep', gone('overwrite')]), `${where}: pressed with no new check: the check it was chosen from is what's echoed, for the plugin to refuse, and then Overwrite is dropped (${say([hash, e])})`);
+
+    step = 'during a run';
+    const waits = { blocked: true, themeBlocked: true };
+    for (const [moved, now] of [[false, { handEdited: 1, edits: 'one' }], [true, { handEdited: 2, edits: 'two' }]]) {
+      await start(DUE, waits);
+      await choose('overwrite');
+      await go();
+      await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'apply-theme'), null, WAIT);
+      await edits({ ...now, hash: 'after-theme' });
+      await setHost((h) => { h.theme = false; h.post({ type: 'apply-result', ok: true, headline: '✓ applied', summary: 's', lines: ['done'] }); });
+      const s = await sent();
+      const text = await end();
+      const after = await look();
+      // MUTATION: the run's choices sent as they were (`sets: held.sets` dropped) → the second of these, by name.
+      ok(moved ? is(s, {}) && text.includes('Overwrite not used: the hand edits changed') && is(after, ['keep', gone('overwrite')]) : is(s, { tag: 'overwrite' }) && !text.includes('not used') && after[1] === '',
+        `${where}: ${moved ? 'edited while Theme was written: Overwrite isn\'t sent, and the run\'s row and then the Queue\'s say so' : 'not edited while Theme was written: Overwrite is sent'} (${say([s, after])})`);
+    }
+
+    step = 'Kept edits';
+    await start(KEPT);
+    await choose('overwrite');
+    const f1 = await look();
+    await closeIt();
+    await edits({ handEdited: 2, edits: 'two' });
+    await openIt();
+    const f2 = await look();
+    await choose('accept');
+    const f3 = await look();
+    ok(is(f1, ['overwrite', '']) && is(f2, ['keep', gone('overwrite')]) && is(f3, ['accept', '']), `${where}: a Kept edits set the same, and Accept as baseline chosen over the edits it has now is held (${say([f1, f2, f3])})`);
+
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6631-edits
 
 // =============================================================================================
 // #4100 — THE OPT-IN ICON DELETE IN THE QUEUE (owner decisions #3076 Q4 A, #5052 Q6 A)
