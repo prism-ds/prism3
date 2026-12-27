@@ -220,7 +220,7 @@ export const BRAND_RE = /(core\.palette\.(primary|accent))|\.brand\b|\.brand-|\.
  *   only. #5825 (owner decision, 2026-12-22) adds the progress fills to where it is drawn. The chrome is built from Prism3's default theme alone, so the loaded brand never moves it. Two steps, so the
  *   entry binds a path per theme: the light step in dark, or the dark step in light, fails like any other path.
  * - `rail-sel-fill` and `rail-sel-ink` (#5135, the owner's R1, 2026-12-07, "R1, blue, all recommendations"): the
- *   rail's current tile, a soft blue tint (`core.palette.primary.050` in light since item 8 on #5205, 2026-12-09; `core.palette.primary.950` in dark,
+ *   rail's current tile, a soft blue tint (`core.palette.primary.100` in light since #3928, 050 before it, the least step that keeps item 8 on #5205; `core.palette.primary.950` in dark,
  *   softer than the role's primary 900, owner-approved 2026-12-07, #5138 to follow) behind a blue icon
  *   (`color.icon.brand`, both themes). Prism3's default primary, from the default theme alone, like the two above. It replaces Q2909.24 A's neutral `fill-2`.
  *   `rail-sel-ink` also draws the dot before a value a person changed (#5484, the owner's Q-CT21 A, 2026-12-26).
@@ -234,7 +234,7 @@ export const BRAND_RE = /(core\.palette\.(primary|accent))|\.brand\b|\.brand-|\.
 export const BRAND_ALLOW = new Map([
   ['focus-ring', { light: 'color.border.focus', dark: 'color.border.focus' }],
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }],
-  ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }],
+  ['rail-sel-fill', { light: 'core.palette.primary.100', dark: 'core.palette.primary.950' }],
   ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }],
 ]);
 /** One message per chrome color variable that resolves through a brand token, in any mode. */

@@ -38,6 +38,7 @@ import { readFileSync } from 'node:fs';
 import { applyIconMap, applyOutlineInteraction, applyButtonLayout, applyCurrentIndicator, DEFAULT_BUTTON_LAYOUT, figmaAnatomySet, planComponentName, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, componentDefs, diffAnatomy, unclassifiedFields, fieldCoverage, type Divergence, type HostNode, type ReadPorts, componentSpec, specMaterialize, type ComponentSpec, figmaVarName, figmaTextStyleName, brandMaterializer, type ComponentDef, validateComponentDef } from '@prism3/engine/components';
 import { buildFigmaColor, buildFigmaTextStyles, tailOf } from '@prism3/engine/figma';
 import { refLegacyTheme, uncelled } from '@prism3/engine/harness';
+import { bannerOwnText } from './banner-own-text';
 import { sizeRefPx, type BrandInput } from '@prism3/engine';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { makeShim, varValue } from './component-shim';
@@ -156,10 +157,12 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   // executor reads the proportion off the main component, and a bare catalog name has no size to read, so the built
   // standalone components answer as themselves (`liveComponents`), as Figma's do.
   const locks = plans.some((p) => JSON.stringify(p.root).includes('"aspectLock"'));
+  // And one that sets a text on what its nested component nests (#2781): each nested instance then holds its own.
+  const deeper = plans.some((p) => JSON.stringify(p.root).includes('"part":'));
   const overrides = marks || locks || plans.some((p) => JSON.stringify(p.root).includes('"nestOverrides"'));
   // Only the FPO swap target is a catalog name then: a nested def's own name must answer as the set built here, never as
   // a bare component of that name, which a plain-component lookup would find first.
-  const shim = makeShim({ ...fullFor(overrides ? [...plans, ...ALL_PLANS()] : plans), ...(overrides ? { comps: [SWAP_TARGET], liveRoot: true } : {}), ...(marks || locks ? { liveComponents: true } : {}), page, ...extra });
+  const shim = makeShim({ ...fullFor(overrides ? [...plans, ...ALL_PLANS()] : plans), ...(overrides ? { comps: [SWAP_TARGET], liveRoot: true } : {}), ...(marks || locks ? { liveComponents: true } : {}), ...(deeper ? { nestedItems: true } : {}), page, ...extra });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   // `nested` materializes each dependency as the plugin's own `project` does (`main.ts`, `materializeForBrand`): a brand's
   // icon map reaches the icon set a mapped Counter nests (#3076). The identity everywhere else.
@@ -3734,7 +3737,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 
   // (2) The base's banner: the body a native slot holding one text, `placeholder`, with the literal copy.
   const P = banner.anatomy!.parts;
-  const bare = uncelled(banner);
+  const bare = uncelled(bannerOwnText);   // its title its own text (#2456)
   const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, textColumn: _c, ...keep } = bare.anatomy!.parts;
   const OLD_COPY = 'Body text. Say what happened and what to do next.';
   const old: ComponentDef = {
@@ -3748,7 +3751,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } },
     composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button'] },
-    figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
+    figmaProperties: { ...banner.figmaProperties!, texts: { title: bannerOwnText.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
   };
   const before = await build(old);
   const oldMembers = ((before.set?.children ?? []) as Node[]);

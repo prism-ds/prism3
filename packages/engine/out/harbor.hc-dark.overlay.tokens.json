@@ -51,7 +51,7 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.250}",
+          "$value": "{hds.core.palette.success.300}",
           "$description": "Bold success fill — clears 7:1 on `background.secondary`"
         },
         "warning": {
@@ -113,7 +113,7 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.250}",
+          "$value": "{hds.core.palette.success.300}",
           "$description": "success text — 7:1 on `background.secondary` and on its own tint"
         },
         "warning": {
@@ -198,7 +198,7 @@
         "tertiary": {
           "$type": "color",
           "$value": "{hds.core.palette.neutral.025}",
-          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on every page and surface tier"
+          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on the surfaces a form field's border does"
         },
         "brand": {
           "$type": "color",
@@ -254,7 +254,7 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.250}",
+          "$value": "{hds.core.palette.success.300}",
           "$description": "success icon — 7:1 on `background.secondary` and on its own tint"
         },
         "warning": {
@@ -450,12 +450,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.5059,
-                  0.749,
-                  0.7451
+                  0.5333,
+                  0.7608,
+                  0.7529
                 ],
                 "alpha": 0.102,
-                "hex": "#81bfbe"
+                "hex": "#88c2c0"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

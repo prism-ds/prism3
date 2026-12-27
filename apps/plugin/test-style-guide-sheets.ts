@@ -126,8 +126,8 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const [heading, head, ...rows] = sections[2].children[0].children;
   eq(words(heading), ['Text', 'color/text/… · 17 roles'], '1: a section says its path once');
   eq(words(head), ['', 'Light', 'Dark'], '1: over Light and Dark');
-  eq(rows.slice(0, 2).concat(rows[7]).map(words), [['primary', '#0E0D0C', 'neutral/950', '18.22:1, needs 7', '#E9E9E8', 'neutral/050', '14.73:1, needs 7'],
-    ['secondary', '#6B6865', 'neutral/550', '4.87:1, needs 4.5', '#A8A6A5', 'neutral/300', '6.61:1, needs 4.5'],
+  eq(rows.slice(0, 2).concat(rows[7]).map(words), [['primary', '#0E0D0C', 'neutral/950', '18.22:1, needs 7', '#F1F0F0', 'neutral/050', '15.73:1, needs 7'],
+    ['secondary', '#6B6865', 'neutral/550', '4.87:1, needs 4.5', '#ACAAA8', 'neutral/300', '6.92:1, needs 4.5'],
     ['on-brand', '#FFFFFF', 'white', '6.79:1, needs 4.5', '#FFFFFF', 'white', '4.58:1, needs 4.5']], '1: a row: its short name, and each value with its step and contrast');
   const marks = rows[7].findAll((n: Any) => n.name === 'Mark');
   eq([rows[7].name, marks.map((m: Any) => painted(f, m.fills)), marks.map((m: Any) => painted(f, m.parent.fills)), marks.map((m: Any) => Object.values(m.parent.explicitVariableModes))],
@@ -491,7 +491,7 @@ for (const title of ['Text', 'Interactive']) for (const byHand of [false, true])
   const dark = file('harbor', ['hc-dark', 'dark', 'hc-light', 'light']);
   await run(dark, { tables: ['Text'] });
   const lead = named(dark.sem, 'Style guide — Text').children[0];
-  eq([words(lead.children[1]), words(lead.children[2]).slice(1, 2), words(lead.children[2]).slice(4, 5)], [['', 'Light', 'Dark'], ['#0E0D0C'], ['#E9E9E8']], '8: Light and Dark are found by name, wherever they stand among the modes');
+  eq([words(lead.children[1]), words(lead.children[2]).slice(1, 2), words(lead.children[2]).slice(4, 5)], [['', 'Light', 'Dark'], ['#0E0D0C'], ['#F1F0F0']], '8: Light and Dark are found by name, wherever they stand among the modes');
   const one = file('harbor', ['light']);
   await run(one, { tables: ['Text'] });
   const row = named(one.sem, 'Style guide — Text').children[0].children[2];

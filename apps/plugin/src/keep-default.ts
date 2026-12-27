@@ -60,13 +60,14 @@ const variantOf = (layer: KeepNode): KeepNode | null | undefined => {
   while (main && main.type !== 'COMPONENT') main = main.parent as KeepNode | null | undefined;
   return main;
 };
-/** The layer that stands for `layer` in the placed copy `i`, as Figma names it: `I<copy>;<layer>`. */
+/** The layer that stands for `layer` in the placed copy `i`, as Figma names it: `I<copy>;<layer>`, or `I<copy>;<instance>;<layer>`
+ *  for one inside an instance the variant nests (#2781). */
 const standIn = (i: KeepNode, layer: KeepNode): KeepNode | undefined => {
-  const id = `I${String(i.id).replace(/^I/, '')};${String(layer.id)}`;
+  const id = `I${String(i.id).replace(/^I/, '')};${String(layer.id).replace(/^I/, '')}`;
   const find = (n: KeepNode): KeepNode | undefined => {
     for (const c of n.children ?? []) {
       if (String(c.id) === id) return c;
-      const f = c.type === 'INSTANCE' ? undefined : find(c);
+      const f = c.type === 'INSTANCE' && !id.startsWith(`${String(c.id)};`) ? undefined : find(c);
       if (f) return f;
     }
     return undefined;
@@ -147,7 +148,7 @@ type Prop = { name: string; type?: string; value: string | boolean };
 type Held = { placed: KeepNode; layer: KeepNode; props: Prop[]; ink?: unknown };
 export type HeldInside = { set: string; part: string; copies: Held[]; misses: string[] };
 const bare = (k: string): string => k.split('#')[0]!;
-const textIn = (n: unknown): KeepNode | undefined => { const t = (n as KeepNode).findAll?.((x) => x.type === 'TEXT') as KeepNode[] | undefined; return t?.length === 1 ? t[0] : undefined; };
+const textIn = (n: unknown): KeepNode | undefined => { const t = (n as KeepNode | null)?.findAll?.((x) => x.type === 'TEXT') as KeepNode[] | undefined; return t?.length === 1 ? t[0] : undefined; };
 const setOf = (n: unknown): unknown => { const p = (n as KeepNode | null)?.parent as KeepNode | null | undefined; return p?.type === 'COMPONENT_SET' ? p.name : undefined; };
 /** What a miss calls a property: the words and the color as a person knows them, and any other by its name in the panel. */
 const said = (p: Prop): string => (p.type === 'TEXT' ? `"${String(p.value)}"` : `${p.name} ${p.value === true ? 'on' : p.value === false ? 'off' : p.type === 'INSTANCE_SWAP' ? 'swapped' : String(p.value)}`);
@@ -158,20 +159,21 @@ const lost = (h: { set: string; part: string }, i: KeepNode, what: string, why =
  * Banner's action moves from Button.Neutral to Button). The two sets' properties have different ids, so Figma may drop a
  * typed label, a switch or a color set on the copy's. A copy holds a property where it differs from the set's own, and an ink
  * where its label differs from the label of the component it is an instance of. `null` for a swap inside one set, where the
- * properties are the same ones.
+ * properties are the same ones. With no `to` the component stays and the set writes a text on it (#2781), which a placed copy's
+ * own should outlast; nobody has measured that either, so it is read and put back the same way.
  *
  * Every wait comes first, the fonts the words need included. The values are read after the last of them, so what somebody types
  * meanwhile is what is kept, and `putBack` writes with no wait after the swap: a run stopped anywhere finds each copy as it was.
  */
-export const heldInside = async (set: string, layer: KeepNode, to: KeepNode, loadFace: (f: { family: string; style: string }) => Promise<void>): Promise<HeldInside | null> => {
-  if (setOf(await layer.getMainComponentAsync?.()) === setOf(to)) return null;
+export const heldInside = async (set: string, layer: KeepNode, to: KeepNode | null, loadFace: (f: { family: string; style: string }) => Promise<void>): Promise<HeldInside | null> => {
+  if (to && setOf(await layer.getMainComponentAsync?.()) === setOf(to)) return null;
   const out: HeldInside = { set, part: String(layer.name), copies: [], misses: [] };
   const mains = new Map<KeepNode, { placed: KeepNode; label?: KeepNode }>();
   const faces = async (n: unknown): Promise<void> => {
     const f = textIn(n)?.fontName as { family?: string; style?: string } | undefined;
     if (f?.family && f.style) try { await loadFace({ family: f.family, style: f.style }); } catch { /* the write names its refusal */ }
   };
-  await faces(to);
+  if (to) await faces(to);
   const unread = (i: KeepNode, e: unknown): void => { try { if (i.removed === true) return; } catch { /* not known to be deleted */ } out.misses.push(lost(out, i, 'changes', failureDetail(e))); };
   for (const i of (await variantOf(layer)?.getInstancesAsync?.()) ?? []) {
     try {

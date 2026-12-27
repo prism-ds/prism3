@@ -225,14 +225,14 @@ export const PRODUCT_VARS = [
   // these paths per theme, only (BRAND_ALLOW, `tokens.mjs`), and SCOPED_ALLOW (`esbuild-plugin.mjs`) binds each to the
   // rail's selected-tile rule.
   // The ink is `color.icon.brand` in both themes (primary 600 in light, 450 in dark), the steps the focus ring draws.
-  // The tint is primary 050 in light, read off the ramp (owner, item 8 on #5205, 2026-12-09): `color.foreground.brand-subtle`
+  // The tint is primary 100 in light, read off the ramp (item 8 on #5205; 050 until #3928 made it 1.13:1): `color.foreground.brand-subtle`
   // derives to primary 025 since #5185 slice E, 1.08:1 off the page, fainter than R1's boards; 050 is about 1.22:1, and no
   // light role sits at 050, so the row names the step, as the dark side does. In dark that role is primary 900, a saturated
   // navy that reads heavier than "soft", so the dark tint is primary 950 instead, owner-approved 2026-12-07 (a softer
   // value follows in #5138). It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.09:1 off the dark page (1.01:1 until #5792 lightened it),
   // and the ink measures 5.11:1 on it (4.81 on 900); in light the ink is 6.48:1 on the tint. No existing step is a
   // low-chroma dark blue; one would be a new engine value (#5135's PR body has the proposal).
-  ['rail-sel-fill', 'core.palette.primary.050', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
+  ['rail-sel-fill', 'core.palette.primary.100', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
   ['rail-sel-ink', 'color.icon.brand', 'color.icon.brand', C, 'the rail\'s current tile\'s icon (#5135 R1)'],
   // #5484 (Q-MS16 A, owner, 2026-12-24): a message card's ground, a step up from the page in dark; the level's bar, the
   // Banner's own edge role per tone, and the one level icon the chrome had no row for. Its icon is the Banner's 18px.

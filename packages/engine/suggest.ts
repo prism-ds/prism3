@@ -203,6 +203,9 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     const solid = has('solid', 'bold', 'strong') && has('accent');
     if (has('on')) return has('primary', 'accent') ? pick(kind === 'icon' ? 'color.icon.on-brand' : solid ? 'color.text.on-brand' : 'color.interactive.primary.on-fill') : [];
     if (has('raised', 'overlay')) return kind === 'text' || kind === 'foreground' ? pick('color.text.primary') : pick(kind === 'border' ? 'color.border.primary' : 'color.foreground.raised');
+    // A quiet surface under quiet text (`surface.muted`, `card.muted`) is the page's second color, as shadcn's `muted` is here: secondary text reads
+    // on it, and not on the second card surface in light (#6691).
+    if (rank === 'secondary' && (kind === 'surface' || kind === 'background') && has('surface', 'card')) return pick('color.background.secondary', 'color.foreground.secondary');
     if (has('card')) return kind === 'text' || kind === 'foreground' ? pick('color.text.primary') : pick(kind === 'border' ? 'color.border.primary' : `color.foreground.${rank ?? 'primary'}`);
     if (has('page', 'body') && kind !== 'text') return pick(`color.background.${rank ?? 'primary'}`);
     if (has('divider')) return rank ? pick(`color.border.${rank}`) : has('subtle') ? pick('color.border.primary') : has('strong', 'bold') ? pick('color.border.secondary') : real([at('color.border.primary'), at('color.border.secondary')]);

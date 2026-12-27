@@ -59,6 +59,12 @@
  *
  * THE BODY TEXT FILLS ITS COLUMN (owner answer A). A max width frozen at build ran up to 196px under an action beside it.
  * The cost, accepted: in Figma the inline link sits on its own line under the text; code keeps it after the last word.
+ *
+ * ── #2456: THE TITLE IS THE SHARED `Title`, NESTED (owner decision 2026-12-26) ──────────────────────────────────────────
+ *
+ * Body, medium, bold: the type and the ink the title had as a text of its own. NOT EXPOSED (Q-TR7 A): its text is edited on the
+ * layer, as the action's label is, so the panel lists the `title` switch and no title text. The row still lines up by baseline.
+ * `titleRow` (`title-row.ts`) isn't used: it centers a glyph on the title's line, and a banner can hide its title.
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
@@ -123,15 +129,13 @@ export const banner: ComponentDef = {
     'danger.icon': 'color.icon.danger',
     // #3225 (Q-BN3.1 A, Q-BN3.3 A): the neutral tone. The first surface step (#5185; it was the page's secondary ground,
     // the same value in every example brand) and the neutral edge contracted at the
-    // non-text bar on every ground (#2569, #1745); no glyph, so no `neutral.icon`.
+    // non-text bar (#2569, #6691); no glyph, so no `neutral.icon`.
     'neutral.fill': 'color.foreground.primary',
     'neutral.border': 'color.border.tertiary',
     // ── INK (Q327.4 A): the title and the body in primary text, in every tone.
     'label': 'color.text.primary',
     'body': 'color.text.primary',
     // ── TYPE (the proposal's §5).
-    // 16px bold, the body's size (owner decision 4 A on #5483): the title leads the text under it. It was a 14px label.
-    'title-type': 'type.body.md.strong',
     'body-type': 'type.body.md.default',
     'glyph-size': 'icon.size.md',
     // The close button's cell (#5047): the small flush FlushIconButton's own 20px, so the cell adds no width.
@@ -166,8 +170,6 @@ export const banner: ComponentDef = {
     'action-hit-target': 'space.550',
   },
   densitySpacing: ['pad', 'gap', 'actions-gap'],
-  // The title is the BOLD body (#5483): a brand whose body weights stop short of `strong` gets the boldest it has.
-  typeWeight: { group: 'body', intent: 'bold', keys: ['title-type'] },
 
   anatomy: {
     root: 'container',
@@ -267,10 +269,13 @@ export const banner: ComponentDef = {
         note: 'The title\'s row. The glyph centers on its first line.',
       },
       title: {
-        kind: 'text',
-        type: 'title-type',
-        wrap: true,
-        note: 'The title: a short heading that names the issue. It wraps rather than truncating.',
+        kind: 'nest',
+        nests: 'title',
+        // Bold body, medium: the body's size, so its line is as tall and the row's first baseline doesn't move.
+        crossAxisFill: true,
+        nesting: { kind: 'nest-fixed', variant: { ramp: 'body', size: 'medium', weight: 'bold', surface: 'default' } },
+        overrides: { texts: { title: 'Title' } },
+        note: 'The title: a short heading that names the issue, in the shared Title. It wraps rather than truncating.',
       },
       // #3225 (Q-BN2.1 A), #5047 (owner answer A): the body sentence, and the inline link on its own line under it. The
       // text fills the column, so it wraps at whatever width the banner has. Code keeps the link after the last word.
@@ -493,10 +498,10 @@ export const banner: ComponentDef = {
 
   figmaProperties: {
     variantAxes: ['tone', 'edge'],
-    // #5577 (owner question 3 A, 2026-12-22): the owner's own order, with `↳ link` kept under `body`.
-    panelFirst: 'icon',
+    // #5577 (owner question 3 A, 2026-12-22): the owner's own order, with `↳ link` kept under `body`. `title` is named since
+    // its words are the nested Title's (#2456): a switch with no property under it would otherwise follow `body`.
+    panelFirst: ['icon', 'title'],
     texts: {
-      title: { part: 'title', default: 'Title', figmaName: '↳ title text' },
       // #3225 (Q-BN2.1 A, Q-BN2.3 A): keyed by `children`, the code prop it maps to; the default is the old slot
       // placeholder, so a banner never edited looks the same after Update.
       children: { part: 'bodyText', default: 'Body text. Say what happened and what to do next.', figmaName: '↳ body text' },
@@ -584,7 +589,7 @@ export const banner: ComponentDef = {
   },
 
   composition: {
-    composesWith: ['button', 'flush-icon-button', 'link'],
+    composesWith: ['button', 'flush-icon-button', 'link', 'title'],
     alternativeTo: ['dialog', 'field-message', 'badge', 'toast'],
     replacesPatterns: ['a colored div with an icon and `role="alert"` on a message present at load', 'an error shown as a toast that disappears'],
     supersededBy: [],
@@ -599,13 +604,14 @@ export const banner: ComponentDef = {
 
   notes: {
     contested: [
-      'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the title text property reads "title text" beside the "title" toggle, as Dialog\'s description does; the space between the text and an action under it (space.150); the page under Components rather than a new feedback section.',
+      'HELD FOR THE OWNER (#2579): the glyph per tone follows FieldMessage (warning: the exclamation in a triangle; danger: in a circle, owner decision Q-N3 B on #5123); the space between the text and an action under it (space.150); the page under Components rather than a new feedback section.',
       'HELD FOR THE OWNER (#5047, DRAFT wording): the sentences that say where the action sits and that Figma draws the inline link on its own line (the description, the `actions` and `link` props, usage, the implementation line and the code notes).',
       'HELD FOR THE OWNER (Q533.4): full-bleed is built on the recommended answer, a 960 bar, square, edged top and bottom only (the proposal\'s own top and bottom edge, now that the stroke binds per side, #2695). The alternatives are on #2786.',
       'The brief\'s bold (high-contrast) emphasis is not built (Q327.1 A); it can follow, held on #3038.',
       'HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space, and since #5047 the space between the body text and the link\'s own line in Figma; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
     ],
     unverified: [
+      'That Figma reads the row\'s first baseline through the nested Title (#2456). It was measured through plain frames; a nested instance is a frame too, and has not been measured.',
       'One-line centering in the built component (#5047). The Figma test that settled it used plain frames: a cell hugging its line, where the built cells are 24 and 20px squares. Right to left was not in it, and there the action comes first in its row, so Figma may line the glyph up with the action\'s label instead of the text (Q-RC8 on #5510).',
       'The exact width at which the action moves under the text (#5047). Measured on a live file with "Retry" 65px wide there: with the close on it was at the end at 398 and under the text at 375, so the change works out at about 379; with the close off, at the end at 370 and under at 343, about 347. These widths depend on the label and the font. The action has been flush since (Q-BN5 A), 32px narrower at the default density, so the change works out at about 347 with the close on; with it off, "Retry" stays beside the text down to the 320 minimum. Those two are worked out, not measured. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.',
       'That Update\'s property rename carries the SLOT property from richBody to ↳ body content in place (#3225, #5577). Measured on a live file (the trace on #5789): the slot\'s layer takes its property\'s name, so it reads ↳ body content too.',
@@ -613,6 +619,7 @@ export const banner: ComponentDef = {
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',
     ],
     evolution: [
+      'The title is the shared Title, nested and not exposed (#2456, owner decision of 2026-12-26; Q-TR7 A). Before, it was the banner\'s own text with a `↳ title text` property in the panel.',
       '#5047 (owner answer A, 2026-12-22): one-line centering. The glyph and the close button line up with the first line of the text through Figma\'s baseline alignment, tested on a live file on one line, on three, and with the action under the text. The cost is an invisible letter in the glyph\'s cell and one in the close button\'s. Declined: a one-line variant, which doubles the set and has to be switched by hand, and code only. Before it, a one-line banner with an action set its text 2, 6 or 10px below the glyph\'s center by density.',
       'Q-BN5 A (owner decision 2026-12-23, #5047): the action nests the flush Button, so its label lines up with the text when it wraps under it, in Figma and in code. On a live file the padded button put the label about 17px in from the text. Declined: leaving it, and lining it up in code only, because Figma cannot tell that a row has wrapped. A flush button never fills on hover, so a brand with a filled text hover does not see one here.',
       '#5047 (owner decisions 2026-12-21 and 2026-12-22): the action moved from under the body to the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise; one rule in Figma and code, no axis, still 10 members. 320 was decided first and measured on a live file: Figma holds a minimum width in a row narrower than it, so 75px of the text ran past the edge of the banner at 343. The body text fills its column in place of hugging to a max width frozen at build, which ran up to 196px under an action beside it; the cost is that the inline link sits on its own line in Figma, where code keeps it after the last word (supersedes the Figma half of Q-BN4.1 A).',

@@ -776,10 +776,11 @@ export type AnatomyPlan = {
   root: FigmaNodePlan;
   /** On a member of an `rtlSets` set: its set's property names in the order the panel lists them, which is the
    *  left-to-right set's (#5510, owner decision 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a
-   *  reversed row turns around, so it sorts by this where a plan carries it. No left-to-right plan does. */
+   *  reversed row turns around, so it sorts by this where a plan carries it. A left-to-right plan carries one only where its def
+   *  puts several switches first (`figmaProperties.panelFirst`), and it lists those alone: the rest keep their order after them. */
   propertyOrder?: string[];
   /** The Figma name of the switch the panel lists first (#5577, `figmaProperties.panelFirst`), on the plan for `gridAxis`'s
-   *  reason. Omitted where the def names none. */
+   *  reason. Omitted where the def names none, or several (`propertyOrder`). */
   panelFirst?: string;
   /** Carried onto the plan rather than dropped, so the ceilings travel WITH the artifact that
    *  fails to honor them. A plan whose `codeOnly` is empty is claiming Figma holds everything. */
@@ -1081,12 +1082,13 @@ export const ICON_INSET_CHILD = 'glyph';
 export type NestItemPrefer = { item: string; prefer: string; variant: Record<string, string> };
 
 /** One per-instance override on a nested instance (#2645) — see `FigmaNodePlan.nestOverrides`. */
-export type NestOverride = { property: string; type: 'TEXT' | 'INSTANCE_SWAP'; value: string } | { property: string; type: 'BOOLEAN'; value: boolean };
+export type NestOverride = { property: string; type: 'TEXT' | 'INSTANCE_SWAP'; value: string; /** #2781: the layer inside the nested instance that has the property, where it is not the instance itself. */ part?: string } | { property: string; type: 'BOOLEAN'; value: boolean };
 
 /**
  * A PART'S OVERRIDES, RESOLVED against the nested def (#2645): each `texts` key to the Figma name of the nested def's
  * TEXT property, each `swaps` key to the Figma name of its INSTANCE_SWAP property with the glyph resolved to the icon
- * set's component, each `booleans` key to the Figma name of its switch (#4421). THROWS on a key the nested def does not declare and on a glyph the icon set does not draw, so a
+ * set's component, each `booleans` key to the Figma name of its switch (#4421). A `texts` key `part/key` is the text of the
+ * component that part nests (#2781). THROWS on a key the nested def does not declare and on a glyph the icon set does not draw, so a
  * misspelled override fails the projection rather than building an instance that silently keeps its default.
  */
 export const nestOverridesOf = (defId: string, partName: string, p: PartDef, brand?: ComponentDef['brandGlyphs']): NestOverride[] | undefined => {
@@ -1095,11 +1097,17 @@ export const nestOverridesOf = (defId: string, partName: string, p: PartDef, bra
   const fp = nested?.figmaProperties;
   if (!nested || !fp) throw new Error(`${defId}: anatomy part '${partName}' declares overrides on '${String(p.nests)}', which is no projected def — an override is set through the nested component's own properties (#2645)`);
   const out: NestOverride[] = [];
-  for (const [key, value] of Object.entries(p.overrides.texts ?? {})) {
-    const t = fp.texts?.[key];
-    if (!t) throw new Error(`${defId}: anatomy part '${partName}' overrides text '${key}', which '${nested.id}' does not declare — its texts are [${Object.keys(fp.texts ?? {}).join(', ') || 'none'}] (#2645)`);
-    out.push({ property: textFigmaName(key, t), type: 'TEXT', value });
+  for (const [path, value] of Object.entries(p.overrides.texts ?? {})) {
+    const cut = path.indexOf('/'), part = cut < 0 ? undefined : path.slice(0, cut), key = path.slice(cut + 1);
+    const at = part === undefined ? nested : componentDefs.find((d) => d.id === nested.anatomy?.parts[part]?.nests);
+    if (!at) throw new Error(`${defId}: anatomy part '${partName}' overrides text '${path}', and '${nested.id}' has no part '${part}' that nests a component (#2781)`);
+    const texts = at.figmaProperties?.texts, t = texts?.[key];
+    if (!t) throw new Error(`${defId}: anatomy part '${partName}' overrides text '${path}', which '${at.id}' does not declare — its texts are [${Object.keys(texts ?? {}).join(', ') || 'none'}] (#2645)`);
+    out.push({ property: textFigmaName(key, t), type: 'TEXT', value, ...(part === undefined ? {} : { part }) });
   }
+  // An update reads what people typed on the placed copies right before it writes here, with nothing awaited between (`heldInside`).
+  if (new Set(out.map((o) => ('part' in o ? o.part : undefined)).filter(Boolean)).size > 1 || (p.overrides.booleans && out.some((o) => 'part' in o)))
+    throw new Error(`${defId}: anatomy part '${partName}' overrides texts in more than one part of '${nested.id}', or beside a boolean — one part, and no boolean, is what an update can keep people's words across (#2781)`);
   for (const [key, glyph] of Object.entries(p.overrides.swaps ?? {})) {
     const v = fp.swaps?.[key];
     if (!v) throw new Error(`${defId}: anatomy part '${partName}' overrides swap '${key}', which '${nested.id}' does not declare — its swaps are [${Object.keys(fp.swaps ?? {}).join(', ') || 'none'}] (#2645)`);
@@ -2772,7 +2780,11 @@ export const figmaAnatomyPlan = (
     codeOnly: codeOnlyText(a.codeOnly),
     derived: { ...(a.derived ?? {}) },
     ...(def.figmaProperties?.gridAxis ? { gridAxis: def.figmaProperties.gridAxis } : {}),
-    ...(def.figmaProperties?.panelFirst ? { panelFirst: booleanFigmaName(def.figmaProperties.panelFirst, def.figmaProperties.booleans![def.figmaProperties.panelFirst]!) } : {}),
+    // One switch rides on `panelFirst`; several ride on `propertyOrder`, which puts what it lists first and leaves the rest as it was.
+    ...(() => {
+      const first = (def.figmaProperties?.panelFirst ?? []).map((k) => booleanFigmaName(k, def.figmaProperties!.booleans![k]!));
+      return first.length > 1 ? { propertyOrder: first } : first.length ? { panelFirst: first[0] } : {};
+    })(),
     ...(def.figmaProperties?.pressState ? { pressState: def.figmaProperties.pressState } : {}),
     footprintVaries: [...(def.figmaProperties?.footprintVaries ?? [])],
     ...(() => {
@@ -4634,6 +4646,29 @@ export const applyNestOverrides = (
 
 /** `applyNestOverrides` as source, for the paste payload. See `nestVariantMissAdviceSrc` for why. */
 export const applyNestOverridesSrc = (): string => applyNestOverrides.toString();
+
+/**
+ * THE OVERRIDES ONE LEVEL FURTHER DOWN (#2781), each on the one instance named its `part` inside, by `write`, which is
+ * `applyNestOverrides`. None of that name, or more than one, is a miss and nothing is written. The caller gives
+ * `applyNestOverrides` the rest. Its own function, so only a payload that has one ships it, and shipped as source by the same rules.
+ */
+export const applyInnerOverrides = (
+  inst: { findAll?: (f: (x: { type?: unknown; name?: unknown }) => boolean) => unknown[] },
+  overrides: readonly NestOverride[],
+  write: typeof applyNestOverrides,
+): string[] => {
+  const out: string[] = [];
+  for (const o of overrides as readonly { property: string; type: 'TEXT'; value: string; part?: string }[]) {
+    if (!o.part) continue;
+    const all = inst.findAll ? inst.findAll((x) => x.type === 'INSTANCE' && x.name === o.part) : [];
+    if (all.length !== 1) { out.push('.nestOverrides -> ' + o.part + '/' + o.property + ' (' + all.length + ' instances named ' + o.part + ' inside, not one; it keeps its default)'); continue; }
+    for (const m of write(all[0] as Parameters<typeof applyNestOverrides>[0], [o], () => null)) out.push(m.replace('-> ', '-> ' + o.part + '/'));
+  }
+  return out;
+};
+
+/** `applyInnerOverrides` as source, for the paste payload. */
+export const applyInnerOverridesSrc = (): string => applyInnerOverrides.toString();
 
 /**
  * WRITE A HOST'S ITEM PREFERENCES onto the nested instance it just made (#2661, owner decision Q418). Both executors call

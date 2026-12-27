@@ -116,18 +116,20 @@ export const pictureSource = (materialize: (def: ComponentDef) => ComponentDef):
         ? targetOf(swapped === ICON_PLACEHOLDER || !swapped ? PICTURE_ICON : swapped, undefined)
         : targetOf(n.nestPrefer ?? n.nestTarget!, { ...n.nestVariant, ...nests[n.name] });
       const texts = { ...n.nestTexts }, swaps: Record<string, string> = {}, switches: Record<string, boolean> = {};
-      for (const o of n.nestOverrides ?? []) if (o.type === 'BOOLEAN') switches[o.property] = o.value; else (o.type === 'TEXT' ? texts : swaps)[o.property] = o.value;
-      // The host's choice for an item inside the nested component, made on a copy: the plan is shared.
+      const deeper = (n.nestOverrides ?? []).filter((o) => 'part' in o && o.part);   // a text of what the nested component nests (#2781)
+      for (const o of n.nestOverrides ?? []) if (deeper.includes(o)) continue; else if (o.type === 'BOOLEAN') switches[o.property] = o.value; else (o.type === 'TEXT' ? texts : swaps)[o.property] = o.value;
+      // The host's choice for an item inside the nested component, and the words it gives one, made on a copy: the plan is shared.
       const prefer = (c: FigmaNodePlan): FigmaNodePlan => {
         const to = n.nestItemPrefer?.find((p) => p.item === c.name);
-        return { ...c, ...(to ? { nestTarget: to.prefer, nestVariant: to.variant, nestPrefer: undefined } : {}), children: c.children.map(prefer) };
+        const said = deeper.filter((o) => 'part' in o && o.part === c.name && c.type === 'NESTED_INSTANCE').map(({ property, value }) => ({ property, type: 'TEXT' as const, value: String(value) }));
+        return { ...c, ...(said.length ? { nestOverrides: [...c.nestOverrides ?? [], ...said] } : {}), ...(to ? { nestTarget: to.prefer, nestVariant: to.variant, nestPrefer: undefined } : {}), children: c.children.map(prefer) };
       };
       // Where the instance fills its parent, the width or height its component was built at gives way.
       const fillsX = dir === 'HORIZONTAL' ? !!n.layoutGrow : !!n.layoutAlign, fillsY = dir === 'HORIZONTAL' ? !!n.layoutAlign : !!n.layoutGrow;
       const { width, height, ...keep } = { ...target.bound, ...n.bound };
       const lift = !!n.absoluteInset;
       const merged: FigmaNodePlan = {
-        ...(n.nestItemPrefer ? prefer(target) : target), name: n.name,
+        ...(n.nestItemPrefer || deeper.length ? prefer(target) : target), name: n.name,
         bound: { ...keep, ...(width && !fillsX && !lift && !(n.aspectLock && !n.bound.width) ? { width } : {}), ...(height && !fillsY && !lift ? { height } : {}) },
         ...(fillsX ? { placementWidth: undefined } : {}), ...(fillsY ? { placementHeight: undefined } : {}),
         ...Object.fromEntries(PLACE.map((k) => [k, n[k]])),

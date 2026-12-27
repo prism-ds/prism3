@@ -190,16 +190,6 @@
           "$value": "{pds3.core.palette.neutral.650}",
           "$description": "Stronger border / divider — decorative, ~2.4:1"
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.neutral.450}",
-          "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
-        },
-        "danger": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.danger.400}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
-        },
         "info": {
           "$type": "color",
           "$value": "{pds3.core.palette.info.500}",
@@ -551,12 +541,12 @@
                 "$value": {
                   "colorSpace": "srgb",
                   "components": [
-                    0.9137,
-                    0.9137,
-                    0.9137
+                    0.9412,
+                    0.9451,
+                    0.9451
                   ],
                   "alpha": 0.102,
-                  "hex": "#e9e9e9"
+                  "hex": "#f0f1f1"
                 },
                 "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
               },
@@ -565,12 +555,12 @@
                 "$value": {
                   "colorSpace": "srgb",
                   "components": [
-                    0.9137,
-                    0.9137,
-                    0.9137
+                    0.9412,
+                    0.9451,
+                    0.9451
                   ],
                   "alpha": 0.2,
-                  "hex": "#e9e9e9"
+                  "hex": "#f0f1f1"
                 },
                 "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
               }
@@ -826,7 +816,7 @@
         "border": {
           "primary": {
             "$type": "color",
-            "$value": "{pds3.core.palette.neutral.200}",
+            "$value": "{pds3.core.palette.neutral.250}",
             "$description": "Default border on an inverse surface — decorative, ~1.8:1"
           },
           "secondary": {

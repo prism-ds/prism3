@@ -140,7 +140,7 @@ export interface HostSession {
   readonly componentUpdate: Verdict | null;
   /** Which of the two the components operation last reported (#2265), so the Activity row shows the newer one. */
   readonly componentLatest: 'build' | 'update' | null;
-  /** Documentation › Specs' Draw specs (#2830 Q2830.3 A): `pending` from its post to its verdict, which the host sends
+  /** The specs' own operation (#2830 Q713 A), Update file's step or an agent's `draw-specs`: `pending` from its post to its verdict, which the host sends
    *  as a `component-update-result` (the agent's `draw-specs` verdict, one action), or to a refusal; then that verdict.
    *  The panel posts no other components write while it is pending (`componentBusy`), so the next one is its own.
    *  An agent's `draw-specs` verdict lands here too, as an agent's style guide lands in `styleGuideState`. */
@@ -148,10 +148,6 @@ export interface HostSession {
   /** #4469: Docs › Spec drawings' Export manifest: `pending` from its request to its answer; then whether the file held a
    *  manifest (`done`, downloaded by `main.ts`), held none (`empty`), or could not be read (`error`). */
   readonly manifestExport: 'pending' | 'done' | 'empty' | 'error' | null;
-  /** #4881 (owner decision A): the family leads whose set is on the current Figma page, by def id, as the host last said
-   *  (`spec-page`): what Draw specs would draw. Empty: a page with none, where Draw specs is off. `null` until the host
-   *  has said (and always on the web), when Draw specs offers itself as before and its verdict answers for it. */
-  readonly specPage: readonly string[] | null;
   /** #5410: every component Docs can keep a spec or a usage panel for, as the host named them. */
   readonly specLeads: readonly string[];
   /** #5411: `panelsClean`'s, for the specs. */
@@ -299,7 +295,8 @@ export interface HostSession {
     /** #3137: beside `unpaneled`, how many present sets lead a panel family. */
     readonly panelLeads?: number;
     /** #4809: while usage panels are not added, how many present sets that lead a family have no panel. */
-    readonly addablePanels?: number } | null;
+    readonly addablePanels?: number;
+    /** #4876: the components whose spec is to draw or behind. */ readonly specs?: readonly string[] } | null;
   /** #3081 Q810 A: the badge's live recount, the newest answer by `seq`: what is due against the panel's brand, and
    *  whether Apply Theme would change the file (`theme`). `null` until the first answer. */
   readonly liveDue: { readonly seq: number; readonly present: readonly string[]; readonly theme: boolean; readonly error: string | null;
@@ -357,7 +354,6 @@ export const initialHostSession = (): HostSession => ({
   componentLatest: null,
   specsState: null,
   manifestExport: null,
-  specPage: null,
   specLeads: [],
   specsClean: { busy: false, count: null, verdict: null },
   overrideState: null,
@@ -596,9 +592,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary, ...(m.groups?.kept ? { kept: m.groups.kept } : {}) } };
     case 'component-manifest':
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };
-    case 'spec-page':
-      // #4881: the same list again (a write's re-post on an unchanged page) is no change.
-      return s.specPage && s.specPage.join('\n') === m.defs.join('\n') && s.specLeads.length === m.leads.length ? s : { ...s, specPage: m.defs, specLeads: m.leads };
+    case 'docs-leads':
+      return s.specLeads.join() === m.leads.join() ? s : { ...s, specLeads: m.leads };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     // Q5976.4.5: the work kept on this computer is `main.ts`'s to offer.
     case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved':
@@ -726,7 +721,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'doc-settings': return ['host:docs'];
     case 'docs-state': return next === prev ? [] : ['host:docstate'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
-    case 'spec-page': return next === prev ? [] : ['host'];   // #4881: the same painter, which names the page's sets
+    case 'docs-leads': return next === prev ? [] : ['host'];
     case 'kept-edits': case 'edits-kept': case 'version-saved': return [];
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];

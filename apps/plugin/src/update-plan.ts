@@ -62,11 +62,11 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
-import { itemEditsHeld } from './item-edits';
+import { editsHeld, waitsOnEdits } from './item-edits';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_KEY, BASELINE_V, KEEPS_SIZE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, BASELINE_V, KEEPS_SIZE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type InnerWord, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -719,6 +719,16 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
     const walk = (n: AnatomyPlan['root']): void => { if (n.nestTextInk) inked.add(n.name); n.children.forEach(walk); };
     walk(plan.root);
     for (const p of Object.keys(now.ink ?? {})) { const at = p.split('/').pop()!; if (inked.has(layers.get(at) ?? at) && !edit.changed.includes(p)) edit.changed.push(p); }
+  }
+  // #2781: and the words inside a nested component, the same way, but for a layer that already says what the plan does.
+  if (!m.baseline.words && plan) {
+    const says = new Map<string, NonNullable<AnatomyPlan['root']['nestOverrides']>>();
+    const walk = (n: AnatomyPlan['root']): void => { const o = n.nestOverrides?.filter((x) => 'part' in x && x.part); if (o?.length) says.set(n.name, o); n.children.forEach(walk); };
+    walk(plan.root);
+    if (says.size) for (const [p, n] of nodesByPath(m.snap)) {
+      const at = p.split('/').pop()!, want = says.get(layers.get(at) ?? at);
+      if (want && !edit.changed.includes(p) && ((n.innerWords ?? []) as InnerWord[]).some((w) => !want.some((o) => 'part' in o && o.part === w.part && o.property === w.property && o.value === w.value))) edit.changed.push(p);
+    }
   }
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);
@@ -2258,8 +2268,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const had = preview.blockers.length;
     const lacks = await fileBlockers(host, t, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
     preview.blockers.push(...lacks.lines);
-    // #2456: List item waits while its update would lose a hand edit on something else Prism3 draws.
-    if (t.def === 'list-item') preview.blockers.push(...await itemEditsHeld(host as unknown as Pick<PanelApi, 'root'>, v.set, breathe));
+    // #2456: List item and Banner wait while their update would lose a hand edit on something else Prism3 draws.
+    if (waitsOnEdits(t.def)) preview.blockers.push(...await editsHeld(host as unknown as Pick<PanelApi, 'root'>, t.def, v.set, breathe));
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
     if (!had && lacks.lines.length && lacks.theme === lacks.lines.length) preview.themeBlocked = true;

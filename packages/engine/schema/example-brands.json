@@ -111,13 +111,13 @@
       "light": {
         "border.primary": {
           "palette": "neutral",
-          "step": "050"
+          "step": "100"
         }
       },
       "brand-b-light": {
         "border.primary": {
           "palette": "neutral",
-          "step": "050"
+          "step": "100"
         }
       }
     },

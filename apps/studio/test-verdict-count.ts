@@ -145,7 +145,7 @@ if (nearTheme) {
 // from the two colors with this file's own WCAG formula, never read off the module.
 // Neutral text at step 500 in Light: the slider's bar (`indicator.rest`, which follows the text) lands on its track's
 // color, #747678 on #747678, 1.00:1 where 3:1 is needed. One pair.
-// Success ink at step 400 in Dark: 3.99:1 on its own tint where 4.5:1 is needed, for the text and for the icon that
+// Success ink at step 400 in Dark: 4.04:1 on its own tint where 4.5:1 is needed, for the text and for the icon that
 // matches it. Two pairs. The tint is see-through (the solid fill at 20%), so its worst ground is composited here.
 {
   const ch = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -153,7 +153,7 @@ if (nearTheme) {
   const wcag = (a: number[], b: number[]): number => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
   const CASES = [
     { mode: 'light', set: 'interactive.neutral.text.rest', ref: { palette: 'neutral', step: '500' }, ink: 'track.fill', on: 'interactive.neutral.indicator.rest', wash: null, want: 1.00, line: '1 of 1976 below floor, 1 mode' },
-    { mode: 'dark', set: 'text.success', ref: { palette: 'success', step: '400' }, ink: 'text.success', on: 'foreground.success-subtle', wash: 0.2, want: 3.99, line: '2 of 1976 below floor, 1 mode' },
+    { mode: 'dark', set: 'text.success', ref: { palette: 'success', step: '400' }, ink: 'text.success', on: 'foreground.success-subtle', wash: 0.2, want: 4.04, line: '2 of 1976 below floor, 1 mode' },
   ] as const;
   for (const c of CASES) {
     const b = structuredClone(input) as BrandInput;

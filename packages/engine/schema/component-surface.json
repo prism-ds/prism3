@@ -914,7 +914,7 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "cf20f1a8e15bdd8cfe71c56c09a434d5a49f21de271c404a450fb0d57eea24e9",
+      "sha256": "9a815c89b26c9a5a191997d037005d4e0430d470b38903ce5d5f7382d6d957a8",
       "properties": [
         "actions:BOOLEAN",
         "body:BOOLEAN",
@@ -924,8 +924,7 @@
         "title:BOOLEAN",
         "↳ body content:SLOT",
         "↳ body text:TEXT",
-        "↳ link:BOOLEAN",
-        "↳ title text:TEXT"
+        "↳ link:BOOLEAN"
       ]
     },
     "_slider-thumb": {
@@ -935,7 +934,7 @@
     },
     "slider": {
       "members": 120,
-      "sha256": "0f82e151202613f4bc02b510d8a424a7177856bf60bff614069357891a967d55",
+      "sha256": "c8aadf9299507eeb67421604efab3615172166fc6bc441a6db16dd4942cfbd3e",
       "properties": [
         "inputs:BOOLEAN",
         "message:BOOLEAN",
