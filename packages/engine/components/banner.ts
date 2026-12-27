@@ -130,8 +130,6 @@ export const banner: ComponentDef = {
     'label': 'color.text.primary',
     'body': 'color.text.primary',
     // ── TYPE (the proposal's §5).
-    // 16px bold, the body's size (owner decision 4 A on #5483): the title leads the text under it. It was a 14px label.
-    'title-type': 'type.body.md.strong',
     'body-type': 'type.body.md.default',
     'glyph-size': 'icon.size.md',
     // The close button's cell (#5047): the small flush FlushIconButton's own 20px, so the cell adds no width.
@@ -166,8 +164,6 @@ export const banner: ComponentDef = {
     'action-hit-target': 'space.550',
   },
   densitySpacing: ['pad', 'gap', 'actions-gap'],
-  // The title is the BOLD body (#5483): a brand whose body weights stop short of `strong` gets the boldest it has.
-  typeWeight: { group: 'body', intent: 'bold', keys: ['title-type'] },
 
   anatomy: {
     root: 'container',
@@ -267,10 +263,13 @@ export const banner: ComponentDef = {
         note: 'The title\'s row. The glyph centers on its first line.',
       },
       title: {
-        kind: 'text',
-        type: 'title-type',
-        wrap: true,
-        note: 'The title: a short heading that names the issue. It wraps rather than truncating.',
+        kind: 'nest',
+        nests: 'title',
+        // Bold body, medium: the body's size, so its line is as tall and the row's first baseline doesn't move.
+        crossAxisFill: true,
+        nesting: { kind: 'nest-fixed', variant: { ramp: 'body', size: 'medium', weight: 'bold', surface: 'default' } },
+        overrides: { texts: { title: 'Title' } },
+        note: 'The title: a short heading that names the issue, in the shared Title. It wraps rather than truncating.',
       },
       // #3225 (Q-BN2.1 A), #5047 (owner answer A): the body sentence, and the inline link on its own line under it. The
       // text fills the column, so it wraps at whatever width the banner has. Code keeps the link after the last word.
@@ -496,7 +495,6 @@ export const banner: ComponentDef = {
     // #5577 (owner question 3 A, 2026-12-22): the owner's own order, with `↳ link` kept under `body`.
     panelFirst: 'icon',
     texts: {
-      title: { part: 'title', default: 'Title', figmaName: '↳ title text' },
       // #3225 (Q-BN2.1 A, Q-BN2.3 A): keyed by `children`, the code prop it maps to; the default is the old slot
       // placeholder, so a banner never edited looks the same after Update.
       children: { part: 'bodyText', default: 'Body text. Say what happened and what to do next.', figmaName: '↳ body text' },
@@ -584,7 +582,7 @@ export const banner: ComponentDef = {
   },
 
   composition: {
-    composesWith: ['button', 'flush-icon-button', 'link'],
+    composesWith: ['button', 'flush-icon-button', 'link', 'title'],
     alternativeTo: ['dialog', 'field-message', 'badge', 'toast'],
     replacesPatterns: ['a colored div with an icon and `role="alert"` on a message present at load', 'an error shown as a toast that disappears'],
     supersededBy: [],
