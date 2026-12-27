@@ -30981,7 +30981,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
         const key = pick(can), choice = pick(['keep', 'overwrite', 'accept']);
         acts.push(/^(hand|kept)=/.test(key) ? `${key} ${choice}` : key);
         step = acts.at(-1);
-        await page.evaluate(([k2, c]) => { const el = [...document.querySelectorAll('[data-p3="update-drawer"] [data-key]')].find((x) => x.dataset.key === k2); if (el.tagName === 'SELECT') { el.value = c; el.dispatchEvent(new Event('change', { bubbles: true })); } else el.click(); }, [key, choice]);
+        const at = page.locator(`[data-p3="update-drawer"] [data-key="${key}"]`);
+        if (/^(hand|kept)=/.test(key)) await hooks.selectOption(at, choice, WAIT); else await hooks.click(at, WAIT);
         await rest();
       }
       step = 'Update file';
