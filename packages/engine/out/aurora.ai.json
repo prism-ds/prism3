@@ -314,7 +314,7 @@
       "when_to_use": "Panels / nested containers.",
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.neutral.050}",
+        "light": "{ads.core.palette.neutral.100}",
         "dark": "{ads.core.palette.neutral.800}",
         "hc-light": "{ads.core.palette.white}",
         "hc-dark": "{ads.core.palette.black}"
@@ -332,7 +332,7 @@
       "when_to_use": "A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.",
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{ads.core.palette.neutral.100}",
+        "light": "{ads.core.palette.neutral.150}",
         "dark": "{ads.core.palette.neutral.750}",
         "hc-light": "{ads.core.palette.white}",
         "hc-dark": "{ads.core.palette.black}"
@@ -1194,7 +1194,7 @@
     "interactive.primary.text.rest": {
       "$description": "primary interactive ink — rest (outline / text appearance)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
@@ -1206,7 +1206,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
@@ -1221,7 +1220,7 @@
     "interactive.primary.icon.rest": {
       "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
@@ -1233,7 +1232,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
@@ -4261,7 +4259,7 @@
     "disabled.text": {
       "$description": "Disabled text — reduced contrast, legible; clears 3:1",
       "meaning": "Disabled or inactive state",
-      "when_to_use": "Text of a disabled or inactive element (a disabled outline/text control, disabled body copy). Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Text of a disabled or inactive element (a disabled outline/text control, disabled body copy). Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for active content (use `text.primary` or `text.secondary`).",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.450}",
@@ -4273,7 +4271,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
@@ -4288,7 +4285,7 @@
     "disabled.icon": {
       "$description": "Disabled icon — reduced contrast, legible; clears 3:1",
       "meaning": "Disabled or inactive state",
-      "when_to_use": "Icon of a disabled or inactive element. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Icon of a disabled or inactive element. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for active icons (use `icon.primary` or `icon.secondary`).",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.450}",
@@ -4300,7 +4297,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
@@ -4466,7 +4462,7 @@
     "field.border.rest": {
       "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone",
       "meaning": "Form input / field chrome",
-      "when_to_use": "The resting boundary of a transparent-fill field, before focus (SC 1.4.11). Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The resting boundary of a transparent-fill field, before focus (SC 1.4.11). Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for the focus ring (use `border.focus`) or a validation state (use an intent border such as `border.danger`).",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.450}",
@@ -4478,7 +4474,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "tracks": [
@@ -4528,7 +4523,7 @@
     "field.placeholder": {
       "$description": "Form field placeholder ink — a readable hint, 4.5:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)",
       "meaning": "Form input / field chrome",
-      "when_to_use": "Placeholder text inside a field: an example value, never instructions. The fill is transparent, so the surface behind it decides: clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "Placeholder text inside a field: an example value, never instructions. The fill is transparent, so the surface behind it decides: clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use as a label (placeholder text disappears on input, so the field loses its name) or for the entered value (use `text.primary`).",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.550}",
@@ -4540,7 +4535,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "tracks": [
@@ -4730,8 +4724,8 @@
     "text.secondary": {
       "$description": "Secondary text — 4.5:1 on `background.secondary`",
       "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "Supporting text beside primary text, such as a description or a line of metadata. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
-      "avoid_when": "Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Supporting text beside primary text, such as a description or a line of metadata. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
+      "avoid_when": "Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.550}",
         "dark": "{ads.core.palette.neutral.300}",
@@ -4742,7 +4736,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
@@ -4757,8 +4750,8 @@
     "text.tertiary": {
       "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
       "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
+      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
@@ -4769,7 +4762,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "usage_limit": {
@@ -4798,8 +4790,8 @@
     "text.brand": {
       "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
-      "when_to_use": "Brand text — e.g. a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
-      "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.tertiary`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
+      "when_to_use": "Brand text — e.g. a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. Clears today on `background.tertiary` and `foreground.secondary`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
         "light": "{ads.core.palette.primary.550}",
         "dark": "{ads.core.palette.primary.300}",
@@ -4812,7 +4804,6 @@
         "background.tertiary",
         "foreground.primary",
         "foreground.secondary",
-        "foreground.tertiary",
         "foreground.raised",
         "foreground.brand-subtle"
       ],
@@ -4840,8 +4831,8 @@
     "text.success": {
       "$description": "success text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Success / positive signaling",
-      "when_to_use": "Success text — e.g. a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Success text — e.g. a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.success.550}",
         "dark": "{ads.core.palette.success.300}",
@@ -4852,7 +4843,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised",
         "foreground.success-subtle"
       ],
@@ -4880,8 +4870,8 @@
     "text.warning": {
       "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Warning / caution signaling",
-      "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.warning.550}",
         "dark": "{ads.core.palette.warning.300}",
@@ -4892,7 +4882,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised",
         "foreground.warning-subtle"
       ],
@@ -4920,8 +4909,8 @@
     "text.danger": {
       "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Destructive / error signaling",
-      "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.danger.550}",
         "dark": "{ads.core.palette.danger.300}",
@@ -4932,7 +4921,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised",
         "foreground.danger-subtle"
       ],
@@ -4960,8 +4948,8 @@
     "text.info": {
       "$description": "info text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Informational signaling",
-      "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.info.550}",
         "dark": "{ads.core.palette.info.300}",
@@ -4972,7 +4960,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised",
         "foreground.info-subtle"
       ],
@@ -5115,8 +5102,8 @@
     "text.link.default": {
       "$description": "Link text — default, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.350}",
@@ -5127,7 +5114,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
@@ -5200,8 +5186,8 @@
     "text.link.focused": {
       "$description": "Link text — focused, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive text when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive text when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.350}",
@@ -5212,7 +5198,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
@@ -5285,8 +5270,8 @@
     "icon.secondary": {
       "$description": "Secondary icon — 3:1 on `background.secondary`",
       "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "An icon that supports the text beside it, such as the icon beside helper text. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode — use `icon.primary` there.",
-      "avoid_when": "Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "An icon that supports the text beside it, such as the icon beside helper text. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `icon.primary` there.",
+      "avoid_when": "Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
@@ -5297,7 +5282,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
@@ -5312,8 +5296,8 @@
     "icon.tertiary": {
       "$description": "Tertiary icon — 3:1 on `background.secondary`",
       "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "A quiet icon the reader can skip, such as the icon in an empty image frame. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode — use `icon.primary` there.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "A quiet icon the reader can skip, such as the icon in an empty image frame. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `icon.primary` there.",
+      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `icon.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
@@ -5324,7 +5308,6 @@
         "background.primary",
         "background.secondary",
         "foreground.primary",
-        "foreground.secondary",
         "foreground.raised"
       ],
       "usage_limit": {
@@ -6718,7 +6701,7 @@
     "border.tertiary": {
       "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on the surfaces a form field's border does",
       "meaning": "Separation / structure",
-      "when_to_use": "The first accessible border — a meaningful divider, a badge or table outline, any boundary that has to be perceived. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The first accessible border — a meaningful divider, a badge or table outline, any boundary that has to be perceived. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use as a hairline (use `border.primary`) or as a focus ring (use `border.focus`) — the ring has its own hue so focus reads apart from every resting border.",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.450}",
@@ -10553,7 +10536,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.background.tertiary",
-        "color.foreground.tertiary",
+        "color.foreground.secondary",
         "color.interactive.neutral.border.hover",
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.indicator.hover",
@@ -10581,6 +10564,7 @@
       "aliased_by": [
         "color.border.primary",
         "color.field.border.hover",
+        "color.foreground.tertiary",
         "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.fill.focused",
         "color.interactive.neutral.fill.rest",
@@ -10948,7 +10932,6 @@
       "aliased_by": [
         "color.background.secondary",
         "color.field.caret",
-        "color.foreground.secondary",
         "color.icon.primary",
         "color.interactive.neutral.border.rest",
         "color.interactive.neutral.icon.rest",

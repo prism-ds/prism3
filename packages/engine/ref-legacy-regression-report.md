@@ -177,9 +177,6 @@ Integer px, so the bar is **exact equality**, not ΔE. Space follows Prism2's nu
 - Contrast contracts: **11/11 pass**.
 - Dimension axis (Prism2 space + Ref Legacy radius): **23/23 exact matches**.
 
-> ❌ **Ref Legacy regression FAIL** — 3 issue(s) (exit 1). A per-step ceiling / covered-count / contract / dimension check tripped — this is a real fidelity regression, not a report note:
->   - ΔE00 red.150 = 3.95 exceeds ceiling 3.5 (per-step bar)
->   - ΔE00 red.200 = 3.70 exceeds ceiling 3.5 (per-step bar)
->   - ΔE00 amber.150 = 3.74 exceeds ceiling 3.5 (per-step bar)
+> ✅ **Ref Legacy regression PASS.** Every step within its ΔE00 ceiling (3.5 bar; 9 enumerated Ref Legacy hand-nudges within their allowances), all 4×20 steps compared, 11/11 contrast contracts, 23/23 dimensions. Aggregate mean ΔE00 1.87. The engine reproduces Ref Legacy perceptually from the schema alone; the enumerated outliers are Ref Legacy hand-authoring the schema intentionally resists, not engine error.
 
 **Engine status:** contrast-role-targeted L placement is implemented — the Mid-Tone 500 is placed at the dual-side AA luminance pivot, so all band contrast contracts pass. Ref Legacy hand-authoring divergences are enumerated in `KNOWN_OUTLIERS` (each with a ceiling), so a NEW regression at those steps still fails the gate rather than being waved through as a "known kink". Modes (light/dark/HC) and DTCG emit are also implemented.

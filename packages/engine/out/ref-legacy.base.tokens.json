@@ -2509,12 +2509,12 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.050}",
+          "$value": "{refds.core.palette.neutral.100}",
           "$description": "A second surface — a panel / nested container"
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.100}",
+          "$value": "{refds.core.palette.neutral.150}",
           "$description": "A third surface step"
         },
         "raised": {

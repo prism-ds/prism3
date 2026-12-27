@@ -4183,12 +4183,12 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.050}",
+          "$value": "{refds.core.palette.neutral.100}",
           "$description": "A second surface — a panel / nested container",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "refds.core.palette.neutral.050",
+              "aliasOf": "refds.core.palette.neutral.100",
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -4225,12 +4225,12 @@
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.100}",
+          "$value": "{refds.core.palette.neutral.150}",
           "$description": "A third surface step",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "refds.core.palette.neutral.100",
+              "aliasOf": "refds.core.palette.neutral.150",
               "contrast": 1,
               "against": "self",
               "modes": {

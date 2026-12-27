@@ -400,11 +400,12 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   const stepsPast = (pal: string, baseNum: number, dir: number): number[] =>
     (stepsByPalette.get(pal) ?? neutral).map((st) => st.num).filter((x) => dir * (x - baseNum) > 0).sort((a, b) => dir * (a - b));
   // Foreground ladder (#5185 rule 1, owner #5194 2026-12-09): surfaces placed on the canvas start from the FIRST ramp
-  // step past the page in the mode's tonal direction, then take the next two. On a White page that is 025 / 050 / 100
-  // (it was base + 50: 050 / 100 / 150); on a 950 or 050 page it is the same 50-step ladder as before, because the
-  // ramp's steps there are 50 apart. A ramp end with fewer than three steps left keeps the old arithmetic.
+  // step past the page in the mode's tonal direction, then take the next two. On a White page that is 025 / 100 / 150:
+  // 050 is passed over (#6691, owner 2B, 2026-12-27), because at the lightness its name says it is too close to 025 for a
+  // selected segment to show on its track. On a 950 or 050 page it is a plain 50-step ladder.
+  // A ramp end with fewer than three steps left keeps the old arithmetic.
   const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => {
-    const [p1, p2, p3] = stepsPast(pal, baseNum, dir);
+    const [p1, p2, p3] = stepsPast(pal, baseNum, dir).filter((x) => baseNum > 0 || x !== 50);
     return p1 !== undefined && p2 !== undefined && p3 !== undefined
       ? { primary: surfAtP(pal, p1), secondary: surfAtP(pal, p2), tertiary: surfAtP(pal, p3) }
       : { primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) };

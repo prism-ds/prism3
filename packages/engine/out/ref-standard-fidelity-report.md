@@ -29,7 +29,7 @@
 | token | observed | → nearest generated | ΔE00 | relation |
 |---|---|---|---|---|
 | `secondary` | #0077A3 | `secondary.500` #0077a3 | 0.00 | ✅ pinned (exact step) |
-| `secondary-light` | #00A3E0 | `secondary.350` #359fd1 | 2.32 | · |
+| `secondary-light` | #00A3E0 | `secondary.350` #3ba2d4 | 2.14 | · |
 | `secondary-dark` | #00658B | `secondary.550` #006a92 | 1.80 | · |
 
 ### Tertiary
@@ -47,12 +47,12 @@
 | `neutral-900` | #3F4143 | `neutral.700` #424345 | 0.96 | derived (→ hue/chroma) |
 | `neutral-800` | #535659 | `neutral.600` #5a5c5e | 2.30 | derived (→ hue/chroma) |
 | `neutral-700` | #63666A | `neutral.550` #67696a | 2.07 | derived (→ hue/chroma) |
-| `neutral-600` | #818385 | `neutral.450` #808283 | 0.72 | derived (→ hue/chroma) |
-| `neutral-500` | #97999B | `neutral.350` #999a9c | 0.66 | derived (→ hue/chroma) |
-| `neutral-400` | #B1B2B4 | `neutral.250` #b3b4b5 | 0.78 | derived (→ hue/chroma) |
-| `neutral-300` | #CBCBCC | `neutral.150` #cececf | 0.73 | derived (→ hue/chroma) |
-| `neutral-200` | #E5E5E5 | `neutral.050` #e9e9e9 | 0.87 | derived (→ hue/chroma) |
-| `neutral-100` | #F0F1F1 | `neutral.025` #f7f7f7 | 1.38 | derived (→ hue/chroma) |
+| `neutral-600` | #818385 | `neutral.450` #818284 | 0.63 | derived (→ hue/chroma) |
+| `neutral-500` | #97999B | `neutral.350` #9c9d9e | 1.47 | derived (→ hue/chroma) |
+| `neutral-400` | #B1B2B4 | `neutral.250` #b7b8b9 | 1.71 | derived (→ hue/chroma) |
+| `neutral-300` | #CBCBCC | `neutral.200` #c5c6c6 | 1.57 | derived (→ hue/chroma) |
+| `neutral-200` | #E5E5E5 | `neutral.100` #e2e2e2 | 0.66 | derived (→ hue/chroma) |
+| `neutral-100` | #F0F1F1 | `neutral.050` #f0f0f1 | 0.85 | derived (→ hue/chroma) |
 | `white` | #FFFFFF | `neutral.025` #f7f7f7 | 1.60 | · |
 
 ### Status: success / warning / danger(←error)
@@ -69,7 +69,7 @@
 |---|---|---|---|---|
 | `info` | #0077A3 | `info.500` #317bb2 | 5.45 | · |
 
-**Aggregate color ΔE00** across 24 observed swatches: **1.80** (the anchor pins to ~0; the ramp steps and status/neutral — which the engine PLACES by contrast role, not by the observed value — carry the divergence).
+**Aggregate color ΔE00** across 24 observed swatches: **1.87** (the anchor pins to ~0; the ramp steps and status/neutral — which the engine PLACES by contrast role, not by the observed value — carry the divergence).
 
 ## 2. Typography parity
 
