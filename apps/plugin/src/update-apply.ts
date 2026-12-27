@@ -1007,7 +1007,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   });
   for (const x of merging) {
     const { mg, gone, into } = x, was = opts.since.members.get(idOf(gone));
-    x.own = mg.own ? faceMark(gone) !== mg.face || retypedSince(was, await snapshotMember(gone))
+    const now = mg.own && await snapshotMember(gone);
+    x.own = now ? faceMark(gone, now) !== mg.face || retypedSince(was, now)
       : await ownWorkNow(gone, mg.member, into, mg.into, { was, renamed: opts.since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger: opts.ledger });
     x.placed = (await gone.getInstancesAsync?.()) ?? [];
   }

@@ -2826,8 +2826,8 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => '_ink' in x && (!live || texts.has(m)));
         return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: ['fills', 'boundVariables'] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
       }
-      // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it.
-      if (k === 'editInside') return (name: string, set: Record<string, unknown>) => { inside.set(name, { ...set, name, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
+      // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it. `null` takes every such edit back.
+      if (k === 'editInside') return (name: string | null, set: Record<string, unknown> = {}) => { if (name === null) { inside.clear(); return; } inside.set(name, { name, ...set, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
       if (k === 'findAll' && inside.size) return (f?: (n: unknown) => boolean) => [...(Reflect.get(t, k, r) as (f?: unknown) => { name?: unknown }[])(f).filter((n) => !inside.has(String(n.name))), ...[...inside.values()].filter((n) => !f || f(n))];
       if (k === 'boundVariables') return bvView;
       // `mainComponent` is the live main on the host, so its own bindings read from it.

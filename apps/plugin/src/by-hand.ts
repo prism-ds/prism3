@@ -1,6 +1,6 @@
 /**
  * WHAT A PERSON SET ON A LAYER THAT NO AS-BUILT RECORD HOLDS (#5709), for the deletes: the icons' (`icon-retire.ts`), the
- * sizes' (`size-removal.ts`) and the variants an update merges away (#5896). An update may stay silent about these; a delete takes them with the layer.
+ * sizes' (`size-removal.ts`) and the variants an update merges away (#5896: against the one that stays, `setByHandOver`). An update may stay silent about these; a delete takes them with the layer.
  *
  * NO NEW RECORD. Prism3 leaves each field read here (`BLANK`, `DEFAULT`, `UNSTYLED`) at Figma's own default on everything it builds (`claimDefaults` in
  * `write-components.ts` writes blend mode, rotation and truncation; the rest it never touches), so any other value is a
@@ -9,7 +9,7 @@
  * A field that throws when read counts as set: a host that won't say is no proof that nobody did. One that reads
  * `undefined` is one the layer's type doesn't have. An instance is read, and its insides, its main's, are not.
  */
-import { BLANK, DEFAULT, UNSTYLED, overStyle } from './member-baseline';
+import { BLANK, DEFAULT, UNHELD, UNREAD, UNSTYLED, overStyle } from './member-baseline';
 
 type N = Record<string, unknown> & { type?: unknown; children?: readonly N[] };
 
@@ -35,7 +35,7 @@ const heldAt = (n: N, k: string, root: boolean): string => {
     const v = k in MORE ? MORE[k](n, root) : n[k];
     if (k in DEFAULTS ? v === undefined || v === DEFAULTS[k] || (k === 'blendMode' && v === 'NORMAL') : none(v)) return '';
     return typeof v === 'object' ? JSON.stringify(v) : String(v);
-  } catch { return 'unread'; }
+  } catch { return UNREAD; }
 };
 /** Whether anything here was set by hand on `node` or a layer of it. Reads only, and awaits nothing. */
 export const setByHand = (node: unknown, root = true): boolean => {
@@ -43,24 +43,68 @@ export const setByHand = (node: unknown, root = true): boolean => {
   try { return FIELDS.some((k) => heldAt(n, k, root)) || (n.type !== 'INSTANCE' && (n.children ?? []).some((c) => setByHand(c, false))); } catch { return true; }
 };
 
+/** #5896: a paint's opacity where a variable gives its color. The record leaves it out, since Figma reads it off the variable:
+ *  with the same variables in the same order in both, it is the same in both. */
+const tints = (n: N): { of: string; at: string } => {
+  const l = (['fills', 'strokes'] as const).flatMap((k) => (Array.isArray(n[k]) ? (n[k] as { opacity?: number; boundVariables?: { color?: { id?: string } } }[]).map((p) => [k, p.boundVariables?.color?.id ?? '', p.opacity ?? 1] as const) : [])).filter((p) => p[1]);
+  return { of: JSON.stringify(l.map((p) => p.slice(0, 2))), at: JSON.stringify(l.map((p) => Math.round(p[2] * 1000))) };
+};
+/** #5896: is a layer out of the flow where its twin is, and a side nobody lets hug or fill as long? Each is measured from what it
+ *  is pinned to. Up to a pixel is Figma's where it centers or scales a layer in a box of another size. `sized`: the two
+ *  variants are two sizes, so a length may differ by the plan, and only the place is compared. */
+const placedAs = (a: N, b: N, root: boolean, sized: boolean): boolean => (['x', 'y'] as const).every((k) => {
+  const across = k === 'x', side = across ? 'width' : 'height', num = (n: unknown, f: string): number => Number((n as N | undefined)?.[f]);
+  const loose = (n: N): boolean => !root && (n.layoutPositioning === 'ABSOLUTE' || !(n.parent as N | undefined)?.layoutMode || (n.parent as N).layoutMode === 'NONE');
+  const fixed = (n: N): boolean => n[across ? 'layoutSizingHorizontal' : 'layoutSizingVertical'] === 'FIXED' && !(n.boundVariables as N | undefined)?.[side];
+  const near = (x: number, y: number, by = 0.02): boolean => !Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x - y) <= by;
+  if (!sized && fixed(a) && fixed(b) && !near(num(a, side), num(b, side))) return false;
+  if (!loose(a) || !loose(b)) return true;
+  const pin = String((b.constraints as Record<string, unknown> | undefined)?.[across ? 'horizontal' : 'vertical'] ?? 'MIN');
+  const [at, bt, al, bl, ab, bb] = [num(a, k), num(b, k), num(a, side), num(b, side), num(a.parent, side), num(b.parent, side)];
+  const by = (ab === bb && al === bl) || !/^(CENTER|SCALE)$/.test(pin) ? 0.02 : 1.02;
+  if (pin === 'MAX') return near(ab - al - at, bb - bl - bt, by);
+  if (pin === 'CENTER') return near(at + al / 2 - ab / 2, bt + bl / 2 - bb / 2, by);
+  if (pin === 'SCALE') return near(at, bt * ab / bb, by) && near(al, bl * ab / bb, by);
+  return near(at, bt, by) && (pin !== 'STRETCH' || near(ab - al - at, bb - bl - bt, by));
+});
+const layersOf = (n: N, path = '', out = new Map<string, N>()): Map<string, N> => {
+  out.set(path, n);
+  if (n.type !== 'INSTANCE') for (const c of n.children ?? []) { let at = `${path}/${String(c.name)}`; while (out.has(at)) at += '#'; layersOf(c, at, out); }
+  return out;
+};
+/** One field of a layer: `style` as `overStyle` reads a text, one of `UNHELD` as it is, and the rest as above. */
+const held = (n: N, k: string, root: boolean): string => {
+  if (k === 'style') return n.type === 'TEXT' ? overStyle(n) : '';
+  if (!k.startsWith('=')) return heldAt(n, k, root);
+  try { const v = n[k.slice(1)]; return v === undefined ? '' : typeof v === 'symbol' ? 'mixed' : JSON.stringify(v); } catch { return UNREAD; }
+};
+const ASKED = [...FIELDS, 'style', ...UNHELD.map((k) => `=${k}`)];
+
 /**
  * #5896: WHAT `node` HOLDS THAT THE VARIANT IT WOULD MERGE INTO DOESN'T, as `layer: field`. Merging loses nothing where that
  * one's own layer holds the same, so a value Figma itself gives every layer, or a field it won't say on any, is no edit. A layer
  * only this one has (Link's bar) is compared with all of that one's layers: what each of them holds is Figma's.
  */
-export const setByHandOver = (node: unknown, into: unknown): string[] => {
-  const layers = (n: N, path: string, out = new Map<string, N>()): Map<string, N> => {
-    out.set(path, n);
-    if (n.type !== 'INSTANCE') for (const c of n.children ?? []) { let at = `${path}/${String(c.name)}`; while (out.has(at)) at += '#'; layers(c, at, out); }
-    return out;
-  };
-  // As `overStyle` reads a text, beside the fields.
-  const held = (n: N, k: string, root: boolean): string => (k === 'style' ? (n.type === 'TEXT' ? overStyle(n) : '') : heldAt(n, k, root));
+export const setByHandOver = (node: unknown, into: unknown, sized = false): string[] => {
   try {
-    const theirs = layers(into as N, ''), all = [...theirs];
-    return [...layers(node as N, '')].flatMap(([path, n]) => [...FIELDS, 'style'].filter((k) => {
-      const v = held(n, k, !path), twin = theirs.get(path);
-      return !!v && !(twin ? held(twin, k, !path) === v : all.every(([p, x]) => held(x, k, !p) === v));
-    }).map((k) => `${path.slice(1) || 'the variant'}: ${k}`));
+    const theirs = layersOf(into as N), all = [...theirs];
+    return [...layersOf(node as N)].flatMap(([path, n]) => {
+      const twin = theirs.get(path), root = !path, like = all.filter(([, x]) => x.type === n.type);
+      const odd = ASKED.filter((k) => {
+        const v = held(n, k, root);
+        if (twin) return held(twin, k, root) !== v && (!!v || k.startsWith('='));
+        return !!v && (k.startsWith('=') ? like.length > 0 && !like.some(([p, x]) => held(x, k, !p) === v) : !all.every(([p, x]) => held(x, k, !p) === v));
+      }).map((k) => k.replace('=', ''));
+      if (twin) {
+        const a = tints(n), b = tints(twin);
+        if (a.of === b.of && a.at !== b.at) odd.push('the opacity of a color bound to a variable');
+        if (!placedAs(n, twin, root, sized)) odd.push('its place or size');
+      }
+      return odd.map((k) => `${path.slice(1) || 'the variant'}: ${k}`);
+    });
   } catch { return ['the variant: a layer that can\'t be read']; }
+};
+/** #5896: the fields the host won't say on `node` or a layer of it. */
+export const unsaidOn = (node: unknown): string[] => {
+  try { return [...new Set([...layersOf(node as N)].flatMap(([path, n]) => ASKED.filter((k) => held(n, k, !path) === UNREAD)).map((k) => k.replace('=', '')))]; } catch { return ['its layers']; }
 };

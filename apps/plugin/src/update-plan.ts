@@ -65,7 +65,7 @@ import { withDocBlock } from './doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInside, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -79,7 +79,7 @@ import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageO
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
-import { setByHand, setByHandOver } from './by-hand';
+import { setByHand, setByHandOver, unsaidOn } from './by-hand';
 import { asRead, changedSince as changedInRun, type AsRead } from './run-edits';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
@@ -154,12 +154,9 @@ export type HostMember = {
   upgraded?: string[];
   /** #5556 — whether a person's work is on it that its record doesn't hold (`theirsOn`), read when asked, since only a
    *  turned-off size asks; and one whose record can't show an edit (`recordKeeps`). */
-  theirs?: (into?: unknown) => boolean; unproven?: true; /** #5896 — the variant itself, for the one that would merge into it. */ live?: () => unknown;
+  theirs?: (into?: unknown, sized?: boolean) => boolean; unproven?: true; /** #5896 — the variant itself, for the one that would merge into it. */ live?: () => unknown;
   /** #5896 — everything on it as it is read (`faceMark`), asked only of a merging variant that holds an edit. */
   face?: () => string;
-  /** #5896 — what is set on the layers inside its nested components (`setInside`), asked only of a merging variant and the
-   *  one it merges into. */
-  inside?: () => Map<string, string>;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -814,13 +811,14 @@ const onlySize = (a: string, b: string): boolean => {
   const coord = (x: string): string => coordPairs(coordKey(x) ?? '').filter(([k]) => k !== 'size').join();
   return coord(a) === coord(b);
 };
-/** #5896: whether a nested component reads the same in both variants, but for the size it nests. */
-const sameNested = (a: SnapNode | undefined, b: SnapNode | undefined): boolean => {
-  const sig = (n: SnapNode): string => {
+/** #5896: whether a nested component reads the same in both variants, each nesting its own size (`as`, `bs`: the variants' names). */
+const sameNested = (a: SnapNode | undefined, b: SnapNode | undefined, as: string, bs: string): boolean => {
+  const sig = (n: SnapNode, name: string): string => {
     const s = JSON.parse(instSignature(n) ?? nodeSignature(n)) as Record<string, unknown>;
-    return JSON.stringify({ ...s, width: 0, height: 0, main: String(s.main).replace(/size=[^,]*/, '') });
+    const size = coordPairs(coordKey(name) ?? '').find(([k]) => k === 'size')?.[1];
+    return JSON.stringify({ ...s, width: 0, height: 0, main: String(s.main).split(/(?<=\/)|, /).map((x) => (x === `size=${size}` ? 'its size' : x)) });
   };
-  return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && sig(a) === sig(b);
+  return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && sig(a, as) === sig(b, bs);
 };
 /** #5896: the paths where a variant differs from its own record, or null when it has none. */
 const editedOn = (m: HostMember): Set<string> | null => {
@@ -828,11 +826,11 @@ const editedOn = (m: HostMember): Set<string> | null => {
   const e = baselineDiff(m.baseline, baselineOf(m.snap));
   return new Set([...e.changed, ...e.added, ...e.removed]);
 };
-/** #5896: whether a layer inside one of its nested components holds something the other variant's doesn't. Prism3 sets a color
- *  there itself, on every variant and always a variable, so where only the other one's is no variable, the edit is the other's. */
-const insideOnly = (m: HostMember, into: HostMember): boolean => {
-  const others = into.inside?.(), drawn = (v: string): boolean => (JSON.parse(v || '[]') as unknown[][]).every((p) => String(p?.[2]).startsWith('@'));
-  return [...m.inside?.() ?? []].some(([k, v]) => { const w = others?.get(k); return w !== v && !(w !== undefined && /\|(fills|strokes)$/.test(k) && drawn(v) && !drawn(w)); });
+/** #5896: where the layers inside the two variants' nested components aren't set alike. No record holds them, so nothing can say
+ *  whose edit a difference is, or that it is one of Prism3's own: IN BOTH THE SAME, OR THE SET WAITS. */
+const insideOdd = (m: HostMember, into: HostMember): string[] => {
+  const a = setInsides(m.snap), b = setInsides(into.snap);
+  return [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k) || a.get(k) === UNREAD);
 };
 /** #5896: where a variant an update would merge into `into` and remove holds a person's work, or may: nothing recorded how it was
  *  built, its record may hold an edit as built (`cantTell`), or a build that stopped part-way may have left what differs. Null
@@ -847,14 +845,14 @@ const insideOnly = (m: HostMember, into: HostMember): boolean => {
 const ownWork = (m: HostMember, into: HostMember, other: readonly string[] = []): { paths: string[]; structural: boolean } | null => {
   const a = nodesByPath(m.snap), b = nodesByPath(into.snap), there = editedOn(into);
   const e = m.baseline && baselineDiff(m.baseline, baselineOf(m.snap));
-  const paths = (e?.changed ?? []).filter((p) => !sameNested(a.get(p), b.get(p)) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
+  const paths = (e?.changed ?? []).filter((p) => !sameNested(a.get(p), b.get(p), m.name, into.name) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
   if (e) paths.push(...e.added, ...e.removed);
-  if (m.theirs?.(into.live?.()) || insideOnly(m, into)) paths.push('.');
+  if (m.theirs?.(into.live?.(), onlySize(m.name, into.name)) || insideOdd(m, into).length) paths.push('.');
   // The other one's edit explains a difference only where its record shows it was built looking as this one does. This one's
   // record can't be asked: an edit accepted before #5862 is in it as built, with no mark.
   paths.push(...unlikeTwin(m, into).filter((p) => !(e && !e.changed.includes(p) && there?.has(p) && builtWith(into.baseline!, p, lookingLike(b.get(p), a.get(p)!), LOOK))));
   // A part the record couldn't prove when it was upgraded is no doubt either, where the variant that stays has it the same.
-  const same = (p: string): boolean => sameNested(a.get(p), b.get(p)) || (a.has(p) && b.has(p) && nodeSignature(a.get(p)!) === nodeSignature(b.get(p)!) && artworkSignature(a.get(p)!) === artworkSignature(b.get(p)!));
+  const same = (p: string): boolean => sameNested(a.get(p), b.get(p), m.name, into.name) || (a.has(p) && b.has(p) && nodeSignature(a.get(p)!) === nodeSignature(b.get(p)!) && artworkSignature(a.get(p)!) === artworkSignature(b.get(p)!));
   if (!paths.length && (!m.baseline || cantTell(m, { ...m.baseline, unproven: m.baseline.unproven?.filter((p) => !same(p)) }))) paths.push('.');
   return paths.length ? { paths: [...new Set(paths)], structural: !!e && e.added.length + e.removed.length > 0 } : null;
 };
@@ -915,8 +913,15 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
 /** #5896: the same for a variant that keeps its set from merging it: twice in a real file nothing could say which field did. */
 const logMerging = (set: string, m: HostMember, into: HostMember, paths: readonly string[]): void => {
   if (m.baseline) logCauses(set, m.name, m.baseline, baselineOf(m.snap), new Set(paths));
-  const held = m.live && into.live ? setByHandOver(m.live(), into.live()) : [];
-  console.log(`[prism3 #5896] ${set} › ${m.name} is not merged: ${[...held, ...(insideOnly(m, into) ? ['set inside a nested component'] : []), ...(m.baseline ? [] : ['no record'])].join(', ') || `differs at ${paths.join(', ')}`}`);
+  const held = m.live && into.live ? setByHandOver(m.live(), into.live(), onlySize(m.name, into.name)) : [];
+  console.log(`[prism3 #5896] ${set} › ${m.name} is not merged: ${[...held, ...insideOdd(m, into), ...(m.baseline ? [] : ['no record'])].join(', ') || `differs at ${paths.join(', ')}`}`);
+};
+
+/** #5896: the fields Figma won't say on the variants an update merges away, where it won't on the ones that stay either, so they
+ *  read as no edit. Said once a set, or nobody could tell that they were never looked at. */
+const logUnsaid = (set: string, gone: readonly HostMember[]): void => {
+  const unsaid = new Set(gone.flatMap((m) => [...(m.live ? unsaidOn(m.live()) : []), ...([...setInsides(m.snap).keys()].some((k) => k.endsWith(UNLISTED_INSIDE)) ? [UNLISTED_INSIDE] : [])]));
+  if (unsaid.size) console.log(`[prism3 #5896] ${set}: Figma won't say these on the variants this update merges away, so nobody can tell whether they were edited: ${[...unsaid].join(', ')}`);
 };
 
 /** Whether a member's record can't show an edit: taken after the build, over an edit or a variant a person made
@@ -1029,6 +1034,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const collapse: string[] = [];
   const merges: NonNullable<SetPreview['merges']> = [];
   const mergedEdits: SetPreview['handEdits'] = [];
+  const going: HostMember[] = [];
   const unstamped: string[] = [];
   const adoptable: string[] = [];
   const held: SetPreview['held'] = [];
@@ -1061,9 +1067,11 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
         merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const, ...(l.m.face ? { face: l.m.face() } : {}) } : {}), ...(seen !== l.m ? { linked: planComponentName(plan!) } : {}), ...(other.length ? { other } : {}) });
         for (const path of own?.paths ?? []) mergedEdits.push({ member: l.m.name, path, conflict: true, structural: own!.structural });
         if (own) logMerging(defId, seen, stays, own.paths);
+        going.push(l.m);
       } else collapse.push(l.m.name);
     }
   }
+  logUnsaid(defId, going);
   // #5556: a size goes whole, so a variant of it that is not ours to remove keeps it. A name with no size could be any size.
   if (sizesOff.length) for (const [size, l] of bySize(sizesOff)) {
     const other = [...unstamped, ...read.others].find((x) => (x.includes('size=') ? x.includes(`size=${size}`) : read.others.includes(x)));
@@ -1506,12 +1514,15 @@ const pageOf = (n: unknown): string => {
 /** What a person put on a member that its record doesn't hold (#5556): a description other than the one Prism3 recorded
  *  writing (none on a set's variants; a component with no set, such as Spinner's, has one), a documentation link, a
  *  bold, italic or underline over a text style, on a text of the member's own, or a field Prism3 never sets (`setByHand`). */
-const theirsOn = (c: { description?: unknown; documentationLinks?: readonly unknown[]; getSharedPluginData?: (ns: string, k: string) => string }, into?: unknown): boolean => {
+const theirsOn = (c: { description?: unknown; documentationLinks?: readonly unknown[]; getSharedPluginData?: (ns: string, k: string) => string }, into?: unknown, sized = false): boolean => {
   const over = (n: unknown): boolean => {
     const x = n as { type?: string; children?: readonly unknown[] };
     return x.type === 'TEXT' ? !!overStyle(x) : x.type !== 'INSTANCE' && (x.children ?? []).some(over);
   };
-  return ownDescription(String(c.description ?? '')).trim() !== (c.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '').trim() || !!c.documentationLinks?.length || (into ? setByHandOver(c, into).length > 0 : over(c) || setByHand(c));
+  // #5896: what the variant it merges into has too isn't lost.
+  const twin = into as typeof c | undefined, said = (x: typeof c): string => ownDescription(String(x.description ?? '')).trim(), links = (x: typeof c): string => JSON.stringify(x.documentationLinks ?? []);
+  return (said(c) !== (c.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '').trim() && !(twin && said(c) === said(twin))) || (!!c.documentationLinks?.length && !(twin && links(c) === links(twin)))
+    || (into ? setByHandOver(c, into, sized).length > 0 : over(c) || setByHand(c));
 };
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
@@ -1533,9 +1544,9 @@ export const readMember = async (raw: unknown, name: string, nodeName?: string, 
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars, undefined, snap) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
-    theirs: (into) => theirsOn(c, into), live: () => raw,
+    theirs: (into, sized) => theirsOn(c, into, sized), live: () => raw,
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}),
-    face: () => faceMark(raw), inside: () => setInside(raw) };
+    face: () => faceMark(raw, snap) };
 };
 
 /** THE MODES A SET STOOD IN AS IT WAS READ (the review of #6238), by the view read from it. Figma reports no change on the set

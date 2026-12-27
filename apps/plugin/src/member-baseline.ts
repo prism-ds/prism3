@@ -492,6 +492,8 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
       // is: the record hashes the snapshot's own keys, so no record moves.
       const insides = instanceInsides(n);
       Object.defineProperty(out, 'findAll', { enumerable: false, value: (f: (x: SnapNode) => boolean): SnapNode[] => insides.filter(f) });
+      // #5896: what is set on the layers inside, read when asked. Not enumerable either, so no record holds it.
+      Object.defineProperty(out, 'inside', { enumerable: false, value: () => setInside(n, live) });
       return out;
     }
     let kids: unknown[] = [];
@@ -521,6 +523,9 @@ export const BLANK = ['annotations', 'devStatus', 'exportSettings', 'locked', 'i
 export const DEFAULT: Record<string, string> = { blendMode: 'PASS_THROUGH', strokeCap: 'NONE', strokeJoin: 'MITER', counterAxisAlignContent: 'AUTO', textTruncation: 'DISABLED', leadingTrim: 'NONE' };
 /** On a text with no text style, whose style would hold these. Over a style, `overStyle` reads them. */
 export const UNSTYLED: Record<string, unknown> = { textCase: 'ORIGINAL', textDecoration: 'NONE', paragraphSpacing: 0, listSpacing: 0 };
+/** #5896: what no record holds and Prism3 may leave at any value, so only a like variant can say whether it was changed. */
+export const UNHELD = ['overflowDirection', 'guides', 'strokesIncludedInLayout', 'textCase', 'maxLines', 'paragraphIndent', 'textWrapStyle', 'hangingPunctuation', 'hangingList', 'strokeMiterLimit', 'maskType',
+  'constrainProportions', 'handleMirroring', 'numberOfFixedChildren', 'overlayPositionType', 'overlayBackground', 'overlayBackgroundInteraction', 'gridStyleId'];
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
 export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: (n: LiveNode, k: string) => boolean): string => {
@@ -538,35 +543,83 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: 
   try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
   const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode',
     // #5896: and the rest of what a person can set that the record doesn't hold.
-    ...BLANK, ...Object.keys(DEFAULT), ...Object.keys(UNSTYLED),
+    ...BLANK, ...Object.keys(DEFAULT), ...Object.keys(UNSTYLED), ...UNHELD.filter((k) => !(k in UNSTYLED) && !(SNAP_KEYS as readonly string[]).includes(k)),
     ...(inside ? ['id'] : [])];
   return JSON.stringify([(only ? keys.filter((k) => only(n, k)) : inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false, only))]);
 };
 
-/** #5896: WHAT IS SET ON THE LAYERS INSIDE A NODE'S INSTANCES, off the host's own list (`InstanceNode.overrides`): one entry a
- *  field, by the instance's path, the layer's name and the field. The record holds none of it, since an instance's insides are
- *  its main's. Type and look only: what Prism3 sets inside an instance (an icon's color) is on every variant alike, and the
- *  caller compares two. Type is said without its value, which a size changes. A host that lists none answers with none. */
-const INSIDE_TYPE = ['fontName', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textCase', 'textDecoration', 'textStyleId', 'hyperlink'];
-const INSIDE_LOOK = ['fills', 'fillStyleId', 'strokes', 'strokeStyleId', 'effects', 'effectStyleId', 'opacity', 'visible', 'characters'];
-export const setInside = (node: unknown, path = '', out = new Map<string, string>()): Map<string, string> => {
-  const n = node as LiveNode & { findAll?(f: (x: LiveNode) => boolean): LiveNode[] };
+/** #5896: WHAT IS SET ON THE LAYERS INSIDE AN INSTANCE, by the layer's path in it and the field, off the host's own list
+ *  (`InstanceNode.overrides`). The record holds none of it. EVERY FIELD THE HOST LISTS IS HELD, BY VALUE, so the caller has one
+ *  question to ask of two variants: is it the same? Only what is shown to be nobody's edit is left out: a value the nested
+ *  component's own layer has too (`main`), which is how a text's size and style differ by the size nested, a measure Figma works
+ *  out, and what no one sees (`UNSEEN`). A swap lists no field, so it is told by the ids of the layers the swapped one holds. */
+const UNSEEN = new Set(['parent', 'pluginData', 'expanded', 'autoRename']);
+/** A field that is set and can't be read: the same as nothing, not even as itself. */
+export const UNREAD = 'unread';
+/** The host won't list what is set in the instance at all. As with a field it won't say on any layer, that is no edit. */
+export const UNLISTED_INSIDE = 'the list of what is set in it';
+/** What Figma works out: a side that hugs, fills or follows its parent, and a place, which nobody can move inside an instance. */
+const workedOut = (x: LiveNode, f: string): boolean => {
+  if (f === 'x' || f === 'y' || f === 'relativeTransform') return true;
+  const side = f === 'width' ? 'horizontal' : f === 'height' ? 'vertical' : null;
+  if (!side) return false;
+  const sizing = String(x[side === 'horizontal' ? 'layoutSizingHorizontal' : 'layoutSizingVertical']);
+  return sizing === 'HUG' || sizing === 'FILL' || /^(STRETCH|SCALE)$/.test(String((x.constraints as Record<string, unknown> | undefined)?.[side]));
+};
+const layersIn = (n: unknown): LiveNode[] => { const all = (n as { findAll?(f: (x: LiveNode) => boolean): LiveNode[] } | null)?.findAll?.(() => true); return Array.isArray(all) ? all : []; };
+const lastId = (n: LiveNode): string => String(n.id ?? '').replace(/^.*;/, '');
+/** One listed field as entries, each under its own key: a binding or a property apart from the others beside it. */
+const valuesOf = (x: LiveNode, listed: string): [string, string][] => {
+  const f = listed === 'stokeTopWeight' ? 'strokeTopWeight' : listed;   // Figma's own spelling
+  const say = (v: unknown): string => (v === undefined ? UNREAD : JSON.stringify(v, (_k, y) => round(y)));
+  const runs = (keys: string[]): string => say((x as { getStyledTextSegments?(k: string[]): unknown }).getStyledTextSegments?.(keys));
   try {
-    if (n.type !== 'INSTANCE') { for (const c of (n.children ?? []) as LiveNode[]) setInside(c, `${path}/${layerPart(c)}`, out); return out; }
-    const list = ((n.overrides ?? []) as { id: string; overriddenFields: string[] }[]).filter((o) => o.id !== n.id);
-    const at = new Map(list.length ? n.findAll?.((x) => list.some((o) => o.id === x.id)).map((x) => [x.id, x] as const) : []);
-    for (const o of list) for (const f of o.overriddenFields) {
-      const x = at.get(o.id), look = INSIDE_LOOK.includes(f);
-      if (x && (look || INSIDE_TYPE.includes(f))) out.set(`${path}|${String(x.name)}|${f}`, !look ? '' : JSON.stringify(f === 'fills' || f === 'strokes' ? (plain(x[f]) as unknown[] | undefined)?.map?.((p) => paintSig(p, true)) : plain(x[f])));
+    if (f === 'styledTextSegments') return [[f, runs(['fontName', 'fontSize', 'fills', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'hyperlink', 'textStyleId', 'textStyleOverrides'])]];
+    const v = x[f];
+    if (typeof v === 'symbol') return [[f, runs([f])]];
+    if (f === 'boundVariables') return Object.entries((v ?? {}) as Record<string, unknown>).map(([k, b]) => [`${f}.${k}`, say(plain(b))]);
+    if (f === 'componentProperties') return Object.entries((v ?? {}) as Record<string, { value?: unknown }>).map(([k, p]) => [`${f}.${propId(k)}`, say(p?.value)]);
+    // A color bound to a variable is that variable at its opacity: its own value is Figma's reading of it.
+    if (Array.isArray(v) && (f === 'fills' || f === 'strokes')) return [[f, say(v.map((p) => (boundIdOf(p) ? paintSig(p) : plain(p))))]];
+    return [[f, say(plain(v))]];
+  } catch { return [[f, UNREAD]]; }
+};
+export const setInside = (n: LiveNode, main: unknown): Map<string, string> => {
+  const out = new Map<string, string>();
+  let list: unknown;
+  try { list = n.overrides; } catch { return new Map([[UNLISTED_INSIDE, 'not said']]); }
+  if (!Array.isArray(list)) return out;
+  try {
+    const fields = new Map((list as { id: string; overriddenFields: string[] }[]).map((o) => [String(o.id), o.overriddenFields] as const));
+    const own = `I${String(n.id)};`, ofMain = new Map(layersIn(main).map((x) => [String(x.id).replace(/^I/, ''), x] as const));
+    const kids = (x: LiveNode): string => ((x.children ?? []) as LiveNode[]).map(lastId).join();
+    const met = new Map<string, number>();
+    for (const x of layersIn(n)) {
+      let path = String(x.name);
+      for (let up = x.parent as LiveNode | undefined; up && up.id !== n.id; up = up.parent as LiveNode | undefined) path = `${String(up.name)}/${path}`;
+      const k = (met.get(path) ?? 0) + 1; met.set(path, k);
+      if (k > 1) path += `#${k}`;
+      const twin = ofMain.get(String(x.id).replace(own, ''));
+      if (x.type === 'INSTANCE' && twin && kids(x) !== kids(twin)) out.set(`${path}: component`, kids(x));
+      for (const f of fields.get(String(x.id)) ?? []) {
+        if (UNSEEN.has(f) || workedOut(x, f)) continue;
+        const theirs = new Map(twin ? valuesOf(twin, f) : []);
+        for (const [at, v] of valuesOf(x, f)) if (v === UNREAD || theirs.get(at) !== v) out.set(`${path}: ${at}`, v);
+        // A binding the nested component has, taken off here.
+        for (const at of theirs.keys()) if (f === 'boundVariables' && !(at.slice(f.length + 1) in ((x.boundVariables ?? {}) as object))) out.set(`${path}: ${at}`, 'none');
+      }
     }
-  } catch { /* a host that won't say adds nothing */ }
+  } catch { out.set('a layer', UNREAD); }   // it holds something, and nobody can say what
   return out;
 };
+/** The same over a variant: every nested component's, under its path. */
+export const setInsides = (snap: SnapNode): Map<string, string> => new Map([...nodesByPath(snap)].flatMap(([p, n]) =>
+  [...(n.inside as (() => Map<string, string>) | undefined)?.() ?? []].map(([k, v]) => [`${p} › ${k}`, v] as const)));
 
 /** What a person set on a merging variant and its layers, short: the check keeps it for one they edited (#5896), so an edit
  *  made since is told apart. Its measures are left out, and all but a few fields of a nested instance: an earlier set in the
- *  same run resizes and redraws those. */
-export const faceMark = (node: unknown): string => fnv(faceOf(node, undefined, true, SET_BY_HAND));
+ *  same run resizes and redraws those. What is set inside one is held as `setInsides` reads it off `snap`. */
+export const faceMark = (node: unknown, snap: SnapNode): string => fnv(faceOf(node, undefined, true, SET_BY_HAND) + JSON.stringify([...setInsides(snap)]));
 const MEASURED = new Set(['x', 'y', 'width', 'height']);
 const ON_NESTED = new Set(['type', 'visible', 'rotation', 'annotations', 'exportSettings', 'devStatus', 'isMask', 'locked', 'explicitVariableModes']);
 const SET_BY_HAND = (n: LiveNode, k: string): boolean => (n.type === 'INSTANCE' ? ON_NESTED.has(k) : !MEASURED.has(k));

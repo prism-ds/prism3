@@ -25,4 +25,16 @@ Q-HE5 A).
 - **An edit on the variant that stays is its own,** and no reason for the set to wait, where that one's record shows it.
 - **`test-update-apply.ts`'s Nav item `state` arm** changed what its variants read after they were recorded, so they read as
   edited. It records them again now, as a host with that field would have.
+- **Inside a nested component there is one rule: the same in both, or the set waits.** No record holds what is set there. An
+  earlier version tried to say whose edit a difference was, and merged away a bold label where the other one was italic, and a
+  recolored icon where the other one was red. Now every field Figma lists is compared by value (`setInside`, `insideOdd`). Left
+  out is only what is shown to be nobody's edit: a value the nested component's own layer has too, which is how type differs by
+  size, and a measure Figma works out. The cost: an edit inside the one that stays makes the set wait as well.
+- **Outside one,** the two variants are also compared on what no record holds: scroll direction, guides, letter case, a layer's
+  place, the opacity of a bound color (`UNHELD`, `placedAs`, `tints`). A nested component's size is passed over only where each
+  variant nests its own.
+- **`test-merged-edits-each`** crosses each kind of edit with where it is and which variant has it. `merged-edits-world.ts` is
+  the file both suites read.
+- **A field Figma won't say on either variant is no edit,** or every old file would wait. The run log now names each one
+  (`logUnsaid`), so the live run can look for them.
 - **Still not seen** when it's the only change: the guide lists them.
