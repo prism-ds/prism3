@@ -31,16 +31,23 @@
  *   replace the earlier sheet when the new one is gone        → `out/the new sheet deleted at the last moment`
  *   move writing to a section that is gone                    → `out/a section deleted from the new sheet`
  *   count two replaced sheets as one                          → `redraw/two untouched sheets`, `main/two untouched sheets`
+ *   put a layer in without asking whether the sheet stands    → `wait/`, the sheet deleted
+ *   draw on after a part was taken out, and call it drawn     → `wait/`, a section or a row deleted or taken out
+ *   place the sheet at the end                                → `place/`
+ *   read every unfinished sheet as edited                     → `unfinished/left by a closed plugin`
+ *   read every unfinished sheet as untouched                  → `unfinished/with a person's`
+ *   show a raw color at 0%                                    → `plan/a raw color at 0%`
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
-import { DocsHost } from './docs-shim';
+import { readFileSync } from 'node:fs';
+import { DocsHost, brandFile } from './docs-shim';
 import { hostOf } from './read-compare';
 import { boundPaint, foreignChip, foreignHost, node, solid, varOf, type N } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
 import { readFacts } from './src/component-facts';
 import { readRecords } from './src/component-records';
-import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, breakName, drawSheet, writtenFor, type SheetResult } from './src/component-sheet';
+import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, SHEET_OPEN, SHEET_PIECE, UNFINISHED, breakName, drawSheet, writtenFor, type SheetResult } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
 import { CELL_LIMIT } from './src/component-sheet-plan';
 import { outOfDate, fingerprintOf, STATUS_WORDS } from './src/component-status';
@@ -71,7 +78,7 @@ is([authors(off), section(off, 'absent')?.line, section(off, 'absent')?.tables],
 const someOff = planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: ['use', 'writing', 'purpose'], leaveOut: true });
 is([someOff.sections.filter((s) => s.author).map((s) => s.author!.id), section(someOff, 'absent')?.line], [['purpose', 'use', 'writing'], '1 section nobody has written is left out.'], 'option/one somebody wrote stays on the sheet with the option off, and is not counted');
 is(rows(theirs, 'unread').map((r) => r[1]), ['label [2], fills: more than one in one text', '1 variable has no name Figma will give'], 'plan/nothing left out: each thing that couldn\'t be read is listed');
-ok(rows(theirs, 'limits').length === 12, `plan/what a file can't show is on the sheet (${rows(theirs, 'limits').length} lines)`);
+ok(rows(theirs, 'limits').length === 13, `plan/what a file can't show is on the sheet (${rows(theirs, 'limits').length} lines)`);
 is(outOfDate(theirs.print, fingerprintOf(specOfFacts(facts))), [], 'plan/the sheet keeps the print it was drawn from');
 const library = planFor({ type: 'sheet-facts', id: 1, facts: { ...facts, remote: true, whole: false }, records: { ...records, remote: true }, brand: null, written: [] });
 ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].startsWith('Which variants are missing')) && library.column.some((c) => c.title === 'Where it was read') && library.column[0].text.startsWith(STATUS_WORDS.unknown), 'plan/from a library: missing variants are not claimed, and it says why');
@@ -89,6 +96,15 @@ ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].star
   is(cells, [{ text: 'Brand/Main at 10%', paint: { var: 'v2', opacity: 0.1 } }, { text: 'Linear gradient, top to bottom at 20%', note: '#000000 · raw (0%) → #FFFFFF · raw (40%)' }], 'plan/a color the layer sees through says by how much, and a gradient its turn, its stops and its opacity');
   is(section(p, 'effects')!.tables[0].rows[0].cells[0], { text: 'drop shadow 0 2 4 0 #000000 20%', note: 'color Brand/Main' }, 'plan/a shadow with a variable names it, and is not called raw');
   is(rows(p, 'anatomy').slice(1), [['mark', 'Text, shown by Show tag (1 of 2 variants) and Show alert (1 of 2 variants)'], ['dot', "Shape, which layer this is in each variant can't be told"], ['dot [2]', "Shape, when State is Rest, which layer this is in each variant can't be told"]], 'plan/both properties that show a part, and a part whose layer can\'t be told');
+}
+
+{
+  // A stroke that draws nothing (#5434 B): no row where every variant's is one, and None beside one that shows.
+  const v = (state: string, k: N): N => node('COMPONENT', `State=${state}`, { layoutMode: 'NONE', ...k }), clear = solid(0, 0, 0, { opacity: 0 });
+  const read = async (rest: N, hover: N): Promise<SheetPlan> => planFor({ type: 'sheet-facts', id: 1, records, brand: null, written: [], facts: await readFacts(node('COMPONENT_SET', 'Z', { key: 'z', remote: false, componentPropertyDefinitions: { State: { type: 'VARIANT', defaultValue: 'Rest', variantOptions: ['Rest', 'Hover'] } }, children: [v('Rest', rest), v('Hover', hover)] }), foreignHost) });
+  const fills = [solid(1, 0, 0)], none = await read({ fills, strokes: [clear] }, { fills, strokes: [clear] }), some = await read({ fills, strokes: [clear] }, { fills, strokes: [solid(0, 0, 0)] }), named = await read({ fills, strokes: [boundPaint('v2')] }, { fills, strokes: [{ ...boundPaint('v2'), opacity: 0 }] });
+  is([row(none, 'color', 'Whole component, stroke'), row(some, 'color', 'Whole component, stroke'), row(named, 'color', 'Whole component, stroke')], [undefined, ['None', '#000000 · raw'], ['Brand/Main', 'Brand/Main at 0%']], 'plan/a raw color at 0% draws nothing, so it has no row; one bound to a variable keeps its own');
+  ok(rows(none, 'limits').some((x) => x[1] === 'A color at 0% opacity with no variable'), 'plan/and the sheet says it leaves those out');
 }
 
 console.log('\none of ours, under its brand\n');
@@ -114,7 +130,7 @@ ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] =
   const big = planFor({ type: 'sheet-facts', id: 1, facts: f, records: records, brand: null, written: [] });
   const all = big.sections.flatMap((s) => s.tables), cells = all.reduce((n, t) => n + t.rows.length * Math.max(1, t.head.length), 0);
   const cut = all.flatMap((t) => t.rows).filter((r) => r.name === 'Not drawn').map((r) => r.cells[0].text);
-  ok(cells <= CELL_LIMIT + 100 && cut.length > 0 && /^\d+ more rows not drawn/.test(cut[0]) && rows(big, 'limits').length === 12, `plan/the limit: a sheet stops at about ${CELL_LIMIT} cells and counts what it left (${cells} cells; ${cut[0]})`);
+  ok(cells <= CELL_LIMIT + 100 && cut.length > 0 && /^\d+ more rows not drawn/.test(cut[0]) && rows(big, 'limits').length === 13, `plan/the limit: a sheet stops at about ${CELL_LIMIT} cells and counts what it left (${cells} cells; ${cut[0]})`);
 }
 is(breakName('color/inverse/interactive/primary/fill/rest', 177), 'color/inverse/\ninteractive/primary/\nfill/rest', 'draw/a long name breaks after a slash');
 
@@ -255,7 +271,7 @@ console.log('\nwhat people do to it while it is still being drawn\n');
     const g = file(); let x: Any = null, was = '', left = 0, threw = false;
     const act = during(g, (s) => { x = pick(g, s) ?? null; if (!x) return false; was = text(x).join(); take(g, x); if (how === 'the sheet deleted') s.remove(); return true; });
     await g.draw(theirs, async () => { await act(); if (x && how === 'the draw failing') throw new Error('Figma stopped.'); }, () => { left++; }).catch(() => { threw = true; });
-    const sheets = g.specs.children.filter((n: Any) => n.name === 'Chip specs').length, stands = how === 'the draw failing' ? 1 : 0;
+    const sheets = g.specs.children.filter((n: Any) => n.name === 'Chip specs (unfinished)').length, stands = how === 'the draw failing' ? 1 : 0;
     ok(threw && !!x && alive(g, x) && was !== '' && text(x).join() === was && left === stands && sheets === stands && g.specs.children.length === stands + (where === 'to another page' ? 0 : 1), `out/${what} taken ${where}, then ${how}: it stays as it was, and nothing of the draw's is left loose`);
   }
   for (const how of ['the sheet deleted', 'the draw failing'] as const) {
@@ -299,7 +315,115 @@ console.log('\nwhat people do to it while it is still being drawn\n');
   {
     const g = file(), old = (await g.draw()).sheet as Any; write(g, old, 'purpose', 'From the old sheet.');
     const b = await g.draw(theirs, during(g, (s) => { const at = frameOf(s, 'purpose'); if (!at?.children.length) return false; at.parent.remove(); return true; })).catch(() => null);
-    ok(b?.kept === 1 && b.replaced === 0 && text(old).includes('From the old sheet.'), 'out/a section deleted from the new sheet: the earlier one stays, with what somebody wrote there');
+    ok(b?.cut === true && !b.drawn && b.replaced === 0 && alive(g, old) && text(old).includes('From the old sheet.'), 'out/a section deleted from the new sheet: the earlier one stays, with what somebody wrote there');
+  }
+}
+
+console.log('\na sheet, a section or a row deleted or moved, at every point the draw waits\n');
+{
+  const read = (f: string): Any => JSON.parse(readFileSync(new URL(`../../packages/engine/out/figma/aurora/${f}`, import.meta.url), 'utf8'));
+  // Every kind of piece, few of each: a plain row, a table with swatches bound, raw and styled, an example and two frames to write in.
+  const cell = (text: string, paint?: Any): Any => ({ text, ...(paint ? { paint } : {}) });
+  const small: SheetPlan = { ...theirs, column: theirs.column.slice(0, 2), sections: [
+    { id: 'properties', title: 'Properties', line: 'l', tables: [{ head: [], rows: [{ name: 'Size', cells: [cell('S')] }, { name: 'State', cells: [cell('Rest')] }] }] },
+    { id: 'measure', title: 'Measurements', line: 'l', tables: [], example: { member: 'x', caption: 'x', marks: [] } },
+    { id: 'color', title: 'Color', line: 'l', tables: [{ title: 'First', head: ['Rest', 'Hover'], rows: [{ name: 'fill', cells: [cell('Brand/Main', { var: 'v2' }), cell('#FF0000 · raw', { hex: '#FF0000' })] }, { name: 'ink', cells: [cell('Style', { style: 'nope' }), cell('None')] }] }] },
+    ...theirs.sections.filter((s) => s.author).slice(0, 2)] };
+  const world = async (): Promise<{ host: DocsHost; specs: Any; old: Any; set: Any; draw: (onWait?: (call: string) => void | Promise<void>) => Promise<SheetResult> }> => {
+    const host = brandFile(read), specs = host.page('Specs'), parts = host.page('↳ File Components'), set = host.node('COMPONENT_SET');
+    set.name = 'Chip'; set.x = 0; set.y = 0; set.resize(900, 700); specs.appendChild(set);
+    const draw = async (onWait?: (call: string) => void | Promise<void>): Promise<SheetResult> => {
+      const told = async (call: string): Promise<void> => { await null; await onWait?.(call); };
+      host.wait = onWait ?? null;
+      try { return await drawSheet(host.api, specs, parts, small, { member: () => { const c = host.node('COMPONENT'); c.name = 'x'; return c; }, variable: async () => { await told('variable'); return { ...host.vars.find((v) => v.resolvedType === 'COLOR')!, resolveForConsumer: () => ({ value: { r: 1, g: 0, b: 0, a: 1 } }) } as Any; }, pause: () => told('pause') }); } finally { host.wait = null; }
+    };
+    const old = (await draw()).sheet as Any;
+    for (const f of host.styles) host.loaded.add(`${f.fontName.family}|${f.fontName.style}`);
+    host.loaded.add('Inter|Regular'); frameOf(old, 'purpose').children[0].characters = 'From before.';
+    return { host, specs, old, set, draw };
+  };
+  const newest = (w: { specs: Any; old: Any; set: Any }): Any => w.specs.children.find((n: Any) => n !== w.old && n.type === 'FRAME' && n.getSharedPluginData('prism3', SHEET_KEY));
+  const lastSection = (s: Any): Any => s.findAll((n: Any) => n.name === 'Sections')[0]?.children.slice(-1)[0], lastRow = (s: Any): Any => { const x = lastSection(s), y = x && x.children.length > 1 ? x.children.slice(-1)[0] : undefined; return y?.getSharedPluginData('prism3', AUTHOR_PRINT) ? undefined : y; }; // a finished frame to write in is somebody's to take (`out/an empty frame`)
+  /** Everything a layer holds, so one can be compared with itself later. */
+  const shape = (n: Any): Any => [n.type, n.name, n.id, n.type === 'TEXT' ? n.characters : '', n.type === 'TEXT' ? [] : n.children.map(shape)];
+  const PIECES: [string, (s: Any) => Any][] = [['the sheet', (s) => s], ['a section', lastSection], ['a row', lastRow]];
+  const gone = async (of: (s: Any) => Any, act: 'deleted' | 'taken out' | 'taken out, then the sheet deleted'): Promise<{ points: number; bad: string[] }> => {
+    const bad: string[] = [], calls = new Set<string>(); let points = 0;
+    for (let i = 0; i < 400; i++) {
+      const w = await world(); let n = -1, x: Any = null, was = '', live = false, at = '', whole = false;
+      const res = await w.draw((call) => {
+        n++; if (n !== i) return;
+        at = call; const s = newest(w), hit = s && of(s); if (!hit) return;
+        live = s.getSharedPluginData('prism3', SHEET_OPEN) === '1' || s.name.endsWith(UNFINISHED); x = hit; whole = hit === s;
+        if (act === 'deleted') { x.remove(); return; }
+        if (whole) { x.x = 7000; x.y = 90; return; }
+        w.specs.appendChild(x); was = JSON.stringify(shape(x)); if (act !== 'taken out') s.remove();
+      }).then((r) => ({ r, e: null as Any }), (e: Any) => ({ r: null as SheetResult | null, e }));
+      if (n < i) break;
+      if (!x) continue;
+      points++; calls.add(at);
+      const say = (why: string): void => { bad.push(`wait ${i}, ${at}: ${why}${res.e ? ` (${res.e.message})` : ''}`); }, page = w.specs.children.map((c: Any) => c.name).join(', ');
+      const sheetGone = act !== 'taken out' && (whole || act !== 'deleted'), movedOnly = whole && act === 'taken out';
+      if (act !== 'deleted' && !movedOnly && (x.removed || JSON.stringify(shape(x)) !== was)) say('what was taken out changed');
+      if (sheetGone) { if (res.e?.name !== 'SheetStopped' || res.e.how !== 'deleted') say('it did not end by saying the sheet was deleted'); if (live && (w.old.removed || !text(w.old).includes('From before.'))) say('the earlier sheet changed'); if (w.specs.children.length !== (act === 'deleted' ? 2 : 3)) say(`left on the page: ${page}`); }
+      else if (movedOnly) { const s = res.r?.sheet as Any; if (!res.r?.drawn || s.x !== 7000 || s.y !== 90 || s.name !== 'Chip specs' || !w.old.removed) say('a moved sheet did not finish where it was put'); }
+      else if (live) { const s = res.r?.sheet as Any; if (!res.r?.cut || res.r.drawn) say('a sheet with a part gone was called drawn'); else if (!s.name.endsWith(UNFINISHED) || w.old.removed || !text(w.old).includes('From before.')) say('the earlier sheet, or the unfinished one\'s name, changed'); if (w.specs.children.length !== (act === 'deleted' ? 3 : 4)) say(`left on the page: ${page}`); }
+      else if (!res.r?.drawn) say('a finished sheet was not called drawn');
+    }
+    for (const c of of === lastRow ? ['pause', 'variable'] : ['pause', 'variable', 'setTextStyleIdAsync', 'setFillStyleIdAsync', 'loadFontAsync']) if (!calls.has(c)) bad.push(`never tried at ${c}`);
+    return { points, bad };
+  };
+  for (const [what, of] of PIECES) for (const act of ['deleted', 'taken out', 'taken out, then the sheet deleted'] as const) {
+    if (what === 'the sheet' && act.includes('then')) continue;
+    const { points, bad } = await gone(of, act);
+    ok(points > 10 && !bad.length, `wait/${what} ${what === 'the sheet' && act === 'taken out' ? 'moved' : act}, at each of ${points} points${bad.length ? `: ${bad.length} wrong, first ${bad.slice(0, 2).join('; ')}` : ''}`);
+  }
+  {
+    // Nowhere near the component or the sheet before it, at any point, and named so a person can tell it from that one.
+    const w = await world(), seen = new Set<string>(); let wrong = 0;
+    const r = await w.draw(() => { const s = newest(w); if (!s) return; const first = s.x >= w.set.x + w.set.width && s.x >= w.old.x + w.old.width; if (!first) wrong++; seen.add(s.name); });
+    ok(wrong === 0 && [...seen].join() === 'Chip specs (unfinished)' && (r.sheet as Any).name === 'Chip specs', `place/the sheet is drawn clear of the component and of the earlier sheet from its first layer, and is named unfinished until it ends (${wrong} times over something; ${[...seen].join()})`);
+  }
+
+  // A sheet left unfinished: the plugin is closed at each point, so the draw never answers again.
+  const abandon = async (i: number): Promise<{ w: Awaited<ReturnType<typeof world>>; left: Any; reached: boolean }> => {
+    const w = await world(); let n = -1, stop: () => void = () => undefined; const closed = new Promise<void>((x) => { stop = x; });
+    // Closed: that call is never answered, so the draw goes no further and cleans nothing up.
+    await Promise.race([closed, w.draw(() => { if (++n !== i) return; stop(); return new Promise<void>(() => undefined); })]);
+    w.host.wait = null;
+    return { w, left: newest(w), reached: n >= i };
+  };
+  {
+    let points = 0; const bad: string[] = [];
+    for (let i = 0; i < 400; i++) {
+      const { w, left, reached } = await abandon(i);
+      if (!reached) break;
+      if (!left || w.old.removed) continue;
+      points++;
+      const r = await w.draw();
+      if (!left.removed || r.replaced !== 2 || r.kept || w.specs.children.filter((c: Any) => c.type === 'FRAME').length !== 1 || !text(r.sheet).includes('From before.')) bad.push(`wait ${i}: replaced ${r.replaced}, kept ${r.kept}`);
+    }
+    ok(points > 10 && !bad.length, `unfinished/left by a closed plugin at each of ${points} points: the next draw replaces it, and says nobody edited it${bad.length ? `: ${bad.length} wrong, first ${bad.slice(0, 2).join('; ')}` : ''}`);
+  }
+  const THEIRS: [string, (w: Any, s: Any) => Any][] = [
+    ['words in a frame to write in', (_w, s) => { const at = frameOf(s, 'purpose'); at.children[0].characters = 'Mine.'; return at; }],
+    ['a row reworded', (w, s) => { const t = s.findAll((x: Any) => x.type === 'TEXT' && x.characters === 'None')[0]; w.host.loaded.add(`${t.fontName.family}|${t.fontName.style}`); t.characters = 'Mine.'; return t; }],
+    ['a note', (w, s) => { const t = w.host.node('TEXT'); t.characters = 'Mine.'; s.appendChild(t); return t; }],
+    ['a shape in the row it stopped in', (w, s) => { const at = s.findAll((x: Any) => x.getSharedPluginData('prism3', SHEET_PIECE)[0] === '?')[0]; if (!at) return null; const x = w.host.node('RECTANGLE'); at.appendChild(x); return x; }],
+  ];
+  for (const [what, act] of THEIRS) {
+    let tried = 0, bad = 0;
+    for (let i = 0; i < 400; i++) {
+      const { w, left, reached } = await abandon(i);
+      if (!reached) break;
+      if (!left || w.old.removed) continue;
+      let x: Any = null; try { x = act(w, left); } catch { /* not drawn that far */ }
+      if (!x) continue;
+      tried++;
+      const r = await w.draw();
+      if (left.removed || x.removed || r.kept !== 1 || r.replaced !== 1) bad++;
+    }
+    ok(tried > 0 && !bad, `unfinished/with a person's own on it, ${what}: the next draw keeps it whole (${tried} points${bad ? `, ${bad} wrong` : ''})`);
   }
 }
 {
@@ -373,6 +497,27 @@ console.log('\nfrom the selection, through main.ts\n');
   for (let i = 0; i < 4000 && !said.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
   h.createText = was; h.ui.postMessage = post;
   is([said.find((p) => p.type === 'component-update-result')?.lines, text(page).includes('Typed as it failed.')], [['TypeError: in createText: refused', 'Somebody changed the unfinished sheet, so it stays on the page.'], true], 'main/a draw that fails after somebody wrote in the sheet says it left it there');
+}
+
+for (const how of ['deleted', 'part'] as const) {
+  // The live check's step 5, through main.ts: a section of the new sheet is taken onto the page, and the sheet is deleted, or not.
+  const h = (globalThis as Any).figma, was = h.createText, page = h.currentPage, said: Any[] = [], post = h.ui.postMessage, had = new Set(page.children.map((n: Any) => n.id));
+  h.ui.postMessage = (m: Any) => { said.push(m); post(m); };
+  let out: Any = null;
+  h.createText = () => {
+    const s = out ? null : page.children.find((n: Any) => n.type === 'FRAME' && !had.has(n.id) && n.getSharedPluginData('prism3', SHEET_KEY)), sec = s?.findAll((n: Any) => n.name === 'Properties')[0];
+    if (sec && sec.parent.children.length > 1) { out = sec; page.appendChild(sec); if (how === 'deleted') s.remove(); }
+    return was();
+  };
+  page.selection = [page.children.find((n: Any) => n.type === 'COMPONENT_SET')];
+  h.ui.onmessage({ type: 'draw-sheet' });
+  for (let i = 0; i < 4000 && !said.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
+  h.createText = was; h.ui.postMessage = post;
+  const v = said.find((p) => p.type === 'component-update-result');
+  is([v?.ok, v?.completed, v?.headline, v?.lines, !!out && !out.removed], how === 'deleted'
+    ? [false, undefined, '✗ no sheet drawn', ['The new sheet was deleted while it was being drawn, so no sheet was drawn. An earlier sheet, and anything taken out of the new one, stay as they are.'], true]
+    : [false, undefined, '✗ sheet not finished', ['Part of the new sheet was deleted or taken out while it was being drawn, so it isn’t finished.', 'It stays on the page, marked “(unfinished)”. An earlier sheet stays too.'], true],
+  how === 'deleted' ? 'main/a section taken out and the new sheet deleted: it says so in plain words, and never as an error' : 'main/a section taken out of the new sheet: it is never reported as drawn');
 }
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);

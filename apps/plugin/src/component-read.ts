@@ -102,6 +102,7 @@ export const NOT_READ = [
   'Alignment, constraints and how a layer resizes',
   'A spacing, corner or stroke of 0 with no variable',
   'Whether a stroke sits inside, outside or across the edge',
+  'A color at 0% opacity with no variable',
   'Blend modes, masks, and the shape of a drawing',
   'How far a layer is turned',
   'Letter spacing, case and paragraph spacing on text with no style',

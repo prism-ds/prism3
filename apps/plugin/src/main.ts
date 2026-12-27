@@ -85,7 +85,7 @@ import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
 import { readRecords } from './component-records';
-import { drawSheet, writtenFor, type SheetApi } from './component-sheet';
+import { SheetStopped, drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelBehind, SPEC_PANEL_PRINT, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, type SpecState } from './docs-state';
@@ -2998,6 +2998,12 @@ const SHEET_PLAN_MS = 60_000;
 const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
   const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
   const no = (why: string): void => postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: why, lines: [why], causes: [{ ...runCause('✗ no sheet drawn', ''), reasons: [why] }] }, sink);
+  // DRAFT. The new sheet was deleted, or part of it taken out, while it was drawn: said plainly, and never as a sheet drawn.
+  const gone = 'The new sheet was deleted while it was being drawn, so no sheet was drawn. An earlier sheet, and anything taken out of the new one, stay as they are.';
+  const notWhole = (): void => {
+    const headline = '✗ sheet not finished', lines = ['Part of the new sheet was deleted or taken out while it was being drawn, so it isn’t finished.', 'It stays on the page, marked “(unfinished)”. An earlier sheet stays too.'];
+    postVerdict({ type: 'component-update-result', ok: false, headline, summary: lines.join(' '), lines, causes: [{ ...runCause(headline, ''), reasons: lines }] }, sink);
+  };
   let left = false;
   try {
     const page = figma.currentPage, picked = page.selection;
@@ -3029,6 +3035,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     });
     // Somebody may have moved the sheet to another page, or gone to one: then Figma may refuse this, and the sheet is drawn all the same.
     if (o.sheet) try { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); } catch { /* it stands, and the result says so */ }
+    if (o.cut) return notWhole();
     // A file with no brand lacks every color and style the parts bind: one fact, said once.
     const bare = o.misses.includes('color/background/primary'), lacks = o.misses.filter((m) => !(bare && /^color\/| text style$/.test(m)));
     const items = [
@@ -3041,6 +3048,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
     postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
   } catch (e) {
+    if (e instanceof SheetStopped) return e.how === 'deleted' ? no(gone) : notWhole();
     const why = failureDetail(e), lines = [why, ...(left ? ['Somebody changed the unfinished sheet, so it stays on the page.'] : [])];
     postVerdict({ type: 'component-update-result', ok: false, headline: '✗ sheet failed', summary: lines.join(' '), lines, causes: [runCause('✗ sheet failed', why)] }, sink);
   }

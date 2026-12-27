@@ -51,6 +51,9 @@ export class DocsHost {
   dev: { url: string; name: string; nodeId: string; inheritedNodeId?: string }[] = []; devReads = 0; noDev = false;
   /** A note the host refuses. */
   badNote: ((n: Any) => boolean) | null = null;
+  /** Run at each call Figma answers later, before it answers: where a person can work on the file in the middle of a draw.
+   *  One that never answers is the plugin being closed. */
+  wait: ((call: string) => void | Promise<void>) | null = null;
   /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
   failInstance = Infinity;
   /** On: an instance lists none of its component's properties, as Figma does until the turn after the part was made (#4900). */
@@ -114,6 +117,7 @@ export class DocsHost {
       },
       setBoundVariable: (f: string, v: Any) => { host.writes++; own.boundVariables = { ...((own.boundVariables ?? {}) as object), [f]: { type: 'VARIABLE_ALIAS', id: v.id } }; },
       setTextStyleIdAsync: async (id: string) => {
+        if (host.wait) await host.wait('setTextStyleIdAsync');
         const s = host.styles.find((x) => x.id === id);
         if (!s) throw new Error(`in setTextStyleIdAsync: no style ${id}`);
         if (!host.loaded.has(faceKey(s.fontName))) throw new Error(`in setTextStyleIdAsync: unloaded font "${s.fontName.family} ${s.fontName.style}"`);
@@ -122,7 +126,7 @@ export class DocsHost {
         if (host.instanceAbove(self, true)) raw._over.add('textStyleId');
       },
       setEffectStyleIdAsync: async (id: string) => { const s = host.effects.find((x) => x.id === id); if (!s) throw new Error(`in setEffectStyleIdAsync: no style ${id}`); host.writes++; Object.assign(own, { effectStyleId: id, effects: s.effects }); },
-      setFillStyleIdAsync: async (id: string) => { const s = host.paints.find((x) => x.id === id); if (!s) throw new Error(`in setFillStyleIdAsync: no style ${id}`); host.writes++; Object.assign(own, { fillStyleId: id, fills: s.paints }); },
+      setFillStyleIdAsync: async (id: string) => { if (host.wait) await host.wait('setFillStyleIdAsync'); const s = host.paints.find((x) => x.id === id); if (!s) throw new Error(`in setFillStyleIdAsync: no style ${id}`); host.writes++; Object.assign(own, { fillStyleId: id, fills: s.paints }); },
       applyAnimationStyle: (id: string) => { if (!host.animations.some((x) => x.id === id)) throw new Error(`in applyAnimationStyle: no style ${id}`); host.writes++; own.animationStyleId = id; return id; },
       getStyledTextSegments: (f: string[] = []) => {
         const end = String(own.characters).length, links = (own._links ?? []) as { start: number; end: number; to: Any }[];
@@ -149,7 +153,7 @@ export class DocsHost {
       setReactionsAsync: async (v: Any[]) => { host.writes++; own._moves = v; if (host.instanceAbove(self, true)) raw._over.add('reactions'); },
       addDevResourceAsync: async (url: string, name?: string) => { if (host.dev.some((d) => d.nodeId === raw.id && d.url === url)) throw new Error('in addDevResourceAsync: the node has a dev resource with this url'); host.writes++; host.dev.push({ url, name: name ?? url, nodeId: raw.id }); },
       getDevResourcesAsync: async () => { host.devReads++; if (host.noDev) throw new Error('in getDevResourcesAsync: not here'); const ids = new Set([raw.id, ...host.quiet(() => raw.findAll(() => true)).map((n: Any) => n.id)]); return host.dev.filter((d) => ids.has(d.nodeId)); },
-      getMainComponentAsync: async () => raw.mainComponent,
+      getMainComponentAsync: async () => { if (host.wait) await host.wait('getMainComponentAsync'); return raw.mainComponent; },
       // The grid the old tables are drawn in: a cell's place, and nothing of its tracks' widths.
       appendChildAt: (c: Any, r: number, col: number) => { raw.appendChild(c); c.gridRowAnchorIndex = r; c.gridColumnAnchorIndex = col; },
       setGridChildPosition: (r: number, col: number) => { host.writes++; own.gridRowAnchorIndex = r; own.gridColumnAnchorIndex = col; },
@@ -243,7 +247,7 @@ export class DocsHost {
     return {
       root: { get children() { return host.pages; }, findAllWithCriteria: (c: { types: string[] }) => host.pages.flatMap((p) => p.findAllWithCriteria(c)) },
       loadAllPagesAsync: async () => undefined,
-      loadFontAsync: async (f: Any) => { if (host.refuse.has(faceKey(f))) throw new Error('no font'); host.loaded.add(faceKey(f)); },
+      loadFontAsync: async (f: Any) => { if (host.wait) await host.wait('loadFontAsync'); if (host.refuse.has(faceKey(f))) throw new Error('no font'); host.loaded.add(faceKey(f)); },
       createFrame: () => host.fresh('FRAME'), createText: () => host.fresh('TEXT'), createComponent: () => host.fresh('COMPONENT'),
       combineAsVariants: (ns: Any[], parent: Any) => { const s = host.fresh('COMPONENT_SET'); for (const n of ns) s.appendChild(n); parent.appendChild(s); return s; },
       getLocalTextStylesAsync: async () => host.styles,

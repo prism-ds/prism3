@@ -71,6 +71,10 @@ const cellOf = (v: ReadPaint, w: Words, color: boolean): SheetCell => {
   return { text: `${v.raw} · ${SHEET_WORDS.raw}`, ...(color && v.raw.startsWith('#') ? { paint: { hex: v.raw } } : {}) };
 };
 
+/** A raw color at 0% draws nothing: a stroke of ours made before #5637 is one, there to hold the border's space (#5434 B). The
+ *  sheet says it leaves these out (`NOT_READ`). One bound to a variable is shown, since its variable is a choice. */
+const unseen = (v: ReadPaint): boolean => 'raw' in v && v.raw.endsWith(' 0%');
+
 /**
  * A block's rows as tables: one axis across the top, one table for each value of the others. The first table is whole and
  * each later one holds only the rows that differ from it, so a component with twelve combinations isn't twelve copies.
@@ -188,7 +192,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   add('spacing', 'Spacing and size', `A number after a dot is the pixel value in this file.${several(spacing)}`, spacing);
   const type = tables(r, r.type, r.typeKey, size, (parts) => new Map(parts.map((p) => [partName(p.part), cellOf(p.type, w, false)])));
   add('type', 'Type', `Text styles, or the font as it is set where there is none.${several(type)}`, type);
-  const colors = tables(r, r.colors, r.colorKey, state, (parts) => new Map(parts.flatMap((p) => Object.entries(p.roles).flatMap(([role, paints]) => paints.map((v, i): [string, SheetCell] => [`${partName(p.part)}, ${role}${i ? ` ${i + 1}` : ''}`, cellOf(v, w, true)])))), true);
+  const colors = tables(r, r.colors, r.colorKey, state, (parts) => new Map(parts.flatMap((p) => Object.entries(p.roles).flatMap(([role, paints]) => paints.flatMap((v, i): [string, SheetCell][] => (unseen(v) ? [] : [[`${partName(p.part)}, ${role}${i ? ` ${i + 1}` : ''}`, cellOf(v, w, true)]]))))), true);
   add('color', 'Color', `Each swatch is bound to the variable it names.${several(colors)}`, colors);
   const effects = tables(r, r.effects, r.effectKey, state, (parts) => new Map(parts.flatMap((p) => [...p.effect.map((v, i): [string, SheetCell] => [`${partName(p.part)}, effect${i ? ` ${i + 1}` : ''}`, cellOf(v, w, false)]), ...(p.opacity ? [[`${partName(p.part)}, opacity`, cellOf(p.opacity, w, false)] as [string, SheetCell]] : [])])));
   add('effects', 'Effects', `Shadows, blurs and opacity.${several(effects)}`, effects);

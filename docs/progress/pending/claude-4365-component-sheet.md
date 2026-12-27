@@ -20,6 +20,11 @@
 - A frame to write in is marked and printed as soon as it's made. Printed at the end, words typed meanwhile were recorded as Prism3's own, and the next draw deleted them.
 - When an earlier sheet's writing arrives for a frame somebody has just written in, both stay.
 - Each finished piece is printed too, and read again before the measurements go on. If anything was added, reworded or taken out, the sheet gets no print, so the next draw keeps it as an edited one.
+- **Tried in Figma at `c45e7502`, and taken apart there.** Deleting the new sheet while it drew ended the run with Figma's own error. Now nothing is put in a sheet, a section or a row that somebody has deleted or taken out (`put`). The sheet deleted ends the run in plain words, and the earlier sheet and whatever was taken out are as they were. A row or a section gone ends only what was going in it: the rest is drawn, but the result says the sheet isn't finished, never that a sheet was drawn, and no earlier sheet makes way for it.
+- **It's drawn clear of everything from its first layer,** and named "(unfinished)" until it ends. It was built at 0,0, on top of the component. At the end it takes the place of the sheet it replaced.
+- **An unfinished sheet left behind** (the plugin closed, or a deleted one brought back with Undo) is known as one, and each piece keeps its own print. The next draw replaces it if it holds only what was drawn, and keeps it whole if it holds anything of somebody's.
+- The earlier sheets are read first, then the writing moves and they go in one step, so nobody can delete the new sheet between the two.
+- `docs-shim.ts` has `wait`: a hook at every call Figma answers later. The tests delete or move the sheet, a section and a row at each one, and close the plugin at each one.
 - A draw that fails takes its layers back, unless somebody has already changed the sheet. Then the sheet stays and the failure says so.
 - A sheet somebody moves while it's drawn stays where they put it, and a failure after that leaves it there.
 - **Anything somebody takes out of an unfinished sheet is theirs.** The clean-up used to remove every layer the draw had made that wasn't in the sheet, which also took a frame somebody had written in and dragged out. Each layer is now noted when it's put in the sheet. One that was put in and is no longer there stays, wherever it went, whether the draw failed or the sheet was deleted. Going by finished pieces alone would still have lost an unfinished row, or one cell of a row.
@@ -29,7 +34,10 @@
 
 **DRAFTS for the owner:** every word on the sheet and in the panel, but "Needs an author" and the five statuses.
 
+**A raw color at 0% has no row.** Button's stroke read `#000000 0% · raw` on a set built before #5637. It holds the border's space and draws nothing, and the owner already had the consistency audit skip it (#5434 B). The sheet does the same, and lists it among what it leaves out. A color bound to a variable keeps its row, at 0% too.
+
 **Traps.**
+- A plugin closed in the middle of writing one text can leave that one empty text layer on the page.
 - `main.js` is the file with little room (`size-budget.json`), so everything that needs no Figma runs in the panel. #6291 freed 1105 KB there first.
 - The release build refuses `node:` anywhere in `main.js`, and minifying turns a property called `node` into it. `targetOf` returns `target` for that reason.
 - Figma puts each new layer on the open page until it is moved, so every layer the drawing makes is listed and taken back if a draw fails (#5821).
