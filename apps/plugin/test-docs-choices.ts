@@ -448,6 +448,15 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await file({ choice: 'all', added: ['b'] });
   await adds({ added: [], list: ['a'] }, { tables: ['c'], added: ['c'], list: ['a', 'c'] });
   ok(guide().choice === 'all' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b']), `stale save: an add over All, set in another panel, leaves the file on All (${JSON.stringify(guide())})`);
+  // #4882: a sheet picked in Docs queues nothing, so the file reads what the list gained off the list. A panel that knew only
+  // `a` picks `c`, then unpicks `a`; `b`, picked in another panel, stays both times. (mutation: the gained keys not read off
+  // the list → `a pick adds`)
+  await file({ added: [] });
+  await adds({ added: [], list: ['a'] }, { added: [], list: ['a', 'c'] });
+  ok(eq(guide().list, ['a', 'b', 'c']) && eq(guide().added, []), `stale save: a pick adds its table and keeps another panel's, queueing nothing (${JSON.stringify(guide())})`);
+  await file({ added: [] });
+  await adds({ added: [], list: ['a'] }, { added: [], list: [] });
+  ok(eq(guide().list, ['b']) && guide().choice === 'chosen', `stale save: a pick removes only what this panel unpicked (${JSON.stringify(guide())})`);
   const add = (await agent('panels-add')).verdict;
   ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
 }

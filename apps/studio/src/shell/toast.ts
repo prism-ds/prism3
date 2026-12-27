@@ -12,7 +12,7 @@ import { h, hook } from './dom';
 
 export const TOAST_MS = 6000;
 /** The bars a page keeps at its foot, with buttons in them: Start's review, Components' and Draw's. */
-const FEET = '.p3-review-foot, .p3-cp-bar, .p3-sg-actbar';
+const FEET = '.p3-review-foot, .p3-cp-bar';
 export type Toast = { readonly node: HTMLElement; readonly say: (words: string) => void; readonly hide: () => void };
 
 export const mountToast = (role: string, cleanups: (() => void)[]): Toast => {
