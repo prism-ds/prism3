@@ -36,8 +36,8 @@
  *     `/icon swap slot root conflict` and `/icon swap slot overlap conflict`.
  *
  * COUNTED AND PRINTED (#6631): every kind here, made beside an edit already there, moves the count and the print a choice is held
- * by (`survival/<kind> printed`). A kind added to the table is asked too. Mutation: a kind's paths left out of the list handed to
- * `editsPrintOf` → that kind's arm.
+ * by (`survival/<kind> printed`). A kind added to the table is asked too. Mutation: the variant's own path (`.`) left out of the list in
+ * `editsPrintOf` → every one of them, the edit already there being printed no longer.
  *
  * UPDATES OFF (#2956, owner decisions 2026-11-17): `survival/off auto` (an update that cannot apply around a hand edit
  * turns the set's updates off by itself, the rest still written), `/off reopen` (a fresh check reads the mark off the
