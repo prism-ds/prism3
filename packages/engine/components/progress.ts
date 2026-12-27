@@ -357,7 +357,7 @@ export const progress: ComponentDef = {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'number formatting — the value text defaults to a percentage through Intl.NumberFormat ("45%", "%45", "45 %"), and a concrete amount ("45 MB of 100 MB", "Step 3 of 5") is localized with its word order. Neither the value text nor the label is truncated: both wrap.',
+          'number formatting — the value text defaults to a percentage through Intl.NumberFormat ("45%", "%45", "45 %"), and a concrete amount ("45 MB of 100 MB", "Step 3 of 5") is localized with its word order. The value text and the label are never truncated: both wrap.',
       },
       {
         class: 'localization',

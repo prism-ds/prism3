@@ -49679,7 +49679,7 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
     const textsOf = (root: unknown): string => flat(root as TNode).filter((n) => n.type === 'TEXT').map((n) => `${n.name} ${n.maxWidth ?? '-'} ${n.textAlignHorizontal ?? '-'}`).join(', ');
     const tally = (roots: unknown[]): string => [...roots.map(textsOf).reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>())].map(([t, n]) => `${n}x[${t}]`).sort().join(' ');
     const got = tally(set.map((p) => p.root));
-    ok(got === '1x[label - -, valueComplete 176 RIGHT] 1x[label - -] 2x[label - -, value 176 RIGHT] 2x[ringValueComplete 156 RIGHT] 2x[] 4x[ringValue 156 RIGHT]',
+    ok(got === '1x[label - -, valueComplete 176 RIGHT] 1x[label - -] 2x[] 2x[label - -, value 176 RIGHT] 2x[ringValueComplete 156 RIGHT] 4x[ringValue 156 RIGHT]',
       `#6432 progress value: every value stops at half its row (176 of 360, 156 of 320) and ends at the end edge, "100%" included, and the label has neither (${got})`);
     const back = set.filter((p) => JSON.stringify(mirrorPlan(progress, mirrorPlan(progress, p))) !== JSON.stringify(p)).length, turned = tally(set.map((p) => mirrorPlan(progress, p).root));
     const field = componentDefs.find((d) => d.id === 'field-message')!, fp = field.anatomy!.parts, words = Object.keys(fp).find((n) => fp[n]!.kind === 'text')!;
@@ -53214,8 +53214,8 @@ arm: {
   const sorted = (r: Record<string, unknown> | undefined): string => JSON.stringify(Object.entries(r ?? {}).map(([k, v]) => `${k.replace(/Left|Right/, 'Side')}=${v}`).sort());
   // A node without what mirroring may change; padding, corners and strokes keep their values, whichever side they are on.
   const kept = ([path, n]: [string, N]): string => {
-    const { children: _c, primaryAxisAlignItems: _p, counterAxisAlignItems: _a, cornerEdge: _e, nextEdge: _n, loneSpaceBetween: _l, bound, paddingPx, glyphSvg, pin, ...rest } = n;
-    return JSON.stringify([path, rest, sorted(bound), sorted(paddingPx), glyphSvg?.replace(/ d="[^"]*"/g, ''), pin?.inset]);
+    const { children: _c, primaryAxisAlignItems: _p, counterAxisAlignItems: _a, cornerEdge: _e, nextEdge: _n, loneSpaceBetween: _l, textAlignHorizontal: side, bound, paddingPx, glyphSvg, pin, ...rest } = n;
+    return JSON.stringify([path, rest, side !== undefined, sorted(bound), sorted(paddingPx), glyphSvg?.replace(/ d="[^"]*"/g, ''), pin?.inset]);
   };
   const notBack: string[] = [], lost: string[] = [], strayed: string[] = [], unturned: string[] = [];
   const flowOf = (n: N): string[] => n.children.filter((c) => !c.pin && !c.absoluteInset && !c.absoluteCenter && !c.cornerInset && !c.footPin && !c.atNextStart).map((c) => c.name);
@@ -53229,6 +53229,7 @@ arm: {
     const was = new Map(a);
     for (const [path, n] of b) {
       const o = was.get(path)!, says = d.anatomy?.parts[n.name]?.mirror;
+      if (o.textAlignHorizontal && n.textAlignHorizontal === o.textAlignHorizontal) unturned.push(`${where} ${n.name}'s lines`);   // #6432
       if (says === 'reverses') { if (n.layoutMode === 'HORIZONTAL' && flowOf(o).length > 1) { turned++; if (flowOf(n).join() !== flowOf(o).reverse().join()) unturned.push(`${where} ${n.name}`); } }
       else if (JSON.stringify([n.bound, n.paddingPx, n.primaryAxisAlignItems, n.counterAxisAlignItems, flowOf(n)]) !== JSON.stringify([o.bound, o.paddingPx, o.primaryAxisAlignItems, o.counterAxisAlignItems, flowOf(o)])
         || (says === undefined && n.glyphSvg !== o.glyphSvg)) strayed.push(`${where} ${n.name}`);
