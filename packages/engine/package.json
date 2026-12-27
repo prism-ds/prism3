@@ -2,6 +2,7 @@
   "name": "@prism3/engine",
   "version": "0.5.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "sideEffects": false,
   "description": "The Prism3 token-generation engine \u2014 dependency-free TypeScript, run via tsx. No build step: the `exports` map below points at the .ts sources, which the surfaces bundle themselves.",

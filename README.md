@@ -101,3 +101,10 @@ checklist lives in [`CONTRIBUTING.md`](CONTRIBUTING.md) §3.
 - [`docs/07-e2e-journey.md`](docs/07-e2e-journey.md) — the designer ↔ developer ↔ agent pipeline and the portable-core architecture.
 - [`docs/10-figma-materialization.md`](docs/10-figma-materialization.md) — the `emit-figma` contract (the Figma-target shape).
 - [`docs/01-token-architecture.md`](docs/01-token-architecture.md) — the architecture spec + Theme Schema contract.
+
+## License
+
+<!-- DRAFT (#6048): wording for the owner. -->
+
+All rights reserved: see [`LICENSE`](LICENSE). Fonts, icons, provider marks and code from others keep their own
+licenses, which [`NOTICE.md`](NOTICE.md) lists.
