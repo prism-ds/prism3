@@ -129,6 +129,8 @@ const toMain = async (m: unknown): Promise<void> => {
   (host.ui as { onmessage: (m: unknown) => void }).onmessage(m);
   for (let i = 0; i < 60; i++) await settle();
 };
+/** The page's request for the catalog, and its answer: the read hands the thread back as it goes (#4882). */
+const catalogNow = async (): Promise<any> => { posted.length = 0; await toMain({ type: 'style-guide-catalog-request' }); const of = () => posted.find((m) => m.type === 'style-guide-catalog'); await until(() => !!of()); return of()?.catalog; };
 /** One command over the desktop bridge's path; its result. */
 const agent = async (cmd: string, args: Record<string, unknown>): Promise<any> => {
   const c = envelope(cmd, args);
@@ -213,9 +215,7 @@ section('panels-add — Docs › Usage panels\' add');
 /* ── style-guide-select ──────────────────────────────────────────────────────────────────────────────────── */
 section('style-guide-select — Docs › Style guides\' selection and add');
 {
-  posted.length = 0;
-  await toMain({ type: 'style-guide-catalog-request' });
-  const cat = posted.find((m) => m.type === 'style-guide-catalog')?.catalog;
+  const cat = await catalogNow();
   const keys: string[] = (cat?.tables ?? []).map((t: any) => t.key);
   ok(same(keys, KEYS), `fixture: the catalog the page lists has the tables typed here (${JSON.stringify(keys)})`);
   const r = await agent('style-guide-select', { tables: [KEYS[1]] });
@@ -249,9 +249,7 @@ section('style guides\' choice — the panel and the agent give one answer (#541
   // are typed. Mutations, each failing by name: `styleGuideSelect` ignoring `choice` → `#5410 choice/agent`; `updateFile`
   // listing no guides → `#5402 guides/listed`; drawing none on the confirm → `#5402 guides/drawn`.
   const panelLists = async (): Promise<string[]> => {
-    posted.length = 0;
-    await toMain({ type: 'style-guide-catalog-request' });
-    const cat = posted.find((m) => m.type === 'style-guide-catalog')?.catalog;
+    const cat = await catalogNow();
     return [...guidesRunOf(cat, readSaved(readDocSettings(root as never).styleGuide))].map((i) => cat.tables[i].key);
   };
   const agentLists = async (): Promise<string[]> => (await agent('update-file', {}))?.result?.data?.updateFile?.groups?.guides;

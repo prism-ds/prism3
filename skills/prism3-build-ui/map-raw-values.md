@@ -17,7 +17,7 @@ For each raw value, in order:
    `field.border.*` role, a `padding`, `gap` or `margin` a `space.*` step, a `border-radius` a `radius.*` step, a
    `border-width` a `border-width.*` step, a `transition-duration` a `motion.duration.*` role (`prism3-motion` says
    when a preset fits instead), and a `font-size` a `type.*` composite, applied whole. The element narrows it: an
-   input's edge is `field.border.rest`, a card on the page is `foreground.primary`, a link is `text.link.default`.
+   input's edge is `field.border.rest`, a card on the page is `foreground.primary`, a link is `text.link.rest`.
 2. **Read each candidate's metadata in the `.ai.json`.** Drop a role whose `avoid_when` names this use, or whose
    `sits_on` doesn't list the surface the value sits on. Keep a role with a `usage_limit` only for what the limit
    allows.
@@ -64,7 +64,7 @@ or a gap stays as it was until someone decides.
 | `#67696b` | `.meta` `color` | secondary text | `text.secondary` | exact | `field.placeholder`, `disabled.on-fill` and `inverse.field.border.rest` have the same value. `foreground.primary` is in its `sits_on`. |
 | `12px` | `.meta` `font-size` | a meta line | `type.body.xs.*` | exact | `type.caption.lg.*` is 12px too. A meta line among body text is body xs (rule 5). |
 | `200ms` | `a` `transition` | how long the color change runs | `motion.duration.normal` | exact | Under reduced motion it is `motion.duration-reduced.normal`. |
-| `#2563eb` | `a` `color` | a link | `text.link.default` | semantic | ΔE00 2.30 from `#0060e2`. |
+| `#2563eb` | `a` `color` | a link | `text.link.rest` | semantic | ΔE00 2.30 from `#0060e2`. |
 | `#6b7280` | `.note` `color` | secondary text | `text.secondary`? | ambiguous | ΔE00 6.93 from `#67696b`, outside the tolerance. Nearest by value is `border.tertiary` (6.23), a border: matching by value binds text to it. |
 | `#e9e9e9` | `input` `border` | an input's edge | `field.border.rest`? | ambiguous | `border.primary` has this value exactly, but its `avoid_when` rules it out where 3:1 is required, and sends an input to `field.border.rest`. That is `#808284`, ΔE00 28.39 away, so the input darkens. |
 | `10px` | `.row` `gap` | a gap | `space.100` or `space.150`? | ambiguous | 2px from each step (8px and 12px). |

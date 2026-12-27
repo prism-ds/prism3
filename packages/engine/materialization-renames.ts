@@ -123,8 +123,6 @@ export type MaterializationRule = {
    *  placeholder {{ENGINE_VERSION}} as the whole single-quoted string, here and in `test.ts`'s
    *  `EXPECTED_SINCE`, and the fold fills in the version it assigns (#1816, `fold-stamps.ts`). */
   since: string;
-  /** What moved and why, to `INVERSE_GAPS`' standard: enough that a reader can weigh the decision. */
-  why: string;
   domain: (collection: string, name: string, root: string) => boolean;
   map: (collection: string, name: string, root: string) => string;
 };
@@ -194,16 +192,6 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
   {
     id: 'namespace-and-core-tier-1097',
     since: '0.27.0',
-    why:
-      'Every variable took the brand namespace as its first segment and the primitives took a `core` tier '
-      + 'under it: `color/background/primary` became `<root>/color/background/primary`, and '
-      + '`palette/red/550` became `<root>/core/palette/red/550`. Both halves are one rule because a '
-      + 'primitive is in the domain of both and two rules claiming one key is what `multiplyClaimed` '
-      + 'refuses. The point of the namespace is that a client\'s variables sit in their own folder rather '
-      + 'than colliding with whatever else a shared file holds, and the point of the tier is that after it '
-      + 'a variable\'s name IS its DTCG path — `prism.core.palette.red.550` (#1102) with slashes for dots. '
-      + 'Figma STYLES keep the transform they already had and drop both segments; that exception is stated '
-      + 'in `docs/10` because "names track their DTCG path" is now true with one exception, where it was true without one.',
     // POSITIONAL, and the two halves read in opposite directions on purpose.
     //
     // The domain asks whether the name is ALREADY rooted, which is the idempotence question and the only
@@ -238,16 +226,6 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
   {
     id: 'brand-roots-1283',
     since: '0.50.0',
-    why:
-      'The shipped brands took per-brand root namespaces: aurora `prism/*` -> `ads/*`, harbor '
-      + '`prism/*` -> `hds/*` and the third example brand `prism/*` -> `wds/*`, following the `<brand>ds` '
-      + 'convention the reference brand uses (`refds`). '
-      + '`prism` and `pds3` are now RESERVED for a future canonical default theme, so no named brand may '
-      + 'declare either — all three had been sitting on `prism` by inheriting the engine default rather '
-      + 'than by choosing it, the third because the standard dialect had no way to declare one at all. Only the FIRST SEGMENT moves: every token name below the root is '
-      + 'byte-identical, which is why `token-contract.ts --check` reports the guaranteed surface unchanged '
-      + '(the contract is keyed below the configurable root). For a Figma file this is still a rename of '
-      + 'every variable the brand owns, which is exactly what this register exists to record.',
     // ROOTED ON BOTH SIDES, so this and #1097 partition the keys rather than compete for them: #1097
     // now refuses a name already wearing a retired root, and this one requires exactly that.
     //
@@ -264,17 +242,6 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
   {
     id: 'color-one-collection-1148',
     since: '0.30.0',
-    why:
-      'The two color tiers became one, and the surviving tier is the one holding the VALUES, so its '
-      + 'variables gave up the `appearance/` segment #1013 gave them: `<root>/color/appearance/text/primary` '
-      + 'is now `<root>/color/text/primary`. The short names are not new — they are the names the pointer '
-      + 'tier had, taken over by the tier that can actually re-theme, which is the whole of #1148. The '
-      + 'pointer tier itself is DELETED rather than renamed, and its 130 rows leaving the emission is a '
-      + 'REMOVAL this rule deliberately does not claim: they are claimed by exactly the same keys arriving '
-      + 'from the value tier, one per short name, so claiming them here would put two claims on one name. '
-      + 'THE DIRECTION IS FORCED BY THE FIGMA API, not chosen: `Variable.variableCollectionId` is readonly, '
-      + 'so a variable can never be re-parented and only the collection holding the values can take the '
-      + 'short name. See `COLLECTION_RENAMES` in `rename-map.ts` for the collection half.',
     // ROOTED ON BOTH SIDES, which is what keeps this rule and #1097's disjoint rather than competing for
     // the same key: #1097's domain is `!startsWith(root)` and this one's requires the root, so no key is
     // ever in both and `multiplyClaimed` has nothing to report. A pre-#1097 `color/appearance/*` name
@@ -295,7 +262,52 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
     domain: (collection, name, root) => collection === 'color' && name.startsWith(`${root}/color/appearance/`),
     map: (_collection, name, root) => `${root}/color/${name.slice(`${root}/color/appearance/`.length)}`,
   },
+  {
+    id: 'link-rest-brand-twins-4165',
+    since: '{{ENGINE_VERSION}}',
+    // The contract records #4165's rename for the four `color/*` variables, and `DEPRECATIONS` renames those. A file with two
+    // brands also holds a hidden twin of each per appearance, `<root>/brand/<appearance>/color/<role>`, which is no contract path.
+    domain: (collection, name, root) => collection === 'brand' && name.startsWith(`${root}/brand/`) && /\/(?:text|icon)\/link\/default$/.test(name),
+    map: (_collection, name) => name.replace(/default$/, 'rest'),
+  },
 ];
+
+/** What each rule moved and why, by id: enough that a reader can weigh the decision. Kept out of the rules because every script
+ *  an agent pastes carries those, and each has a size limit (#4165). */
+export const MATERIALIZATION_RENAME_WHY: Record<string, string> = {
+  'namespace-and-core-tier-1097':
+    'Every variable took the brand namespace as its first segment and the primitives took a `core` tier '
+    + 'under it: `color/background/primary` became `<root>/color/background/primary`, and '
+    + '`palette/red/550` became `<root>/core/palette/red/550`. Both halves are one rule because a '
+    + 'primitive is in the domain of both and two rules claiming one key is what `multiplyClaimed` '
+    + 'refuses. The point of the namespace is that a client\'s variables sit in their own folder rather '
+    + 'than colliding with whatever else a shared file holds, and the point of the tier is that after it '
+    + 'a variable\'s name IS its DTCG path — `prism.core.palette.red.550` (#1102) with slashes for dots. '
+    + 'Figma STYLES keep the transform they already had and drop both segments; that exception is stated '
+    + 'in `docs/10` because "names track their DTCG path" is now true with one exception, where it was true without one.',
+  'brand-roots-1283':
+    'The shipped brands took per-brand root namespaces: aurora `prism/*` -> `ads/*`, harbor '
+    + '`prism/*` -> `hds/*` and the third example brand `prism/*` -> `wds/*`, following the `<brand>ds` '
+    + 'convention the reference brand uses (`refds`). '
+    + '`prism` and `pds3` are now RESERVED for a future canonical default theme, so no named brand may '
+    + 'declare either — all three had been sitting on `prism` by inheriting the engine default rather '
+    + 'than by choosing it, the third because the standard dialect had no way to declare one at all. Only the FIRST SEGMENT moves: every token name below the root is '
+    + 'byte-identical, which is why `token-contract.ts --check` reports the guaranteed surface unchanged '
+    + '(the contract is keyed below the configurable root). For a Figma file this is still a rename of '
+    + 'every variable the brand owns, which is exactly what this register exists to record.',
+  'color-one-collection-1148':
+    'The two color tiers became one, and the surviving tier is the one holding the VALUES, so its '
+    + 'variables gave up the `appearance/` segment #1013 gave them: `<root>/color/appearance/text/primary` '
+    + 'is now `<root>/color/text/primary`. The short names are not new — they are the names the pointer '
+    + 'tier had, taken over by the tier that can actually re-theme, which is the whole of #1148. The '
+    + 'pointer tier itself is DELETED rather than renamed, and its 130 rows leaving the emission is a '
+    + 'REMOVAL this rule deliberately does not claim: they are claimed by exactly the same keys arriving '
+    + 'from the value tier, one per short name, so claiming them here would put two claims on one name. '
+    + 'THE DIRECTION IS FORCED BY THE FIGMA API, not chosen: `Variable.variableCollectionId` is readonly, '
+    + 'so a variable can never be re-parented and only the collection holding the values can take the '
+    + 'short name. See `COLLECTION_RENAMES` in `rename-map.ts` for the collection half.',
+  'link-rest-brand-twins-4165': 'A resting link is `rest` (owner, #4165). The contract renames the four colors; this renames the hidden twin each one has per appearance.',
+};
 
 /**
  * A name DELETED from the emission, with no image — the register a pure removal is recorded in.
@@ -440,6 +452,17 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
       + 'color, not a rename: the glass role keeps its name and re-points. The token contract records the primitive as '
       + 'brand-dependent, so it is unmoved.',
     domain: (collection, name) => collection === 'core' && name === 'refds/core/palette/neutral-900-alpha/70',
+  },
+  {
+    id: 'text-tertiary-removed-6693',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Text has two tiers (owner, Q-VB4 C, 2026-12-26, #6693). The third reached 3:1, too little for body text, so '
+      + '`color/text/tertiary` and `color/inverse/text/tertiary` leave every brand, with their hidden twins in a file that '
+      + 'holds two brands. Nothing replaces them. An update deletes neither: Clean up lists the two, and a twin goes only once '
+      + 'no variable reads it. `color/icon/tertiary` stays.',
+    domain: (collection, name) => (collection === 'color' && /^[^/]+\/color\/(?:inverse\/)?text\/tertiary$/.test(name))
+      || (collection === 'brand' && /^[^/]+\/brand\/[^/]+\/color\/(?:inverse\/)?text\/tertiary$/.test(name)),
   },
 ];
 

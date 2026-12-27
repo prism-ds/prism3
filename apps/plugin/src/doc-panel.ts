@@ -93,6 +93,8 @@ export const DOC_PANEL_KEY = 'docPanel';
 /** What the panel held when it was drawn, and the plan it was drawn from. Shared, so another tool can read them. */
 export const DOC_PANEL_PRINT = 'docPanelPrint';
 export const DOC_PANEL_PLAN = 'docPanelPlan';
+/** What an untouched panel prints as once its List items hold a nested Title (#2456, `recordBarePrints`). */
+export const DOC_PANEL_BARE = 'docPanelBare';
 /** The sets Related's names linked to when the panel was drawn, by def id (#2970): a set built, rebuilt or deleted since
  *  makes the panel due, so its links never point at a node that is gone or miss one that is now there. */
 export const DOC_PANEL_LINKS = 'docPanelLinks';
@@ -160,9 +162,11 @@ const SIZE: DocBlockSize = 'sm';
  *  reads on that mode's ground, so a provider's black mark is no longer drawn on the dark one (#5242), and its caption names the style it shows (`Dark · White`) when that is not the default.
  *  11: each anatomy entry's disc, and every Field label, centered on the description's first line (#5250, owner
  *  decision C): the disc in a `marker-slot` padded down, the label in the template's `label-cell`.
+ *  12: List item's text is a nested Title (#2456), so each Do and Don't line, typed on the text layer that goes, is
+ *  written again.
  *  The as-built ledger records it per set (`panel`, `main.ts` `ledgerNow`), so a raise
  *  makes a lead set due in Update file's check even when its set is current (#3205, the format-due credit). */
-export const PANEL_FORMAT = 11;
+export const PANEL_FORMAT = 12;
 /** THE TITLES (#2970 item 5, owner decision): the panel's title and each section's, in px, with their letter-spacing
  *  in percent. The tracking is the studio's: its 20px page titles take `ls-tightest` (−4%) and its 16px section titles
  *  `ls-tighter` (−3%), the default theme's values (`theme.ts` `LETTER_SPACINGS`). Written over the block's text style,
@@ -190,14 +194,18 @@ export const entryPads = (field: PNode | undefined): { disc: number; field: numb
 };
 /** The first lines the panel lines up (#5250): the template's sm Field label and description line heights, in px, as
  *  `label/description`, or empty with no template. Recorded on each panel (`DOC_PANEL_LINE`) and on the as-built
- *  ledger's lead sets, so a brand's type change makes the panels due. */
+ *  ledger's lead sets, so a brand's type change makes the panels due. `/title` follows once the template's List items hold
+ *  a nested Title (#2456): a panel drawn before that lost its Do and Don't lines when they gained it. */
 export const firstLineKey = (api: Pick<PanelApi, 'root'>): string => {
   const field = (findDocBlock(api)?.children ?? []).find((m) => m.name === docBlockVariant('Field', SIZE));
   const row = find(field, 'row');
   if (!row) return '';
   const r = (n: number | undefined) => (n === undefined ? '-' : String(Math.round(n * 1000) / 1000));
-  return `${r(lineBox(findText(find(row, LABEL_CELL) ?? row, 'label')))}/${r(lineBox(findText(row, 'text')))}`;
+  return `${r(lineBox(findText(find(row, LABEL_CELL) ?? row, 'label')))}/${r(lineBox(findText(row, 'text')))}${itemsNestTitle(api) ? '/title' : ''}`;
 };
+/** Whether the template's List items hold their text in a nested Title (#2456), as List item is built today. */
+const itemsNestTitle = (api: Pick<PanelApi, 'root'>): boolean =>
+  !!find(find((findDocBlock(api)?.children ?? []).find((m) => m.name === docBlockVariant('Do-Dont', SIZE)), 'item1'), 'title');
 
 /* ── the pure planner ──────────────────────────────────────────────────────────────────────────────────── */
 
@@ -837,7 +845,7 @@ export const printV2 = async (n: PNode): Promise<string> => `${PRINT_V2}${await 
  * A host that reports no `overrides` on an instance has it read whole, as in the second form: the safe direction.
  */
 const PRINT_V3 = '3:';
-const UNPRINTED = new Set(['width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'x', 'y', 'relativeTransform', 'rotation', 'constraints',
+export const UNPRINTED = new Set(['width', 'height', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'x', 'y', 'relativeTransform', 'rotation', 'constraints',
   'layoutAlign', 'layoutGrow', 'layoutPositioning', 'counterAxisSizingMode', 'primaryAxisSizingMode', 'textAutoResize', 'parent', 'pluginData', 'expanded', 'autoRename']);
 /** What each layer under `inst` overrides, by layer id, gathered over `inst` and every instance inside it (a specimen's
  *  aside); null when the host reports none on `inst`. */
@@ -879,30 +887,31 @@ const overrideView = (n: PNode, fields: ReadonlySet<string>, kids: SgNode[], top
 }) as SgNode;
 /** An instance on the panel, read through its overrides: itself, then each layer under it that overrides something, in
  *  order, flat, so a layer its main adds, drops or moves does not move the print. `spec` reads a specimen inside it. */
-const instanceView = (inst: PNode, ovr: Map<string, Set<string>>, spec: (c: PNode) => SgNode = (c) => printView(c as unknown as SgNode)): SgNode => {
+const instanceView = (inst: PNode, ovr: Map<string, Set<string>>, spec: (c: PNode) => SgNode = (c) => printView(c as unknown as SgNode), bare = false): SgNode => {
   const flat: SgNode[] = [];
-  const take = (q: PNode): void => {
+  const take = (q: PNode, inItem: boolean): void => {
     for (const c of q.children ?? []) {
       if (c.type === 'INSTANCE' && c.name === 'specimen') { flat.push(spec(c)); continue; }
       const f = ovr.get(String(c.id ?? ''));
-      if (f) flat.push(overrideView(c, f, [], false));
-      take(c);
+      if (f && !(bare && inItem && c.type === 'TEXT')) flat.push(overrideView(c, f, [], false));
+      take(c, inItem || (c.type === 'INSTANCE' && /^item\d+$/.test(String(c.name))));
     }
   };
-  take(inst);
+  take(inst, false);
   return overrideView(inst, ovr.get(String(inst.id ?? '')) ?? new Set(), flat, true);
 };
 /** `printView`, with each instance on the panel read through its overrides (`instanceView`). `spec` reads a specimen:
- *  as `printView` does in the third form, through its own overrides in the fourth (`specimenView`). */
-const ownView = (n: SgNode, spec: (c: PNode) => SgNode = (c) => printView(c as unknown as SgNode)): SgNode => new Proxy({}, {
+ *  as `printView` does in the third form, through its own overrides in the fourth (`specimenView`). `bare` leaves out what is
+ *  written on the text of a Do or Don't row. */
+const ownView = (n: SgNode, spec: (c: PNode) => SgNode = (c) => printView(c as unknown as SgNode), bare = false): SgNode => new Proxy({}, {
   get(_, k) {
     const own = n as unknown as PNode;
     if (k === 'children') {
       return ((own.children ?? []) as readonly PNode[]).map((c) => {
-        if (c.type !== 'INSTANCE') return ownView(c as unknown as SgNode, spec);
+        if (c.type !== 'INSTANCE') return ownView(c as unknown as SgNode, spec, bare);
         if (c.name === 'specimen') return spec(c);
         const ovr = overridesUnder(c);
-        return ovr ? instanceView(c, ovr, spec) : printView(c as unknown as SgNode);
+        return ovr ? instanceView(c, ovr, spec, bare) : printView(c as unknown as SgNode);
       });
     }
     return Reflect.get(printView(n), k);
@@ -938,7 +947,7 @@ export const printV4 = async (n: PNode): Promise<string> => `${PRINT_V4}${await 
  * different style does.
  */
 const PRINT_V5 = '5:';
-export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView), { bindings: true })}`;
+export const panelPrint = async (n: PNode, bare = false): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView, bare), { bindings: true })}`;
 /** The bold and italic `n`'s runs list over their text style, each with where it sits when `at`. Links and underlines are
  *  left out: the draw sets those itself. Empty on a host that cannot list them. */
 const emphasisOf = (n: PNode, at?: boolean): string[] => {
@@ -1137,7 +1146,25 @@ const legacyUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode, print: stri
 export const panelUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode): Promise<boolean> => {
   const print = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT) ?? '';
   if (!print || await emphasized(n) || await markedByHand(n)) return false;
+  const bare = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BARE);
+  if (bare && bare === await panelPrint(n)) return true;
   return print.startsWith(PRINT_V5) || print.startsWith(PRINT_V4) || print.startsWith(PRINT_V3) || print.startsWith(PRINT_V2) ? printMatches(n, print) : legacyUnedited(api, n, print);
+};
+/**
+ * LIST ITEM'S TEXT LAYER IS ABOUT TO GO (#2456). Each Do and Don't line is typed on the text layer of a List item in the
+ * panel. When Update gives List item its nested Title, that layer goes and Figma drops the line with it, so a panel nobody
+ * touched would no longer match its print, and be kept aside as "(edited)" beside a fresh one. So, right before List item
+ * is written, each live panel that reads unedited records what it will print as with those lines gone. A panel edited
+ * before then holds List item back (`item-edits.ts`), and one edited after matches neither print, so it is still kept. Nothing to do once the
+ * template's items hold a Title.
+ */
+export const recordBarePrints = async (api: Pick<PanelApi, 'root'>, breathe?: () => Promise<void>): Promise<void> => {
+  if (itemsNestTitle(api)) return;
+  for (const { node, tag } of allPanels(api)) {
+    if (tag.state !== 'live' || !(await panelUnedited(api, node))) continue;
+    node.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BARE, await panelPrint(node, true));
+    await breathe?.();
+  }
 };
 
 /**
@@ -1234,9 +1261,9 @@ export const docPanelBlockers = (api: Pick<PanelApi, 'root'>, set: PNode, plan: 
   return blockersAt(parent.children as readonly PNode[], { x: at.x, y: at.y, width: rec.w ?? PANEL_WIDTH, height: rec.h }, skip, set);
 };
 
-/** List.Item's text layer in a Do or Don't row: the part its item text is written into, read from the def (#2902).
- *  The text PROPERTY is named `text`; the LAYER is the part, `label`. */
-const ITEM_TEXT = componentDefs.find((d) => d.id === 'list-item')?.figmaProperties?.texts?.children?.part ?? '';
+/** The text layer in a Do or Don't row: the part its item text is written into, read from the def (#2902). It is the
+ *  nested Title's (#2456), and List.Item's own text layer had the same name, so a file not updated yet is written too. */
+const ITEM_TEXT = componentDefs.find((d) => d.id === 'title')?.figmaProperties?.texts?.title?.part ?? '';
 /** The descendant named `name`, depth first. */
 const find = (n: PNode | undefined, name: string): PNode | undefined => {
   for (const c of n?.children ?? []) { if (c.name === name) return c; const d = find(c, name); if (d) return d; }
@@ -1708,6 +1735,12 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
     }
   };
   const showSpecimen = async (i: PNode, m: PNode | undefined, mode?: string, caption?: string): Promise<void> => {
+    // The mode before the component it shows, as a sheet's marks are (#6685).
+    if (mode) {
+      const pm = pin.get(mode);
+      if (pm && i.setExplicitVariableModeForCollection) i.setExplicitVariableModeForCollection(pm.collection, pm.modeId);
+      else out.misses.push(`the ${mode} mode could not be pinned`);
+    }
     const key = propKey(i, SPECIMEN);
     if (key && m?.id) {
       i.setProperties?.({ [key]: String(m.id) });
@@ -1715,11 +1748,6 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
       if (!await specimenShows(i, String(m.id))) out.misses.push(`An example for ${def.id} still shows another component`);   // #4900. DRAFT
     }
     else out.misses.push(`No specimen for ${def.id}: ${key ? 'the set has no member' : `${DOC_BLOCK_SET} has no ${SPECIMEN} property`}`);
-    if (mode) {
-      const pm = pin.get(mode);
-      if (pm && i.setExplicitVariableModeForCollection) i.setExplicitVariableModeForCollection(pm.collection, pm.modeId);
-      else out.misses.push(`the ${mode} mode could not be pinned`);
-    }
     if (caption) await write(findText(i, 'caption'), caption, 'caption');
     else setBool(i, CAPTION, false);
   };

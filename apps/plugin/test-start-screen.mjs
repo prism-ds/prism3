@@ -1891,15 +1891,19 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
 
   /** From the start window just left, to Documentation › Style guides (#2909 IA v2 phase 1, Q667 A, Q2909.23 A): the old
    *  Build style guides page, now the rail's Documentation area in its settings-only mode, opened from the rail as a
-   *  designer opens it and given a small file, so its tree and every option group draw. #3717: the start window it left
+   *  designer opens it and given a small file, with its Options opened, so every option group draws. #3717: the start window it left
    *  is removed first, so the page is measured without it (`settleStart`). */
   const openStyleGuides = async (page, tag) => {
     ok(await settleStart(page, false), `#3717 ${tag} / Documentation › Style guides: the start window is removed before the page is measured`);
     await hooks.need(page, '[data-p3="frame"]');   // the app view (Color › Palettes draws the two panes from S2)
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-    await hooks.need(page, '[data-p3="style-guides"]');
+    await hooks.need(page, '[data-p3="docs-guides"]');
+    // The file's Docs record, which the host posts as the panel opens: without it each row's choice waits, off.
+    await post(page, { type: 'doc-settings', settings: { panels: false, cover: null, styleGuide: null, specs: { choice: 'none', list: [] } } });
     await page.evaluate((c) => window.postMessage({ pluginMessage: { type: 'style-guide-catalog', catalog: c } }, '*'), SG_CATALOG);
-    await hooks.need(page, '[data-p3="sg-collection"]');
+    // Every option group drawn, so each is measured.
+    await hooks.click(page.locator('[data-p3="docs-guides-options"]'));
+    await hooks.need(page, '[data-p3="sg-options"]');
     await page.evaluate(() => document.fonts.ready);
   };
 

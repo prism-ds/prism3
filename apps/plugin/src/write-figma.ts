@@ -605,9 +605,10 @@ const upsertCollection = async (
   // (re-apply would re-create every FLOAT var → duplicates). We scope by `variableCollectionId`
   // anyway, so the unfiltered fetch is correct for both the colour and FLOAT (#146) executors.
   const all = await vars.getLocalVariablesAsync();
+  const inId = collection.id;   // asked once, not once a variable (#6595)
   const byName = new Map(
     all
-      .filter((v) => v.variableCollectionId === collection.id && (owns === null || sliceGroupOf(name, v.name, root, pass) === owns))
+      .filter((v) => v.variableCollectionId === inId && (owns === null || sliceGroupOf(name, v.name, root, pass) === owns))
       .map((v) => [v.name, v] as const),
   );
   if (pass && root) {

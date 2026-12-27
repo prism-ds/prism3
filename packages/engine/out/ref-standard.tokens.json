@@ -6093,54 +6093,6 @@
             }
           }
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.neutral.450}",
-          "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-          "$extensions": {
-            "prism3": {
-              "role": "semantic",
-              "aliasOf": "rsds.core.palette.neutral.450",
-              "contrast": 3.18,
-              "against": "neutral.050",
-              "min": 3,
-              "modes": {
-                "dark": {
-                  "$value": "{rsds.core.palette.neutral.500}",
-                  "aliasOf": "rsds.core.palette.neutral.500",
-                  "contrast": 3.45,
-                  "against": "neutral.850",
-                  "min": 3
-                },
-                "hc-light": {
-                  "$value": "{rsds.core.palette.neutral.550}",
-                  "aliasOf": "rsds.core.palette.neutral.550",
-                  "contrast": 4.54,
-                  "against": "neutral.050",
-                  "min": 4.5,
-                  "description": "Tertiary text — 4.5:1 on `background.secondary`"
-                },
-                "hc-dark": {
-                  "$value": "{rsds.core.palette.neutral.400}",
-                  "aliasOf": "rsds.core.palette.neutral.400",
-                  "contrast": 4.85,
-                  "against": "neutral.850",
-                  "min": 4.5,
-                  "description": "Tertiary text — 4.5:1 on `background.secondary`"
-                }
-              },
-              "figma": {
-                "collection": "color",
-                "modes": [
-                  "light",
-                  "dark",
-                  "hc-light",
-                  "hc-dark"
-                ]
-              }
-            }
-          }
-        },
         "brand": {
           "$type": "color",
           "$value": "{rsds.core.palette.primary.500}",
@@ -6612,10 +6564,10 @@
           }
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{rsds.core.palette.primary.500}",
-            "$description": "Link text — default, 4.5:1 on `background.secondary`",
+            "$description": "Link text — rest, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -6637,7 +6589,7 @@
                     "contrast": 8.05,
                     "against": "neutral.050",
                     "min": 7,
-                    "description": "Link text — default, 7:1 on `background.secondary`"
+                    "description": "Link text — rest, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
                     "$value": "{rsds.core.palette.primary.200}",
@@ -6645,7 +6597,7 @@
                     "contrast": 8.25,
                     "against": "neutral.850",
                     "min": 7,
-                    "description": "Link text — default, 7:1 on `background.secondary`"
+                    "description": "Link text — rest, 7:1 on `background.secondary`"
                   }
                 },
                 "figma": {
@@ -7938,10 +7890,10 @@
           }
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{rsds.core.palette.primary.500}",
-            "$description": "Link icon — default, 4.5:1 on `background.secondary`",
+            "$description": "Link icon — rest, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -7963,7 +7915,7 @@
                     "contrast": 8.05,
                     "against": "neutral.050",
                     "min": 7,
-                    "description": "Link icon — default, 7:1 on `background.secondary`"
+                    "description": "Link icon — rest, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
                     "$value": "{rsds.core.palette.primary.200}",
@@ -7971,7 +7923,7 @@
                     "contrast": 8.25,
                     "against": "neutral.850",
                     "min": 7,
-                    "description": "Link icon — default, 7:1 on `background.secondary`"
+                    "description": "Link icon — rest, 7:1 on `background.secondary`"
                   }
                 },
                 "figma": {
@@ -13151,54 +13103,6 @@
               }
             }
           },
-          "tertiary": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.neutral.550}",
-            "$description": "Tertiary text on an inverse surface — 3:1 on `inverse.background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-            "$extensions": {
-              "prism3": {
-                "role": "semantic",
-                "aliasOf": "rsds.core.palette.neutral.550",
-                "contrast": 3.24,
-                "against": "inverse.background.secondary",
-                "min": 3,
-                "modes": {
-                  "dark": {
-                    "$value": "{rsds.core.palette.neutral.450}",
-                    "aliasOf": "rsds.core.palette.neutral.450",
-                    "contrast": 3.18,
-                    "against": "inverse.background.secondary",
-                    "min": 3
-                  },
-                  "hc-light": {
-                    "$value": "{rsds.core.palette.neutral.500}",
-                    "aliasOf": "rsds.core.palette.neutral.500",
-                    "contrast": 4.55,
-                    "against": "inverse.background.secondary",
-                    "min": 4.5,
-                    "description": "Tertiary text on an inverse surface — 4.5:1 on `inverse.background.secondary`"
-                  },
-                  "hc-dark": {
-                    "$value": "{rsds.core.palette.neutral.500}",
-                    "aliasOf": "rsds.core.palette.neutral.500",
-                    "contrast": 4.61,
-                    "against": "inverse.background.secondary",
-                    "min": 4.5,
-                    "description": "Tertiary text on an inverse surface — 4.5:1 on `inverse.background.secondary`"
-                  }
-                },
-                "figma": {
-                  "collection": "color",
-                  "modes": [
-                    "light",
-                    "dark",
-                    "hc-light",
-                    "hc-dark"
-                  ]
-                }
-              }
-            }
-          },
           "brand": {
             "$type": "color",
             "$value": "{rsds.core.palette.primary.400}",
@@ -13440,10 +13344,10 @@
             }
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{rsds.core.palette.primary.400}",
-              "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`",
+              "$description": "Link text on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -13465,7 +13369,7 @@
                       "contrast": 7.75,
                       "against": "inverse.background.secondary",
                       "min": 7,
-                      "description": "Link text on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+                      "description": "Link text on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
                     },
                     "hc-dark": {
                       "$value": "{rsds.core.palette.primary.600}",
@@ -13473,7 +13377,7 @@
                       "contrast": 8.27,
                       "against": "inverse.background.secondary",
                       "min": 7,
-                      "description": "Link text on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+                      "description": "Link text on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
                     }
                   },
                   "figma": {
@@ -14485,10 +14389,10 @@
             }
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{rsds.core.palette.primary.400}",
-              "$description": "Link icon on an inverse surface — default, 4.5:1 on `inverse.background.secondary`",
+              "$description": "Link icon on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -14510,7 +14414,7 @@
                       "contrast": 7.75,
                       "against": "inverse.background.secondary",
                       "min": 7,
-                      "description": "Link icon on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+                      "description": "Link icon on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
                     },
                     "hc-dark": {
                       "$value": "{rsds.core.palette.primary.600}",
@@ -14518,7 +14422,7 @@
                       "contrast": 8.27,
                       "against": "inverse.background.secondary",
                       "min": 7,
-                      "description": "Link icon on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+                      "description": "Link icon on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
                     }
                   },
                   "figma": {

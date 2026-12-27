@@ -42,6 +42,7 @@ const ON_PURPOSE: Readonly<Record<string, string>> = {
   'slider/field/control/track/thumbMin': 'the thumb rides on a track 2 to 6px tall',
   'number-input/control/steppers/decrementSpan/decrementCell/decrement': 'the cell is as wide as a field\'s icon so the button centers on the icons above and below it; it reaches 1 or 2px past each side, inside the field\'s padding',
   'number-input/control/steppers/incrementCell/increment': 'the cell is as wide as a field\'s icon so the button centers on the icons above and below it; it reaches 1 or 2px past each side, inside the field\'s padding',
+  'choice-tile-group/descriptionCell/description': 'the text starts 4px above its box, to sit 4px under the question (#6509); `test-choice-group-description.ts` holds both spaces',
   '_slider-thumb/pressHalo': 'the halo is drawn around the thumb, and takes no room',
 };
 
@@ -106,7 +107,7 @@ for (const [label, { page }] of [['the default brand', f], ['spacious', roomy]] 
   for (const m of kidsOf(setOf(f.page, 'list-item'))) {
     if (!/type=icon/.test(String(m.name))) continue;
     icons++;
-    const cell = named(m, 'markerBox')!, icon = named(m, 'icon')!, box = named(m, 'textCell'), label = named(m, 'label')!;
+    const cell = named(m, 'markerBox')!, icon = named(m, 'icon')!, box = named(m, 'textCell'), label = named(m, 'title')!;
     const iconMid = pad(cell, 'paddingTop') + (N(cell.height) - pad(cell, 'paddingTop')) / 2, lineMid = (box ? pad(box, 'paddingTop') : 0) + N(label.height) / 2;
     if (N(m.height) < N(icon.height) - 0.01) off.push(`${String(m.name)}: the item is ${say(N(m.height))} tall around a ${N(icon.height)} icon`);
     if (Math.abs(iconMid - lineMid) > 0.01) off.push(`${String(m.name)}: the icon's middle is at ${say(iconMid)}, the line's at ${say(lineMid)}`);

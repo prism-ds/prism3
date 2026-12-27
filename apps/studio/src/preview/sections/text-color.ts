@@ -21,10 +21,10 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     return d;
   };
   const tcGroups: Array<[string, Array<[string, string]>, boolean]> = [
-    ['Neutral', [['Primary', 'text.primary'], ['Secondary', 'text.secondary'], ['Tertiary', 'text.tertiary']], false],
+    ['Neutral', [['Primary', 'text.primary'], ['Secondary', 'text.secondary']], false],
     ['Semantic', SEM.map(([n, s]) => [n, `text.${s}`] as [string, string]), false],
     ['Semantic — subtle', SEM.map(([n, s]) => [n, `text.${s}-subtle`] as [string, string]), false],
-    ['Links', [['Link', 'text.link.default'], ['Hover', 'text.link.hover'], ['Pressed', 'text.link.pressed'], ['Visited', 'text.link.visited'], ['Focused', 'text.link.focused']], true],
+    ['Links', [['Link', 'text.link.rest'], ['Hover', 'text.link.hover'], ['Pressed', 'text.link.pressed'], ['Visited', 'text.link.visited'], ['Focused', 'text.link.focused']], true],
   ];
   for (const [glab, all, ul] of tcGroups) {
     // A role the brand does not emit is not drawn: the subtle inks are opt-in (#5185 slice B, `statusSubtleInks`), so a brand
@@ -33,7 +33,7 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     if (!items.length) continue;
     secText.append(subHead(glab));
     const g = el('div', 'sg-tcg'); g.style.setProperty('--lbg', lbg); g.style.setProperty('--dbg', dbg);
-    g.append(tcHead(`On ${curLabel} surface`, 'sg-l', paint(cur, 'text.tertiary')), tcHead(`On ${oppLabel} surface`, 'sg-r', paint(opp, 'text.tertiary')), tcHead('Token', 'sg-t', 'var(--faint)'));
+    g.append(tcHead(`On ${curLabel} surface`, 'sg-l', paint(cur, 'text.secondary')), tcHead(`On ${oppLabel} surface`, 'sg-r', paint(opp, 'text.secondary')), tcHead('Token', 'sg-t', 'var(--faint)'));
     for (const [nm, k] of items) {
       g.append(tcCell(nm, k, cur, 'sg-l', ul), tcCell(nm, k, opp, 'sg-r', ul));
       const tc = el('div', 'sg-tc sg-t sg-tcrow'); tc.append(c.pill(k)); g.append(tc);
@@ -41,9 +41,9 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     secText.append(g);
   }
   const callout = el('div', 'sg-callout');
-  // `LINK_STATES` has five (#1486 added `pressed`). Focused resolves to the same color as default BY DESIGN
+  // `LINK_STATES` has five (#1486 added `pressed`). Focused resolves to the same color as rest BY DESIGN
   // (the focus ring carries the state), which is why the row reads as a duplicate and why it is said.
-  callout.append(document.createTextNode('Links use the action ramp only. Hover, pressed, and visited step by a perceptual interval so they stay distinct. Focus keeps the default color; the ring shows it.'));
+  callout.append(document.createTextNode('Links use the action ramp only. Hover, pressed, and visited step by a perceptual interval so they stay distinct. Focus keeps the resting color; the ring shows it.'));
   secText.append(callout);
   return secText;
 };

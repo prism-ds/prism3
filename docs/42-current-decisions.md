@@ -174,6 +174,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
 | `statusSubtleInks` removes the subtle inks, and they are brand-dependent (slice B) | 2026-12-08 | `docs/30-versioning-and-compatibility.md` | #5185 |
 | Prism3 hasn't shipped, so build the correct fix and protect no consumer it doesn't have | 2026-12-26 | `docs/30-versioning-and-compatibility.md` | — |
+| a link's resting state is `rest`, as every other state family names it | 2026-12-27 | `docs/30-versioning-and-compatibility.md` | #4165 |
 | Studio: web and plugin first, brand startup first, the pull request carries a full ejection, ejection tracking parked (Q-SA1 to Q-SA13) | 2026-12-10 | `docs/49-studio-app-and-repo-sync.md` §10.1 | #5254 |
 | a switch spells its selection axis `[off, on]`; checkbox and radio keep `[unchecked, checked]` | 2026-09-07 | `docs/28-component-anatomy-schema.md` §5.7.1 | #1326 |
 | a DOM-backed boolean prop is bare, and a synthetic-state boolean takes `is` | 2026-09-07 | `docs/28-component-anatomy-schema.md` §5.7.2 | #1326 |
@@ -221,9 +222,11 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
 | a black dark page lifts its menus and dialogs one step above the card, neutral 900 over a 950 card; its track grays and field edges step up with them; every other dark page keeps them on the card (Q-BL3.3 A, Q-BL3.6 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | a light page can use any palette the brand has but a status one, as `{ palette, step }` at 90% lightness or more, with white cards above it; high contrast light stays white, and a dark page stays on the grays | 2026-12-24 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
+| each mode chooses its own strength for the tinted wash on hover and press, and high contrast never moves light's or dark's (B; replaces #1614's one step per role across modes, answers #4020) | 2026-12-26 | `docs/20-interactive-color-system.md` | #6671 |
 | on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | a bright brand color can stay exact on its light buttons, off by default: a dark label, and a 1px edge in the step it would have darkened to, which carries the 3:1; selected controls keep that step (Q-P4.1 A to .6 A) | 2026-12-23 | `docs/20-interactive-color-system.md` | #5976 |
 | a brand ramp holds its brand color's strength through the middle, at the same lightness step for step; one hue per ramp; `rampStrength: classic` keeps the ramp as it was (Q-R10.1, Q-R10.3 B, Q-BL1 C, Q-BL2 A, Q-BL3 B) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6c | #5976 |
+| text has two tiers, and the third is for icons only (Q-VB4 C) | 2026-12-26 | `docs/06-surface-and-content-color-model.md` | #6693 |
 
 ## Known gaps, named rather than silent
 

@@ -325,7 +325,10 @@ const parseChoices = (raw: unknown, cmd = 'update-components'): UpdateChoiceArgs
 export type AgentCommand = { v: number; id: string; cmd: string; args?: unknown; issuedAt: string;
   /** #4747: the mailbox revision the send script speaks (`MAILBOX.version`). Absent means 1: an older script that never
    *  acks a read. Only the mailbox reads it; `parseCommand` ignores it, and the bridge never sends it. */
-  mailbox?: number };
+  mailbox?: number;
+  /** #3299: the plugin window the bridge sends this to, by its session id. The relay checks it (`agent-file.ts`). The mailbox
+   *  is in the file itself, so it never carries one. */
+  window?: string };
 
 /** A command `parseCommand` accepted: a known `cmd`, the current version, and args of that cmd's shape. */
 export type ValidCommand = { [C in AgentCmd]: { v: number; id: string; cmd: C; args: AgentArgs[C]; issuedAt: string } }[AgentCmd];
@@ -355,7 +358,10 @@ export type AgentErrorCode =
   | 'busy'
   /** A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to
    *  update. The reads still answer. */
-  | 'newer-file';
+  | 'newer-file'
+  /** A bridge command that is for another Prism3 window, or came from a bridge too old to say which window it is for. Nothing
+   *  ran. */
+  | 'wrong-file';
 export type AgentError = { code: AgentErrorCode; message: string };
 
 /** One `component-progress` reading, as the UI's pill receives it, with when it arrived. A `style-guide-progress`
@@ -595,7 +601,7 @@ export const commandId = (raw: unknown): string | null =>
   isObject(raw) && typeof raw.id === 'string' && ID_RE.test(raw.id) ? raw.id : null;
 
 /** The envelope's own keys (`AgentCommand`). */
-const ENVELOPE_KEYS = ['v', 'id', 'cmd', 'args', 'issuedAt', 'mailbox'];
+const ENVELOPE_KEYS = ['v', 'id', 'cmd', 'args', 'issuedAt', 'mailbox', 'window'];
 export type ParsedCommand =
   | { ok: true; command: ValidCommand }
   | { ok: false; id: string | null; cmd: string; error: AgentError };

@@ -264,6 +264,8 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
+import { listItemOwnText } from './list-item-own-text';
+import { itemEditsHeld } from './src/item-edits';
 import { fontLoader, tailFinder } from './src/host-lookups';
 import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, rerecordDocPanels, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
@@ -309,15 +311,15 @@ const LAYERS: Record<string, string[]> = {
   Chips: ['label', 'chips', 'chip1', 'chip16', 'note'],
   Divider: ['divider'],
 };
-/** List.Item's item-text layer as the projection builds it (#2902): the one TEXT node of an unordered member. Read
- *  from the plan the host builds, not from the def's `figmaProperties` mapping the panel reads, so a panel that writes
- *  any other layer (the `text` PROPERTY's name, say) finds nothing and fails `panel/do-dont`. */
+/** List.Item's item-text layer as the projection builds it (#2902): the one TEXT node of the one Title an unordered member
+ *  nests (#2456). Read from the plans the host builds, not from the def's `figmaProperties` mapping the panel reads, so a
+ *  panel that writes any other layer (the `title text` PROPERTY's name, say) finds nothing and fails `panel/do-dont`. */
 const LIST_ITEM_TEXT = (() => {
-  const plan = figmaAnatomySet(componentDefs.find((d) => d.id === 'list-item')!, { swapTarget: SWAP_TARGET }).find((pl) => pl.coord.type === 'unordered')!;
-  const all = (n: { type?: string; name: string; children?: readonly unknown[] }): { type?: string; name: string }[] =>
-    [n, ...((n.children ?? []) as typeof n[]).flatMap(all)];
-  const found = all(plan.root as never).filter((n) => n.type === 'TEXT').map((n) => n.name);
-  if (found.length !== 1) throw new Error(`list-item: want one TEXT layer in an unordered member, got [${found.join(', ')}]`);
+  type PN = { type?: string; name: string; nestTarget?: string; children?: readonly unknown[] };
+  const all = (n: PN): PN[] => [n, ...((n.children ?? []) as PN[]).flatMap(all)];
+  const first = (id: string, of: (pl: { coord: Record<string, string | undefined> }) => boolean) => all(figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }).find((pl) => of(pl as never))!.root as never);
+  const item = first('list-item', (pl) => pl.coord.type === 'unordered'), nests = item.filter((n) => n.nestTarget === 'title'), found = first('title', () => true).filter((n) => n.type === 'TEXT').map((n) => n.name);
+  if (item.some((n) => n.type === 'TEXT') || nests.length !== 1 || found.length !== 1) throw new Error(`list-item: want one nested Title with one TEXT layer in an unordered member, got ${nests.length} and [${found.join(', ')}]`);
   return found[0];
 })();
 const TYPES = ['Heading', 'Paragraph', 'Field', 'Do-Dont', 'Specimen', 'Part-marker', 'Chips', 'Divider'];
@@ -382,7 +384,7 @@ const wrapOf = (text: string, width: number, em = 14): { lines: number; broken: 
  */
 let onWrite: ((what: string) => void) | undefined;
 let inHost = 0;
-const HOST_KEYS = new Set(['parent', 'removed', 'swapped', 'pinned', 'children']);
+const HOST_KEYS = new Set(['parent', 'removed', 'swapped', 'pinned', 'swappedIn', 'children']);
 const CHANGES = /^(appendChild|insertChild|remove|resize|createInstance|set[A-Z]\w*)$/;
 const asHost = <T>(what: string, f: () => T): T => { if (!inHost) onWrite?.(what); inHost++; try { return f(); } finally { inHost--; } };
 const counted = (n: N): N => {
@@ -590,6 +592,19 @@ const prism3Instance = (text: string): N => {
   i.setExplicitVariableModeForCollection = (_c: unknown, modeId: string) => { i.pinned = modeId; };
   return i;
 };
+/**
+ * A LIST ITEM IN A DO OR DON'T ROW, BEFORE AND AFTER ITS TEXT BECAME A NESTED TITLE (#2456). Before, the row's instance held a
+ * text layer of its own. `itemsTitled` turns every row under `roots` into what Figma shows once List item is rebuilt: the text
+ * layer is gone with whatever was set on it, and in its place is a nested Title, whose text reads the default.
+ */
+let titledItems = false;
+const listItemRow = (): N => (titledItems ? mk('INSTANCE', 'instance', [mk('FRAME', 'textCell', [mk('INSTANCE', 'title', [mk('TEXT', LIST_ITEM_TEXT, [], { characters: 'List item' })])])]) : prism3Instance(LIST_ITEM_TEXT));
+const itemsTitled = (roots: readonly N[]): number => {
+  titledItems = true;
+  const rows = roots.flatMap(walk).filter((n) => n.type === 'INSTANCE' && /^item\d$/.test(String(n.name)));
+  for (const n of rows) { const now = liveInstances ? live(listItemRow()) : listItemRow(); n.children.splice(0); for (const c of [...now.children]) n.appendChild!(c); }
+  return rows.length;
+};
 /** #4900: the example keeps the template's own component whatever it is set to, as the owner's Mac did (JOB 133). */
 let stuckExample = false;
 /** A `_Doc-block` instance of `type`, carrying the layers `LAYERS` names, and its component properties. */
@@ -598,7 +613,7 @@ const blockInstance = (type: string): N => {
   const body: N[] =
     // #5250: the label in its cell, as the template builds it; each text with the sm styles' line, typed (12 at 115%, 14 at 150%).
     type === 'Field' ? [mk('FRAME', 'row', [mk('FRAME', 'label-cell', [mk('TEXT', 'label', [], { fontSize: 12, lineHeight: { unit: 'PERCENT', value: 115 } })], { layoutMode: 'VERTICAL', paddingTop: 3.6 }), mk('TEXT', 'text', [], { fontSize: 14, lineHeight: { unit: 'PERCENT', value: 150 } })], { layoutMode: 'HORIZONTAL' })]
-      : type === 'Do-Dont' ? [mk('FRAME', 'columns', ['do', 'dont'].map((c) => mk('FRAME', c, [mk('FRAME', 'rule'), t('heading'), ...[1, 2, 3, 4].map((k) => { const it = prism3Instance(LIST_ITEM_TEXT); it.name = `item${k}`; return it; })], { layoutMode: 'VERTICAL', itemSpacing: 8 })), { layoutMode: 'HORIZONTAL' })]
+      : type === 'Do-Dont' ? [mk('FRAME', 'columns', ['do', 'dont'].map((c) => mk('FRAME', c, [mk('FRAME', 'rule'), t('heading'), ...[1, 2, 3, 4].map((k) => { const it = listItemRow(); it.name = `item${k}`; return it; })], { layoutMode: 'VERTICAL', itemSpacing: 8 })), { layoutMode: 'HORIZONTAL' })]
         : type === 'Specimen' ? [mk('FRAME', 'stage', [liveSpecimen(mk('INSTANCE', 'specimen', [], { _h: 40, layoutSizingHorizontal: 'HUG' }))], { layoutMode: 'VERTICAL', paddingTop: 24, paddingBottom: 24, paddingLeft: 24, paddingRight: 24, counterAxisAlignItems: 'CENTER', layoutSizingHorizontal: 'FILL' }), t('caption')]
           : type === 'Part-marker' ? [(() => { const m = prism3Instance('count'); m.name = 'marker'; m._w = 20; m._h = 20; return m; })()]
             : type === 'Chips' ? [t('label'), mk('FRAME', 'chips', Array.from({ length: 16 }, (_, k) => { const c = prism3Instance('label'); c.name = `chip${k + 1}`; c._h = 32; return c; }), { layoutMode: 'HORIZONTAL' }), t('note')]
@@ -622,6 +637,7 @@ const blockInstance = (type: string): N => {
         sp.children.splice(0);
         if (member) instanceOf(sp, member);
         sp.swapped = v;
+        sp.swappedIn = i.pinned;
       }
     }
   };
@@ -1020,6 +1036,8 @@ section('present/modes — the file\'s light and dark, side by side, each pinned
   await drawDocPanel(host([p]), set, def, { names });
   const theming = walk(panelsOn(p)[0]).find((c) => c.getSharedPluginData!('prism3', 'docSection') === 'theming')!;
   const pinned = walk(theming).filter((c) => c.pinned).map((c) => c.pinned);
+  const shownIn = walk(theming).filter((c) => c.name === 'specimen' && c.swapped).map((c) => c.swappedIn);
+  ok(shownIn.join() === 'M:light,M:dark', `present/modes (#6685): each example is in its mode before it takes its component (${shownIn.join(', ')})`);
   ok(pinned.join() === 'M:light,M:dark', `present/modes: Theming pins ${pinned.join(', ')}`, 'want M:light, M:dark');
   const spec = (id: string) => walk(walk(panelsOn(p)[0]).find((c) => c.getSharedPluginData!('prism3', 'docSection') === id)!).filter((c) => c.name === 'specimen' && c.swapped);
   ok(spec('theming').length === 2 && spec('theming').every((c) => c.swapped === set.children[0].id) && spec('anatomy')[0]?.swapped === set.children[0].id,
@@ -2322,9 +2340,10 @@ section('#6136 … — a part the anatomy points at that Figma refuses to show i
 
 /* ── overlap: real sets, their labels, their panels ────────────────────────────────────────────────────── */
 const plansOf = (id: string) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET });
-/** Several sets built on `p` by ONE component host, as a file holds them, and that host (for an update). */
-const buildAll = async (p: N, ids: readonly string[]) => {
-  const all = ids.flatMap(plansOf);
+/** Several sets built on `p` by ONE component host, as a file holds them, and that host (for an update). `older`: the plans a set
+ *  was built from, where they are not today's. */
+const buildAll = async (p: N, ids: readonly string[], older: Record<string, AnatomyPlan[]> = {}) => {
+  const all = ids.flatMap((id) => [...plansOf(id), ...(older[id] ?? [])]);
   const api = makeShim({
     vars: [...new Set(all.flatMap((pl) => [...planBoundVars(pl.root), ...planPaintVars(pl.root)]))],
     styles: [...new Set(all.flatMap((pl) => planTextStyles(pl.root)))],
@@ -2336,7 +2355,7 @@ const buildAll = async (p: N, ids: readonly string[]) => {
   }) as Record<string, unknown>;
   const sets: N[] = [];
   for (const id of ids) {
-    await applyComponentPlan(plansOf(id), api as never, { targetPage: p as never });
+    await applyComponentPlan(older[id] ?? plansOf(id), api as never, { targetPage: p as never });
     sets.push(p.children.filter((c) => c.type === 'COMPONENT_SET').slice(-1)[0]);
   }
   return { api, sets };
@@ -2912,6 +2931,141 @@ section('own draw/… — Update redraws a panel nobody touched in place, the co
   const g = await run('v2 rebuilt', undefined, v2);
   ok(g.moved > 20 && g.all.length === 2 && g.kept.length === 1 && g.kept[0] === g.old, `own draw/v2 rebuilt: once a component it nests is rebuilt, it is kept, as before #3303 (the safe rule)`,
     `panels ${g.all.map((n) => n.name).join(' | ')}`);
+  liveInstances = false;
+}
+
+/* ── List item gains a nested Title (#2456) ─────────────────────────────────────────────────────────────── */
+section('item title/… — List item rebuilt around a nested Title drops every Do and Don\'t line, and one Update writes them again in place (#2456)');
+{
+  liveInstances = true;
+  // A sheet duplicated in Figma (Cmd+D): new layers with ids of their own, each with what the original had when it was copied, its
+  // plugin data and what was set on it. Reads the original's fields as they are, so the original is not written after.
+  const duplicate = (n: N): N => {
+    const at = { id: `${n.type[0]}:copy${++copies}`, name: n.name, characters: n.characters, fills: n.fills, x: n.x, y: n.y, removed: false } as Record<string, unknown>, data = new Map<string, string>();
+    const self: N = new Proxy(n, {
+      get: (t, k) => (k in at ? at[k as string] : Reflect.get(t, k)),
+      set: (_t, k, v) => { at[k as string] = v; return true; },
+    });
+    const kids = n.children.map(duplicate);
+    for (const c of kids) c.parent = self;
+    Object.assign(at, { children: kids, parent: undefined,
+      appendChild: (c: N) => { c.parent = self; kids.push(c); },
+      remove: () => { const p = self.parent as N; p.children.splice(p.children.indexOf(self), 1); at.removed = true; },
+      getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? n.getSharedPluginData!(ns, k),
+      setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}/${k}`, v); } });
+    if (n.type === 'INSTANCE' && n._ovr) Object.defineProperty(at, 'overrides', { get: () => walk(self).filter((x) => (x._ovr as Set<string> | undefined)?.size).map((x) => ({ id: String(x.id), overriddenFields: [...(x._ovr as Set<string>)] })) });
+    return self;
+  };
+  let copies = 0;
+  // Tag's panel, drawn while List item had a text of its own. `alone`: the first run updates List item by itself, and Tag's set
+  // comes due after it. EXPECTED is typed: one panel where it was, no "(edited)", every line of the plan on it.
+  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean; twice?: boolean; then?: (old: N, p: N) => void; last?: (old: N, p: N) => void } = {}) => {
+    titledItems = false;
+    const waits: string[] = [];
+    const p = page(`↳ item title ${label}`), q = page(`↳ item title ${label} list`);
+    const { api, sets: [set, titles, items] } = await buildAll(p, ['tag', 'title', 'list-item'], { 'list-item': figmaAnatomySet(listItemOwnText, { swapTarget: SWAP_TARGET }) });
+    for (const x of [titles, items]) { p.children.splice(p.children.indexOf(x), 1); q.appendChild!(x); }
+    // This host's search answers with the nodes themselves, so each Title makes its own instance, with the one text it lets a host set.
+    for (const m of titles.children) (m as Record<string, unknown>).createInstance = () => {
+      const props = { 'title text#1:0': { type: 'TEXT', value: 'Title' } }, i = mk('INSTANCE', 'title', [mk('TEXT', LIST_ITEM_TEXT)], { componentProperties: props, mainComponent: m });
+      i.setProperties = (v: Record<string, unknown>) => { props['title text#1:0'].value = String(v['title text#1:0']); };
+      return i;
+    };
+    for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24, createInstance: () => mk('INSTANCE', name) }));
+    for (const m of set.children) members.set(String(m.id), m);
+    const panels = host([p, q]);
+    const uh = fixHostMethods({ ...api, root: fixHostMethods({ ...(api.root as object), findAllWithCriteria: (c: never) => labelHost(panels).root.findAllWithCriteria(c) }) }) as unknown as UpdateHost & PanelApi & FurnitureApi;
+    const d = componentDefs.find((x) => x.id === 'tag')!;
+    await drawDocPanel(uh, set, d, { names });
+    const old = panelsOn(p)[0], at = { x: Number(old.x), y: Number(old.y) }, key = firstLineKey(uh);
+    const want = planDocPanel(d, { modes: ['light', 'dark'], names }).sections.flatMap((x) => x.blocks).flatMap((b) => (b.type === 'Do-Dont' ? [...b.do, ...b.dont] : [])).map((t) => t.replace(/`/g, ''));
+    const lost = (n: N | undefined): number => { const shown = n ? texts(n) : []; return want.filter((t) => !shown.includes(t)).length; };
+    // Drawn by the format before.
+    old.setSharedPluginData!('prism3', 'docPanelPlan', old.getSharedPluginData!('prism3', 'docPanelPlan').replace(/^\d+:/, '11:'));
+    o.edit?.(old);
+    const tag: UpdateTarget = { def: 'tag', plans: plansOf('tag'), doc: { def: d, names } }, item: UpdateTarget = { def: 'list-item', plans: plansOf('list-item') };
+    const template = labelHost(panels).root.findAllWithCriteria({ types: ['COMPONENT_SET'] } as never) as unknown as N[];
+    let rows = 0, gone = 0, held = '';
+    const titled = (): number => items.children.filter((m) => walk(m).some((c) => c.type === 'INSTANCE' && c.name === 'title')).length;
+    const apply = async (targets: UpdateTarget[]) => {
+      const pre = await previewUpdate(uh, targets);
+      // Figma rebuilds the rows as List item is written, before any panel is drawn: `furnish` runs once every set is written.
+      const settle = () => { if (rows || !titled()) return; rows = itemsTitled([...template.filter((n) => n.name === '_Doc-block'), ...panelsOn(p)]); gone = lost(old); o.later?.(old); };
+      const furnish = async (def: string) => { settle(); return furnishUpdate(uh, { outcomes: [{ def }] }, targets, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
+      const res = await applyUpdate(uh as never, uh as never, targets, previewHashOf(pre), { furnish });
+      if (!res.outcomes.length || res.refusedAll) throw new Error(`premise: the update ran (${JSON.stringify(res.refusedAll ?? null)})`);
+      settle();
+      held = res.outcomes.find((x) => x.def === 'list-item')?.refused ?? '';
+      waits.push(held);
+      return pre.sets.find((x) => x.set === 'tag')?.furniture?.panels;
+    };
+    let due: number | undefined;
+    if (o.alone) { await apply([item]); old.setSharedPluginData!('prism3', 'docPanelPlan', planDocPanel(d, { modes: ['light', 'dark'], names }).hash); due = await apply([tag]); } else due = await apply([item, tag]);
+    if (o.twice) await apply([item, tag]);
+    const first = { held, titled: titled(), left: lost(old), panels: panelsOn(p).length };
+    if (o.then) { o.then(old, p); await apply([item, tag]); }
+    const mid = titled();
+    if (o.last) { o.last(old, p); await apply([item, tag]); }
+    const all = panelsOn(p), now = all.filter((n) => tagOf(n).state === 'live');
+    return { first, held, waits, mid, page: p, all, old, at, due, rows, gone, titled: titled(), want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
+  };
+  const what = (x: Awaited<ReturnType<typeof run>>): string => `due ${x.due}, ${x.titled} variants titled, ${x.rows} rows rebuilt, ${x.gone} of ${x.want} lines lost, ${x.left} missing after, ${x.again} due after; panels ${x.all.map((n) => n.name).join(' | ')}`;
+  const inPlace = (x: Awaited<ReturnType<typeof run>>): boolean => x.all.length === 1 && x.now.length === 1 && x.now[0] !== x.old && x.old.removed === true && Number(x.now[0].x) === x.at.x && Number(x.now[0].y) === x.at.y && !String(x.now[0].name).endsWith('(edited)');
+  const a = await run('one update');
+  ok(a.titled === 12 && a.want >= 4 && a.gone === a.want && a.due === 1 && inPlace(a) && a.left === 0 && a.again === 0,
+    `item title/one update: List item's update drops all ${a.want} Do and Don't lines, and the same run draws the panel again in place, every line on it, nothing due after`, what(a));
+  const b = await run('list item alone', { alone: true });
+  ok(b.key[0] !== b.key[1] && b.key[1] === `${b.key[0]}/title` && b.gone === b.want && b.due === 1 && inPlace(b) && b.left === 0 && b.again === 0,
+    `item title/List item alone: updated by itself, it leaves the panel due though drawn by today's format, and the next Update draws it in place`, `${what(b)}; ${b.key.join(' → ')}`);
+  const line = (old: N) => walk(old).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!;
+  // A PANEL SOMEBODY EDITED holds every line on List item's own text, so List item waits and the panel is set aside whole: the
+  // rewritten line and the others with it, however often the update runs. Once that copy is deleted, List item follows.
+  // Mutation: the panels left out of `itemEditsHeld` → `item title/edited before`.
+  const row = (old: N) => walk(old).find((x) => x.type === 'INSTANCE' && x.name === 'item1')!, inRow = (old: N) => walk(row(old)).find((x) => x.type === 'TEXT')!;
+  const RED = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+  for (const [label, off, edit, stays] of [
+    ['a description', 0, (old) => { line(old).characters = 'Our team uses tags for filters only.'; }, (old) => texts(old).includes('Our team uses tags for filters only.')],
+    ['a Do line', 1, (old) => { inRow(old).characters = 'Our own rule'; }, (old) => inRow(old).characters === 'Our own rule'],
+    ['a recolored Do line', 0, (old) => { inRow(old).fills = RED; }, (old) => JSON.stringify(inRow(old).fills) === JSON.stringify(RED)],
+  ] as [string, number, (old: N) => void, (old: N) => boolean][]) {
+    const c = await run(`edited before, ${label}`, { edit, twice: true });
+    ok(c.first.titled === 0 && c.held.startsWith('It waits, because it would lose lines on a sheet edited by hand: "') && c.held.includes(`"${c.old.name}"`) && c.kept.length === 1 && c.kept[0] === c.old && c.first.left === off && stays(c.old) && c.now.length === 1 && c.left === 0,
+      `item title/edited before, ${label}: two runs leave List item as it was and name the copy kept aside, the edit and every other line still on it, beside a fresh one`, `${what(c)}; ${c.first.left} lines gone from the copy; ${c.held || 'not held'}`);
+  }
+  const d = await run('edited, then deleted', { edit: (old) => { inRow(old).characters = 'Our own rule'; }, then: (old) => old.remove!() });
+  ok(d.first.titled === 0 && d.titled === 12 && d.held === '' && d.all.length === 1 && d.now.length === 1 && d.left === 0 && d.again === 0,
+    `item title/edited, then deleted: once the copy is gone, one Update gives List item its Title and draws the panel again with every line`, `${what(d)}; ${d.held || 'not held'}`);
+  // THE SHEET THE RESULT NAMES IS THE ONE TO DELETE: the run that first finds the edit draws a fresh sheet under the old name, so its
+  // own result names the copy it set aside. Mutation: the line not read again after the draw → `item title/first run names it`.
+  const n = await run('first run names it', { edit: (old) => { inRow(old).characters = 'Our own rule'; } });
+  ok(n.waits.length === 1 && String(n.old.name) === 'Tag usage (edited)' && n.now[0]?.name === 'Tag usage' && n.waits[0].includes('edited by hand: "Tag usage (edited)". '),
+    `item title/first run names it: the sheet the first result says to delete is the one it set aside, not the fresh one`, `${what(n)}; ${n.held}`);
+  // A DUPLICATE OF THE EDITED SHEET holds List item as the sheet did, named as a copy, until it is gone too. One of a sheet nobody
+  // edited holds nothing. Mutation: a duplicate read as no panel (`tagIsOwn`) → `item title/duplicated`.
+  let twin: N | undefined;
+  const g = await run('duplicated', { edit: (old) => { inRow(old).characters = 'Our own rule'; }, then: (old, p) => { twin = duplicate(old); p.appendChild!(twin); old.remove!(); }, last: () => twin!.remove!() });
+  ok(g.mid === 0 && g.waits[1].startsWith('It waits, because it would lose lines on a sheet edited by hand: "Tag usage (edited)" (a copy, on the page ↳ item title duplicated).') && texts(twin!).includes('Our own rule') && g.titled === 12 && g.held === '' && g.left === 0,
+    `item title/duplicated: with the original deleted, the duplicate and its page are named and its line stays; once it is gone, List item gets its Title`, `${g.mid} titled while the duplicate stood; ${g.waits.join(' → ')}; ${what(g)}`);
+  const u = await run('duplicated untouched', { edit: (old) => { const c = duplicate(old); c.x = 9000; (old.parent as N).appendChild!(c); } });
+  ok(u.titled === 12 && u.held === '', 'item title/duplicated untouched: a duplicate of a sheet nobody edited holds nothing', `${what(u)}; ${u.held || 'not held'}`);
+  // A SPEC SHEET holds it by the text typed on its item, the sheet or a duplicate of it, and an untouched one holds nothing.
+  {
+    const own = mk('COMPONENT', 'size=medium', [mk('TEXT', 'label', [], { characters: 'List item' })]), p = page('↳ item title specs');
+    const sheet = (typed: string, id?: string): N => {
+      const f = mk('FRAME', 'List specs', [mk('INSTANCE', 'item1', [mk('TEXT', 'label', [], { characters: typed })], { getMainComponentAsync: async () => own, overrides: [] })]), item = f.children[0];
+      item.findAll = (t: (n: never) => boolean) => walk(item).filter((n) => t(n as never)) as never;
+      f.setSharedPluginData!('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'list', set: 'S:1', state: 'live', id: id ?? f.id }));
+      return f;
+    };
+    const said: string[][] = [];
+    for (const f of [sheet('List item'), sheet('Ours'), sheet('Ours', 'F:gone')]) { p.children.splice(0); p.appendChild!(f); said.push(await itemEditsHeld(host([p]), mk('COMPONENT_SET', 'list-item', [own]))); }
+    ok(said[0].length === 0 && said[1].join().includes('edited by hand: "List specs". ') && said[2].join().includes('edited by hand: "List specs" (a copy, on the page ↳ item title specs). '),
+      'item title/spec sheet: one typed on holds List item, a duplicate of it too, and an untouched one does not', JSON.stringify(said));
+  }
+  const e = await run('edited after', { later: (old) => { walk(old).find((x) => x.type === 'TEXT' && x.name === LIST_ITEM_TEXT && String(x.characters) === 'List item')!.characters = 'Our own rule'; } });
+  ok(e.kept.length === 1 && e.kept[0] === e.old && texts(e.old).includes('Our own rule') && e.now.length === 1 && e.left === 0,
+    `item title/edited after: a line typed on the panel once List item changed keeps it aside too`, what(e));
+  titledItems = false;
   liveInstances = false;
 }
 
@@ -3999,7 +4153,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     'text-field': marks('control', FIELDS), 'password-field': marks('control', FIELDS), 'search-field': marks('control', FIELDS), 'card-number-field': marks('control', FIELDS), 'number-input': marks('control', FIELDS),
     counter: marks('control', HEIGHTS),
     select: marks('control', FIELDS), accordion: marks('header', SHARED),
-    toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
+    toast: marks('root', { '—': 'size/md/height' }),
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
     'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...marks('leadCell', { '—': 'icon/size/sm' }), ...rows('Trail cell', { '—': 'icon/size/sm' }), ...rows('Chevron cell', { '—': 'icon/size/sm' })],

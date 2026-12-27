@@ -398,6 +398,9 @@ Re-derive the load-bearing ones yourself:
 - **Did the PR re-implement something that exists?** Search the lint gates, the harnesses and
   the shared helpers for a mechanism that already does the job. The PR body should say what it
   reused or why nothing fit; a new mechanism with neither is a should-fix.
+- **Does the diff add a `jump` to `apps/plugin/size-budget.json`?** It lets this PR add more than
+  50,000 bytes to one shipped file. The gate checks its shape; you open its `decision` link and
+  confirm the owner said yes to this file and this size (#5041).
 - Merge only when your instructions say you may. Otherwise post the verdict and stop. If
   anything blocking or should-fix survives verification: hold and flag.
 

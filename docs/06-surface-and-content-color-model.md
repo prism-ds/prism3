@@ -97,20 +97,36 @@ consistent.
 
 | token | meaning |
 |---|---|
-| `text.primary / secondary / tertiary` | neutral ink, descending emphasis (all legible on the surface) |
+| `text.primary / secondary` | neutral ink, descending emphasis (both legible on the surface). Text has no third tier (#6693, below) |
+| `icon.tertiary` | the quietest neutral icon, 3:1 (4.5:1 in high contrast). Icons only: it has no text twin |
 | `text.disabled` | disabled / inactive ink |
 | `text.{brand,success,warning,danger,info}` | **bold** semantic ink |
 | `text.{…}-subtle` | **subtle / muted** semantic ink (the "quiet danger") — gated at the **large-text / non-text bar** (3:1, 4.5:1 in HC), not the 4.5:1 the bold form clears, so it is for large text and non-text accents rather than body copy (#570). **Opt-in, off by default** since #5185 slice B (owner, 2026-12-08): emitted, with its `icon.` and `inverse.` forms, only for a brand that sets `statusSubtleInks: true`. No component reads it |
 | `text.on-{semantic}` (e.g. `on-brand`/`on-success`/`on-danger`) | ink for *on top of* a solid semantic fill (paired contrast) |
 | `inverse.text.*` | ink on an inverse surface — the same ladder as `text.*` above, relocated under the single `inverse.` group (#1140). It was `text.on-emphasis`, then `text.on-inverse` (#891); the `on-` is **gone** because the `inverse.` prefix already carries "on the inverse surface", and `on-` now takes only a GROUND — a fill (`on-fill`) or a status colour (`text.on-brand`) |
-| `text.link.{default,hover,visited,focused}` | interactive text (links) — **no `disabled`** (a disabled link is an anti-pattern) |
+| `text.link.{rest,hover,visited,focused}` | interactive text (links) — **no `disabled`** (a disabled link is an anti-pattern) |
 
-`icon.*` mirrors `text.*`, diverging only when `iconContrast: '3:1'` lets
-secondary/semantic icons resolve against the WCAG 1.4.11 non-text floor.
+`icon.*` mirrors `text.*`, name for name, diverging only when `iconContrast: '3:1'` lets
+secondary/semantic icons resolve against the WCAG 1.4.11 non-text floor. `icon.tertiary` is the
+one icon tier with no text beside it, so it mirrors nothing under either setting.
+
+#### Decided (2026-12-26, #6693): text has two tiers, and the third is for icons only (Q-VB4 C)
+
+Owner decision Q-VB4 C on #3928. It replaces the text half of Q-TC4 A, which kept `text.tertiary`
+for consumers.
+
+- **What goes.** `text.tertiary` and `inverse.text.tertiary`, from every output. `icon.tertiary` and
+  `inverse.icon.tertiary` stay, with the same values and the same 3:1 bar (4.5:1 in high contrast).
+- **Why.** The color reached 3:1, which WCAG allows for large text only (24px, or 18.67px bold). No
+  component used it for text. At 4.5:1 it would have been `text.secondary` again.
+- **The quietest text is `text.secondary`.** There is no replacement name, and Prism3 has no
+  consumers to migrate (`docs/30`, Decided 2026-12-26).
+- **A color a brand saved on the old name** is kept in its input and draws nothing. It used to color
+  `icon.tertiary` too, and no longer does: that icon takes its own derived color, or its own pick.
 
 #### The contrast floor is the one text promise (Q689 A, 2026-10-25)
 
-Every floor-gated ink (the secondary, tertiary, status and link inks, text and icon, and their
+Every floor-gated ink (the secondary, status and link inks, text and icon, the tertiary icon, and their
 `inverse.` twins) is picked as the least step that clears its bar on the **contrast floor
 surface**, and is promised that bar on the floor and on every surface nearer the page. Nothing
 deeper carries a text promise, by design.
@@ -141,7 +157,7 @@ deeper carries a text promise, by design.
 - **In dark, supporting text aims higher (Q5792.3 B, 2026-12-22).** Secondary text, placeholders
   and the status and brand words take the first step that reaches **6:1** on the floor, not the
   least step that clears 4.5:1. It is an aim: the bar a check holds, and the bar a brand's own pick
-  is measured by, stays 4.5:1. Links, tertiary text, icons held to 3:1, light, high contrast and the
+  is measured by, stays 4.5:1. Links, icons held to 3:1, light, high contrast and the
   inverse band keep the least step.
 - **One exception: `secondaryTextGround: page`**, recorded in the next section.
 
@@ -154,7 +170,7 @@ Owner decision Q-TXT1 A, with its refinements on #3212.
   designs run placeholders and secondary copy lighter (their `#999` fails at 2.85:1).
 - **The mechanism.** The optional brand input `secondaryTextGround: floor | page`, default `floor` (#3212). A
   brand that sets `page` fits the page's `text.secondary` and `icon.secondary` on `background.primary`.
-  Placeholders stay on `text.secondary`, and `text.tertiary` stays at 3:1.
+  Placeholders stay on `text.secondary`. (`text.tertiary` stayed at 3:1 until #6693 removed it.)
 - **Light and dark only** (Q3212.3 B). HC and the inverse band keep the floor fit.
 - **The accepted shortfall** (Q3212.1 A). Secondary text no longer clears 4.5:1 on `background.secondary` or on
   the card in this brand (3.78:1 in light). Those two inks are promised on `background.primary` only (their

@@ -9,6 +9,9 @@
  *                version's to `text/secondary`; the fonts bound to the display and body variables; the wireframe's
  *                geometry (direction A); an empty logo slot top-right; placeholders with no theme.
  *   bound/…      every paint on a drawn cover is bound to a theme variable, none written as a literal.
+ *   type/…       the brand's text styles (#6684): the name, the subtitle and the version in the styles nearest 128, 40 and
+ *                28 px, read from each example brand's own plan; then the group's font by its variables; then Inter; a
+ *                second run that writes nothing; a name too long for the first size; styles a person gave kept.
  *   fit/…        a long name wraps inside the 240 px inset, and the block stays centered.
  *   thumb/…      the thumbnail rule: set only while it is Figma's default; a designer's frame is never replaced.
  *   due/…        what the dry run reads: missing, stale for a new engine or name, current, and their lines.
@@ -38,18 +41,22 @@
  * not read off the engine's own `ratio`. The first design's fingerprint is a literal, computed once by #2859's own
  * `coverPrint` on the fixture below, so a change to how the print reads an old cover fails here.
  *
- * BY-NAME MUTATIONS (the PR body lists them): one paint written as a literal (`addText`'s `paint`) → `bound/every paint
+ * BY-NAME MUTATIONS (the PR body lists them): the record made whatever changed (`finish`) → `type/an edit made while the
+ * styles go on`; the display weight taken as `strong` (`brand-type.ts`) → `type/the default
+ * brand's one display weight`; `fits` always true → `type/a name too long`; the draw recorded as it stands, not by its
+ * faces → `type/closed before a style is on`; one paint written as a literal (`addText`'s `paint`) → `bound/every paint
  * on the cover is bound`; the version write skipped on an unedited cover → `update/version refreshed`; `coverPrint`
  * reading the logo slot → `logo/content in the slot is not a hand edit`; the readable fallback back to the id as
  * written → `name/the readable fallback`; the thumbnail set over a designer's frame → `thumb/never replaces a
  * designer's thumbnail`; an edited cover's other layer rewritten → `edited/only the version text moves`; an edited
- * first-design cover redrawn → `redraw/an edited first-design cover is kept`; the name's ink bound to `text/tertiary` →
+ * first-design cover redrawn → `redraw/an edited first-design cover is kept`; the name's ink bound to a 3:1 color, such as `icon/tertiary` →
  * `contrast/the cover's inks hold 4.5:1`; Update ignoring Documentation's Cover off → `update/cover off` (#2995).
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { brandTheme, type BrandInput, ENGINE_VERSION, resolveAllModes, serializeBrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
+import { buildFontVarPlan, buildTextStylePlan } from '@prism3/engine/figma';
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs } from '@prism3/engine/components';
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET } from './src/build-deps';
@@ -79,10 +86,12 @@ type N = Record<string, any>;
 type Var = { id: string; name: string; value?: unknown };
 const key = (f: { family: string; style: string }) => `${f.family}|${f.style}`;
 
-const host = (o: { vars?: Var[]; refuseFonts?: string[]; thumb?: N | null; thumbApi?: boolean } = {}) => {
+type Style = { id: string; name: string; fontName: { family: string; style: string }; fontSize: number; lineHeight: unknown; letterSpacing: unknown; textCase: string };
+const host = (o: { vars?: Var[]; styles?: Style[]; refuseFonts?: string[]; thumb?: N | null; thumbApi?: boolean } = {}) => {
   const loaded = new Set<string>();
   let nid = 0;
   const vars = o.vars ?? [];
+  const styles = o.styles ?? [];
   // Every write to a layer comes through here, so a test can refuse any one of them.
   const live = { write: (_what: string): void => undefined };
   const node = (type: string): N => {
@@ -113,13 +122,23 @@ const host = (o: { vars?: Var[]; refuseFonts?: string[]; thumb?: N | null; thumb
     if (type === 'TEXT') {
       n._font = { family: 'Inter', style: 'Regular' };
       n._chars = '';
-      n.fontSize = 12;
       n.textAutoResize = 'NONE';
-      Object.defineProperty(n, 'fontName', { get: () => n._font, set(f) { if (!loaded.has(key(f))) throw new Error(`unloaded font ${key(f)}`); n._font = { ...f }; }, enumerable: true });
+      n.textStyleId = '';
+      // Setting a type field by hand takes the style off, as Figma was measured to (#1567, `component-shim.ts`).
+      for (const [k, v] of [['fontSize', 12], ['lineHeight', { unit: 'AUTO' }], ['letterSpacing', { unit: 'PERCENT', value: 0 }], ['textCase', 'ORIGINAL']] as const)
+        { n[`_${k}`] = v; Object.defineProperty(n, k, { get: () => n[`_${k}`], set(x) { n[`_${k}`] = x; n.textStyleId = ''; }, enumerable: true }); }
+      n.setTextStyleIdAsync = async (id: string) => {
+        live.write('setTextStyleIdAsync');
+        const s = styles.find((x) => x.id === id);
+        if (!s) throw new Error(`no style ${id}`);
+        if (!loaded.has(key(s.fontName))) throw new Error(`unloaded font ${key(s.fontName)}`);
+        Object.assign(n, { _font: { ...s.fontName }, _fontSize: s.fontSize, _lineHeight: s.lineHeight, _letterSpacing: s.letterSpacing, _textCase: s.textCase, textStyleId: id });
+      };
+      Object.defineProperty(n, 'fontName', { get: () => n._font, set(f) { if (!loaded.has(key(f))) throw new Error(`unloaded font ${key(f)}`); n._font = { ...f }; n.textStyleId = ''; }, enumerable: true });
       Object.defineProperty(n, 'characters', { get: () => n._chars, set(s) { if (!loaded.has(key(n._font))) throw new Error(`unloaded font ${key(n._font)}`); n._chars = s; }, enumerable: true });
     }
     // A hugging text measures its characters at its size; a fixed or wrapping one keeps the width it was given.
-    Object.defineProperty(n, 'width', { get: () => (type === 'TEXT' && n.textAutoResize === 'WIDTH_AND_HEIGHT' ? Math.round(n._chars.length * n.fontSize * 0.55) : n._w), enumerable: true });
+    Object.defineProperty(n, 'width', { get: () => (type === 'TEXT' && n.textAutoResize === 'WIDTH_AND_HEIGHT' ? Math.round(Math.max(...n._chars.split('\n').map((l: string) => l.length)) * n.fontSize * 0.55) : n._w), enumerable: true });
     Object.defineProperty(n, 'height', { get: () => (type === 'TEXT' && n.textAutoResize !== 'NONE' ? Math.round(n.fontSize * (n.textAutoResize === 'HEIGHT' ? Math.ceil(n._chars.length * n.fontSize * 0.55 / n._w) : 1)) : n._h), enumerable: true });
     const self: N = new Proxy(n, { set(t, k, v) { if (!/^_|^parent$|^removed$/.test(String(k))) live.write(`set ${String(k)}`); return Reflect.set(t, k, v); } });
     return self;
@@ -132,6 +151,7 @@ const host = (o: { vars?: Var[]; refuseFonts?: string[]; thumb?: N | null; thumb
       getLocalVariablesAsync: async () => vars.map((v) => ({ ...v, resolveForConsumer: () => ({ value: v.value }) })),
       setBoundVariableForPaint: ((p: N, field: string, v: Var) => ({ ...p, boundVariables: { [field]: { type: 'VARIABLE_ALIAS', id: v.id } } })) as never,
     },
+    getLocalTextStylesAsync: async () => styles,
     _thumb: o.thumb ?? null,
     _thumbSets: 0,
   };
@@ -141,7 +161,7 @@ const host = (o: { vars?: Var[]; refuseFonts?: string[]; thumb?: N | null; thumb
   }
   const page = (name: string): N => ({ name, children: [] as N[], appendChild(c: N) { if (c.parent) c.parent.children.splice(c.parent.children.indexOf(c), 1); c.parent = this; this.children.push(c); } });
   const cover = page('Cover');
-  return { api, node, cover, live, root: { children: [cover, page('Components')] } };
+  return { api, node, cover, live, styles, root: { children: [cover, page('Components')] } };
 };
 
 /** A brand's variables as the emission names them, under a root of its own. */
@@ -149,16 +169,40 @@ const themeVars = (root = 'ads'): Var[] => [
   { id: 'V:ground', name: `${root}/color/background/primary` },
   { id: 'V:brand', name: `${root}/color/text/brand` },
   { id: 'V:sec', name: `${root}/color/text/secondary` },
-  { id: 'V:tert', name: `${root}/color/text/tertiary` },
   { id: 'V:fg', name: `${root}/color/foreground/brand` },
   { id: 'V:ink', name: `${root}/color/text/on-brand` },
   { id: 'V:primary', name: `${root}/color/text/primary` },
   { id: 'V:inv', name: `${root}/color/inverse/foreground/brand` },
   { id: 'V:dfam', name: `${root}/core/font/family/display`, value: 'Clash Display' },
   { id: 'V:dsty', name: `${root}/core/font/style/display/strong`, value: 'Semibold' },
+  { id: 'V:tfam', name: `${root}/core/font/family/title`, value: 'Clash Display' },
+  { id: 'V:tsty', name: `${root}/core/font/style/title/strong`, value: 'Semibold' },
   { id: 'V:bfam', name: `${root}/core/font/family/body`, value: 'Inter' },
   { id: 'V:bsty', name: `${root}/core/font/style/body/default`, value: 'Regular' },
 ];
+/** A brand's text styles and font variables, as Apply Theme writes them: the engine's own plans, sizes at desktop. */
+const FILES = new Map<string, { styles: Style[]; vars: Var[] }>();
+const brandFile = (id: string, o: { styles?: (name: string) => boolean } = {}): { styles: Style[]; vars: Var[] } => {
+  const file = FILES.get(id) ?? readBrand(id);
+  FILES.set(id, file);
+  return { styles: file.styles.filter((s) => (o.styles ?? (() => true))(s.name)), vars: file.vars };
+};
+const readBrand = (id: string): { styles: Style[]; vars: Var[] } => {
+  const theme = brandTheme((exampleBrands as Record<string, BrandInput>)[id]);
+  const rows = (buildFontVarPlan(theme) as unknown as { rows: { name: string; valuesByMode: unknown[]; aliasByMode?: ({ name: string } | string | null)[] }[] }[]).flatMap((c) => c.rows);
+  const value = (name: string): unknown => {
+    const v = rows.find((x) => x.name === name), to = v?.aliasByMode?.[0];
+    // One held in the brand collection, which this plan doesn't list, has its value beside the alias.
+    return (to ? value(typeof to === 'string' ? to : to.name) : undefined) ?? v?.valuesByMode[0];
+  };
+  const styles = buildTextStylePlan(theme).map((r): Style => ({
+    id: `S:${r.name}`, name: r.name, fontName: { family: r.fontFamilyPrimary, style: r.fontStyle }, fontSize: Number(value(r.fontSizeVar!)),
+    lineHeight: { unit: 'PERCENT', value: r.lineHeightPct }, letterSpacing: { unit: 'PERCENT', value: r.letterSpacingPct }, textCase: r.textCase,
+  }));
+  if (styles.some((x) => !(x.fontSize > 0))) throw new Error(`premise: ${id} has a text style with no size`);
+  const color = themeVars().filter((v) => v.name.includes('/color/'));
+  return { styles, vars: [...color, ...rows.filter((x) => /core\/font\/(family|style)\//.test(x.name)).map((x) => ({ id: `V:${x.name}`, name: x.name, value: value(x.name) }))] };
+};
 const texts = (n: N): N[] => n.type === 'TEXT' ? [n] : (n.children as N[]).flatMap(texts);
 const tagged = (page: N): N[] => page.children.filter((n: N) => n.getSharedPluginData(COVER_NS, COVER_KEY));
 const part = (n: N, p: string): N | undefined => texts(n).find((t) => t.getSharedPluginData(COVER_NS, 'cover-part') === p);
@@ -212,14 +256,15 @@ section('cover — a first draw on a themed file (direction A)');
   ok(fillVar(sub) === 'V:sec' && fillVar(ver) === 'V:sec', `cover/the subtitle's and the version's ink bound to text/secondary (${fillVar(sub)}, ${fillVar(ver)})`);
   ok(nm.boundVariables.fontFamily?.[0]?.id === 'V:dfam' && nm.boundVariables.fontStyle?.[0]?.id === 'V:dsty' && eq(nm.fontName, { family: 'Clash Display', style: 'Semibold' }),
     `cover/the name in the display face, bound (${JSON.stringify(nm.boundVariables)}; ${JSON.stringify(nm.fontName)})`);
-  ok([sub, ver].every((t) => t.boundVariables.fontFamily?.[0]?.id === 'V:bfam' && t.boundVariables.fontStyle?.[0]?.id === 'V:bsty'), 'cover/the subtitle and the version in the body face, bound');
-  // The wireframe's numbers: the name 120 px, 110 % leading, −1 % tracking, centered inside a 240 px inset; the
-  // subtitle 36 px, 28 px under it; the pair centered on the frame (120 + 28 + 36 = 184 tall here, so 448 down).
-  ok(nm.fontSize === 120 && eq(nm.lineHeight, { value: 110, unit: 'PERCENT' }) && eq(nm.letterSpacing, { value: -1, unit: 'PERCENT' }) && nm.textAlignHorizontal === 'CENTER',
-    `cover/the name at 120 px, 110 % leading, −1 % tracking, centered (${nm.fontSize}, ${JSON.stringify(nm.lineHeight)}, ${JSON.stringify(nm.letterSpacing)}, ${nm.textAlignHorizontal})`);
-  ok(nm.x === 240 && nm.width === 1440 && nm.textAutoResize === 'HEIGHT' && nm.y === 448, `cover/the name wraps inside the 240 px inset, the block centered (${nm.x}, ${nm.width}, ${nm.textAutoResize}, ${nm.y})`);
-  ok(sub.fontSize === 36 && sub.textAlignHorizontal === 'CENTER' && sub.x === 240 && sub.width === 1440 && sub.y === 448 + 120 + 28,
-    `cover/the subtitle at 36 px, 28 px under the name, centered (${sub.fontSize}, ${sub.x}, ${sub.y})`);
+  ok(sub.boundVariables.fontFamily?.[0]?.id === 'V:tfam' && sub.boundVariables.fontStyle?.[0]?.id === 'V:tsty' && ver.boundVariables.fontFamily?.[0]?.id === 'V:bfam' && ver.boundVariables.fontStyle?.[0]?.id === 'V:bsty',
+    'cover/the subtitle in the title face and the version in the body face, bound');
+  // No text style here: the owner's 128 and 40 px (#6684), the wireframe's 110 % leading, −1 % tracking and 240 px inset;
+  // the subtitle 28 px under the name; the pair centered on the frame (128 + 28 + 40 = 196 tall here, so 442 down).
+  ok(nm.fontSize === 128 && eq(nm.lineHeight, { value: 110, unit: 'PERCENT' }) && eq(nm.letterSpacing, { value: -1, unit: 'PERCENT' }) && nm.textAlignHorizontal === 'CENTER',
+    `cover/the name at 128 px, 110 % leading, −1 % tracking, centered (${nm.fontSize}, ${JSON.stringify(nm.lineHeight)}, ${JSON.stringify(nm.letterSpacing)}, ${nm.textAlignHorizontal})`);
+  ok(nm.x === 240 && nm.width === 1440 && nm.textAutoResize === 'HEIGHT' && nm.y === 442, `cover/the name wraps inside the 240 px inset, the block centered (${nm.x}, ${nm.width}, ${nm.textAutoResize}, ${nm.y})`);
+  ok(sub.fontSize === 40 && sub.textAlignHorizontal === 'CENTER' && sub.x === 240 && sub.width === 1440 && sub.y === 442 + 128 + 28,
+    `cover/the subtitle at 40 px, 28 px under the name, centered (${sub.fontSize}, ${sub.x}, ${sub.y})`);
   ok(ver.fontSize === 28 && ver.x === 96 && ver.y === 1080 - 96 - 28, `cover/the version at 28 px, 96 px in from the bottom-left corner (${ver.fontSize}, ${ver.x}, ${ver.y})`);
   const slot = slotOf(fr[0]);
   ok(!!slot && slot.name === 'Logo' && slot.x === 1920 - 96 - 200 && slot.y === 96 && slot.width === 200 && slot.height === 72 && slot.children.length === 0 && eq(slot.fills, []),
@@ -255,6 +300,167 @@ section('bound — every color on the cover is a theme variable');
   ok(paints.length === 4 && literal.length === 0, `bound/every paint on the cover is bound (${paints.length} paints${literal.length ? `; literal on ${literal.map(([n]) => n).join(', ')}` : ''})`);
 }
 
+/* ── type (#6684) ────────────────────────────────────────────────────────────────────────────────────── */
+section('type — the brand\'s text styles, then its font by its variables, then Inter (#6684)');
+{
+  const draw = (f: ReturnType<typeof host>, brand = 'Harbor', engine = '0.237.0') => drawCover(f.api, f.root, { brand, engine });
+  const due = (f: ReturnType<typeof host>, brand = 'Harbor', engine = '0.237.0') => coverDue(f.root, { brand, engine, api: f.api });
+  const type = (f: ReturnType<typeof host>): unknown[] => ['brand', 'subtitle', 'version'].map((p) => { const t = part(tagged(f.cover)[0], p)!; return [t.textStyleId, `${t.fontName.family} ${t.fontName.style}`, t.fontSize]; });
+  const show = (f: ReturnType<typeof host>): string => JSON.stringify(type(f));
+  // The styles and sizes typed here from the owner's own file (display/2xl/max at 128, title/2xl/max at 40) and each brand's scale.
+  // Aurora has no display style above 112 px and none of its titles is 40: the nearest are taken.
+  const WANT: Record<string, unknown[]> = {
+    prism3: [['S:display/2xl/max', 'DM Sans Bold', 128], ['S:title/2xl/max', 'DM Sans Bold', 40], ['S:body/lg/default', 'Inter Regular', 18]],
+    aurora: [['S:display/xl/strong', 'Clash Display Bold', 112], ['S:title/xl/strong', 'Clash Display Bold', 36], ['S:body/lg/default', 'Inter Regular', 18]],
+  };
+  for (const [id, want] of Object.entries(WANT)) {
+    const f = host(brandFile(id));
+    const o = await draw(f);
+    ok(eq(type(f), want) && !o.fontMisses.length, `type/${id}: a first draw is in the nearest text styles (${show(f)})`);
+    const before = JSON.stringify(all(tagged(f.cover)[0]).map((n) => [n.id, n.x, n.y, n.width, n.height, n.textStyleId]));
+    const wrote: string[] = [];
+    ok(eq(await due(f), { state: 'current' }), `type/${id}: nothing is due after it (${JSON.stringify(await due(f))})`);
+    f.live.write = (w) => { if (w !== 'setSharedPluginData cover') wrote.push(w); };
+    const again = await draw(f);
+    // Placing isn't asked for, so nothing but the record is written, and that reads the same.
+    ok(again.did === 'none' && !wrote.length && JSON.stringify(all(tagged(f.cover)[0]).map((n) => [n.id, n.x, n.y, n.width, n.height, n.textStyleId])) === before,
+      `type/${id}: a second run changes nothing (${wrote.join(', ') || 'no writes'})`);
+  }
+  // The largest sizes off: the default brand without its two largest display sizes and its largest title.
+  const small = host(brandFile('prism3', { styles: (n) => !/^(display\/(3xl|2xl)|title\/2xl)\//.test(n) }));
+  await draw(small);
+  ok(eq(type(small).slice(0, 2), [['S:display/xl/max', 'DM Sans Bold', 96], ['S:title/xl/max', 'DM Sans Bold', 32]]), `type/the largest sizes off: the next nearest (${show(small)})`);
+  // THE CAUSE: no text style yet, and the default brand's one display weight is `max`, which the cover didn't ask for.
+  const vars = host({ vars: brandFile('prism3').vars });
+  await draw(vars);
+  ok(eq(type(vars).slice(0, 2), [['', 'DM Sans Bold', 128], ['', 'DM Sans Bold', 40]]) && ['brand', 'subtitle'].every((p) => part(tagged(vars.cover)[0], p)!.boundVariables.fontFamily),
+    `type/the default brand's one display weight is found: with no text style the name is in DM Sans by its variables, not Inter (${show(vars)})`);
+  ok(eq(await due(vars), { state: 'current' }), 'type/by its variables: nothing is due until there is a style');
+  vars.styles.push(...brandFile('prism3').styles);
+  ok(eq(await due(vars), { state: 'stale', bind: true }), 'type/once the file has the styles, they are due');
+  await draw(vars);
+  ok(eq(type(vars), WANT.prism3) && eq(await due(vars), { state: 'current' }), `type/the next run gives them (${show(vars)})`);
+  // Set up file before the theme: Inter, then the styles.
+  const early = host();
+  await draw(early);
+  ok(eq(type(early).slice(0, 2), [['', 'Inter Semi Bold', 128], ['', 'Inter Regular', 40]]), `type/no theme yet: Inter (${show(early)})`);
+  early.styles.push(...brandFile('prism3').styles);
+  const o = await draw(early);
+  ok(o.did === 'refreshed' && eq(type(early), WANT.prism3) && eq(await due(early), { state: 'current' }), `type/drawn before the theme, in its styles after it (${show(early)})`);
+  // The display font isn't installed: Apply Theme writes no style for it (#237), or the file has them from another computer.
+  for (const [how, styles] of [['no style', brandFile('prism3', { styles: (n) => !/^(display|title)\//.test(n) }).styles], ['styles from another computer', brandFile('prism3').styles]] as const) {
+    const f = host({ vars: brandFile('prism3').vars, styles: [...styles], refuseFonts: ['DM Sans|Bold'] });
+    const m = await draw(f);
+    ok(eq(type(f).slice(0, 2), [['', 'Inter Semi Bold', 128], ['', 'Inter Regular', 40]]) && m.fontMisses.includes('DM Sans Bold unavailable — kept Inter Semi Bold') && eq(await due(f), { state: 'current' }),
+      `type/the display font isn't installed, ${how}: Inter, named, and not due (${show(f)}; ${m.fontMisses.join('; ')})`);
+  }
+
+  // Long names: the next smaller display size until it fits, no word broken, the logo's band and the version's left clear.
+  const LONG: [string, string, number][] = [
+    ['four words at the first size', 'Harbor Fleet Services International Partners', 128],
+    ['one long word', 'Donaudampfschifffahrtsgesellschaft', 64],
+    ['many words', 'Harbor Fleet Services and International Partners of the Northern Islands and Their Many Quiet Ports and Lights at the Edge of the Sea', 96],
+  ];
+  for (const [how, name, size] of LONG) {
+    const f = host(brandFile('prism3'));
+    await draw(f, name);
+    const nm = part(tagged(f.cover)[0], 'brand')!, sub = part(tagged(f.cover)[0], 'subtitle')!;
+    const word = Math.max(...name.split(' ').map((w) => w.length)) * nm.fontSize * 0.55;
+    ok(nm.fontSize === size && !!nm.textStyleId && word <= 1440 && nm.width === 1440 && nm.y >= 168 && sub.y + sub.height <= 1080 - 168 && nm.characters === name,
+      `type/a name too long for the first size takes one it fits: ${how} (${nm.textStyleId}, widest word ${Math.round(word)}, ${nm.y} to ${sub.y + sub.height})`);
+    ok(eq(await due(f, name), { state: 'current' }), `type/${how}: nothing due after`);
+    // Renamed short: back at the size nearest 128.
+    await draw(f, 'Harbor');
+    ok(eq(type(f), WANT.prism3), `type/${how}, then renamed short: the first size again (${show(f)})`);
+  }
+
+  // A person's own styles. The owner's file: drawn by the version before this in Inter, then given the two styles by hand.
+  const theirs = host({ vars: brandFile('prism3').vars, styles: brandFile('prism3').styles });
+  await draw(theirs);
+  const fr = tagged(theirs.cover)[0], nm = part(fr, 'brand')!, sub = part(fr, 'subtitle')!, ver = part(fr, 'version')!;
+  const inter = (t: N, style: string, size: number): void => { t._font = { family: 'Inter', style }; t.fontSize = size; };
+  inter(nm, 'Semi Bold', 120); inter(sub, 'Regular', 36); inter(ver, 'Regular', 28);
+  fr.setSharedPluginData(COVER_NS, COVER_KEY, JSON.stringify({ engine: '0.237.0', name: 'Harbor', print: coverPrint(fr as never), design: 2 }));
+  ok(eq(await due(theirs), { state: 'stale', bind: true }), 'type/premise: that cover, untouched, is due its styles');
+  await nm.setTextStyleIdAsync('S:display/2xl/max'); await sub.setTextStyleIdAsync('S:title/2xl/max');
+  const held = JSON.stringify([type(theirs), nm.y, sub.y]);
+  ok(eq(await due(theirs), { state: 'current', edited: true }), `type/two styles given by hand read as an edit (${JSON.stringify(await due(theirs))})`);
+  const idle = await draw(theirs);
+  const next = await draw(theirs, 'Another name', '0.238.0');
+  ok(idle.did === 'none' && next.did === 'version' && JSON.stringify([type(theirs), nm.y, sub.y]) === held && nm.characters === 'Harbor' && ver.characters === 'v0.238.0',
+    `type/a cover changed by hand stays as it is, its version text apart (${show(theirs)})`);
+  // Another style by hand on a cover this version drew is an edit; a theme that moves the style is not.
+  const f = host(brandFile('prism3'));
+  await draw(f);
+  Object.assign(part(tagged(f.cover)[0], 'brand')!, { _font: { family: 'Proof Serif', style: 'Bold' }, _fontSize: 112 });
+  ok(eq(await due(f), { state: 'current' }), 'type/a theme that moves the style is not an edit');
+  await part(tagged(f.cover)[0], 'brand')!.setTextStyleIdAsync('S:display/xl/max');
+  ok(eq(await due(f), { state: 'current', edited: true }), 'type/another style given by hand is an edit');
+
+  // The plugin closed before a style is on: at each, the cover left is unedited, and the next run gives the rest.
+  // With the body styles off the version is bound by its variables, so the record can't read some texts by what they hold.
+  for (const [at, body] of [[1, true], [2, true], [3, true], [2, false]] as const) {
+    const g = host(brandFile('prism3', { styles: (n) => body || !n.startsWith('body/') }));
+    let n = 0, closed: () => void = () => undefined;
+    const end = new Promise<void>((done) => { closed = done; });
+    const make = g.api.createText;
+    g.api.createText = (() => { const t = make() as N, give = t.setTextStyleIdAsync; t.setTextStyleIdAsync = async (id: string) => { if (++n >= at) { closed(); return new Promise(() => undefined); } return give(id); }; return t; }) as never;
+    void draw(g);
+    await end;
+    for (const t of texts(tagged(g.cover)[0])) t.setTextStyleIdAsync = async (id: string) => { const s = g.styles.find((x) => x.id === id)!; Object.assign(t, { fontSize: s.fontSize }); t.textStyleId = id; };
+    const left = await due(g);
+    await draw(g);
+    ok(eq(left, { state: 'stale', bind: true }) && eq(type(g).slice(0, body ? 3 : 2), WANT.prism3.slice(0, body ? 3 : 2)) && eq(await due(g), { state: 'current' }), `type/closed before a style is on (${at}${body ? '' : ', no body styles'}): not an edit, and the next run finishes it (${JSON.stringify(left)}; ${show(g)})`);
+  }
+}
+
+{
+  // SOMEONE EDITS THE COVER WHILE ITS STYLES GO ON (#6690 review), each a wait: the edit is theirs, on a first draw and on a
+  // refresh, and the next run leaves it. A style they give a text not reached yet isn't written over.
+  const EDITS: [string, (fr: N) => unknown, (fr: N) => unknown][] = [
+    ['the name retyped', (fr) => { part(fr, 'brand')!.characters = 'Our library'; }, (fr) => part(fr, 'brand')!.characters === 'Our library'],
+    ['the subtitle moved', (fr) => { part(fr, 'subtitle')!.y = 900; }, (fr) => part(fr, 'subtitle')!.y === 900],
+    ['another style on the version', (fr) => { const t = part(fr, 'version')!; Object.assign(t, { _font: { family: 'Inter', style: 'Regular' }, _fontSize: 12 }); t.textStyleId = 'S:body/xs/default'; }, (fr) => part(fr, 'version')!.textStyleId === 'S:body/xs/default' && part(fr, 'version')!.fontSize === 12],
+  ];
+  const run = (f: ReturnType<typeof host>, engine = '0.237.0') => drawCover(f.api, f.root, { brand: 'Harbor', engine });
+  for (const first of [true, false]) {
+    const lost: string[] = []; let tried = 0;
+    for (const [what, edit, there] of EDITS) for (const at of [1, 2, 3]) {
+      if (what.startsWith('another') && at === 3) continue;   // the version's own style lands with that wait
+      const f = first ? host(brandFile('prism3')) : host({ vars: brandFile('prism3').vars });
+      let n = 0;
+      const make = f.api.createText;
+      f.api.createText = (() => { const t = make() as N, give = t.setTextStyleIdAsync; t.setTextStyleIdAsync = async (id: string) => { await give(id); if (++n === at) edit(tagged(f.cover)[0]); }; return t; }) as never;
+      await run(f);
+      if (!first) { f.styles.push(...brandFile('prism3').styles); await run(f); }
+      const due = await coverDue(f.root, { brand: 'Harbor', engine: '0.237.0', api: f.api });
+      await run(f); await run(f, '0.238.0');
+      tried++;
+      if (n < at || !(due as N).edited || !there(tagged(f.cover)[0])) lost.push(`${what}, wait ${at} (${JSON.stringify(due)})`);
+    }
+    ok(tried === 8 && !lost.length, `type/an edit made while the styles go on, ${first ? 'a first draw' : 'a refresh'}: reads as edited and is kept, ${tried} ways (lost: ${lost.join('; ') || 'none'})`);
+  }
+  // On a refresh, an edit made while the fonts load too.
+  const g = host({ vars: brandFile('prism3').vars });
+  await run(g);
+  const load = g.api.loadFontAsync, fr = tagged(g.cover)[0];
+  g.styles.push(...brandFile('prism3').styles);
+  g.api.loadFontAsync = async (x) => { if (fr) part(fr, 'subtitle')!.characters = 'Component library'; return load(x); };
+  const o = await run(g, '0.238.0');
+  ok(o.did === 'version' && part(fr, 'subtitle')!.characters === 'Component library' && !part(fr, 'brand')!.textStyleId && part(fr, 'version')!.characters === 'v0.238.0',
+    `type/an edit made while a refresh loads its fonts is kept (${o.did}; ${JSON.stringify(chars(fr))})`);
+  // A style Figma refuses is no edit: the rest are on, and the next run gives it.
+  const r = host(brandFile('prism3'));
+  let refuse = true;
+  const make = r.api.createText;
+  r.api.createText = (() => { const t = make() as N, give = t.setTextStyleIdAsync; t.setTextStyleIdAsync = async (id: string) => { if (refuse && id.startsWith('S:title/')) throw new Error('refused'); return give(id); }; return t; }) as never;
+  await run(r);
+  const after = await coverDue(r.root, { brand: 'Harbor', engine: '0.237.0', api: r.api });
+  refuse = false;
+  await run(r);
+  ok(eq(after, { state: 'stale', bind: true }) && part(tagged(r.cover)[0], 'subtitle')!.textStyleId === 'S:title/2xl/max', `type/a style Figma refuses is no edit, and the next run gives it (${JSON.stringify(after)})`);
+}
+
 /* ── fit ─────────────────────────────────────────────────────────────────────────────────────────────── */
 section('fit — a long name');
 {
@@ -263,9 +469,9 @@ section('fit — a long name');
   const fr = tagged(f.cover)[0];
   const nm = part(fr, 'brand')!;
   const sub = part(fr, 'subtitle')!;
-  // 44 characters at 120 px measure 2904 px in this host: three lines inside 1440, so 360 tall; 360 + 28 + 36 = 424.
-  ok(nm.fontSize === 120 && nm.width === 1440 && nm.x === 240 && nm.height === 360, `fit/a long name wraps inside the inset at 120 px (${nm.fontSize}, ${nm.width}, ${nm.x}, ${nm.height})`);
-  ok(nm.y === 328 && sub.y === 328 + 360 + 28, `fit/the block stays centered (${nm.y}, ${sub.y})`);
+  // 44 characters at 128 px measure 3098 px in this host: three lines inside 1440, so 384 tall; 384 + 28 + 40 = 452.
+  ok(nm.fontSize === 128 && nm.width === 1440 && nm.x === 240 && nm.height === 384, `fit/a long name wraps inside the inset at 128 px (${nm.fontSize}, ${nm.width}, ${nm.x}, ${nm.height})`);
+  ok(nm.y === 314 && sub.y === 314 + 384 + 28, `fit/the block stays centered (${nm.y}, ${sub.y})`);
 }
 
 /* ── thumb ───────────────────────────────────────────────────────────────────────────────────────────── */
@@ -334,9 +540,9 @@ section('refresh — an unedited cover is kept current in place');
   ok(eq(await coverDue(f.root, { brand: 'Aurora', engine: '0.237.0', api: f.api }), { state: 'current' }), 'refresh/converges: current, not edited, after the refresh');
   const idle = await drawCover(f.api, f.root, { brand: 'Aurora', engine: '0.237.0' });
   ok(idle.did === 'none' && coverLine(idle) === '', 'refresh/nothing to do: nothing said');
-  // A name that now wraps: the block is centered again (three lines, 360 + 28 + 36 = 424 tall, so 328 down).
+  // A name that now wraps: the block is centered again (three lines, 384 + 28 + 40 = 452 tall, so 314 down).
   await drawCover(f.api, f.root, { brand: 'Harbor Fleet Services International Partners', engine: '0.237.0' });
-  ok(part(fr, 'brand')!.y === 328 && part(fr, 'subtitle')!.y === 716, `refresh/a longer name: the block centered again (${part(fr, 'brand')!.y}, ${part(fr, 'subtitle')!.y})`);
+  ok(part(fr, 'brand')!.y === 314 && part(fr, 'subtitle')!.y === 726, `refresh/a longer name: the block centered again (${part(fr, 'brand')!.y}, ${part(fr, 'subtitle')!.y})`);
 }
 
 /* ── read back (#6185) ───────────────────────────────────────────────────────────────────────────────── */
@@ -362,9 +568,12 @@ section('read back — a bound font as Figma lists it (#6185)');
   part(run.fr, 'brand')!._font = Symbol('figma.mixed');
   ok(eq(await run.due(), { state: 'current', edited: true }), `readback/a face set on some letters is an edit (${JSON.stringify(await run.due())})`);
   // Covers recorded before #6185 carry the print of each text's face. FACE_PRINT is this cover's, computed once by
-  // `coverPrint` at faa931a5 on this host and pasted here.
+  // `coverPrint` at faa931a5 on this host and pasted here. The cover is put back as it was drawn then: 120 and 36 px, the
+  // subtitle in the body face.
   const FACE_PRINT = 'd9a22b756723325d';
   const old = await drawn();
+  Object.assign(part(old.fr, 'brand')!, { fontSize: 120, y: 448 });
+  Object.assign(part(old.fr, 'subtitle')!, { fontSize: 36, y: 596, _font: { family: 'Inter', style: 'Regular' } });
   const rec = JSON.parse(old.fr.getSharedPluginData(COVER_NS, COVER_KEY));
   old.fr.setSharedPluginData(COVER_NS, COVER_KEY, JSON.stringify({ ...rec, print: FACE_PRINT }));
   ok(rec.print !== FACE_PRINT && eq(await old.due(), { state: 'current' }), `readback/a cover recorded before #6185 is not an edit (${JSON.stringify(await old.due())}; ${coverPrint(old.fr as never, true)})`);
@@ -476,7 +685,7 @@ section('edited — a hand-edited cover keeps the edit; only the version text mo
   ok(eq(d, { state: 'stale', shows: '0.236.0', edited: true }), `edited/due: stale for its version only, the name not compared (${JSON.stringify(d)})`);
   ok(coverDueLine(d, '0.237.0') === 'Cover (edited): to set the version to 0.237.0 (shows 0.236.0). Only its version text changes; every other edit is kept.', `edited/dry-run line (${coverDueLine(d, '0.237.0')})`);
   const o = await drawCover(f.api, f.root, { brand: 'Aurora Labs', engine: '0.237.0' });
-  ok(tagged(f.cover).length === 1 && tagged(f.cover)[0] === fr && fr.children.includes(badge) && nm.characters === 'AURORA' && nm.fontSize === 120,
+  ok(tagged(f.cover).length === 1 && tagged(f.cover)[0] === fr && fr.children.includes(badge) && nm.characters === 'AURORA' && nm.fontSize === 128,
     `edited/only the version text moves (${JSON.stringify(chars(fr))})`);
   ok(part(fr, 'version')!.characters === 'v0.237.0', 'edited/the version text set');
   ok(coverLine(o) === 'Cover (edited): only its version text was set, to 0.237.0; every other edit was kept.', `edited/result line (${coverLine(o)})`);
@@ -545,7 +754,7 @@ section('whole — a cover is drawn whole or not at all (#5815)');
   ];
   for (const c of cases) {
     // Counted on one run, then each write refused in turn on a file of its own.
-    const start = async (): Promise<ReturnType<typeof host>> => { const f = host({ vars: themeVars() }); await c.from(f); open(f); return f; };
+    const start = async (): Promise<ReturnType<typeof host>> => { const f = host({ vars: themeVars(), styles: brandFile('prism3').styles }); await c.from(f); open(f); return f; };
     const draw = (f: ReturnType<typeof host>) => drawCover(f.api, f.root, { brand: 'Harbor', engine: '0.237.0' });
     const whole = (f: ReturnType<typeof host>): boolean => tagged(f.cover).length === 1 && eq(chars(tagged(f.cover)[0]), ['Harbor', 'Design system', 'v0.237.0']) && !!slotOf(tagged(f.cover)[0]);
     const count = await start();
@@ -577,6 +786,8 @@ section('whole — a cover is drawn whole or not at all (#5815)');
       const was = f.api[k] as (x: unknown) => Promise<unknown>;
       f.api[k] = async (x: unknown) => { await Promise.resolve(); at(k); return was(x); };
     }
+    const make = f.api.createText;
+    f.api.createText = (() => { const t = make() as N, give = t.setTextStyleIdAsync; t.setTextStyleIdAsync = async (id: string) => { await Promise.resolve(); at('setTextStyleIdAsync'); return give(id); }; return t; }) as never;
     await draw(f);
     ok(waits > 4 && !cut.length, `whole/${c.name}: closing the plugin at any of ${waits} waits leaves no part of a cover (${cut.join(', ') || 'none'})`);
   }

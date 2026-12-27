@@ -522,7 +522,7 @@ const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage
       if (comp === 'pressed' && placement === 'release') return [{ backgroundColor: paint('interactive.primary.fill.pressed') }, { backgroundColor: paint('interactive.primary.fill.hover') }];
       if (comp === 'pressed') return [{ backgroundColor: paint('interactive.primary.fill.hover') }, { backgroundColor: paint('interactive.primary.fill.pressed') }];
       if (comp === 'switch') return [{ backgroundColor: paint('interactive.neutral.fill.rest') }, { backgroundColor: paint('interactive.primary.fill.rest') }];
-      return [{ backgroundColor: paint('text.tertiary') }, { backgroundColor: paint('interactive.primary.on-fill') }];
+      return [{ backgroundColor: paint('text.secondary') }, { backgroundColor: paint('interactive.primary.on-fill') }];
     }
     // transform
     if (t.transform === 'scale') {

@@ -221,7 +221,7 @@ executor draws it (§7).
 `radius` and `children` go on a `box` only (a glyph's corners are `tileEdge.radius`), `replaces` and
 `overlaysWhenAbsent` on an `overlay` only, and `when` on an `overlay` or an `absolute` (an in-flow part gates on
 state through `presentWhen`), and `type` on a `text` part only (a text style goes on a text node, #3783). A root's
-`builtSize.grow` names a `box` or `nest` child (#3779). `role`, `optional` and `note` go on any kind.
+`builtSize.grow` names a `box` or `nest` child (#3779), and `builtSize.lock` the members that keep their built proportion (Skeleton's circle). `role`, `optional` and `note` go on any kind.
 
 **The root part is named for its role, never `root` and never the component's own id.** Pick it
 from the role list in the naming table ([`rules-naming.md`](rules-naming.md), §6) (`container` for most controls, `row` for the Rows, `track`
@@ -269,6 +269,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `positionWhen` | one part that sits at the start, center or end by member (a switch's thumb). Never two parts gated to one value each |
 | `center` | a root that centers its children in a full-width bar at one value of an axis (Tabs) |
 | `rowGap` | the space between the lines of a wrapping row |
+| `overlap` | the step a box's children overlap by, in place of `gap`: a negative gap in Figma, a negative margin in code |
 | `paddingTop` | the space above a part a boolean hides, so the space hides with it |
 | `firstLine` | a glyph beside a text that can wrap, centered on the text's first line |
 | `verticalAlign` | where the glyphs sit in a text's own box, when it isn't centered |

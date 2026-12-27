@@ -3610,11 +3610,6 @@
           "$value": "{pds3.core.palette.neutral.550}",
           "$description": "Secondary text — 4.5:1 on `background.secondary`"
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.neutral.450}",
-          "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.550}",
@@ -3666,10 +3661,10 @@
           "$description": "Text on a solid info fill — 4.5:1"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.primary.550}",
-            "$description": "Link text — default, 4.5:1 on `background.secondary`"
+            "$description": "Link text — rest, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -3812,10 +3807,10 @@
           "$description": "Icon on a solid info fill — 4.5:1"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.primary.550}",
-            "$description": "Link icon — default, 4.5:1 on `background.secondary`"
+            "$description": "Link icon — rest, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -4290,10 +4285,10 @@
                   0.8078,
                   0.8118
                 ],
-                "alpha": 0.502,
+                "alpha": 0.302,
                 "hex": "#cececf"
               },
-              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.50`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
+              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.30`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
             },
             "pressed": {
               "$type": "color",
@@ -4304,10 +4299,10 @@
                   0.8078,
                   0.8118
                 ],
-                "alpha": 0.6,
+                "alpha": 0.4,
                 "hex": "#cececf"
               },
-              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
+              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.40`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
             },
             "selected": {
               "$type": "color",
@@ -4545,11 +4540,6 @@
             "$value": "{pds3.core.palette.neutral.450}",
             "$description": "Secondary text on an inverse surface — 4.5:1 on `inverse.background.secondary`"
           },
-          "tertiary": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.neutral.550}",
-            "$description": "Tertiary text on an inverse surface — 3:1 on `inverse.background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-          },
           "brand": {
             "$type": "color",
             "$value": "{pds3.core.palette.primary.400}",
@@ -4576,10 +4566,10 @@
             "$description": "info text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.primary.400}",
-              "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
+              "$description": "Link text on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
@@ -4692,10 +4682,10 @@
             "$description": "info icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.primary.400}",
-              "$description": "Link icon on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
+              "$description": "Link icon on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",

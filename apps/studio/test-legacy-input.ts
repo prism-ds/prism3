@@ -418,5 +418,24 @@ console.log('\na saved brand with a value of the wrong type is left as stored, f
   ok('input' in read && !JSON.stringify(read.input).includes('null'), `blank/import: a design.md with settings left blank is taken (${JSON.stringify(read).slice(0, 160)})`);
 }
 
+// Mutation: the radio dot step dropped from `repairStoredBrand` → `#6677 saved …`; `currentRadioDot` from `parseDesignMd` → `#6677 import …`.
+console.log('\n#6677: a radio dot of 80, no longer a choice, opens as 70');
+{
+  const m = migrateStoredInput(plant({ radioDot: 80 }));
+  ok((m.input as BrandInput).radioDot === 70 && refusal(m.input) === null && restores(m.input)
+    && JSON.stringify(m.notes) === JSON.stringify(['The radio dot size moved from 80% to 70%, because 80% is no longer a choice.']),
+    `#6677 saved: a brand saved at 80% opens at 70%, and the strip says so (${JSON.stringify(m.notes)}, ${refusal(m.input)})`);
+  const read = validateDesignMd('---\nid: dot\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\nradioDot: 80\n---\n');
+  ok('input' in read && read.input.radioDot === 70, `#6677 import: a design.md at 80% is taken, at 70% (${JSON.stringify(read).slice(0, 160)})`);
+}
+
+// Mutation: the link step dropped from `repairStoredBrand` → `#4165 saved …`.
+console.log('\n#4165: a color saved for a resting link under its old name');
+{
+  const m = migrateStoredInput(plant({ overrides: { light: { 'text.link.default': { palette: 'neutral', step: '900' } } } }));
+  ok(JSON.stringify((m.input as BrandInput).overrides) === '{"light":{"text.link.rest":{"palette":"neutral","step":"900"}}}' && m.notes.length === 0 && refusal(m.input) === null && restores(m.input),
+    `#4165 saved: opens under the new name, with nothing to say, since no color changed (${JSON.stringify((m.input as BrandInput).overrides)}, ${JSON.stringify(m.notes)})`);
+}
+
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);
 if (failed) process.exit(1);

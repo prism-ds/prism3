@@ -56,6 +56,12 @@
  *      `SemiBold` where the engine writes `Semi Bold`: every write of a cut twin names a style the font has, with and
  *      without Arabic, and the file ends as the agent paste leaves it. Mutation: either `writeBrandTwins` or
  *      `bindBrandTwins` given `brandPlan` → `#5974 O: … writes`.
+ *   P  A FILE THAT STILL HOLDS THE TERTIARY TEXT COLOR (#6693) — an update keeps both old variables and their twins, ids and
+ *      colors, and names them. Mutation: `read.has(v.id)` dropped from `removeOrphanTwins` → `#6693 P: an update keeps …, two
+ *      brands`.
+ *   Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES (#4165) — an update and the agent paste rename the four variables, and a
+ *      two-brand file's sixteen twins, in place. Mutations: every `DEPRECATIONS` row onto a `link.rest` dropped from
+ *      `deriveVariableRenames` → `#4165 Q: … four link variables`; `link-rest-brand-twins-4165` dropped → `#4165 Q: … hidden twins`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -912,11 +918,68 @@ const main = async () => {
         return made;
       };
       const r = await tryApply(input, f);
-      ok(r.ok && given.length >= 4 && given.every((x) => x === 'Bold' || x === 'SemiBold') && J(twinsOf(f)[CUT]) === '["Bold","SemiBold"]',
+      ok(r.ok && given.length >= 2 && given.every((x) => x === 'Bold' || x === 'SemiBold') && J(twinsOf(f)[CUT]) === '["Bold","SemiBold"]',
         `#5974 O: Brand B's heaviest cut is SemiBold, as DM Sans spells it, in all ${given.length} of Apply Theme's writes${what} (${J([twinsOf(f)[CUT], given])})`);
       const p = fileOf();
       for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(p);
       ok(Object.keys(twinsOf(f)).length > 0 && JSON.stringify(twinsOf(f)) === JSON.stringify(twinsOf(p)), `#5974 O: and every cut a brand moves is what the agent paste writes${what} (${J(twinsOf(f))} / ${J(twinsOf(p))})`);
+    }
+  }
+
+  // ── P  A FILE THAT STILL HOLDS THE TERTIARY TEXT COLOR ─────────────────────────────────────────────────────────
+  console.log('P — a file themed before the tertiary text color was removed (#6693)');
+  for (const [what, input, brands] of [['one brand', prism3Alone(), false], ['two brands', prism3, true]] as const) {
+    const f = fileFor([input]);
+    await apply(input, f);
+    // The two names as the engine before #6693 wrote them: a color row, and in a two-brand file a hidden twin per appearance.
+    // Built from the tertiary icon beside each, which held the same colors.
+    const APPEARANCES = ['light', 'dark', 'hc-light', 'hc-dark'], OLD = ['color/text/tertiary', 'color/inverse/text/tertiary'];
+    const copyOf = (from: string, to: string): any => {
+      const src = v(f, from), made = f.createVariable(to, f.collections.find((c: any) => c.id === src.variableCollectionId), 'COLOR');
+      for (const [m, value] of Object.entries(src.valuesByMode)) made.setValueForMode(m, value);
+      return made;
+    };
+    for (const n of OLD) {
+      const icon = n.replace('/text/', '/icon/').replace('color/text', 'color/icon');
+      const row = copyOf(`pds3/${icon}`, `pds3/${n}`);
+      if (brands) for (const m of APPEARANCES) row.setValueForMode(modeId(col(f, 'color'), m)!, f.createVariableAlias(copyOf(`pds3/brand/${m}/${icon}`, `pds3/brand/${m}/${n}`)));
+    }
+    const held = (): string => JSON.stringify(f.vars.filter((x: any) => OLD.some((n) => x.name.endsWith(`/${n}`))).map((x: any) => [x.id, x.name, x.valuesByMode]));
+    const before = held(), count = JSON.parse(before).length;
+    ok(count === (brands ? 10 : 2), `#6693 P premise: the file holds the two old colors${brands ? ' and their eight hidden twins' : ''}, ${what} (${count})`);
+    const g = (await apply(input, f)).guarded;
+    ok(g.ok && held() === before, `#6693 P: an update keeps every one of the ${count}, with its id, so a layer bound to one stays bound, and with its colors, ${what}`);
+    const orphans = g.ok ? g.result.r.orphans.flatMap((o: any) => o.names).filter((n: string) => OLD.some((o) => n === `pds3/${o}`)) : [];
+    ok(orphans.length === 2, `#6693 P: and names both among the variables the brand no longer writes, ${what} (${J(orphans)})`);
+    if (brands) {
+      ok(g.ok && g.result.bl?.kept.length === 8 && g.result.bl.removed.length === 0, `#6693 P: the run log says the eight twins are kept because a variable uses them (${J(g.ok ? brandLayerChangeNotes(g.result.bl) : g)})`);
+      for (const n of OLD) v(f, `pds3/${n}`).remove();
+      const after = (await apply(input, f)).guarded;
+      ok(after.ok && after.result.bl?.removed.length === 8 && held() === '[]', `#6693 P: once a person removes the two in Clean up, the next update removes the eight twins nothing reads (${J(after.ok ? after.result.bl?.removed.length : after)})`);
+    }
+  }
+
+  // ── Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES ─────────────────────────────────────────────────────────────
+  console.log('Q — a file themed before the resting link was named rest (#4165)');
+  const { themeScripts, number } = await import('./mcp-paste');
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const PASTE = async (input: BrandInput, f: FileShim): Promise<void> => { for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(f); };
+  for (const [what, input, twins] of [['one brand', prism3Alone(), 0], ['two brands', prism3, 16]] as const) {
+    for (const [path, run] of [['Update file', async (f: FileShim) => { await apply(input, f); }], ['the agent paste', (f: FileShim) => PASTE(input, f)]] as const) {
+      const f = fileFor([input]);
+      await run(f);
+      const REST = /\/color\/(?:inverse\/)?(?:text|icon)\/link\/rest$/, isTwin = (x: any): boolean => x.name.startsWith('pds3/brand/');
+      // Followed by id: a removed variable is dead, and any other read of it throws.
+      const held = (ids: string[]): any[] => ids.map((id) => f.vars.find((x: any) => x.id === id) ?? { id, name: 'gone' });
+      const snap = (ids: string[]): string => JSON.stringify(held(ids).map((x: any) => [x.id, x.name, x.valuesByMode]));
+      const names = (ids: string[]): string => J(held(ids).map((x: any) => x.name));
+      const links = f.vars.filter((x: any) => REST.test(x.name)), rows = links.filter((x: any) => !isTwin(x)).map((x: any) => x.id), hidden = links.filter(isTwin).map((x: any) => x.id);
+      const want = [snap(rows), snap(hidden)], count = f.vars.length;
+      ok(rows.length === 4 && hidden.length === twins, `#4165 Q premise: ${what}, ${path}: the file holds four link variables and ${twins} hidden twins (${rows.length}, ${hidden.length})`);
+      for (const x of links) x.name = x.name.replace(/rest$/, 'default');
+      await run(f);
+      ok(snap(rows) === want[0], `#4165 Q: ${what}, ${path}: the four link variables are renamed with the same ids and colors, so a layer bound to one stays bound (${names(rows)})`);
+      ok(snap(hidden) === want[1] && f.vars.length === count, `#4165 Q: ${what}, ${path}: so are the ${twins} hidden twins, and nothing is added or removed (${count} → ${f.vars.length} variables; ${names(hidden)})`);
     }
   }
 

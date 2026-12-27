@@ -39,6 +39,7 @@ import { brandTooLarge } from './brand-size';
 import { leftOutOf, stampLeftOut } from './theme-left-out';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
+import { holdsRow, onlyWhatDiffers, plannedLinks } from './write-differs';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
 import { writeBrandTwins, bindBrandTwins, fillKeptModes, keptModesOf } from './write-brand';
 import { oldModeNamesOf, staleModesOf, supersededBrandMode, supersededBrandModes, unmovedModesOf } from './prune-figma';
@@ -203,6 +204,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE BINDING TARGETS' COLLECTIONS (#1904): the ones the pre-flight checked, so every style, text-style and wash
       // binding below resolves where it looked. After the rename pre-pass, so each carries the name the writers find.
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
+      // ONLY WHAT DIFFERS (#6595): what each variable writer below is handed, so a value the file holds already isn't written.
+      const byAlias = [...cutPlans, ...motionPlan, ...brandCuts].map((p) => ({ modes: p.modes, rows: p.rows.map((r) => ({ name: r.name, targetsByMode: r.aliasByMode })) }));
+      const vars = onlyWhatDiffers(host.variables, plannedLinks([{ modes: colorPlan.color.modes, rows: colorPlan.color.aliases }, ...floatPlan.map((p) => ({ modes: p.modes, rows: p.aliases })), ...byAlias]), bindIn);
       // FLOAT axes (#146): core/dimension, space/radius/size/border-width/focus/opacity + layout. FIRST, since
       // the tinted wash moved into its variable (#1614, #1646): a wash's color value aliases an `opacity/<n>`
       // variable, so the opacity collection must exist before the color pass binds it. Nothing in the FLOAT
@@ -211,13 +215,13 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE BRAND LAYER'S TWINS (#4472, `write-brand.ts`): first of every variable, literal values only, so every row
       // below that aliases a twin finds it. Their own aliases bind at the end of the motion stage. A one-brand file: no-op.
       const keptModes = await keptModesOf(brandPlan, host.variables);
-      const bt = await writeBrandTwins(brandCuts, host.variables, mig, tick, bindIn);
-      const f = await applyFloatPlan(floatPlan, host.variables, mig, tick, bindIn);
+      const bt = await writeBrandTwins(brandCuts, vars, mig, tick, bindIn);
+      const f = await applyFloatPlan(floatPlan, vars, mig, tick, bindIn);
       // Colour axis (#108): the `core` palette slice + the one `color` collection, per-mode alias-bound.
       // The pointer-tier executor that used to run next went with the tier (#1148) — there is no second
       // collection to alias into, so the cross-call ordering dependency it existed for is gone too.
       await pace?.stage('color', 1);
-      const r = await applyWritePlan(colorPlan, host.variables, mig, tick, names, bindIn);
+      const r = await applyWritePlan(colorPlan, vars, mig, tick, names, bindIn);
       // STYLE axes (shadow/gradient lane): Effect Styles (shadow/* + shadow-dark/*) + Paint Styles
       // (gradients, baked stops). The global `figma` structurally satisfies the StylesApi port.
       await pace?.stage('styles', 2);
@@ -236,20 +240,20 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // TYPOGRAPHY (#237): core/font + type-sets variables first (bound targets must exist), then Text
       // Styles.
       await pace?.stage('type-vars', 4);
-      const tv = await applyVarCollectionPlan(cutPlans, host.variables, mig, tick, bindIn);
+      const tv = await applyVarCollectionPlan(cutPlans, vars, mig, tick, bindIn);
       // THE WEIGHT VARIABLES THE BRAND NO LONGER USES (#4474, owner decision A), after the weight roles alias their new
       // weights. Narrow: only `…/font/weight/<n>` in the font plan's own collection (`retire-weights.ts`).
       const rw = await retireUnusedWeights(host.variables, cutPlans);
       // The Text Style port needs figma's style/font surface + figma.variables' getter (`theme-ports.ts`).
       await pace?.stage('text-styles', 5);
       const tr = await renameTextStylesForPlan(textPlan, textApiOf(host));   // #1040, as for the styles above
-      const ts = await applyTextStylePlan(textPlan, textApiOf(host), tick, bindIn);
+      const ts = await applyTextStylePlan(textPlan, { ...textApiOf(host), holds: holdsRow }, tick, bindIn);
       // MOTION (#2412): TIMING durations + EASING curves, roles and springs, through the same mixed-type
       // executor. AFTER the FLOAT axes (#4589): a `motion/distance/*` aliases the `space/*` variable they wrote.
       await pace?.stage('motion', 6);
-      const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, tick, bindIn);
+      const mv = await applyVarCollectionPlan(motionPlan, vars, mig, tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
-      const bl = await bindBrandTwins(brandCuts, bt, host.variables, mig, tick, bindIn, host);
+      const bl = await bindBrandTwins(brandCuts, bt, vars, mig, tick, bindIn, host);
       await fillKeptModes(keptModes, brandPlan, host.variables, tick);
       const cols = await host.variables.getLocalVariableCollectionsAsync();
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the

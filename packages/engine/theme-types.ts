@@ -499,7 +499,7 @@ export type Theme = {
   // Both escalate to >=4.5:1 in high-contrast modes.
   disabledStrategy: 'full' | 'reduced';
   disabledMin: number;               // the 'reduced' floor (default 3:1, clamped 3–4.5; bumped in HC)
-  // Icon contrast floor. 'text' (default): icons mirror text tier for tier. '3:1':
+  // Icon contrast floor. 'text' (default): each icon mirrors the text role of its name. '3:1':
   // icons resolve against the WCAG SC 1.4.11 non-text floor (3:1) — the minimum the
   // standard requires of graphical objects — letting secondary/semantic icons run
   // lighter than text. `icon.primary` stays strong either way.
@@ -513,8 +513,8 @@ export type Theme = {
   // (#352's own plan listed "flip the default to '3:1'"), which is why it is written
   // here at the type rather than only in the progress log — and why test.ts pins it.
   //
-  // Note `icon.secondary` 4.5 vs `icon.tertiary` 3 is the TIER LADDER mirrored from text
-  // (primary 7 / secondary 4.5 / tertiary 3), not an inconsistency inside the family.
+  // `icon.tertiary` has no text role to mirror (#6693): text stops at `secondary`, because 3:1 is too little for body text.
+  // It is held at 3:1 (4.5:1 in high contrast) under both values, the bar WCAG sets for an icon.
   iconContrast: 'text' | '3:1';
   // How an OUTLINE / TEXT interactive control expresses hover/pressed/selected
   // (docs/20 §10). 'overlay-neutral' (default): a translucent neutral wash that
@@ -766,7 +766,8 @@ export type BrandInput = {
    *  its contrast from the old ~2:1 exempt look — a deliberate breaking improvement. */
   disabledStrategy?: 'full' | 'reduced' | 'accessible' | 'conventional';
   disabledMin?: number;
-  /** Icon contrast floor. Default 'text' (icons mirror text, tier for tier). '3:1'
+  /** Icon contrast floor. Default 'text' (each icon mirrors the text role of its name;
+   *  `icon.tertiary` has none, and is held at 3:1). '3:1'
    *  resolves icons against the WCAG 1.4.11 non-text floor so they may diverge.
    *  The 'text' default is a deliberate decision, not an oversight — see the note on
    *  `iconContrast` in the resolved-theme type above before changing it. */
@@ -831,8 +832,8 @@ export type BrandInput = {
    *  or one palette color (`palette`), at `alpha` percent. `surface` is the shipped glass and cannot be redefined. */
   glassRoles?: Record<string, GlassRoleInput>;
   /** The radio dot (#3086, owner Q816 A): the checked radio's dot as a share of the radio's size, in percent, at sm, md and
-   *  lg alike. 50 (default) is half the box edge, today's dot. Snapped to the 2px sub-grid and never wider than the box
-   *  minus its 2px ring. It moves the value of `control.size.{sm,md,lg}.dot` only; no token is added. */
+   *  lg alike. 50 (default) is half the box edge, today's dot. Snapped to the 2px sub-grid and at least 1px inside
+   *  the 2px ring. It moves the value of `control.size.{sm,md,lg}.dot` only; no token is added. */
   radioDot?: RadioDotShare;
   /** Strict interactive contrast (#1389, B4a). OPTIONAL, OPT-IN (off by default). The inverse filled
    *  button steps its fill per state; the primary and destructive labels' brand ink (#1244/#1384) clears AA at

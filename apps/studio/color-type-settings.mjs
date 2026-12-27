@@ -25,6 +25,8 @@ const fill = color('Surfaces & fills', 'fill-pick');
 const button = color('Interactive', 'int-pick');
 const STATUS = 'success warning danger info';
 const INKS = `primary secondary tertiary brand ${STATUS}`;
+/** Text has no third tier: the owner's Q-VB4 C removed the color, so its two rows went too (#6693). */
+const TEXT_INKS = `primary secondary brand ${STATUS}`;
 const SUBTLE = 'brand-subtle success-subtle warning-subtle danger-subtle info-subtle';
 const ON = 'on-brand on-success on-warning on-danger on-info';
 /** The 20 colors of one button set: fill, text and border in three states, and the label, on the page and inverse. */
@@ -73,7 +75,7 @@ export const STAGES = [
     [`${S} › Inverse primary`, at('surface-band-step-pick')], [`${S} › Inverse secondary`, at('surface-inverse-secondary-pick')], [`${S} › Inverse tertiary`, at('surface-inverse-tertiary-pick')],
     ...fill(both('foreground.primary foreground.secondary foreground.tertiary')),
     ...fill(`${both(under('foreground.', `brand ${STATUS} ${SUBTLE}`))} ${under('text.', ON)}`),
-    ...fill(both(under('text.', INKS))),
+    ...fill(both(under('text.', TEXT_INKS))),
     ...fill(both(under('border.', INKS))),
     ...fill(both('field.fill field.border.rest field.border.hover field.placeholder')),
   ] },
@@ -102,7 +104,7 @@ export const STAGES = [
     ...each('hover pressed visited', (s) => [[`${I} › Link state, ${s}`, at(`link-rung-${s}`)]]),
   ], shades: [
     ...buttonSet('primary'), ...buttonSet('neutral'), ...buttonSet('destructive'),
-    ...button(both('text.link.default icon.link.default')),
+    ...button(both('text.link.rest icon.link.rest')),
     ...button('disabled.fill disabled.on-fill disabled.text disabled.icon disabled.border'),
   ] },
   { place: 'color-interactive', state: 'adding a button set', press: [[at('column-add-open')]], settings: [

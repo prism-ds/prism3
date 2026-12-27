@@ -44,7 +44,7 @@ const build = (input: BrandInput) => {
 // white and black line → both arms.
 for (const [mode, tier, hex] of [['dark', 'black', '#000000'], ['light', 'white', '#ffffff']] as const) {
   const { all, hexOf, pairs } = build({ id: 'second-tier', name: 'Second tier', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 }, surfaces: { [mode]: { secondary: tier } } } as unknown as BrandInput);
-  const link = all.find((m) => m.mode === mode)!.roles['text.link.default']!, cell = pairs.find((p) => p.key === 'text.link.default')?.byMode[mode];
+  const link = all.find((m) => m.mode === mode)!.roles['text.link.rest']!, cell = pairs.find((p) => p.key === 'text.link.rest')?.byMode[mode];
   ok(link.against === tier && hexOf(all.find((m) => m.mode === mode)!, tier) === hex && cell?.groundHex === hex && Math.abs(wcag(link.hex, hex) - link.ratio) < 0.01,
     `#6236 ${mode}: a role measured on plain ${tier} has ${hex} as its ground (on ${link.against}, ${JSON.stringify(cell)})`);
 }
@@ -150,6 +150,7 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // 262 of 1944 since #6057: the 248 pairs on a role's other ground are counted, 40 of them in the band. 48 of the 248 are
   // #5792's button labels on hover and pressed, none in the band.
   // 262 of 1992 since #5483, measured on that tree: the neutral column's six washes join every mode, none near its floor.
+  // 252 of 1976 since #6693, measured on that tree: text.tertiary and its inverse twin left the 8 modes, 10 of those 16 pairs in the band.
   const { all, modes, pairs, theme } = build(base);
   let near = 0;
   const band = (ratio: number, min: number): void => { if (ratio + 1e-9 >= min && ratio - min < 0.25) near++; };
@@ -161,10 +162,10 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
     for (const c of m.tierChecks ?? []) band(c.ratio, c.min);
   }
   const t = tallyOf(pairs, modes);
-  ok(near === 262 && t.near === 262 && t.total === 1992, `#5095 near floor on the default theme is 262 of 1992, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 252 && t.near === 252 && t.total === 1976, `#5095 near floor on the default theme is 252 of 1976, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
-for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
+for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.rest', true, 'interactive'],
   ['disabled.text', true, 'contrast'], ['inverse.disabled.fill', true, 'contrast'], ['neutral.050', false, 'contrast'], ['background.primary', true, 'fills']] as const)
   ok(homeOfRole(role, isRole) === page, `#5095 ${role} is set on ${page} (${homeOfRole(role, isRole)})`);
 for (const [role, kind] of [['text.primary', 'text'], ['interactive.primary.on-fill', 'text'], ['field.placeholder', 'text'], ['icon.primary', 'non-text'], ['border.focus', 'non-text'], ['foreground.brand', 'non-text']] as const)

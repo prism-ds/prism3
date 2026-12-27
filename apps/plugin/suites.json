@@ -136,6 +136,7 @@
   ],
   "elsewhere": {
     "test-start-here.ts": "its own CI step, test:start, after the plugin build: it drives the built panel in a browser (#5982)",
+    "test-open-speed.ts": "its own CI step, test:open-speed: it needs valgrind and QuickJS, and compares with main built again (#5041)",
     "test-roundtrip.ts": "its own CI step, test:roundtrip (#874)",
     "test-readback-parity.ts": "its own CI step, test:readback-parity, after the TokenPress build (#2351)"
   }

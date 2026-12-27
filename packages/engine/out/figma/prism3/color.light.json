@@ -441,27 +441,6 @@
       }
     },
     {
-      "name": "pds3/color/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.501960813999176,
-        "g": 0.5098039507865906,
-        "b": 0.5176470875740051,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/light/color/text/tertiary"
-      },
-      "codeSyntax": {
-        "WEB": "var(--pds3-color-text-tertiary)"
-      }
-    },
-    {
       "name": "pds3/color/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -672,12 +651,12 @@
       }
     },
     {
-      "name": "pds3/color/text/link/default",
+      "name": "pds3/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
         "g": 0.3764705955982208,
@@ -686,10 +665,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/light/color/text/link/default"
+        "name": "pds3/brand/light/color/text/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-text-link-default)"
+        "WEB": "var(--pds3-color-text-link-rest)"
       }
     },
     {
@@ -1273,13 +1252,13 @@
       }
     },
     {
-      "name": "pds3/color/icon/link/default",
+      "name": "pds3/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
         "g": 0.3764705955982208,
@@ -1288,10 +1267,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/light/color/icon/link/default"
+        "name": "pds3/brand/light/color/icon/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-icon-link-default)"
+        "WEB": "var(--pds3-color-icon-link-rest)"
       }
     },
     {
@@ -2847,20 +2826,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Neutral hover tinted wash — the neutral fill at 50% over the page",
+      "description": "Neutral hover tinted wash — the neutral fill at 30% (40% in dark and hc-dark) over the page",
       "value": {
         "r": 0.8078431487083435,
         "g": 0.8078431487083435,
         "b": 0.8117647171020508,
-        "a": 0.501960813999176
+        "a": 0.3019607961177826
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/color/interactive/neutral/fill/rest"
       },
       "aliasOpacity": {
-        "value": 50,
-        "name": "pds3/opacity/50"
+        "value": 30,
+        "name": "pds3/opacity/30"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-hover)"
@@ -2873,20 +2852,20 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Neutral pressed tinted wash — the neutral fill at 60% over the page",
+      "description": "Neutral pressed tinted wash — the neutral fill at 40% (50% in dark and hc-dark) over the page",
       "value": {
         "r": 0.8078431487083435,
         "g": 0.8078431487083435,
         "b": 0.8117647171020508,
-        "a": 0.6000000238418579
+        "a": 0.4000000059604645
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
         "name": "pds3/color/interactive/neutral/fill/rest"
       },
       "aliasOpacity": {
-        "value": 60,
-        "name": "pds3/opacity/60"
+        "value": 40,
+        "name": "pds3/opacity/40"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-pressed)"
@@ -3771,27 +3750,6 @@
       }
     },
     {
-      "name": "pds3/color/inverse/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.40392157435417175,
-        "g": 0.4117647111415863,
-        "b": 0.41960784792900085,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/light/color/inverse/text/tertiary"
-      },
-      "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-text-tertiary)"
-      }
-    },
-    {
       "name": "pds3/color/inverse/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -3897,12 +3855,12 @@
       }
     },
     {
-      "name": "pds3/color/inverse/text/link/default",
+      "name": "pds3/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.18431372940540314,
         "g": 0.501960813999176,
@@ -3911,10 +3869,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/light/color/inverse/text/link/default"
+        "name": "pds3/brand/light/color/inverse/text/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-text-link-default)"
+        "WEB": "var(--pds3-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4367,13 +4325,13 @@
       }
     },
     {
-      "name": "pds3/color/inverse/icon/link/default",
+      "name": "pds3/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.18431372940540314,
         "g": 0.501960813999176,
@@ -4382,10 +4340,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/light/color/inverse/icon/link/default"
+        "name": "pds3/brand/light/color/inverse/icon/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-icon-link-default)"
+        "WEB": "var(--pds3-color-inverse-icon-link-rest)"
       }
     },
     {

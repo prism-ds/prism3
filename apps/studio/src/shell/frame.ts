@@ -842,7 +842,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       menuFor = want;
       if (want === 'documentation' && PRISM3_HOST === 'figma' && opts.documentation) {
         menuCleanups = [];
-        mountDocumentation(menuPage, opts.documentation, () => root.dataset.w === 'narrow', menuCleanups);
+        mountDocumentation(menuPage, opts.documentation, menuCleanups);
       } else if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && want === 'remap' && opts.remap) {
         // #5563: development builds only, until the match and Apply steps exist (`REMAP_AREA`, `pages.ts`).
         menuCleanups = [];

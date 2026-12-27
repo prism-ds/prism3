@@ -21,7 +21,7 @@
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import type { BrandMoved, IconOfferView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
-import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
+import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups, DocsState } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
 import type { HostTopic } from './store';
@@ -280,6 +280,9 @@ export interface HostSession {
   /** The file's Documentation settings (#2909, `apps/plugin/src/doc-settings.ts`), as the host last said them: `null`
    *  until it has (and always on the web). `error` is the host's words when a save was refused. */
   readonly docSettings: DocSettingsView | null;
+  /** #4882: what each Docs output is in the file, as the host last read it, with that answer's `seq`. `state` is the last one
+   *  read, kept while a write holds the file; `error`, why the last read gave none. `null` until the first answer. */
+  readonly docsState: { readonly seq: number; readonly state: DocsState | null; readonly error: string | null } | null;
   /** What Update file's checklist read when it opened (#2909): the def ids whose set the file holds, and whether Set up
    *  file has run. `null` until the first answer; `error` is the host's words when it could not read the file. */
   readonly fileSets: { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
@@ -323,7 +326,7 @@ export interface HostSession {
   readonly updatesOffError: { readonly def: string; readonly off: boolean; readonly error: string } | null;
   /** #2909 Q2909.8 A: the background hand-edit pass after load, each set's answer as it lands, and whether it is out
    *  (`running`, set by the panel as it asks), `done`, or not asked yet (`idle`). */
-  readonly handEdits: ReadonlyMap<string, { readonly members: number; readonly edited: number }>;
+  readonly handEdits: ReadonlyMap<string, { readonly members: number; readonly edited: number; readonly edits: string }>;
   readonly handPass: 'idle' | 'running' | 'done';
   /** #2909 Q2909.8 A: the full check scoped to the flagged sets, as the host last answered it; `pending` while one is
    *  out (set by the panel as it asks); `null` before the first. */
@@ -384,6 +387,7 @@ export const initialHostSession = (): HostSession => ({
   agentWrite: null,
   refused: null,
   docSettings: null,
+  docsState: null,
   fileSets: null,
   liveDue: null,
   panelsClean: { busy: false, count: null, verdict: null },
@@ -599,6 +603,13 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     // Q5976.4.5: the work kept on this computer is `main.ts`'s to offer.
     case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved':
       return s;
+    case 'docs-state': {
+      // An answer older than the one held is dropped. While a write holds the file it reads nothing, so the last one stands; with
+      // none yet, the rows go on reading, and the host answers once the write is over.
+      const was = s.docsState;
+      if ((was && m.seq < was.seq) || m.busy) return s;
+      return { ...s, docsState: { seq: m.seq, state: m.state ?? was?.state ?? null, error: m.error } };
+    }
     case 'doc-settings':
       return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), error: m.error } };
     case 'file-sets':
@@ -631,7 +642,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
           ...(m.error && !m.applied ? { unread: m.error } : {}) } };
       }
     case 'hand-edits':
-      return { ...s, handEdits: new Map([...s.handEdits, [m.def, { members: m.members, edited: m.edited }]]) };
+      return { ...s, handEdits: new Map([...s.handEdits, [m.def, { members: m.members, edited: m.edited, edits: m.edits }]]) };
     case 'hand-edits-done':
       return { ...s, handPass: 'done' };
     case 'update-check':
@@ -713,6 +724,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'prune-result': return ['host'];
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
+    case 'docs-state': return next === prev ? [] : ['host:docstate'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'spec-page': return next === prev ? [] : ['host'];   // #4881: the same painter, which names the page's sets
     case 'kept-edits': case 'edits-kept': case 'version-saved': return [];

@@ -165,6 +165,7 @@ console.log('\n2. #6017: a run that left something out');
   // A value the host refuses for another reason: still due, whatever is installed.
   const hit = file.vars.find((v: any) => /\/core\/font\/weight-role\/emphasis$/.test(v.name)) as any;
   const write = hit.setValueForMode;
+  for (const m of Object.keys(hit.valuesByMode)) hit.valuesByMode[m] = 1;   // changed since, so Theme has it to write (#6595)
   hit.setValueForMode = () => { throw new Error('in setValueForMode: no permission'); };
   const ref = await apply(aurora), due = await row(aurora);
   hit.setValueForMode = write;

@@ -286,7 +286,9 @@ Object.assign(shim, {
 const g = globalThis as Record<string, unknown>;
 // Each timer callback is a task of its own, as in Figma's sandbox, so it closes the turn before it runs.
 const realTimeout = globalThis.setTimeout;
-g.setTimeout = ((fn: (...a: unknown[]) => void, ms?: number, ...a: unknown[]) => realTimeout(() => { inTurn = 0; searchedInTurn = 0; turnNo++; fn(...a); }, ms)) as unknown as typeof setTimeout;
+/** #4882: run between two turns, as a person's edit or the panel's next message arrives. */
+let between: (() => void) | null = null;
+g.setTimeout = ((fn: (...a: unknown[]) => void, ms?: number, ...a: unknown[]) => realTimeout(() => { inTurn = 0; searchedInTurn = 0; turnNo++; between?.(); fn(...a); }, ms)) as unknown as typeof setTimeout;
 g.figma = shim;
 g.__html__ = '';
 g.PRISM3_BUILD = '2026-10-28T00:00:00Z tree-test0000';
@@ -1078,10 +1080,34 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   //   · `state/cached`: neither answer loads or searches a page. Mutation: `docsState` reading the file itself, or its
   //     catalog reading it (`readStyleGuideCatalog` with no read) → `state/cached`.
   //   · `state/paced`: no turn of either makes more than TURN_CAP host calls. Mutation: `tick` not handing back → this.
+  // The file holds the default brand's whole theme, each read of a variable, a collection or a style a host call, and each
+  // object read off one a copy, as Figma's are. Without it the catalog's read cost nothing here, and it was one turn of 24,000.
+  //   · `state/theme`: the premise: the theme is there, and one read of it is more than a turn may hold.
+  //   · `state/catalog-paced`: nor does the same catalog asked for by itself. Mutation for both: `readCatalog` given no pace.
+  //   · `state/not-torn`: two variables changed together between two batches, one already read and one not: the catalog holds
+  //     both as they are now. Mutation: the first read taken without a second to check it → `state/not-torn`.
+  //   · `state/write-ends`: a write that starts between two batches ends the read: the answer is `busy`, and the state follows
+  //     once the write is over. Mutations: `over()` not asked between batches; `docsOwed` never sent → `state/write-ends`.
+  //   · `state/catalog-write`: the catalog asked for by itself is still answered. Mutation: the ended read not made again → this.
+  //   · `state/deleted`: a variable deleted between two batches is a change, not a failed read. Mutation: a read that throws ends it → this.
   // Measured, not asserted: each answer's host calls.
   {
     // Each usage panel tagged as Prism3 draws it, with a record of what it held, so its layers are walked; the read after it
     // finds them, as an open would. Taken off again below.
+    const theme = new FileShim();
+    await runApplyTheme(structuredClone((exampleBrands as Record<string, any>).prism3), theme as any);
+    let themeReads = 0, readingNow: object | null = null;
+    const hostObj = (o: object): any => new Proxy(o, { get(t, k, r) {
+      const v = Reflect.get(t, k, r);
+      if (typeof k !== 'string') return v;
+      themeReads++; readingNow = t;
+      if (counting) { calls++; callsIn.set(turnNo, (callsIn.get(turnNo) ?? 0) + 1); }
+      return v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v;
+    } });
+    const listOf = (xs: () => object[]) => async (): Promise<any[]> => xs().map(hostObj);
+    const hostHad = Object.fromEntries(['variables', 'getLocalTextStylesAsync', 'getLocalEffectStylesAsync', 'getLocalPaintStylesAsync', 'getLocalGridStylesAsync'].map((k) => [k, shim[k]]));
+    Object.assign(shim, { variables: { ...hostHad.variables, getLocalVariableCollectionsAsync: listOf(() => theme.collections), getLocalVariablesAsync: listOf(() => theme.vars) },
+      getLocalTextStylesAsync: listOf(() => theme.styles.text), getLocalEffectStylesAsync: listOf(() => theme.styles.effect), getLocalPaintStylesAsync: listOf(() => theme.styles.paint), getLocalGridStylesAsync: listOf(() => theme.styles.grid) });
     const tagged = tpages.flatMap((p) => p.children.filter((n) => String(raws.get(n)!.name).endsWith(' usage')).map((n) => ({ raw: raws.get(n)!, set: raws.get(p.children[0])! })));
     const reread = async (): Promise<void> => { const a = posted.length; send({ type: 'file-sets-request' }); for (let i = 0; i < 12000 && !posted.slice(a).some((p) => p.msg?.type === 'file-sets'); i++) await new Promise((res) => realTimeout(res, 5)); };
     for (const { raw, set } of tagged) { raw.setSharedPluginData(NS, 'docPanel', JSON.stringify({ v: 1, def: set.name, set: set.id, state: 'live', id: raw.id })); raw.setSharedPluginData(NS, 'docPanelPrint', '5:another'); }
@@ -1100,6 +1126,49 @@ console.log('\n  Capture baseline and Adopt (#3189)');
     ok(!!one?.state && (two?.state?.usage?.edited?.length ?? 0) > 40 && loads === 0 && tsearched === 0, `state/cached: Docs' state is worked out from the open's own read, with no page loaded or searched for its components (${loads} loaded, ${tsearched} searched; ${one?.error ?? 'no error'})`);
     ok(most <= TURN_CAP, `state/paced: no turn of it makes more than ${TURN_CAP} host calls (${most})`);
     console.log(`    Docs' state: ${firstCalls} host calls to the first answer (${firstMs} ms), ${calls} with the hand edits (${wall() - t0} ms, ${two?.state?.usage?.edited?.length} of ${tagged.length} usage panels edited)`);
+
+    // The catalog by itself, on the same clock, with something done between two of its batches when asked.
+    const asked = async (msg: object, done: (m: any) => boolean, mid?: () => void): Promise<{ got: any[]; most: number }> => {
+      const from = posted.length, reads0 = themeReads, seen = () => posted.slice(from).map((p) => p.msg).filter((m) => m?.type === 'docs-state' || m?.type === 'style-guide-catalog');
+      calls = 0; callsIn.clear(); counting = true;
+      Date.now = () => wall() + calls * CALL_MS;
+      let did = false;
+      between = mid ? () => { if (!did && themeReads - reads0 > 6000) { did = true; mid(); } } : null;
+      send(msg);
+      for (let i = 0; i < 12000 && !seen().some(done); i++) await new Promise((res) => realTimeout(res, 5));
+      counting = false; between = null; Date.now = wall;
+      return { got: seen(), most: Math.max(0, ...callsIn.values()) };
+    };
+    const isCatalog = (m: any): boolean => m.type === 'style-guide-catalog';
+    const cat0 = await asked({ type: 'style-guide-catalog-request' }, isCatalog);
+    const items = (m: any): Map<string, string> => new Map((m?.catalog.collections ?? []).flatMap((c: any) => c.items.map((i: any) => [i.name, i.value])));
+    ok(theme.vars.length > 1900 && themeReads > 2 * TURN_CAP && items(cat0.got[0]).size > 800, `state/theme: the file holds the default brand's whole theme (${theme.vars.length} variables, ${items(cat0.got[0]).size} listed, ${themeReads} reads of it so far)`);
+    ok(cat0.most <= TURN_CAP, `state/catalog-paced: no turn of the catalog asked for by itself makes more than ${TURN_CAP} host calls (${cat0.most}, ${calls} in all)`);
+    // The first and the last variable the catalog lists by a value of its own, set together between two batches.
+    const plain = theme.vars.filter((v) => (v.resolvedType === 'FLOAT' || v.resolvedType === 'COLOR') && Object.values(v.valuesByMode).every((x: any) => typeof x === 'number' || typeof x?.r === 'number') && items(cat0.got[0]).has(v.name));
+    const [first, last] = [plain[0], plain.at(-1)!], had = [first, last].map((v) => ({ ...v.valuesByMode }));
+    const setBoth = (to: (i: number) => Record<string, unknown>): void => { [first, last].forEach((v, i) => { v.valuesByMode = to(i); }); };
+    let midAt = -1;
+    const moved = await asked({ type: 'style-guide-catalog-request' }, isCatalog, () => { midAt = theme.vars.indexOf(readingNow); setBoth((i) => Object.fromEntries(Object.keys(had[i]).map((m) => [m, typeof had[i][m] === 'number' ? 0.77 : { r: 0.2, g: 0.4, b: 0.6, a: 1 }]))); });
+    const still = await asked({ type: 'style-guide-catalog-request' }, isCatalog);
+    const pick = (r: { got: any[] }): string[] => [first, last].map((v) => items(r.got[0]).get(v.name) ?? '—');
+    ok(midAt > theme.vars.indexOf(first) && midAt < theme.vars.indexOf(last) && pick(still).every((x, i) => x !== pick(cat0)[i]) && JSON.stringify(moved.got[0]) === JSON.stringify(still.got[0]),
+      `state/not-torn: two variables changed between two batches are both read as they are now (${first.name}, ${last.name}: ${pick(cat0).join(', ')} → ${pick(moved).join(', ')}; variables ${theme.vars.indexOf(first)} and ${theme.vars.indexOf(last)}, changed after ${midAt})`);
+    setBoth((i) => had[i]);
+    const cleanFrom = posted.length, cleaned = (): number => posted.slice(cleanFrom).filter((p) => p.msg?.type === 'style-guide-cleanup-result').length;
+    const cut = await asked({ type: 'docs-state-request', seq: 2 }, (m) => m.type === 'docs-state' && !!m.state, () => { (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'style-guide-cleanup', ids: [] }); });
+    ok(cut.got.length === 2 && cut.got[0].busy === true && cut.got[0].state === null && cut.got.every((m) => m.seq === 2),
+      `state/write-ends: a write starting between two batches ends the read, and the state follows once it is over (${cut.got.map((m) => (m.busy ? 'busy' : m.error ?? 'state')).join(', ')})`);
+    const cutCat = await asked({ type: 'style-guide-catalog-request' }, isCatalog, () => { (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'style-guide-cleanup', ids: [] }); });
+    ok(cutCat.got.length === 1 && !cutCat.got[0].error && JSON.stringify(cutCat.got[0]) === JSON.stringify(cat0.got[0]),
+      `state/catalog-write: a write starting between two batches of the catalog asked for by itself: it is still answered whole (${cutCat.got[0]?.error ?? 'no error'})`);
+    // That clean-up reads the theme too: over first, so what is read next is this request's.
+    for (let i = 0; i < 12000 && cleaned() < 2; i++) await new Promise((res) => realTimeout(res, 5));
+    let goneAt = -1; const goneName = last.name, goneIndex = theme.vars.indexOf(last);
+    const gone = await asked({ type: 'style-guide-catalog-request' }, isCatalog, () => { goneAt = theme.vars.indexOf(readingNow); last.remove(); });
+    ok(cleaned() === 2 && goneAt >= 0 && goneAt < goneIndex && !gone.got[0].error && items(gone.got[0]).size > 800 && !items(gone.got[0]).has(goneName),
+      `state/deleted: a variable deleted between two batches, before it is read: the catalog is answered without it (${gone.got[0]?.error ?? 'no error'}; deleted after ${goneAt})`);
+    Object.assign(shim, hostHad);
     for (const { raw } of tagged) { raw.setSharedPluginData(NS, 'docPanel', ''); raw.setSharedPluginData(NS, 'docPanelPrint', ''); }
     await reread();
   }
