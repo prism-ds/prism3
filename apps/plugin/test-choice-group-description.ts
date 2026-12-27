@@ -6,7 +6,7 @@
  *
  * THE FILES. `plain` is the group as it was first built (#5905), with no description. `eight` is the group as #6659 built it,
  * with the description 8px under the question. Each is today's definition with what came later taken out and its own spacing
- * TYPED here. Each is updated through `previewUpdate` and `applyUpdate`, as `main.ts` runs them.
+ * TYPED here. `rtl` is `eight` as a brand's right-to-left list builds it (#6658). Each is updated through `previewUpdate` and `applyUpdate`, as `main.ts` runs them.
  *
  * WHAT IS MEASURED. Where each layer sits, in px, by a walk over the shim's own nodes: a bound space at its px, a written one
  * as it is. The question is 20px high, a tile 48, the message and the description 18, so a space shows as a difference.
@@ -22,7 +22,7 @@
  *   · the overlap dropped from the definition → `on`, `overwrite`;
  *   · the executor zeroing the overlap again → `verdict`, `on`, `overwrite`.
  */
-import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
+import { componentDefs, figmaAnatomySet, rtlSets, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
 import type { ComponentDef } from '@prism3/engine/schema';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
@@ -42,26 +42,27 @@ console.log = (...a: unknown[]) => { if (!String(a[0]).startsWith('[prism3')) lo
 const ID = 'choice-tile-group';
 const def = componentDefs.find((d) => d.id === ID)!;
 const plansOf = (d: ComponentDef): AnatomyPlan[] => figmaAnatomySet(d, { swapTarget: SWAP_TARGET });
-const NOW = plansOf(def);
 const { descriptionCell: cell, description: text, descriptionLift: _lift, ...rest } = def.anatomy!.parts as Record<string, any>;
 const { booleans: _b, texts: _t, ...figma } = def.figmaProperties!;
 const { padding: _p, ...slot } = rest.items;
 const without = Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k)));
-const plain = plansOf({
+const plain = ({
   ...def, paintKeys: undefined, tokens: { ...without, gap: 'space.100' }, figmaProperties: figma,
   anatomy: { ...def.anatomy!, parts: { ...rest, items: slot, container: { ...rest.container, children: ['label', 'items', 'message'] } } },
-} as unknown as ComponentDef);
+}) as unknown as ComponentDef;
 const { overlap: _o, ...cellWas } = cell;
-const eight = plansOf({
+const eight = ({
   ...def, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/^description-/.test(k))), gap: 'space.100', 'description-end': 'space.100' },
   anatomy: { ...def.anatomy!, parts: { ...rest, items: slot, description: text, descriptionCell: { ...cellWas, padding: { block: 'pad-y', blockEnd: 'description-end', inlineLabel: 'pad-x' }, children: ['description'] }, container: { ...rest.container, children: ['label', 'descriptionCell', 'items', 'message'] } } },
-} as unknown as ComponentDef);
-const FILES: [string, AnatomyPlan[]][] = [['plain', plain], ['eight', eight]];
+}) as unknown as ComponentDef;
+/** The same group in a brand's right-to-left list (#6658), first built with the description 8px down. */
+const rtl = (d: ComponentDef): AnatomyPlan[] => rtlSets([ID], componentDefs.map((x) => (x.id === ID ? d : x)), { swapTarget: SWAP_TARGET }).find((x) => x.name === `rtl/${ID}`)!.plans as AnatomyPlan[];
+const FILES: [string, AnatomyPlan[], AnatomyPlan[]][] = [['plain', plansOf(plain), plansOf(def)], ['eight', plansOf(eight), plansOf(def)], ['rtl', rtl(eight), rtl(def)]];
 
 const PX: Record<string, number> = { 'space/0': 0, 'space/025': 2, 'space/050': 4, 'space/075': 6, 'space/100': 8, 'space/150': 12, 'space/200': 16, 'space/300': 24 };
 type PN = AnatomyPlan['root'];
 const nested = (n: PN): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...n.children.flatMap(nested)];
-const world = async (from: AnatomyPlan[], to: AnatomyPlan[] = NOW) => {
+const world = async (from: AnatomyPlan[], to: AnatomyPlan[]) => {
   const all = [...from, ...to], page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), ...Object.keys(PX)])],
@@ -73,7 +74,7 @@ const world = async (from: AnatomyPlan[], to: AnatomyPlan[] = NOW) => {
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
   const vars: { id: string; name: string }[] = await api.variables.getLocalVariablesAsync();
   const nameOf = new Map(vars.map((v) => [v.id, v.name.replace(/^.*\/(?=space\/)/, '')]));
-  const targets = [{ def: ID, plans: to }];
+  const targets = [{ def: to[0].component, plans: to }];
   return {
     frame: (): Node => { const f = api.createFrame(); f.name = 'mine'; f.resize(100, 48); return f; },
     varId: (name: string): string => vars.find((v) => nameOf.get(v.id) === name)!.id,
@@ -156,9 +157,9 @@ const EDITS: Edit[] = [
   { name: 'the tiles above the question', variant: (m) => { (m.insertChild as (i: number, c: Node) => void)(0, kid(m, 'items')); } },
   { name: 'a line taken out', variant: (m) => { ((kid(m, 'items').children as Node[])[0].remove as () => void)(); } },
 ];
-for (const [FILE, from] of FILES) {
+for (const [FILE, from, NOW] of FILES) {
   /* ── nothing changed by hand ─────────────────────────────────────────────────────────────────────────── */
-  const w = await world(from);
+  const w = await world(from, NOW);
   const before = new Map(w.members().map((m) => [String(m.name), { ids: idsOf(m), at: spots(w, m), looks: looks(m), hand: EDITS.filter((e) => e.copy).map((e) => { const h = e.copy!(m); return { e, h, at: spots(w, m, false, h) }; }) }]));
   ok(w.members().length === 48 && new Set([...before.values()].map((b) => b.at.items - 20)).size === 1 && [...before.values()].every((b) => b.at.items === 28),
     `#6509 ${FILE}/premise: the file holds 48 variants, one to four columns, with the tiles 8px under the question`);
@@ -177,7 +178,7 @@ for (const [FILE, from] of FILES) {
 
   /* ── a variant changed by hand, kept and overwritten ─────────────────────────────────────────────────── */
   for (const handEdits of ['keep', 'overwrite'] as const) {
-    const x = await world(from);
+    const x = await world(from, NOW);
     // Every edit on a variant of its own, three across at error, so the message is measured too, then the others.
     const at = [...x.members()].sort((a, b) => Number(/status=error/.test(String(b.name))) - Number(/status=error/.test(String(a.name)))).filter((m) => has(kid(m, 'items'), 'line')).slice(0, EDITS.length);
     EDITS.forEach((e, i) => e.variant(at[i], x));
