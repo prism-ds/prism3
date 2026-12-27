@@ -40,7 +40,7 @@
 
 **Measured in Figma, 2026-12-27, two windows.** Each value reaches the other window within about a second. The window that updates writes the variables first, and the saved brand and stamp 5 to 7 seconds later. The stamp often reads blank for up to a second before the new one. `#6009 mid-write` presses Update file at each of those moments.
 
-**An edit made in the last quarter second.** The recount waits 250 ms, so the main thread may not have heard of an edit when an agent's brand lands. The panel then holds the file's brand and offers it in the strip, as a late boot read is held (#3697 R9).
+**An edit made in the last quarter second.** The recount waits 250 ms, so the main thread may not have heard of an edit when an agent's brand lands. The panel then holds the file's brand and offers it in the strip, as a late boot read is held (#3697 R9). Only an edit counts: a recount waiting because a run ended held a brand that should have loaded, which main's `ia2` chrome case caught.
 
 **Known when it is on screen, not when it is sent.** The host numbers each brand it sends after open, and the panel answers `brand-taken` with that number once it is loaded. The number, not the brand, because every brand the panel posts must go through `posted()` (#3883). A brand its engine refuses, or holds behind a fresh edit, isn't known, so the next Theme write asks again.
 

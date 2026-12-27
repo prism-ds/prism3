@@ -520,8 +520,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // no longer boot's, by identity) or edited the placeholder, the file's brand would replace their work: it is held
   // instead (`heldRestore`), and the strip offers to load it. Only the boot read is held: a restore the host sends later
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
-  // #6009: and held too, when it lands on an edit the host has not heard of yet (its recount is still waiting to go).
-  const late = effect === 'loadBrand' && m.kind === 'restore-input' && (bootRestoreSeen ? dueTimer !== null && canReset(brandState, provenance, lastApplied) : userActed());
+  // #6009: and held too, when it lands on an edit the host has not heard of yet: no recount since. One waiting for another reason, a run's end, holds nothing.
+  const late = effect === 'loadBrand' && m.kind === 'restore-input' && (bootRestoreSeen ? dueCovers > dueSeq && canReset(brandState, provenance, lastApplied) : userActed());
   // #6631: a later restore of the brand already on screen (#3394's override sync) is not another brand.
   const sameBrand = bootRestoreSeen && m.kind === 'restore-input' && (m.input as BrandInput | null)?.id === brandState.id;
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
