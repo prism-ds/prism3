@@ -7,7 +7,8 @@
  * Mutations, each failing the line named:
  *   plan the section for every brand                          → `gate/no Arabic`
  *   name the set whatever the brand lists                     → `gate/not listed`
- *   plan it for a library's component                         → `gate/from a library`
+ *   lay a library's component against this file's definition  → `gate/from a library`
+ *   plan it without asking whether Prism3 built it            → `gate/only the name`
  *   list a row that reverses inside another one by itself      → `rows/Text field`
  *   say nothing of a box packed at its end                    → `rows/Button group`
  *   read a nested component at its default variant             → `rows/Dialog`
@@ -57,6 +58,7 @@ is(JSON.stringify({ ...shown, sections: shown.sections.filter((s) => s.id !== 'r
 const now = JSON.parse(without.print) as Fingerprint;
 is([outOfDate(shown.print, now), shown.print === without.print], [[], true], 'gate/what a sheet was drawn from has no part of this, so none reads as out of date');
 ok(!rtl(plan({ facts: { ...field.facts, remote: true, whole: false }, records: { ...field.records, remote: true, plan: null } }, LISTS)), 'gate/from a library: the brand it was built with isn\'t this file\'s, so it has no section');
+ok(!rtl(plan({ facts: field.facts, records: { ...field.records, stamped: 0, recorded: 0 } }, LISTS)), 'gate/only the name of one of ours, and no record that Prism3 built it: no section');
 const chip = foreignChip();
 ok(!rtl(plan({ facts: await readFacts(chip.set, chip.host), records: await readRecords(chip.set, () => null) }, LISTS)), 'gate/a component Prism3 didn\'t make has none');
 
