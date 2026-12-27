@@ -22862,6 +22862,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // panel holds, recounted when a setting changes, plus one item for Theme changes the file does not hold. The host's
       // answers (`file-due`) are planted as the main thread posts them; what is read is what the panel asks and draws.
       step = 'the live badge';
+      // Another brand, then the boot's again: the unticks above are kept through a close (#6631), and these arms start clean.
+      await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: 'between-cases' } });
+      await settle(page);
+      await postMsg(page, { type: 'restore-input', input: BOOT_INPUT });
+      await settle(page);
       await page.evaluate(() => { window.__due = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due.push(JSON.parse(JSON.stringify(m))); }); });
       // #4992 S4 (B12): the run ended with the drawer shut, so the button says so in place of the count until its receipt
       // is seen. The badge arms below read the count, so the receipt is seen first: the drawer opened on it, then closed.
@@ -23121,6 +23126,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         const tier = await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.w ?? null);
         ok(tier === (vw < 560 ? 'narrow' : 'wide'), `${at}: #3082: the frame is at the ${vw < 560 ? 'narrow' : 'wide'} tier (${tier})`);
         step = `the scroll across a repaint at ${vw}`;
+        // Another brand, then the boot's again: the width before unticked rows, and those are kept through a close (#6631).
+        await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: 'between-widths' } });
+        await settle(page);
+        await postMsg(page, { type: 'restore-input', input: BOOT_INPUT });
+        await settle(page);
         await page.evaluate(() => { window.__ia2.length = 0; });
         // #4992 S4: the runs above leave a receipt or a History result unseen; this case is the Queue's.
         await updatesOpen(page);
