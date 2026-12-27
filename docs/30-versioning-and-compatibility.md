@@ -579,7 +579,7 @@ brand inks are off by default, so no client developer receives twenty colors no 
   targets still exist, conditionally, and the gate reports them as conditional migrations.
 - The consumer migration is one of two. A brand that wants the muted inks sets `statusSubtleInks: true` and keeps every
   binding. A consumer of a brand that leaves them off binds the bold status ink, `text|icon.<status>`, where the
-  color carries meaning, or `text.tertiary` where it only needs to recede. An override aimed at a subtle ink while the
+  color carries meaning, or `text.secondary` where it only needs to recede (`text.tertiary` until #6693 removed it). An override aimed at a subtle ink while the
   input is off is refused rather than dropped, so a brand cannot lose one without a word.
 
 ### Additions since 18.0.0 (MINOR)
@@ -604,6 +604,22 @@ Owner decision 2026-12-22. **Breaking:** `icon.size.xs` was 16px and is now 18px
 - **In Figma nothing changes size.** `rename-map.ts` renames the file's own `icon/size/xs` to `icon/size/2xs` and keeps its
   id, then a new `xs` is created at 18px. The two share a name across versions, so the value decides which one a file
   holds: at 18px it is the new one and is left alone. `docs/44` §11 has the cases.
+
+### The tertiary text color is removed (#6693)
+
+Owner decision Q-VB4 C, 2026-12-26 (`docs/06`). **Breaking**, declared in the PR's change note, so the next fold assigns the
+number.
+
+- `color.text.tertiary` and `color.inverse.text.tertiary` leave the guaranteed surface (715 → 713), from every output.
+  `color.icon.tertiary` and its inverse twin stay.
+- **No `DEPRECATIONS` entry**, since nothing takes their place: body text takes `text.secondary`, which is a different color.
+  The four older entries that pointed at the two names go too. Each named a spelling retired by 9.0.0 or earlier, and the
+  gate refuses an entry whose target is gone.
+- **In a Figma file that still holds the two variables, nothing is deleted or unbound by an update.** Update file leaves
+  both, with their last colors, and every layer keeps its binding. Its result counts them among the variables the brand no
+  longer writes. In a file with two brands it also keeps the hidden per-brand variables behind them, and says so. Clean up lists
+  the two, unticked, and removes them only if a person ticks them and confirms; a layer still
+  using one is unbound then, which Clean up's line says beforehand.
 
 ## Deprecations
 

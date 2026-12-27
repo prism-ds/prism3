@@ -1015,7 +1015,7 @@ const INVERSE_GROUP_MOVES: Array<[string, string, readonly string[]]> = [
   // spelling ends: `on-` takes a GROUND, and an inverse SURFACE is a context rather than a ground, so
   // the ink folds into the same `inverse.` group as everything else (`inverse.text.primary`).
   ['icon.on-inverse', 'inverse.icon', ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.visited', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle']],
-  ['text.on-inverse', 'inverse.text', ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.visited', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning', 'warning-subtle']],
+  ['text.on-inverse', 'inverse.text', ['brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default', 'link.focused', 'link.hover', 'link.visited', 'primary', 'secondary', 'success', 'success-subtle', 'warning', 'warning-subtle']],
   ['interactive.primary.inverse', 'inverse.interactive.primary', INVERSE_INTERACTIVE_SLOTS],
   ['interactive.neutral.inverse', 'inverse.interactive.neutral', INVERSE_INTERACTIVE_SLOTS],
   ['interactive.destructive.inverse', 'inverse.interactive.destructive', INVERSE_INTERACTIVE_SLOTS],
@@ -1336,7 +1336,7 @@ export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
       'interactive.primary.text.pressed', 'interactive.primary.text.rest', 'text.brand',
       'text.brand-subtle', 'text.danger', 'text.danger-subtle', 'text.info', 'text.info-subtle',
       'text.link.default', 'text.link.focused', 'text.link.hover', 'text.link.visited', 'text.primary',
-      'text.secondary', 'text.success', 'text.success-subtle', 'text.tertiary', 'text.warning',
+      'text.secondary', 'text.success', 'text.success-subtle', 'text.warning',
       'text.warning-subtle',
     ]],
     ['scrim', [
@@ -1345,7 +1345,7 @@ export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
     ['text', [
       'brand', 'brand-subtle', 'danger', 'danger-subtle', 'info', 'info-subtle', 'link.default',
       'link.focused', 'link.hover', 'link.visited', 'on-brand', 'on-danger', 'on-info', 'on-success',
-      'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'tertiary', 'warning',
+      'on-warning', 'primary', 'secondary', 'success', 'success-subtle', 'warning',
       'warning-subtle',
     ]],
   ] as Array<[string, readonly string[]]>).flatMap(([group, leaves]) =>

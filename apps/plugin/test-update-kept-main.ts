@@ -41,7 +41,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { entryFor, readLedger, recordSets, LEDGER_KEY } from './src/as-built-ledger';
-import { recheckHolds } from '../studio/src/state/update-file';
+import { choicesHeld, recheckHolds } from '../studio/src/state/update-file';
 import { UPDATES_OFF_KEY } from './src/updates-off';
 import { lastChangedKey, leadsPanel, PANEL_FORMAT } from './src/doc-panel';
 
@@ -197,6 +197,16 @@ for (const v of INDICATOR) liveVars.add(v);
 const c1 = await send({ type: 'update-check-request', defs: [...IDS] }, ['update-check']);
 ok(!!c1?.previewHash && recheckHolds([...IDS], c0?.sets ?? [], c1?.sets ?? []) && (c1?.sets ?? []).every((c: any) => !c.blocked),
   `main/checked again: after Theme, main.ts reads both sets unblocked under a new hash (${JSON.stringify((c1?.sets ?? []).map((c: any) => [c.def, c.blocked]))})`);
+
+// #6631: the set's hand edits read the same before and after Theme, so a choice made over them is still sent; edited once more in
+// between, it isn't. Mutation: `editsPrintOf` reading by the plan or the theme → `main/choice held`.
+const of = (c: any) => choicesHeld({ 'radio-control': 'overwrite' }, c0?.sets ?? [], c?.sets ?? []);
+ok(!!c0?.sets?.find((c: any) => c.def === 'radio-control')?.edits && of(c1).sets['radio-control'] === 'overwrite', `main/choice held: Theme's own write leaves an Overwrite standing (${JSON.stringify([c0, c1].map((c) => c?.sets?.map((x: any) => x.edits)))})`);
+const oneMore = (setOf('radio-control').children as Node[]).find((m) => !String(m.name).includes('selection=checked')) as any, strokesWas = oneMore.strokes;
+oneMore.strokes = [{ ...RED }];
+const cMore = await send({ type: 'update-check-request', defs: [...IDS] }, ['update-check']);
+oneMore.strokes = strokesWas;
+ok(of(cMore).sets['radio-control'] === undefined && of(cMore).dropped.get('radio-control')?.choice === 'overwrite', 'main/choice dropped: one more ring recolored while Theme was written, and the Overwrite is dropped');
 
 // 2c. #5895: A DESIGNER'S OWN PROPERTIES on tag, a set from before Prism3 recorded which it made: one linked to a layer's
 // visibility on one variant, one linked to nothing. Prism3's own four are typed. Each must outlive the stopped update and

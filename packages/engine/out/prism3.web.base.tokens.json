@@ -3644,11 +3644,6 @@
           "$value": "{pds3.core.palette.neutral.550}",
           "$description": "Secondary text — 4.5:1 on `background.secondary`"
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.neutral.450}",
-          "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
-        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.550}",
@@ -4578,11 +4573,6 @@
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.450}",
             "$description": "Secondary text on an inverse surface — 4.5:1 on `inverse.background.secondary`"
-          },
-          "tertiary": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.neutral.550}",
-            "$description": "Tertiary text on an inverse surface — 3:1 on `inverse.background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
           },
           "brand": {
             "$type": "color",
