@@ -80,7 +80,7 @@ export const releaseProblems = (repo, tag) => {
   const { assets } = JSON.parse(gh(`releases/tags/${encodeURIComponent(tag)}`));
   const names = BUILDS.map((b) => zipName(b, name));
   for (const a of assets) if (/^prism3-studio.*\.zip$/.test(a.name) && !names.includes(a.name)) problems.push(`${a.name} isn't one of this release's files (${names.join(' and ')})`);
-  const dir = mkdtempSync(join(tmpdir(), 'p3-release-zips-'));
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-release-zips-'));
   try {
     BUILDS.forEach((b, i) => {
       const asset = assets.find((a) => a.name === names[i]);
@@ -94,7 +94,7 @@ export const releaseProblems = (repo, tag) => {
   return problems;
 };
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const { TAG: tag = '', GITHUB_REPOSITORY: repo = '' } = process.env;
   let problems;
   if (!tag || !repo) problems = ['TAG and GITHUB_REPOSITORY must both be set'];
