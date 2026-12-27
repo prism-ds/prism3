@@ -41,6 +41,8 @@ delete r.progress;return r;
 
 A finished answer has `ok`. Read `result.verdict.summary` for what happened and `result.data` for the detail; for `status`, everything is in `result.data.status`. A finished answer can be read once, so keep it.
 
+If an answer asks for something to be done in Prism3 itself, such as running **Update file** or changing a setting in Theme, first ask the person to close Prism3 and open it again.
+
 If your app already has the tools `figma_status` and `figma_run`, a Prism3 bridge is set up on this computer. If `figma_status` says the plugin is connected, call `figma_run` with the same `cmd` and `args`, and skip the scripts.
 
 ## The order of work
