@@ -10,13 +10,13 @@
  * Pure: no DOM, no store.
  */
 import type { BrandInput } from '@prism3/engine';
+import type { MessageLevel } from '../../../plugin/src/notices';
 import { keptWords, when, type Offer } from './kept-work';
 import { SAVE_FIRST } from './leave-guard';
 
-/** What the message costs the person if they leave it, in the names Prism3's own Banner has for its tones. */
-export type MessageLevel = 'danger' | 'warning' | 'info' | 'success';
-/** `banner`: about the whole brand or file, and it lasts. `confirm`: asked before something is replaced. */
-export type MessageType = 'banner' | 'confirm';
+/** `banner`: about the whole brand or file, and it lasts. `confirm`: asked before something is replaced. `toast`: a run that
+ *  ended, said for six seconds (`shell/toast.ts`). */
+export type MessageType = 'banner' | 'confirm' | 'toast';
 type Button = { readonly label: string; /** The button's `data-p3`. */ readonly hook: string };
 type Words = { readonly title: string; readonly body?: string; /** Technical text, behind Details. */ readonly detail?: string | null;
   /** The closing button's name, where it depends on what is said. */ readonly dismiss?: string };
@@ -28,7 +28,10 @@ type Entry = { readonly type: MessageType; readonly level: MessageLevel;
   readonly dismiss?: Button };
 const list = <T extends Record<string, Entry>>(all: T): T => all;
 
-const UNTIL_A_BRAND = 'Update file and Clean up are off until a brand loads. Load an example or import a design.md to continue.';
+/** #5484 step 7, DRAFT: the file's brand, refused by the engine or unreadable to the host. `why` is written for whoever edits the
+ *  design.md, or is the host's own, so it sits behind Details (Q-MS2 A). */
+const FILE_BRAND = (why: string): Words => ({ title: "This file's brand couldn't be opened", body: 'Update file and Clean up are off, so nothing in the file gets overwritten.', detail: why });
+const TO_START: readonly [Button] = [{ label: 'Go to Start', hook: 'file-brand-start' }];
 const NOT_APPLIED = (refusal: string): Words => ({ title: `That change didn't apply: ${refusal.replace(/\.\s*$/, '')} — you are seeing the last theme that resolved.` });
 
 const KEPT_FOR = 'Prism3 keeps work that isn’t in the file for 30 days, on this computer only.';
@@ -37,9 +40,9 @@ const dropOf = (o: Offer): string => (o.sure ? 'Discard' : 'Not now');
  *  host, holds them all. */
 const fileMessages = () => list({
   /** #1989, #4222 (owner A): the engine's refusal is written for whoever edits the design.md, so it sits behind Details. */
-  'file-brand-refused': { type: 'banner', level: 'danger', say: (refusal: string) => ({ title: "This file's saved brand didn't resolve.", body: UNTIL_A_BRAND, detail: refusal }) },
-  /** #1994: the host's own words for a brand it couldn't read stay on the line. */
-  'file-brand-unreadable': { type: 'banner', level: 'danger', say: (why: string) => ({ title: `This file's saved brand couldn't be read: ${why}`, body: UNTIL_A_BRAND }) },
+  'file-brand-refused': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
+  /** #1994. */
+  'file-brand-unreadable': { type: 'banner', level: 'danger', say: FILE_BRAND, actions: TO_START },
   /** #3697 R9: the file's brand, held because it arrived after the designer acted. */
   'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file holds a saved brand.', body: 'Your choice came first, so it stays on screen.' }),
     actions: [{ label: "Load the file's brand", hook: 'error-fix' }] },
@@ -59,16 +62,23 @@ const fileMessages = () => list({
     actions: [{ label: 'Undo', hook: 'kept-undo' }], dismiss: { label: 'Close', hook: 'kept-close' } },
   'kept-work-unread': { type: 'banner', level: 'warning', say: () => ({ title: 'Prism3 couldn’t read the work kept on this computer.', body: 'It is still there: close Prism3 and open it again.' }),
     dismiss: { label: 'Close', hook: 'kept-close' } },
+  /** #5866 (Q5866.10 A), DRAFT: a run that finished, or that the person stopped, in the panel's toast, on the spoken line and,
+   *  minimized, in Figma's own. Update file's names what it did, and how many of a person's edits
+   *  it kept (#6419); any other write only that it ended. */
+  'run-finished': { type: 'toast', level: 'success', say: (what: string, sets: number, clock: string, edits = 0) => ({ title: `${what}${sets ? ` · ${sets} set${sets === 1 ? '' : 's'}` : ''}${edits ? ` · ${edits} edit${edits === 1 ? '' : 's'} kept` : ''} · ${clock}` }) },
+  'run-stopped': { type: 'toast', level: 'info', say: (after: string, count: string) => ({ title: `Stopped after ${after}, as you asked · ${count}` }) },
+  'write-finished': { type: 'toast', level: 'success', say: (what: string) => ({ title: `${what} finished.` }) },
+  'write-stopped': { type: 'toast', level: 'info', say: (what: string) => ({ title: `${what} stopped, as you asked.` }) },
 });
 const FILE = typeof PRISM3_HOST === 'undefined' || PRISM3_HOST === 'figma' ? fileMessages() : {} as ReturnType<typeof fileMessages>;
 
 export const MESSAGES = { ...FILE, ...list({
-  /** #1997, #6060: the web's saved brand, refused or damaged. `why` is a line of its own. */
+  /** #1997, #6060: the web's saved brand, refused or damaged. #5484 step 7, DRAFT. */
   'saved-brand-refused': { type: 'banner', level: 'danger', say: (why: string | null) => ({
-    title: "The saved brand didn't open, so Studio started without it.",
-    detail: why ?? 'It’s damaged, or another version of Studio saved it.',
-    body: `Choosing a brand replaces the saved one. Export it first to keep a copy${why === null ? '' : ' as design.md'}.` }),
-  actions: [{ label: 'Export saved brand', hook: 'refused-brand-export' }, { label: 'Clear saved brand', hook: 'refused-brand-clear' }] },
+    title: "Your saved brand couldn't be opened",
+    body: 'Studio started without it. Choosing a brand replaces it.',
+    detail: why ?? 'It’s damaged, or another version of Studio saved it.' }),
+  actions: [{ label: 'Export saved brand', hook: 'refused-brand-export' }, { label: 'Clear it', hook: 'refused-brand-clear' }] },
   /** #6055. A refusal made meanwhile keeps its reason, behind Details. */
   'other-tab-saved': { type: 'banner', level: 'warning', say: (refusal: string | null) => ({ title: 'Another tab has saved a newer brand, so this tab has stopped saving.', detail: refusal }),
     actions: [{ label: 'Open the newer brand', hook: 'saving-open-other' }, { label: 'Keep this one', hook: 'saving-keep-this' }] },
@@ -106,5 +116,7 @@ export const message = <K extends MessageId>(id: K, args: Args<K>, ...runs: read
   const all = e.actions ?? [];
   return { id, type: e.type, level: e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null };
 };
+/** A toast's words: it has no button and no Details. */
+export const toastLine = <K extends 'run-finished' | 'run-stopped' | 'write-finished' | 'write-stopped'>(id: K, ...args: Args<K>): string => message(id, args).title;
 /** The message as the one line today's strip draws. */
 export const lineOf = (m: Pick<Message, 'title' | 'body'>): string => (m.body === null ? m.title : `${m.title} ${m.body}`);

@@ -18,7 +18,7 @@
  * Mutations, each failing by name: the lookup through the instance dropped from an executor →
  * `first line through a nest (<executor>)`; its column lookup dropped → the same; the pad put on the column →
  * `title off (<executor>)`; the kept-ids check dropped → `update/hand edit kept`; the snapshot's TEXT layers dropped →
- * `snapshot reads as live` and `update/file built before`.
+ * `snapshot reads as live` and `update/file built before`; Toast's message back to a text of its own → `toast/drawn`.
  *
  * Run: `npx tsx apps/plugin/test-first-line.ts`
  */
@@ -34,6 +34,7 @@ import { NS } from './src/persist-figma';
 import { hostPorts, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 import { makeShim, type Node, type Page } from './component-shim';
+import { toastOwnText } from './toast-own-text';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -47,10 +48,13 @@ const GLYPH = 20;
 const LINE: Record<string, number> = { small: 16.1, large: 26 };
 const STYLE: Record<string, string> = { small: 'label/md/emphasis', large: 'body/lg/default' };
 const BODY_STYLE = 'body/md/default', BODY_LINE = 24;
+/** Toast's message (#3165): 14px on a 21px line. */
+const MESSAGE_STYLE = 'body/sm/default', MESSAGE_LINE = 21;
 const METRICS = {
   [STYLE.small]: { fontSize: 14, lineHeight: { unit: 'PERCENT' as const, value: 115 } },
   [STYLE.large]: { fontSize: 18, lineHeight: { unit: 'PIXELS' as const, value: 26 } },
   [BODY_STYLE]: { fontSize: 16, lineHeight: { unit: 'PIXELS' as const, value: BODY_LINE } },
+  [MESSAGE_STYLE]: { fontSize: 14, lineHeight: { unit: 'PIXELS' as const, value: MESSAGE_LINE } },
 };
 const near = (a: unknown, b: number): boolean => typeof a === 'number' && Math.abs(a - b) <= 0.01;
 const textPad = (size: string): number => Math.max(0, (GLYPH - LINE[size]) / 2);
@@ -103,16 +107,18 @@ const plansOf = (d: ComponentDef): AnatomyPlan[] => figmaAnatomySet(d, { swapTar
 type PlanNode = AnatomyPlan['root'];
 const targets = (n: PlanNode): string[] => [...(n.nestTarget ? [n.nestTarget] : []), ...n.children.flatMap(targets)];
 /** An empty file holding what `defs` bind. The nested title is a real set only once it is built into the file. */
-const file = (defs: ComponentDef[]) => {
+const file = (defs: ComponentDef[], holds: string[] = []) => {
   const plans = defs.flatMap(plansOf);
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, ...plans.flatMap((p) => targets(p.root))])].filter((c) => c !== 'fixture-title'),
+    comps: [...new Set([SWAP_TARGET, ...plans.flatMap((p) => targets(p.root))])].filter((c) => c !== 'fixture-title' && c !== 'title').concat(holds),
     page, liveRoot: true, identities: true, scaleConstrained: true, layoutModel: true,
-    styleMetrics: METRICS, textLineBox: { [STYLE.small]: LINE.small, [STYLE.large]: LINE.large, [BODY_STYLE]: BODY_LINE },
+    styleMetrics: METRICS, textLineBox: { [STYLE.small]: LINE.small, [STYLE.large]: LINE.large, [BODY_STYLE]: BODY_LINE, [MESSAGE_STYLE]: MESSAGE_LINE },
+    // What Toast's two nested buttons let it set.
+    compTexts: { button: { label: 'Button' } }, componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: '73:1' } } },
     varOverrides: { 'icon/size/sm': GLYPH }, varPx: { 'icon/size/sm': GLYPH, 'space/050': 4 },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   }) as any;
@@ -280,6 +286,42 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     }
     ok(brands.length >= 3 && drawn === 28 * brands.length && off.length === 0, `#2456 shipped title (${name}): all 28 members draw for ${brands.length} example brands, each as tall as its one line of text (${drawn} drawn${list(off)})`);
   }
+}
+// TOAST, THE FIRST SHIPPED HOST: its message is a nested Title, beside the success glyph. EXPECTED is typed here: the glyph's
+// cell padded by half of 21 − 20, its middle on the message's first line, and the Title at the row's top on both members.
+{
+  const shipped = componentDefs.find((d) => d.id === 'title')!, toast = componentDefs.find((d) => d.id === 'toast')!;
+  const says = (t: Node | undefined): string => Object.entries((t?.componentProperties ?? {}) as Record<string, { value: unknown }>).filter(([k]) => k.startsWith('title text')).map(([, v]) => String(v.value)).join();
+  const offToast = (m: Node): string[] => {
+    const t = at(m, 'content', 'titleCell', 'title'), cell = at(m, 'content', 'glyphCell'), glyph = at(m, 'content', 'glyphCell', 'successGlyph'), success = /intent=success/.test(String(m.name));
+    if (t?.type !== 'INSTANCE' || says(t) !== 'Status message' || (t.mainComponent as Node | undefined)?.name !== 'ramp=body, weight=regular, surface=inverse, size=small') return [`${String(m.name)}: the message is ${String(t?.type)} ${String((t?.mainComponent as Node | undefined)?.name)} "${says(t)}"`];
+    if (success !== !!glyph || success !== !!cell) return [`${String(m.name)}: ${glyph ? 'a glyph' : 'no glyph'}`];
+    const top = yIn(t, m) - yIn(at(m, 'content')!, m), mid = glyph && yIn(glyph, m) + (glyph.height as number) / 2, line = yIn(t, m) + MESSAGE_LINE / 2;
+    return [...(near(top, 0) && near(t.height, MESSAGE_LINE) ? [] : [`${String(m.name)}: the message is ${String(t.height)}px tall, ${top}px down`]),
+      ...(!cell || near(cell.paddingTop, (MESSAGE_LINE - GLYPH) / 2) ? [] : [`${String(m.name)}: the glyph's cell pads ${String(cell.paddingTop)}`]), ...(mid === undefined || near(mid, line) ? [] : [`${String(m.name)}: glyph middle ${mid}, first line's ${line}`])];
+  };
+  for (const [name, build] of EXECUTORS) {
+    const f = file([shipped, toast], ['icon/close']);
+    const misses = [...await build(f, shipped), ...await build(f, toast)], members = (f.set('toast')?.children as Node[] | undefined) ?? [], off = members.flatMap(offToast);
+    ok(members.length === 2 && misses.length === 0 && off.length === 0, `#2456 toast/drawn (${name}): both variants hold the shared Title reading "Status message", the success glyph centered on its first line (${members.length} members${list([...misses, ...off])})`);
+  }
+  // A file that holds the Toast built before, whose message was its own text.
+  const old = async (holdsTitle: boolean) => {
+    const f = file([shipped, toastOwnText, toast], ['icon/close']);
+    if (holdsTitle) await applyComponentPlan(plansOf(shipped), f.api);
+    await applyComponentPlan(plansOf(toastOwnText), f.api);
+    return f;
+  };
+  const f = await old(true), kept = () => (f.set('toast').children as Node[]).map((m) => [m, at(m, 'content'), at(m, 'content', 'glyphCell'), at(m, 'content', 'glyphCell', 'successGlyph'), at(m, 'controls', 'action'), at(m, 'controls', 'close')].map((n) => String(n?.id)).join()).join(' | ');
+  const before = kept(), u = await update(f, 'toast', plansOf(toast)), off = (f.set('toast').children as Node[]).flatMap(offToast);
+  ok(u.pre.counts.update === 2 && applyVerdict(u.res).ok && u.faults.length === 0 && off.length === 0 && kept() === before, `#2456 toast/older file: one Update gives both variants the Title, and every other layer keeps its id (${JSON.stringify(u.pre.counts)}${list([...u.faults, ...off])})`);
+  ok(u.post.counts.current === 2 && u.post.handEdits.length === 0 && !u.post.updatesOff, `#2456 toast/older file, next check: both read current, no edit is listed and updates stay on (${JSON.stringify(u.post.counts)})`);
+  // The same file from before Title shipped: Update builds no other component, so it says what to build and writes nothing.
+  const g = await old(false), own = (): string => (g.set('toast').children as Node[]).map((m) => at(m, 'content', 'message')).map((n) => `${String(n?.type)} ${String(n?.id)}`).join(), was = own();
+  await update(g, 'toast', plansOf(toast)).catch(() => undefined);
+  const pre = (await previewUpdate(g.host as unknown as UpdateHost, [{ def: 'toast', plans: plansOf(toast) }])).sets[0];
+  ok(pre.blockers.join() === 'Not in this file: title. Build title first, then run Update file again' && own() === was && was.startsWith('TEXT '),
+    `#2456 toast/no Title in the file: Update names Title as what to build first and leaves the message as it was (${pre.blockers.join('; ')})`);
 }
 // THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due.
 for (const id of ['field-message', 'menu-item']) {

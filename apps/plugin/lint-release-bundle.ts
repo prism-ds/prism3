@@ -69,6 +69,14 @@
  * now); `minifySyntax` dropped from the release build → the dead branch kept as text keeps the module; the manifest's
  * `delete … devAllowedDomains` removed in `build.mjs` → `release/manifest.json carries no devAllowedDomains` fails.
  *
+ * ── LEDGER IN THE PANEL (review of #6656) ─────────────────────────────────────────────────────────
+ *
+ * The rename ledger (`component-renames.ts`) is the main thread's: an update reads it, and the panel never does. It is not
+ * tree-shaken (its rows are built with `.map`), so ONE import from it into the panel's graph carries all of it, about
+ * 10 KB of `ui.html`'s ceiling. `LEDGER_ROW` is one name only a ledger row holds, typed here: it must be in each
+ * build's `main.js` (so its absence means something) and in none's `ui.html`. BY-NAME MUTATION: `index.ts` taking
+ * `sourceIdOf` through `component-renames.ts` again → `[rename-ledger]` fails on all three `ui.html`.
+ *
  * ── NO PASTE SHELL IN ANY PLUGIN BUILD (#5000) ────────────────────────────────────────────────────
  *
  * The CLI and MCP paste turn a plan into plugin JS (`packages/engine/anatomy-paste.ts`, `@prism3/engine/paste`). The
@@ -253,6 +261,9 @@ const PASTE_ONLY: readonly { name: string; text: string; what: string }[] = [
 /** The def whose chunked payload carries all five templates: an INSTANCE_SWAP that prefers the icons, so `PAYLOAD_ICON_SWAPS`. */
 const PASTE_CONTROL = 'list-item';
 
+/** LEDGER IN THE PANEL: the set name the #5629 combine row moves the old brand-toned flush icon button aside under. */
+const LEDGER_ROW = 'flush-icon-button-primary';
+
 let failed = 0;
 const ok = (cond: boolean, label: string, detail = ''): void => {
   console.log(`  ${cond ? '✓' : '✗'} ${label}${!cond && detail ? `\n      ${detail}` : ''}`);
@@ -293,6 +304,14 @@ for (const m of DEV_ONLY) {
   }
 }
 
+// The rename ledger (review of #6656): the main thread carries it, the panel does not.
+for (const [name, built] of [['dist', dev] as const, ...rels]) {
+  ok(built['main.js'].includes(LEDGER_ROW), `[rename-ledger] is in ${name}/main.js, so its absence from the panel means something`,
+    `"${LEDGER_ROW}" is no longer a ledger row: give LEDGER_ROW another name only a row holds`);
+  ok(built['ui.html'].length > 0 && !built['ui.html'].includes(LEDGER_ROW), `[rename-ledger] is absent from ${name}/ui.html: the panel reads no rename, so it carries none`,
+    near(built['ui.html'], new RegExp(LEDGER_ROW)));
+}
+
 // The file scan (#2075 S2, Q-SA11 A): in the dev build and in both releases.
 for (const m of SHIPPED) {
   for (const f of m.in) {
@@ -312,6 +331,29 @@ for (const m of NETWORK_ONLY) {
       'the relay is gated out of the network release: it sits behind PRISM3_NETWORK since #3147, not PRISM3_DEV');
     ok(offRel[f].length > 0 && !m.re.test(offRel[f]), `[${m.name}] is absent from release-offline/${f}: the offline build offers the mailbox only`, near(offRel[f], m.re));
   }
+}
+
+// #4869: a release shortens internal names and keeps each function's own beside it, so an error's trace still says where it
+// happened. The names are typed here, for each file: one for each part an error is read from. `dist/`, which shortens nothing,
+// must still declare each. BY-NAME MUTATION: `keepNames` off in either entry of `build.mjs` → `[function-names]`, for each name in that file.
+const TRACED: Record<Bundle, readonly string[]> = {
+  'main.js': ['assertNever', 'applyTheme', 'figmaAnatomySet', 'resolveAllModes', 'brandTheme'],
+  'ui.html': ['mountFrame', 'mountUpdateFile', 'figmaCommit', 'brandTheme', 'resolveAllModes'],
+};
+for (const f of ['main.js', 'ui.html'] as const) for (const n of TRACED[f]) {
+  ok(new RegExp(`\\b(?:function|var|let|const)\\s+${n}\\b|\\b${n} = `).test(dev[f]), `[function-names] dist/${f} declares ${n}, so its name in a release means something`,
+    'the function was renamed or left this file: name another in TRACED');
+  for (const [name, rel] of rels) ok(rel[f].includes(`"${n}")`), `[function-names] ${name}/${f} keeps the name ${n}, so an error's trace still prints it`,
+    'names are shortened without `keepNames` (`build.mjs`)');
+}
+
+// A function that hands out its own source gives shortened names in a release and works in `dist/`, so it would break only once
+// published (`nestVariantMatchSrc` and the paste shell's others, which no plugin build carries). BY-NAME MUTATION: a function read
+// with `.toString()` in a file a bundle reaches → `[function-text]`.
+const SELF_TEXT = /\.toString\(\)/;
+ok(SELF_TEXT.test('var src = nestVariantMatch.toString();') && !SELF_TEXT.test('n.toString(16)'), 'detector [function-text]: matches a function read as text, and not a number written in a base');
+for (const f of ['main.js', 'ui.html'] as const) for (const [name, rel] of rels) {
+  ok(rel[f].length > 0 && !SELF_TEXT.test(rel[f]), `[function-text] ${name}/${f} reads nothing as text with a bare \`.toString()\`, which would give a function's shortened source`, near(rel[f], SELF_TEXT));
 }
 
 // The paste shell (#5000): its own output carries every marker, and no plugin build carries any.

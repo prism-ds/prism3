@@ -245,7 +245,7 @@ export const radioControl: ComponentDef = {
 
     // ── THE INNER DOT'S DIAMETER (#910), half the box edge by default — 8/10/12 at comfortable density, 6/8/10 at
     // compact, so it tracks brand density exactly as the box it sits in does. The brand's radio dot setting (#3086,
-    // `radioDot`) moves the token's value to a larger share (the reference brand's 70%: 12/14/16); this binding is the same. Its own key rather than the
+    // `radioDot`) moves the token's value to a larger share (the reference brand's 70%: 10/14/16); this binding is the same. Its own key rather than the
     // control's, because a filled box has no artboard to carry an optical inset (full-bleed would draw
     // the whole disc).
     'size.small.dot': 'control.size.sm.dot',
@@ -413,7 +413,7 @@ export const radioControl: ComponentDef = {
     primaryPurpose: 'Render the atomic radio control — the outlined circle, its inner selection dot and its focus ring — for a host row to nest.',
     whenToUse: 'Inside Radio.Row, the common case. On its own only with an external label and its own ARIA wiring.',
     avoidWhen: 'You want the labeled case (that is Radio.Row), a staged binary opt-in (Checkbox.Row / Checkbox.Control), or an immediate-effect toggle (Switch.Row / Switch.Control). Never place a bare circle as the clickable element — the hit target is the labeled row.',
-    commonPartners: ['radio-row', 'focus-ring', 'radio-group'],
+    commonPartners: ['radio-row', 'focus-ring', 'radio-group', 'choice-tile'],
     triggerKeywords: ['radio control', 'radio circle', 'radio disc', 'radio dot', 'option control'],
     generationPriority: 6,
   },

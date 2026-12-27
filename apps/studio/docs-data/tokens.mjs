@@ -1,12 +1,13 @@
 /**
  * The token pages' data (#5983): one row per token a hosted brand ships, with its value and measured contrast in each of
  * the brand's modes. Read from the engine's committed output, `<brand>.tokens.json` for values and ratios and
- * `<brand>.ai.json` for the words, never typed here. Data only: nothing is drawn or served from it yet.
+ * `<brand>.ai.json` for the words, never typed here. `docs-tokens.mjs` draws the pages.
  *
  * Ratios are printed as the engine recorded them and never measured again here; `test-docs-tokens.ts` does that. A file
  * can hold a second brand (Prism3's holds an example one): its modes and its own palettes are left out, so a page shows
  * the brand it names. `requirement` and `mode_overrides` name those modes in prose, so a row carries the same facts from
- * the token file instead.
+ * the token file instead: a mode's own `description` too, since a floor in the first mode's sentence can be another in
+ * the next.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -52,7 +53,10 @@ export const tokenPages = (brand) => {
         const value = valueIn(t, mode);
         const contrast = measured.contrast !== undefined && measured.against !== 'self'
           ? { ratio: ratio(measured.contrast), against: measured.against, ...(measured.min ? { floor: ratio(measured.min) } : {}) } : {};
-        return [mode, { value, literal: literal(value, mode), ...contrast }];
+        // What the engine says of this mode, where it says something of its own; its CSS for a value CSS can't be read off
+        // (a gradient's kind and color space); and the faces to fall back to.
+        const own = { words: mode === 'light' ? undefined : inMode(t, mode)?.description, css: measured.css, fallback: measured.fallbackStack };
+        return [mode, { value, literal: literal(value, mode), ...contrast, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)) }];
       })),
       pairs: (words.contrast_with ?? []).map((c) => ({ token: c.token, ratio: ratio(c.ratio), floor: c.min })),
     };

@@ -83,7 +83,8 @@ ok(ph > 0 && store.brandState.primary.c >= 1e-4, `harbor's primary has a hue (h 
 ok(/^Hue \d+°, following primary\. Text, borders and surfaces draw from it\.$/.test(line()), `a hued ramp under Follow primary still names its hue (got "${line()}")`);
 ok(readout() === '195° · follows primary', `the hue readout under Follow primary names the primary's hue (got "${readout()}")`);
 P.setNeutralFollow(false);
-ok(readout() === '195°', `after the switch to Custom tint, a hued neutral's readout is its hue (got "${readout()}")`);
+// Harbor states #006666 itself, whose hue is 194.77 (#6353).
+ok(readout() === '194.77°', `after the switch to Custom tint, a hued neutral's readout is its hue (got "${readout()}")`);
 ok(JSON.stringify(store.brandState.neutral) === JSON.stringify({ hue: ph, chroma: 0.006 }), `setNeutralFollow(false) snapshots the primary's hue and keeps the chroma (got ${JSON.stringify(store.brandState.neutral)})`);
 load(false);
 P.setNeutralPinned(true);
@@ -106,6 +107,10 @@ console.log('\n5. The anchor mark on an added brand\'s colors (#4472)');
   for (const name of ['harbor-neutral', 'harbor-success', 'harbor-warning', 'harbor-danger'])
     ok(marked(name).step === null, `#4472 ${name} has no anchor mark: its ramp doesn't hold the stored color (step ${marked(name).step})`);
   ok(marked('harbor-primary').own, `#4472 harbor-primary's mark is on its own color (step ${marked('harbor-primary').step})`);
+  // #6106: a color sRGB can't show reads as the hex its ramp ships, never the cut one. Typed by hand. MUTATION: `fitSrgb`
+  // dropped from `hexOf` → this, and the mark above.
+  ok(P.hexOf({ l: 0.46, c: 0.08, h: 195 }) === '#006566' && P.hexOf({ l: 0.277, c: 0.2633, h: 268.87 }) === '#100080',
+    `#6106 the color field shows a too-strong color as it ships (${P.hexOf({ l: 0.46, c: 0.08, h: 195 })}, ${P.hexOf({ l: 0.277, c: 0.2633, h: 268.87 })})`);
   added({ neutral: { hue: 0, chroma: 0, anchor: { l: 0.6, c: 0.02, h: 40 } } });
   ok(marked('harbor-neutral').own, `#4472 a pinned gray's mark is on its own color (step ${marked('harbor-neutral').step})`);
 }
@@ -138,6 +143,23 @@ console.log('\nA lever the brief wrote as a word reads as its number (#5996)');
   const read = [['shadow.softness', 'diffuse', 2], ['layout.containerMax', 'wide', 1680], ['layout.containerNarrow', 'tight', 600], ['layout.containerMax', 1500, 1500]] as const;
   const off = read.filter(([key, v, want]) => stopNumber(key, v) !== want).map(([key, v]) => `${key} ${v}: ${stopNumber(key, v)}`);
   ok(off.length === 0, `#5996 shadow softness and the two container widths read their words as numbers, and a number as itself (off: ${off.join(', ') || 'none'})`);
+}
+
+// #6145: a refused rename returns why, in words typed here (DRAFT), and the brand stays as it was. BY-NAME MUTATION: the
+// engine's reason dropped in `renameBrandColor` (`return ''`) → the engine arm.
+console.log('\nA refused brand color name says why (#6145)');
+{
+  store.initSession({ ...structuredClone(brands.harbor), brandColors: [{ name: 'sky', oklch: { l: 0.55, c: 0.15, h: 235 } }, { name: 'rose', oklch: { l: 0.55, c: 0.15, h: 10 } }],
+    interactivePalettes: [{ palette: 'sky' }, { name: 'promo', palette: 'rose' }], surfaces: undefined, overrides: undefined, modeAnchors: undefined, gradients: undefined, roleColors: undefined } as unknown as BrandInput, { kind: 'example', id: 'harbor' });
+  store.rebuild();
+  const was = JSON.stringify(store.brandState);
+  const said = (to: string): string | null => P.renameBrandColor(0, to);
+  const all = { reserved: said('success'), color: said('rose'), buttonSet: said('promo'), engine: said('2026 launch'), empty: said('  '), same: said('sky') };
+  ok(all.reserved === "'success' is a name Prism3 keeps for its own colors." && all.color === "The brand already has a color named 'rose'."
+    && all.buttonSet === "The brand already has a button set named 'promo'.", `#6145 Studio's refusals each say why (${JSON.stringify(all)})`);
+  ok(!!all.engine?.includes('must be a single lowercase slug'), `#6145 the engine's refusal keeps its reason (${JSON.stringify(all.engine)})`);
+  ok(all.empty === '' && all.same === '' && JSON.stringify(store.brandState) === was, `#6145 an empty or unchanged name needs no reason, and none of them moves the brand (${JSON.stringify([all.empty, all.same])})`);
+  ok(said('coral') === null && store.brandState.brandColors![0]!.name === 'coral', '#6145 a free name is taken, with nothing to say');
 }
 
 console.log(`\n${executed - failed}/${executed} passed.`);

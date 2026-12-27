@@ -165,6 +165,11 @@ console.log('\n#5484 4c. Feel: a named set, and the brand\'s own mix kept one pr
   F.setFeel('lively');
   ok(JSON.stringify(mp()) === '{"presets":{"move":{"easing":"spring.gentle"}},"easingRoles":{"default":"expressive"}}' && F.presetIsOwn('move') && F.ownMotionValues() === 1,
     `#5484 a move the brand set itself stays its own under every feel (${JSON.stringify(mp())})`);
+  // Lively's spring on `move` with none of Lively's curves (from the review of #6362): a mix, and the preset is the brand's to reset.
+  setMp({ presets: { move: { easing: 'spring.bouncy' } } });
+  const mixed = [F.feelNow(), F.presetIsOwn('move')];
+  F.setFeel('lively');
+  ok(JSON.stringify([mixed, F.feelNow(), F.presetIsOwn('move')]) === '[["custom",true],"lively",false]', `#5484 a bouncy move with no feel is the brand's own to reset, and is Lively's once Lively is picked (${JSON.stringify([mixed, F.feelNow(), F.presetIsOwn('move')])})`);
   // The mix belongs to the load it was made in.
   load('harbor');
   setMp(undefined);

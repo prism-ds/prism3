@@ -1,9 +1,9 @@
 /**
  * THE ROUND'S PIN (#6288): every file a round reads, at one commit, each checked against a recorded sha256.
  *
- *   npx tsx tools/agent-adherence/round-pin.ts <commit>     # write round-2.pin.json
+ *   npx tsx tools/agent-adherence/round-pin.ts <commit>     # write round.pin.json
  *
- * Separate from `pin.json`, which belongs to run 1's two arms. Round 2 needs a second brand, both briefs and every file
+ * Separate from `pin.json`, which belongs to run 1's two arms. A round needs a second brand, both briefs and every file
  * of the split skill, and moving run 1's pin would leave its recorded runs with no oracle to score against.
  *
  * `readRound` is for the packet builder. The scorer reads only `ORACLE_FILES`, through `readOracle`, which refuses any
@@ -16,12 +16,13 @@ import { fileURLToPath } from 'node:url';
 import { COMPONENTS, REPO, sha256 } from './oracle';
 import { isEntry } from '../../packages/engine/entry-point';
 
-export const ROUND_PIN = resolve(dirname(fileURLToPath(import.meta.url)), 'round-2.pin.json');
+export const ROUND_PIN = resolve(dirname(fileURLToPath(import.meta.url)), 'round.pin.json');
 export const BRANDS = ['prism3', 'harbor'] as const;
 export const OVERLAY_MODES = ['dark', 'hc-light', 'hc-dark'] as const;
 const OUT = 'packages/engine/out/';
 export const treePath = (b: string): string => `${OUT}${b}.tokens.json`;
-export const basePath = (b: string): string => `${OUT}${b}.base.tokens.json`;
+/** The base tree with each font's fallbacks, as a web page gets it. */
+export const basePath = (b: string): string => `${OUT}${b}.web.base.tokens.json`;
 export const overlayPath = (b: string, m: string): string => `${OUT}${b}.${m}.overlay.tokens.json`;
 export const briefPath = (b: string): string => `packages/engine/examples/${b}.design.md`;
 export const SKILL_DIR = 'skills/prism3-build-ui/';

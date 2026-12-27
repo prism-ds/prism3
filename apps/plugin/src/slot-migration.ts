@@ -39,6 +39,7 @@
  * what a designer does by hand, and `setProperties` on a fresh instance. Neither has been probed through the plugin
  * API on a real file yet; the first run on the master file is that probe, and a refusal there is a miss by name.
  */
+import { followsHolder } from './slot-holder';
 import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
 import { changedLine, refusedLine, type LoadFaces } from './slot-carry';
 
@@ -89,6 +90,7 @@ export type InstanceCapture = {
   /** #5893: read back from an unfinished run, how its slot stands now: `filled` already holds these rows, `changed` holds
    *  neither these nor the defaults. Read each time (`standsAt`), never trusted from the saved copy. */
   now?: 'filled' | 'changed';
+  /** #5890: changed while the update was running, not since an earlier one. */ meanwhile?: true;
 };
 export type SlotMigration = { slot: string; instances: InstanceCapture[]; /** #2661 — the nested def whose slot keeps its defaults. */ within?: string };
 /** The capture's own node references, per instance: the instance, and each carried row's component (`main`) to make its
@@ -104,11 +106,6 @@ const pageOf = (n: MigNode): string => {
   let p = n.parent;
   try { while (p && p.type !== 'PAGE') p = p.parent; } catch { return ''; }
   return String(p?.name ?? '');
-};
-const insideInstance = (n: MigNode): boolean => {
-  let p = n.parent;
-  try { while (p) { if (p.type === 'INSTANCE') return true; p = p.parent; } } catch { return false; }
-  return false;
 };
 const walk = (n: MigNode, path: string, out: Map<string, { layer: MigNode; path: string }>): void => {
   if (n.id !== undefined) out.set(String(n.id), { layer: n, path });
@@ -157,7 +154,7 @@ export const captureSlotMigration = async (set: MigNode, entry: SlotEntry, rootP
     kids.sort((a, b) => entry.rows.indexOf(String(a.name)) - entry.rows.indexOf(String(b.name)));
     const member = await inst.getMainComponentAsync?.();
     const cap: InstanceCapture = { id: String(inst.id), name: String(inst.name ?? ''), page: pageOf(inst), member: String(member?.name ?? ''), rows: [], hidden: [], lost: [] };
-    if (insideInstance(inst)) {
+    if (await followsHolder(inst)) {
       cap.nested = true;
       cap.lost.push('inside another instance, so it follows the component that holds it and is not filled here');
       instances.push(cap);
@@ -340,7 +337,7 @@ export const migrationLines = (set: string, m: SlotMigration): string[] => {
 /** `pending`: the instances left for the next run, whose capture stays kept on the set: ones a stopped set didn't reach
  *  (#3762), and ones Figma refused anything on (#5892), each a line in `refused`. `left` (#5893): a line for each instance
  *  changed since its rows were saved. */
-export type FillOutcome = { instances: number; items: number; misses: string[]; limits: string[]; pending: string[]; refused: string[]; left: string[] };
+export type FillOutcome = { instances: number; items: number; misses: string[]; limits: string[]; pending: string[]; refused: string[]; left: string[]; /** #5922: a line for each instance left to the component that holds it. */ follows: string[] };
 
 /**
  * Fill each captured instance's slot, after the set was updated. `live` is the capture's own node references, read
@@ -357,16 +354,16 @@ export type FillOutcome = { instances: number; items: number; misses: string[]; 
  * reads as untouched (`standsAt`) and fills, and never a half that reads as a designer's own.
  */
 export const fillSlots = async (setName: string, entry: SlotEntry, live: LiveRows, captured: SlotMigration, breathe?: () => Promise<void>, reachedOnly = false, faces?: LoadFaces): Promise<FillOutcome> => {
-  const out: FillOutcome = { instances: 0, items: 0, misses: [], limits: [], pending: [], refused: [], left: [] };
+  const out: FillOutcome = { instances: 0, items: 0, misses: [], limits: [], pending: [], refused: [], left: [], follows: [] };
   let k = 0;
   for (const c of captured.instances) {
-    if (c.nested) continue;
+    if (c.nested) { out.follows.push(instanceLine(setName, c)); continue; }
     if (breathe && ++k % 24 === 0) await breathe();
     const l = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;
     if (!l) { out.misses.push(`${where}: no longer in the file`); continue; }
     const on = c.page ? `${where} on ${c.page}` : where;
-    if (c.now === 'changed') { out.left.push(changedLine(on, savedRows(c))); continue; }
+    if (c.now === 'changed') { out.left.push(changedLine(on, savedRows(c), c.meanwhile)); continue; }
     if (c.now === 'filled') { out.instances++; out.items += c.rows.length; continue; }
     const refused = (): void => { out.pending.push(c.id); out.refused.push(refusedLine(on, savedRows(c))); };
     const slot = slotIn(l.inst, entry);

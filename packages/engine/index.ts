@@ -34,7 +34,7 @@
 export {
   ALL_MODES, CAPTION_SIZE_FLOOR, DISPLAY_VARIANTS, EASING_ROLE_DEFAULTS, GLASS_ROLE_NAME, HEADING_SIZE_FLOOR,
   LETTER_SPACING_KEYS, LETTER_SPACING_LADDER, LINE_HEIGHT_KEYS, LINE_HEIGHT_LADDER, LOOP_ROLES,
-  OUTLINE_WASH_DEFAULTS, OUTLINE_WASH_STEPS, PER_MODE_SIZE_GROUPS, REQUIRED_WEIGHT_ROLES, SHIPPED_GLASS_ROLE,
+  OUTLINE_WASH_DEFAULTS, OUTLINE_WASH_STEPS, PAGE_MIN_L, PER_MODE_SIZE_GROUPS, REQUIRED_WEIGHT_ROLES, SHIPPED_GLASS_ROLE,
   SPIN_ROLE, SWEEP_ROLE, TRACKING_SHIFT_KEYS, TYPE_LINK_ALWAYS, TYPE_LINK_DEFAULT, TYPE_LINK_REQUIRED, UNDERLINE_BOUNDS, UNDERLINE_ON_DEFAULT,
   brandTheme, defaultTypeMode, derivedRungFor, isReservedPalette, refLegacyThemeFrom, normalizeDisabledStrategy, shiftRung, typefaceSlug,
   weightAvailability,
@@ -44,16 +44,18 @@ export type {
   RaisedSurface, ResolvedGradient, ScrimStrength, InteractiveGround, InteractiveBorder, Theme, TypeComposite, TypographyInput,
 } from './theme';
 export {
-  ACHROMATIC_C, composite, contrast, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
+  ACHROMATIC_C, composite, contrast, fitSrgb, floorRatio, formatRatio, hex, hexToRgb, oklchToRgb, rgbToOklch, storedOklch,
 } from './color';
 export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
 export { shadowColorIn } from './theme-shadow';
-export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
+export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, exactColorSets, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
 export type { ContrastCheck, ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';
+export { drawPicture, pictureVarNames, pictureVars } from './picture-draw';
+export type { PictureNode } from './picture-draw';
 export {
   DEFAULT_MIN_WIDTH_MULTIPLIER, ICON_SIZES, SPACE_BASE, buttonMinWidth, componentSizes, controlRadius,
   densitySpacingStep, sizeRefPx,
@@ -92,6 +94,7 @@ export { parseDesignMd, toDesignMd } from './design-md';
 export { idFromName, isStandardDesignMd, parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
 export { resolveHexAnchors } from './hex-anchors';
 export { assertBrandSettings, withoutBlanks } from './brand-shape';
+export { assertOverrideNames } from './override-names';
 export {
   PERSIST_VERSION, UnrecognizedPersistedInputError, deserializeBrandInput, serializeBrandInput,
 } from './persist-input';
@@ -108,9 +111,10 @@ export { BUTTON_SPACING } from './button-spacing';
 export { default as EXAMPLE_BRANDS_JSON } from './schema/example-brands.json';
 export { EXAMPLE_DESCRIPTIONS } from './example-registry';
 export {
-  COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
+  combineOf, COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, ledgerForMember, partRenames, renameCoordinate, renameProperty,
   slotMigrationOf, slotTextMigrationOf, nestTextCarriesOf, keptSwitch, keptAxisValue,
 } from './component-renames';
+export { sourceIdOf } from './rtl-source-id';
 export type { ComponentRename } from './component-renames';
 // The component-defs export's file names (#3429): no imports, so the web lists them before it loads the definitions.
 export { componentDefsFileNames } from './component-defs-names';
@@ -129,5 +133,7 @@ export type { Band, DraftCheck, EvidenceLine, PickClass, PickKey, PickState, Rev
 // draws. Data with no imports, so the web-safe entry carries it; each def's own tile comes through the catalog.
 export { ROW_TILES, TILE_DASH, TILE_FAINT } from './tile-draw';
 export type { RowTileName, TileGlyph, TileInk, TileLayer } from './tile-draw';
-export { MATCH_SETTINGS, matchPlaces, matchValue } from './remap-match';
+export { MATCH_SETTINGS, matchPlaces, matchValue, roleGives } from './remap-match';
 export type { Candidate, EffectSetting, FoundValue, Match, MatchSettings, MatchTargets, MatchUse, Modes, Split, TargetCollection, TargetEffectStyle, TargetTextStyle, TargetVariable, TextSetting } from './remap-match';
+// Docs' list of style guide sheets, by their titles (#4882).
+export { STYLE_GUIDE_GROUPS } from './style-guide-groups';

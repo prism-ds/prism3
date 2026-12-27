@@ -7,6 +7,7 @@
  * so the dev build, the deployed build and the bundle check draw the same two outputs.
  *
  * - `WEB_ENTRY_POINTS`: `main` from `src/web-entry.ts`, and `component-specs` from `src/component-specs-chunk.ts`.
+ * - The page's on-demand parts (`on-demand.mjs`, #4869) are entry points here too, and `webOnly` adds the plugins both need.
  * - `specsChunkExternal`: the one specifier `./component-specs-chunk.js`, imported only by `src/web-component-specs.ts`,
  *   is left as a run-time `import("./component-specs.js")` instead of being bundled into main. The two outputs sit side
  *   by side in `dist/`, so the relative path holds wherever `dist/` is served.
@@ -15,6 +16,7 @@
  */
 import { resolve } from 'node:path';
 import { maintainerProsePlugin } from '../plugin/strip-maintainer-prose.mjs';
+import { onDemand, partEntryPoints } from './on-demand.mjs';
 
 export const SPECS_CHUNK_SPECIFIER = './component-specs-chunk.js';
 export const SPECS_CHUNK_FILE = 'component-specs.js';
@@ -22,6 +24,7 @@ export const SPECS_CHUNK_FILE = 'component-specs.js';
 export const webEntryPoints = (root) => [
   { in: resolve(root, 'src/web-entry.ts'), out: 'main' },
   { in: resolve(root, 'src/component-specs-chunk.ts'), out: 'component-specs' },
+  ...partEntryPoints(),
 ];
 
 export const specsChunkExternal = () => ({
@@ -31,5 +34,8 @@ export const specsChunkExternal = () => ({
       /[\\/]src[\\/]web-component-specs\.ts$/.test(args.importer) ? { path: `./${SPECS_CHUNK_FILE}`, external: true } : undefined);
   },
 });
+
+/** What every web build adds for the files it writes beside `main.js`: the specs chunk, and the on-demand parts (#4869). */
+export const webOnly = () => [specsChunkExternal(), onDemand()];
 
 export { maintainerProsePlugin };

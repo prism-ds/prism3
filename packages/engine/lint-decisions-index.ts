@@ -457,19 +457,19 @@ for (const doc of new Set([...KNOWN_DECISION_DOCS, ...docsWithHeadings])) {
 // reader's summary, not the heading's title, so it is not compared).
 // The table is parsed here from its own cells, not through the heading or baseline readers (docs/34).
 export const TABLE_HEADER = '| decision | date | doc § | issue |';
-type TableRow = { key: string; sec: string; line: number; text: string };
+type TableRow = { key: string; sec: string; line: number; text: string; cells: number };
 const tableRows = (src: string): TableRow[] | null => {
   const ls = src.split('\n');
   const at = ls.findIndex((l) => l.trim() === TABLE_HEADER);
   if (at < 0) return null;
   const out: TableRow[] = [];
   for (let i = at + 2; i < ls.length && ls[i].trim().startsWith('|'); i++) {
-    const cells = ls[i].trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+    const cells = ls[i].trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim());
     const date = cells[cells.length - 3], docCell = cells[cells.length - 2], issueCell = cells[cells.length - 1];
     const doc = /`([^`]+)`/.exec(docCell)?.[1] ?? `(no doc in "${docCell}")`;
     const sec = /§\s*([\d.]+)/.exec(docCell)?.[1] ?? '';
     const refs = [...issueCell.matchAll(/#(\d+)/g)].map((m) => m[1]).join('+');
-    out.push({ key: `${doc} ${date} ${refs ? `#${refs}` : 'no issue'}`, sec, line: i + 1, text: cells[0].slice(0, 70) });
+    out.push({ key: `${doc} ${date} ${refs ? `#${refs}` : 'no issue'}`, sec, line: i + 1, text: cells[0].slice(0, 70), cells: cells.length });
   }
   return out;
 };
@@ -483,6 +483,8 @@ export const tableDisagreements = (src: string, decisions: Decision[], page = 'd
   if (rows === null) return [`DOCS/42 TABLE NOT FOUND: ${page} has no \`${TABLE_HEADER}\` header line, so no row in it can be checked`];
   if (!rows.length) return [`DOCS/42 TABLE EMPTY: ${page}'s table has no rows under its header, against ${decisions.length} baseline decision(s)`];
   const out: string[] = [];
+  // A `|` in a cell ends it, so the page draws a column too many (#6402). `\|` is the character itself.
+  for (const r of rows) if (r.cells !== 4) out.push(`DOCS/42 ROW HAS ${r.cells} CELLS: ${page}:${r.line} ("${r.text}…") should have 4. Write a \`|\` in its text as \`\\|\`.`);
   const left = [...rows];
   for (const d of decisions) {
     // Among rows with this key, one whose § agrees with the heading's own prefix, where the heading has one. The
@@ -505,6 +507,8 @@ export const tableDisagreements = (src: string, decisions: Decision[], page = 'd
     ['both rows', tableDisagreements(page(r1, r2), [d1, d2]), ''],
     ['a row deleted', tableDisagreements(page(r2), [d1, d2]), 'DOCS/42 ROW MISSING'],
     ['a row the baseline lacks', tableDisagreements(page(r1, r2), [d2]), 'DOCS/42 ROW UNINDEXED'],
+    ['a | in a cell', tableDisagreements(page(r1.replace('T', 'T | t'), r2), [d1, d2]), 'DOCS/42 ROW HAS 5 CELLS'],
+    ['a \\| in a cell', tableDisagreements(page(r1.replace('T', 'T \\| t'), r2), [d1, d2]), ''],
     ['the header renamed', tableDisagreements(page(r1, r2).replace('doc §', 'doc'), [d1, d2]), 'DOCS/42 TABLE NOT FOUND'],
   ];
   for (const [label, got, want] of probes)
@@ -527,10 +531,17 @@ export const withRows = (src: string, ds: Decision[]): string => {
     const after = rows.filter((r) => r.key.startsWith(`${d.doc} `)).at(-1) ?? rows.at(-1);
     if (!after) throw new Error(`${PAGE} has no table to add a row to`);
     const sec = d.section ? ` §${d.section.replace(/\.$/, '')}` : '';
-    ls.splice(after.line, 0, `| ${d.title} | ${d.date} | \`${d.doc}\`${sec} | ${issuesOf(d).map((n) => `#${n}`).join(' + ') || '—'} |`);
+    ls.splice(after.line, 0, `| ${d.title.replace(/\|/g, '\\|')} | ${d.date} | \`${d.doc}\`${sec} | ${issuesOf(d).map((n) => `#${n}`).join(' + ') || '—'} |`);
   }
   return ls.join('\n');
 };
+{
+  // SELF-CHECK (#6402): a title with a `|` in it is written as one cell, so the page and the check both read four.
+  const d = { date: '2026-01-03', issue: 3, title: 'use A | B', doc: 'docs/x.md', section: null } as Decision;
+  const got = withRows([TABLE_HEADER, '|---|---|---|---|', '| T | 2026-01-01 | `docs/x.md` | #1 |', ''].join('\n'), [d]).split('\n')[3];
+  const want = '| use A \\| B | 2026-01-03 | `docs/x.md` | #3 |';
+  if (got !== want) failures.push(`DOCS/42 SELF-CHECK: a | in a title — --accept writes ${got}, not ${want}`);
+}
 
 if (accept) {
   const knownKeys = new Set(baseline.decisions.map((d) => `${d.doc}|${d.date}|${issuesOf(d).join('+')}|${d.title}`));

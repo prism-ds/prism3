@@ -20,3 +20,5 @@ export { scanFileFacts, sourceFromSnapshot } from './file-facts';
 export { FIELDS as READBACK_FIELDS } from './anatomy-readback';
 // #5047: Banner before its glyph and close button sat in cells, for the plugin's old-file tests.
 export { uncelled } from './fixtures/banner-uncelled';
+/** A brand's font files as a file holds them, for the plugin's test host (`docs-shim.ts`, #4488). */
+export { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript } from './emit-figma-font';

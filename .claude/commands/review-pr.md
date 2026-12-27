@@ -284,7 +284,8 @@ fold; `lint-emission-version.ts` fails it by name. The same holds for `CONTRACT_
 **One number moves with the code; check the open PRs.** (`ARTIFACT_FLOOR` in `verify.ts` no longer
 does: it is a floor that growth leaves alone, #3698 R3. A PR that lowers it should say why.) `EXECUTOR_REVISION`
 (`apps/plugin/src/executor-revision.ts`) must rise when the component executor's code moves
-(`apps/plugin/lint-executor-revision.ts`). Look at the other open PRs: two PRs that each
+(`apps/plugin/lint-executor-revision.ts`). A PR that only adds a component needs no number (#5976): the gate
+proves that no existing one changed, and its output says `a pure addition`. Look at the other open PRs: two PRs that each
 raise it to the same value collide on merge, and the second needs a merge-time bump. Say so
 in the review.
 
@@ -397,6 +398,9 @@ Re-derive the load-bearing ones yourself:
 - **Did the PR re-implement something that exists?** Search the lint gates, the harnesses and
   the shared helpers for a mechanism that already does the job. The PR body should say what it
   reused or why nothing fit; a new mechanism with neither is a should-fix.
+- **Does the diff add a `jump` to `apps/plugin/size-budget.json`?** It lets this PR add more than
+  50,000 bytes to one shipped file. The gate checks its shape; you open its `decision` link and
+  confirm the owner said yes to this file and this size (#5041).
 - Merge only when your instructions say you may. Otherwise post the verdict and stop. If
   anything blocking or should-fix survives verification: hold and flag.
 

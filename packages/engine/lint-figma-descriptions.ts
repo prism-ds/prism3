@@ -66,7 +66,7 @@
  *               apply it and a designer would read its descriptions. None since #1119 committed harbor's.
  *   DTCG      — every `out/<brand>.tokens.json`, `.base.tokens.json` and `.<mode>.overlay.tokens.json`.
  *
- * REPRESENTATION: the run fails unless it read ≥5 committed brands, every example brand (committed or
+ * REPRESENTATION: the run fails unless it read every brand `schema/payload-manifest.json` names (#4545), every example brand (committed or
  * built: `schema/example-brands.json` is the list, not the out/ directory), and every collection
  * KIND below in every committed brand, so a directory that silently stopped emitting a kind is a failure
  * rather than a smaller clean sweep.
@@ -220,7 +220,10 @@ const walk = (node: any, path: string[], file: string): void => {
 for (const f of dtcgFiles) walk(JSON.parse(readFileSync(join(OUT, f), 'utf8')), [], f);
 
 // ── representation ───────────────────────────────────────────────────────────────────────────────
-if (represented.length < 5) failures.push(`REPRESENTATION  expected ≥5 committed Figma brands, read ${represented.join(', ') || 'none'}`);
+// #4545: each committed brand by name, from the authored payload manifest, so one that drops out of `out/figma/` is named.
+const promised = (JSON.parse(readFileSync(join(here, 'schema/payload-manifest.json'), 'utf8')) as { brands: string[] }).brands;
+const missing = promised.filter((b) => !represented.includes(b));
+if (promised.length < 5 || missing.length) failures.push(`REPRESENTATION  committed Figma brand(s) not read: ${missing.join(', ') || `the manifest names only ${promised.length}`} (read ${represented.join(', ') || 'none'})`);
 // #1119: every brand the plugin can apply is read, committed or built. Once harbor's emission was committed the built
 // set went empty, so a floor on it would fail on the fix; the list of example brands is the independent side.
 const unread = Object.keys(examples).filter((id) => !represented.includes(id) && !built.includes(id));

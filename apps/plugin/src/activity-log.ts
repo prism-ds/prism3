@@ -35,10 +35,12 @@
 import type { Cause } from './messages';
 
 /** The operations, by the drawer's own keys (`OpKey` in `host-session.ts`), plus `update`: Update file's run. */
-export type ActivityOp = 'apply' | 'components' | 'filesetup' | 'styleguide' | 'prune' | 'readback' | 'specs' | 'update' | 'override' | 'layeredits';
+export type ActivityOp = 'apply' | 'components' | 'filesetup' | 'styleguide' | 'prune' | 'readback' | 'specs' | 'update' | 'override' | 'layeredits' | 'remap';
 
 /** One set that was not clean, and why. */
 export type ActivityProblem = { readonly set: string; readonly reasons: readonly string[] };
+/** The same as it is attached: `all` are reasons said once and never again (#4421), so they go first and none is cut. */
+export type ProblemIn = ActivityProblem & { readonly all?: readonly string[] };
 
 /** A cause, as the writer sent it (`Cause` in `messages.ts`): why the result is not clean, what stays, what to do. */
 export type ActivityCause = Cause;
@@ -88,6 +90,8 @@ export const VERDICT_KINDS: Readonly<Record<string, ActivityOp>> = {
   'override-result': 'override',
   // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits", a row of its own.
   'layer-edits-result': 'layeredits',
+  // #5563: Remap's run.
+  'remap-result': 'remap',
 };
 
 /** How many runs the log keeps; the oldest goes first. */
@@ -113,7 +117,7 @@ export const causesIn = (x: unknown): Cause[] => (Array.isArray(x) ? x : []).fla
   return [{ kind: o.kind as Cause['kind'], subject: o.subject as string | null, what: o.what, reasons: strs(o.reasons),
     ...(str(o.step) ? { step: o.step } : {}), ...(str(o.why) ? { why: o.why } : {}), ...(str(o.stays) ? { stays: o.stays } : {}), ...(str(o.todo) ? { todo: o.todo } : {}) }];
 });
-const OPS: readonly string[] = ['apply', 'components', 'filesetup', 'styleguide', 'prune', 'readback', 'specs', 'update', 'override', 'layeredits'];
+const OPS: readonly string[] = ['apply', 'components', 'filesetup', 'styleguide', 'prune', 'readback', 'specs', 'update', 'override', 'layeredits', 'remap'];
 const STEP_STATES: readonly string[] = ['wait', 'running', 'ok', 'warn', 'bad', 'skip'];
 /** Update file's steps in `x`, as the panel posts them (`activity-note`); anything else is dropped. */
 export const stepsIn = (x: unknown): ActivityStep[] => (Array.isArray(x) ? x : []).flatMap((s): ActivityStep[] => {
@@ -177,8 +181,8 @@ export const createActivityLog = (o: { readonly now: () => Date; readonly commit
     /** #4875: what the drawer shows running now (`activity-running`), replacing the last list. */
     setRunning(rows: unknown): void { running = runningIn(rows); },
     /** Attach a build's per-set problems to the newest run of `op`. */
-    annotate(op: ActivityOp, problems: readonly ActivityProblem[]): void {
-      for (let i = runs.length - 1; i >= 0; i--) if (runs[i].op === op) { runs[i] = { ...runs[i], problems: problems.map((p) => ({ set: p.set, reasons: capReasons(p.reasons) })) }; return; }
+    annotate(op: ActivityOp, problems: readonly ProblemIn[]): void {
+      for (let i = runs.length - 1; i >= 0; i--) if (runs[i].op === op) { runs[i] = { ...runs[i], problems: problems.map((p) => ({ set: p.set, reasons: [...(p.all ?? []), ...capReasons(p.reasons)] })) }; return; }
     },
     /** The runs after `since` (a `seq`), newest first, at most `limit`. */
     list(a: { readonly since?: number; readonly limit?: number } = {}): { runs: ActivityRun[]; total: number; latest: number; running: ActivityRunning[] } {
@@ -187,4 +191,3 @@ export const createActivityLog = (o: { readonly now: () => Date; readonly commit
     },
   };
 };
-export type ActivityLog = ReturnType<typeof createActivityLog>;

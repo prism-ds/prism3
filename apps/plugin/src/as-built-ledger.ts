@@ -67,6 +67,7 @@ import { ENGINE_VERSION, formerDefIds } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { reaches } from './executor-reach';
 import { stampBuild } from './build-stamp';
+import { leafForDef } from './file-taxonomy';
 import { ownCopy, setOwnCopy, sharedCopy, writeRecord, type RecordNode } from './file-record';
 
 /** The root plugin-data key. */
@@ -133,12 +134,12 @@ const fnvStream = () => {
 const fnv = (s: string): string => { const h = fnvStream(); h.add(s); return h.hex(); };
 
 const FACET_OF: Readonly<Record<string, Facet>> = {
-  aspectRatio: 'size', minWidth: 'size', maxWidth: 'size', placementWidth: 'size', placementHeight: 'size', glyphPx: 'size',
+  aspectRatio: 'size', minWidth: 'size', minHeight: 'size', maxWidth: 'size', placementWidth: 'size', placementHeight: 'size', glyphPx: 'size',
   glyphInset: 'size', layoutGrow: 'size', instanceSizing: 'size', primaryAxisSizingMode: 'size', counterAxisSizingMode: 'size',
   textAutoResize: 'size', minLines: 'size', firstLine: 'size', absoluteInset: 'size', absoluteStrokeInset: 'size', absoluteCenter: 'size',
-  absoluteCenterOn: 'size', absoluteScale: 'size', cornerInset: 'size', footPin: 'size', footShare: 'size', atNextStart: 'size', pin: 'size', paddingPx: 'size', strokeInLayout: 'size', bound: 'size',
-  paints: 'color', gradientFill: 'color', descendantFills: 'color', fixedPaint: 'color',
-  textStyle: 'type', characters: 'type', textDefault: 'type', textAlignVertical: 'type',
+  absoluteCenterOn: 'size', absoluteScale: 'size', cornerInset: 'size', cornerEdge: 'size', footPin: 'size', footShare: 'size', atNextStart: 'size', pin: 'size', paddingPx: 'size', strokeInLayout: 'size', bound: 'size',
+  paints: 'color', gradientFill: 'color', descendantFills: 'color', nestTextInk: 'color', fixedPaint: 'color',
+  textStyle: 'type', characters: 'type', textDefault: 'type', textAlignVertical: 'type', textAlignHorizontal: 'type',
   effectStyle: 'effect', zeroOpacity: 'effect',
   layoutMode: 'layout', primaryAxisAlignItems: 'layout', counterAxisAlignItems: 'layout', layoutAlign: 'layout', clipsContent: 'layout',
 };
@@ -299,6 +300,11 @@ export const recordSets = (root: DataRoot, entries: Ledger): void => {
   const was = readLedger(root);
   const merged = Object.fromEntries(Object.entries(entries).map(([id, e]) => [id, e.panel === undefined && was[id]?.panel !== undefined
     ? { ...e, panel: was[id].panel, ...(was[id].changed !== undefined ? { changed: was[id].changed } : {}), ...(was[id].line !== undefined ? { line: was[id].line } : {}), ...(e.text === undefined && was[id].text !== undefined ? { text: was[id].text } : {}) } : e]));
+  // #5968: a member recorded with a new def while its family's panel stays as it was. An entry that doesn't name its panel's words
+  // could only tell by that def, so it says here that they may have moved, as `quietOf` does.
+  for (const [id, e] of Object.entries(entries)) if (was[id] && was[id].def !== e.def && was[id].engine === e.engine) for (const m of familyOf(id)) {
+    if (!entries[m] && was[m]?.panel !== undefined && was[m].text === undefined) merged[m] = { ...was[m], text: '' };
+  }
   // #4162: the further parts first, then the first key, which names how many there are; then any part an earlier,
   // larger record left past the new count is cleared. A refused write still throws, for the caller to catch.
   const values = ledgerParts({ ...was, ...merged });
@@ -343,12 +349,31 @@ export type SetDue = { readonly state: 'current' | 'unrecorded' }
   | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: Moved }
   /** #2956 (owner decisions 2026-11-17): the set's updates are off (`updates-off.ts`), and who turned them off. Update
-   *  file leaves it as it is, so it is never due, and the badge never counts it, whatever its entry says. */
-  | { readonly state: 'off'; readonly by: 'auto' | 'designer' };
+   *  file leaves it as it is, so it is never due, and the badge never counts it, whatever its entry says. `list` (#5510, owner decision L8 A): a right-to-left set the brand no longer lists. */
+  | { readonly state: 'off'; readonly by: 'auto' | 'designer' | 'list' };
 
 /** #5918: whether the words `was`'s usage panel was checked with are not today's. An entry that doesn't name them can't
- *  say, so it is read as moved when its def moved under the same version. After a fold `changed` answers, as before. */
-const wordsMoved = (was: LedgerEntry, is: LedgerEntry): boolean => (was.text !== undefined ? was.text !== is.text : was.def !== is.def && was.engine === is.engine);
+ *  say, so it is read as moved when its def moved under the same version, or, since the panel shows the Do and Don't items of
+ *  its whole family, another member's did (#5968). After a fold `changed` answers, as before. */
+const wordsMoved = (id: string, ledger: Ledger, now: (def: string) => LedgerEntry | null): boolean => {
+  const text = ledger[id]?.text;
+  if (text !== undefined) return text !== now(id)?.text;
+  return familyOf(id).some((m) => { const was = ledger[m], is = was && now(m); return !!is && was.def !== is.def && was.engine === is.engine; });
+};
+/** The defs whose Do and Don't items one panel shows, `id` first: the ones on its page. */
+const familyOf = (id: string): readonly string[] => [id, ...(leafForDef(id)?.leaf.defs ?? []).filter((m) => m !== id)];
+
+/** #4882: what of a set's usage panel is behind today's (`is`), by the entry it was last checked under: the format it is drawn
+ *  in, its words (the "Last changed in" block's among them) or its first lines. Empty when nothing is, and for a set that
+ *  carries no panel. `retry`: its last draw did not land (#5898). */
+export const panelBehind = (id: string, ledger: Ledger, now: (def: string) => LedgerEntry | null): ('retry' | 'look' | 'words' | 'type')[] => {
+  const was = ledger[id], is = now(id);
+  return is?.panel === undefined ? [] : [
+    ...(was?.panel !== is.panel ? [was?.panel === 0 ? 'retry' as const : 'look' as const] : []),
+    ...((is.changed !== undefined && was?.changed !== is.changed) || (is.text !== undefined && !!was && wordsMoved(id, ledger, now)) ? ['words' as const] : []),
+    ...(is.line !== undefined && was?.line !== is.line ? ['type' as const] : []),
+  ];
+};
 
 /** #3770: the entry a set has under an id its def was renamed from, nearest first; null when it has none. */
 export const formerEntry = (ledger: Ledger, id: string): LedgerEntry | null => {
@@ -371,7 +396,7 @@ export const needsPrint = (ledger: Ledger, present: readonly string[], now: (def
  */
 export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: string) => LedgerEntry | null, print: (def: string) => PlanPrint | null = () => null,
   /** #2956: the present sets whose updates are off, read off each set node (`updates-off.ts`), by def id. */
-  off: Readonly<Record<string, 'auto' | 'designer'>> = {},
+  off: Readonly<Record<string, 'auto' | 'designer' | 'list'>> = {},
   /** #4809: the present lead sets the read's panel census found with no usage panel, while usage panels are added. */
   unpaneled: readonly string[] = [],
   /** #5012: the present sets the read found moved away from their labels, backdrop or usage panel (`set-moved.ts`). */
@@ -431,10 +456,8 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
   // group lists it (#3137) and its update draws the panel, so the set is listed once, there, never as Due as well.
   for (const id of present) {
     if (unpaneled.includes(id)) continue;
-    const was = ledger[id];
     const is = now(id);
-    if (out[id].state === 'current' && is?.panel !== undefined && (was?.panel !== is.panel || (is.changed !== undefined && was?.changed !== is.changed)
-      || (is.line !== undefined && was?.line !== is.line) || (is.text !== undefined && !!was && wordsMoved(was, is)))) out[id] = { state: 'due', reason: 'panel' };
+    if (out[id].state === 'current' && is && panelBehind(id, ledger, now).length) out[id] = { state: 'due', reason: 'panel' };
   }
   // KEPT EDITS (#3421, Q39 A): a set its last update recorded with changes held back by kept hand edits is never read as
   // current: it is listed under Kept edits until a later update writes those changes or accepts the edits. A set due for
@@ -462,7 +485,7 @@ export const quietOf = (ledger: Ledger, due: Readonly<Record<string, SetDue>>, n
     if (d.state !== 'current' || !was) continue;
     const e = now(id);
     // #5918: the entry takes today's def, so one that never named its panel's words says here that they may have moved.
-    if (e && outdated(was, e)) out[id] = e.panel === undefined && was.panel !== undefined && was.text === undefined && wordsMoved(was, e) ? { ...e, text: '' } : e;
+    if (e && outdated(was, e)) out[id] = e.panel === undefined && was.panel !== undefined && was.text === undefined && wordsMoved(id, ledger, now) ? { ...e, text: '' } : e;
   }
   return out;
 };

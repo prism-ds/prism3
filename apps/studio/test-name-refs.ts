@@ -37,6 +37,8 @@ import * as I from './src/state/interactive-input';
 import * as B from './src/state/brand-input';
 
 let executed = 0, failed = 0;
+/** Whether a rename was taken (`renameBrandColor` returns why not, #6145). */
+const renamed = (i: number, to: string): boolean => P.renameBrandColor(i, to) === null;
 const ok = (cond: boolean, label: string): void => {
   executed++;
   if (cond) { console.log(`  ✓ ${label}`); return; }
@@ -76,9 +78,9 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
   actionPalette: { confirms: 1, seed: (b) => { b.actionPalette = 'acc'; delete b.interactivePalettes; } },
   linkPalette: { confirms: 1, seed: (b) => { b.linkPalette = 'acc'; } },
   roleColors: { confirms: 1, seed: (b) => { b.roleColors = { success: 'acc' }; } },
-  surfaces: { confirms: 4, seed: (b) => {
+  surfaces: { confirms: 7, seed: (b) => {
     b.surfaces = {
-      light: { inverseBase: { palette: 'acc', step: 900 }, inverseSecondary: { palette: 'acc', step: 800 }, inverseTertiary: { palette: 'acc', step: 700 } },
+      light: { base: { palette: 'acc', step: 25 }, secondary: { palette: 'acc', step: 50 }, tertiary: { palette: 'acc', step: 100 }, inverseBase: { palette: 'acc', step: 900 }, inverseSecondary: { palette: 'acc', step: 800 }, inverseTertiary: { palette: 'acc', step: 700 } },
       dark: { inverseBase: { palette: 'acc', step: 800 } },
     };
   } },
@@ -107,7 +109,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
       promo: { sets: { acc: { hover: 'neutral.100' } } },
     } as BrandInput['outlineHoverFill'];
   } },
-  outlineWash: 'numbers', neutralEmphasis: 'an enum', raisedSurface: 'an enum', scrimStrength: 'an enum', rampStrength: 'an enum', secondaryTextGround: 'an enum', interactiveGround: 'an enum', interactiveBorder: 'an enum',
+  outlineWash: 'numbers', neutralEmphasis: 'an enum', raisedSurface: 'an enum', scrimStrength: 'an enum', rampStrength: 'an enum', secondaryTextGround: 'an enum', interactiveGround: 'an enum', interactiveBorder: 'an enum', exactBrandColor: 'a boolean',
   glassRoles: [
     { heldOnRemove: true, seed: (b) => { b.glassRoles = { card: { palette: 'acc.100', alpha: 60 } }; } },
     // A semantic role path under the color's column (#3710 review): it names the column, so it follows a rename and
@@ -139,9 +141,9 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
   componentSizes: 'component ids and size names, never a palette, column or mode (#5556)',
   rtlComponents: 'component ids, never a palette, column or mode (#5510)',
 };
-/** `surfaces.<mode>`'s keys, by hand: the inverse band and tiers may be `{ palette, step }`; the page tiers are neutral steps. */
-const SURFACE_NAMING = ['inverseBase', 'inverseSecondary', 'inverseTertiary'];
-const SURFACE_PLAIN = ['base', 'floorStep', 'secondary', 'tertiary'];
+/** `surfaces.<mode>`'s keys, by hand: the page, the inverse band and the tiers of both may be `{ palette, step }`. */
+const SURFACE_NAMING = ['base', 'secondary', 'tertiary', 'inverseBase', 'inverseSecondary', 'inverseTertiary'];
+const SURFACE_PLAIN = ['floorStep'];
 /** The named object types a naming field holds, each key by hand: the seed that writes it naming `acc`, or why it names
  *  nothing. `SurfaceMode` is the lists above. */
 const NESTED: Record<string, Record<string, string>> = {
@@ -171,6 +173,7 @@ const fixture = (): Brand => {
   b.modes = ['light', 'dark', 'hc-light', 'hc-dark', 'wireframe'];
   b.customModes = [{ name: 'promo', base: 'light' }];
   b.brandColors = [{ name: 'acc', oklch: { l: 0.55, c: 0.15, h: 300 } }];
+  delete b.surfaces;   // Harbor's page is on a color of its own (#5976), which this fixture replaces
   b.interactivePalettes = [{ palette: 'acc' }];
   return b;
 };
@@ -207,7 +210,7 @@ for (const s of scenarios) {
 
   // Rename the color. Nothing may still say `acc`.
   seeded(s);
-  ok(P.renameBrandColor(0, 'acx'), `${s.field}: renaming acc to acx is taken`);
+  ok(renamed(0, 'acx'), `${s.field}: renaming acc to acx is taken`);
   ok(resolves() === null, `${s.field}: after the rename the brand resolves (${resolves() ?? 'yes'})`);
   ok(!survivors('acc', 'all').length, `${s.field}: after the rename nothing names acc (${survivors('acc', 'all').join(', ') || 'none'})`);
 
@@ -286,7 +289,7 @@ console.log('\nM1: a brand the engine already refused is not the change\'s refus
   };
   const before = preRefused();
   ok(before !== null, `the pre-refused brand is refused before the change (${before})`);
-  ok(P.renameBrandColor(0, 'acx'), 'a pre-refused brand takes the rename of acc to acx');
+  ok(renamed(0, 'acx'), 'a pre-refused brand takes the rename of acc to acx');
   ok(store.brandState.brandColors?.[0]?.name === 'acx' && !survivors('acc', 'all').length,
     `after the rename the brand names acx and nothing names acc (${survivors('acc', 'all').join(', ')})`);
   preRefused();

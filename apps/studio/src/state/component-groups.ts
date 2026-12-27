@@ -9,7 +9,8 @@
  * nest it, so "Build all" should make it; it still lands on its own page). Part sets such as Checkbox.Control stay in
  * their family (call 12 A).
  *
- * ORDER (note 2): rows alphabetical by their label in each section; a family's sets alphabetical by component name.
+ * ORDER (note 2): rows alphabetical by their label in each section; a family's sets alphabetical by component name, but for
+ * the pages in `PAGE_ORDERED`, which keep the Figma page's order.
  *
  * LABELS (call 14 A): a row by its page's name in sentence case ("Text field", "Field label"); a set inside a family by
  * its component name ("Button.Destructive"). A row whose page is not a component page (Icon, on "Icons & assets") takes
@@ -87,14 +88,15 @@ export type GroupSection = {
  *  Tag holds the sets Tag style draws (`TAG_STYLE_PARTS`, held the same way). Dialog holds the sets Dialog title size
  *  reaches (`DIALOG_TITLE_TYPE_KEYS`, #2958, held the same way). Banner holds the sets Banner style reaches
  *  (`BANNER_STYLE_FILL_KEYS`, #2924, held the same way). Radio holds the Radio family, whose control's dot Radio dot
- *  size sets (#3086; held to the defs that nest `radio-control`). Page navigation holds the row and its item, whose
+ *  size sets (#3086; held to the defs that nest `radio-control`, less Choice tile,
+ *  which is no part of the family: Radio's add box would queue it, #3102). Page navigation holds the row and its item, whose
  *  current page's bar Current page indicator sets (#3345). */
 export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 'tags' | 'dialogs' | 'banners' | 'links' | 'radios' | 'pagenavs'; readonly pages: readonly string[]; readonly ids: readonly string[] }[] = [
   { kind: 'buttons', pages: ['Buttons'], ids: [] },
   // #2888 shipped Search field; Q5 A on #2905 puts it inside Fields, with its own Search options block (#2952).
   // #2428: Code input joins Fields, as the component that nests the cell Field style draws (Q-2789.3 A). Since #2989 (Q656 A)
   // the cell shares the Code input page, so the page's row holds both sets and both are listed here.
-  { kind: 'fields', pages: [], ids: ['code-input', 'code-input-cell', 'card-number-field', 'password-field', 'search-field', 'select', 'text-field', 'textarea'] },
+  { kind: 'fields', pages: [], ids: ['code-input', 'code-input-cell', 'card-number-field', 'number-input', 'password-field', 'search-field', 'select', 'text-field', 'textarea'] },
   // #1739: Tag.Group shares Tag's page, so the page's row holds both sets; Tag style reaches the group through its tags.
   { kind: 'tags', pages: [], ids: ['tag', 'tag-group'] },
   // #2958: Dialog title size's home (Q578: component settings live with their components), built as Tag's is (Q579 A).
@@ -184,8 +186,17 @@ const words = (name: string): string => sentenceCase(name.replace(/\./g, ' ').re
  *  first: "CodeInput.Cell" → "Code input cell", "PageNav" → "Page nav". The code name stays on the detail pane. */
 export const listNameOf = (name: string): string => words(name);
 
+/** The pages whose sets the list holds in the Figma page's order, not alphabetically, so the set that stands for the family
+ *  comes first (Q-PIC4 A, owner decision 2026-12-26: Icon button, its destructive and neutral, then the flush icon button).
+ *  That order is the catalog's own; `test-component-groups.ts` holds it to the plugin's page taxonomy. */
+const PAGE_ORDERED: readonly string[] = ['Icon button'];
+
+/** The component a set is listed with (#5510): a right-to-left set's own (`rtl/text-field` → `text-field`), so it sits in
+ *  that component's section; any other id itself. */
+export const ltrIdOf = (id: string): string => id.replace(/^_?rtl\//, '');
+
 /** The sections, in order: those with settings (`SETTING_SECTIONS`), Other components, Subcomponents. Rows alphabetical
- *  in each, sets alphabetical in each family. A section with no rows is dropped. */
+ *  in each, sets alphabetical in each family but for `PAGE_ORDERED`'s. A section with no rows is dropped. */
 export const groupsOf = (catalog: Catalog): GroupSection[] => {
   const byKey = new Map<string, { kind: GroupKind; page: string | null; section: string | null; ids: string[] }>();
   for (const e of catalog) {
@@ -197,13 +208,15 @@ export const groupsOf = (catalog: Catalog): GroupSection[] => {
   }
   const nameOf = (id: string): string => catalog.find((e) => e.id === id)?.name ?? id;
   const rows: GroupRow[] = [...byKey].map(([key, g]) => {
-    const ids = [...g.ids].sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'en'));
+    // #5510: a right-to-left set comes after the set it is made from, so a family still opens on a left-to-right one.
+    const ids = g.page !== null && PAGE_ORDERED.includes(g.page) ? g.ids
+      : [...g.ids].sort((a, b) => nameOf(ltrIdOf(a)).localeCompare(nameOf(ltrIdOf(b)), 'en') || +(a !== ltrIdOf(a)) - +(b !== ltrIdOf(b)));
     const pageIsComponents = g.section === 'Components' || g.section === 'Subcomponents';
     const label = g.page && (pageIsComponents || ids.length > 1) ? sentenceCase(g.page) : words(nameOf(must(ids[0], `${key}'s first id`)));
     return { key, label, page: g.page, kind: g.kind, ids, family: ids.length > 1 };
   });
   const sectionOf = (r: GroupRow): SectionKind =>
-    (r.kind === 'components' && SETTING_SECTIONS.find((s) => (r.page !== null && s.pages.includes(r.page)) || (s.ids.length > 0 && r.ids.every((id) => s.ids.includes(id))))?.kind) || r.kind;
+    (r.kind === 'components' && SETTING_SECTIONS.find((s) => (r.page !== null && s.pages.includes(r.page)) || (s.ids.length > 0 && r.ids.every((id) => s.ids.includes(ltrIdOf(id)))))?.kind) || r.kind;
   const sorted = (k: SectionKind) => rows.filter((r) => sectionOf(r) === k).sort((a, b) => a.label.localeCompare(b.label, 'en'));
   return ([...SETTING_SECTIONS.map((s) => s.kind), 'components', 'subcomponents'] as const)
     .map((kind) => ({ kind, title: GROUPS_COPY.sections[kind], rows: sorted(kind), flat: kind !== 'components' && kind !== 'subcomponents' }))

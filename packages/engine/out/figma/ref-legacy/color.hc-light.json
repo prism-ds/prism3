@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "refds/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "refds/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--refds-color-foreground-selected)"
+      }
+    },
+    {
       "name": "refds/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [

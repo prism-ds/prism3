@@ -4,7 +4,7 @@
 
 You have a brand in Studio, or a ZIP a designer sent you. This page takes you to a button in that brand's color, in light and dark. Pick one route and follow it.
 
-| Your app uses | Choose in Export | Go to |
+| Your app uses | Download in Export | Go to |
 |---|---|---|
 | shadcn/ui | **shadcn/ui theme** | [shadcn/ui](#shadcnui) |
 | Tailwind CSS v4 | **Tailwind theme** | [Tailwind](#tailwind) |
@@ -16,21 +16,22 @@ You have a brand in Studio, or a ZIP a designer sent you. This page takes you to
 - Set the **Token namespace** under **Theme** › **Brand**: type it, choose **Rename namespace**, then **Rename every token path**. Until you do both, the files keep the old name. It starts every token name, so changing it later renames them all. <!-- src: apps/studio/src/domains/brand.ts@"action: 'Rename every token path',".."'Rename namespace'" -->
 - Turn on **Dark** under **Modes**, on the same tab. A brand started from a color has only Light, and then there is no dark theme to switch to.
 
-In **Export**, choose **Design tokens**, then the **Format** from the table, then download. **Brand brief** is a choice of its own, beside **Design tokens**. <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."label: 'Brand brief'" -->
+In **Export**, find the row from the table and choose its **Download**. <!-- src: apps/studio/src/shell/bar.ts@"const h1 = h('h1', undefined, 'Export')".."const word = r.busy ?" -->
 
 This page's examples use `untitled` for file names and `acme` for token names. Use your own. A brand started from a color exports as `untitled`, whatever you name it.
 
 ## What's in the download
 
-| Format | File | What it holds |
+| Row in Export | File | What it holds |
 |---|---|---|
 | **Token files** | `untitled.base.tokens.json` | Every token, at its light value. |
 | | `untitled.dark.overlay.tokens.json` | Only the tokens that change in dark. There is one such file for each extra mode. |
+| | `untitled.arabic.script.tokens.json` | Only with Arabic turned on: the type styles in Arabic. |
 | **shadcn/ui theme** | `untitled.shadcn.registry-item.json` | The theme, as a file the shadcn command line installs. |
 | | `untitled.shadcn.css` | The same colors as plain CSS, to read or copy from. |
 | **Tailwind theme** | `untitled.tailwind.theme.css` | The theme for Tailwind CSS v4. It downloads by itself, not in a ZIP. |
 
-Token files are JSON in the DTCG format, the shared standard for design tokens. No download holds Arabic values yet, and none loads your brand's font: see [Fonts](#fonts).
+Token files are JSON in the DTCG format, the shared standard for design tokens. None of them loads your brand's font: see [Fonts](#fonts).
 
 ## shadcn/ui
 
@@ -161,7 +162,7 @@ body {
 
 **Check:** the button is your brand's color. The page follows your system's light or dark setting. Set `data-theme="dark"` on `<html>` to hold it dark.
 
-This file also makes headings smaller on a phone and shortens motion for people who ask for less.
+This file also makes headings smaller on a phone and shortens motion for people who ask for less. With Arabic turned on, text under `lang="ar"` takes the Arabic type.
 
 ## Your own build
 
@@ -208,7 +209,7 @@ node build-tokens.mjs
 
 **Check:** it lists `src/tokens/light.css` and `src/tokens/dark.css`. It also warns that some type details don't fit CSS's `font` shorthand; that is expected. Import both files, light first, and use the `.button` rule from [Plain CSS](#plain-css). Set `data-theme="dark"` on `<html>`, and the button and page switch.
 
-This build differs from the ready-made CSS in three ways. It doesn't follow the system's dark setting, it keeps type at desktop size, and its fonts have no fallback.
+This build differs from the ready-made CSS in three ways. It doesn't follow the system's dark setting, it keeps type at desktop size and in your brand's own script, and its fonts have no fallback.
 
 ## Fonts
 

@@ -18,7 +18,7 @@ import { missingDependencies, presentNames, type DepHost } from './build-deps';
 export type NamedSet = { set: string; name?: string };
 
 export type VersionRun =
-  | { run: 'update'; sets: readonly NamedSet[]; pageOrder?: boolean; about?: boolean; cover?: boolean; pageMoves?: boolean; headers?: boolean }
+  | { run: 'update'; sets: readonly NamedSet[]; pageOrder?: boolean; canvas?: boolean; about?: boolean; cover?: boolean; pageMoves?: boolean; headers?: boolean }
   | { run: 'setup'; sets: readonly NamedSet[] }
   | { run: 'build'; sets: readonly NamedSet[] }
   | { run: 'style-guide'; tables: number }
@@ -27,6 +27,10 @@ export type VersionRun =
   | { run: 'specs'; sets: readonly NamedSet[] }
   /** Clean up's usage panels, or its specs. */
   | { run: 'panels'; specs: boolean; tables?: true }
+  /** #6421: the style-guide tables a person ticked in Clean up, edited ones among them. */
+  | { run: 'tables' }
+  /** #5563: Remap's matches, onto the frame or page `name` says. */
+  | { run: 'remap'; name: string; matches: number }
   /** #5316 (Q3147.12 A): an agent's node write. The title is the agent's own `version` arg, as sent. */
   | { run: 'agent-write'; title: string; cmd: string; layers: number };
 
@@ -45,21 +49,28 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
   if (r.run === 'prune') return { title: `${MARKER} removed stale items`, description: `${engine} Variables, modes, collections and styles the brand no longer emits.` };
   // DRAFT for the owner (#5897): Draw specs, and Clean up's usage panels and specs. #4994: and an agent's removal of the style-guide tables.
   if (r.run === 'specs') return { title: `${MARKER} drew specs`, description: `${engine} Sets: ${r.sets.map((s) => s.set).join(', ')}.` };
-  if (r.run === 'panels') return { title: `${MARKER} removed ${r.tables ? 'style guides' : r.specs ? 'specs' : 'usage panels'}`, description: `${engine} Only those nobody edited.` };
+  if (r.run === 'tables') return { title: `${MARKER} removed style guides`, description: `${engine} The tables ticked in Clean up.` };
+  if (r.run === 'panels') return { title: `${MARKER} removed ${r.tables ? 'style guides' : r.specs ? 'specs' : 'usage sheets'}`, description: `${engine} Only those nobody edited.` };
+  // DRAFT for the owner (#5563): Remap.
+  if (r.run === 'remap') return { title: `${MARKER} remapped ${r.name}`, description: `${engine} ${r.matches} ${r.matches === 1 ? 'match' : 'matches'}.` };
   // Owner-approved wording (#2989, Q3 A, 2026-10-24): Set up file saves one only when it moves sets to their pages.
   if (r.run === 'setup') return { title: `${MARKER} set up the file`, description: `${engine} Sets moved to their pages: ${r.sets.map((s) => s.set).join(', ')}.` };
   const n = r.sets.length;
   const verb = r.run === 'update' ? 'updated' : 'added';
-  const what = n === 1 ? (r.sets[0].name ?? r.sets[0].set) : n > 1 ? `${n} sets` : r.run === 'update' && r.pageOrder ? 'the page order' : 'the file';
+  const what = n === 1 ? (r.sets[0].name ?? r.sets[0].set) : n > 1 ? `${n} sets` : r.run === 'update' && r.pageOrder ? 'the page order' : r.run === 'update' && r.canvas ? 'the page canvas' : 'the file';   // the canvas DRAFT (#6692)
   const list = n > 1 ? ` Sets: ${r.sets.map((s) => s.set).join(', ')} (${n}).` : '';
   const pages = r.run === 'update' && r.pageOrder && n > 0 ? ' Page order.' : '';
   // The About frame (#2858) and the library cover (#2859) ride the description, never the title. An Update that is
   // only either saves no version (Q498 B), so neither is ever all a title has to name.
-  const page = r.run === 'update' ? `${r.about ? ' About this library.' : ''}${r.cover ? ' Cover.' : ''}${r.pageMoves ? ' Sets moved to their pages.' : ''}${r.headers ? ' Section headers placed.' : ''}` : '';
+  const page = r.run === 'update' ? `${r.about ? ' About this library.' : ''}${r.cover ? ' Cover.' : ''}${r.pageMoves ? ' Sets moved to their pages.' : ''}${r.headers ? ' Section headers placed.' : ''}${r.canvas && (n > 0 || r.pageOrder) ? ' Page canvas.' : ''}` : '';
   return { title: `${MARKER} ${verb} ${what}`, description: `${engine}${list}${pages}${page}` };
 };
 
 export type VersionHost = { saveVersionHistoryAsync?(title: string, description?: string): Promise<unknown> };
+
+/** #6419: told each version's title once Figma has saved it, so the panel can name the way back. `main.ts` sets it. An agent's
+ *  node write names its own to the agent. */
+export const onVersion: { say: ((title: string) => void) | null } = { say: null };
 
 /** Save the version for `run`, or throw: a host that cannot save one, or refuses, leaves the caller to write nothing. */
 export const saveVersion = async (host: VersionHost, run: VersionRun): Promise<{ title: string; description: string; id: string | null }> => {
@@ -68,6 +79,7 @@ export const saveVersion = async (host: VersionHost, run: VersionRun): Promise<{
   const saved = await host.saveVersionHistoryAsync(v.title, v.description);
   // #5316: the host's `VersionHistoryResult` carries the version's id; an agent's node write returns it.
   const id = saved && typeof saved === 'object' && typeof (saved as { id?: unknown }).id === 'string' ? (saved as { id: string }).id : null;
+  if (run.run !== 'agent-write') onVersion.say?.(v.title);
   return { ...v, id };
 };
 

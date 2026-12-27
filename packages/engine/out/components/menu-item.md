@@ -26,9 +26,9 @@ Shown on the default member: type `action`, intent `default`.
 5. **Leading visual** (optional) — An optional icon before the label.
 6. **Text cell** — The label and, under it, the optional description. It fills the row.
 7. **Label** — The action's name.
-8. **Description** (optional) — An optional second line under the label, in secondary text.
+8. **Description** (optional) — An optional second line under the label, in secondary text, or in the label's color on the highlight.
 9. **Trail cell** (optional) — The shortcut, at the end of the row, beside the label's first line. Off when the item has no shortcut.
-10. **Shortcut** (optional) — The keyboard shortcut, as a hint, in secondary text.
+10. **Shortcut** (optional) — The keyboard shortcut, as a hint, in secondary text, or in the label's color on the highlight.
 11. **Chevron cell** — The submenu arrow's cell, beside the label's first line.
 12. **Chevron glyph** — The arrow that marks a submenu. It points the other way in right-to-left text.
 13. **Focus ring** — The shared focus ring, drawn inside the item's edge while it has keyboard focus, on top of the highlight, so it never covers the item above or below.
@@ -48,7 +48,7 @@ Shown on the default member: type `action`, intent `default`.
 
 Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a destructive action with the destructive intent, and put it last or in its own group.
 
-**In RTL.** The layout mirrors: the start edge is on the right. The chevron glyph flips to point the other way.
+**In RTL.** The layout mirrors: the start edge is on the right. The chevron glyph flips to point the other way. An icon in the leading visual flips only if it points a direction, such as an arrow.
 
 ### Do
 
@@ -73,7 +73,7 @@ Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a de
 
 ### WCAG
 
-- 1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel; on the highlight a destructive label, the description and the shortcut can fall below it)
+- 1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel and on the highlight)
 - 1.4.11 Non-text Contrast (the check, icon and chevron clear 3:1; the keyboard-focused item adds the focus ring, because the highlight alone does not)
 - 2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter or Space)
 - 2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)
@@ -92,6 +92,17 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 - **Labels:** Start with a verb for an action ("Rename", "Move to folder"); name the option for a checkbox or radio item ("Show grid"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more ("Rename…").
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `description` | `text` | — | `wrap`: wraps onto more lines |
+| `shortcut` | `text` | — | `grow`: stays on one line, and the component widens |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `focus-ring`
@@ -101,6 +112,7 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 ## Building it in code
 
+- Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece
 - A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
@@ -124,7 +136,7 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 Generated from the plan that builds the design-file component: 15 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -196,8 +208,8 @@ Keyed by `type`, `intent`, `state`.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `row/leadCell/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.hover` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/textCell/description` | — | — | `color.interactive.neutral.text.hover` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.neutral.text.hover` | — |
 
 **type=action, intent=default, state=pressed**
 
@@ -207,8 +219,8 @@ Keyed by `type`, `intent`, `state`.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `row/leadCell/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.pressed` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/textCell/description` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.neutral.text.pressed` | — |
 
 **type=action, intent=default, state=focus-visible**
 
@@ -218,8 +230,8 @@ Keyed by `type`, `intent`, `state`.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `row/leadCell/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/textCell/description` | — | — | `color.interactive.neutral.text.rest` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.neutral.text.rest` | — |
 
 **type=action, intent=default, state=disabled**
 
@@ -249,8 +261,8 @@ Keyed by `type`, `intent`, `state`.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.destructive.icon.hover` |
 | `row/leadCell/leadingVisual` | — | — | — | `color.interactive.destructive.icon.hover` |
 | `row/textCell/label` | — | — | `color.interactive.destructive.text.hover` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/textCell/description` | — | — | `color.interactive.destructive.text.hover` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.destructive.text.hover` | — |
 
 **type=action, intent=destructive, state=pressed**
 
@@ -260,19 +272,19 @@ Keyed by `type`, `intent`, `state`.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.destructive.icon.pressed` |
 | `row/leadCell/leadingVisual` | — | — | — | `color.interactive.destructive.icon.pressed` |
 | `row/textCell/label` | — | — | `color.interactive.destructive.text.pressed` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/textCell/description` | — | — | `color.interactive.destructive.text.pressed` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.destructive.text.pressed` | — |
 
 **type=action, intent=destructive, state=focus-visible**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `row` | `color.interactive.neutral.overlay.hover` | — | — | — |
-| `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.destructive.icon.rest` |
-| `row/leadCell/leadingVisual` | — | — | — | `color.interactive.destructive.icon.rest` |
-| `row/textCell/label` | — | — | `color.interactive.destructive.text.rest` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.destructive.icon.hover` |
+| `row/leadCell/leadingVisual` | — | — | — | `color.interactive.destructive.icon.hover` |
+| `row/textCell/label` | — | — | `color.interactive.destructive.text.hover` | — |
+| `row/textCell/description` | — | — | `color.interactive.destructive.text.hover` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.destructive.text.hover` | — |
 
 **type=action, intent=destructive, state=disabled**
 
@@ -303,8 +315,8 @@ Keyed by `type`, `intent`, `state`.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `row/leadCell/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.hover` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/textCell/description` | — | — | `color.interactive.neutral.text.hover` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.neutral.text.hover` | — |
 | `row/chevronCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 
 **type=submenu, intent=default, state=pressed**
@@ -315,8 +327,8 @@ Keyed by `type`, `intent`, `state`.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `row/leadCell/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.pressed` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/textCell/description` | — | — | `color.interactive.neutral.text.pressed` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `row/chevronCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
 **type=submenu, intent=default, state=focus-visible**
@@ -327,8 +339,8 @@ Keyed by `type`, `intent`, `state`.
 | `row/leadCell/indicatorCell/checkGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `row/leadCell/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.rest` | — |
-| `row/textCell/description` | — | — | `color.text.secondary` | — |
-| `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
+| `row/textCell/description` | — | — | `color.interactive.neutral.text.rest` | — |
+| `row/trailCell/shortcut` | — | — | `color.interactive.neutral.text.rest` | — |
 | `row/chevronCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=submenu, intent=default, state=disabled**

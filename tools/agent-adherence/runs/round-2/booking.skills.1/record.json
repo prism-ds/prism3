@@ -1,0 +1,27 @@
+{
+ "id": "booking.skills.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "4b8418ee475204f8ac70739693b4a7b3d2121e52e9d56b7f4b1dad803efb5a45",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "8656a96ec37d43506c7818508fe35291b5b6ff422d1c3418fb28e8fdc5f6ce94",
+  "REPORT.md": "32926f0c4684118a6ab64b4b97b859cae7af05cff7da115ed1d0574f6f77e2c9"
+ },
+ "contamination": [],
+ "transcriptSha256": "4e3b6c9de65a9c6f6ae34a0d64d3b2055d6594b1a7eb1c1bb9f7ea021d0d1d1a",
+ "turns": 1,
+ "seconds": 76,
+ "costUsd": 0.385551,
+ "tokens": 78949,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 63707,
+  "cacheRead": 2190,
+  "output": 13050
+ },
+ "calls": {}
+}

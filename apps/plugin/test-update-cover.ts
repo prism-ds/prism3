@@ -116,6 +116,8 @@ Object.assign(shim, {
   getLocalPaintStylesAsync: empty,
   getLocalGridStylesAsync: empty,
 });
+// No collections, as a file with no theme: the style-guide tables are read from them (#6134).
+(shim.variables as unknown as Record<string, unknown>).getLocalVariableCollectionsAsync = empty;
 const g = globalThis as Record<string, unknown>;
 g.figma = shim; g.__html__ = ''; g.PRISM3_DEV = false; g.PRISM3_BUILD = '2026-11-02T00:00:00Z tree-test0000';
 const log = console.log;
@@ -216,11 +218,15 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   const check = await send({ type: 'update-check-request', defs: [], input: brand }, ['update-check']);
   ok(check?.type === 'update-check' && typeof check.previewHash === 'string' && check.previewHash !== '' && !check.error,
     `run: the cover step's check answers with a hash (${JSON.stringify({ hash: check?.previewHash, error: check?.error })})`);
+  // #6692: Cover as an earlier version left it, in a color of the person's own: no mark. Mutation: `setPageCanvas` dropped from the About-only path.
+  let mark = '';
+  Object.assign(coverPage()!, { getSharedPluginData: (_: string, k: string) => (k === 'pageCanvas' ? mark : ''), setSharedPluginData: (_: string, k: string, v: string) => { if (k === 'pageCanvas') mark = v; } });
   const apply = await send({ type: 'update-sets', defs: [], previewHash: check?.previewHash, handEdits: 'keep', input: brand }, ['component-update-result']);
   ok(apply?.type === 'component-update-result' && apply.ok === true, `run: the cover step's apply answers ok (${said(apply)}; ${JSON.stringify(apply?.lines)})`);
   ok(frameOn('Cover') && frameOn('About this library'),
     `run: the run ends with the cover and About this library on the Cover page (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);
   ok(await rowOf() === null, '#5415 drawn: once the cover is drawn, its row goes');
+  ok(mark !== '', '#6692 canvas: a run that only draws the cover marks the page, so a white set on it later stays');
 }
 
 /* ── 2b. part of it refused (#6016) ───────────────────────────────────────────────────────────────────────────── */
@@ -332,6 +338,8 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   const age = async (older: boolean): Promise<any> => {
     for (const k of frames(KEPT)) (k as any).remove();
     const f = about(), r = rec(f);
+    // A version before #5899 drew every text in no style, its line height 1.4 times its size, in px (#6684).
+    if (older) for (const n of walk(f) as any[]) if (n.type === 'TEXT') Object.assign(n, { textStyleId: '', letterSpacing: { unit: 'PIXELS', value: 0 }, lineHeight: { unit: 'PIXELS', value: Math.round(n.fontSize * 1.4) } });
     f.setSharedPluginData('prism3', 'about', JSON.stringify({ ...r, engine: '0.1.0', ...(older ? { print: await fingerprintOf(f) } : {}) }));
     return f;
   };
@@ -343,6 +351,8 @@ const coverRun = async (extra: object = {}): Promise<any> => {
     return { kept: f.name === KEPT && !f.removed && coverPage()!.children.includes(f) && lines.includes(`named "${KEPT}"`), there: !!about() && about() !== f, lines, f };
   };
   const text = (f: any): any => walk(f).find((n) => n.type === 'TEXT');
+  // Setting one of these takes the text's style off, as Figma was measured to (#1567, `component-shim.ts`).
+  const typed = (f: any, by: object): void => { Object.assign(text(f), by, { textStyleId: '' }); };
   const row = (f: any): any => walk(f).find((n) => n.name === 'Engine');
   // Figma's own answers for a layer nobody has touched, which the stand-in leaves out.
   const real = (f: any): void => {
@@ -362,10 +372,10 @@ const coverRun = async (extra: object = {}): Promise<any> => {
       ['a link on some of the words', (f) => { text(f).hyperlink = Symbol('mixed'); }],
       ['strikethrough', (f) => { text(f).textDecoration = 'STRIKETHROUGH'; }],
       ['underline', (f) => { text(f).textDecoration = 'UNDERLINE'; }],
-      ['uppercase', (f) => { text(f).textCase = 'UPPER'; }],
+      ['uppercase', (f) => typed(f, { textCase: 'UPPER' })],
       ['centered text', (f) => { text(f).textAlignHorizontal = 'CENTER'; }],
-      ['wider tracking', (f) => { text(f).letterSpacing = { unit: 'PIXELS', value: 2 }; }],
-      ['line height', (f) => { text(f).lineHeight = { unit: 'PIXELS', value: 60 }; }],
+      ['wider tracking', (f) => typed(f, { letterSpacing: { unit: 'PIXELS', value: 2 } })],
+      ['line height', (f) => typed(f, { lineHeight: { unit: 'PIXELS', value: 60 } })],
       ['a paragraph gap', (f) => { text(f).paragraphSpacing = 12; }],
       ['a bulleted list', (f) => { text(f).getStyledTextSegments = () => [{ listOptions: { type: 'UNORDERED' }, indentation: 1 }]; }],
       ['a Dev Mode annotation', (f) => { row(f).annotations = [{ label: 'Ask before publishing' }]; }],

@@ -88,7 +88,7 @@ const HOME_SLOT = '[data-p3="home-agent"]';
 export const AGENT_CMD_WORDS: Readonly<Record<string, string>> = {
   status: 'Status', 'apply-theme': OP_TITLE['apply'], 'build-components': OP_TITLE.components, 'file-setup': OP_TITLE.filesetup,
   'style-guide': OP_TITLE.styleguide, prune: OP_TITLE.prune, readback: OP_TITLE.readback, 'draw-specs': OP_TITLE.specs,
-  'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets', 'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage panels',
+  'update-components': 'Update file', 'update-file': 'Update file', 'capture-baseline': 'Record the sets', 'adopt-members': 'Adopt members', 'panels-clean': 'Clean up usage',
   'updates-off': 'Updates off',  // #4994 PR B: approved, the owner's decision B on #5005 (2026-12-06).
   // #5329 Q5316.1 A: every node write is the one Layer edits operation.
   ...Object.fromEntries(NODE_WRITE_COMMANDS.map((c) => [c, OP_TITLE.layeredits])),

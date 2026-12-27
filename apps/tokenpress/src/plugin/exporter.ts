@@ -1348,15 +1348,17 @@ export class TokenExporter {
   }
 
   // Whether a text variable holds an easing curve (prism3 #5938). A value like `cubic-bezier(…)` or `ease-out` is
-  // never copy, so an easing word anywhere in the name will do (`motion/easeincubic`). `Linear` and `Ease` can be
-  // copy, so the name must hold the word whole. An alias that reaches no value can't be checked, and goes the same way.
+  // never copy, so an easing word anywhere in the name will do (`token/standardeasing`). `Linear` and `Ease` can be
+  // copy, so the name must say easing (`isEasingVariable`). An alias that reaches no value can't be checked, and goes
+  // the same way. Text that quotes a curve is copy: the curve has to be the whole value (prism3 #6137).
   private isEasingText(name: string, value: VariableValue | undefined): boolean {
     const unread = value === undefined || isVariableAlias(value);
-    if (!unread && this.parseCubicBezier(value) === null) {
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a STRING variable's value is text
+    const text = unread ? '' : String(value);
+    if (!unread && (this.parseCubicBezier(text) === null || !/^\s*([a-z-]+|cubic-bezier\s*\([^()]*\)\s*;?)\s*$/i.test(text))) {
       return false;
     }
-    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a STRING variable's value is text
-    const couldBeCopy = unread || /^\s*[a-z]+\s*$/i.test(String(value));
+    const couldBeCopy = unread || /^\s*[a-z]+\s*$/i.test(text);
     return couldBeCopy
       ? this.typeDetector.isEasingVariable(name)
       : this.typeDetector.mentionsEasing(name);

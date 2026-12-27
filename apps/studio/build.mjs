@@ -19,7 +19,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, request } from 'node:http';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
-import { webEntryPoints, specsChunkExternal, maintainerProsePlugin } from './component-specs-build.mjs';
+import { webEntryPoints, webOnly, maintainerProsePlugin } from './component-specs-build.mjs';
 import { serveDocs } from './docs-route.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,7 @@ const options = {
   // PRISM3_TEST_HOOKS (#2098): `true` only here, the local `dist/` the smoke suite drives. `build-site.mjs`, the
   // deployed bundle, says `false`, so `?p3-test-hooks` cannot turn the hook on in production (`test-prod-bundle.ts`).
   define: { PRISM3_HOST: "'web'", PRISM3_BUILD: "'local'", PRISM3_TEST_HOOKS: 'true', PRISM3_NETWORK: 'true' },   // PRISM3_NETWORK: the web may load web fonts (#3138)
-  plugins: [chromeCss(), specsChunkExternal(), maintainerProsePlugin],
+  plugins: [chromeCss(), ...webOnly(), maintainerProsePlugin],
   logLevel: 'info',
 };
 

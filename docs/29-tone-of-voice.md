@@ -376,6 +376,10 @@ is integrating, not mid-task. The canonical list is `voice-standard.md` §7; the
 choices, option by option, are on #4184. `apps/studio/test-canonical-names.ts` holds the shipped
 strings to it.
 
+Docs' drawings had three names of their own in the panel (table, usage panel, spec drawing) and a fourth on the canvas.
+Since 2026-12-23 (#4882, Q-DX4 A) each is a **sheet**, and the four outputs are Style guides, Usage, Specs and Cover. This
+replaces the 2026-11-19 row that said "Spec drawings", not "Spec sheets".
+
 ---
 
 ## 7. Enforcement, or this decays

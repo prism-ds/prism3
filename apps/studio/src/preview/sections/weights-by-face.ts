@@ -12,7 +12,7 @@
  *  Stamps its root with the shared-section marker (`data-sg-section="weights-by-face"`, `kit.ts`'s header).
  *  WHAT IT IS HANDED. The resolved typography, the mode and the section's copy. Nothing here reads the session. */
 import type { Theme } from '@prism3/engine';
-import { cutsOf, drawFace, faceDraw, WEIGHT_NAME, type HostFonts } from '../../ui/fonts';
+import { cutsOf, drawFace, faceDraw, italicIn, WEIGHT_NAME, type HostFonts } from '../../ui/fonts';
 import { TYPE_GROUP_ORDER } from '../../state/type-input';
 import { el, hook, palSection, scrollBox, subHead } from './kit';
 
@@ -99,7 +99,7 @@ export const weightsByFaceSection = (ty: Theme['typography'], mode: string, copy
   for (const g of TYPE_GROUP_ORDER) {
     const comps = ty.composites.filter((c) => c.group === g);
     if (!comps.length) continue;
-    const it = comps.some((c) => c.italicDefault) ? 'only' : comps.some((c) => c.italic) ? 'both' : 'upright';
+    const it = comps.some((c) => italicIn(c, mode)) ? 'only' : comps.some((c) => c.italic) ? 'both' : 'upright';
     const tr = hook(el('tr'), 'styles-preview-row');
     tr.dataset.group = g;
     const nc = el('td', 'mtbl-stick');

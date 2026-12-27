@@ -79,7 +79,7 @@ export const pageMovesDue = (children: readonly PageLike[], t: Taxonomy = TAXONO
     const page = children.find((p) => !p.isPageDivider && p.name === from) as MovePage | undefined;
     for (const def of former.defs) {
       if (!topNodes(page, def).length) continue;
-      const leaf = leafForDef(def, t)?.leaf;
+      const leaf = leafForDef(former.home ?? def, t)?.leaf;
       if (leaf && leafPageName(leaf) !== from) out.push({ set: def, from, to: leafPageName(leaf) });
     }
   }
@@ -104,7 +104,7 @@ export const relocateSets = async (api: PagesApi, t: Taxonomy = TAXONOMY): Promi
   for (const m of pageMovesDue(api.root.children, t)) {
     const from = api.root.children.find((p) => !p.isPageDivider && p.name === m.from) as MovePage | undefined;
     const nodes = topNodes(from, m.set);
-    const to = (await resolveComponentPage(api, m.set, t)) as MovePage | null;
+    const to = (await resolveComponentPage(api, FORMER_PAGES.find((f) => f.defs.includes(m.set))?.home ?? m.set, t)) as MovePage | null;
     if (!from || !nodes.length || !to || to === from) continue;
     const kids = [...(from.children ?? [])];
     const own = [...nodes, ...kids.filter((k) => !nodes.includes(k) && nodes.includes(ownerSet(k, kids) as PNode))];

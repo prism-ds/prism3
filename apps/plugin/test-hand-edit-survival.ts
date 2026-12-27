@@ -52,7 +52,7 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planP
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { BASELINE_KEY } from './src/member-baseline';
-import { previewUpdate, type UpdateTarget } from './src/update-plan';
+import { previewUpdate, sentOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
 
 let failed = 0;
@@ -208,6 +208,30 @@ for (const k of KINDS) for (const plan of ['root', 'overlap'] as const) {
   const acted = k.skipped ? o.skipped.some((x) => x.member === k.member) && !o.updated.includes(k.member) : o.updated.includes(k.member);
   ok(listed.includes(k.edits) && acted && now === JSON.stringify(k.want),
     `survival/${k.kind} ${plan}: the edit on ${k.edits} reads as the designer left it (${now}; listed ${JSON.stringify(listed)}; ${k.skipped ? 'skipped' : 'updated'} ${acted})`);
+}
+
+// ── MORE EDITS THAN A LIST SHOWS (#6462) ── the same edit on every one of Button's 576 variants, then an update that changes
+// each. The check's lists were cut at 500, and the update read them to decide what to keep, so 76 gaps and 326 added layers
+// went under a ✓. 576 is typed. Mutation: the cut back in the check's own list (`sentOf` in `dryRunSet`) → all three arms.
+{
+  const plans = plansOf('button');
+  const next = plans.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; q.root.paints = { ...(q.root.paints ?? {}), fills: 'color/keep/changed' }; return q; });
+  for (const [what, edit, still] of [
+    ['gap', (m: Node) => { unbind(m, 'itemSpacing'); m.itemSpacing = 13; }, (m: Node) => m.itemSpacing === 13 && bound(m, 'itemSpacing') === null],
+    ['added layer', (m: Node, w: World) => { const f = w.api.createFrame() as Node; f.name = 'my note'; (m.appendChild as (c: Node) => void)(f); }, (m: Node) => names(m).includes('my note')],
+  ] as [string, (m: Node, w: World) => void, (m: Node) => boolean][]) {
+    const w = await world('button', plans, ['color/keep/changed']);
+    for (const m of w.set().children as Node[]) edit(m, w);
+    const pre = await previewUpdate(w.host, [{ def: 'button', plans: next }]);
+    await applyUpdate(w.host, w.api as any, [{ def: 'button', plans: next }], previewHashOf(pre), { choices: { handEdits: 'keep' } });
+    const left = (w.set().children as Node[]).filter(still).length;
+    ok(left === 576, `survival/576 edits, ${what} #6462: every one is still there after an update with Keep (${left} of 576)`);
+    if (what === 'gap') {
+      const sent = sentOf(pre.sets[0]);
+      ok(new Set(pre.sets[0].handEdits.map((h) => h.member)).size === 576 && !pre.sets[0].truncated && sent.handEdits.length === 500 && (sent.truncated?.handEdits ?? 0) === pre.sets[0].handEdits.length - 500,
+        `survival/576 edits, listed #6462: the check holds every one, and the copy an agent is sent says how many it leaves out (${pre.sets[0].handEdits.length}; sent ${sent.handEdits.length}, ${JSON.stringify(sent.truncated)})`);
+    }
+  }
 }
 
 // ── UPDATES OFF (#2956, owner decisions 2026-11-17) ─────────────────────────────────────────────────────────────────

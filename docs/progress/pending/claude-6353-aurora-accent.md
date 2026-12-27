@@ -1,0 +1,7 @@
+## (2026-12-26) — No example brand opens with a color warning (#6353)
+
+**What changed.** Choosing Aurora on Start opened Theme on a warning that its accent is stronger than a screen can show. Prism3 (its Brand B accent, copied from Aurora) and Harbor (its primary) carried the same warning. All three now state the color they already showed, #007cbb and #006666 (owner decision Q6353.1 A), and `test-engine-warnings.ts` loads each example and fails by name on a warning.
+
+**Why / what a diff cannot show.** The issue suggested Aurora's chroma at 0.116 with its lightness and hue kept. That was tried first and it changed the brand: Aurora's and Harbor's dark buttons took black labels and lightened on hover, where the table approved on #5792 darkens. The stated color instead keeps every main button's rest color in light and Aurora's in dark, and its white label. What moves is the rest of each ramp, whose hue now starts from the shown blue, about 7 degrees from the asked one. In light, five states of Aurora's text link on the inverse section take the next step, as does its focus ring in dark. No checked pair falls under its floor in any mode. The #5792 table in `test.ts` holds the new hover and pressed colors.
+
+This lands before #6106, which tones a color outside sRGB down where today it is cut to fit. On its own, that rule turns Aurora's dark button light with a dark label. With the colors stated here it moves nothing in any example brand.

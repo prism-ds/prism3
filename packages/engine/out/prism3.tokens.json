@@ -1650,38 +1650,38 @@
         "brand-b-accent": {
           "100": {
             "$type": "color",
-            "$value": "#c7dfec",
+            "$value": "#cedeec",
             "$description": "Brand brand-b-accent 100 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8899,
-                  "c": 0.0312,
-                  "h": 231.34
+                  "l": 0.8928,
+                  "c": 0.0258,
+                  "h": 244.45
                 },
-                "hex": "#c7dfec",
+                "hex": "#cedeec",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 1.38
+                "contrastOnWhite": 1.37
               }
             }
           },
           "150": {
             "$type": "color",
-            "$value": "#aad4eb",
+            "$value": "#b4d2eb",
             "$description": "Brand brand-b-accent 150 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8476,
-                  "c": 0.0546,
-                  "h": 232.18
+                  "l": 0.8499,
+                  "c": 0.0475,
+                  "h": 243.46
                 },
-                "hex": "#aad4eb",
+                "hex": "#b4d2eb",
                 "band": "Quarter",
                 "anchor": false,
                 "contrastOnWhite": 1.57
@@ -1690,121 +1690,121 @@
           },
           "200": {
             "$type": "color",
-            "$value": "#87c8ed",
+            "$value": "#98c7ea",
             "$description": "Brand brand-b-accent 200 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8025,
-                  "c": 0.0844,
-                  "h": 234.23
+                  "l": 0.8087,
+                  "c": 0.0701,
+                  "h": 240.92
                 },
-                "hex": "#87c8ed",
+                "hex": "#98c7ea",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 1.82
+                "contrastOnWhite": 1.79
               }
             }
           },
           "250": {
             "$type": "color",
-            "$value": "#5abdf1",
+            "$value": "#7cbbec",
             "$description": "Brand brand-b-accent 250 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7599,
-                  "c": 0.1188,
-                  "h": 234.3
+                  "l": 0.768,
+                  "c": 0.0958,
+                  "h": 242.89
                 },
-                "hex": "#5abdf1",
+                "hex": "#7cbbec",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.1
+                "contrastOnWhite": 2.06
               }
             }
           },
           "300": {
             "$type": "color",
-            "$value": "#1fb1f0",
+            "$value": "#5cafec",
             "$description": "Brand brand-b-accent 300 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7178,
-                  "c": 0.1444,
-                  "h": 234.27
+                  "l": 0.7269,
+                  "c": 0.1204,
+                  "h": 242.71
                 },
-                "hex": "#1fb1f0",
+                "hex": "#5cafec",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.44
+                "contrastOnWhite": 2.38
               }
             }
           },
           "350": {
             "$type": "color",
-            "$value": "#00a4e1",
+            "$value": "#3aa3e5",
             "$description": "Brand brand-b-accent 350 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6774,
-                  "c": 0.142,
-                  "h": 234.13
+                  "l": 0.6851,
+                  "c": 0.1354,
+                  "h": 240.85
                 },
-                "hex": "#00a4e1",
+                "hex": "#3aa3e5",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 2.83
+                "contrastOnWhite": 2.78
               }
             }
           },
           "400": {
             "$type": "color",
-            "$value": "#0096d0",
+            "$value": "#2696da",
             "$description": "Brand brand-b-accent 400 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6354,
-                  "c": 0.1347,
-                  "h": 234.97
+                  "l": 0.6448,
+                  "c": 0.1392,
+                  "h": 241.61
                 },
-                "hex": "#0096d0",
+                "hex": "#2696da",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 3.34
+                "contrastOnWhite": 3.25
               }
             }
           },
           "450": {
             "$type": "color",
-            "$value": "#0088be",
+            "$value": "#1289ca",
             "$description": "Brand brand-b-accent 450 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5925,
-                  "c": 0.1258,
-                  "h": 235
+                  "l": 0.6025,
+                  "c": 0.1361,
+                  "h": 241.1
                 },
-                "hex": "#0088be",
+                "hex": "#1289ca",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 3.98
+                "contrastOnWhite": 3.84
               }
             }
           },
@@ -1817,9 +1817,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.55,
-                  "c": 0.15,
-                  "h": 235
+                  "l": 0.5614,
+                  "c": 0.1325,
+                  "h": 241.74
                 },
                 "hex": "#007cbb",
                 "band": "Mid",
@@ -1830,167 +1830,167 @@
           },
           "550": {
             "$type": "color",
-            "$value": "#006e99",
+            "$value": "#006ea7",
             "$description": "Brand brand-b-accent 550 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.5067,
-                  "c": 0.1076,
-                  "h": 235
+                  "l": 0.5168,
+                  "c": 0.1222,
+                  "h": 241.74
                 },
-                "hex": "#006e99",
+                "hex": "#006ea7",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 5.69
+                "contrastOnWhite": 5.54
               }
             }
           },
           "600": {
             "$type": "color",
-            "$value": "#006188",
+            "$value": "#006194",
             "$description": "Brand brand-b-accent 600 — Mid-Tone band (mid tones, steps 400–600)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.4633,
-                  "c": 0.0984,
-                  "h": 235
+                  "l": 0.4722,
+                  "c": 0.1116,
+                  "h": 241.74
                 },
-                "hex": "#006188",
+                "hex": "#006194",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 6.85
+                "contrastOnWhite": 6.69
               }
             }
           },
           "650": {
             "$type": "color",
-            "$value": "#005476",
+            "$value": "#005481",
             "$description": "Brand brand-b-accent 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.42,
-                  "c": 0.0892,
-                  "h": 235
+                  "l": 0.4276,
+                  "c": 0.1011,
+                  "h": 241.74
                 },
-                "hex": "#005476",
+                "hex": "#005481",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 8.3
+                "contrastOnWhite": 8.12
               }
             }
           },
           "700": {
             "$type": "color",
-            "$value": "#004766",
+            "$value": "#00486f",
             "$description": "Brand brand-b-accent 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3767,
-                  "c": 0.0801,
-                  "h": 235
+                  "l": 0.383,
+                  "c": 0.0906,
+                  "h": 241.74
                 },
-                "hex": "#004766",
+                "hex": "#00486f",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 10.03
+                "contrastOnWhite": 9.73
               }
             }
           },
           "750": {
             "$type": "color",
-            "$value": "#003b55",
+            "$value": "#003b5d",
             "$description": "Brand brand-b-accent 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.3333,
-                  "c": 0.0709,
-                  "h": 235
+                  "l": 0.3384,
+                  "c": 0.0802,
+                  "h": 241.74
                 },
-                "hex": "#003b55",
+                "hex": "#003b5d",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 11.95
+                "contrastOnWhite": 11.77
               }
             }
           },
           "800": {
             "$type": "color",
-            "$value": "#003045",
+            "$value": "#002f4c",
             "$description": "Brand brand-b-accent 800 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.29,
-                  "c": 0.0618,
-                  "h": 235
+                  "l": 0.2938,
+                  "c": 0.0697,
+                  "h": 241.74
                 },
-                "hex": "#003045",
+                "hex": "#002f4c",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 13.91
+                "contrastOnWhite": 13.89
               }
             }
           },
           "850": {
             "$type": "color",
-            "$value": "#002436",
+            "$value": "#00243b",
             "$description": "Brand brand-b-accent 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2467,
-                  "c": 0.0527,
-                  "h": 235
+                  "l": 0.2492,
+                  "c": 0.0593,
+                  "h": 241.74
                 },
-                "hex": "#002436",
+                "hex": "#00243b",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 16.08
+                "contrastOnWhite": 15.96
               }
             }
           },
           "900": {
             "$type": "color",
-            "$value": "#001928",
+            "$value": "#00192b",
             "$description": "Brand brand-b-accent 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.2033,
-                  "c": 0.0437,
-                  "h": 235
+                  "l": 0.2046,
+                  "c": 0.049,
+                  "h": 241.74
                 },
-                "hex": "#001928",
+                "hex": "#00192b",
                 "band": "ThreeQuarter",
                 "anchor": false,
-                "contrastOnWhite": 17.95
+                "contrastOnWhite": 17.88
               }
             }
           },
           "950": {
             "$type": "color",
-            "$value": "#000f1a",
+            "$value": "#000f1c",
             "$description": "Brand brand-b-accent 950 — Shadow band (near-black shade, step 950)",
             "$extensions": {
               "prism3": {
@@ -1998,19 +1998,19 @@
                 "source": "oklch",
                 "oklch": {
                   "l": 0.16,
-                  "c": 0.0349,
-                  "h": 235
+                  "c": 0.0389,
+                  "h": 241.74
                 },
-                "hex": "#000f1a",
+                "hex": "#000f1c",
                 "band": "Shadows",
                 "anchor": false,
-                "contrastOnWhite": 19.38
+                "contrastOnWhite": 19.35
               }
             }
           },
           "025": {
             "$type": "color",
-            "$value": "#f2f8fb",
+            "$value": "#f3f7fb",
             "$description": "Brand brand-b-accent 025 — Highlight band (near-white tints, steps 025–050)",
             "$extensions": {
               "prism3": {
@@ -2018,10 +2018,10 @@
                 "source": "oklch",
                 "oklch": {
                   "l": 0.975,
-                  "c": 0.0075,
-                  "h": 235
+                  "c": 0.0066,
+                  "h": 241.74
                 },
-                "hex": "#f2f8fb",
+                "hex": "#f3f7fb",
                 "band": "Highlights",
                 "anchor": false,
                 "contrastOnWhite": 1.07
@@ -2030,18 +2030,18 @@
           },
           "050": {
             "$type": "color",
-            "$value": "#e0ebf1",
+            "$value": "#e2eaf1",
             "$description": "Brand brand-b-accent 050 — Highlight band (near-white tints, steps 025–050)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.9325,
-                  "c": 0.0146,
-                  "h": 235
+                  "l": 0.9336,
+                  "c": 0.0129,
+                  "h": 241.74
                 },
-                "hex": "#e0ebf1",
+                "hex": "#e2eaf1",
                 "band": "Highlights",
                 "anchor": false,
                 "contrastOnWhite": 1.21
@@ -6212,6 +6212,72 @@
             }
           }
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.025}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.core.palette.neutral.025",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{pds3.core.palette.neutral.750}",
+                  "aliasOf": "pds3.core.palette.neutral.750",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{pds3.core.palette.white}",
+                  "aliasOf": "pds3.core.palette.white",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{pds3.core.palette.black}",
+                  "aliasOf": "pds3.core.palette.black",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-light": {
+                  "$value": "{pds3.core.palette.neutral.025}",
+                  "aliasOf": "pds3.core.palette.neutral.025",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-dark": {
+                  "$value": "{pds3.core.palette.neutral.750}",
+                  "aliasOf": "pds3.core.palette.neutral.750",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-hc-light": {
+                  "$value": "{pds3.core.palette.white}",
+                  "aliasOf": "pds3.core.palette.white",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "brand-b-hc-dark": {
+                  "$value": "{pds3.core.palette.black}",
+                  "aliasOf": "pds3.core.palette.black",
+                  "contrast": 1,
+                  "against": "self"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.450}",
@@ -8671,9 +8737,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.success.500}",
-                  "aliasOf": "pds3.core.palette.success.500",
-                  "contrast": 3.47,
+                  "$value": "{pds3.core.palette.success.450}",
+                  "aliasOf": "pds3.core.palette.success.450",
+                  "contrast": 4.16,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -8701,9 +8767,9 @@
                   "min": 3
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.success.500}",
-                  "aliasOf": "pds3.core.palette.success.500",
-                  "contrast": 3.47,
+                  "$value": "{pds3.core.palette.success.450}",
+                  "aliasOf": "pds3.core.palette.success.450",
+                  "contrast": 4.16,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -8749,9 +8815,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.warning.500}",
-                  "aliasOf": "pds3.core.palette.warning.500",
-                  "contrast": 3.47,
+                  "$value": "{pds3.core.palette.warning.450}",
+                  "aliasOf": "pds3.core.palette.warning.450",
+                  "contrast": 4.09,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -8779,9 +8845,9 @@
                   "min": 3
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.warning.500}",
-                  "aliasOf": "pds3.core.palette.warning.500",
-                  "contrast": 3.47,
+                  "$value": "{pds3.core.palette.warning.450}",
+                  "aliasOf": "pds3.core.palette.warning.450",
+                  "contrast": 4.09,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -8827,9 +8893,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.danger.500}",
-                  "aliasOf": "pds3.core.palette.danger.500",
-                  "contrast": 3.49,
+                  "$value": "{pds3.core.palette.danger.400}",
+                  "aliasOf": "pds3.core.palette.danger.400",
+                  "contrast": 4.82,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -8857,9 +8923,9 @@
                   "min": 3
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.danger.500}",
-                  "aliasOf": "pds3.core.palette.danger.500",
-                  "contrast": 3.49,
+                  "$value": "{pds3.core.palette.danger.400}",
+                  "aliasOf": "pds3.core.palette.danger.400",
+                  "contrast": 4.82,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -9013,9 +9079,9 @@
                   "min": 3
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.brand-b-primary.450}",
-                  "aliasOf": "pds3.core.palette.brand-b-primary.450",
-                  "contrast": 4.61,
+                  "$value": "{pds3.core.palette.brand-b-primary.400}",
+                  "aliasOf": "pds3.core.palette.brand-b-primary.400",
+                  "contrast": 5.48,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -15409,106 +15475,82 @@
               }
             }
           },
-          "subtle-fill": {
+          "overlay": {
             "hover": {
               "$type": "color",
-              "$value": "#cececf80",
-              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.50`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
+              "$value": "{pds3.core.palette.black-alpha.10}",
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "tint": {
-                    "color": "{pds3.color.interactive.neutral.fill.rest}",
-                    "opacity": "{pds3.opacity.50}"
-                  },
-                  "contrast": 12.82,
+                  "aliasOf": "pds3.core.palette.black-alpha.10",
+                  "contrast": 15.42,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
-                  "legibleFor": "interactive.neutral.text.hover",
+                  "legibleFor": "text.primary",
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "#2c2c2e80",
-                      "tint": {
-                        "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
-                      },
-                      "contrast": 11.54,
+                      "$value": "{pds3.core.palette.white-alpha.10}",
+                      "aliasOf": "pds3.core.palette.white-alpha.10",
+                      "contrast": 11.07,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.hover",
+                      "legibleFor": "text.primary",
                       "min": 4.5
                     },
                     "hc-light": {
-                      "$value": "#cececf80",
-                      "tint": {
-                        "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
-                      },
-                      "contrast": 12.82,
+                      "$value": "{pds3.core.palette.black-alpha.10}",
+                      "aliasOf": "pds3.core.palette.black-alpha.10",
+                      "contrast": 16.67,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.hover",
+                      "legibleFor": "text.primary",
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "#2c2c2e80",
-                      "tint": {
-                        "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
-                      },
-                      "contrast": 13.06,
+                      "$value": "{pds3.core.palette.white-alpha.10}",
+                      "aliasOf": "pds3.core.palette.white-alpha.10",
+                      "contrast": 17.4,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.hover",
+                      "legibleFor": "text.primary",
                       "min": 7
                     },
                     "brand-b-light": {
-                      "$value": "#cececf80",
-                      "tint": {
-                        "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
-                      },
-                      "contrast": 12.82,
+                      "$value": "{pds3.core.palette.black-alpha.10}",
+                      "aliasOf": "pds3.core.palette.black-alpha.10",
+                      "contrast": 15.42,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.hover",
+                      "legibleFor": "text.primary",
                       "min": 4.5
                     },
                     "brand-b-dark": {
-                      "$value": "#2c2c2e80",
-                      "tint": {
-                        "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
-                      },
-                      "contrast": 11.54,
+                      "$value": "{pds3.core.palette.white-alpha.10}",
+                      "aliasOf": "pds3.core.palette.white-alpha.10",
+                      "contrast": 11.07,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.hover",
+                      "legibleFor": "text.primary",
                       "min": 4.5
                     },
                     "brand-b-hc-light": {
-                      "$value": "#cececf80",
-                      "tint": {
-                        "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
-                      },
-                      "contrast": 12.82,
+                      "$value": "{pds3.core.palette.black-alpha.10}",
+                      "aliasOf": "pds3.core.palette.black-alpha.10",
+                      "contrast": 16.67,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.hover",
+                      "legibleFor": "text.primary",
                       "min": 7
                     },
                     "brand-b-hc-dark": {
-                      "$value": "#2c2c2e80",
-                      "tint": {
-                        "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
-                      },
-                      "contrast": 13.06,
+                      "$value": "{pds3.core.palette.white-alpha.10}",
+                      "aliasOf": "pds3.core.palette.white-alpha.10",
+                      "contrast": 17.4,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.hover",
+                      "legibleFor": "text.primary",
                       "min": 7
                     }
                   },
@@ -15526,96 +15568,400 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "#cececf99",
-              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
+              "$value": "{pds3.core.palette.black-alpha.20}",
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "pds3.core.palette.black-alpha.20",
+                  "contrast": 12.09,
+                  "against": "background.primary",
+                  "contrastModel": "ink-on-composite",
+                  "legibleFor": "text.primary",
+                  "min": 4.5,
+                  "modes": {
+                    "dark": {
+                      "$value": "{pds3.core.palette.white-alpha.20}",
+                      "aliasOf": "pds3.core.palette.white-alpha.20",
+                      "contrast": 7.84,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 4.5
+                    },
+                    "hc-light": {
+                      "$value": "{pds3.core.palette.black-alpha.20}",
+                      "aliasOf": "pds3.core.palette.black-alpha.20",
+                      "contrast": 13.07,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 7
+                    },
+                    "hc-dark": {
+                      "$value": "{pds3.core.palette.white-alpha.20}",
+                      "aliasOf": "pds3.core.palette.white-alpha.20",
+                      "contrast": 12.63,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 7
+                    },
+                    "brand-b-light": {
+                      "$value": "{pds3.core.palette.black-alpha.20}",
+                      "aliasOf": "pds3.core.palette.black-alpha.20",
+                      "contrast": 12.09,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 4.5
+                    },
+                    "brand-b-dark": {
+                      "$value": "{pds3.core.palette.white-alpha.20}",
+                      "aliasOf": "pds3.core.palette.white-alpha.20",
+                      "contrast": 7.84,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 4.5
+                    },
+                    "brand-b-hc-light": {
+                      "$value": "{pds3.core.palette.black-alpha.20}",
+                      "aliasOf": "pds3.core.palette.black-alpha.20",
+                      "contrast": 13.07,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 7
+                    },
+                    "brand-b-hc-dark": {
+                      "$value": "{pds3.core.palette.white-alpha.20}",
+                      "aliasOf": "pds3.core.palette.white-alpha.20",
+                      "contrast": 12.63,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 7
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            },
+            "selected": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.black-alpha.20}",
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "aliasOf": "pds3.core.palette.black-alpha.20",
+                  "contrast": 12.09,
+                  "against": "background.primary",
+                  "contrastModel": "ink-on-composite",
+                  "legibleFor": "text.primary",
+                  "min": 4.5,
+                  "modes": {
+                    "dark": {
+                      "$value": "{pds3.core.palette.white-alpha.20}",
+                      "aliasOf": "pds3.core.palette.white-alpha.20",
+                      "contrast": 7.84,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 4.5
+                    },
+                    "hc-light": {
+                      "$value": "{pds3.core.palette.black-alpha.20}",
+                      "aliasOf": "pds3.core.palette.black-alpha.20",
+                      "contrast": 13.07,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 7
+                    },
+                    "hc-dark": {
+                      "$value": "{pds3.core.palette.white-alpha.20}",
+                      "aliasOf": "pds3.core.palette.white-alpha.20",
+                      "contrast": 12.63,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 7
+                    },
+                    "brand-b-light": {
+                      "$value": "{pds3.core.palette.black-alpha.20}",
+                      "aliasOf": "pds3.core.palette.black-alpha.20",
+                      "contrast": 12.09,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 4.5
+                    },
+                    "brand-b-dark": {
+                      "$value": "{pds3.core.palette.white-alpha.20}",
+                      "aliasOf": "pds3.core.palette.white-alpha.20",
+                      "contrast": 7.84,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 4.5
+                    },
+                    "brand-b-hc-light": {
+                      "$value": "{pds3.core.palette.black-alpha.20}",
+                      "aliasOf": "pds3.core.palette.black-alpha.20",
+                      "contrast": 13.07,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 7
+                    },
+                    "brand-b-hc-dark": {
+                      "$value": "{pds3.core.palette.white-alpha.20}",
+                      "aliasOf": "pds3.core.palette.white-alpha.20",
+                      "contrast": 12.63,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "text.primary",
+                      "min": 7
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "subtle-fill": {
+            "hover": {
+              "$type": "color",
+              "$value": "#cececf4d",
+              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.30`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
                   "tint": {
                     "color": "{pds3.color.interactive.neutral.fill.rest}",
-                    "opacity": "{pds3.opacity.60}"
+                    "opacity": "{pds3.opacity.30}"
                   },
-                  "contrast": 9.02,
+                  "contrast": 14.01,
+                  "against": "background.primary",
+                  "contrastModel": "ink-on-composite",
+                  "legibleFor": "interactive.neutral.text.hover",
+                  "min": 4.5,
+                  "modes": {
+                    "dark": {
+                      "$value": "#2c2c2e66",
+                      "tint": {
+                        "color": "{pds3.color.interactive.neutral.fill.rest}",
+                        "opacity": "{pds3.opacity.40}"
+                      },
+                      "contrast": 11.84,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "interactive.neutral.text.hover",
+                      "min": 4.5,
+                      "description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
+                    },
+                    "hc-light": {
+                      "$value": "#cececf4d",
+                      "tint": {
+                        "color": "{pds3.color.interactive.neutral.fill.rest}",
+                        "opacity": "{pds3.opacity.30}"
+                      },
+                      "contrast": 14.01,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "interactive.neutral.text.hover",
+                      "min": 7
+                    },
+                    "hc-dark": {
+                      "$value": "#2c2c2e66",
+                      "tint": {
+                        "color": "{pds3.color.interactive.neutral.fill.rest}",
+                        "opacity": "{pds3.opacity.40}"
+                      },
+                      "contrast": 13.57,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "interactive.neutral.text.hover",
+                      "min": 7,
+                      "description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
+                    },
+                    "brand-b-light": {
+                      "$value": "#cececf4d",
+                      "tint": {
+                        "color": "{pds3.color.interactive.neutral.fill.rest}",
+                        "opacity": "{pds3.opacity.30}"
+                      },
+                      "contrast": 14.01,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "interactive.neutral.text.hover",
+                      "min": 4.5
+                    },
+                    "brand-b-dark": {
+                      "$value": "#2c2c2e66",
+                      "tint": {
+                        "color": "{pds3.color.interactive.neutral.fill.rest}",
+                        "opacity": "{pds3.opacity.40}"
+                      },
+                      "contrast": 11.84,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "interactive.neutral.text.hover",
+                      "min": 4.5,
+                      "description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
+                    },
+                    "brand-b-hc-light": {
+                      "$value": "#cececf4d",
+                      "tint": {
+                        "color": "{pds3.color.interactive.neutral.fill.rest}",
+                        "opacity": "{pds3.opacity.30}"
+                      },
+                      "contrast": 14.01,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "interactive.neutral.text.hover",
+                      "min": 7
+                    },
+                    "brand-b-hc-dark": {
+                      "$value": "#2c2c2e66",
+                      "tint": {
+                        "color": "{pds3.color.interactive.neutral.fill.rest}",
+                        "opacity": "{pds3.opacity.40}"
+                      },
+                      "contrast": 13.57,
+                      "against": "background.primary",
+                      "contrastModel": "ink-on-composite",
+                      "legibleFor": "interactive.neutral.text.hover",
+                      "min": 7,
+                      "description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
+                    }
+                  },
+                  "figma": {
+                    "collection": "color",
+                    "modes": [
+                      "light",
+                      "dark",
+                      "hc-light",
+                      "hc-dark"
+                    ]
+                  }
+                }
+              }
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "#cececf66",
+              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.40`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
+              "$extensions": {
+                "prism3": {
+                  "role": "semantic",
+                  "tint": {
+                    "color": "{pds3.color.interactive.neutral.fill.rest}",
+                    "opacity": "{pds3.opacity.40}"
+                  },
+                  "contrast": 9.88,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.neutral.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#2c2c2e99",
+                      "$value": "#2c2c2e80",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 9.9,
+                      "contrast": 10.15,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.pressed"
+                      "legibleFor": "interactive.neutral.text.pressed",
+                      "description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
                     },
                     "hc-light": {
-                      "$value": "#cececf99",
+                      "$value": "#cececf66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 9.02,
+                      "contrast": 9.88,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#2c2c2e99",
+                      "$value": "#2c2c2e80",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 9.6,
+                      "contrast": 10.02,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.pressed"
+                      "legibleFor": "interactive.neutral.text.pressed",
+                      "description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
                     },
                     "brand-b-light": {
-                      "$value": "#cececf99",
+                      "$value": "#cececf66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 9.02,
+                      "contrast": 9.88,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "brand-b-dark": {
-                      "$value": "#2c2c2e99",
+                      "$value": "#2c2c2e80",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 9.9,
+                      "contrast": 10.15,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.pressed"
+                      "legibleFor": "interactive.neutral.text.pressed",
+                      "description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
                     },
                     "brand-b-hc-light": {
-                      "$value": "#cececf99",
+                      "$value": "#cececf66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 9.02,
+                      "contrast": 9.88,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "brand-b-hc-dark": {
-                      "$value": "#2c2c2e99",
+                      "$value": "#2c2c2e80",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 9.6,
+                      "contrast": 10.02,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.pressed"
+                      "legibleFor": "interactive.neutral.text.pressed",
+                      "description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
                     }
                   },
                   "figma": {
@@ -15752,8 +16098,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.neutral.700}",
-                  "aliasOf": "pds3.core.palette.neutral.700",
+                  "$value": "{pds3.core.palette.neutral.750}",
+                  "aliasOf": "pds3.core.palette.neutral.750",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -15764,8 +16110,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{pds3.core.palette.neutral.700}",
-                  "aliasOf": "pds3.core.palette.neutral.700",
+                  "$value": "{pds3.core.palette.neutral.750}",
+                  "aliasOf": "pds3.core.palette.neutral.750",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -15776,8 +16122,8 @@
                   "against": "self"
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.neutral.700}",
-                  "aliasOf": "pds3.core.palette.neutral.700",
+                  "$value": "{pds3.core.palette.neutral.750}",
+                  "aliasOf": "pds3.core.palette.neutral.750",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -15788,8 +16134,8 @@
                   "against": "self"
                 },
                 "brand-b-hc-dark": {
-                  "$value": "{pds3.core.palette.neutral.700}",
-                  "aliasOf": "pds3.core.palette.neutral.700",
+                  "$value": "{pds3.core.palette.neutral.750}",
+                  "aliasOf": "pds3.core.palette.neutral.750",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -15819,9 +16165,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{pds3.core.palette.neutral.400}",
-                  "aliasOf": "pds3.core.palette.neutral.400",
-                  "contrast": 3.01,
+                  "$value": "{pds3.core.palette.neutral.450}",
+                  "aliasOf": "pds3.core.palette.neutral.450",
+                  "contrast": 3.04,
                   "against": "disabled.fill",
                   "min": 3
                 },
@@ -15834,9 +16180,9 @@
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{pds3.core.palette.neutral.250}",
-                  "aliasOf": "pds3.core.palette.neutral.250",
-                  "contrast": 4.76,
+                  "$value": "{pds3.core.palette.neutral.300}",
+                  "aliasOf": "pds3.core.palette.neutral.300",
+                  "contrast": 4.87,
                   "against": "disabled.fill",
                   "min": 4.5,
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
@@ -15849,9 +16195,9 @@
                   "min": 3
                 },
                 "brand-b-dark": {
-                  "$value": "{pds3.core.palette.neutral.400}",
-                  "aliasOf": "pds3.core.palette.neutral.400",
-                  "contrast": 3.01,
+                  "$value": "{pds3.core.palette.neutral.450}",
+                  "aliasOf": "pds3.core.palette.neutral.450",
+                  "contrast": 3.04,
                   "against": "disabled.fill",
                   "min": 3
                 },
@@ -15864,9 +16210,9 @@
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
                 },
                 "brand-b-hc-dark": {
-                  "$value": "{pds3.core.palette.neutral.250}",
-                  "aliasOf": "pds3.core.palette.neutral.250",
-                  "contrast": 4.76,
+                  "$value": "{pds3.core.palette.neutral.300}",
+                  "aliasOf": "pds3.core.palette.neutral.300",
+                  "contrast": 4.87,
                   "against": "disabled.fill",
                   "min": 4.5,
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
@@ -16882,9 +17228,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.neutral.500}",
-                    "aliasOf": "pds3.core.palette.neutral.500",
-                    "contrast": 3.49,
+                    "$value": "{pds3.core.palette.neutral.450}",
+                    "aliasOf": "pds3.core.palette.neutral.450",
+                    "contrast": 4.13,
                     "against": "background.secondary",
                     "min": 3
                   },
@@ -16912,9 +17258,9 @@
                     "min": 3
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.neutral.500}",
-                    "aliasOf": "pds3.core.palette.neutral.500",
-                    "contrast": 3.49,
+                    "$value": "{pds3.core.palette.neutral.450}",
+                    "aliasOf": "pds3.core.palette.neutral.450",
+                    "contrast": 4.13,
                     "against": "background.secondary",
                     "min": 3
                   },
@@ -16960,11 +17306,12 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{pds3.core.palette.neutral.300}",
-                    "aliasOf": "pds3.core.palette.neutral.300",
-                    "contrast": 6.61,
+                    "$value": "{pds3.core.palette.neutral.200}",
+                    "aliasOf": "pds3.core.palette.neutral.200",
+                    "contrast": 8.83,
                     "against": "background.secondary",
-                    "min": 3
+                    "min": 3,
+                    "description": "Form field hover border — five ramp steps stronger than rest, gated at 3:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
                   },
                   "hc-light": {
                     "$value": "{pds3.core.palette.neutral.700}",
@@ -16990,11 +17337,12 @@
                     "min": 3
                   },
                   "brand-b-dark": {
-                    "$value": "{pds3.core.palette.neutral.300}",
-                    "aliasOf": "pds3.core.palette.neutral.300",
-                    "contrast": 6.61,
+                    "$value": "{pds3.core.palette.neutral.200}",
+                    "aliasOf": "pds3.core.palette.neutral.200",
+                    "contrast": 8.83,
                     "against": "background.secondary",
-                    "min": 3
+                    "min": 3,
+                    "description": "Form field hover border — five ramp steps stronger than rest, gated at 3:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
                   },
                   "brand-b-hc-light": {
                     "$value": "{pds3.core.palette.neutral.700}",
@@ -25778,6 +26126,278 @@
                 }
               }
             },
+            "overlay": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.10}",
+                "$description": "neutral interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "aliasOf": "pds3.core.palette.white-alpha.10",
+                    "contrast": 14.17,
+                    "against": "inverse.background.primary",
+                    "contrastModel": "ink-on-composite",
+                    "legibleFor": "inverse.text.primary",
+                    "min": 4.5,
+                    "modes": {
+                      "dark": {
+                        "$value": "{pds3.core.palette.black-alpha.10}",
+                        "aliasOf": "pds3.core.palette.black-alpha.10",
+                        "contrast": 14.41,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "hc-light": {
+                        "$value": "{pds3.core.palette.white-alpha.10}",
+                        "aliasOf": "pds3.core.palette.white-alpha.10",
+                        "contrast": 17.4,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "hc-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.10}",
+                        "aliasOf": "pds3.core.palette.black-alpha.10",
+                        "contrast": 16.67,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "brand-b-light": {
+                        "$value": "{pds3.core.palette.white-alpha.10}",
+                        "aliasOf": "pds3.core.palette.white-alpha.10",
+                        "contrast": 14.17,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "brand-b-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.10}",
+                        "aliasOf": "pds3.core.palette.black-alpha.10",
+                        "contrast": 14.41,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "brand-b-hc-light": {
+                        "$value": "{pds3.core.palette.white-alpha.10}",
+                        "aliasOf": "pds3.core.palette.white-alpha.10",
+                        "contrast": 17.4,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "brand-b-hc-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.10}",
+                        "aliasOf": "pds3.core.palette.black-alpha.10",
+                        "contrast": 16.67,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "aliasOf": "pds3.core.palette.white-alpha.20",
+                    "contrast": 10.06,
+                    "against": "inverse.background.primary",
+                    "contrastModel": "ink-on-composite",
+                    "legibleFor": "inverse.text.primary",
+                    "min": 4.5,
+                    "modes": {
+                      "dark": {
+                        "$value": "{pds3.core.palette.black-alpha.20}",
+                        "aliasOf": "pds3.core.palette.black-alpha.20",
+                        "contrast": 11.32,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "hc-light": {
+                        "$value": "{pds3.core.palette.white-alpha.20}",
+                        "aliasOf": "pds3.core.palette.white-alpha.20",
+                        "contrast": 12.63,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "hc-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.20}",
+                        "aliasOf": "pds3.core.palette.black-alpha.20",
+                        "contrast": 13.07,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "brand-b-light": {
+                        "$value": "{pds3.core.palette.white-alpha.20}",
+                        "aliasOf": "pds3.core.palette.white-alpha.20",
+                        "contrast": 10.06,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "brand-b-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.20}",
+                        "aliasOf": "pds3.core.palette.black-alpha.20",
+                        "contrast": 11.32,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "brand-b-hc-light": {
+                        "$value": "{pds3.core.palette.white-alpha.20}",
+                        "aliasOf": "pds3.core.palette.white-alpha.20",
+                        "contrast": 12.63,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "brand-b-hc-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.20}",
+                        "aliasOf": "pds3.core.palette.black-alpha.20",
+                        "contrast": 13.07,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              },
+              "selected": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)",
+                "$extensions": {
+                  "prism3": {
+                    "role": "semantic",
+                    "aliasOf": "pds3.core.palette.white-alpha.20",
+                    "contrast": 10.06,
+                    "against": "inverse.background.primary",
+                    "contrastModel": "ink-on-composite",
+                    "legibleFor": "inverse.text.primary",
+                    "min": 4.5,
+                    "modes": {
+                      "dark": {
+                        "$value": "{pds3.core.palette.black-alpha.20}",
+                        "aliasOf": "pds3.core.palette.black-alpha.20",
+                        "contrast": 11.32,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "hc-light": {
+                        "$value": "{pds3.core.palette.white-alpha.20}",
+                        "aliasOf": "pds3.core.palette.white-alpha.20",
+                        "contrast": 12.63,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "hc-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.20}",
+                        "aliasOf": "pds3.core.palette.black-alpha.20",
+                        "contrast": 13.07,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "brand-b-light": {
+                        "$value": "{pds3.core.palette.white-alpha.20}",
+                        "aliasOf": "pds3.core.palette.white-alpha.20",
+                        "contrast": 10.06,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "brand-b-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.20}",
+                        "aliasOf": "pds3.core.palette.black-alpha.20",
+                        "contrast": 11.32,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 4.5
+                      },
+                      "brand-b-hc-light": {
+                        "$value": "{pds3.core.palette.white-alpha.20}",
+                        "aliasOf": "pds3.core.palette.white-alpha.20",
+                        "contrast": 12.63,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      },
+                      "brand-b-hc-dark": {
+                        "$value": "{pds3.core.palette.black-alpha.20}",
+                        "aliasOf": "pds3.core.palette.black-alpha.20",
+                        "contrast": 13.07,
+                        "against": "inverse.background.primary",
+                        "contrastModel": "ink-on-composite",
+                        "legibleFor": "inverse.text.primary",
+                        "min": 7
+                      }
+                    },
+                    "figma": {
+                      "collection": "color",
+                      "modes": [
+                        "light",
+                        "dark",
+                        "hc-light",
+                        "hc-dark"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
             "subtle-fill": {
               "hover": {
                 "$type": "color",
@@ -33427,9 +34047,9 @@
                     "position": 1
                   }
                 ],
-                "css": "radial-gradient(circle at 50% 40% in oklch, #0096d0 0%, #3f229c 100%)",
+                "css": "radial-gradient(circle at 50% 40% in oklch, #2696da 0%, #3f229c 100%)",
                 "a11y": {
-                  "worstOnWhite": 3.34,
+                  "worstOnWhite": 3.25,
                   "worstOnBlack": 1.92,
                   "floor": 4.5,
                   "clears": {
@@ -33449,9 +34069,9 @@
                     "position": 1
                   }
                 ],
-                "css": "radial-gradient(circle at 50% 40% in oklch, #0096d0 0%, #3f229c 100%)",
+                "css": "radial-gradient(circle at 50% 40% in oklch, #2696da 0%, #3f229c 100%)",
                 "a11y": {
-                  "worstOnWhite": 3.34,
+                  "worstOnWhite": 3.25,
                   "worstOnBlack": 1.92,
                   "floor": 4.5,
                   "clears": {
@@ -33471,9 +34091,9 @@
                     "position": 1
                   }
                 ],
-                "css": "radial-gradient(circle at 50% 40% in oklch, #0096d0 0%, #3f229c 100%)",
+                "css": "radial-gradient(circle at 50% 40% in oklch, #2696da 0%, #3f229c 100%)",
                 "a11y": {
-                  "worstOnWhite": 3.34,
+                  "worstOnWhite": 3.25,
                   "worstOnBlack": 1.92,
                   "floor": 4.5,
                   "clears": {
@@ -33493,9 +34113,9 @@
                     "position": 1
                   }
                 ],
-                "css": "radial-gradient(circle at 50% 40% in oklch, #0096d0 0%, #3f229c 100%)",
+                "css": "radial-gradient(circle at 50% 40% in oklch, #2696da 0%, #3f229c 100%)",
                 "a11y": {
-                  "worstOnWhite": 3.34,
+                  "worstOnWhite": 3.25,
                   "worstOnBlack": 1.92,
                   "floor": 4.5,
                   "clears": {
@@ -34873,10 +35493,9 @@
         "modeLevers: global levers overridden in brand-b-light, brand-b-dark (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.",
         "namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 450 (hue 259.73) — the ramp is built around it.",
-        "anchor 'brand-b-accent' (oklch 0.55 0.15 235) is outside the sRGB gamut — sRGB shows at most 0.117 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.117 ships exactly.",
         "brand color: 'accent' added (hue 231.97).",
         "brand color: 'brand-b-primary' added (hue 285).",
-        "brand color: 'brand-b-accent' added (hue 235).",
+        "brand color: 'brand-b-accent' added (hue 241.74).",
         "success: default hue 145 — status.success is not set.",
         "warning: default hue 75 — status.warning is not set.",
         "info: default hue 245 — status.info is not set.",
@@ -34890,7 +35509,7 @@
         "layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.",
         "typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/500/600/700; families display DM Sans, title DM Sans, body Inter, label Inter, caption Inter, eyebrow Inter, code JetBrains Mono; 'default' type scale. 68 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 11 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.",
         "disabled: 'reduced' (default) — disabled text and icons clear 3:1 against the contrast floor: dimmed but legible, never below 3:1, without the WCAG 1.4.3/1.4.11 inactive-component exemption. disabledStrategy 'full' raises them to 4.5:1.",
-        "interactive overlays: 'solid-tint' — no translucent overlay tokens; outline and text controls hover with interactive.<color>.subtle-fill.*, the control's own fill at an opacity step.",
+        "interactive overlays: 'solid-tint' — outline and text controls hover with interactive.<color>.subtle-fill.*, the control's own fill at an opacity step. Neutral controls, rows and menus keep the neutral wash (interactive.neutral.overlay.*) at 10% and 20%, so their hover shows on every surface.",
         "modePalettes: in brand-b-light, primary → brand-b-primary, accent → brand-b-accent — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.",
         "modePalettes: in brand-b-dark, primary → brand-b-primary, accent → brand-b-accent — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.",
         "neutral interactive emphasis: 'subtle' (default) — a light gray fill; inverse-surface variants are always generated.",

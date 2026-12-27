@@ -25,7 +25,7 @@
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
 import { axisKindOf, weightGroupsOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
-import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
+import { buttonMinWidth, componentSizes, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
 // weight INTENT against a brand's available roles. Value + type imports from `theme.ts`, which imports
 // nothing back from here (no cycle); `theme.ts` already bundles into the plugin alongside this file.
@@ -155,7 +155,11 @@ export type FigmaNodePlan = {
   /** A LITERAL FONT (#2343 PR 5): the face, size and line height a provider fixes, written onto the text node in
    *  place of a text style. The executors load `family`/`style`, fall back to `fallback` when the face is not
    *  installed, and report which one landed. Present INSTEAD of `textStyle`, never beside it. */
-  literalFont?: LiteralFont;
+  literalFont?: LiteralFont & {
+    /** The text style whose SIZE the face takes (#5730, `LiteralFont.followsType`): the part's own `type`, resolved. An
+     *  executor binds the variable that style's size binds, so a size that changes with the brand or the script moves both. */
+    sizeStyle?: string;
+  };
   /** A LINEAR GRADIENT fill (#1318) — a box's `fill` at a coordinate its `PartDef.gradient` names. A SIXTH
    *  API shape, and its own field for the reason `paints` is: a gradient is a `GradientPaint` whose STOPS
    *  carry the variable bindings (`ColorStop.boundVariables.color`, via `createVariableAlias`), and
@@ -215,6 +219,9 @@ export type FigmaNodePlan = {
    *  `on-fill` / `text.rest` and reaches the vector as a per-instance override. Verified to survive
    *  `createComponentFromNode` and nesting one level deeper into an instance. */
   descendantFills?: string;
+  /** For a `NESTED_INSTANCE`: the HOST's ink for the one TEXT inside it (#3038, `PartDef.hostInk: 'label'`), written on that
+   *  text as a per-instance override, as `descendantFills` is on the vectors. Carried only by a part that declares it. */
+  nestTextInk?: string;
   /** For a `NESTED_INSTANCE`: the NAME of the component to instantiate, and the whole reason this node
    *  type exists. A name for the same reason `bound` holds names — the plan is brand-invariant.
    *
@@ -285,7 +292,7 @@ export type FigmaNodePlan = {
    *  axes is affordable rather than a budget the payload has to fight. */
   nestExpose?: readonly string[];
   /** For a `NESTED_INSTANCE`: PER-INSTANCE OVERRIDES (#2645), from `PartDef.overrides`, in the def's order (texts,
-   *  then swaps). Present ONLY on a part that declares them, so every other plan is byte-identical.
+   *  then swaps, then booleans). Present ONLY on a part that declares them, so every other plan is byte-identical.
    *
    *  `property` is the Figma property NAME the nested set declares, WITHOUT its `#id` suffix: the suffix is the
    *  file's, minted by `addComponentProperty`, so the plan cannot know it. Each executor finds the one key on the
@@ -390,6 +397,9 @@ export type FigmaNodePlan = {
    *  the instance is resized). Carried ONLY on a pinned glyph, so every other plan is byte-identical. In
    *  `readVarsOwn`, so the emit gate verifies the name like the ring's. */
   cornerInset?: string;
+  /** With `cornerInset`: the child sits in the bottom LEFT corner, `x` the inset itself, constrained `MIN`/`MAX`. Only a
+   *  right-to-left set's plan carries it (#5510, `rtl-plan.ts`), so every left-to-right plan is byte-identical. */
+  cornerEdge?: 'MIN';
   /** For a `FRAME` pinned across its parent's BOTTOM EDGE (`PartDef.foot`, Link's current-page bar, #2872): taken out
    *  of the auto-layout flow, sized to the parent's width at its own bound height, placed flush with the parent's
    *  bottom (`x = 0`, `y = parent height − its height`) and constrained `STRETCH`/`MAX`, so it follows the bottom edge
@@ -488,8 +498,9 @@ export type FigmaNodePlan = {
   /** For a `box` that carries an aspect-ratio LOCK (#1316): the numeric proportion `W / H` the frame is
    *  locked to, parsed from the member's own `ratio` coordinate (`16:9` → 16/9). Both executors resize
    *  the frame to this proportion and call `lockAspectRatio()`, so Figma DERIVES the second dimension
-   *  from the one nominal dimension the plan binds. Absent on every box without a ratio, which is every
-   *  box but `image-placeholder`'s root — so no existing plan moves. */
+   *  from the one nominal dimension the plan binds. On a root that also carries `placementWidth` and
+   *  `placementHeight` (#4392, Skeleton's circle) nothing is bound, so they lock it at that size instead.
+   *  Absent on every other box. */
   aspectRatio?: number;
   /** THE HOSTED INSTANCE'S OWN PROPORTION (#2343 PR 2, `PartDef.aspectLock`): on a slot or nest instance that binds
    *  its height alone, both executors resize the instance to the proportion of the component it instances, lock
@@ -519,6 +530,9 @@ export type FigmaNodePlan = {
    *  `layoutMode` branch, where Figma accepts a minimum width. See `PartDef.minWidth` for why a `select`
    *  gets a min-width and not a bound `width`. */
   minWidth?: number;
+  /** For a `box`: a literal minimum HEIGHT in px, in place of the bound `minHeight` (#5730, `PartDef.minHeightPx`): the
+   *  third party's floor where the brand's own height falls under it. Never beside `bound.minHeight`. */
+  minHeight?: number;
   /** For a ROOT `box` whose `fill` has no placement inside its own def (#1757): the literal px width the
    *  component is BUILT at. The root's x mode projects FIXED beside it, and each executor RESIZES the frame
    *  to it inside the \`layoutMode\` branch, before the layout is written — Figma switches a resized axis to
@@ -537,7 +551,9 @@ export type FigmaNodePlan = {
    *  executors write it as is. Both write it inside the `layoutMode` branch, BEFORE the children are built
    *  (the end pin is measured off the parent's width), and their default passes leave these sides alone.
    *  Carried ONLY on such a box, so every other plan is byte-identical. */
-  paddingPx?: { paddingLeft?: number; paddingRight?: number; paddingTop?: number; paddingBottom?: number };
+  paddingPx?: { paddingLeft?: number; paddingRight?: number; paddingTop?: number; paddingBottom?: number;
+    /** Always negative: the children overlap by this much (#6509, `PartDef.overlap`). Written and kept as the sides are. */
+    itemSpacing?: number };
   /** THE BORDER IN LAYOUT (#4599, owner decisions Q1 A and Q2 A on #4674): on an auto-layout frame that carries a
    *  stroke, `true` where the stroke takes layout space as a CSS `border-box` border does. Both executors write
    *  `strokesIncludedInLayout` from it (absent means `false`) with `strokeAlign: 'INSIDE'`, the one alignment the
@@ -567,6 +583,10 @@ export type FigmaNodePlan = {
    *  `n.textAutoResize ?? 'WIDTH_AND_HEIGHT'`. Paired with `layoutGrow: 1` for a wrapping label: the grow
    *  fixes the width and this lets the height flow. Set from `PartDef.wrap`. */
   textAutoResize?: 'WIDTH_AND_HEIGHT' | 'HEIGHT' | 'TRUNCATE' | 'NONE';
+  /** For a `TEXT` node: `'RIGHT'` on every text of a right-to-left set (#5510, `rtl-plan.ts`), where it shows wherever the
+   *  box is wider than its words, or wraps. Both executors read `n.textAlignHorizontal ?? 'LEFT'`, and no left-to-right plan
+   *  carries it. */
+  textAlignHorizontal?: 'RIGHT';
   /** For a `TEXT` node that HUGS AND WRAPS (#1762, `PartDef.wrap: 'hug'`): the literal px its auto-width box
    *  wraps at. The node stays `WIDTH_AND_HEIGHT` with no `layoutGrow`, so it is as wide as its text up to this
    *  width, and a sibling after it sits right after the last word. DERIVED, not stated: the root's
@@ -754,6 +774,13 @@ export type AnatomyPlan = {
    *  declare `['intent', 'appearance', 'size']` and this preserves declaration order. */
   gridAxisOrder: string[];
   root: FigmaNodePlan;
+  /** On a member of an `rtlSets` set: its set's property names in the order the panel lists them, which is the
+   *  left-to-right set's (#5510, owner decision 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a
+   *  reversed row turns around, so it sorts by this where a plan carries it. No left-to-right plan does. */
+  propertyOrder?: string[];
+  /** The Figma name of the switch the panel lists first (#5577, `figmaProperties.panelFirst`), on the plan for `gridAxis`'s
+   *  reason. Omitted where the def names none. */
+  panelFirst?: string;
   /** Carried onto the plan rather than dropped, so the ceilings travel WITH the artifact that
    *  fails to honor them. A plan whose `codeOnly` is empty is claiming Figma holds everything. */
   codeOnly: string[];
@@ -1054,12 +1081,12 @@ export const ICON_INSET_CHILD = 'glyph';
 export type NestItemPrefer = { item: string; prefer: string; variant: Record<string, string> };
 
 /** One per-instance override on a nested instance (#2645) — see `FigmaNodePlan.nestOverrides`. */
-export type NestOverride = { property: string; type: 'TEXT' | 'INSTANCE_SWAP'; value: string };
+export type NestOverride = { property: string; type: 'TEXT' | 'INSTANCE_SWAP'; value: string } | { property: string; type: 'BOOLEAN'; value: boolean };
 
 /**
  * A PART'S OVERRIDES, RESOLVED against the nested def (#2645): each `texts` key to the Figma name of the nested def's
  * TEXT property, each `swaps` key to the Figma name of its INSTANCE_SWAP property with the glyph resolved to the icon
- * set's component. THROWS on a key the nested def does not declare and on a glyph the icon set does not draw, so a
+ * set's component, each `booleans` key to the Figma name of its switch (#4421). THROWS on a key the nested def does not declare and on a glyph the icon set does not draw, so a
  * misspelled override fails the projection rather than building an instance that silently keeps its default.
  */
 export const nestOverridesOf = (defId: string, partName: string, p: PartDef, brand?: ComponentDef['brandGlyphs']): NestOverride[] | undefined => {
@@ -1078,6 +1105,11 @@ export const nestOverridesOf = (defId: string, partName: string, p: PartDef, bra
     if (!v) throw new Error(`${defId}: anatomy part '${partName}' overrides swap '${key}', which '${nested.id}' does not declare — its swaps are [${Object.keys(fp.swaps ?? {}).join(', ') || 'none'}] (#2645)`);
     if (!(ICON_NAMES as readonly string[]).includes(glyph) && !brand?.[glyph]) throw new Error(`${defId}: anatomy part '${partName}' swaps '${key}' to '${glyph}', which is no glyph the icon set draws${iconSuccessor(glyph) ? `; use '${iconSuccessor(glyph)}', the name that replaced it` : ''} (#2645)`);
     out.push({ property: swapFigmaName(key, v), type: 'INSTANCE_SWAP', value: iconComponentName(glyph) });
+  }
+  for (const [key, value] of Object.entries(p.overrides.booleans ?? {})) {
+    const b = fp.booleans?.[key];
+    if (!b) throw new Error(`${defId}: anatomy part '${partName}' overrides boolean '${key}', which '${nested.id}' does not declare — its booleans are [${Object.keys(fp.booleans ?? {}).join(', ') || 'none'}] (#4421)`);
+    out.push({ property: booleanFigmaName(key, b), type: 'BOOLEAN', value });
   }
   return out;
 };
@@ -1162,6 +1194,13 @@ const nestPreferOf = (defId: string, part: string, p: PartDef): string => {
   for (const k of Object.keys(p.overrides?.texts ?? {})) if (!d.figmaProperties.texts?.[k]) return fail(`has no text property '${k}' to override`);
   for (const k of Object.keys(p.overrides?.swaps ?? {})) if (!d.figmaProperties.swaps?.[k]) return fail(`has no swap property '${k}' to override`);
   return id;
+};
+
+/** A nest whose words take the host's ink (#3038, `hostInk: 'label'`), checked against the registry: the ink lands on the one
+ *  text the nested component draws, so one with none, or several, is refused. */
+const oneTextOf = (defId: string, part: string, p: PartDef): void => {
+  const texts = Object.entries(componentDefs.find((x) => x.id === p.nests)?.anatomy?.parts ?? {}).filter(([, q]) => q.kind === 'text').map(([n]) => n);
+  if (texts.length !== 1) throw new Error(`${defId}: anatomy part '${part}' pushes its label ink into '${p.nests}', which draws ${texts.length} texts [${texts.join(', ')}] and must draw one (#3038)`);
 };
 
 /**
@@ -1426,7 +1465,7 @@ export const figmaAnatomyPlan = (
   // walker that enumerates the declared grid by itself would otherwise plan a member Figma never gets, and
   // report on it as though it existed. Refusing here makes every such walker skip the exclusion or fail
   // by name. Only a coordinate that supplies every axis an entry names can match it.
-  if (isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(Object.keys(def.variants ?? {}).map((a) => [a, axisValue(a)])), ...(state ? { [def.figmaProperties?.stateAxis?.name ?? 'state']: state } : {}) }))
+  if (isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(Object.keys(def.variants ?? {}).map((a) => [a, axisValue(a)])), ...(state ? { [def.figmaProperties?.stateAxis?.name ?? 'state']: state } : {}), ...Object.fromEntries((def.figmaProperties?.slotAxes ?? []).map(({ name }) => [name, String(name === 'leading' ? leading : trailing)])) }))
     throw new Error(`${def.id}: this coordinate is excluded by figmaProperties.excludeCoordinates — the set has no such member, so it has no plan`);
   // WHERE THE PLAN SITS IN THE GRID. Only axes the caller actually supplied, so a structure-only plan
   // has an EMPTY coord — a load-bearing invariant with its own assertion, because it is what lets a
@@ -1752,11 +1791,12 @@ export const figmaAnatomyPlan = (
     // merge of #1765): Tag's check (one part, present only at `type=select × selection=selected`) and
     // tooltip's `arrow` (four parts, one per `placement`). AND across axes,
     // and an axis the caller did not supply reads as ABSENT — the same rule the variant-gated branch below
-    // applies. `figmaPropertyErrors` refuses a boolean on a STATE gate (`when`, or `presentWhen`'s `state`
-    // key) and a boolean whose parts could both build at one member, so neither reaches this line.
+    // applies. A STATE gate composes the same way where it keeps the resting member (#2606: Number input's steppers,
+    // which only read-only leaves out), read as the branch below reads it. `figmaPropertyErrors` refuses every other
+    // state gate and a boolean whose parts could both build at one member, so neither reaches this line.
     if (booleanParts.has(name)) {
       for (const [axis, values] of Object.entries(a.parts[name]?.presentWhen ?? {})) {
-        const v = axisValue(axis);
+        const v = axis === STATE_GATE ? (state ?? 'rest') : axisValue(axis);
         if (v === undefined || !values.includes(v)) return false;
       }
       return true;
@@ -1928,6 +1968,8 @@ export const figmaAnatomyPlan = (
     if (px === undefined) throw new Error(`${def.id}: part '${part}' has a per-size ${what} with no entry for size '${size}'`);
     return px;
   };
+  /** The literal minimum height at this plan's size (#5730), where the brand's own height falls under a third party's. */
+  const leastPx = (p: PartDef): number | undefined => (size === undefined ? undefined : p.minHeightPx?.[size]);
   const parentOf = parentsOf(def);
   // IS THIS BOX FLUSH at this coordinate (#2350): its `flush.axis` holds `flush.value`. A coordinate that does not
   // give the axis is the box as authored, the conservative reading `positionOf` takes.
@@ -2009,7 +2051,11 @@ export const figmaAnatomyPlan = (
     // that axis — a structure-only plan supplies no value and stays unlocked, which no member ever
     // builds. `parseRatio` is the same parser the validator refuses a non-ratio value with, so a value
     // that reached here has already been proven a positive `W:H`.
-    const aspectRatio = p.kind === 'box' && p.aspectRatio ? parseRatio(paintCoord[p.aspectRatio] ?? '') : undefined;
+    // Or, on a root built at a set width and height, the proportion of the two where `builtSize.lock` names this member
+    // (#4392): Skeleton's circle. The plan carries the size beside it, and the executors lock at that size.
+    const held = p.kind === 'box' && name === a.root && p.placementWidth && p.placementHeight ? p.builtSize : undefined;
+    const aspectRatio = held?.lock?.includes(String(held.axis === 'size' ? size : slots[held.axis])) ? p.placementWidth! / p.placementHeight!
+      : p.kind === 'box' && p.aspectRatio ? parseRatio(paintCoord[p.aspectRatio] ?? '') : undefined;
     // The overlay is spliced into the replaced part's POSITION, not appended — order is visual order
     // (`PartDef.children` says so), and a spinner that rendered after the label would sit on the
     // wrong side of it. `present()` has already removed the part it replaces.
@@ -2037,9 +2083,11 @@ export const figmaAnatomyPlan = (
       if (p.gap) bound.itemSpacing = varOf(p.gap);
       // THE LINE GAP of a wrapping row (#1739, `PartDef.rowGap`). Both executors bind `bound` after `layoutWrap`.
       if (p.rowGap) bound.counterAxisSpacing = varOf(p.rowGap);
+      // THE OVERLAP (#6509, `PartDef.overlap`): a negative gap, literal, since no variable holds a negative space.
+      if (p.overlap) paddingPx.itemSpacing = -spacePx(resolveKey(p.overlap, 'overlap'));
       if (p.height) bound.height = varOf(p.height);
       // A token-bound height FLOOR: the row still hugs, and measures max(floor, tallest child).
-      if (p.minHeight) bound.minHeight = varOf(p.minHeight);
+      if (p.minHeight && !leastPx(p)) bound.minHeight = varOf(p.minHeight);
       // A token-bound width FLOOR (`minWidthKey`): the row still hugs, and measures max(floor, content).
       if (p.minWidthKey) bound.minWidth = varOf(p.minWidthKey);
       // A SQUARE box binds one key to both axes (IconButton's control). The same two-axes-one-variable
@@ -2174,7 +2222,9 @@ export const figmaAnatomyPlan = (
       literal = def.literal!.entries[key];
       if (!literal) throw new Error(`${def.id}: anatomy part '${name}' reads literal '${p.literal}' at ${JSON.stringify(paintCoord)}, and the literal record has no entry '${key}'`);
     }
-    const literalFont = p.literal === 'label' ? literal?.font : undefined;
+    const ownFont = p.literal === 'label' ? literal?.font : undefined;
+    if (ownFont?.followsType && !p.type) throw new Error(`${def.id}: anatomy part '${name}' has a literal font that follows its type, and binds no 'type'`);
+    const literalFont = ownFont?.followsType ? { ...ownFont, sizeStyle: figmaTextStyleName(resolveKey(p.type!, 'type')) } : ownFont;
     const literalTint = p.literal === 'mark' ? literal?.markTint : undefined;
     let textStyle: string | undefined;
     // A literal font REPLACES the type binding at this member: the provider fixes the face. A TEXT part only (#3783):
@@ -2202,6 +2252,7 @@ export const figmaAnatomyPlan = (
     const paints: { fills?: string; strokes?: string } = {};
     let gradientFill: FigmaNodePlan['gradientFill'];
     let descendantFills: string | undefined;
+    let nestTextInk: string | undefined;
     if (p.kind === 'box') {
       // THIS LINE USED TO READ `p.kind === 'box' && p.role === 'target'`, and that was #933: `role`
       // answers "what does the user click", and it was also deciding "what carries colour". The two
@@ -2301,14 +2352,15 @@ export const figmaAnatomyPlan = (
       // A part that keeps its content's own paint (#2343 PR 2, `fixedPaint`) takes none: on a provider logo the host's
       // ink would be the retint the provider forbids.
       if (!p.fixedPaint) descendantFills = paintOf('icon');
-    } else if (p.kind === 'nest' && p.hostInk) {
+    } else if (p.kind === 'nest' && p.hostInk && (!p.hostInkStates || p.hostInkStates.includes(state ?? 'rest'))) {
       // HOST-TO-NEST PAINT (owner decisions Q-FL1 A and Q-FL1.1 A, #3554; `PartDef.hostInk`). A nest otherwise keeps
       // its own component's paint; one that declares `hostInk` takes the HOST's ink for that slot, resolved here exactly
       // as a glyph part of the host would resolve it, so the disabled branch asks for the on-fill form where the host's
       // disabled fill lands. Where the host keys nothing for the slot at this coordinate, nothing is pushed and the
       // nested component's own ink stands. The ink rides `descendantFills` on the NESTED_INSTANCE, which both executors
-      // already paint on every VECTOR inside the node (#2380), so no executor code moves.
-      descendantFills = paintOf(p.hostInk);
+      // already paint on every VECTOR inside the node (#2380). The words' ink (#3038) rides `nestTextInk` instead.
+      if (p.hostInk === 'label') { oneTextOf(def.id, name, p); nestTextInk = paintOf('label'); }
+      else descendantFills = paintOf(p.hostInk);
     }
 
     // The placeholder lands only on a TEXT node, and only where the def declares a TEXT property for
@@ -2414,10 +2466,16 @@ export const figmaAnatomyPlan = (
     const weightBound = STROKE_WEIGHT_SIDES.some((k) => bound[k]) || !!bound.strokeWeight;
     const bordered = weightBound || !!paints.strokes || !!literalPaints.strokes;
     let strokeInLayout = false;
+    // The Underline tag's line adds no size either (#5906): code draws it as an inset shadow. Only `applyTagStyle`
+    // gives that frame side weights, so the pill, which binds one weight, keeps its layout.
+    const underlineTag = def.levers?.tagStyle?.frame === name && p.kind === 'box' && !!p.strokeEdges;
+    // Stated as 0 and not left out: a Tag built before #5906 holds 1px of padding here on its heavier-line members, and
+    // an update in place clears a member frame's padding only where the plan writes it.
+    if (underlineTag) paddingPx.paddingBottom = 0;
     if (bordered && !p.layout) {
       if (!STROKE_OUTSIDE_LAYOUT[`${def.id}/${name}`])
         throw new Error(`${def.id}: anatomy part '${name}' carries a stroke and has no auto layout, so its border cannot take layout space (#4599: the host refuses strokesIncludedInLayout off auto layout) — give it a layout, or list it in STROKE_OUTSIDE_LAYOUT with the reason`);
-    } else if (bordered && !EDGE_ADDS_NO_SIZE[`${def.id}/${name}`]) {
+    } else if (bordered && !underlineTag && !EDGE_ADDS_NO_SIZE[`${def.id}/${name}`]) {
       const keys = p.kind !== 'box' ? undefined
         : p.strokeEdges ? [p.strokeEdges.top, p.strokeEdges.right, p.strokeEdges.bottom, p.strokeEdges.left]
         : p.strokeWidth ? [p.strokeWidth, p.strokeWidth, p.strokeWidth, p.strokeWidth] : undefined;
@@ -2505,6 +2563,7 @@ export const figmaAnatomyPlan = (
       // A FLUSH box (#2350) has none: it hugs its content, so a floor wider than the label never leaves slack
       // between the label and the edge it aligns to. Its height, and so its hit target, is unchanged.
       ...(p.kind === 'box' && p.minWidth !== undefined && !isFlush(p) ? { minWidth: minWidthAt(name, p.minWidth) } : {}),
+      ...(leastPx(p) !== undefined ? { minHeight: leastPx(p) } : {}),
       // THE RESERVED SIDES (#1667), computed with the padding above — see `paddingPx`.
       ...(Object.keys(paddingPx).length ? { paddingPx } : {}),
       // THE BORDER IN LAYOUT (#4599), computed above — see the field.
@@ -2647,6 +2706,7 @@ export const figmaAnatomyPlan = (
       ...(gradientFill ? { gradientFill } : {}),
       // An inset instance's ink travels with it, onto the child (below): the wrapper frame draws nothing.
       ...(descendantFills && glyphInset === undefined ? { descendantFills } : {}),
+      ...(nestTextInk ? { nestTextInk } : {}),
       ...(p.layout
         ? {
             layoutMode: p.layout.direction === 'row' ? ('HORIZONTAL' as const) : ('VERTICAL' as const),
@@ -2712,6 +2772,7 @@ export const figmaAnatomyPlan = (
     codeOnly: codeOnlyText(a.codeOnly),
     derived: { ...(a.derived ?? {}) },
     ...(def.figmaProperties?.gridAxis ? { gridAxis: def.figmaProperties.gridAxis } : {}),
+    ...(def.figmaProperties?.panelFirst ? { panelFirst: booleanFigmaName(def.figmaProperties.panelFirst, def.figmaProperties.booleans![def.figmaProperties.panelFirst]!) } : {}),
     ...(def.figmaProperties?.pressState ? { pressState: def.figmaProperties.pressState } : {}),
     footprintVaries: [...(def.figmaProperties?.footprintVaries ?? [])],
     ...(() => {
@@ -3363,6 +3424,21 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
 // projector stays a pure function of its def. It replaces the density window padding used to ride on as
 // `size.<rung>.padding-*`; heights keep that window.
 
+/** `PartDef.leastHeight` against the heights a brand has at `density` (#5730). Returns the same object where nothing is under. */
+const applyLeastHeight = (def: ComponentDef, density: Density): ComponentDef => {
+  const heights = new Map<string, number>(componentSizes(density).map((z) => [`size.${z.name}.height`, z.height] as const));
+  let parts = def.anatomy?.parts;
+  for (const [name, p] of Object.entries(def.anatomy?.parts ?? {})) {
+    if (!p.leastHeight) continue;
+    const under = Object.entries(p.leastHeight).filter(([size, least]) => {
+      const ref = def.tokens[p.minHeight!.replace('{size}', size)];
+      return least > must(heights.get(String(ref)), `${def.id}: '${name}' has a least height at ${size} over '${ref}', which is no control height`);
+    });
+    if (under.length) parts = { ...parts, [name]: { ...p, minHeightPx: Object.fromEntries(under) } as PartDef };
+  }
+  return parts === def.anatomy?.parts ? def : { ...def, anatomy: { ...def.anatomy!, parts: parts! } };
+};
+
 /**
  * Materialize a def's spacing for a brand's density. Identity at `comfortable` and for a def that names no
  * `densitySpacing` (it returns the same object, so every comfortable plan is byte-identical). At `compact`
@@ -3375,8 +3451,12 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
  * Per-mode density (`modeLevers.<mode>.density`) does NOT reach this: a Figma component binds one `space/*`
  * variable per side, and the space collection is density-free, so a mode that runs a different density
  * moves its heights (`size.*.height` carries the per-mode value) and keeps the brand's baseline spacing.
+ *
+ * It also settles `leastHeight` (#5730), at every density: where a size's height token is lower than the least it names, the
+ * least is written as the built number (`minHeightPx`).
  */
 export const applySpacingDensity = (def: ComponentDef, density: Density): ComponentDef => {
+  def = applyLeastHeight(def, density);
   if (density === 'comfortable' || !def.densitySpacing?.length) return def;
   const tokens = { ...def.tokens };
   for (const k of densitySpacingKeys(def)) {
@@ -3581,7 +3661,8 @@ const OUTLINE_SUBTLE_REF = /^color\.interactive\.([^.]+)\.subtle-fill\.([^.]+)$/
  * not carry a third copy of the method → family table:
  *
  *   · `overlay-neutral` → IDENTITY. Returns the same object, so every default plan is byte-identical.
- *   · `solid-tint`      → the ref is repointed to the tinted-wash variable (below). The
+ *   · `solid-tint`      → the ref is repointed to the tinted-wash variable (below), except a neutral one, which keeps the
+ *                         neutral wash at every setting but `none` (#5483, owner 2 A). The
  *                         slot precedence (`paintSlots: ['overlay', 'fill', …]`) is unchanged, so the
  *                         tinted wash lands exactly where the neutral wash did.
  *   · `opaque-fill`     → on a def with `levers.outlineInteraction.opaqueFill` only, the wash ref is repointed to the opaque fill,
@@ -3624,6 +3705,25 @@ export const applyOutlineInteraction = (def: ComponentDef, method: Theme['outlin
     if (role) tokens[k] = `color.${role}`;
   }
   return { ...def, tokens };
+};
+
+/**
+ * A def resolved against `exactBrandColor` (#5976, owner Q-P4.1 A, .5 A): `sets` are the button sets whose light fill keeps the
+ * brand color as entered (`exactColorSets`). A filled button on one draws the fill's edge. The keys name each state and none is
+ * bare, so the disabled treatment, which restyles only what a control has at rest, finds no edge to draw. A selected control
+ * on one keeps the fill, hover, press and mark it has without the setting, which the button's roles no longer hold. Identity
+ * for an empty list, which is every brand with the setting off.
+ */
+export const applyExactColor = (def: ComponentDef, sets: readonly string[]): ComponentDef => {
+  const set = sets.find((s) => Object.values(def.tokens).some((ref) => ref === `color.interactive.${s}.fill.rest` || ref === `color.interactive.${s}.fill.selected`));
+  if (!set) return def;
+  const at = `color.interactive.${set}`;
+  if (Object.values(def.tokens).includes(`${at}.fill.selected`)) {
+    const own: Record<string, string> = { [`${at}.fill.hover`]: `${at}.selected-fill.hover`, [`${at}.fill.pressed`]: `${at}.selected-fill.pressed`, [`${at}.on-fill`]: `${at}.on-selected-fill` };
+    return { ...def, tokens: Object.fromEntries(Object.entries(def.tokens).map(([k, ref]) => [k, own[ref] ?? ref])) };
+  }
+  if (def.tokens['filled.fill'] !== `${at}.fill.rest`) return def;
+  return { ...def, tokens: { ...def.tokens, ...Object.fromEntries(def.states.map((s) => [`filled.border.${s}`, `${at}.fill-edge`])) } };
 };
 
 /**
@@ -3749,18 +3849,18 @@ export function* figmaAnatomyMembers(def: ComponentDef, opts: { swapTarget?: str
   // the order it had in the full grid. `figmaVariantCount` counts the same removal by arithmetic, which is
   // what keeps #1355's count check a comparison rather than this filter checked against itself.
   // The state is part of the coordinate (#2665): an entry may remove a state from some members only.
-  const excludedAt = (combo: (string | undefined)[], size: string | undefined, state: string | undefined): boolean =>
-    isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(gridAxes.map((a, i) => [a, combo[i]])), ...(state ? { [fp.stateAxis?.name ?? 'state']: state } : {}) });
+  // So are the slot axes (#5701), as `'true'` and `'false'`.
+  const excludedAt = (combo: (string | undefined)[], size: string | undefined, state: string | undefined, slots: Record<string, boolean>): boolean =>
+    isExcludedCoordinate(def, { ...(size === undefined ? {} : { size }), ...Object.fromEntries(gridAxes.map((a, i) => [a, combo[i]])), ...(state ? { [fp.stateAxis?.name ?? 'state']: state } : {}), ...Object.fromEntries(slotAxes.map((a) => [a, String(slots[a])])) });
   for (const combo of coords)
     for (const size of sizes)
       for (const state of states)
-        if (!excludedAt(combo, size, state))
           // Trailing OUTER, leading inner (#2752): with `false` first, this order reaches a leading-only member before
           // a trailing-only one, so `planSetProperties`, which lists properties first-seen, keeps the panel's
           // `↳ swap leading icon` above `↳ swap trailing icon` (#1380).
           for (const trailing of bools('trailing'))
             for (const leading of bools('leading'))
-              yield figmaAnatomyPlan(def, size, {
+              if (!excludedAt(combo, size, state, { leading, trailing })) yield figmaAnatomyPlan(def, size, {
                 leading,
                 trailing,
                 ...(opts.swapTarget ? { swapTarget: opts.swapTarget } : {}),
@@ -3817,7 +3917,7 @@ export const planBoundVars = (n: FigmaNodePlan): string[] =>
 
 /** This node's own paint variables (not its children's). */
 const paintVarsOwn = (n: FigmaNodePlan): string[] =>
-  [n.paints?.fills, n.paints?.strokes, n.descendantFills, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)].filter((x): x is string => !!x);
+  [n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)].filter((x): x is string => !!x);
 
 /** Every variable name a plan REFERENCES without binding — the two geometry names Figma's `x`/`y`
  *  cannot bind but which the payload still resolves by name to read values from.
@@ -4000,12 +4100,19 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
-  return grouped;
+  // The one switch a def puts at the top (#5577, `figmaProperties.panelFirst`).
+  const lead = grouped.findIndex((p) => p.name === plans[0]?.panelFirst);
+  if (lead > 0) grouped.unshift(...grouped.splice(lead, 1));
+  // A right-to-left set lists its properties as the left-to-right set does (#5510, `AnatomyPlan.propertyOrder`).
+  const order = plans[0]?.propertyOrder;
+  if (!order) return grouped;
+  const at = (p: FigmaPropertyPlan): number => { const i = order.indexOf(p.name); return i < 0 ? order.length : i; };
+  return grouped.sort((a, b) => at(a) - at(b));
 };
 
-/** Every Figma text style a plan applies. */
+/** Every Figma text style a plan applies, or reads a size from (#5730). */
 export const planTextStyles = (n: FigmaNodePlan): string[] =>
-  [...(n.textStyle ? [n.textStyle] : []), ...n.children.flatMap(planTextStyles)];
+  [...(n.textStyle ? [n.textStyle] : []), ...(n.literalFont?.sizeStyle ? [n.literalFont.sizeStyle] : []), ...n.children.flatMap(planTextStyles)];
 
 /** Every Figma effect style a plan applies. Its own walker, matching `planTextStyles` — see
  *  `FigmaNodePlan.effectStyle` for why the three namespaces stay apart. */
@@ -4157,7 +4264,8 @@ export const variantNameErrors = (def: ComponentDef, memberNames: string[]): str
     // EXCLUDED — a member at a coordinate `excludeCoordinates` removes (2026-09-28). Matched here from the
     // member NAME against the entries, with its own one-line matcher rather than `isExcludedCoordinate`,
     // so a projector whose filter stopped applying is caught even where the count happens to agree.
-    if ((fp.excludeCoordinates ?? []).some((entry) => Object.entries(entry).every(([a, vs]) => { const c = coord[a]; return c !== undefined && vs.includes(c); })))
+    // The name carries the Figma property names, and an entry the code ones, so each axis is read by its Figma name.
+    if ((fp.excludeCoordinates ?? []).some((entry) => Object.entries(entry).every(([a, vs]) => { const slot = (fp.slotAxes ?? []).find((x) => x.name === a); const c = coord[slot ? slotAxisFigmaName(slot) : variantAxisFigmaName(fp, a)]; return c !== undefined && vs.includes(c); })))
       errs.push(`${def.id}: member '${name}' sits at a coordinate figmaProperties.excludeCoordinates removes`);
   }
   return errs;
@@ -4260,6 +4368,13 @@ export const NEST_TARGET_SLOT = '__NEST_TARGET__';
  *  <name>`, `.swapTarget -> <name>`), as the nest path's COMPONENT_SET row does, and that keeps the paste payload's copy
  *  one constant with no runtime substitution — it ships in every chunk's shell, where #1798 holds the bytes. */
 export const AMBIGUOUS_COMPONENT = 'found more than one COMPONENT of that name; neither is used. Rename or remove one, then rebuild';
+
+/** A Figma variable mode, by the names a person sees: a right-to-left set's `script` / `arabic` (#5510). Both executors
+ *  measure in it and leave the finished set in it. */
+export type ScriptModeRef = { collection: string; mode: string };
+/** The one miss for a file without that mode, worded once for both executors. DRAFT. */
+export const scriptModeMiss = (at: ScriptModeRef): string =>
+  `${at.collection}.${at.mode} -> NOT IN THIS FILE (measured and shown in the file's own type; apply the theme with this script on, then rebuild)`;
 
 export const nestMissAdvice = (found: 'COMPONENT_SET' | 'INSTANCE' | 'OTHER' | 'ABSENT' | 'AMBIGUOUS', target?: string): string => {
   switch (found) {
@@ -4458,7 +4573,7 @@ export const resolveNestMemberSrc = (): string => resolveNestMember.toString();
  * WRITE A NESTED INSTANCE'S OVERRIDES, AND READ EACH ONE BACK (#2645). Both executors call this on the instance
  * they just created or, on Update, kept in place, so the two cannot drift in what they write or how they say it.
  *
- * THE KEY IS THE FILE'S. Figma suffixes a TEXT or INSTANCE_SWAP property with `#` and an id `addComponentProperty`
+ * THE KEY IS THE FILE'S. Figma suffixes a TEXT, INSTANCE_SWAP or BOOLEAN property with `#` and an id `addComponentProperty`
  * minted (`number#12:3`), and `setProperties` takes only that full key. So each override finds, on the instance's own
  * `componentProperties`, the ONE key whose name before `#` is the plan's `property` and whose type is the plan's
  * `type`. None, or more than one, is a miss and nothing is written: guessing between two same-named properties is
@@ -4476,7 +4591,7 @@ export const resolveNestMemberSrc = (): string => resolveNestMember.toString();
  */
 // #1182: `props[k]!`: `k` is one of `Object.keys(props)`; `keys[0]!`: read only when `keys.length === 1`. Type-only, so the source this ships as is unchanged, and no helper is called: it closes over nothing.
 export const applyNestOverrides = (
-  inst: { componentProperties?: unknown; setProperties?: (props: Record<string, string>) => void },
+  inst: { componentProperties?: unknown; setProperties?: (props: Record<string, string | boolean>) => void },
   overrides: readonly NestOverride[],
   idOf: (component: string) => string | null,
   /** #3828: the words for a swap value two or more plain components hold, so neither is picked by document order (the
@@ -4495,7 +4610,7 @@ export const applyNestOverrides = (
       out.push(head + '(' + (keys.length ? keys.length + ' ' + o.type + ' properties' : 'no ' + o.type + ' property') + ' of that name on the nested instance; it keeps its default)');
       continue;
     }
-    let want = o.value;
+    let want: string | boolean = o.value;
     if (o.type === 'INSTANCE_SWAP') {
       const amb = ambiguous ? ambiguous(o.value) : null;
       if (amb) { out.push(head + '(' + o.value + ': ' + amb + '; the nested instance keeps its default)'); continue; }
@@ -4504,9 +4619,9 @@ export const applyNestOverrides = (
       want = id;
     }
     if (props[keys[0]!]!.value === want) continue;
-    const w: Record<string, string> = {};
+    const w: Record<string, string | boolean> = {};
     w[keys[0]!] = want;
-    try { (inst.setProperties as (props: Record<string, string>) => void)(w); } catch (e) {
+    try { (inst.setProperties as (props: Record<string, string | boolean>) => void)(w); } catch (e) {
       out.push(head + 'REFUSED (' + (e && (e as Error).message ? (e as Error).message : String(e)) + ')');
       continue;
     }
@@ -4696,10 +4811,10 @@ export const SWAP_NO_PROPERTY = 'the property is NOT created, so this slot is no
 export const CANVAS_FURNITURE: ReadonlySet<string> = new Set([
   'focus-ring', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
   'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'radio-control',
-  'radio-row', 'radio-group', 'switch-control', 'switch-row', 'select', 'veil', 'image', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs',
+  'radio-row', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-control', 'switch-row', 'select', 'veil', 'image', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs',
   'divider', '_accordion-indicator', 'accordion', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'list-item',
   'list', 'segmented-control-segment', 'segmented-control', 'link',
-  'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
+  'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'number-input', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
   // #2428: Code input and its cell, each a set with headers like every field's.
   'code-input-cell', 'code-input',
   // #2343 PR 4: the Card number field, a set with headers like every field's.

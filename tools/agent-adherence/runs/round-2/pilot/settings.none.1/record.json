@@ -1,0 +1,27 @@
+{
+ "id": "settings.none.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "03b5a807c85ac7ee5833e54c49c832e4568b402df4ca08aaf8d3d51e983d12c4",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "5ae1f603ae7756a987e73e101e2b1884c96ddb6a770601cd6c7410e81e33b711",
+  "REPORT.md": "f9156e848e08da9432c64c1db57cb2df683029b493f799c1c09bb5153912adf6"
+ },
+ "contamination": [],
+ "transcriptSha256": "44cb456ea3398e97a06509120d7eca2255aaee8033efa543af732e12bf8d0401",
+ "turns": 1,
+ "seconds": 35,
+ "costUsd": 0.0795009,
+ "tokens": 11512,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 4863,
+  "cacheRead": 649,
+  "output": 5998
+ },
+ "calls": {}
+}

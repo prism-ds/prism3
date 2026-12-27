@@ -18,8 +18,8 @@
  *      a synthetic unmapped id is reported BY NAME (the arm that fails if a def is added and not placed).
  *   5. `applyComponentPlan`'s `targetPage` option routes a built set onto the target page, leaving
  *      `currentPage` untouched — the executor half of the page-aware build.
- *   6. Every page file-setup CREATES carries a solid #FFFFFF canvas (#1565, owner-directed), dividers get
- *      none, and a re-run does not repaint a page a designer has recolored — the #FFFFFF is written on
+ *   6. Every page file-setup CREATES carries a solid #F7F7F7 canvas (#1565, #6692, owner-directed), dividers get
+ *      none, and a re-run does not repaint a page a designer has recolored — the #F7F7F7 is written on
  *      creation only, the same non-destructive posture as the page list itself. The expected paint is
  *      written literally in the assertion, not read off `file-setup.ts`, so it fails if the constant drifts.
  */
@@ -40,13 +40,13 @@ const ok = (cond: boolean, label: string): void => {
   else console.log(`  ✓ ${label}`);
 };
 
-// A page carries a solid #FFFFFF canvas (#1565). The expected paint is written LITERALLY here — the
-// { r:1, g:1, b:1 } target and the SOLID type — not read back off `file-setup.ts`'s constant, so the
+// A page carries a solid #F7F7F7 canvas (#1565, #6692). The expected paint is written LITERALLY here — the
+// 247/255 target and the SOLID type — not read back off `file-setup.ts`'s constant, so the
 // arm is independent of its subject: change the constant's color and this predicate goes false.
-const isSolidWhite = (p: PageLike): boolean => {
+const isPageCanvas = (p: PageLike): boolean => {
   const bg = (p.backgrounds ?? []) as ReadonlyArray<{ type?: string; color?: { r: number; g: number; b: number } }>;
   const paint = bg[0];
-  return !!paint && paint.type === 'SOLID' && paint.color?.r === 1 && paint.color?.g === 1 && paint.color?.b === 1;
+  return !!paint && paint.type === 'SOLID' && [paint.color?.r, paint.color?.g, paint.color?.b].every((v) => v === 247 / 255);
 };
 
 // ── The page shim ────────────────────────────────────────────────────────────────────────────────
@@ -111,11 +111,11 @@ console.log('1. scaffoldSkeleton on a fresh file');
   ok(names().filter((n) => n === '---').length === 4, 'exactly 4 native dividers, one before each section');
   ok(!names().includes(`${NEST_PREFIX}Icons & assets`) && !names().includes(`${NEST_PREFIX}Buttons`), 'no def-bearing leaf pre-created (those are on-demand)');
 
-  // #1565 — every page file-setup creates carries a solid #FFFFFF canvas (Cover, headers, the Foundations
+  // #1565 — every page file-setup creates carries a solid #F7F7F7 canvas (Cover, headers, the Foundations
   // placeholders, File Components). Dividers have no canvas and must stay unfilled — the arm that fails if
-  // the white fill is ever applied to a divider (which would tint the page-list separator).
+  // the fill is ever applied to a divider (which would tint the page-list separator).
   const namedPages = children.filter((p) => !p.isPageDivider);
-  ok(namedPages.length > 0 && namedPages.every(isSolidWhite), `every scaffolded page has a solid #FFFFFF canvas (${namedPages.length} pages)`);
+  ok(namedPages.length > 0 && namedPages.every(isPageCanvas), `every scaffolded page has a solid #F7F7F7 canvas (${namedPages.length} pages)`);
   ok(children.filter((p) => p.isPageDivider).every((p) => (p.backgrounds ?? []).length === 0), 'divider pages get no canvas fill');
 }
 
@@ -126,17 +126,17 @@ console.log('2. idempotency + non-destructive re-run');
   await scaffoldSkeleton(api, TAXONOMY);
   const first = names();
 
-  // #1565 — a designer recolors a page. A re-run must NOT repaint it white: the fill is written on
-  // creation only, so this black survives every later scaffold. This is the arm that fails if the white
+  // #1565 — a designer recolors a page. A re-run must NOT repaint it: the fill is written on
+  // creation only, so this black survives every later scaffold. This is the arm that fails if the fill
   // is ever moved out of `ensureNamed`'s create branch onto every reconcile.
   const cover = children.find((p) => p.name === TAXONOMY.cover) as (ShimPage | undefined);
-  ok(cover !== undefined && isSolidWhite(cover), 'the Cover page was created white');
+  ok(cover !== undefined && isPageCanvas(cover), 'the Cover page was created #F7F7F7');
   if (cover) cover.backgrounds = [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }];
 
   const res2 = await scaffoldSkeleton(api, TAXONOMY);
   ok(JSON.stringify(names()) === JSON.stringify(first), 're-run does not change the page list');
   ok(res2.created.length === 0, 're-run creates no new pages');
-  ok(cover !== undefined && !isSolidWhite(cover), 're-run does not repaint a designer-recolored page (non-destructive)');
+  ok(cover !== undefined && !isPageCanvas(cover), 're-run does not repaint a designer-recolored page (non-destructive)');
 
   // Build `icon` → inserts Icons & assets between Semantic tokens and Grids & layouts.
   await resolveComponentPage(api, 'icon', TAXONOMY);
@@ -761,19 +761,20 @@ console.log('8. relocateSets: single components move as one, under their earlier
 }
 
 // ── 9. The flush icon button sits on Icon button's page (#5391, owner decision 2026-12-14) ──────────────────────────
-// Typed from the decision, never read off the taxonomy (`docs/34` shape 1): each of the three flush sets on `Icon button`
+// Typed from the decision, never read off the taxonomy (`docs/34` shape 1): the flush icon button on `Icon button`
 // under Components, after Icon button's own three, and no `Flush Icon Button` page. A file built before has the three
 // moved there, the old page kept with its own header, and named as safe to delete. Mutation: the old Subcomponents leaf
-// put back → `flush/page`, `flush/after icon button`, `flush/no page`, `flush/due`.
+// put back → `flush/page`, `flush/after icon button`, `flush/no page`, `flush/due`. `home` dropped from the former page's entry → `flush/due` (#5629).
 console.log('9. flush icon button: on the Icon button page, and moved off its old one');
 {
-  const FLUSH = ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'];
+  // One component since #5629; a file built before it holds three sets, and all three move (`OLD_FLUSH`).
+  const FLUSH = ['flush-icon-button'], OLD_FLUSH = ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral'];
   const ICON = ['icon-button', 'icon-button-destructive', 'icon-button-neutral'];
   const wrong = FLUSH.map((id) => [id, leafForDef(id)?.section.header, leafForDef(id)?.leaf.page] as const).filter(([, sec, page]) => sec !== 'Components' || page !== 'Icon button');
-  ok(wrong.length === 0, `flush/page (#5391): each flush set's page is Icon button, under Components (${wrong.length ? `WRONG: ${JSON.stringify(wrong)}` : 'all three'})`);
+  ok(wrong.length === 0, `flush/page (#5391): each flush set's page is Icon button, under Components (${wrong.length ? `WRONG: ${JSON.stringify(wrong)}` : 'yes'})`);
   const defs = leafForDef('icon-button')?.leaf.defs ?? [];
   ok(JSON.stringify(defs) === JSON.stringify([...ICON, ...FLUSH]) && leafForDef('icon-button')?.leaf.lead === 'icon-button',
-    `flush/after icon button: the page builds Icon button's three, then the flush three, led by icon-button (${JSON.stringify(defs)})`);
+    `flush/after icon button: the page builds Icon button's three, then the flush icon button, led by icon-button (${JSON.stringify(defs)})`);
   ok(!allLeaves().some(({ leaf }) => leaf.page.toLowerCase() === 'flush icon button'), 'flush/no page: the taxonomy has no Flush Icon Button page');
   {
     const { api, names } = makePagesShim();
@@ -804,7 +805,7 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
     for (const n of iconSets) iconPage.appendChild(n);
     const old = pageOf(`${NEST_PREFIX}Flush Icon Button`);
     const header = node('h1', '_Section-header', 'INSTANCE', 0);
-    const flushSets = FLUSH.map((id, i) => node(`f${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`fm${i}`)]));
+    const flushSets = OLD_FLUSH.map((id, i) => node(`f${i}`, id, 'COMPONENT_SET', i * 200, {}, [stamped(`fm${i}`)]));
     const label = node('l1', 'label', 'INSTANCE', 0, { furniture: JSON.stringify({ v: 1, def: FLUSH[0], set: 'f0', kind: 'label' }) });
     for (const n of [header, ...flushSets, label]) old.appendChild(n);
     extra(old, node);
@@ -813,7 +814,7 @@ console.log('9. flush icon button: on the Icon button page, and moved off its ol
   {
     const w = await world();
     const due = pageMovesDue(w.children);
-    ok(JSON.stringify(due.map((m) => [m.set, m.from, m.to])) === JSON.stringify(FLUSH.map((id) => [id, `${NEST_PREFIX}Flush Icon Button`, `${NEST_PREFIX}Icon button`])),
+    ok(JSON.stringify(due.map((m) => [m.set, m.from, m.to])) === JSON.stringify(OLD_FLUSH.map((id) => [id, `${NEST_PREFIX}Flush Icon Button`, `${NEST_PREFIX}Icon button`])),
       `flush/due: the three flush sets on Flush Icon Button move to Icon button, in their order (${JSON.stringify(due)})`);
     const before = w.children.length;
     const r = await relocateSets(w.api, TAXONOMY);

@@ -242,7 +242,12 @@ const reduceLine = (l: string): string => reduceRefused(reduceStopped(l))
 const INSTANCE = / instance "[\s\S]*$/;
 const reduceInstance = (entry: string): string => entry.replace(INSTANCE, ` instance ${REDACTED}`);
 
-export const reduceFailure = (line: string): string => reduceWriteFailure(reduceInstance(line)).split('\n').map(reduceLine).join('\n');
+/** Remap's result opens with the name of the frame or page it ran on (`<name> · 12 layers changed, …`, `remap-apply.ts`
+ *  `remapVerdict`, #5563), which History keeps. The report keeps the counts alone: the cut runs to the last counts in the
+ *  text, so a name that reads like counts itself is cut too. */
+const REMAP = /^(Stopped · )?[\s\S]* · (?=[\d,]+ layers? changed, [\d,]+ left, [\d,]+ not changed$)/;
+
+export const reduceFailure = (line: string): string => reduceWriteFailure(reduceInstance(line.replace(REMAP, '$1'))).split('\n').map(reduceLine).join('\n');
 
 /** The bundle, as Markdown, ready to paste into an issue. */
 export const buildReport = (r: ReportInput): string => {

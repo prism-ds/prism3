@@ -24,7 +24,7 @@ Shown on the default member: placement `center`, footer `inline`, title `title`.
 3. **Title box** — The title and the description under it. It fills the header beside the close button.
 4. **Title** — The title: the dialog's accessible name. It wraps onto more lines rather than truncating. Shown by default; when hidden, it keeps its text and style and still names the dialog.
 5. **Description** — The optional description under the title, in secondary text. Hidden by default.
-6. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.
+6. **Close** (optional) — The close button: a neutral FlushIconButton, flush, medium, labeled "Close", always showing the close icon. Shown by default; an alertdialog hides it.
 7. **Header divider** (optional) — The rule under the header, edge to edge. Off by default; in code it shows only while the body scrolls.
 8. **Body** — The body: a slot that holds whatever the dialog needs, and the part that scrolls. Its inline inset matches the header.
 9. **Placeholder** — Placeholder content. Replace it with the text or components the dialog holds.
@@ -116,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `flush-icon-button-neutral`, `divider`, `button-group`
+- **Built from:** `flush-icon-button`, `divider`, `button-group`
 - **Instead, consider:** `accordion`, `toast`, `banner`, `popover`
 - **Often used with:** `button`, `button-neutral`, `button-destructive`, `text-field`, `select`, `checkbox-group`, `radio-group`
 - **Replaces:**
@@ -129,7 +129,8 @@ Write to the length given; past it, the last column says what the component does
 - When the window is 480px tall or less (@media (max-height: 480px)), let the whole panel scroll, header and footer included: put overflow-y: auto on the panel, and let the body take its full height with no scroll of its own. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, and the field with focus can't be seen
 - Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop
 - Stop the page behind from scrolling while the dialog is open
-- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
+- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it. It is the dialog's message region, not the toast's
+- A toast shows above an open dialog's scrim, in its usual place on the screen: not in the panel, and without waiting. Give each modal `<dialog>` a toast region of its own, outside the panel: a `<section aria-label="Notifications" popover="manual">` holding an empty `role="status"`, shown with `showPopover()` right after `showModal()` and hidden with `hidePopover()` when it closes (left open, it draws under the scrim the next time). Clear the popover's default box and place it as the page's region. Move a showing toast into the top dialog's region, and on again when that dialog closes or is removed, without playing its entrance again
 - Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color
 - Where a script closes it on Escape, ignore a keydown whose `defaultPrevented` is true: something inside has already used that Escape
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
@@ -155,7 +156,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 64 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -750,7 +751,7 @@ Keyed by `placement`, `footer`, `title`.
 
 ### Nesting and properties
 
-- `panel/header/close` nests `flush-icon-button-neutral` at `shape=flush, size=medium, surface=default, state=rest`
+- `panel/header/close` nests `flush-icon-button` at `shape=flush, size=medium, surface=default, tone=neutral, state=rest`
 - `panel/headerDivider` nests `divider` at `orientation=horizontal, inset=none, labeled=false, emphasis=subtle`
 - `panel/body` is a slot
 - `panel/footerDivider` nests `divider` at `orientation=horizontal, inset=none, labeled=false, emphasis=subtle`

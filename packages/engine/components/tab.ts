@@ -158,7 +158,7 @@ export const tab: ComponentDef = {
         note: 'The label row: the optional leading icon, the label and the optional count, centered in the space above the underline.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         optional: true,
         size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
@@ -265,7 +265,7 @@ export const tab: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties mirror the row: the leading icon moves to the right of the label and the count to its left.',
+          'RTL — logical properties mirror the row: the leading icon moves to the right of the label and the count to its left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn.',
       },
       {
         class: 'localization',

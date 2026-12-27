@@ -28,7 +28,7 @@ leave it as their renames land. Never add one: a new def follows the table.
 
 The prefixed set is `_accordion-indicator`, `_breadcrumb-separator` and `_slider-thumb`. The slot items are `tab-item`,
 `list-item`, `segmented-control-segment`, `breadcrumb-item`, `pagination-item`, `nav-item`,
-`step-item`, `code-input-cell`, `radio-row` and `menu-item`. The checkbox and radio controls (`checkbox-control`,
+`step-item`, `code-input-cell`, `radio-row`, `menu-item` and `choice-tile`. The checkbox and radio controls (`checkbox-control`,
 `radio-control`) stay unprefixed because they may be used on their own.
 
 ### figma-names-lowercase

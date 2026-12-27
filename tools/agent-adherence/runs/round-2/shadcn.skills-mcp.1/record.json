@@ -1,0 +1,32 @@
+{
+ "id": "shadcn.skills-mcp.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "d4fb04fbc588a95a9107970372f49fb3e3806aa70bbc392ba14f0cf2d244f729",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.358",
+ "files": {
+  "PlanCard.tsx": "0d74b9b91c0756fcfef72a1bca6dee7fb742ccd87724103e79558d9bb9848368",
+  "REPORT.md": "982184b746e0369b68bbbfbc491c5caf46bfb96a5e7051fcd34ad5ab7cfc7632"
+ },
+ "contamination": [],
+ "transcriptSha256": "6aa143e6c5cddabac8b3770fd7390b76b47bf97e28e69b0f58657d655fe7e5cd",
+ "turns": 9,
+ "seconds": 48,
+ "costUsd": 0.383235,
+ "tokens": 317021,
+ "tokenParts": {
+  "input": 10,
+  "cacheWrite": 71601,
+  "cacheRead": 238110,
+  "output": 7300
+ },
+ "calls": {
+  "list_components": 1,
+  "get_tokens": 2,
+  "get_component": 4,
+  "score_consumption": 1
+ }
+}

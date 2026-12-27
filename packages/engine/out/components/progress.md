@@ -75,9 +75,9 @@ Use Progress for system work that takes more than a few seconds: a determinate b
 
 - **Keyboard:** None. Progress takes no focus and has no action.
 - **Focus:** Never focusable. Focus stays where it was when the work started.
-- **Screen readers:** progressbar, named by the label. A polite live region beside it carries the milestone and end announcements.
+- **Screen readers:** progressbar, named by the label. The app's one shared polite status region carries the milestone and end announcements.
 
-  Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the region is emptied. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.
+  Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so the app's one shared polite status region, on the page and empty from app start, speaks the value as it passes 25, 50 and 75%, and the message at the end. While a modal dialog is open, use the dialog's message region, not the toast's. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the milestones start over. An error is spoken when it happens. A message is cleared when it no longer applies. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.
 
 ### WCAG
 
@@ -101,6 +101,16 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 - **Labels:** Name the work with an active verb, in sentence case: "Uploading photo.jpg", "Saving your changes". Keep one label for the whole task rather than cycling through technical steps ("Resolving…", "Connecting…"), which flickers on screen and floods a screen reader.
 - **Errors:** Name what failed and the next step: "Upload failed. The connection dropped. Try again." Not a bare "Error".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `number` | — | — |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `valueText` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `field-message`
@@ -113,6 +123,7 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 ## Building it in code
 
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- Let a long value wrap, as the label does, such as "45 MB of 100 MB, about 3 minutes left". Kept on one line, it runs past the edge of a narrow bar
 - A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText
 
 ### Props
@@ -138,7 +149,7 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 
 Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

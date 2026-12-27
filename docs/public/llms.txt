@@ -6,6 +6,10 @@ The engine is dependency-free TypeScript in `packages/engine/`, run with `npx ts
 
 This file is served at the site's root and at `/docs/llms.txt`. To read every guide in one request, fetch [llms-full.txt](https://prism3-ds.vercel.app/llms-full.txt).
 
+## Set up a Figma file
+
+- [Connect to Prism3 in a Figma file](agent-connect.md): for an agent whose person has the Prism3 plugin open in a Figma file. Two scripts to run through Figma's own connection, the order of work, how long to wait, and what each refusal means.
+
 ## Use the MCP server
 
 The server runs from a clone of the repository, with Node 20 or later and no install step: `npx --yes tsx@4 packages/engine/mcp.ts`, run from the clone's root. It speaks MCP over stdio. A client registers the same command with an absolute path, for example `{ "mcpServers": { "prism3": { "command": "npx", "args": ["--yes", "tsx@4", "/path/to/prism3/packages/engine/mcp.ts"] } } }`. [Connect an agent](https://github.com/prism-ds/prism3/blob/main/packages/engine/README.md#connect-an-agent-mcp) covers Claude Code, the protocol versions and where `export_theme` writes.
@@ -49,6 +53,7 @@ Task guides for designers, in task order. Every write to a Figma file goes throu
 - [Export tokens](guides/export-tokens.md): from the studio, from the plugin, and from any Figma file with TokenPress.
 - [Use the tokens in an app](guides/use-tokens-in-an-app.md): for developers, from the download to a themed button in shadcn/ui, Tailwind, plain CSS or a Style Dictionary build.
 - [Use the agent link](guides/agent-link.md): let an AI agent drive the open plugin, its commands, and how it stays off by default.
+- [Working with AI](guides/working-with-ai.md): for a person setting an agent up: the skills, the MCP server, the files to read, and how to check what it built.
 - [Feature reference](guides/features.md): what each surface can do, side by side.
 
 ## Releases and reports
@@ -64,7 +69,9 @@ Task guides for designers, in task order. Every write to a Figma file goes throu
 ## Outputs
 
 - [DTCG token files](https://github.com/prism-ds/prism3/tree/main/packages/engine/out): one set per example brand, such as `prism3.tokens.json` (the full tree), `prism3.base.tokens.json` (the base mode) and one overlay file for each other mode.
+- [Token pages](foundations/color.html): every token of the Prism3, Aurora and Harbor example brands, for a person to read.
 - [Agent metadata](https://github.com/prism-ds/prism3/blob/main/packages/engine/out/prism3.ai.json): `<brand>.ai.json` sits beside each token set and says what each token means, when to use it and when not to. Its shape is [ai-metadata.schema.json](https://github.com/prism-ds/prism3/blob/main/packages/engine/schema/ai-metadata.schema.json).
+- [Components](components/index.html): a page for each component. The same text as markdown is beside it, at `components/<id>.md`.
 - [Component catalog](https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/components.ai.json): every built component, with its props, states, accessibility and when to use it. A component exists only when it has an entry here. Each also has a page beside it, `<id>.md`, with the same content for a person to read. Through the MCP, `list_components` lists them and `get_component` returns one, brand-neutral or resolved for a brand.
 - [Brand input schema](https://github.com/prism-ds/prism3/blob/main/packages/engine/schema/theme-schema.json): the BrandInput shape every theming tool and command accepts.
 

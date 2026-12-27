@@ -11,7 +11,7 @@
  *    luminance their contrast role requires, not wherever even spacing lands
  *    them. The Mid-Tone 500 is the dual-side AA pivot (4.5:1 on white & black).
  */
-import { OKLCH, RGB, maxChroma, oklchToRgb, rgbToOklch, storedOklch, hex, hexToRgb, luminance, dualContrastWindow, inGamut, lstar, contrast, deltaE2000 } from './color';
+import { OKLCH, RGB, maxChroma, oklchToRgb, rgbToOklch, storedOklch, hex, hexToRgb, luminance, dualContrastWindow, fitSrgb, inGamut, lstar, contrast, deltaE2000 } from './color';
 
 /** The 20-step scale (Univers/Ref Legacy density), excluding pure white(000)/black(999). */
 export const STEP_NUMS = [
@@ -35,7 +35,11 @@ export const bandOf = (n: number): Band => {
   return 'Shadows';
 };
 
-export type Step = { num: number; key: string; oklch: OKLCH; rgb: RGB; hex: string; band: Band };
+export type Step = {
+  num: number; key: string; oklch: OKLCH; rgb: RGB; hex: string; band: Band;
+  /** The chroma the brand wrote for this pinned color, when sRGB can't show it and it was toned down (#6106). */
+  tonedFrom?: number;
+};
 
 export type Anchor = { oklch: OKLCH; stepNum: number };
 
@@ -92,8 +96,8 @@ export const peakChromaL = (hue: number, ceiling = 0.4): number => {
 
 /** The chroma arc as a function of L — peaks at the anchor/peakL (arc), or mid (bell). */
 const chromaForL = (
-  L: number, hue: number, plateau: number, peakL: number, arc: boolean,
-  lMax: number, lMin: number, ceiling: number
+  L: number, plateau: number, peakL: number, arc: boolean,
+  lMax: number, lMin: number, room: number
 ): number => {
   let shape: number;
   if (arc) {
@@ -111,7 +115,7 @@ const chromaForL = (
   } else {
     shape = 1 - Math.min(1, Math.abs(L - peakL) / 0.5); // symmetric bell (neutral)
   }
-  return Math.min(plateau * shape, maxChroma(L, hue, ceiling));
+  return Math.min(plateau * shape, room);
 };
 
 /** Solve for the L whose rendered luminance hits `targetY` (Y rises with L). */
@@ -160,6 +164,10 @@ const clampKnots = (sorted: Knot[]): { knot: Knot; by: Knot }[] => {
   return lowered;
 };
 
+/** `opts` with its base color as sRGB can show it (#6106). Only that step moves: the ramp's own `chroma` is as written. */
+const fitBase = (opts: RampOpts): RampOpts =>
+  (opts.anchor ? { ...opts, anchor: { ...opts.anchor, oklch: fitSrgb(opts.anchor.oklch) } } : opts);
+
 /** The ramp's hue and chroma shape, shared by the builder and the pin validator. */
 const shapeOf = (opts: RampOpts) => {
   const { hue, chroma, chromaCeiling = 0.4, lMax = 0.975, lMin = 0.16, anchor } = opts;
@@ -176,13 +184,15 @@ const shapeOf = (opts: RampOpts) => {
   const most = (L: number): number => maxChroma(L, hue, chromaCeiling);
   const top = most(peakL) || 1e-6;   // the most chroma sRGB shows at the anchor's lightness
   const cFor = (L: number) => {
-    const c = chromaForL(L, hue, chroma, peakL, arc, lMax, lMin, chromaCeiling);
+    // The one search for the gamut's edge at L, for the arc and the hold both: it is nearly all a held ramp costs.
+    const room = most(L);
+    const c = chromaForL(L, chroma, peakL, arc, lMax, lMin, room);
     if (!held) return c;
     // How much of the held target applies at L: 1 through the middle, fading out toward white between OKLCH L 0.60
     // and 0.93 and toward black between 0.32 and 0.16. The lift is capped at three times the anchor's chroma.
     const weight = Math.min(1 - fade(0.60, 0.93, L), fade(0.16, 0.32, L));
     // The held target: the anchor's chroma, lifted by the square root of the gamut ratio, at most three times.
-    return Math.min(c + weight * Math.max(0, chroma * Math.min(Math.sqrt(Math.max(1, most(L) / top)), 3) - c), most(L));
+    return Math.min(c + weight * Math.max(0, chroma * Math.min(Math.sqrt(Math.max(1, room / top)), 3) - c), room);
   };
   return { hue, lMax, lMin, cFor, held };
 };
@@ -264,7 +274,8 @@ const lstarOfY = (y: number) => 116 * Math.cbrt(y) - 16;
  *   order     a pin not darker than a lighter step's pin (found by the knot clamp)
  *   role-500  a pin on 500 outside the dual 4.5:1 pivot
  */
-export const placePins = (opts: RampOpts): { placed: Anchor[]; refusals: PinRefusal[] } => {
+export const placePins = (written: RampOpts): { placed: Anchor[]; refusals: PinRefusal[] } => {
+  const opts = fitBase(written);
   const extras = opts.pins ?? [];
   const refusals: PinRefusal[] = [];
   if (extras.length === 0) return { placed: [], refusals };
@@ -334,7 +345,8 @@ export const placePins = (opts: RampOpts): { placed: Anchor[]; refusals: PinRefu
   return { placed: refusals.length ? [] : placed, refusals };
 };
 
-export const generateRamp = (opts: RampOpts): Step[] => {
+export const generateRamp = (written: RampOpts): Step[] => {
+  const opts = fitBase(written);
   const { anchor } = opts;
   const n = STEP_NUMS.length;
   const ai = anchor ? STEP_NUMS.indexOf(anchor.stepNum) : -1;
@@ -384,11 +396,16 @@ export const generateRamp = (opts: RampOpts): Step[] => {
       // edge of sRGB has no strength left to hold, and solving it again would only move its hex by rounding.
       const was = unheld?.[i];
       if (was) return cFor(was.oklch.l) - was.oklch.c < 1e-4 ? was : matchStep(was, solveLForLuminance(luminance(was.rgb), hue, cFor, 1, 0), Math.sign(500 - num));
-      H = hue; C = cFor(L);
+      // A step held at the base's own lightness is the base's color: at the edge of sRGB, the two round apart by a unit.
+      const same = anchor && L === anchor.oklch.l;
+      H = same ? anchor.oklch.h : hue; C = same ? anchor.oklch.c : cFor(L);
     }
     const o: OKLCH = { l: L, c: C, h: H };
     const rgb = oklchToRgb(o);
-    return { num, key: stepKey(num), oklch: o, rgb, hex: hex(rgb), band: bandOf(num) };
+    // A missing or endless hue or chroma makes every channel NaN, and NaN passes any `<` check made of it (#5805).
+    if (![rgb.r, rgb.g, rgb.b].every(Number.isFinite)) throw new Error(`ramp: step ${stepKey(num)} is not a color — lightness ${L}, chroma ${C}, hue ${H}`);
+    const tonedFrom = i === ai && written.anchor!.oklch.c !== C ? written.anchor!.oklch.c : undefined;
+    return { num, key: stepKey(num), oklch: o, rgb, hex: hex(rgb), band: bandOf(num), ...(tonedFrom === undefined ? {} : { tonedFrom }) };
   });
   // M-02: the anchor L is written verbatim AFTER the knot monotonic-clamp, so an anchor whose
   // lightness disagrees with its step position leaves the ramp non-monotonic (a later step

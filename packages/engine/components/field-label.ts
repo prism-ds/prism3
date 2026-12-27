@@ -504,7 +504,7 @@ export const fieldLabel: ComponentDef = {
     avoidWhen: 'As a section heading or standalone text (use a heading) — this is bound to one control via `htmlFor`. Never omit it in favor of a placeholder.',
     // The defs that nest this label, plus its sibling part (#1699). Stated once, here: `composesWith` holds
     // only what a def nests, and this one nests nothing (#1700).
-    commonPartners: ['text-field', 'password-field', 'search-field', 'card-number-field', 'textarea', 'select', 'checkbox-group', 'radio-group', 'segmented-control', 'counter', 'code-input', 'slider', 'field-message'],
+    commonPartners: ['text-field', 'password-field', 'search-field', 'card-number-field', 'number-input', 'textarea', 'select', 'checkbox-group', 'radio-group', 'choice-tile-group', 'segmented-control', 'counter', 'code-input', 'slider', 'field-message'],
     triggerKeywords: ['label', 'field label', 'form label', 'required indicator'],
     generationPriority: 6,
   },
@@ -513,7 +513,6 @@ export const fieldLabel: ComponentDef = {
     // Nests nothing (#1700). The five hosts that nest it, and the message it sits above, are partners.
     composesWith: [],
     alternativeTo: [],
-    planned: ['number-field'],
     replacesPatterns: ['an `aria-label` standing in for a visible label'],
   },
 

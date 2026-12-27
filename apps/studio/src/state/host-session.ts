@@ -21,7 +21,7 @@
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import type { IconOfferView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
-import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
+import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups, DocsState } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
 import type { HostTopic } from './store';
@@ -48,7 +48,7 @@ export type SgRunTable = { readonly key: string; readonly title: string; readonl
 export type DetailKey = 'apply' | 'components' | 'filesetup' | 'styleguide';
 /** The operations the Activity drawer shows (UI redesign S11): the four writes with a verdict slot, the
  *  prune, the boot read-back, and Draw specs (#2830, owner decision Q713 A: a row of its own, like Style guides). */
-export type OpKey = DetailKey | 'prune' | 'readback' | 'specs' | 'override' | 'layeredits';
+export type OpKey = DetailKey | 'prune' | 'readback' | 'specs' | 'override' | 'layeredits' | 'remap';
 /** The operation an agent command runs, by the command's name. `status` writes nothing and posts no
  *  verdict, so it has none. Keyed by the plugin's `AgentCmd` names, which arrive as strings. */
 export const AGENT_OP: Readonly<Record<string, OpKey>> = {
@@ -67,12 +67,14 @@ export const AGENT_OP: Readonly<Record<string, OpKey>> = {
   // `NODE_WRITE_COMMANDS` is here (`test-agent-link.ts` `layer-edits/ops`). Only the agent link sends them.
   'set-properties': 'layeredits', 'swap-instances': 'layeredits', 'restyle-text': 'layeredits',
   'rename-layers': 'layeredits', 'set-layout': 'layeredits', annotate: 'layeredits', 'set-text': 'layeredits',
+  // #5563: the panel's Remap run, named here so a refusal of it finds its row. No agent command has the name.
+  remap: 'remap',
 };
 /** Which operation's verdict a host message is. */
 const VERDICT_OP: Partial<Record<HostMessage['kind'], OpKey>> = {
   'apply-result': 'apply', 'component-result': 'components', 'component-update-result': 'components', 'file-setup-result': 'filesetup', 'style-guide-result': 'styleguide',
   'prune-result': 'prune', 'seed-info': 'readback', 'override-result': 'override',
-  'layer-edits-result': 'layeredits',
+  'layer-edits-result': 'layeredits', 'remap-result': 'remap',
 };
 
 /** Every host-fed slot, one per fact: the host sends one kind per fact, and the UI keeps a slot per
@@ -157,6 +159,10 @@ export interface HostSession {
   /** #5329: the agent's last Layer edits run this session (a node write, such as `set-properties`): its verdict. Never
    *  `pending`, for the same reason as `overrideState`. */
   readonly layerEditsState: ActionState;
+  /** #5563: the panel's last Remap run this session. */
+  readonly remapState: ActionState;
+  /** #5563: how far that run is, in layers; null before its first reading and once it has ended. */
+  readonly remapProgress: { readonly done: number; readonly total: number } | null;
   /** The state of the file-setup scaffold (#1558) — same shape, its own slot, for the same reason
    *  `componentState` is separate from `applyState`: three actions, three buttons, three verdicts. A
    *  file-setup verdict cannot report into the theme or component write's pill without claiming something
@@ -271,6 +277,9 @@ export interface HostSession {
   /** The file's Documentation settings (#2909, `apps/plugin/src/doc-settings.ts`), as the host last said them: `null`
    *  until it has (and always on the web). `error` is the host's words when a save was refused. */
   readonly docSettings: DocSettingsView | null;
+  /** #4882: what each Docs output is in the file, as the host last read it, with that answer's `seq`. `state` is the last one
+   *  read, kept while a write holds the file; `error`, why the last read gave none. `null` until the first answer. */
+  readonly docsState: { readonly seq: number; readonly state: DocsState | null; readonly error: string | null } | null;
   /** What Update file's checklist read when it opened (#2909): the def ids whose set the file holds, and whether Set up
    *  file has run. `null` until the first answer; `error` is the host's words when it could not read the file. */
   readonly fileSets: { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
@@ -349,6 +358,8 @@ export const initialHostSession = (): HostSession => ({
   specsClean: { busy: false, count: null, verdict: null },
   overrideState: null,
   layerEditsState: null,
+  remapState: null,
+  remapProgress: null,
   fileSetupState: null,
   styleGuideState: null,
   componentProgress: null,
@@ -372,6 +383,7 @@ export const initialHostSession = (): HostSession => ({
   agentWrite: null,
   refused: null,
   docSettings: null,
+  docsState: null,
   fileSets: null,
   liveDue: null,
   panelsClean: { busy: false, count: null, verdict: null },
@@ -398,6 +410,7 @@ const unpend = (op: OpKey, s: HostSession): Partial<HostSession> => {
     case 'specs': return {};
     case 'override': return {};
     case 'layeredits': return {};
+    case 'remap': return s.remapState === 'pending' ? { remapState: null, remapProgress: null } : {};
   }
 };
 
@@ -517,6 +530,10 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // A preview writes nothing and is not an Activity run (#3394): it settles the agent's run and fills no slot.
       if (m.preview) return s;
       return { ...s, overrideState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
+    case 'remap-progress':
+      return s.remapState === 'pending' ? { ...s, remapProgress: { done: m.done, total: m.total } } : s;
+    case 'remap-result':
+      return { ...s, remapState: { ok: m.ok, headline: m.headline, summary: m.summary, causes: m.causes }, remapProgress: null };
     case 'layer-edits-result':
       return { ...s, layerEditsState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
     case 'file-setup-result':
@@ -540,7 +557,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope':
     // #5563: Remap's scan goes to its page (`shell/remap.ts`).
-    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error':
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'layer-scan-changed': case 'remap-saved': case 'remap-left':
       return s;
     case 'style-guide-tables':
       // The `style-guide-progress` rule: accepted only while the panel's own run is pending.
@@ -580,8 +597,15 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return s.specPage && s.specPage.join('\n') === m.defs.join('\n') && s.specLeads.length === m.leads.length ? s : { ...s, specPage: m.defs, specLeads: m.leads };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     // Q5976.4.5: the work kept on this computer is `main.ts`'s to offer.
-    case 'saved-input': case 'kept-edits': case 'edits-kept':
+    case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved':
       return s;
+    case 'docs-state': {
+      // An answer older than the one held is dropped. While a write holds the file it reads nothing, so the last one stands; with
+      // none yet, the rows go on reading, and the host answers once the write is over.
+      const was = s.docsState;
+      if ((was && m.seq < was.seq) || m.busy) return s;
+      return { ...s, docsState: { seq: m.seq, state: m.state ?? was?.state ?? null, error: m.error } };
+    }
     case 'doc-settings':
       return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), error: m.error } };
     case 'file-sets':
@@ -590,7 +614,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // the ledger's a full one. Before, the read after open always landed first; now it yields, so a request can win.
       if (m.atOpen && s.fileSets && !s.fileSets.atOpen) return s;
       if (m.partial && s.fileSets && !s.fileSets.partial) return s;
-      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, ...(m.newer ? { newer: true as const } : {}), due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
+      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, ...(m.newer ? { newer: true as const } : {}), due: m.due, ...(m.noArabicType ? { noArabicType: true as const } : {}), ...(m.rtlSets ? { rtlSets: m.rtlSets } : {}), ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
@@ -679,7 +703,9 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'component-update-result': return ['host', 'host:components'];
     case 'file-setup-result': return ['host', 'host:detail', 'host:filesetup'];
     case 'override-result': return ['host'];
-    case 'layer-edits-result': return ['host'];
+    case 'layer-edits-result': case 'remap-result': return ['host'];
+    case 'remap-saved': case 'remap-left': return [];
+    case 'remap-progress': return next === prev ? [] : ['host:progress'];
     case 'style-guide-result': return ['host', 'host:detail', 'host:styleguide'];
     case 'component-progress': return next === prev ? [] : ['host:progress'];
     case 'style-guide-progress': return next === prev ? [] : ['host:progress'];
@@ -687,16 +713,17 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'run-progress': return [];
     case 'style-guide-catalog': return ['host:sgpage'];
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope': return [];
-    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': return [];
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': case 'layer-scan-changed': return [];
     case 'style-guide-cleanup-result': return ['host:sgpage'];
     case 'style-guide-tables': return next === prev ? [] : ['host:sgpage'];
     case 'style-guide-table': return next === prev ? [] : ['host:sgpage'];
     case 'prune-result': return ['host'];
     case 'seed-info': return ['host'];
     case 'doc-settings': return ['host:docs'];
+    case 'docs-state': return next === prev ? [] : ['host:docstate'];
     case 'component-manifest': return ['host'];   // the Spec drawings tab's painter, which also repaints Export manifest
     case 'spec-page': return next === prev ? [] : ['host'];   // #4881: the same painter, which names the page's sets
-    case 'kept-edits': case 'edits-kept': return [];
+    case 'kept-edits': case 'edits-kept': case 'version-saved': return [];
     case 'saved-input': return [];   // #4808: the reset `main.ts` runs with it tells the store's own topics
     case 'file-sets': return ['host:update', 'host:components'];
     case 'file-due': return next === prev ? [] : JSON.stringify(next.addQueue) === JSON.stringify(prev.addQueue) ? ['host:update'] : ['host:update', 'host:components'];

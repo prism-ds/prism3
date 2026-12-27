@@ -338,15 +338,14 @@ elements or Lit 3 (Q95). The CSS custom-property prefix is decided in `35` §9.4
 
 ### 10.1 Decided (2026-11-07, #3408): arm 1's packages are generated from the defs export, and a parity gate checks them
 
-Q96 A. A generator inside the package reads `out/components/component-defs.json` and its `.specs.json`
-sibling (#3425) and writes the CSS and the custom-element shells. Hand-writing them and checking the
+Q96 A. A generator inside the package reads `out/components/component-contracts.json` and `component-defs.specs.json`
+(#3425) and writes the CSS and the custom-element shells. Hand-writing them and checking the
 result was the alternative. A parity gate compares the package's components with `components.ai.json`
 (props and values) and the specs (token bindings per part, size and state), and a mutation of either
 side fails it by name (`34`). This is §1's "everything else a projection" made literal for the code leg.
 
 Since #1325 (owner decision Q-CC1 A) the export is published as **component contracts**,
-`out/components/component-contracts.json`, and `component-defs.json` is the same file kept under its old name for
-one release. A generator written after that reads the contract-named file.
+`out/components/component-contracts.json`. Its old name, `component-defs.json`, is no longer written (#5484 Q-EX14 A).
 
 ### 10.2 Decided (2026-11-07, #3408): `password-field` is in the POC as a third top-level component
 

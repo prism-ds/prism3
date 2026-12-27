@@ -95,8 +95,23 @@ const ROWS: Row[] = [
     put(frame, 'layoutMode', 'VERTICAL'), put(frame, 'layoutWrap', 'WRAP'), put(frame, 'itemSpacing', 77), put(frame, 'counterAxisSpacing', 77), put(frame, 'paddingTop', 77), put(frame, 'paddingRight', 77), put(frame, 'paddingBottom', 77), put(frame, 'paddingLeft', 77),
     put(frame, 'primaryAxisAlignItems', 'MAX'), put(frame, 'counterAxisAlignItems', 'MAX'), put(frame, 'layoutSizingHorizontal', 'FILL'), put(frame, 'layoutSizingVertical', 'FILL'), put(frame, 'layoutGrow', 5), put(frame, 'layoutPositioning', 'ABSOLUTE'),
     put(frame, 'constraints', { horizontal: 'MAX', vertical: 'MAX' }), put(root, 'minWidth', 7), put(root, 'maxWidth', 7), put(root, 'minHeight', 7), put(root, 'maxHeight', 7), put(frame, 'targetAspectRatio', { x: 3, y: 1 })] },
-  { what: 'Auto layout: "space between" on wrapped rows; strokes counted in layout', noticed: 'No', happens: GONE, changes: [
-    put(frame, 'counterAxisAlignContent', 'SPACE_BETWEEN', 'how wrapped rows are spread'), put(frame, 'strokesIncludedInLayout', (n: any) => !n.strokesIncludedInLayout, 'whether strokes count in its layout')] },
+  { what: 'Strokes counted in layout', noticed: 'No', happens: GONE, changes: [put(frame, 'strokesIncludedInLayout', (n: any) => !n.strokesIncludedInLayout, 'whether strokes count in its layout')] },
+  { what: 'Rotated, flipped, masked or locked; corner smoothing, layout guides, stacking order, or "space between" on wrapped rows', noticed: 'Yes', happens: KEPT, changes: [
+    put(frame, 'rotation', 45), { ...put(frame, 'relativeTransform', [[-1, 0, 9], [0, 1, 0]]), name: 'flipped' }, put(frame, 'isMask', true), put(frame, 'locked', true), put(root, 'cornerSmoothing', 0.6),
+    put(root, 'layoutGrids', [{ pattern: 'GRID' }]), put(frame, 'itemReverseZIndex', true), put(frame, 'counterAxisAlignContent', 'SPACE_BETWEEN')] },
+  { what: 'Blend mode of a layer; a color style with the same colors; stroke dashes, caps, joins; a brush or variable-width stroke', noticed: 'Yes', happens: KEPT, changes: [
+    put(frame, 'blendMode', 'MULTIPLY'), put(root, 'fillStyleId', 'S:mine'), put(root, 'dashPattern', [2, 2]), put(root, 'strokeCap', 'ROUND'), put(root, 'strokeJoin', 'ROUND'),
+    put(frame, 'complexStrokeProperties', { type: 'BRUSH', brushType: 'STRETCH', brushName: 'HEIST' }), put(frame, 'variableWidthStrokeProperties', { widthProfile: 'WEDGE' })] },
+  { what: 'Text link, truncation, OpenType features or trimmed line height; case, underline, paragraph spacing or list on text with no text style', noticed: 'Yes', happens: KEPT, changes: [
+    put(text, 'hyperlink', { type: 'URL', value: 'x' }), { ...put(text, 'hyperlink', Symbol('mixed')), name: 'a link on part of a text' }, put(text, 'textTruncation', 'ENDING'), put(text, 'openTypeFeatures', { TNUM: true }), put(text, 'leadingTrim', 'CAP_HEIGHT'),
+    plainText('textCase', 'UPPER'), plainText('textDecoration', 'UNDERLINE'), plainText('paragraphSpacing', 9), plainText('listSpacing', 9)] },
+  { what: 'A prototype link on a layer inside the variant; an animation or an animation style', noticed: 'Yes', happens: KEPT, changes: [
+    put(frame, 'reactions', link), put(frame, 'animations', { opacity: { keyframes: [] } }), put(frame, 'animationStyles', [{ id: 'mine' }])] },
+  { what: 'Annotation, dev status, export setting; a variable mode; a variable bound to visibility or text', noticed: 'Yes', happens: KEPT, changes: [
+    put(frame, 'annotations', [{ label: 'x' }]), put(root, 'devStatus', { type: 'READY_FOR_DEV' }), put(root, 'exportSettings', [{ format: 'PNG' }]),
+    put(root, 'explicitVariableModes', { a: 'b' }), { ...put(frame, 'explicitVariableModes', { a: 'b' }), name: 'mode on a layer' },
+    { name: 'variable bound to visibility', make: (m) => { const n = frame(m); n.boundVariables = { ...n.boundVariables, visible: alias('mine') }; } },
+    { name: 'variable bound to text', make: (m) => { const n = text(m); n.boundVariables = { ...n.boundVariables, characters: alias('mine') }; } }] },
   { what: 'Fills and strokes: color, variable, opacity of an unbound color, a paint’s own blend mode, weight, alignment', noticed: 'Yes', happens: KEPT, changes: [
     put(root, 'fills', solid), put(root, 'strokes', solid), put(text, 'fills', solid),
     { name: 'a fill bound to another variable', on: (m) => !!bound(m), make: (m) => { const n = bound(m); n.fills = [{ ...paint(n), boundVariables: { color: alias('mine') } }]; } },
@@ -145,34 +160,22 @@ const ROWS: Row[] = [
     { name: 'unfinished', why: EARLY, make: (m) => { m.setSharedPluginData(NS, UPDATING_KEY, '[]'); m.opacity = 0.5; } }] },
   { what: 'An edit the person chose to overwrite', noticed: 'No', happens: 'They chose to discard it. A trace can stay in a field Prism3 doesn’t set', alone: true, changes: [
     { name: 'overwritten', guide: 'an edit you chose to overwrite', make: async (m) => { m.opacity = 0.3; stale(m); await resolve('overwrite'); if (m.opacity === 0.3) throw new Error('premise: overwritten'); } }] },
-  { what: 'A layer moved, resized (fixed size), rotated, masked or locked; corner smoothing, scrolling, layout guides, stacking order', noticed: 'No', happens: GONE, changes: [
-    put(frame, 'x', 77, 'a layer moved'), put(frame, 'width', 77, 'resized'), put(frame, 'rotation', 45, 'rotated'), put(frame, 'isMask', true, 'masked'), put(frame, 'locked', true, 'locked'), put(root, 'cornerSmoothing', 0.6, 'corner smoothing'),
-    put(root, 'overflowDirection', 'VERTICAL', 'scrolling'), put(root, 'layoutGrids', [{ pattern: 'GRID' }], 'layout guides'), put(frame, 'itemReverseZIndex', true, 'how its layers stack')] },
-  { what: 'Blend mode of a layer; opacity of a color bound to a variable; a gradient’s angle; a color style with the same colors; stroke dashes, caps, joins; a brush or variable-width stroke', noticed: 'No', happens: GONE, changes: [
-    put(frame, 'blendMode', 'MULTIPLY', 'a blend mode'),
+  { what: 'A layer moved or resized (fixed size); scrolling', noticed: 'No', happens: GONE, changes: [
+    put(frame, 'x', 77, 'a layer moved'), put(frame, 'width', 77, 'resized'), put(root, 'overflowDirection', 'VERTICAL', 'scrolling')] },
+  { what: 'Opacity of a color bound to a variable; a gradient’s angle', noticed: 'No', happens: GONE, changes: [
     { name: 'opacity of a bound color', guide: 'the opacity of a color bound to a variable', on: (m) => !!bound(m), make: (m) => { const n = bound(m); n.fills = n.fills.map((p: any) => ({ ...p, opacity: 0.4 })); } },
-    { name: 'a gradient’s angle', guide: 'a gradient\'s angle', make: async (m) => { const g = { type: 'GRADIENT_LINEAR', gradientStops: [{ position: 0, color: { r: 0, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 1, g: 1, b: 1, a: 1 } }] }; m.fills = [{ ...g, gradientTransform: [[1, 0, 0], [0, 1, 0]] }]; await writeBaseline(m); m.fills = [{ ...g, gradientTransform: [[0, 1, 0], [1, 0, 0]] }]; } },
-    put(root, 'fillStyleId', 'S:mine', 'a color style with the same colors'), put(root, 'dashPattern', [2, 2], 'dashes'), put(root, 'strokeCap', 'ROUND', 'caps'), put(root, 'strokeJoin', 'ROUND', 'joins'),
-    put(frame, 'complexStrokeProperties', { type: 'BRUSH', brushType: 'STRETCH', brushName: 'HEIST' }, 'a brush'), put(frame, 'variableWidthStrokeProperties', { widthProfile: 'WEDGE' }, 'variable-width stroke')] },
-  { what: 'Text link, truncation, OpenType features or trimmed line height; case, underline, paragraph spacing or list on text with no text style', noticed: 'No', happens: GONE, changes: [
-    put(text, 'hyperlink', { type: 'URL', value: 'x' }, 'a link'), over('HYPERLINK', 'a link'), put(text, 'textTruncation', 'ENDING', 'truncation'), put(text, 'openTypeFeatures', { TNUM: true }, 'OpenType features'), put(text, 'leadingTrim', 'CAP_HEIGHT', 'trimmed line height'),
-    plainText('textCase', 'UPPER', 'its case'), plainText('textDecoration', 'UNDERLINE', 'underline'), plainText('paragraphSpacing', 9, 'paragraph spacing'), plainText('listSpacing', 9, 'or list')] },
+    { name: 'a gradient’s angle', guide: 'a gradient\'s angle', make: async (m) => { const g = { type: 'GRADIENT_LINEAR', gradientStops: [{ position: 0, color: { r: 0, g: 0, b: 0, a: 1 } }, { position: 1, color: { r: 1, g: 1, b: 1, a: 1 } }] }; m.fills = [{ ...g, gradientTransform: [[1, 0, 0], [0, 1, 0]] }]; await writeBaseline(m); m.fills = [{ ...g, gradientTransform: [[0, 1, 0], [1, 0, 0]] }]; } }] },
   { what: 'A change made directly on a layer inside a nested component, such as text typed there', noticed: 'No', happens: GONE, changes: [
     put(inst, 'children', [{ id: 'typed', name: 'typed', type: 'TEXT', characters: 'Mine' }], 'such as text typed there')] },
-  { what: 'A prototype link on a layer inside the variant; timing or web address of the variant’s own link', noticed: 'No', happens: GONE, changes: [
-    put(frame, 'reactions', link, 'a link on a layer inside the variant'), { ...put(root, 'reactions', action((a) => ({ ...a, transition: { ...a.transition, duration: 9 } })), 'the timing'), name: 'timing' },
+  { what: 'Timing or web address of the variant’s own prototype link', noticed: 'No', happens: GONE, changes: [
+    { ...put(root, 'reactions', action((a) => ({ ...a, transition: { ...a.transition, duration: 9 } })), 'the timing'), name: 'timing' },
     { name: 'web address', guide: 'web address of the variant\'s own link', make: async (m) => { put(root, 'reactions', link).make(m); await writeBaseline(m); put(root, 'reactions', [{ ...link[0], actions: [{ type: 'URL', url: 'https://example.org' }] }]).make(m); } }] },
-  { what: 'Motion on a layer: an animation, an animation style, a timeline', noticed: 'No', happens: GONE, changes: [
-    put(frame, 'animations', { opacity: { keyframes: [] } }, 'motion on a layer'), put(frame, 'animationStyles', [{ id: 'mine' }], 'motion on a layer'), put(frame, 'timelines', [{ id: 'mine' }], 'motion on a layer')] },
-  { what: 'Annotation, dev status, dev resource, export setting, another plugin’s data', noticed: 'No', happens: GONE, changes: [
-    put(frame, 'annotations', [{ label: 'x' }], 'an annotation'), put(root, 'devStatus', { type: 'READY_FOR_DEV' }, 'a dev status'), put(root, 'getDevResourcesAsync', async () => [{ name: 'Mine', url: 'https://example.com' }], 'a dev resource'),
-    put(root, 'exportSettings', [{ format: 'PNG' }], 'an export setting'), { name: 'another plugin’s data', guide: 'another plugin\'s data', make: (m) => m.setSharedPluginData('another_plugin', 'note', 'mine') }] },
+  { what: 'A timeline', noticed: 'No', happens: GONE, changes: [put(frame, 'timelines', [{ id: 'mine' }], 'a timeline')] },
+  { what: 'Dev resource, another plugin’s data', noticed: 'No', happens: GONE, changes: [
+    put(root, 'getDevResourcesAsync', async () => [{ name: 'Mine', url: 'https://example.com' }], 'a dev resource'), { name: 'another plugin’s data', guide: 'another plugin\'s data', make: (m) => m.setSharedPluginData('another_plugin', 'note', 'mine') }] },
   { what: 'A comment', noticed: 'No', happens: 'Prism3 can’t read comments. What Figma does with one when its layer goes isn’t checked', changes: [], untested: 'a plugin has no way to read a comment, so there is nothing to run' },
-  { what: 'A variable mode set on the variant or a layer; a variable bound to visibility, text or a font', noticed: 'No', happens: GONE, changes: [
-    put(root, 'explicitVariableModes', { a: 'b' }, 'a variable mode'), { ...put(frame, 'explicitVariableModes', { a: 'b' }, 'a variable mode'), name: 'mode on a layer' },
-    { name: 'variable bound to visibility', guide: 'a variable bound to visibility', make: (m) => { const n = frame(m); n.boundVariables = { ...n.boundVariables, visible: alias('mine') }; } },
-    { name: 'variable bound to text', guide: 'visibility, text or a font', make: (m) => { const n = text(m); n.boundVariables = { ...n.boundVariables, characters: alias('mine') }; } },
-    { name: 'variable bound to a font', guide: 'visibility, text or a font', make: (m) => { const n = text(m); n.boundVariables = { ...n.boundVariables, fontFamily: [alias('mine')] }; } }] },
+  { what: 'A variable bound to a font', noticed: 'No', happens: GONE, changes: [
+    { name: 'variable bound to a font', guide: 'a variable bound to a font', make: (m) => { const n = text(m); n.boundVariables = { ...n.boundVariables, fontFamily: [alias('mine')] }; } }] },
   { what: 'An edit accepted, or a variant updated with no record or after being adopted, before this version', noticed: 'No', happens: 'Not marked then, so removed with the size', alone: true, changes: [
     { name: 'accepted before', guide: 'an edit accepted as baseline', make: async (m) => { await accept(m); unmarked(m); } },
     { name: 'updated with no record before', guide: 'a variant updated with no record', make: async (m) => { await unrecorded(m); unmarked(m); } },
@@ -217,7 +220,7 @@ for (const r of ROWS) {
     keep(['small', 'medium'], T);
     const c = await check(T), wrong: string[] = [];
     // Which change it was, for the failure's own line; the row is judged on the result below.
-    for (const [x, m] of on) if (!!(await recordKeepsNow(m, m.name)) !== (r.noticed === 'Yes')) wrong.push(x.name);
+    for (const [x, m] of on) if (!!(await recordKeepsNow(m, m.name, { def: 'tag' })) !== (r.noticed === 'Yes')) wrong.push(x.name);
     const u = await update(c, T, T), line = u.lines.find((l: string) => l.startsWith('tag large')) ?? '';
     if (r.noticed === 'Yes') {
       const want = `tag large kept (15 variants): ${list[0].why ?? EDITED} (${list.length} variant${list.length === 1 ? '' : 's'}).`;

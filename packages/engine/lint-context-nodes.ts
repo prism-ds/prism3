@@ -100,7 +100,8 @@ const CONTEXT_KEYS = new Set(['inverse']);
  * Authored from the RULE, never from `modes.ts` (`docs/34` shape 1): the emitter must not be able to
  * legalise a name by emitting it.
  */
-const ON_GROUNDS = new Set(['fill', 'brand', 'danger', 'success', 'warning', 'info']);
+// `selected-fill` (#5976) is a painted ground of its own: the fill of a selected control, where a button's fill has another ink.
+const ON_GROUNDS = new Set(['fill', 'selected-fill', 'brand', 'danger', 'success', 'warning', 'info']);
 
 /** Suffixes worth naming in the failure message, because each is a different mistake. */
 const ON_REFUSED: Record<string, string> = {

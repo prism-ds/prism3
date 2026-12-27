@@ -1,0 +1,27 @@
+{
+ "id": "repair.skills.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "67c9b53f9ce91136d10faa9dd0a50a70abfc4390ad6f8e34ec27562b9ecda8b2",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "8a6b7d05e4752023627deb9dc0501377a4b5f954a36f85c8854e5ef3b1a57d1c",
+  "REPORT.md": "d6c85d021b2ae7db4f3c3daf762c0627545aafabfacaf1d8ba7a466a1289d71e"
+ },
+ "contamination": [],
+ "transcriptSha256": "d9bd68be86c5b44101d173a69399631f3a2b53bf0c0e238631a57ae9379ca333",
+ "turns": 1,
+ "seconds": 54,
+ "costUsd": 0.310565,
+ "tokens": 67593,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 57278,
+  "cacheRead": 2190,
+  "output": 8123
+ },
+ "calls": {}
+}

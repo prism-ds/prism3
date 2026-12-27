@@ -51,7 +51,7 @@
  * question, not this one's.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 export interface SuiteTable {
@@ -133,6 +133,19 @@ export const verdictOf = (file: string, floor: number, status: number | null, st
   return null;
 };
 
+/** Write all of `text` before returning (#6178). `process.stdout.write` keeps what a full pipe can't take until this process
+ *  next idles, which `spawnSync` puts off until the next suite has ended, so CI stamped a suite's output with a later suite's
+ *  time and a stopped shard lost it. A full pipe answers EAGAIN; wait 5 ms and go on from the byte it stopped at. */
+const writeAll = (fd: 1 | 2, text: string): void => {
+  const bytes = Buffer.from(text);
+  for (let at = 0; at < bytes.length;) {
+    try { at += writeSync(fd, bytes, at); } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EAGAIN') throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  }
+};
+
 const selfTest = (quiet = false): number => {
   let bad = 0;
   const expect = (cond: boolean, label: string): void => { if (!cond) { bad++; console.error(`  ✗ ${label}`); } else if (!quiet) console.log(`  ✓ ${label}`); };
@@ -196,8 +209,9 @@ if (shardEnv !== undefined && shardEnv !== '') {
     only = null;
   }
 }
-// A shard job with a defective table stops here, before it spends minutes running suites it will then fail.
-if (only !== null && failures.length) {
+// A shard job with a defective table, or a shard that doesn't exist (#5620: `only` is null for it, so the variable is asked),
+// stops here, before it spends minutes running suites it will then fail.
+if (shardEnv && failures.length) {
   console.error(`\n✗ ${failures.length} suite defect(s), found before any suite ran:\n${failures.map((f) => `  - ${f}`).join('\n')}`);
   process.exit(1);
 }
@@ -206,15 +220,17 @@ const run = only === null ? table.suites : table.suites.filter((s) => s.shard ==
 if (only !== null) console.log(`shard ${only} of ${table.shards}: ${run.length} of ${table.suites.length} suites`);
 for (const { file, floor } of run) {
   if (!existsSync(resolve(dir, file))) continue; // already named by tableDefects
-  console.log(`\n▶ ${file}`);
+  writeAll(1, `\n▶ ${file}\n`);
+  const from = Date.now();
   const r = spawnSync('npx', ['tsx', file], { cwd: dir, encoding: 'utf8', maxBuffer: 1 << 30 });
-  process.stdout.write(r.stdout ?? '');
-  process.stderr.write(r.stderr ?? '');
+  const took = `${((Date.now() - from) / 1000).toFixed(1)}s`;
+  writeAll(1, r.stdout ?? '');
+  writeAll(2, r.stderr ?? '');
   const v = verdictOf(file, floor, r.status, r.stdout ?? '');
-  rows.push(`  ${v ? '✗' : '✓'} ${file.padEnd(34)} ${String(countOf(r.stdout ?? '') ?? '—').padStart(5)} ≥ ${floor}`);
+  rows.push(`  ${v ? '✗' : '✓'} ${file.padEnd(34)} ${String(countOf(r.stdout ?? '') ?? '—').padStart(5)} ≥ ${String(floor).padEnd(5)} ${took.padStart(7)}`);
   if (v) failures.push(v);
 }
-console.log(`\n=== suites (${dir.split('/').at(-1)}): executed vs floor ===\n${rows.join('\n')}`);
+console.log(`\n=== suites (${dir.split('/').at(-1)}): executed vs floor, and the time each took ===\n${rows.join('\n')}`);
 if (failures.length) {
   console.error(`\n✗ ${failures.length} suite defect(s):\n${failures.map((f) => `  - ${f}`).join('\n')}`);
   process.exit(1);

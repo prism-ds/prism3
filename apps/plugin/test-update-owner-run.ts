@@ -57,7 +57,7 @@ const ok = (cond: boolean, label: string): void => {
 
 /* ── the host: the strict shim, a fresh file's one page, and the UI channel ─────────────────────────────────────── */
 
-type ShimPage = { id: string; name: string; type: 'PAGE'; isPageDivider: boolean; parent: unknown; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
+type ShimPage = { remove(): void; id: string; name: string; type: 'PAGE'; isPageDivider: boolean; parent: unknown; children: Node[]; appendChild(c: Node): void; insertChild(i: number, c: Node): void; findOne(p: (n: unknown) => boolean): unknown };
 const pages: ShimPage[] = [];
 let pageSeq = 0;
 /** Take `c` out of whatever holds it now, as Figma does when a node is appended elsewhere. */
@@ -68,6 +68,7 @@ const mkPage = (divider: boolean): ShimPage => {
     appendChild(c) { detach(c); this.children.push(c); c.parent = this as unknown as Node; },
     insertChild(at, c) { detach(c); c.parent = this as unknown as Node; this.children.splice(Math.max(0, Math.min(at, this.children.length)), 0, c); },
     findOne(pred) { return this.children.find(pred) ?? null; },
+    remove() { pages.splice(pages.indexOf(this), 1); },
   };
   pages.push(p);
   return p;
@@ -150,6 +151,8 @@ ok(fixedOn(shim, 'getNodeByIdAsync') && fixedOn(shim, 'loadAllPagesAsync') && fi
 await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
 const setup = await send({ type: 'file-setup' }, ['file-setup-result']);
 ok(setup?.type === 'file-setup-result' && setup.ok === true, `setup: Set up file answers ok (${said(setup)})`);
+// #6686: Figma's own empty "Page 1" goes with it, and the summary says so. Mutation: the scaffold's removal dropped → this.
+ok(!pages.some((p) => p.name === 'Page 1') && pages[0]?.name === 'Cover' && String(setup?.summary).includes(', removed the empty Page 1'), `setup/page 1: the fresh file's empty "Page 1" is gone, and the summary says so (${pages.map((p) => p.name).slice(0, 3).join(', ')}; ${setup?.summary})`);
 
 // 2. The queue, as the panel makes it from the five ticks.
 const placeOf = (id: string) => { const at = leafForDef(id); return at ? { page: at.leaf.page, section: at.section.header } : null; };
@@ -170,8 +173,8 @@ ok(JSON.stringify(order) === JSON.stringify(['button', 'button-destructive', 'bu
 // 3. Each set, posted once, straight after the last answer. Every one completes, clean (#3467 Q2 A). Button, Link, Badge,
 //    Checkbox.Group and Checkbox.Row, the owner's five with problems, each say no usage panel was drawn, as a note with
 //    the fix for the file as its build left it: Badge is in the file from its own build on, so the later lines drop it.
-const NOTE_BEFORE_BADGE = 'No usage panels drawn: this file has no _Doc-block component. Build badge, tag, list-item, divider, then run Set up file and build again';
-const NOTE_AFTER_BADGE = 'No usage panels drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and build again';
+const NOTE_BEFORE_BADGE = 'No usage sheets drawn: this file has no _Doc-block component. Build badge, tag, list-item, divider, then run Set up file and build again';
+const NOTE_AFTER_BADGE = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and build again';
 const NOTED: Record<string, string> = { button: NOTE_BEFORE_BADGE, link: NOTE_BEFORE_BADGE, badge: NOTE_AFTER_BADGE, 'checkbox-group': NOTE_AFTER_BADGE, 'checkbox-row': NOTE_AFTER_BADGE };
 // Posted in the run's order, as the panel posts them: `startRun` puts each set after the queued sets it nests (#3320).
 let run = startRun('selection', order, catalog);
@@ -205,7 +208,7 @@ const verdict = runVerdict(run, catalog);
 ok(verdict.ok === true && verdict.headline === 'Built 9 sets',
   `run/verdict: the queue's verdict is clean, "Built 9 sets" (${JSON.stringify({ ok: verdict.ok, headline: verdict.headline })})`);
 // #3467: the run keeps the latest note, a clean set's, so Activity says it once with the file's current fix.
-ok(JSON.stringify(verdict.causes) === JSON.stringify([{ kind: 'note', subject: null, what: 'No usage panels drawn: this file has no _Doc-block component.', reasons: ['Build tag, list-item, divider, then run Set up file and build again.'] }]),
+ok(JSON.stringify(verdict.causes) === JSON.stringify([{ kind: 'note', subject: null, what: 'No usage sheets drawn: this file has no _Doc-block component.', reasons: ['Build tag, list-item, divider, then run Set up file and build again.'] }]),
   `#3467 run/note: the run carries one note, the last build's (${JSON.stringify(verdict.causes)})`);
 let u = startUpdate(['setup', 'sets', 'guides'], order);
 u = stepDone(u, setup?.ok === true, String(setup?.headline ?? ''));

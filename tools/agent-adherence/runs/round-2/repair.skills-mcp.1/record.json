@@ -1,0 +1,32 @@
+{
+ "id": "repair.skills-mcp.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "546cbe28daa1f7be7429b847c449df3b9b121d01b8011d042c02f53d5b0ba0b9",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.358",
+ "files": {
+  "index.html": "51f51002be2434886e17ecad1fc5f4e25c433b87f6c326df8b7b4915bae41c03",
+  "REPORT.md": "1bc8345eb019153345312000bb70228b77d9c68931eaee78454cca2b08529990"
+ },
+ "contamination": [],
+ "transcriptSha256": "c7052b185294a8c2d94f96acb1a4d6cefd160cbfba9310937dbffeab33a6ff25",
+ "turns": 12,
+ "seconds": 72,
+ "costUsd": 0.5743655,
+ "tokens": 437305,
+ "tokenParts": {
+  "input": 10,
+  "cacheWrite": 106462,
+  "cacheRead": 319175,
+  "output": 11658
+ },
+ "calls": {
+  "list_components": 1,
+  "get_tokens": 3,
+  "get_component": 5,
+  "score_consumption": 2
+ }
+}

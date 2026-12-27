@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-24",
+  "issue": 4472,
+  "title": "the shadcn theme keeps shadcn's own dark rule, so a light section inside a dark page stays out",
+  "doc": "docs/47-brands-as-modes.md",
+  "section": "4.10"
+}

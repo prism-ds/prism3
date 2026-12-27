@@ -44,6 +44,8 @@ const EXPECTED: Record<string, { slotSettings?: Record<string, unknown>; preferr
   'checkbox-group.items': { slotSettings: { minChildren: 1, allowPreferredValuesOnly: true }, preferred: ['checkbox-row'] },
   'radio-group.items': { slotSettings: { minChildren: 1, allowPreferredValuesOnly: true }, preferred: ['radio-row'] },
   // #1739: Tag.Group's tags, at least one, no ceiling (a filter set grows with the data), only the tag.
+  // #3102: the slot holds a line of tiles, so it cannot be preferred-only.
+  'choice-tile-group.items': { slotSettings: { minChildren: 1 }, preferred: ['choice-tile'] },
   'tag-group.items': { slotSettings: { minChildren: 1, allowPreferredValuesOnly: true }, preferred: ['tag'] },
   'tabs.items': { slotSettings: { minChildren: 1, maxChildren: 6, allowPreferredValuesOnly: true }, preferred: ['tab-item'] },
   'list.items': { slotSettings: { minChildren: 1, allowPreferredValuesOnly: true }, preferred: ['list-item'] },

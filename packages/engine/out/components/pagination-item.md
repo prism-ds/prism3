@@ -105,8 +105,8 @@ Write to the length given; past it, the last column says what the component does
 | `label` | `text` | — | `grow`: stays on one line, and the component widens |
 | `page` | `number` | — | — |
 | `href` | `url` | — | — |
-| `previousLabel` | `text` | — | `grow`: stays on one line, and the component widens |
-| `nextLabel` | `text` | — | `grow`: stays on one line, and the component widens |
+| `previousLabel` | `text` | — | `wrap`: wraps onto more lines |
+| `nextLabel` | `text` | — | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -119,6 +119,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Let Pagination set the current page and each ellipsis
+- Let long previous and next words wrap inside their cells, as in some translations. Keep a page number on one line
 - A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas
 - A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
@@ -142,7 +143,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 87 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

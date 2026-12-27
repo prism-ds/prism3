@@ -39,6 +39,11 @@
           "$value": "{pds3.core.palette.neutral.850}",
           "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.750}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand-subtle": {
           "$type": "color",
           "$value": {
@@ -195,19 +200,9 @@
           "$value": "{pds3.core.palette.neutral.450}",
           "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
         },
-        "success": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.success.500}",
-          "$description": "success border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
-        },
-        "warning": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.warning.500}",
-          "$description": "warning border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
-        },
         "danger": {
           "$type": "color",
-          "$value": "{pds3.core.palette.danger.500}",
+          "$value": "{pds3.core.palette.danger.400}",
           "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "info": {
@@ -586,8 +581,39 @@
               }
             }
           },
+          "overlay": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.10}",
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.20}",
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.20}",
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
+            }
+          },
           "subtle-fill": {
             "hover": {
+              "$type": "color",
+              "$value": {
+                "colorSpace": "srgb",
+                "components": [
+                  0.1725,
+                  0.1725,
+                  0.1804
+                ],
+                "alpha": 0.4,
+                "hex": "#2c2c2e"
+              },
+              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
+            },
+            "pressed": {
               "$type": "color",
               "$value": {
                 "colorSpace": "srgb",
@@ -599,21 +625,7 @@
                 "alpha": 0.502,
                 "hex": "#2c2c2e"
               },
-              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.50`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
-            },
-            "pressed": {
-              "$type": "color",
-              "$value": {
-                "colorSpace": "srgb",
-                "components": [
-                  0.1725,
-                  0.1725,
-                  0.1804
-                ],
-                "alpha": 0.6,
-                "hex": "#2c2c2e"
-              },
-              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
+              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
             },
             "selected": {
               "$type": "color",
@@ -635,12 +647,12 @@
       "disabled": {
         "fill": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.700}",
+          "$value": "{pds3.core.palette.neutral.750}",
           "$description": "Disabled control fill — one muted neutral, any intent"
         },
         "on-fill": {
           "$type": "color",
-          "$value": "{pds3.core.palette.neutral.400}",
+          "$value": "{pds3.core.palette.neutral.450}",
           "$description": "Label, icon or mark on a disabled fill — muted but clears 3:1"
         },
         "text": {
@@ -675,15 +687,10 @@
       },
       "field": {
         "border": {
-          "rest": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
-          },
           "hover": {
             "$type": "color",
-            "$value": "{pds3.core.palette.neutral.300}",
-            "$description": "Form field hover border — four ramp steps stronger than rest, gated at 3:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
+            "$value": "{pds3.core.palette.neutral.200}",
+            "$description": "Form field hover border — five ramp steps stronger than rest, gated at 3:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
           }
         },
         "placeholder": {
@@ -1309,6 +1316,23 @@
                 "$type": "color",
                 "$value": "{pds3.core.palette.neutral.750}",
                 "$description": "neutral interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
+              }
+            },
+            "overlay": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.10}",
+                "$description": "neutral interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)"
               }
             },
             "subtle-fill": {

@@ -16,7 +16,7 @@
  * a see-through color read as a link → `#6063 prism3, dark: …`; `tokenText`'s object line dropped → `… prints no [object Object]`.
  */
 import { brandTheme, buildOverlaySet, buildTree, resolvePreview, EXAMPLE_BRANDS_JSON, type BrandInput, type TreeNode } from '@prism3/engine';
-import { tokenText } from './src/state/token-value';
+import { leafIn, tokenText } from './src/state/token-value';
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -99,6 +99,22 @@ for (const [name, input] of [['prism3', EX.prism3], ['aurora', EX.aurora], ['har
   ok(spring === 'damping 0.9 · stiffness 700', `#6063 a spring prints its numbers (${spring})`);
   const [light, dark] = ['light', 'dark'].map((m) => read(calm, 'motion.easing-role.enter', m));
   ok(light === '0,0,0.2,1' && dark === '0.4,0,0.6,1', `#6063 Harbor's Enter easing on calm in Dark prints 0.4,0,0.6,1 there and 0,0,0.2,1 in Light (${dark}, ${light})`);
+}
+
+// #6173: what no example brand holds today. A mode's own value comes with the mode's own details, on a small tree made here:
+// Dark's width has no `px` of its own, so Light's must not be printed for it. And a tree whose colors are written `rgb()`.
+// MUTATIONS: `leafIn` returning the base's `$extensions` beside a mode's value → the first two; `tokenText` printing the
+// leaf's `hex` where it has one → the `rgb()` arm.
+{
+  const width = { $type: 'dimension', $value: '1rem', $extensions: { prism3: { px: 16, modes: { dark: { $value: '2rem' }, wide: { $value: '3rem', px: 48 } } } } } as TreeNode;
+  const tree = { width, link: { $type: 'dimension', $value: '{width}' } } as TreeNode;
+  const px = (m: string): unknown => leafIn(tree, tree.link, m, 'light')?.$extensions?.prism3?.px;
+  ok(px('light') === 16 && px('wide') === 48 && px('dark') === undefined, `#6173 a mode's value brings its own px, or none, never Light's (${px('light')}, ${px('wide')}, ${px('dark')})`);
+  const said3 = ['light', 'wide', 'dark'].map((m) => tokenText(tree, tree.link, m, 'light'));
+  ok(JSON.stringify(said3) === JSON.stringify(['16px', '48px', '2rem']), `#6173 a mode with no px of its own prints its own value, not Light's 16px (${said3.join(', ')})`);
+  const rgb: TreeNode = buildTree({ ...brandTheme(structuredClone(EX.prism3!)), colorFormat: 'rgb' }).tree, root = rgb[rgb.$extensions.prism3.root as string];
+  const colors = [root.core.palette.primary['600'], root.color.interactive.primary['subtle-fill'].hover].map((n) => tokenText(rgb, n, 'dark', 'light'));
+  ok(colors[0] === 'rgb(0, 84, 200)' && /^rgba\(2, 109, 253, 0\.1\d*\)$/.test(colors[1]!), `#6173 a theme written in rgb() prints rgb() and rgba() (${colors.join(' | ')})`);
 }
 
 console.log(`\n${executed - failed}/${executed} token-value assertions passed.`);

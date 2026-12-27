@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handoffOf, SHADCN_MODES, shadcnFiles, type Handoff } from './web-themes.ts';
+import type { CodeBrand } from './emit-dtcg-overlay';
 import { isEntry } from './entry-point';
 
 // The projector's names, where the gates and `emit-tailwind.ts` have always imported them from.
@@ -57,7 +58,10 @@ export const handoffBrands = (dir = OUT_DIR): string[] =>
 export const readHandoff = (brand: string, dir = OUT_DIR): Handoff => {
   const read = (f: string): Tree => JSON.parse(readFileSync(join(dir, f), 'utf8')) as Tree;
   const overlays: Array<{ mode: string; tree: unknown }> = [];
-  for (const m of Object.values(SHADCN_MODES)) {
+  // A file with an added brand (#4472) says whose each mode is, and its themes read each brand's light and dark too.
+  const map = `${brand}.brands.json`;
+  const brands = existsSync(join(dir, map)) ? JSON.parse(readFileSync(join(dir, map), 'utf8')) as CodeBrand[] : [];
+  for (const m of new Set([...Object.values(SHADCN_MODES), ...brands.slice(1).flatMap((b) => [b.modes.light, b.modes.dark])])) {
     if (!m) continue;
     const f = `${brand}.${m}.overlay.tokens.json`;
     if (!existsSync(join(dir, f))) throw new Error(`${brand}: no ${f} in the handoff`);
@@ -66,7 +70,7 @@ export const readHandoff = (brand: string, dir = OUT_DIR): Handoff => {
   const cssOnly = `${brand}.css-only.json`;
   const web = `${brand}.web.base.tokens.json`;
   if (!existsSync(join(dir, web))) throw new Error(`${brand}: no ${web} in the handoff`);
-  return handoffOf(brand, read(`${brand}.base.tokens.json`), overlays, existsSync(join(dir, cssOnly)) ? read(cssOnly) : {}, read(web));
+  return handoffOf(brand, read(`${brand}.base.tokens.json`), overlays, existsSync(join(dir, cssOnly)) ? read(cssOnly) : {}, read(web), brands);
 };
 
 /** Writes `<out>/shadcn/<brand>.css` and `<brand>.registry-item.json` for every brand in `handoffDir`. */

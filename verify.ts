@@ -120,7 +120,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isEntry } from './packages/engine/entry-point';
 // The chrome suite's shard map (#2898, #3216): the file CI's shards read through `test-chrome.mjs`. Read here, not
@@ -876,6 +876,19 @@ export const GATES: Gate[] = [
     cmd: ws('@prism3/studio', 'lint:contrast'),
   },
   {
+    // #5484: the strip, the panel's toast and Figma's own say what the two lists hold, in words a person can use.
+    id: 'lint-messages',
+    ciStep: 'Every message is in the list, in plain words, with something to do (#5484)',
+    cmd: [...TSX, 'apps/studio/lint-messages.ts'],
+  },
+  {
+    // Folds what is pending in a `$TMPDIR` clone and runs the suites that read a folded tree there, so a note or a case
+    // that would fail the release PR fails in the PR that brings it.
+    id: 'lint-folded-tree',
+    ciStep: 'The next fold passes the suites that read it (#6617)',
+    cmd: engine('lint-folded-tree.ts'),
+  },
+  {
     id: 'typecheck-plugin',
     ciStep: 'Typecheck plugin',
     cmd: ws('@prism3/plugin', 'typecheck'),
@@ -955,6 +968,18 @@ export const GATES: Gate[] = [
     after: ['build-plugin'],
     why: 'it drives the dist/ui.html the plugin build just wrote, in a browser',
     precondition: chromiumPrecondition,
+  },
+  {
+    // #5041 (owner decision, 2026-12-26): builds main's release again beside this tree's and compares how much each does
+    // to open. `after` the builds and suites that read `release/`, because it deletes this tree's and builds it fresh.
+    id: 'plugin-open-speed',
+    ciStep: 'The plugin is not noticeably slower to open than main (#5041)',
+    cmd: ws('@prism3/plugin', 'test:open-speed'),
+    after: ['build-plugin-release'],
+    why: 'it deletes and rebuilds the release/ that step writes',
+    precondition: () => ['valgrind', 'qjs'].some((t) => !(process.env.PATH ?? '').split(delimiter).some((d) => d && existsSync(join(d, t))))
+      ? 'needs valgrind and QuickJS on PATH (Debian or Ubuntu: `apt-get install valgrind quickjs`); on a machine that can\'t have valgrind, CI\'s `plugin` job is the answer'
+      : chromiumPrecondition(),
   },
   {
     // UI redesign S1.2: the new shell's chrome, measured as rendered. It drives BOTH bundles — the

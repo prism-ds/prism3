@@ -129,7 +129,8 @@ const REDUCED_KEPT = new Set(['spin', 'sweep']);
 const MOBILE_QUERY = '@media (max-width: 767.98px)';
 const MOBILE_SHARED = [[':root', null], [':root:not([data-theme])', null], ['[data-theme]', null]];
 const MOBILE_BLOCKS = {
-  prism3: [...MOBILE_SHARED, ['[data-theme="brand-b-dark"]', 'brand-b-dark'], ['[data-theme="brand-b-hc-dark"]', 'brand-b-hc-dark'],
+  // Named, not any `[data-theme]`: an unknown name inside Brand B keeps Brand B's italic (#5953).
+  prism3: [...MOBILE_SHARED.slice(0, 2), ...['light', 'dark', 'hc-dark', 'hc-light'].map((m) => [`[data-theme="${m}"]`, null]), ['[data-theme="brand-b-dark"]', 'brand-b-dark'], ['[data-theme="brand-b-hc-dark"]', 'brand-b-hc-dark'],
     ['[data-theme="brand-b-hc-light"]', 'brand-b-hc-light'], ['[data-theme="brand-b-light"]', 'brand-b-light']],
   harbor: MOBILE_SHARED,
 };

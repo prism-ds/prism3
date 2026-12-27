@@ -62,6 +62,7 @@
  * style guide given no `yieldTo` (the executor's `realYield`) → `main/bound`, `main/note`.
  */
 import { handBack, PACE_MS } from './src/pace';
+import { DocsHost } from './docs-shim';
 
 let failed = 0;
 let executed = 0;
@@ -277,12 +278,14 @@ section('a style guide through main.ts, on a host that runs a 0 ms timer at the 
 const TABLES = 60;
 const cols = Array.from({ length: TABLES }, (_, i) => ({ id: `C:${i}`, name: `c${i}`, modes: [{ modeId: `${i}:0`, name: 'Value' }], defaultModeId: `${i}:0` }));
 const vars = cols.map((c, i) => ({ id: `V:${i}`, name: `${c.name}/100`, variableCollectionId: c.id, resolvedType: 'COLOR', description: '', valuesByMode: { [`${i}:0`]: { r: 1, g: 0, b: 0, a: 1 } } }));
-const SETS = [{ name: '_style-guide-swatches', type: 'COMPONENT_SET', children: [] }, { name: '_style-guide-text-cells', type: 'COMPONENT_SET', children: [] }];
-// One page and no token pages: every table is a named skip, so each costs the run its per-table hand-back and no rows.
+// Every table is drawn, in a file that has the parts' page and the one its colors go on.
+const file = new DocsHost(cols as never, vars as never);
+for (const n of ['Cover', '↳ File Components', '↳ Primitive tokens']) file.page(n);
+const { createFrame, createText, createComponent, combineAsVariants, loadFontAsync } = file.api;
 const root = {
   name: 'throttle test file', type: 'DOCUMENT',
-  get children() { return [{ name: 'Cover', type: 'PAGE', children: [] as unknown[], appendChild: () => undefined, findAllWithCriteria: () => SETS }]; },
-  getSharedPluginData: () => '', setSharedPluginData: () => undefined, findAllWithCriteria: () => SETS,
+  get children() { return file.pages; },
+  getSharedPluginData: () => '', setSharedPluginData: () => undefined, findAllWithCriteria: (c: { types: string[] }) => file.api.root.findAllWithCriteria(c),
 };
 const posted: any[] = [];
 const host: Record<string, unknown> = {
@@ -294,8 +297,7 @@ const host: Record<string, unknown> = {
   currentPage: { name: 'Cover', children: [] },
   loadAllPagesAsync: async () => undefined,
   saveVersionHistoryAsync: async () => ({ id: 'v' }),
-  loadFontAsync: async () => undefined,
-  createFrame: () => ({}),
+  createFrame, createText, createComponent, combineAsVariants, loadFontAsync,
   variables: { getLocalVariableCollectionsAsync: async () => cols, getLocalVariablesAsync: async () => vars, setBoundVariableForPaint: (p: unknown) => p },
   getLocalTextStylesAsync: async () => [],
   getLocalEffectStylesAsync: async () => [], getLocalPaintStylesAsync: async () => [], getLocalGridStylesAsync: async () => [],

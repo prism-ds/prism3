@@ -342,7 +342,7 @@ export const docsToClean = (check: AgentResult | null): number | null => {
 };
 /** DRAFT (#4994), in prune's approved shape. */
 export const cleanDocsQuestion = (n: number | null, of: unknown, fileName?: unknown): string => {
-  const many = of === 'specs' ? 'specs' : of === 'tables' ? 'style-guide tables' : 'usage panels';
+  const many = of === 'specs' ? 'specs' : of === 'tables' ? 'style-guide tables' : 'usage sheets';
   return [
     `Remove ${many} from ${fileLabel(fileName)}?`,
     n === null ? `panels-clean will remove the ${many} its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.`

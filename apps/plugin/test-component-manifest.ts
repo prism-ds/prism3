@@ -177,7 +177,7 @@ try { writeManifest(root, huge); } catch (e) { refused = (e as Error).message; }
 ok(/over Figma's 100000/.test(refused) && root.getSharedPluginData(MANIFEST_NS, MANIFEST_KEY) === '{not json', `#4469 store/ceiling: an oversize record is refused by name and nothing is written — ${refused}`);
 
 console.log('7. the skill names the record the plugin writes');
-const skill = readFileSync(join(ROOT, 'skills/prism3-rebind/SKILL.md'), 'utf8');
+const skill = readFileSync(join(ROOT, 'skills/prism3-rebind/before-you-write.md'), 'utf8');
 ok(skill.includes(`getSharedPluginData('${MANIFEST_NS}', '${MANIFEST_KEY}')`), `#4469 skill/key: prism3-rebind reads getSharedPluginData('${MANIFEST_NS}', '${MANIFEST_KEY}')`);
 
 console.log(failures ? `\n❌ ${failures} FAILED — ${executed} assertions executed` : `\n✅ ALL PASS — ${executed} assertions executed`);

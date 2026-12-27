@@ -61,11 +61,13 @@ export type RolePair = {
 };
 const keyOf = (c: ContrastCheck): string => (c.pair === 'own' ? c.role : `${c.role}@${c.pair}`);
 
-/** A ground's hex in a mode: a role's, or a ramp step's (`neutral.050`). */
-export type GroundHex = (mode: PairMode, ground: string) => string | null;
+/** A ground's hex in a mode: a role's, a ramp step's (`neutral.050`), or plain `white` or `black`, the contrast floor's name
+ *  when a brand's second surface is one (#6236). Every page reads a ground here, as the engine's `overrideGroundRgb` does. */
+export type GroundHex = (mode: { readonly roles: Readonly<Record<string, { readonly hex: string } | undefined>> }, ground: string) => string | null;
 export const groundHexer = (paletteHex: (palette: string, step: string) => string | null): GroundHex => (m, g) => {
   const r = m.roles[g];
   if (r) return r.hex;
+  if (g === 'white' || g === 'black') return g === 'white' ? '#ffffff' : '#000000';
   const i = g.lastIndexOf('.');
   return i > 0 ? paletteHex(g.slice(0, i), g.slice(i + 1)) : null;
 };

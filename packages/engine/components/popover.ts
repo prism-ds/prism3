@@ -17,7 +17,7 @@
  *
  * Dialog's arrangement, smaller and with no dividers: a header (the title beside the close button, top-aligned, Q262 A),
  * the body (a native slot, #2417) and an optional footer that nests a Button group (Q363). The close button is
- * FlushIconButton.Neutral at small, the close glyph, as Dialog's is at medium (Q385 A). Mints no new subcomponent.
+ * FlushIconButton (neutral) at small, the close glyph, as Dialog's is at medium (Q385 A). Mints no new subcomponent.
  *
  * ── THE BUILT WIDTH ─────────────────────────────────────────────────────────────────────────────────────────────
  *
@@ -139,11 +139,11 @@ export const popover: ComponentDef = {
       },
       close: {
         kind: 'nest',
-        nests: 'flush-icon-button-neutral',
+        nests: 'flush-icon-button',
         optional: true,
-        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'default', state: 'rest' } },
+        nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'default', tone: 'neutral', state: 'rest' } },
         overrides: { swaps: { icon: 'close' } },
-        note: 'The close button: a FlushIconButton.Neutral, flush, small, labeled "Close", always showing the close icon. Shown by default.',
+        note: 'The close button: a neutral FlushIconButton, flush, small, labeled "Close", always showing the close icon. Shown by default.',
       },
       body: {
         kind: 'box', mirror: 'reverses',
@@ -343,13 +343,13 @@ export const popover: ComponentDef = {
     primaryPurpose: 'Show extra detail or a short task beside the control that opened it, without blocking the page.',
     whenToUse: 'The user presses a button to see a few details, an explanation, a set of links or a short form that belongs next to that button, and the page should stay usable while it is open.',
     avoidWhen: 'The user must decide or finish before going on (a dialog), the content is a hint shown on hover (a tooltip), the content is a list of actions (a menu), or the content can sit in the page (an accordion).',
-    commonPartners: ['button', 'button-neutral', 'icon-button', 'icon-button-neutral', 'flush-icon-button-neutral', 'button-group', 'link', 'text-field', 'select', 'checkbox-group'],
+    commonPartners: ['button', 'button-neutral', 'icon-button', 'icon-button-neutral', 'flush-icon-button', 'button-group', 'link', 'text-field', 'select', 'checkbox-group'],
     triggerKeywords: ['popover', 'popup', 'flyout', 'floating panel', 'anchored panel', 'toggletip', 'info popover', 'filter popover'],
     generationPriority: 2,
   },
 
   composition: {
-    composesWith: ['flush-icon-button-neutral', 'button-group'],
+    composesWith: ['flush-icon-button', 'button-group'],
     alternativeTo: ['dialog', 'tooltip', 'menu'],
     replacesPatterns: ['an absolutely positioned div with a hand-written click-outside handler', 'a dialog used for a few lines of detail'],
     supersededBy: [],

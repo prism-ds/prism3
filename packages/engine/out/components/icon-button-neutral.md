@@ -88,7 +88,7 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 ## Related components
 
 - **Built from:** `focus-ring`, `spinner`
-- **Instead, consider:** `button-neutral`, `flush-icon-button-neutral`
+- **Instead, consider:** `button-neutral`, `flush-icon-button`
 - **Often used with:** `icon`, `popover`, `menu`, `tooltip`
 - **Replaces:**
   - `div[role=button]` wrapping an icon
@@ -120,7 +120,7 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 
 Generated from the plan that builds the design-file component: 216 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

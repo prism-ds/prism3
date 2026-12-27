@@ -1,7 +1,7 @@
 /**
  * The component pages' data (#5983): which components get a page on the docs site, and the text each page may show.
- * Read from the engine's committed output, `packages/engine/out/components/components.ai.json`, never typed here. Data
- * only: nothing is drawn or served from it yet.
+ * Read from the engine's committed output, `packages/engine/out/components/components.ai.json`, never typed here.
+ * `docs-components.mjs` draws the pages.
  *
  * `FIELDS` is an allow-list, so a field the engine adds stays off the site until someone puts it here, and
  * `test-docs-components.ts` fails by name until that choice is made. Left out on purpose: `ai.triggerKeywords` and

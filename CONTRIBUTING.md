@@ -373,6 +373,12 @@ npm run test:chrome-shards -w @prism3/studio # #2898: AFTER test:chrome. Every s
 npm run test:export-parity -w @prism3/studio # #2351 gap 1: the web and plugin token exports of every
 npm run test:plays-the-data -w @prism3/studio # #4571 PR 3: the motion stage plays the engine's data.
 npm run lint:contrast -w @prism3/studio     # studio chrome clears its own contrast floors — STATIC, the
+npx tsx apps/studio/lint-messages.ts
+                                          # EVERY MESSAGE IS IN THE LIST (#5484): the strip, the panel's
+                                          # toast and Figma's own, in plain words, with something to do
+npx tsx packages/engine/lint-folded-tree.ts
+                                          # THE NEXT FOLD PASSES (#6617): folds what is pending in a scratch
+                                          # clone and runs the suites that read a folded tree on the result
 npm run lint:live-css -w @prism3/studio     # no LIVE styles.css rule was removed (#2201) — STATIC
 npm run check:live-css-accept -w @prism3/studio # that accept path, end to end (#4902): `--accept
 npm run typecheck -w @prism3/plugin      # BOTH contexts — main (no DOM) and ui (no figma.*)
@@ -380,6 +386,8 @@ npm run test      -w @prism3/plugin      # write / readback / persist / float / 
 npm run build     -w @prism3/plugin      # dist/main.js must contain 0 `node:` builtins — asserted by
 npm run build:release -w @prism3/plugin  # THE RELEASE BUILD (#2530, owner Q239 A): release/, with PRISM3_DEV
 npm run test:start -w @prism3/plugin     # the plugin's START MOMENT (#1197): "+ New brand" and a
+npm run test:open-speed -w @prism3/plugin # THE PLUGIN DOESN'T GET SLOWER TO OPEN (#5041): this release build
+                                          # against main's, built again; needs valgrind and QuickJS
 npm run test:roundtrip -w @prism3/plugin # THE COMPONENT ROUND-TRIP (#874): build every projected def,
 npm run test:verdict -w @prism3/plugin   # every terminating condition of a component build reaches a
 npx tsx apps/plugin/lint-unclaimed-defaults.ts

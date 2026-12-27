@@ -40,7 +40,7 @@ import { MARKS, type EffectValue, type LayerPlace, type LayerRef, type LayerScan
 export { MARKS } from './layer-scan-types';
 export type { EffectValue, LayerPlace, LayerRef, LayerScan, LayerScanProgress, Mark, TextValue, ValueCategory, ValueRow, ValueUse } from './layer-scan-types';
 
-type Node = {
+export type Node = {
   readonly id: string; readonly type: string; readonly name: string; readonly parent?: Node | null;
   readonly children?: readonly Node[]; readonly [field: string]: unknown;
 };
@@ -75,6 +75,12 @@ const ownMarks = (n: Node): number =>
   (n.type === 'INSTANCE' ? bit('instance') : 0) | (n.visible === false ? bit('hidden') : 0) | (n.locked === true ? bit('locked') : 0)
   | (String(n.name).startsWith(PROTECTED_DEFAULTS.originalPrefix) ? bit('original') : 0);
 const pageMarks = (p: Node): number => (String(p.name).includes(PROTECTED_DEFAULTS.finalPageContains) ? bit('final') : 0);
+/** Every mark on a layer: its own, and those of the layers and the page around it. */
+export const marksOf = (n: Node): Mark[] => {
+  let bits = 0;
+  for (let p: Node | null | undefined = n; p && p.type !== 'DOCUMENT'; p = p.parent) bits |= p.type === 'PAGE' ? pageMarks(p) : ownMarks(p);
+  return MARKS.filter((m) => bits & bit(m));
+};
 const withModes = (modes: Record<string, string>, more: unknown): Record<string, string> =>
   (isObj(more) && Object.keys(more).length ? { ...modes, ...(more as Record<string, string>) } : modes);
 
@@ -88,7 +94,7 @@ const namesOf = async (n: Node): Promise<string[]> => {
 };
 
 /** Every value one layer holds. Throws when the layer can't be read, and then nothing of it is kept. */
-const valuesOf = (n: Node, role: { icon: boolean; button: boolean }): Found[] => {
+export const valuesOf = (n: Node, role: { icon: boolean; button: boolean }): Found[] => {
   const out: Found[] = [];
   const isText = n.type === 'TEXT';
   const paints = (field: 'fills' | 'strokes', list: unknown, styleId: unknown, at?: [number, number]): void => {

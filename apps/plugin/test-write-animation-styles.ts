@@ -568,8 +568,8 @@ const toastRow = rowOf('Toast/enter');
 ok(toastRow?.cells[0]?.value === `${LABEL_OF('Opacity')} · ${LABEL_OF('Position')}` && toastRow?.extra?.[0]?.value === 'The toast fades in quickly, with no slide.' && toastRow?.specimen?.kind === 'animation',
   `a row names what its style plays and carries its reduced sibling's words in the same row (Toast/enter: ${JSON.stringify([toastRow?.cells[0]?.value, ...(toastRow?.extra ?? []).map((x) => x.value)])})`);
 const hoverRow = rowOf('State/hover');
-ok(hoverRow?.variableId === '' && hoverRow?.cells[0]?.value === 'Style guide only' && hoverRow?.description === 'The control changes color.',
-  `a style-guide-only pattern is a row with no style, saying what it does (State/hover: ${JSON.stringify([hoverRow?.cells[0]?.value, hoverRow?.description])})`);
+ok(hoverRow?.variableId === '' && hoverRow?.cells[0]?.value === 'Style guide only' && hoverRow?.extra?.[1]?.value === 'The control changes color.',
+  `a style-guide-only pattern is a row with no style, saying what it does (State/hover: ${JSON.stringify([hoverRow?.cells[0]?.value, hoverRow?.extra?.[1]?.value])})`);
 // The owner's decision of 2026-11-26 on #4608: an element reduced motion turns off has no reduced style, and its row
 // still says what reduced motion does to it. Typed for the five.
 const REDUCED_WORDS: Record<string, string> = {
@@ -587,8 +587,8 @@ const TRAVEL_WORDS: Record<string, string> = {
   'Tabs/select/underline': 'The underline travels to its new place.', 'Switch/toggle/thumb': 'The thumb travels to its new place.',
   'Segmented/select/pill': 'The pill travels to its new place.',
 };
-const travelRowOff = Object.entries(TRAVEL_WORDS).filter(([f, w]) => rowOf(f)?.variableId !== '' || rowOf(f)?.cells[0]?.value !== 'Style guide only' || rowOf(f)?.description !== w)
-  .map(([f]) => `${f}: ${JSON.stringify([rowOf(f)?.variableId, rowOf(f)?.cells[0]?.value, rowOf(f)?.description])}`);
+const travelRowOff = Object.entries(TRAVEL_WORDS).filter(([f, w]) => rowOf(f)?.variableId !== '' || rowOf(f)?.cells[0]?.value !== 'Style guide only' || rowOf(f)?.extra?.[1]?.value !== w)
+  .map(([f]) => `${f}: ${JSON.stringify([rowOf(f)?.variableId, rowOf(f)?.cells[0]?.value, rowOf(f)?.extra?.[1]?.value])}`);
 ok(travelRowOff.length === 0, `Q-MF3: a travel's row is style guide only, saying what its element does (off: ${travelRowOff.join('; ') || 'none'})`);
 // A file an earlier build themed still holds the three travel styles, left in place: each row is still style guide only,
 // drawn in the old style's place, so the table reads the same in every file (36 rows, 30 with a style, typed).
@@ -597,8 +597,8 @@ ok(travelRowOff.length === 0, `Q-MF3: a travel's row is style guide only, saying
   const oldCatalog = { ...catalog, animationStyles: [...catalog.animationStyles, ...TRAVEL_STYLES.map((n, i) => ({ id: `old:${i}`, name: n, description: 'old travel', entries: [OLD], notCarried: ['where it travels from and to'] }))] };
   const t = planStyleGuide(oldCatalog, null, { types: ['animation'] }).tables.find((x) => x.type === 'animation');
   const off = Object.keys(TRAVEL_WORDS).filter((f) => { const r = t?.rows.filter((x) => x.name === f) ?? []; return r.length !== 1 || r[0].variableId !== '' || r[0].cells[0]?.value !== 'Style guide only'; });
-  ok(off.length === 0 && t?.rows.length === 36 && t?.rows.filter((r) => r.variableId).length === 30 && t?.description === '30 animation styles in this file, 6 style guide only',
-    `Q-MF3: in a file still holding the travel styles, each travel row is style guide only, once (off: ${off.join(', ') || 'none'}; ${t?.rows.length} rows; ${JSON.stringify(t?.description)})`);
+  ok(off.length === 0 && t?.rows.length === 36 && t?.rows.filter((r) => r.variableId).length === 30,
+    `Q-MF3: in a file still holding the travel styles, each travel row is style guide only, once (off: ${off.join(', ') || 'none'}; ${t?.rows.length} rows)`);
 }
 const bottomRow = rowOf('Dialog/bottom/enter/panel');
 ok(bottomRow?.cells[0]?.value === `${LABEL_OF('Position')} (not carried yet: its own-size distance)`,

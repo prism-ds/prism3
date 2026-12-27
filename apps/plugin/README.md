@@ -317,6 +317,15 @@ Rules, all enforced in the config + `test-file-setup.ts`:
   labels only, no content.
 - **Dividers are native** — `figma.createPageDivider()` (default name `---`, `isPageDivider` true), matched
   back by the flag, not the name (so a repeated `---` is not an idempotency hazard). One before each section.
+- **The canvas is #F7F7F7** (#6692), written when a page is made. Update file also sets it on a page Prism3 made that
+  is still exactly the white it was given before; a page with any other color stays. Each page is marked in its shared
+  plugin data (`prism3` / `pageCanvas`) when it is made or an update has been over it, and a marked page is never
+  recolored, so white set by hand stays too. In a file from before the mark, white set by hand before its first update
+  can't be told from Prism3's own and is recolored that once. A divider has no canvas.
+- **Figma's own empty "Page 1" goes** (#6686), last, once Prism3's pages are there. It is the only page a setup or a build
+  deletes: it must have that name in English, no layer and no guide, and not be the only page. A canvas
+  color someone chose doesn't keep it, and neither does a pinned comment, which a plugin can't read. A component build does the
+  same in a file with no Cover.
 - **`↳ ` prefix** (U+21B3 + space) on every component page; `Cover` and the section headers have none.
 - **Components and Subcomponents pages are alphabetical** (#2568, owner decisions Q260 A and Q265 B), each
   section within itself, by visible name without the `↳ `, case-insensitive — the section's `alphabetical`
@@ -392,6 +401,12 @@ components, by family lead (`src/output-choice.ts`, kept in the Docs record, `sr
 `docs-select` and every draw read it. A record from before the choice reads as Chosen with the specs the file holds, settled by
 the file's next in-place update or specs draw. A spec with no usage panel beside its set takes the panel's place (#5412); a draw the choice leaves out is
 refused (#5416). `test-docs-choices.ts` holds it.
+
+**What each Docs output is in the file (#4882).** `docs-state-request` is answered by `docs-state`: a row each for the style
+guides, usage, specs and the cover, saying what is drawn, to draw, out of date and why, and why its last draw failed
+(`src/docs-state.ts`). It works from the read Update file's rows count from, by the same rules, so the two agree, and loads no
+page while that read stands. With `edits`, a second answer adds what somebody edited by hand, which walks every drawn layer. A
+failure's reason is kept while the plugin is open. `test-docs-state.ts` and `test-docs-choices.ts` § 8 and § 10 hold it.
 
 **The usage panel (#846 phase 2, wireframe approved 2026-10-19).** Beside every set the furniture labels, a build or an
 update draws the component's usage doc as a frame at least 560px wide, 40px right of the set and top-aligned with it
@@ -503,8 +518,8 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   tsconfigs): the command envelope `{v, id, cmd, args, issuedAt}`, the result envelope
   `{v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result|error, progress?}`, the
   commands (`AGENT_COMMANDS`: `status`, `apply-theme`, `build-components`, `file-setup`, `style-guide`, `prune`,
-  `readback`, `update-components`, `capture-baseline`, `adopt-members`, `draw-specs`, the four read-only node
-  commands below, `activity`, `panels-clean`, `docs-select`, `context` and `set-override`) and the validation both transports share. Unknown command, wrong version and malformed args are failed results,
+  `readback`, `update-components`, `update-file`, `capture-baseline`, `adopt-members`, `draw-specs`, the panel's own
+  actions, the read-only commands and the layer writes below; the whole list is `docs/public/reference/commands.json`) and the validation both transports share. Unknown command, wrong version and malformed args are failed results,
   never silence.
 - ✅ **Color overrides** (#3394, Q3394.1–.7 A) — `set-override` (`src/set-override.ts` plans, `main.ts`'s `setOverride`
   writes) changes Theme color overrides: 1 to 32 changes, all or nothing, judged on the final state. A preview writes
@@ -528,7 +543,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
   `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
 - ✅ **`panels-clean` of the style-guide tables** (#4994) — `of: 'tables'` counts, then with a confirm removes, the tables
-  nobody has changed (`untouchedTables`) and nobody has annotated, linked or locked (`carriesNotes`), only while Docs ›
+  nobody has changed, annotated, linked or locked (`untouchedTables`), only while Docs ›
   Style guides is None, after a named version. Every `panels-clean` confirm echoes the `previewHash` its count gave in this
   same window. Tables go only where the person can be asked: not through the mailbox. While style guides
   are kept, the tables Clean up offers are ones a person changed, moved or copied, so an agent is refused and a person
@@ -631,6 +646,16 @@ The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress
 brand's variables and styles in this file (`src/match-targets.ts`). `select-layers` selects the layers that hold one value.
 It writes nothing.
 
+**Remap writes what was matched** (`src/remap-apply.ts`), on `remap-apply`: a named version first, then each layer once, read
+again just before so that one edited since the scan is left alone. It holds the file as every write does, pauses as a scan does,
+and stops after the layer in hand on `remap-stop`. It answers with `remap-progress`, then one `remap-result`, which is also its row
+in History: what changed, what did not, and why. Instances are never touched. While it runs and another
+page is open, the Updates rail shows it, with its own Stop.
+
+**A run keeps its matches in the file** (`src/remap-saved.ts`), as shared plugin data on the document, once it has changed a
+layer. `remap-saved-read` asks for them, answered with `remap-saved`, which also comes just before each scan's result and after a
+run. The page fills one in when the same value turns up, and only where the role is still what it was when it was matched.
+
 **What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
 Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this
 Figma file" uses it, and so does Remap. Selection stands while something is selected and This page when nothing is; Whole file
@@ -638,9 +663,18 @@ never stands unless picked. While a control is on screen the panel sends `scan-s
 with `scan-scope`: names, types and sizes, now and as the selection moves, and never what a frame holds. So nothing is read
 until Scan is pressed, and the control states no layer count. `select-frame` selects a picked frame.
 
+**Matches not applied yet stay on this computer** (R5 A), in `figma.clientStorage`, by the rules of the panel's unsaved work
+(`src/kept-edits.ts`, under `prism3:remap-left:`): 30 days, and nothing written to the file. The panel sends its own with
+`remap-keep` as each match is made, since closing a plugin can't wait. The first `remap-saved-read` of a session is also answered
+with `remap-left`, what earlier sessions left. Studio's `state/remap-left.ts` keeps a record of every answer and draws
+the list from it: a scan, stopped or not, a tick and closing never take a match out.
+
+**`layer-scan-changed`** says once that what the last layer scan read has changed (`src/scan-changed.ts`), from `nodechange` on
+the pages it read. Moving or resizing a layer doesn't count. Development builds only.
+
 **Remap's page is in the development build only.** `apps/studio/src/shell/remap.ts` is the rail's seventh area, after Docs:
-the scope control, the scan with Stop, and the found list. It can't match or apply yet, so `PRISM3_DEV` guards its rail
-entry (`shell/pages.ts`) and its page (`shell/frame.ts`, `main.ts`), esbuild drops both from the two releases, and
+the scope control, the scan with Stop, the matches with their preview, Apply with Stop, and the result. `PRISM3_DEV` guards its rail
+entry (`shell/pages.ts`) and its page (`shell/frame.ts`, `main.ts`), and the write itself (`src/main.ts`). esbuild drops them from the two releases, and
 `lint-release-bundle.ts` fails by name (`dev-remap-tile`, `dev-remap-page`) if either comes back. Shipping it is taking
 those guards out. With seven areas the rail tightens its tiles below 466px (`rail.ts` `fit`), so they all fit at 380 × 420.
 
@@ -708,7 +742,7 @@ return out;
   executor builds from, never written by hand; a variant's default is the set's first member, its `defaultVariant`.
 - ✅ **Parity** — `test-component-manifest.ts` lays the whole catalog's manifest against the committed component
   contract, and `test-build-completed.ts` proves the real `main.ts` writes it on a build and an update and answers
-  Export manifest (Docs › Spec drawings). How an agent reads it: `skills/prism3-rebind`, section 2.
+  Export manifest (Docs). How an agent reads it: `skills/prism3-rebind`, section 2.
 - Standalone components (the icons, the spinner) have no set, so they are not listed.
 
 ## ⚠️ The plugin does NOT auto-update when the web UI changes

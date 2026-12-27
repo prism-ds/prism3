@@ -48,7 +48,7 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright';
 import { boundEvaluates } from './test-bounded.mjs';
 import { buildChromeCss, chromeCss } from './chrome/esbuild-plugin.mjs';
-import { maintainerProsePlugin, specsChunkExternal, webEntryPoints } from './component-specs-build.mjs';
+import { maintainerProsePlugin, webOnly, webEntryPoints } from './component-specs-build.mjs';
 import { minifyCss } from './chrome/minify-css.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -121,7 +121,7 @@ const blank = { name: 'no-css', setup(b) {
 } };
 const webCode = (await build({
   entryPoints: webEntryPoints(HERE), outdir: join(HERE, 'dist'), bundle: true, format: 'esm', write: false, minify: true, logLevel: 'silent',
-  define: { PRISM3_HOST: "'web'", PRISM3_BUILD: "'test'", PRISM3_TEST_HOOKS: 'false', PRISM3_NETWORK: 'true' }, plugins: [blank, specsChunkExternal(), maintainerProsePlugin],
+  define: { PRISM3_HOST: "'web'", PRISM3_BUILD: "'test'", PRISM3_TEST_HOOKS: 'false', PRISM3_NETWORK: 'true' }, plugins: [blank, ...webOnly(), maintainerProsePlugin],
 })).outputFiles.map((f) => f.text).join('\n');
 const named = new Set(webCode.match(/p3-[\w-]+/g) ?? []);
 const starts = [...named].filter((n) => n.endsWith('-'));

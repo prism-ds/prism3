@@ -21,12 +21,13 @@ Shown on the default member: intent `neutral`.
 
 1. **Container** — The toast: the inverse surface, its shadow and its corners. It is never shorter than a medium control, and holds the message on the start side and the action and close button on the end side.
 2. **Content** — The glyph and the message. It takes the width the action and close button do not.
-3. **Glyph cell** — One line of the message tall, centering the glyph on the message's first line.
-4. **Success glyph** — The success glyph, a check in a solid circle, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.
-5. **Message** — The message. It wraps onto a second line rather than truncating.
-6. **Controls** — The action and the close button, at the end edge.
-7. **Action** (optional) — The action: a Button, text, small, on the inverse surface, reading "Action" until a designer names it. Off by default.
-8. **Close** (optional) — The close button: a FlushIconButton.Neutral, flush, small, showing the close glyph and named "Dismiss". On by default.
+3. **Glyph cell** — Holds the glyph, centered on the message's first line.
+4. **Title cell** — Holds the title, so the space that centers its first line hides with it.
+5. **Title** — The message: a Title, body, small, on the inverse surface. It wraps onto a second line rather than truncating.
+6. **Success glyph** — The success glyph, a check in a solid circle, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.
+7. **Controls** — The action and the close button, at the end edge.
+8. **Action** (optional) — The action: a Button, text, small, on the inverse surface, reading "Action" until a designer names it. Off by default.
+9. **Close** (optional) — The close button: a neutral FlushIconButton, flush, small, showing the close glyph and named "Dismiss". On by default.
 
 ## Styles
 
@@ -59,10 +60,10 @@ Use a Toast to confirm something the user did, when the page already shows the c
 ## Accessibility
 
 - **Keyboard:** F6 moves focus into the notifications region, to the newest toast's first control. Tab moves between the action and the close button. Escape or Shift+F6 returns focus to where it was. Enter and Space act on the focused button.
-- **Focus:** Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex="-1"`.
-- **Screen readers:** The toast sits in one shared `role="status"` live region (polite, `aria-atomic="true"`), inside a landmark labeled "Notifications". The toast itself takes no role and never takes focus.
+- **Focus:** Showing a toast never moves focus. Focus enters only by F6, and Escape returns it. When a toast closes with focus inside it, focus goes back to where it was before F6, unless the action moves it. If that control is gone, it goes to the main region, given `tabindex="-1"`, or to the open dialog.
+- **Screen readers:** The toast sits in one shared `role="status"` live region (polite, `aria-atomic="true"`), inside a landmark labeled "Notifications". While a modal dialog is open, it sits in the dialog's own. The toast itself takes no role and never takes focus.
 
-  The live region is role="status" with aria-atomic="true", present and empty from app start. The success glyph is aria-hidden. The close button's accessible name is "Dismiss" and the region's label is "Notifications"; both are translatable. Nothing mirrors in motion.
+  The live region is role="status" with aria-atomic="true", present and empty from app start (in a modal dialog, from when it opens). The success glyph is aria-hidden. The close button's accessible name is "Dismiss" and the region's label is "Notifications"; both are translatable. Nothing mirrors in motion.
 
 ### WCAG
 
@@ -99,7 +100,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `button`, `flush-icon-button-neutral`
+- **Built from:** `button`, `flush-icon-button`, `title`
 - **Instead, consider:** `dialog`, `field-message`, `banner`
 - **Replaces:**
   - an `alert()` after a save
@@ -108,7 +109,9 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
+- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it. It is the dialog's message region, not the toast's
+- A toast shows above an open dialog's scrim, in its usual place on the screen: not in the panel, and without waiting. Give each modal `<dialog>` a toast region of its own, outside the panel: a `<section aria-label="Notifications" popover="manual">` holding an empty `role="status"`, shown with `showPopover()` right after `showModal()` and hidden with `hidePopover()` when it closes (left open, it draws under the scrim the next time). Clear the popover's default box and place it as the page's region. Move a showing toast into the top dialog's region, and on again when that dialog closes or is removed, without playing its entrance again
+- While a dialog is open: call `preventDefault()` on an Escape keydown in the toast, or the dialog closes too. F6 goes to the top dialog's region. A press in the toast counts as inside the dialog. The main region is inert, so focus that would go there goes to the dialog (`tabindex="-1"`)
 - Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other
 - Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
@@ -128,7 +131,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 2 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -136,7 +139,8 @@ The token names here are the ones the default brand settings bind. A brand's own
 | --- | --- | --- |
 | `container` | frame | every member |
 | `container/content` | frame | every member |
-| `container/content/message` | text | every member |
+| `container/content/titleCell` | frame | every member |
+| `container/content/titleCell/title` | instance | every member |
 | `container/controls` | frame | every member |
 | `container/controls/action` | instance | every member |
 | `container/controls/close` | instance | every member |
@@ -155,17 +159,10 @@ Keyed by nothing: one row covers every member.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.100` / `space.100` / `space.200` | `space.100` | — | — | — | min height `size.md.height`; build width 360px (literal); radius `radius.xl` |
 | `container/content` | — | `space.150` | — | — | — | — |
+| `container/content/titleCell` | computed: max(0, icon.size.sm − one title line) ÷ 2 / — / — / — | — | — | — | — | — |
 | `container/controls` | — | `space.050` | — | — | — | — |
-| `container/content/glyphCell` | — | — | — | — | — | min height `type.body.sm.line-box` |
+| `container/content/glyphCell` | computed: max(0, one title line − icon.size.sm) ÷ 2 / — / — / — | — | — | — | — | — |
 | `container/content/glyphCell/successGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-
-### Type
-
-Keyed by nothing: one row covers every member.
-
-| Members | Part | Text style |
-| --- | --- | --- |
-| every member | `container/content/message` | `type.body.sm.default` |
 
 ### Color
 
@@ -176,7 +173,6 @@ Keyed by `intent`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.inverse.background.primary` | — | — | — |
-| `container/content/message` | — | — | `color.inverse.text.primary` | — |
 
 **intent=success**
 
@@ -184,17 +180,16 @@ Keyed by `intent`.
 | --- | --- | --- | --- | --- |
 | `container` | `color.inverse.background.primary` | — | — | — |
 | `container/content/glyphCell/successGlyph` | — | — | — | `color.inverse.icon.success` |
-| `container/content/message` | — | — | `color.inverse.text.primary` | — |
 
 ### Nesting and properties
 
+- `container/content/titleCell/title` nests `title` at `ramp=body, size=small, weight=regular, surface=inverse`
 - `container/controls/action` nests `button` at `appearance=text, size=small, surface=inverse, inset=default, state=rest, leading icon=false, trailing icon=false`
-- `container/controls/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=inverse, state=rest`
+- `container/controls/close` nests `flush-icon-button` at `shape=flush, size=small, surface=inverse, tone=neutral, state=rest`
 - `container/content/glyphCell/successGlyph` nests `icon/status-success-solid`
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `message` | text | `Status message` |
 | `action` | boolean | `false` |
 | `close` | boolean | `true` |
 

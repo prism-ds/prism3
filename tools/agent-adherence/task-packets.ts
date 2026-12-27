@@ -1,7 +1,7 @@
 /**
  * THE TASK PACKETS (#6288): the exact text a session is sent, for each task (`tasks.ts`) at each layer.
  *
- *   npx tsx tools/agent-adherence/task-packets.ts           # write round-2.packets.json, each packet's length and sha256
+ *   npx tsx tools/agent-adherence/task-packets.ts           # write round.packets.json, each packet's length and sha256
  *   npx tsx tools/agent-adherence/task-packets.ts --check   # exit 1 when a packet differs from the committed hash
  *
  * | Layer      | What the session gets beside the task                                                        |
@@ -31,7 +31,7 @@ import { isEntry } from '../../packages/engine/entry-point';
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const TASK_LAYERS = ['none', 'brief', 'docs', 'skills', 'skills-mcp'] as const;
 export type TaskLayer = (typeof TASK_LAYERS)[number];
-export const HASHES = resolve(HERE, 'round-2.packets.json');
+export const HASHES = resolve(HERE, 'round.packets.json');
 
 const contract = (t: Task, root: string, mcp: boolean): string => {
   const only = mcp ? "Work only from this message and the Prism3 MCP server's tools. You have no files, no shell and no browser." : "Work only from this message. You have no files, no shell, no browser and no tools.";
@@ -108,9 +108,9 @@ if (isEntry(import.meta.url)) {
   if (process.argv.includes('--check')) {
     const was = JSON.parse(readFileSync(HASHES, 'utf8'));
     const bad = [...new Set([...Object.keys(now), ...Object.keys(was)])].filter((k) => now[k]?.sha256 !== was[k]?.sha256);
-    for (const k of bad) console.log(`✗ packet ${k} differs from round-2.packets.json`);
+    for (const k of bad) console.log(`✗ packet ${k} differs from round.packets.json`);
     if (bad.length) process.exit(1);
-    console.log(`✓ ${Object.keys(now).length} packets match round-2.packets.json`);
+    console.log(`✓ ${Object.keys(now).length} packets match round.packets.json`);
   } else {
     writeFileSync(HASHES, JSON.stringify(now, null, 1) + '\n');
     for (const [k, v] of Object.entries(now)) console.log(`${k}: ${v.chars} chars, ${v.sha256.slice(0, 12)}`);

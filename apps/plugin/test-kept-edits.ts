@@ -8,7 +8,8 @@
  * Mutations that fail here BY NAME: every session writing under one key → `windows/…`; `keep` deleting an entry whose `at`
  * moved → `windows/answered late`; an unsure entry deleted by an answer → `answer/another file`; `sure` always true →
  * `kept/duplicate`; the age check dropped → `kept/age`; an entry over the limit written anyway → `kept/size`; `ok` always
- * true → `kept/refused`; `fileId(true)` in `main.ts` → `main/file untouched`; the `keep-edits` case dropped → `main/offered`.
+ * true → `kept/refused`; `fileId(true)` in `main.ts` → `main/file untouched`; the `keep-edits` case dropped → `main/offered`; Remap's
+ * unapplied matches (#5563) kept under the theme edits' keys, or by a release → `main/remap`.
  */
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
@@ -177,6 +178,23 @@ console.log('the real main thread');
   const b = await launch('Shop', []);
   const sets = b.got('kept-edits')[0]?.sets as Array<{ file: string; sure: boolean }> | undefined;
   ok(sets?.length === 1 && sets[0]!.file === 'Shop' && sets[0]!.sure === false, `main/offered: the next launch is handed the work (${JSON.stringify(sets)})`);
+  // #5563 (R5 A): Remap's unapplied matches, under keys of their own. A release has no Remap to keep them for.
+  const mine = (o: typeof b): Array<{ sets: unknown[]; session: string }> => o.got('remap-left') as unknown as Array<{ sets: unknown[]; session: string }>;
+  await b.send({ type: 'remap-saved-read' });
+  await b.send({ type: 'remap-keep', own: { [`${first!.session}.1`]: { v: 1, at: Date.now(), file: 'Shop', name: 'Cart' } }, gone: [] });
+  ok(mine(b).length === 0 && ![...store.keys()].some((k) => k.includes('remap-left')), 'main/remap: a release reads and keeps none');
+  g.PRISM3_DEV = true;
+  const wrote: string[] = [];
+  const c = await launch('Shop', wrote);
+  await c.send({ type: 'remap-saved-read' }); await c.send({ type: 'remap-saved-read' });
+  ok(mine(c).length === 1 && mine(c)[0]!.sets.length === 0, `main/remap: a first launch is told once that there are none, and the theme edits kept are not among them (${JSON.stringify(mine(c))})`);
+  const session = mine(c)[0]!.session;
+  await c.send({ type: 'remap-keep', own: { [`${session}.1`]: { v: 1, at: Date.now(), file: 'Shop', name: 'Cart' } }, gone: [] });
+  ok(!wrote.some((k) => /file-id|remap/.test(k)), `main/remap: keeping them writes nothing to the file (${wrote})`);
+  const d = await launch('Shop', []);
+  await d.send({ type: 'remap-saved-read' });
+  const had = mine(d)[0]?.sets as Array<{ key: string; name: string }> | undefined;
+  ok(had?.length === 1 && had[0]!.name === 'Cart' && had[0]!.key === `${session}.1` && (d.got('kept-edits')[0]!.sets as unknown[]).length === 1, `main/remap: the next launch is handed them, apart from the theme edits (${JSON.stringify(had)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} kept-edits assertions passed.`);

@@ -26,7 +26,7 @@ Shown on the default member: shape `text`, size `medium`.
 5. **Middle bar** — The bar on the middle line, about 80% of the width.
 6. **Last line** — The last line, the same height as the others.
 7. **Last bar** — The bar on the last line, about 40% of the width, so the lines end like a ragged paragraph.
-8. **Block** — The shape for media, a card or an avatar: a rectangle with rounded corners, or a circle. It fills the skeleton and resizes with it; hold Shift while resizing a circle to keep it round.
+8. **Block** — The shape for media, a card or an avatar: a rectangle with rounded corners, or a circle. It fills the skeleton and resizes with it.
 
 ## Styles
 
@@ -63,7 +63,7 @@ Use a skeleton for the first load of a layout you already know: a card, a list r
 - **Focus:** None. Nothing in a skeleton takes focus, and focus does not move to the loaded content unless the load was the user's own action.
 - **Screen readers:** none: every shape is hidden with `aria-hidden="true"`. The region that is loading carries `aria-busy`, and one polite status message outside it says what is loading.
 
-  Set `aria-hidden="true"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy="true"` until its content arrives, then false. Keep one polite `role="status"` region outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. It is present and empty before the skeletons show; write a descriptive, translatable label into it ("Loading order history"), so a region of many skeletons announces once, and empty it when the wait ends. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction.
+  Set `aria-hidden="true"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy="true"` until its content arrives, then false. Write into the app's one shared polite `role="status"` region, which sits outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. The region is on the page and empty from app start. While a modal dialog is open, use the dialog's message region, not the toast's. The label is descriptive and translatable ("Loading order history"), so a region of many skeletons announces once; clear it when it no longer applies. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction.
 
 ### WCAG
 
@@ -110,7 +110,7 @@ The shapes hold no copy. The status message names what is loading, in sentence c
 
 Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

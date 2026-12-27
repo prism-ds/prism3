@@ -16,7 +16,7 @@ status, then `get_component` with the `id` of each one you place. It returns the
 allowed values and defaults, its accessibility rules, each part with its tokens, when to use it and when not (`whenToUse`,
 `avoidWhen`) and its partners. Under a part, a property is one token when it never changes, or a map of the size, state or
 other variant to its token: `{ "size=small|medium": "space.100", "size=large": "space.150" }`. `fixed` holds a size no token
-carries, such as a button's minimum width. **When you know the variant, ask for it:**
+carries, such as a button's minimum width, beside `buildWidth` and `buildHeight`, which are how large the design file draws it. **When you know the variant, ask for it:**
 `"variant": { "size": "large", "state": "hover", "leading": "true" }` returns only its parts, one token each, and leaves
 the prose out. Pass the same `brand` you gave `theme_brand`, and the token names and values come back
 resolved for that brand. Build from that answer, not from what a component of the same name usually does elsewhere.

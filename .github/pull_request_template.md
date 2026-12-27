@@ -143,6 +143,8 @@ npm run -w @prism3/studio test:chrome-shards
 npm run -w @prism3/studio test:export-parity
 npm run -w @prism3/studio test:plays-the-data
 npm run -w @prism3/studio lint:contrast
+npx tsx apps/studio/lint-messages.ts
+npx tsx packages/engine/lint-folded-tree.ts
 npm run -w @prism3/studio lint:live-css
 npm run -w @prism3/studio check:live-css-accept
 npm run -w @prism3/plugin typecheck
@@ -150,6 +152,7 @@ npm run -w @prism3/plugin test
 npm run -w @prism3/plugin build
 npm run -w @prism3/plugin build:release
 npm run -w @prism3/plugin test:start
+npm run -w @prism3/plugin test:open-speed
 npm run -w @prism3/plugin test:roundtrip
 npm run -w @prism3/plugin test:verdict
 npx tsx apps/plugin/lint-unclaimed-defaults.ts

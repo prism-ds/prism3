@@ -73,8 +73,8 @@
  * engine-specific leak, the defaulted-hue ramp's "engine-generated", is pinned as a phrase instead.
  *
  * Stated limits: a tool not on the list is not seen; a FACT about one surface, written without the tool's
- * name, is not seen either. The contrast recompute uses the emitted sampled stops, the same samples the
- * engine measured, so it proves the verdict matches the measurement, not that five samples are enough.
+ * name, is not seen either. The contrast recompute reads the brand's stops and the emitted sampled ones, not
+ * the blend between them, so a verdict that turns on a point in the blend is the engine's own.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';

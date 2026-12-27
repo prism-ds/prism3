@@ -26,6 +26,14 @@ for the size. It is the stock Style Dictionary build `@prism3/tokens` ships for 
 run for yours, so there is no config to write. It needs the repo's dependencies, installed with
 `npm ci`.
 
+**Set three things beside a type style in CSS.** Each `type.*` style is written as one `font` shorthand, which has
+no place for them:
+
+- **A link's underline.** Beside a `*-link` style, write `text-decoration-line: underline`.
+- **An eyebrow's capitals.** Beside an eyebrow style, write `text-transform: uppercase`.
+- **Letter spacing,** on every style: see
+  [Letter spacing is a multiplier of the font size](#letter-spacing-is-a-multiplier-of-the-font-size).
+
 **Building CSS from the token files yourself? Add the fallback fonts.** `<brand>.base.tokens.json` names one
 font per family, with no fallbacks, because a native app can't use a web list. The token CSS, the shadcn/ui theme and the
 Tailwind theme already hold the full list. In your own build, write it after the token, ending in the generic family that

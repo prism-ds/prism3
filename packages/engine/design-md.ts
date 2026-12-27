@@ -29,6 +29,7 @@
  */
 import { BrandInput } from './theme';
 import { copyBaseSurfaces, withOwnSurfaces } from './custom-surfaces';
+import { currentRadioDot } from './scale';
 
 export type DesignMd = { input: BrandInput; prose: string };
 
@@ -325,16 +326,19 @@ export const parseDesignMd = (text: string): DesignMd => {
   if (firstLine !== '---') {
     throw new Error("design.md must open with a '---' YAML frontmatter fence on the first line");
   }
-  // L-08: the closing fence must be a line that is EXACTLY `---` (after trim), not any
+  // L-08: the closing fence must be a line that is EXACTLY `---` (trailing space aside), not any
   // line that merely STARTS with `---`. The old `indexOf('\n---')` prefix match let a
   // frontmatter line like `--- levers ---` (or `----`) close the block early, silently
-  // truncating everything after it. Scan for the first exact `---` line instead.
+  // truncating everything after it. Scan for the first exact `---` line instead. Only trailing space is
+  // trimmed (a `\r` included): an indented `---` stays in the block, where the YAML reader refuses it by its line (#5782).
   const restLines = text.slice(nl + 1).split('\n');
-  const closeIdx = restLines.findIndex((l) => l.trim() === '---');
+  const closeIdx = restLines.findIndex((l) => l.trimEnd() === '---');
   if (closeIdx < 0) throw new Error("design.md frontmatter is not closed with a '---' line");
   const fm = restLines.slice(0, closeIdx).join('\n');
   const prose = restLines.slice(closeIdx + 1).join('\n').trim();
-  return { input: copyBaseSurfaces(parseYamlSubset(fm, 1) as unknown as BrandInput), prose };
+  const input = copyBaseSurfaces(parseYamlSubset(fm, 1) as unknown as BrandInput);
+  const dot = currentRadioDot(input.radioDot);   // #6677: a design.md written while 80 was a choice still opens
+  return { input: dot === null ? input : { ...input, radioDot: dot }, prose };
 };
 
 // --- serialize: BrandInput → design.md (the inverse of parseDesignMd) ----------

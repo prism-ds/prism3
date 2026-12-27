@@ -30,7 +30,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, realpathSy
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brandFiles, buildCssOnly, buildOverlaySet, buildWebBase, mediaOverlayFiles } from './emit-dtcg-overlay';
+import { brandFiles, buildCssOnly, buildOverlaySet, buildWebBase, mediaOverlayFiles, scriptWebFiles } from './emit-dtcg-overlay';
 
 const SHIP = resolve(dirname(fileURLToPath(import.meta.url)), '../tokens/sd.ship.mjs');
 
@@ -49,6 +49,7 @@ export const brandCssInputs = (tree: unknown, id: string): Array<{ name: string;
     ...projected.overlays.map((o) => ({ name: `${id}.${o.mode}.overlay.tokens.json`, text: json(o.tree) })),
     { name: `${id}.css-only.json`, text: json(buildCssOnly(tree)) },
     ...mediaOverlayFiles(tree, projected.base, id).map((f) => ({ name: f.name, text: json(f.tree) })),
+    ...scriptWebFiles(tree, id).map((f) => ({ name: f.name, text: json(f.tree) })),
     ...brandFiles(tree, id).map((f) => ({ name: f.name, text: json(f.tree) })),
   ];
 };

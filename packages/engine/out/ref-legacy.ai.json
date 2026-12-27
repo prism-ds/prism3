@@ -363,6 +363,21 @@
         "foreground.primary"
       ]
     },
+    "foreground.selected": {
+      "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark",
+      "meaning": "Which option is selected on a track",
+      "when_to_use": "The selected option on a recessed track in `foreground.secondary`, such as a segmented control. It is one step lighter than the track in light and dark, so it reads as raised. In high contrast it is the track's own color.",
+      "avoid_when": "Do not use for a card (use `foreground.primary`), a dialog or menu (use `foreground.raised`), or a selected row or tag (use `interactive.primary.subtle-fill.selected`).",
+      "mode_overrides": {
+        "light": "{refds.core.palette.neutral.025}",
+        "dark": "{refds.core.palette.neutral.750}",
+        "hc-light": "{refds.core.palette.white}",
+        "hc-dark": "{refds.core.palette.black}"
+      },
+      "carries": [
+        "text.primary"
+      ]
+    },
     "inverse.foreground.primary": {
       "$description": "Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)",
       "meaning": "Surface for cards, panels and other containers (inverse band)",
@@ -4356,9 +4371,9 @@
       "avoid_when": "Do not use for enabled controls (use `interactive.*` fills or `foreground.*`).",
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.200}",
-        "dark": "{refds.core.palette.neutral.700}",
+        "dark": "{refds.core.palette.neutral.750}",
         "hc-light": "{refds.core.palette.neutral.200}",
-        "hc-dark": "{refds.core.palette.neutral.700}"
+        "hc-dark": "{refds.core.palette.neutral.750}"
       },
       "carries": [
         "disabled.on-fill"
@@ -4371,9 +4386,9 @@
       "avoid_when": "Do not use on an enabled fill (use `interactive.*` on-fill inks) or on the page (use `disabled.text`).",
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.550}",
-        "dark": "{refds.core.palette.neutral.400}",
+        "dark": "{refds.core.palette.neutral.450}",
         "hc-light": "{refds.core.palette.neutral.650}",
-        "hc-dark": "{refds.core.palette.neutral.250}"
+        "hc-dark": "{refds.core.palette.neutral.300}"
       },
       "sits_on": [
         "disabled.fill"
@@ -4599,7 +4614,7 @@
       "avoid_when": "Do not use for the focus ring (use `border.focus`) or a validation state (use an intent border such as `border.danger`).",
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.450}",
-        "dark": "{refds.core.palette.neutral.500}",
+        "dark": "{refds.core.palette.neutral.450}",
         "hc-light": "{refds.core.palette.neutral.500}",
         "hc-dark": "{refds.core.palette.neutral.400}"
       },
@@ -4629,7 +4644,7 @@
       "avoid_when": "Do not use as the resting border (use `field.border.rest`), the focus ring (use `border.focus`), or a validation state (use an intent border such as `border.danger`).",
       "mode_overrides": {
         "light": "{refds.core.palette.neutral.650}",
-        "dark": "{refds.core.palette.neutral.300}",
+        "dark": "{refds.core.palette.neutral.200}",
         "hc-light": "{refds.core.palette.neutral.700}",
         "hc-dark": "{refds.core.palette.neutral.150}"
       },
@@ -4833,6 +4848,7 @@
         "foreground.secondary",
         "foreground.tertiary",
         "foreground.raised",
+        "foreground.selected",
         "interactive.primary.overlay.hover",
         "interactive.primary.overlay.pressed",
         "interactive.primary.overlay.selected",
@@ -7670,7 +7686,7 @@
       "avoid_when": "Do not use as success ink or fill — use `text.success` or `foreground.success`.",
       "mode_overrides": {
         "light": "{refds.core.palette.green.450}",
-        "dark": "{refds.core.palette.green.500}",
+        "dark": "{refds.core.palette.green.400}",
         "hc-light": "{refds.core.palette.green.550}",
         "hc-dark": "{refds.core.palette.green.400}"
       },
@@ -7690,7 +7706,7 @@
       "avoid_when": "Do not use as warning ink or fill — use `text.warning` or `foreground.warning`.",
       "mode_overrides": {
         "light": "{refds.core.palette.amber.450}",
-        "dark": "{refds.core.palette.amber.500}",
+        "dark": "{refds.core.palette.amber.450}",
         "hc-light": "{refds.core.palette.amber.600}",
         "hc-dark": "{refds.core.palette.amber.400}"
       },
@@ -7710,7 +7726,7 @@
       "avoid_when": "Do not use as danger ink or fill — use `text.danger` or `foreground.danger`.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.450}",
-        "dark": "{refds.core.palette.red.500}",
+        "dark": "{refds.core.palette.red.450}",
         "hc-light": "{refds.core.palette.red.550}",
         "hc-dark": "{refds.core.palette.red.400}"
       },
@@ -9870,10 +9886,10 @@
       "resolves_to": "{refds.core.dimension.48}"
     },
     "control.size.sm.dot": {
-      "$description": "`control.size.sm` dot — 12px inner mark for a radio's dot (0.7 × the 16px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 2px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
+      "$description": "`control.size.sm` dot — 10px inner mark for a radio's dot (0.7 × the 16px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 3px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
       "meaning": "Selection-control geometry, sm step — dot",
       "when_to_use": "The inner dot of a radio at the sm step.",
-      "resolves_to": "{refds.core.dimension.12}"
+      "resolves_to": "{refds.core.dimension.10}"
     },
     "control.size.sm.inset": {
       "$description": "`control.size.sm` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 24px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
@@ -9924,7 +9940,7 @@
       "resolves_to": "{refds.core.dimension.64}"
     },
     "control.size.md.dot": {
-      "$description": "`control.size.md` dot — 14px inner mark for a radio's dot (0.7 × the 20px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 3px gap to the boundary; a plain px, as no dimension step holds 14px). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
+      "$description": "`control.size.md` dot — 14px inner mark for a radio's dot (0.7 × the 20px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 3px gap to the boundary; a plain px, as no dimension step holds 14px). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
       "meaning": "Selection-control geometry, md step — dot",
       "when_to_use": "The inner dot of a radio at the md step.",
       "resolves_to": "14px"
@@ -9978,7 +9994,7 @@
       "resolves_to": "{refds.core.dimension.80}"
     },
     "control.size.lg.dot": {
-      "$description": "`control.size.lg` dot — 16px inner mark for a radio's dot (0.7 × the 24px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 4px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
+      "$description": "`control.size.lg` dot — 16px inner mark for a radio's dot (0.7 × the 24px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 4px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
       "meaning": "Selection-control geometry, lg step — dot",
       "when_to_use": "The inner dot of a radio at the lg step.",
       "resolves_to": "{refds.core.dimension.16}"
@@ -11442,6 +11458,7 @@
         "color.foreground.primary",
         "color.foreground.raised",
         "color.foreground.secondary",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.icon.on-brand",
         "color.icon.on-danger",
@@ -11496,6 +11513,7 @@
         "color.field.caret",
         "color.foreground.primary",
         "color.foreground.secondary",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.icon.on-brand",
         "color.icon.on-danger",
@@ -11792,7 +11810,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.brand",
-        "color.border.danger",
         "color.foreground.brand",
         "color.foreground.danger",
         "color.icon.brand-subtle",
@@ -12226,7 +12243,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.success",
         "color.foreground.success",
         "color.icon.success-subtle",
         "color.inverse.border.success",
@@ -12435,7 +12451,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.warning",
         "color.foreground.warning",
         "color.icon.warning-subtle",
         "color.inverse.border.warning",
@@ -12618,6 +12633,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.disabled.fill",
+        "color.field.border.hover",
         "color.inverse.border.primary",
         "color.inverse.interactive.destructive.fill.pressed",
         "color.inverse.interactive.destructive.fill.selected",
@@ -12639,7 +12655,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.secondary",
-        "color.disabled.on-fill",
         "color.field.placeholder",
         "color.icon.secondary",
         "color.interactive.neutral.fill.hover",
@@ -12655,7 +12670,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.field.border.hover",
+        "color.disabled.on-fill",
         "color.inverse.field.border.hover"
       ]
     },
@@ -12687,7 +12702,6 @@
       "aliased_by": [
         "color.disabled.border",
         "color.disabled.icon",
-        "color.disabled.on-fill",
         "color.disabled.text",
         "color.field.border.rest",
         "color.icon.tertiary",
@@ -12705,6 +12719,7 @@
         "color.border.tertiary",
         "color.disabled.border",
         "color.disabled.icon",
+        "color.disabled.on-fill",
         "color.disabled.text",
         "color.field.border.rest",
         "color.icon.tertiary",
@@ -12811,7 +12826,6 @@
       "aliased_by": [
         "color.border.primary",
         "color.border.secondary",
-        "color.disabled.fill",
         "color.field.border.hover",
         "color.field.placeholder",
         "color.icon.secondary",
@@ -12830,6 +12844,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.disabled.fill",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.icon.pressed",
@@ -12965,6 +12981,7 @@
       "aliased_by": [
         "color.border.tertiary",
         "color.foreground.primary",
+        "color.foreground.selected",
         "color.icon.on-success",
         "color.interactive.neutral.on-fill",
         "color.inverse.background.primary",
@@ -13563,7 +13580,10 @@
       "$description": "10px — dimension primitive",
       "meaning": "10px dimension primitive",
       "tier": "primitive",
-      "consume": "Private primitive — reference via space / radius / size / border-width / focus."
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
+      "aliased_by": [
+        "control.size.sm.dot"
+      ]
     },
     "core.dimension.12": {
       "$description": "12px — dimension primitive",
@@ -13571,7 +13591,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
-        "control.size.sm.dot",
         "radius.2xl",
         "space.150"
       ]

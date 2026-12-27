@@ -171,6 +171,15 @@ const resolve = (ix: Index, id: string, modes: Modes, left = 20): string | numbe
   return read(v.valuesByMode[modeIn(c, modes)]);
 };
 
+/** What a role is on a layer, as text to compare: a variable's value, or a style's settings, aliases followed in the layer's
+ *  modes. Two layers a role looks the same on give the same text. */
+export const roleGives = (id: string, modes: Modes, targets: MatchTargets): string => {
+  const ix = indexOf(targets);
+  if (ix.vars.has(id)) return String(resolve(ix, id, modes));
+  const style = [...(targets.textStyles ?? []), ...(targets.effectStyles ?? [])].find((s) => s.id === id);
+  return JSON.stringify({ ...style, id: undefined, name: undefined }, (_, v) => (isAlias(v) ? resolve(ix, v.id, modes) : v));
+};
+
 type Limits = Pick<MatchSettings, 'colorLimit' | 'sizeLimit'>;
 /** `sum` is set for a value of several parts: it tells one difference from two of the same size. */
 type Gap = { difference: number; exact: boolean; sum?: number } | null;

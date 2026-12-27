@@ -26,6 +26,7 @@
  * MEASURED ON THE SHIM, NOT ON A REAL HOST: `setProperties` on a placed instance after its set changed. The first run on
  * the master file is that probe, as it was for `slot-migration.ts`.
  */
+import { followsHolder } from './slot-holder';
 import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
 import { changedLine, refusedLine, type LoadFaces } from './slot-carry';
 
@@ -49,18 +50,14 @@ export type SlotTextCase =
 export type SlotTextCapture = { id: string; name: string; page: string; member: string; case: SlotTextCase; nested?: true;
   /** #5893: read back from an unfinished run, and its text property has been typed into since. Read each time. */ changed?: true;
   /** #5893: read back from an unfinished run, and its slot has been edited since, so `case` is what it holds now and this
-   *  is what was saved. Read each time. */ was?: SlotTextCase };
+   *  is what was saved. Read each time. */ was?: SlotTextCase;
+  /** #5890: changed while the update was running. */ meanwhile?: true };
 export type SlotTextMigration = { slot: string; property: string; show: string; hide: string; instances: SlotTextCapture[] };
 
 const pageOf = (n: TextMigNode): string => {
   let p = n.parent;
   try { while (p && p.type !== 'PAGE') p = p.parent; } catch { return ''; }
   return String(p?.name ?? '');
-};
-const insideInstance = (n: TextMigNode): boolean => {
-  let p = n.parent;
-  try { while (p) { if (p.type === 'INSTANCE') return true; p = p.parent; } } catch { return false; }
-  return false;
 };
 /** The first layer under `n` (itself excluded) that `pred` accepts, not looking inside nested instances. */
 const findOwn = (n: TextMigNode, pred: (x: TextMigNode) => boolean): TextMigNode | undefined => {
@@ -113,7 +110,7 @@ export const captureSlotText = async (set: TextMigNode, entry: SlotTextEntry, br
     } else c = { kind: 'rich', layers: kids.map((k) => String(k.name ?? k.type ?? '')) };
     if (!c) continue;
     const cap: SlotTextCapture = { id: String(inst.id), name: String(inst.name ?? ''), page: pageOf(inst), member: String(member?.name ?? ''), case: c };
-    if (insideInstance(inst)) cap.nested = true;
+    if (await followsHolder(inst)) cap.nested = true;
     instances.push(cap);
     if (!cap.nested) live.set(cap.id, inst);
   }
@@ -173,7 +170,7 @@ export const slotTextLines = (set: string, m: SlotTextMigration): string[] => {
 /** `pending`: the instances the fill could not write, whose capture stays kept on the set for the next run: the set's
  *  properties not there yet (#3761), or a value Figma refused (#5892), each a line in `refused`. `left` (#5893): a line for
  *  each instance typed into since. */
-export type SlotTextOutcome = { instances: number; moved: number; rich: number; emptied: number; misses: string[]; pending: string[]; refused: string[]; left: string[] };
+export type SlotTextOutcome = { instances: number; moved: number; rich: number; emptied: number; misses: string[]; pending: string[]; refused: string[]; left: string[]; /** #5922: a line for each instance left to the component that holds it. */ follows: string[] };
 
 /**
  * Write each captured instance's properties, after the set was updated. `live` is the capture's own node references;
@@ -181,16 +178,16 @@ export type SlotTextOutcome = { instances: number; moved: number; rich: number; 
  * read back after its write; a difference is a miss naming it.
  */
 export const fillSlotText = async (setName: string, entry: SlotTextEntry, slotNow: string, live: Map<string, TextMigNode>, captured: SlotTextMigration, breathe?: () => Promise<void>, faces?: LoadFaces): Promise<SlotTextOutcome> => {
-  const out: SlotTextOutcome = { instances: 0, moved: 0, rich: 0, emptied: 0, misses: [], pending: [], refused: [], left: [] };
+  const out: SlotTextOutcome = { instances: 0, moved: 0, rich: 0, emptied: 0, misses: [], pending: [], refused: [], left: [], follows: [] };
   let k = 0;
   for (const c of captured.instances) {
-    if (c.nested) continue;
+    if (c.nested) { out.follows.push(slotTextLine(setName, entry, c)); continue; }
     if (breathe && ++k % 24 === 0) await breathe();
     const inst = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;
     if (!inst) { out.misses.push(`${where}: no longer in the file`); continue; }
     const on = c.page ? `${where} on ${c.page}` : where;
-    if (c.changed || c.was) out.left.push(changedLine(on, savedBody(c.was ?? c.case)));
+    if (c.changed || c.was) out.left.push(changedLine(on, savedBody(c.was ?? c.case), c.meanwhile));
     if (c.changed) continue;
     const refused = (): void => { if (!out.pending.includes(c.id)) out.pending.push(c.id); out.refused.push(refusedLine(on, savedBody(c.case))); };
     const keys = Object.keys(inst.componentProperties ?? {});

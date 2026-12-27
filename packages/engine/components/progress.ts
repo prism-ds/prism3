@@ -54,7 +54,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
-import { BAR_IN_CONTRAST_THEMES, LONG_WORDS_BREAK } from '../shared-rules';
+import { BAR_IN_CONTRAST_THEMES, DIALOG_MESSAGE_REGION, LONG_WORDS_BREAK } from '../shared-rules';
 
 export const progress: ComponentDef = {
   id: 'progress',
@@ -344,6 +344,9 @@ export const progress: ComponentDef = {
         description:
           'right-to-left — the linear fill grows from the inline-start edge (the right) through logical properties, and the label and value swap sides. The ring runs counterclockwise from twelve o\'clock. The sweep moves from right to left.',
       },
+      // #5072 (owner decision 2026-12-24): a long value wraps too, as `docs.implementation` says, so the next two entries are out
+      // of date on that. A comment, not an edit: this text is in the plan digest, so changing it would mark the built set out of
+      // date with nothing drawn changed. Correct them with the drawing.
       {
         class: 'localization',
         disposition: 'unsupported',
@@ -411,7 +414,7 @@ export const progress: ComponentDef = {
   },
 
   accessibility: {
-    role: 'progressbar, named by the label. A polite live region beside it carries the milestone and end announcements.',
+    role: 'progressbar, named by the label. The app\'s one shared polite status region carries the milestone and end announcements.',
     wcag: [
       '4.1.2 Name, Role, Value (role progressbar named by its label; with a value, aria-valuenow, aria-valuemin, aria-valuemax and aria-valuetext)',
       '4.1.3 Status Messages (the milestones, the end and an error reach a screen reader through a polite live region)',
@@ -422,12 +425,20 @@ export const progress: ComponentDef = {
     ],
     keyboard: 'None. Progress takes no focus and has no action.',
     focus: 'Never focusable. Focus stays where it was when the work started.',
-    aria: 'Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the region is emptied. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.',
+    aria: `Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so the app's one shared polite status region, on the page and empty from app start, speaks the value as it passes 25, 50 and 75%, and the message at the end. ${DIALOG_MESSAGE_REGION}. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the milestones start over. An error is spoken when it happens. A message is cleared when it no longer applies. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.`,
   },
 
   content: {
     labelPattern: 'Name the work with an active verb, in sentence case: "Uploading photo.jpg", "Saving your changes". Keep one label for the whole task rather than cycling through technical steps ("Resolving…", "Connecting…"), which flickers on screen and floods a screen reader.',
     errorPattern: 'Name what failed and the next step: "Upload failed. The connection dropped. Try again." Not a bare "Error".',
+  },
+
+  // #5072 (names approved 2026-12-07 on #5078). Both texts wrap (owner decision 2026-12-24, Progress B). The design file holds
+  // the value on one line until its drawing changes. No length is stated, so no budget. The message is the nested field message's.
+  contentModel: {
+    value: { kind: 'number' },
+    label: { kind: 'text', overflow: 'wrap' },
+    valueText: { kind: 'text', overflow: 'wrap' },
   },
 
   docs: {
@@ -441,6 +452,7 @@ export const progress: ComponentDef = {
     ],
     implementation: [
       LONG_WORDS_BREAK,
+      'Let a long value wrap, as the label does, such as "45 MB of 100 MB, about 3 minutes left". Kept on one line, it runs past the edge of a narrow bar',
       BAR_IN_CONTRAST_THEMES,
     ],
     dont: [

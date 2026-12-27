@@ -114,10 +114,21 @@ export const menuItem: ComponentDef = {
     'destructive.icon': 'color.interactive.destructive.icon.rest',
     'destructive.icon.hover': 'color.interactive.destructive.icon.hover',
     'destructive.icon.pressed': 'color.interactive.destructive.icon.pressed',
-    // The description and the shortcut, in secondary text on either intent.
+    // Keyboard focus draws the same highlight hover does, where the resting red is 4.12 to 4.44:1 in dark and in one brand's
+    // light, so a destructive item takes its hover color there too (#6035 row 8, owner 2026-12-26).
+    'destructive.label.focus-visible': 'color.interactive.destructive.text.hover',
+    'destructive.icon.focus-visible': 'color.interactive.destructive.icon.hover',
+    // The description and the shortcut: secondary text on the panel, and the label's own color on the highlight, where
+    // secondary text is as low as 3.65:1 at hover and 2.86:1 pressed (#6035 row 8). `test.ts` measures both.
     // The `indicator` PAINT slot is the secondary ink the description and shortcut take, not the check column
     // (`indicatorCell` and the `indicator` Figma boolean): `indicator` is a canonical PAINT_SLOTS name.
     'indicator': 'color.text.secondary',
+    'default.indicator.hover': 'color.interactive.neutral.text.hover',
+    'default.indicator.pressed': 'color.interactive.neutral.text.pressed',
+    'default.indicator.focus-visible': 'color.interactive.neutral.text.rest',
+    'destructive.indicator.hover': 'color.interactive.destructive.text.hover',
+    'destructive.indicator.pressed': 'color.interactive.destructive.text.pressed',
+    'destructive.indicator.focus-visible': 'color.interactive.destructive.text.hover',
 
     'disabled.label': 'color.disabled.text',
     'disabled.icon': 'color.disabled.icon',
@@ -169,7 +180,7 @@ export const menuItem: ComponentDef = {
         note: 'The check, shown on a checkbox or radio item that is on.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         size: 'icon',
         optional: true,
         nesting: { kind: 'swap' },
@@ -195,7 +206,7 @@ export const menuItem: ComponentDef = {
         paintSlot: 'indicator',
         wrap: true,
         optional: true,
-        note: 'An optional second line under the label, in secondary text.',
+        note: 'An optional second line under the label, in secondary text, or in the label\'s color on the highlight.',
       },
       trailCell: {
         kind: 'box', mirror: 'reverses',
@@ -211,7 +222,7 @@ export const menuItem: ComponentDef = {
         type: 'secondary-type',
         paintSlot: 'indicator',
         optional: true,
-        note: 'The keyboard shortcut, as a hint, in secondary text.',
+        note: 'The keyboard shortcut, as a hint, in secondary text, or in the label\'s color on the highlight.',
       },
       // The arrow's own cell (#5483), 20px tall as the cells beside it are: the row is top-aligned, so an 18px arrow in the
       // row itself would sit 1px above the label's center.
@@ -288,7 +299,7 @@ export const menuItem: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left.',
+          'right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn.',
       },
       {
         class: 'localization',
@@ -338,7 +349,7 @@ export const menuItem: ComponentDef = {
   accessibility: {
     role: '`role="menuitem"`, `role="menuitemcheckbox"` or `role="menuitemradio"`, inside a `role="menu"`.',
     wcag: [
-      '1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel; on the highlight a destructive label, the description and the shortcut can fall below it)',
+      '1.4.3 Contrast (the label, description and shortcut clear 4.5:1 on the panel and on the highlight)',
       '1.4.11 Non-text Contrast (the check, icon and chevron clear 3:1; the keyboard-focused item adds the focus ring, because the highlight alone does not)',
       '2.1.1 Keyboard (every item is reachable with the arrow keys and acts on Enter or Space)',
       '2.4.7 Focus Visible (the focused item shows the highlight and the shared focus ring)',
@@ -354,6 +365,15 @@ export const menuItem: ComponentDef = {
     labelPattern: 'Start with a verb for an action ("Rename", "Move to folder"); name the option for a checkbox or radio item ("Show grid"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more ("Rename…").',
   },
 
+  // #5072 (names approved 2026-12-07 on #5078). The label and description wrap (codeOnly: text expansion). The shortcut keeps one
+  // line and the label wraps beside it (owner decision 2026-12-24, Menu item A). No length is a number, so no budget.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
+    description: { kind: 'text', overflow: 'wrap' },
+    shortcut: { kind: 'text', overflow: 'grow' },
+    href: { kind: 'url' },
+  },
+
   docs: {
     usage: 'Use Menu.Item inside a Menu or a Menu.Group: one per action or option. Mark a destructive action with the destructive intent, and put it last or in its own group.',
     do: [
@@ -363,6 +383,7 @@ export const menuItem: ComponentDef = {
       'Keep a disabled item in place so people learn where it lives',
     ],
     implementation: [
+      'Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece',
       INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
@@ -763,7 +784,7 @@ export const menu: ComponentDef = {
   },
 
   // #5072 (batch 2, stacked rows; names approved 2026-12-07 on #5078). The panel stops at the viewport height and its items scroll inside (codeOnly:
-  // collision). Menu.Item is not modeled yet: its def does not say what a long shortcut does.
+  // collision).
   contentModel: {
     items: { kind: 'items', overflow: 'scroll' },
   },

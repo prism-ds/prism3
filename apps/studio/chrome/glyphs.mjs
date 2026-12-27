@@ -184,6 +184,9 @@ export const NEVER_DRAWN = {
 export const FACE_LACKS = {
   0x241f: { files: ['apps/plugin/src/style-guide.ts'], why: 'a key separator joined into a cache key, never drawn' },
   0x2500: { files: ['apps/plugin/src/build-telemetry.ts'], why: 'the console readout\'s rule (#684), never posted to the UI' },
+  // The letters of the style guides' Arabic sample (#5818). Inter has no Arabic.
+  ...Object.fromEntries([0x0621, 0x0623, 0x0627, 0x0636, 0x0644, 0x0645, 0x0646, 0x0648, 0x064a].map((cp) => [cp,
+    { files: ['apps/plugin/src/docs-parts.ts'], why: 'the Arabic sample a sheet shows, drawn on the canvas in the brand\'s own Arabic font, never in the UI' }])),
 };
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => {

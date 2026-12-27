@@ -73,10 +73,9 @@ const oklchToLinRgb = ({ l, c, h }: OKLCH) => {
   return oklabToLin(l, c * Math.cos(hr), c * Math.sin(hr));
 };
 
-export const inGamut = (o: OKLCH, eps = 1e-4): boolean => {
-  const { lr, lg, lb } = oklchToLinRgb(o);
-  return [lr, lg, lb].every((v) => v >= -eps && v <= 1 + eps);
-};
+const linInGamut = ({ lr, lg, lb }: ReturnType<typeof oklabToLin>, eps = 1e-4): boolean =>
+  lr >= -eps && lr <= 1 + eps && lg >= -eps && lg <= 1 + eps && lb >= -eps && lb <= 1 + eps;
+export const inGamut = (o: OKLCH, eps = 1e-4): boolean => linInGamut(oklchToLinRgb(o), eps);
 
 export const oklchToRgb = (o: OKLCH): RGB => {
   const { lr, lg, lb } = oklchToLinRgb(o);
@@ -113,13 +112,40 @@ export const hexToRgb = (s: string): RGB => {
  * light/dark extremes instead of clamping to mud.
  */
 export const maxChroma = (l: number, h: number, ceiling = 0.4): number => {
+  // `inGamut`'s own arithmetic, with the hue's part worked out once: a held ramp (#5976) asks this thousands of times.
+  const hr = (h * Math.PI) / 180, ca = Math.cos(hr), cb = Math.sin(hr);
   let lo = 0, hi = ceiling;
   for (let i = 0; i < 28; i++) {
     const mid = (lo + hi) / 2;
-    if (inGamut({ l, c: mid, h })) lo = mid;
+    if (linInGamut(oklabToLin(l, mid * ca, mid * cb))) lo = mid;
     else hi = mid;
   }
   return lo;
+};
+
+/** How far a color may sit from what sRGB shows and still ship as written (OKLab distance). A hex a brand file holds as
+ *  rounded OKLCH lands just outside sRGB: up to 0.0009 at three decimals. A visible difference is about 0.02. */
+const SHOWN_EXACT = 1e-3;
+
+/**
+ * #6106 (Q6106.1, owner decision A, 2026-12-24): `o` as sRGB can show it. A color too strong for sRGB keeps its
+ * lightness and hue, and only its chroma comes down, to the largest that sRGB shows. `o` itself when nothing has to change.
+ * Clipping each channel instead moved the lightness too, so a ramp could run out of order beside its anchor.
+ */
+export const fitSrgb = (o: OKLCH): OKLCH => {
+  const shows = (c: number): boolean => {
+    const { lr, lg, lb } = oklchToLinRgb({ ...o, c });
+    const clip = (v: number) => Math.min(1, Math.max(0, v));
+    const a = linToOklab(lr, lg, lb), b = linToOklab(clip(lr), clip(lg), clip(lb));
+    return Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b) <= SHOWN_EXACT;
+  };
+  // A color that isn't one goes through as it is, for the ramp to refuse by name (#5805).
+  if (![o.l, o.c, o.h].every(Number.isFinite) || shows(o.c)) return o;
+  let lo = 0, hi = o.c;
+  for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2; if (shows(mid)) lo = mid; else hi = mid; }
+  // Four decimals, so writing the shipped chroma in the brand gives the same color. A smaller change than that is none.
+  const c = Math.floor(lo * 1e4) / 1e4;
+  return o.c - c < 1e-4 ? o : { ...o, c };
 };
 
 // ---- WCAG contrast ----

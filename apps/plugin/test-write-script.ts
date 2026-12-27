@@ -256,10 +256,11 @@ const main = async () => {
       await apply(b, f);
       const { catalog } = await readCatalog(f as any, () => f.getLocalTextStylesAsync());
       const plan = planStyleGuide(catalog, null);
-      return { list: plan.tables.map((t) => [t.page, t.title, t.rows.length, t.columns.join()]), notes: plan.notes, sizes: plan.tables.find((t) => t.type === 'typography')!.rows.map((r) => [r.name, r.cells.map((c) => c.value.split(' /')[0]), r.extra?.[0]?.value]) };
+      return { list: plan.tables.map((t) => [t.page, t.title, t.rows.length]), notes: plan.notes, ...Object.fromEntries([['sizes', undefined], ['arabic', 'Arabic']].map(([k, script]) => [k, plan.tables.find((t) => t.type === 'typography')!.rows.map((r) => [r.name, r.cells.filter((c) => c.script === script).map((c) => c.value.split(' /')[0])])])) } as { list: unknown[][]; notes: readonly string[]; sizes: [string, string[]][]; arabic: [string, string[]][] };
     };
     const [a, b] = [await tables(off), await tables(on)];
-    ok(a.list.length > 0 && J(a.list) === J(b.list) && JSON.stringify(a) === JSON.stringify(b), `#5510 F: with Arabic on, the guide draws the tables, columns and Latin sizes it drew before (${J(b.list.filter((x) => !a.list.some((y) => J(x) === J(y))))})`);
+    ok(a.list.length > 0 && J(a.list) === J(b.list) && J([a.notes, a.sizes]) === J([b.notes, b.sizes]), `#5510 F: with Arabic on, the guide draws the tables and Latin sizes it drew before (${J(b.list.filter((x) => !a.list.some((y) => J(x) === J(y))))})`);
+    ok(a.arabic.every(([, c]) => !c.length) && b.arabic.length > 0 && b.arabic.every(([, c]) => c.length > 0), `#5818 F: and each text style shows its Arabic beside it, which a file without Arabic doesn't (${J(b.arabic.find(([, c]) => !c.length) ?? b.arabic[0])})`);
   }
 
   // ── G  THE HEAVIEST WEIGHT (owner decision 2026-12-22, Q-RC5 A) ────────────────────────────────

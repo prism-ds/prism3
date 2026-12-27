@@ -52,6 +52,10 @@
           "$type": "color",
           "$value": "{pds3.core.palette.white}"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.025}"
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.450}"
@@ -645,6 +649,20 @@
               }
             }
           },
+          "overlay": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.black-alpha.10}"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.black-alpha.20}"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.black-alpha.20}"
+            }
+          },
           "subtle-fill": {
             "hover": {
               "$type": "color",
@@ -655,7 +673,7 @@
                   0.8078,
                   0.8118
                 ],
-                "alpha": 0.502,
+                "alpha": 0.302,
                 "hex": "#cececf"
               }
             },
@@ -668,7 +686,7 @@
                   0.8078,
                   0.8118
                 ],
-                "alpha": 0.6,
+                "alpha": 0.4,
                 "hex": "#cececf"
               }
             },
@@ -1299,6 +1317,20 @@
               "pressed": {
                 "$type": "color",
                 "$value": "{pds3.core.palette.neutral.200}"
+              }
+            },
+            "overlay": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.10}"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.20}"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.white-alpha.20}"
               }
             },
             "subtle-fill": {

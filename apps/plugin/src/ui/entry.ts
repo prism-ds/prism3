@@ -10,6 +10,10 @@
 import './component-catalog';
 // #3425 — Export component specs, computed from the same bundled definitions and provided the same way.
 import './component-specs-export';
+// #4869 — Start's review, which the web loads on demand.
+import './on-demand-parts';
+// #5484: the components' pictures, drawn from those definitions and provided the same way.
+import './component-pictures';
 import '../../../studio/src/entry';
 import { mountAgentLink } from '../agent-link-ui';
 import { initFigmaTheme, restoreFigmaTheme } from '../../../studio/src/shell/theme';

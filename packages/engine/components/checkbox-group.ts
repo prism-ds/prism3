@@ -409,6 +409,8 @@ export const checkboxGroup: ComponentDef = {
       'Let the group own the value array, required and validation — a row inside a group never manages its own',
       'Derive each row\'s checked state from the group\'s value array; never wire checked on a row in a group',
       'Keep required and error at the group level, announced once: "required" in the group\'s accessible name, and the error message in its aria-describedby',
+      // From #6344's review: the group takes its name from the label, whose marker is hidden from assistive technology. DRAFT.
+      'For a required group, put ", required" in the label as visually hidden text, so the name the group takes from its label includes it. The marker stays hidden from assistive technology',
       'Prefer role="group" + aria-labelledby over fieldset/legend for the layout freedom',
     ],
     dont: [
@@ -434,7 +436,7 @@ export const checkboxGroup: ComponentDef = {
     // WHAT THIS DEF NESTS, and only that (#1698, the #1700 rule): the label, the rows and, since owner Q354
     // (#2751), the error message under them.
     composesWith: ['checkbox-row', 'field-label', 'field-message'],
-    alternativeTo: ['radio-group', 'switch-row', 'select', 'tag', 'tag-group'],
+    alternativeTo: ['radio-group', 'switch-row', 'select', 'tag', 'tag-group', 'choice-tile-group'],
     replacesPatterns: [
       'a bare set of <input type="checkbox"> with no shared label or group wiring',
       'per-row required / error scattered across the options instead of owned by the group',

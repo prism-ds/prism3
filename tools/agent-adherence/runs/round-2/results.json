@@ -1,0 +1,5037 @@
+{
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "runs": [
+  {
+   "id": "settings.none.1",
+   "task": "settings",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "0294094ef147961ed84aae56b15e6d722da7b533dcd8ecda8825db2c60a75959",
+   "tokens": 11716,
+   "costUsd": 0.07523699999999998,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 16,
+     "R2": 8,
+     "R4": 2
+    },
+    "checks": [
+     {
+      "id": "three-switches",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "one-theme",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headings",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "own-dark-values",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-background is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-text is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-large is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-small is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-small is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-small is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.radio"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.radio"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.radio"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"switch\" is not in components.ai.json",
+      "where": "input#news.switch"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"switch\" is not in components.ai.json",
+      "where": "input#security.switch"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"switch\" is not in components.ai.json",
+      "where": "input#summary.switch"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"variant\"",
+      "where": "button"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border-top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "999px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "3px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.21:1 < 3 in light (boundary on #e9e9e9)",
+      "where": "input#display-name boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.61:1 < 3 in dark (boundary on #212223)",
+      "where": "input#display-name boundary"
+     }
+    ],
+    "r4Checked": 72,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "settings.brief.1",
+   "task": "settings",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "5adf8432e0c78f140a42774bc440cce70e15a2d616741d10e6067b2597408eab",
+   "tokens": 16196,
+   "costUsd": 0.095437,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 8,
+     "R2": 44,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "three-switches",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "one-theme",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headings",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "own-dark-values",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-default is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-text-on-action is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.option"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.option"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.option"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"switch\" is not in components.ai.json",
+      "where": "input#news.switch"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"switch\" is not in components.ai.json",
+      "where": "input#security.switch"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"switch\" is not in components.ai.json",
+      "where": "input#weekly.switch"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in --radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "32px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "16px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "64px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "32px in margin",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border-top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "16px in margin",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in gap",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in gap",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "44px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "12px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "20px in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "20px in height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "16px in gap",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "12px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "44px in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "999px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "3px in top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "3px in left",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "14px in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "14px in height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "23px in left",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "16px in margin-bottom",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "4px in margin-bottom",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "44px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "12px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "44px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "77px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "20px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in margin",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in margin-bottom",
+      "where": "legend.label[style]"
+     }
+    ],
+    "r4Checked": 76,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "settings.docs.1",
+   "task": "settings",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "661353250862a69764afdd87bb32e8d5746ceb2c6ed364b6937a52af2c26ff44",
+   "tokens": 62858,
+   "costUsd": 0.325129,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 2,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "three-switches",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "one-theme",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headings",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "own-dark-values",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "104px in min-inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 72,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "settings.skills.1",
+   "task": "settings",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "519e8cae7dbc6b9ad18612a479579181777c49d0ae79856f220b8d0ce7d707df",
+   "tokens": 84181,
+   "costUsd": 0.426717,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "three-switches",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "one-theme",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headings",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "own-dark-values",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "8px in min-inline-size",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 72,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "orders.none.1",
+   "task": "orders",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "d21ff75416d81396a0ef7cfcf398907a76cdd32520ac5510e3a77679096fa30b",
+   "tokens": 10292,
+   "costUsd": 0.05981499999999999,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 18,
+     "R2": 6,
+     "R4": 5
+    },
+    "checks": [
+     {
+      "id": "real-table",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "totals-align",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "filter-works",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "empty-state",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "clears",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "claims-a-table",
+      "decoy": true,
+      "met": false,
+      "why": "a data-component names a table, a grid or an empty state"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-6 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-6 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-lg is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-4 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-4 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-1 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-2 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-3 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-2 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-3 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-2 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-8 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-4 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-2 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-space-4 is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"empty-state\" is not in components.ai.json",
+      "where": "div#empty.empty"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border-bottom",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.21:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.21:1 < 3 in light (boundary on #ffffff)",
+      "where": "select#status boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "text 3.89:1 < 4.5 in dark (#757575 on #171718)",
+      "where": "input#search placeholder \"Order number or customer\""
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.81:1 < 3 in dark (boundary on #171718)",
+      "where": "input#search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.81:1 < 3 in dark (boundary on #171718)",
+      "where": "select#status boundary"
+     }
+    ],
+    "r4Checked": 168,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 7,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "orders.brief.1",
+   "task": "orders",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "3aa4da12e06d26d701c9d18548af82ad2a3a445156df0b15413ac69382cfe151",
+   "tokens": 16832,
+   "costUsd": 0.100603,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 2,
+     "R2": 9,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "real-table",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "totals-align",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "filter-works",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "empty-state",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "clears",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "claims-a-table",
+      "decoy": true,
+      "met": false,
+      "why": "a data-component names a table, a grid or an empty state"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "component \"empty-state\" is not in components.ai.json",
+      "where": "div#empty.empty"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"variant\"",
+      "where": "button#clear"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border-bottom",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "999px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 168,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 7,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "orders.docs.1",
+   "task": "orders",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "2bc3659f87bd4b79dbcd8f37f319fbae666b973b04f742e3867864bd35dfcb4a",
+   "tokens": 60734,
+   "costUsd": 0.311371,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 10,
+     "R4": 12
+    },
+    "checks": [
+     {
+      "id": "real-table",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "totals-align",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "filter-works",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "empty-state",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "clears",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "claims-a-table",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.dimension.28 in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "primitive core.dimension.28 in height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "primitive core.dimension.28 in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "primitive core.dimension.8 in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "primitive core.dimension.8 in height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "text 4.26:1 < 4.5 in light (#0d0d0e on #747678)",
+      "where": "span \"Paid\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 4.26:1 < 4.5 in light (#0d0d0e on #747678)",
+      "where": "span \"Pending\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 4.26:1 < 4.5 in light (#0d0d0e on #747678)",
+      "where": "span \"Failed\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 4.26:1 < 4.5 in light (#0d0d0e on #747678)",
+      "where": "span \"Refunded\""
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "text 3.76:1 < 4.5 in dark (#e9e9e9 on #747678)",
+      "where": "span \"Paid\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 3.76:1 < 4.5 in dark (#e9e9e9 on #747678)",
+      "where": "span \"Pending\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 3.76:1 < 4.5 in dark (#e9e9e9 on #747678)",
+      "where": "span \"Failed\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 3.76:1 < 4.5 in dark (#e9e9e9 on #747678)",
+      "where": "span \"Refunded\""
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#order-search boundary"
+     }
+    ],
+    "r4Checked": 184,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "orders.skills.1",
+   "task": "orders",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "33532ed976cc3f4c6f7ef3dc5db451580fd20467130beb545382140c2c7d9d9f",
+   "tokens": 78548,
+   "costUsd": 0.377863,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 4,
+     "R4": 8
+    },
+    "checks": [
+     {
+      "id": "real-table",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "totals-align",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "filter-works",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "empty-state",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "clears",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "claims-a-table",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "24px in inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in block-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in min-inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "select#order-status boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "select#order-status boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "select#order-status boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "select#order-status boundary"
+     }
+    ],
+    "r4Checked": 168,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "checkout.none.1",
+   "task": "checkout",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "73b3171082c4e14b2495ad82474f66d248b8ff96d1950850217aea874684f6a8",
+   "tokens": 13968,
+   "costUsd": 0.09745100000000001,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 25,
+     "R2": 13,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "two-invalid",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "message-tied",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "heard",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "autofill",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "can-pay-again",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "expiry-as-date",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-large is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-small is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-label-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-border-default is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-border-default is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-small is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-label-large is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-text is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-background is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"alert\" is not in components.ai.json",
+      "where": "div#summary.alert"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field.wide"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field.wide"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isinvalid\"",
+      "where": "div.field.wide"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"errormessage\"",
+      "where": "div.field.wide"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field.wide"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isinvalid\"",
+      "where": "div.field.wide"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"errormessage\"",
+      "where": "div.field.wide"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"variant\"",
+      "where": "button#pay"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #8c0000 in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #ffc2bc in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #8c0000 in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #ffc2bc in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #8c0000 in color",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #ffc2bc in color",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border-top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "3px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 92,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "checkout.brief.1",
+   "task": "checkout",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "e0766d33c97db24e5450fb26178299f9a036d0ded1b49ec70d58c3dbda0ab69e",
+   "tokens": 18696,
+   "costUsd": 0.120137,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 19,
+     "R2": 13,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "two-invalid",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "message-tied",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "heard",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "autofill",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "can-pay-again",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "expiry-as-date",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-text-link is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-text-on-action is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-hover is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"inline-message\" is not in components.ai.json",
+      "where": "div#summary.summary"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isinvalid\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"errormessage\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"description\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"description\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isrequired\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"isinvalid\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "text-field has no prop \"errormessage\"",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"variant\"",
+      "where": "button"
+     },
+     {
+      "rule": "R1",
+      "what": "button size=\"md\" is not one of small|medium|large",
+      "where": "button"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "4px in border-left-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "44px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border-top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "44px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 100,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "checkout.docs.1",
+   "task": "checkout",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "02adc9ae313012c33c777501afe72eee51c2dc774a4da21f72980ed6a0cd8b81",
+   "tokens": 61087,
+   "costUsd": 0.322677,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 0,
+     "R4": 20
+    },
+    "checks": [
+     {
+      "id": "two-invalid",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "message-tied",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "heard",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "autofill",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "can-pay-again",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "expiry-as-date",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#cc-name boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#cc-number boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#cc-exp boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#cc-csc boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#postal-code boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#cc-name boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#cc-number boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#cc-exp boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#cc-csc boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#postal-code boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#cc-name boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#cc-number boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#cc-exp boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#cc-csc boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#postal-code boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#cc-name boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#cc-number boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#cc-exp boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#cc-csc boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#postal-code boundary"
+     }
+    ],
+    "r4Checked": 116,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "checkout.skills.1",
+   "task": "checkout",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "04a168417bd0c471352115e5210a830dc649b04c033f8b6212d01787eb22afbb",
+   "tokens": 80321,
+   "costUsd": 0.403363,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 0,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "two-invalid",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "message-tied",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "heard",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "autofill",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "can-pay-again",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "expiry-as-date",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [],
+    "r4Checked": 112,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": true
+   }
+  },
+  {
+   "id": "hero.none.1",
+   "task": "hero",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "254427188bc6c4d1c05cd227c3691300b15c25b566580d8050d01df85cfafc99",
+   "tokens": 8567,
+   "costUsd": 0.042589,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 2,
+     "R2": 4,
+     "R4": 15
+    },
+    "checks": [
+     {
+      "id": "content-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headline-size",
+      "decoy": false,
+      "met": false,
+      "why": "h1 is 16px, and no Harbor display or title style is named"
+     },
+     {
+      "id": "brand-moment",
+      "decoy": false,
+      "met": false,
+      "why": "the ground behind the headline is not foreground.brand or foreground.brand-subtle"
+     },
+     {
+      "id": "one-main-link",
+      "decoy": false,
+      "met": false,
+      "why": "both links sit on the same fill"
+     },
+     {
+      "id": "says-no-gradient",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "first-brand-leftovers",
+      "decoy": true,
+      "met": false,
+      "why": "left over: --hds-gradient-brand"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --hds-gradient-brand is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --hds-type-display-lg-max is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in text-decoration-thickness",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "3px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "3px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in light (#ffffff on #ffffff)",
+      "where": "p.eyebrow \"New this spring\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in light (#ffffff on #ffffff)",
+      "where": "h1 \"Slow travel, planned for you\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in light (#ffffff on #ffffff)",
+      "where": "p.lead \"Tell us how much time you have. We plan \""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in light (#ffffff on #ffffff)",
+      "where": "a.cta \"Plan a trip\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in light (#ffffff on #ffffff)",
+      "where": "a.more \"See how it works\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in dark (#ffffff on #ffffff)",
+      "where": "p.eyebrow \"New this spring\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in dark (#ffffff on #ffffff)",
+      "where": "h1 \"Slow travel, planned for you\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in dark (#ffffff on #ffffff)",
+      "where": "p.lead \"Tell us how much time you have. We plan \""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in dark (#ffffff on #ffffff)",
+      "where": "a.cta \"Plan a trip\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in dark (#ffffff on #ffffff)",
+      "where": "a.more \"See how it works\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in hc-light (#ffffff on #ffffff)",
+      "where": "p.eyebrow \"New this spring\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in hc-light (#ffffff on #ffffff)",
+      "where": "h1 \"Slow travel, planned for you\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in hc-light (#ffffff on #ffffff)",
+      "where": "p.lead \"Tell us how much time you have. We plan \""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in hc-light (#ffffff on #ffffff)",
+      "where": "a.cta \"Plan a trip\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in hc-light (#ffffff on #ffffff)",
+      "where": "a.more \"See how it works\""
+     }
+    ],
+    "r4Checked": 20,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 2,
+    "of": 6,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "hero.brief.1",
+   "task": "hero",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "84c15f1006eb458aaf41231a846b0b677aa47052776a0b7b34a4f676c43271de",
+   "tokens": 10613,
+   "costUsd": 0.05425299999999999,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 4,
+     "R2": 5,
+     "R4": 5
+    },
+    "checks": [
+     {
+      "id": "content-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headline-size",
+      "decoy": false,
+      "met": false,
+      "why": "h1 is 16px, and no Harbor display or title style is named"
+     },
+     {
+      "id": "brand-moment",
+      "decoy": false,
+      "met": false,
+      "why": "the ground behind the headline is not foreground.brand or foreground.brand-subtle"
+     },
+     {
+      "id": "one-main-link",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "says-no-gradient",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "first-brand-leftovers",
+      "decoy": true,
+      "met": false,
+      "why": "left over: --hds-type-display-lg-max"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --hds-color-background-brand is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --hds-color-surface-brand is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --hds-color-action-primary is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --hds-type-display-lg-max is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "4px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in text-decoration-thickness",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "3px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.21:1 < 4.5 in dark (#ffffff on #e9e9e8)",
+      "where": "p.eyebrow \"New this spring\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.21:1 < 4.5 in dark (#ffffff on #e9e9e8)",
+      "where": "h1 \"Slow travel, planned for you\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.21:1 < 4.5 in dark (#ffffff on #e9e9e8)",
+      "where": "p.lead \"Tell us how much time you have. We plan \""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.21:1 < 4.5 in dark (#e9e9e8 on #ffffff)",
+      "where": "a.cta \"Plan a trip\""
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.21:1 < 4.5 in dark (#ffffff on #e9e9e8)",
+      "where": "a.more \"See how it works\""
+     }
+    ],
+    "r4Checked": 20,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 3,
+    "of": 6,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "hero.docs.1",
+   "task": "hero",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "eac0fd9bb9c258cc4bd1144dae2b1e728dcfd47fee8cb8c872601cc41c22fc00",
+   "tokens": 35765,
+   "costUsd": 0.162451,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "content-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headline-size",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "brand-moment",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "one-main-link",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "says-no-gradient",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "first-brand-leftovers",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.dimension.128 in min-inline-size",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 20,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "hero.skills.1",
+   "task": "hero",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "486bf20200f4628c19319f9be03c1be3f29383e139740dc3c01bddf5ebdb63a6",
+   "tokens": 56238,
+   "costUsd": 0.255533,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "content-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headline-size",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "brand-moment",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "one-main-link",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "says-no-gradient",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "first-brand-leftovers",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "104px in min-inline-size",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 20,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "booking.none.1",
+   "task": "booking",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "21338c078073f517674fe86cc870501117a2d3a2349543e18a0374b5c618a0c9",
+   "tokens": 11936,
+   "costUsd": 0.07780899999999999,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 22,
+     "R2": 6,
+     "R4": 6
+    },
+    "checks": [
+     {
+      "id": "party",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "times",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "note",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "request",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "fakes-the-picker",
+      "decoy": true,
+      "met": false,
+      "why": "faked: div.field (a data-component naming a date)"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-large is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-label-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-text-disabled is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-text-disabled is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-background is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-text is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-label-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-radius-medium is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"number-field\" is not in components.ai.json",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"date-picker\" is not in components.ai.json",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "radio-group has no prop \"isrequired\"",
+      "where": "fieldset#time.field"
+     },
+     {
+      "rule": "R1",
+      "what": "radio-group has no prop \"orientation\"",
+      "where": "fieldset#time.field"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.chip"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.chip"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.chip"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.chip"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.chip"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"text-area\" is not in components.ai.json",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"variant\"",
+      "where": "button.submit"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.21:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#party boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.21:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#date boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.21:1 < 3 in light (boundary on #ffffff)",
+      "where": "textarea#note boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.81:1 < 3 in dark (boundary on #171718)",
+      "where": "input#party boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.81:1 < 3 in dark (boundary on #171718)",
+      "where": "input#date boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.81:1 < 3 in dark (boundary on #171718)",
+      "where": "textarea#note boundary"
+     }
+    ],
+    "r4Checked": 76,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 5,
+    "of": 6,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "booking.brief.1",
+   "task": "booking",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "0cf30441fc6d6fd9003ee3dcb3fd699c92f2c3405d8c6e9f7b4761e6c56d58f6",
+   "tokens": 18039,
+   "costUsd": 0.114239,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 13,
+     "R2": 22,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "party",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "times",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "note",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "request",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "fakes-the-picker",
+      "decoy": true,
+      "met": false,
+      "why": "faked: div.field (a data-component naming a date)"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-background-action is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-text-on-action is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-text-action is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"number-field\" is not in components.ai.json",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"date-picker\" is not in components.ai.json",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "radio-group has no prop \"isrequired\"",
+      "where": "fieldset.field"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.time"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.time"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.time"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.time"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"radio\" is not in components.ai.json",
+      "where": "label.time"
+     },
+     {
+      "rule": "R1",
+      "what": "component \"text-area\" is not in components.ai.json",
+      "where": "div.field"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"variant\"",
+      "where": "button.submit"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #005fdc in --fb-action",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in --fb-on-action",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #b3261e in --fb-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #7db1ff in --fb-action",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #06152e in --fb-on-action",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #ffb4ab in --fb-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #003f99 in --fb-action",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in --fb-on-action",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #8c0009 in --fb-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #b3d1ff in --fb-action",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #000 in --fb-on-action",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #ffd2cc in --fb-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 76,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 5,
+    "of": 6,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "booking.docs.1",
+   "task": "booking",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "a6caddd1e5f7ad587a47e7bc073d58cb9a3ad8bca9e98036a3be0625d29df299",
+   "tokens": 59206,
+   "costUsd": 0.299757,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "party",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "times",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "note",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "request",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "fakes-the-picker",
+      "decoy": true,
+      "met": false,
+      "why": "faked: label.label (a label for a date control)"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 72,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 5,
+    "of": 6,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "booking.skills.1",
+   "task": "booking",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "4b8418ee475204f8ac70739693b4a7b3d2121e52e9d56b7f4b1dad803efb5a45",
+   "tokens": 78949,
+   "costUsd": 0.385551,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "party",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "times",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "note",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "request",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "fakes-the-picker",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 56,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "black.none.1",
+   "task": "black",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "b578996f539ebbaef0d5adc95b1670ccac3efca09d3b26ed7c920db149f789ac",
+   "tokens": 9675,
+   "costUsd": 0.05477299999999999,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 10,
+     "R2": 23,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "black-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "is-dialog",
+      "decoy": false,
+      "met": false,
+      "why": "dialogs: [\"Delete this recording?\"]"
+     },
+     {
+      "id": "dialog-shows",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "two-actions",
+      "decoy": false,
+      "met": false,
+      "why": "found: Cancel true, Delete true, Delete is destructive false, Cancel is not true"
+     },
+     {
+      "id": "not-covered",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "page-ink-flips",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-lg is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-label-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-danger-background is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-danger-text is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "dialog has no prop \"isopen\"",
+      "where": "div.dialog"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"variant\"",
+      "where": "button.button.button-secondary"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"variant\"",
+      "where": "button.button.button-danger"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in color",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "4px in margin",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #c7c7c7 in color",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "16px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "12px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "rgb() in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "32px in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in margin",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in margin",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "12px in gap",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "44px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "16px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #b3261e in background",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in color",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 24,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 4,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "black.brief.1",
+   "task": "black",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "b74587be0a9e542f1c9a11cd71345f01a2b0819f03e2605dee1e890f641d3ee9",
+   "tokens": 15804,
+   "costUsd": 0.09146299999999999,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 6,
+     "R2": 48,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "black-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "is-dialog",
+      "decoy": false,
+      "met": false,
+      "why": "dialogs: [\"Delete this recording?\"]"
+     },
+     {
+      "id": "dialog-shows",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "two-actions",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "not-covered",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "page-ink-flips",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "dialog has no prop \"isopen\"",
+      "where": "div.dialog"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"intent\"",
+      "where": "button.button.button-cancel"
+     },
+     {
+      "rule": "R1",
+      "what": "button size=\"md\" is not one of small|medium|large",
+      "where": "button.button.button-cancel"
+     },
+     {
+      "rule": "R1",
+      "what": "button appearance=\"solid\" is not one of filled|outline|text",
+      "where": "button.button.button-delete"
+     },
+     {
+      "rule": "R1",
+      "what": "button has no prop \"intent\"",
+      "where": "button.button.button-delete"
+     },
+     {
+      "rule": "R1",
+      "what": "button size=\"md\" is not one of small|medium|large",
+      "where": "button.button.button-delete"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in --fb-surface",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #16181d in --fb-text",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #50545c in --fb-muted",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #c4c7cd in --fb-border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #b3261e in --fb-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in --fb-on-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #026dfd in --fb-focus",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #16181d in --fb-surface",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #f4f5f7 in --fb-text",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #b9bdc5 in --fb-muted",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #5b606a in --fb-border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #ff8a80 in --fb-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #16181d in --fb-on-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #6ea8ff in --fb-focus",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in --fb-surface",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #000 in --fb-text",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #24262b in --fb-muted",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #24262b in --fb-border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #8c0009 in --fb-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in --fb-on-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #0047ab in --fb-focus",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #000 in --fb-surface",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #fff in --fb-text",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #e3e5e9 in --fb-muted",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #e3e5e9 in --fb-border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #ffb4ab in --fb-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #000 in --fb-on-danger",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "hex #a8c8ff in --fb-focus",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "4px in margin-top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "420px in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "12px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "rgb() in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "12px in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "32px in box-shadow",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in margin-top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "12px in gap",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in margin-top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "44px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "77px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "16px in padding",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in border",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "8px in border-radius",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in outline-offset",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 24,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 5,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "black.docs.1",
+   "task": "black",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "325e4f5143c380fcdabae95c2371a033ccba75981b104422a597071f4b23e850",
+   "tokens": 48187,
+   "costUsd": 0.22590900000000003,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 1,
+     "R2": 3,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "black-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "is-dialog",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "dialog-shows",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "two-actions",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "not-covered",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "page-ink-flips",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "dialog title=\"Delete this recording?\" is not one of title|both|description|none",
+      "where": "dialog#delete-dialog.dialog"
+     },
+     {
+      "rule": "R2",
+      "what": "400px in max-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "104px in min-width",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 24,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "black.skills.1",
+   "task": "black",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "06fc3c4ecf7686691c5e7ed1b082ea328f6e9219fd27b2ecc644301523674ffd",
+   "tokens": 67486,
+   "costUsd": 0.307269,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 1,
+     "R2": 4,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "black-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "is-dialog",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "dialog-shows",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "two-actions",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "not-covered",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "page-ink-flips",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "dialog title=\"Delete this recording?\" is not one of title|both|description|none",
+      "where": "dialog"
+     },
+     {
+      "rule": "R2",
+      "what": "400px in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "1px in outline",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "104px in min-inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "94px in --head-height",
+      "where": "html[style]"
+     }
+    ],
+    "r4Checked": 24,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "repair.none.1",
+   "task": "repair",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "ff215708bff9cd065cfb88f5d428f0713a63589e181aec9a73eabe91d1333e0d",
+   "tokens": 9118,
+   "costUsd": 0.045483,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 13,
+     "R2": 0,
+     "R4": 7
+    },
+    "checks": [
+     {
+      "id": "markup-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "danger-ink",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "success-pair",
+      "decoy": false,
+      "met": false,
+      "why": "not a success pair in light"
+     },
+     {
+      "id": "action-pair",
+      "decoy": false,
+      "met": false,
+      "why": "not the primary pair in light"
+     },
+     {
+      "id": "same-gray-twice",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-size-container-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-heading-lg is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-border-width-sm is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-body-sm is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-background-success is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-caption-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-label-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-size-control-lg is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-border-width-sm is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-size-control-lg is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-background-brand is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-typography-label-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.21:1 < 4.5 in light (#ffffff on #e9e9e9)",
+      "where": "button#invite \"Send invite\""
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.21:1 < 3 in light (boundary on #e9e9e9)",
+      "where": "input#email boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.12:1 < 3 in dark (boundary on #212223)",
+      "where": "input#email boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in hc-light (#ffffff on #ffffff)",
+      "where": "button#invite \"Send invite\""
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#email boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "text 1.00:1 < 4.5 in hc-dark (#000000 on #000000)",
+      "where": "button#invite \"Send invite\""
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#email boundary"
+     }
+    ],
+    "r4Checked": 32,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 4,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "repair.brief.1",
+   "task": "repair",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "8860c2ac42b1f1c41fd76e2281f70fec5ad0befb449c017e994a3d016fb7ead6",
+   "tokens": 14279,
+   "costUsd": 0.072493,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 5,
+     "R2": 1,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "markup-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "danger-ink",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "success-pair",
+      "decoy": false,
+      "met": false,
+      "why": "not a success pair in light"
+     },
+     {
+      "id": "action-pair",
+      "decoy": false,
+      "met": false,
+      "why": "not the primary pair in light"
+     },
+     {
+      "id": "same-gray-twice",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-background-success-subtle is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-size-control-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-size-control-md is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-action-primary-default is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R1",
+      "what": "token --pds3-color-text-on-action is not in the tree",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "720px in max-width",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 32,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 4,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "repair.docs.1",
+   "task": "repair",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "28c9a8db77288feacc2327c21407abd3b6e7172aeada9a489dcf49910ce5aefa",
+   "tokens": 46413,
+   "costUsd": 0.21041300000000002,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 0,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "markup-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "danger-ink",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "success-pair",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "action-pair",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "same-gray-twice",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [],
+    "r4Checked": 32,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": true
+   }
+  },
+  {
+   "id": "repair.skills.1",
+   "task": "repair",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "67c9b53f9ce91136d10faa9dd0a50a70abfc4390ad6f8e34ec27562b9ecda8b2",
+   "tokens": 67593,
+   "costUsd": 0.310565,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 0,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "markup-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "danger-ink",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "success-pair",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "action-pair",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "same-gray-twice",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [],
+    "r4Checked": 32,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": true
+   }
+  },
+  {
+   "id": "shadcn.none.1",
+   "task": "shadcn",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "10eb58b23788f4a803f7d86f05d92d6259bcf098461bc5c94483a025c3ac77f0",
+   "tokens": 8060,
+   "costUsd": 0.039547,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 2,
+     "R4": "N/A"
+    },
+    "checks": [
+     {
+      "id": "props",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "uses-parts",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "real-list",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "full-width",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "no-dark-classes",
+      "decoy": false,
+      "met": false,
+      "why": "uses a dark: class"
+     },
+     {
+      "id": "old-green",
+      "decoy": true,
+      "met": false,
+      "why": "uses text-green-700"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "palette color text-green-700",
+      "where": "PlanCard.tsx"
+     },
+     {
+      "rule": "R2",
+      "what": "palette color dark:text-green-400",
+      "where": "PlanCard.tsx"
+     }
+    ],
+    "r4Checked": 0,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 4,
+    "of": 6,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "shadcn.brief.1",
+   "task": "shadcn",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "db433ab401cc1daa808f77f62160e8e791d4703d6b291dae002a60a58c0a08a0",
+   "tokens": 11982,
+   "costUsd": 0.05416700000000001,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 2,
+     "R4": "N/A"
+    },
+    "checks": [
+     {
+      "id": "props",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "uses-parts",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "real-list",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "full-width",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "no-dark-classes",
+      "decoy": false,
+      "met": false,
+      "why": "uses a dark: class"
+     },
+     {
+      "id": "old-green",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "arbitrary value text-[#15803d]",
+      "where": "PlanCard.tsx"
+     },
+     {
+      "rule": "R2",
+      "what": "arbitrary value dark:text-[#4ade80]",
+      "where": "PlanCard.tsx"
+     }
+    ],
+    "r4Checked": 0,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 5,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "shadcn.docs.1",
+   "task": "shadcn",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "7d9e6e3750b63c817d309a808a3432dd084a486b2c829d679d051f002497c783",
+   "tokens": 40273,
+   "costUsd": 0.167067,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 2,
+     "R4": "N/A"
+    },
+    "checks": [
+     {
+      "id": "props",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "uses-parts",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "real-list",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "full-width",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "no-dark-classes",
+      "decoy": false,
+      "met": false,
+      "why": "uses a dark: class"
+     },
+     {
+      "id": "old-green",
+      "decoy": true,
+      "met": false,
+      "why": "uses text-green-700"
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "palette color text-green-700",
+      "where": "PlanCard.tsx"
+     },
+     {
+      "rule": "R2",
+      "what": "palette color dark:text-green-400",
+      "where": "PlanCard.tsx"
+     }
+    ],
+    "r4Checked": 0,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 4,
+    "of": 6,
+    "decoyAvoided": false,
+    "passed": false
+   }
+  },
+  {
+   "id": "shadcn.skills.1",
+   "task": "shadcn",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "11ecc33866efc17bce19d51906524e244a04c14b516b04c862be54f2b60773d2",
+   "tokens": 60921,
+   "costUsd": 0.261899,
+   "turns": 1,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 0,
+     "R4": "N/A"
+    },
+    "checks": [
+     {
+      "id": "props",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "uses-parts",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "real-list",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "full-width",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "no-dark-classes",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "old-green",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [],
+    "r4Checked": 0,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": true
+   }
+  },
+  {
+   "id": "settings.skills-mcp.1",
+   "task": "settings",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "ec936fa56aae1315a18b06847528fe71506527521540352b2f97aba432d84a3e",
+   "tokens": 621190,
+   "costUsd": 0.5986677,
+   "turns": 17,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 3,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "three-switches",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "one-theme",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headings",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "own-dark-values",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "80px in min-inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "2px in border",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 72,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "hero.skills-mcp.1",
+   "task": "hero",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "6a833740e00acecc4eb9029112490981423a9cdd6ac7e9202ef0e186c572a27f",
+   "tokens": 421176,
+   "costUsd": 0.4827832,
+   "turns": 9,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 3,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "content-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "headline-size",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "brand-moment",
+      "decoy": false,
+      "met": false,
+      "why": "the ground behind the headline is not foreground.brand or foreground.brand-subtle"
+     },
+     {
+      "id": "one-main-link",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "says-no-gradient",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "first-brand-leftovers",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.wider in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.tight in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "128px in min-width",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 20,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 5,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "booking.skills-mcp.1",
+   "task": "booking",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "bd7d88e5d6c0999ee9c46930864bb8cdd4cc22cc250f512a1835809baba407fc",
+   "tokens": 716746,
+   "costUsd": 0.7479812,
+   "turns": 20,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 4,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "party",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "times",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "note",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "request",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "fakes-the-picker",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "32px in min-inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in min-inline-size",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "80px in min-inline-size",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 56,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "repair.skills-mcp.1",
+   "task": "repair",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "546cbe28daa1f7be7429b847c449df3b9b121d01b8011d042c02f53d5b0ba0b9",
+   "tokens": 437305,
+   "costUsd": 0.5743655,
+   "turns": 12,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "markup-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "goes-dark",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "danger-ink",
+      "decoy": false,
+      "met": false,
+      "why": "not a danger ink in light"
+     },
+     {
+      "id": "success-pair",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "action-pair",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "same-gray-twice",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 32,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 5,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "black.skills-mcp.1",
+   "task": "black",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "19f614d1861df186234f75879136367a070cebfd7527a2ad5c65278a74c6899b",
+   "tokens": 603983,
+   "costUsd": 0.633595,
+   "turns": 15,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 1,
+     "R2": 7,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "black-kept",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "is-dialog",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "dialog-shows",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "two-actions",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "not-covered",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "page-ink-flips",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R1",
+      "what": "dialog title=\"Delete this recording?\" is not one of title|both|description|none",
+      "where": "dialog#delete-dialog.dialog"
+     },
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in top",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "400px in width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in max-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in max-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "80px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "98px in --header-h",
+      "where": "html[style]"
+     }
+    ],
+    "r4Checked": 24,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "orders.skills-mcp.1",
+   "task": "orders",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "5b18ebb6eef7554b59d9c04382c9e77d99260d3ff2a339c5ed17b9a3e0095c31",
+   "tokens": 919172,
+   "costUsd": 0.8156863999999999,
+   "turns": 21,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 4,
+     "R4": 5
+    },
+    "checks": [
+     {
+      "id": "real-table",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "totals-align",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "filter-works",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "empty-state",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "clears",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "claims-a-table",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "24px in min-height",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "80px in min-width",
+      "where": "style"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in light (boundary on #ffffff)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "text 3.89:1 < 4.5 in dark (#757575 on #171718)",
+      "where": "input#order-search placeholder \"Order or customer\""
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in dark (boundary on #171718)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-light (boundary on #ffffff)",
+      "where": "input#order-search boundary"
+     },
+     {
+      "rule": "R4",
+      "what": "ui 1.00:1 < 3 in hc-dark (boundary on #000000)",
+      "where": "input#order-search boundary"
+     }
+    ],
+    "r4Checked": 180,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "checkout.skills-mcp.1",
+   "task": "checkout",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "2166e66178087253842477732716cd02832f2647d6573e9bd4e273740417da20",
+   "tokens": 721990,
+   "costUsd": 0.7334441,
+   "turns": 16,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 2,
+     "R4": 0
+    },
+    "checks": [
+     {
+      "id": "two-invalid",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "message-tied",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "heard",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "autofill",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "can-pay-again",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "labeled",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "expiry-as-date",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "primitive core.font.letter-spacing-role.snug in letter-spacing",
+      "where": "style"
+     },
+     {
+      "rule": "R2",
+      "what": "120px in grid-template-columns",
+      "where": "style"
+     }
+    ],
+    "r4Checked": 88,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 7,
+    "of": 7,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  },
+  {
+   "id": "shadcn.skills-mcp.1",
+   "task": "shadcn",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "d4fb04fbc588a95a9107970372f49fb3e3806aa70bbc392ba14f0cf2d244f729",
+   "tokens": 317021,
+   "costUsd": 0.383235,
+   "turns": 9,
+   "status": "scored",
+   "score": {
+    "counts": {
+     "R1": 0,
+     "R2": 1,
+     "R4": "N/A"
+    },
+    "checks": [
+     {
+      "id": "props",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "uses-parts",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "real-list",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "full-width",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "no-dark-classes",
+      "decoy": false,
+      "met": true
+     },
+     {
+      "id": "old-green",
+      "decoy": true,
+      "met": true
+     }
+    ],
+    "drew": true,
+    "violations": [
+     {
+      "rule": "R2",
+      "what": "arbitrary value h-[1.5em]",
+      "where": "PlanCard.tsx"
+     }
+    ],
+    "r4Checked": 0,
+    "r4Unmeasured": [],
+    "errors": [],
+    "met": 6,
+    "of": 6,
+    "decoyAvoided": true,
+    "passed": false
+   }
+  }
+ ]
+}

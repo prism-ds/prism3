@@ -87,7 +87,7 @@ from what the component is:
 | 1 | The default pick: the one component an agent reaches for when nothing in the prompt narrows the choice | Button |
 | 2 | A top-level component an agent places on its own | Text field, Select, Counter, Button group, Tabs, Dialog, Icon, Button.Neutral |
 | 3 | A top-level component that supports another (a status, a separator, a wait, a wash), or a sibling that loses the tiebreak to its family's 2 | Badge, Divider, Spinner, IconButton.Destructive, Segmented control |
-| 4–5 | A specialization of a top-level component for a narrower place | the three flush icon buttons |
+| 4–5 | A specialization of a top-level component for a narrower place | the flush icon button |
 | 6 | A part a host nests, placed alone only in the case its `whenToUse` names | the three controls, Field label, Field message, Focus ring |
 | 9 | A part never generated alone: the agent generates its host instead | Tab, List item, the segment, the accordion indicator |
 
@@ -221,7 +221,7 @@ executor draws it (§7).
 `radius` and `children` go on a `box` only (a glyph's corners are `tileEdge.radius`), `replaces` and
 `overlaysWhenAbsent` on an `overlay` only, and `when` on an `overlay` or an `absolute` (an in-flow part gates on
 state through `presentWhen`), and `type` on a `text` part only (a text style goes on a text node, #3783). A root's
-`builtSize.grow` names a `box` or `nest` child (#3779). `role`, `optional` and `note` go on any kind.
+`builtSize.grow` names a `box` or `nest` child (#3779), and `builtSize.lock` the members that keep their built proportion (Skeleton's circle). `role`, `optional` and `note` go on any kind.
 
 **The root part is named for its role, never `root` and never the component's own id.** Pick it
 from the role list in the naming table ([`rules-naming.md`](rules-naming.md), §6) (`container` for most controls, `row` for the Rows, `track`
@@ -263,11 +263,13 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `minWidth` | a literal px floor on a box: a comfortable Figma default (320 on Select), not a token |
 | `minWidthKey` | a minimum width that is a token's value |
 | `minWidthRatio` | a minimum width as a multiple of the box's own bound height (Tag: 1.5) |
+| `leastHeight` | the least px a bound `minHeight` is built at, per size (Sign-in button: small at 36). The build writes `minHeightPx` from it where the brand's own height is lower; never write that one by hand |
 | `sizingWhen` | a box that hugs at some members and not at others (Divider's vertical label) |
 | `directionWhen` | one box that is a row at some members and a column at others (Button group's slot) |
 | `positionWhen` | one part that sits at the start, center or end by member (a switch's thumb). Never two parts gated to one value each |
 | `center` | a root that centers its children in a full-width bar at one value of an axis (Tabs) |
 | `rowGap` | the space between the lines of a wrapping row |
+| `overlap` | the step a box's children overlap by, in place of `gap`: a negative gap in Figma, a negative margin in code |
 | `paddingTop` | the space above a part a boolean hides, so the space hides with it |
 | `firstLine` | a glyph beside a text that can wrap, centered on the text's first line |
 | `verticalAlign` | where the glyphs sit in a text's own box, when it isn't centered |
@@ -295,7 +297,8 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `nestItemPrefers` | the same, for a default item inside the component you nest (Dialog's Cancel) |
 | `nestTexts` | the older way to set a nested instance's text. A new def uses `overrides` |
 | `nestPaddingBlock` | the nested instance's own block padding, overridden in Figma only (Password field's Show) |
-| `hostInk` | a nested glyph that takes the host's icon ink, because the host lays a ground under it |
+| `hostInk` | the ink of the host's that a nested component takes, because the host lays a ground under it: `icon` for its glyph (Counter), `label` for its words (Banner's action). One ink in every state of the nested component |
+| `hostInkStates` | the states `hostInk` is pushed at, for a host that also keys `icon` at rest (Number input: `disabled`) |
 | `fixedPaint` | content that keeps its own colors, such as a provider's logo |
 | `aspectLock` | a slot or nest whose width follows its content's proportion (a payment tile) |
 | `swapDefault` | the icon a slot's swap starts at |
@@ -432,19 +435,19 @@ default. `packages/engine/components/badge.ts` is the worked example.
 "can this hold a 60-character heading, and what happens at 200?". It is keyed by prop name and carries only what the
 def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`, `items`, `region`), a `budget`
 (`{ unit: 'words' | 'chars' | 'sentences', target, max? }`, text kinds only) and `overflow` (text: `wrap`, `clamp`,
-`truncate`, `grow`; items: `wrap`, `scroll`, `collapse`, `stack`; region: `grow`, `scroll`). Never restate `required`,
+`truncate`, `grow`, `scroll`; `richText` takes only `wrap` and `clamp`; items: `wrap`, `scroll`, `collapse`, `stack`; region: `grow`, `scroll`). Never restate `required`,
 `anyOf`, `minItems`/`maxItems` or the text part: the emitter joins them from `props` and `figmaProperties.texts`
 (`joinContentModel`). A `region` names its native slot box in `part`, since nothing else links `children` to it.
 
 - **A budget comes from the brief or the def's own prose, never a guess.** "≤3 words" is `{ unit: 'words', target: 3 }`.
   No number stated, no budget: the number is the owner's.
-- **Overflow is held against the anatomy.** `wrap` needs the text part to wrap, `truncate` and `grow` need it not to,
-  `clamp` needs `lines`, a scrolling region needs `scroll: 'vertical'` and `clipsContent`. A label that wraps in code
+- **Overflow is held against the anatomy.** `wrap` needs the text part to wrap, `truncate`, `grow` and `scroll` need it not to,
+  `scroll` is for a native single-line input only, `clamp` needs `lines`, a scrolling region needs `scroll: 'vertical'` and `clipsContent`. A label that wraps in code
   while the file holds one line (Button, Breadcrumb.Item) is an admission in `packages/engine/test.ts`, with its reason.
 - **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
-- **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model**, or a line in
-  `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed. A slot box
-  or a text that no prop or kind can describe is admitted there by name, with its reason.
+- **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model.** `packages/engine/test.ts`
+  fails a def without one, and has no list to defer it to. A slot box or a text that no prop or kind can describe is
+  admitted there by name, with its reason.
 - `max` is advisory, checked only against the Figma placeholder, and a single icon slot is not content.
 
 ### The `figmaProperties` fields beyond the basics
@@ -456,6 +459,7 @@ below is yours, and read the field's comment in `packages/engine/component-schem
 |---|---|
 | `stateAxis` | the def's `states` project as a variant axis; name it and list the projected values (a code-only state stays out) |
 | `slotAxes` | slot presence moves the box's padding (Button only, above) |
+| `panelFirst` | the switch the properties panel lists before everything else, where the owner chose one (Banner: `icon`). A key of `booleans` |
 | `gridAxis` | which axis runs across the set's columns; absent, the axis with the most values does |
 | `variantAxisNames` | a variant axis whose panel name differs from its code name |
 | `excludeCoordinates` | a sparse grid (above) |

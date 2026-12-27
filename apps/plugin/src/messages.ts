@@ -29,7 +29,7 @@ import type { WriteCmd } from './run-guard';
 type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
 import type { LibraryFile } from './file-kind';
 import type { ScanScope } from './scan-scope';
-import type { LayerScan } from './layer-scan-types';
+import type { LayerScan, RemapEdit, RemapSaved, RemapShown, SavedMatch } from './layer-scan-types';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
@@ -49,7 +49,10 @@ export type UiToMain =
   | { type: 'apply-theme'; input: BrandInput;
     /** #1909 (Q112 A): the person's Skip or Rename for each collision the last refusal named, keyed as that refusal's
      *  `collisions` keyed them. Absent, or missing one, and an apply that collides is refused as before. Never stored. */
-    collisions?: Record<string, 'skip' | 'rename'> }
+    collisions?: Record<string, 'skip' | 'rename'>;
+    /** #5828: for each custom mode renamed or added in the panel, the names its Figma mode can have, newest first, so Theme
+     *  renames that one (`resolveModes`): none for a mode added since. Absent when every mode has its own. Never stored. */
+    modesWere?: Readonly<Record<string, readonly string[]>> }
   /** Materialise a COMPONENT SET into this file (#483) — the component tier's own action.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, NOT a flag on it, and that is the decision rather than a
@@ -121,6 +124,18 @@ export type UiToMain =
    *  runs at a time: asked for while this or `scan-file` runs, it is answered with an error. `input` is the open brand, so the
    *  answer can say which bindings are its own. */
   | { type: 'layer-scan'; scope: ScopeChoice; input?: BrandInput }
+  /** #5563: write Remap's matches (`remap-apply.ts`). A write: it holds the file, so while another runs it is `refused`.
+   *  `name` is what was scanned, `read` how many layers that was, and `include` which marked layers were let in. Answered with
+   *  `remap-progress` readings, then one `remap-result`. */
+  | { type: 'remap-apply'; name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[]; /** What to keep in the file when it has changed something. */ keep: SavedMatch[] }
+  /** #5563: stop the running Remap after the layer in hand. What has changed stays. */
+  | { type: 'remap-stop' }
+  /** #5563: read the file's saved matches; answered with `remap-saved`, and the first time in a session with `remap-left` too. A
+   *  READ, never refused by the run guard. */
+  | { type: 'remap-saved-read' }
+  /** #5563 (R5 A): matches made and not applied, kept on this computer for this file, as `keep-edits` keeps the panel's unsaved
+   *  work: this session's own, by key, and the offers that have been answered. Nothing in the file is written. */
+  | { type: 'remap-keep'; own: Readonly<Record<string, unknown>>; gone: readonly string[] }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
    *  to stop. */
   | { type: 'scan-stop' }
@@ -192,7 +207,8 @@ export type UiToMain =
    *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
    *  the main thread confirms with the add notice once the save is kept (`add-notice.ts`): `new` when the add changes
    *  the queue, `again` when the queue already holds it. #5817: a `styleGuide` of null, and any field it leaves out, keeps
-   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. */
+   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. #5948:
+   *  `guidesOver` beside it, on an add, is the queue and the list the panel last knew, so the add is laid over the file's own. */
   | { type: 'doc-settings-save'; settings: unknown; add?: 'new' | 'again' }
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
@@ -222,7 +238,10 @@ export type UiToMain =
   /** #3081 Q810 A: Update file's badge, recounted live: what is due against `input`, the brand the panel holds, and
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
-  | { type: 'due-request'; input?: BrandInput; seq: number }
+  | { type: 'due-request'; input?: BrandInput; seq: number; /** #5828: as `apply-theme` carries it. */ modesWere?: Readonly<Record<string, readonly string[]>> }
+  /** #4882: what each Docs output is in this file (`docs-state`), against the panel's brand. A read. `edits`: then read which
+   *  were edited by hand too, a layer walk, answered by a second `docs-state` with the same `seq`. */
+  | { type: 'docs-state-request'; input?: BrandInput; seq: number; edits?: true }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
@@ -294,6 +313,9 @@ export type CheckedSet = {
    *  checked can tell the file moved under one of them since. */
   def: string; hash: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
   blocked: boolean; upToDate: boolean;
+  /** #6351 — what the row says beside its counts of variants (`besideOf`): the sizes turned off, and, when the update redraws
+   *  no variant, what it does instead. Absent when there is none. */
+  beside?: string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes (`SetPreview.themeBlocked`). */
   themeBlocked?: true;
   /** #3713 — a blocked set's reasons, the dry run's own blocker lines (`SetPreview.blockers`), so Update file can name
@@ -333,7 +355,13 @@ export type PruneGroups = {
   pages?: string[];
   /** #6010: what is stale and stays because layers use it, one sentence each. Never a row: nothing here is removed. */
   kept?: string[];
+  /** #6140, #6415 (Q-HE7 A): the rows that start unticked, by the row's key (`style=<kind>/<name>`, `col=<collection>`,
+   *  `mode=<collection>/<mode>`), each with why. */
+  why?: Record<string, PruneWhy>;
 };
+/** Why a stale item may be a person's, or in use where Prism3 can't see. `edited`: renamed, or a copy (`of`: what it was copied
+ *  from). `published`: other files may use it. `unchecked`: nothing says Prism3 made it. */
+export type PruneWhy = { w: 'edited' | 'published' | 'unchecked'; of?: string };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and
  *  name), a collection (its stale variables, or the stranded collection whole: `collections` names both), a mode of a
@@ -346,6 +374,8 @@ export type PruneHold = {
   furniture?: string[];
   /** #5392: an empty former page, by full page name. */
   pages?: string[];
+  /** #6140: the rows with a `why` that a person ticked, by key. The host keeps every other one, whoever confirms. */
+  also?: string[];
 };
 
 /** #5556 — see `update-check`'s `sizes`. */
@@ -354,7 +384,7 @@ export type SizesOffer = { offer: { def: string; sizes: string[]; variants: numb
  *  member, or take the set out of the library. The three add up to `count`. */
 export type ChangeKinds = { breaks: number; retired: number; leaves: number };
 
-/** A style-guide specimen (#259) — the `type` axis of `_style-guide-swatches` a table row instances. */
+/** A style-guide specimen (#259) — how a color row shows its role. */
 export type SwatchType = 'default' | 'text' | 'icon' | 'border' | 'transparency';
 /** How a style-guide value cell prints a color. */
 export type ValueFormat = 'hex' | 'rgba' | 'hsl' | 'hsb';
@@ -428,7 +458,36 @@ export interface StyleGuideCatalogTable {
    *  drew under this key; `current` when the rows it holds are the rows a run would draw; `changed` when a run would
    *  redraw them (`diffRows` over its `ROWS_KEY` record). Update file offers Style guides only from these. */
   drawn?: 'current' | 'changed';
+  /** #4882: beside `changed`, why a run would redraw it. */
+  why?: DocsWhy[];
+  /** #4882: the sheet or group it is a section of (`style-guide-groups.ts`), absent for a table that stands alone. */
+  group?: string;
 }
+/** #4882: Docs' four outputs. */
+export type DocsOutput = 'guides' | 'usage' | 'specs' | 'cover';
+/**
+ * #4882: WHY ONE DRAWN THING IS OUT OF DATE, as data; the panel words it.
+ *   `values` a token's value changed · `tokens` tokens were added or removed · `names` a token was renamed · `look` a newer
+ *   Prism3 draws it another way · `options` drawn again on request, an option having changed · `words` its text changed ·
+ *   `type` the brand's text sizes moved its lines · `moved` its component was moved · `component` the component or the brand's
+ *   settings changed · `version` it shows an earlier Prism3 · `name` it shows an earlier brand name · `theme` the theme it
+ *   takes its colors and fonts from arrived after it · `retry` its last draw did not land.
+ */
+export type DocsWhy = 'values' | 'tokens' | 'names' | 'look' | 'options' | 'words' | 'type' | 'moved' | 'component' | 'version' | 'name' | 'theme' | 'retry';
+export type DocsStale = { readonly id: string; readonly why: readonly DocsWhy[] };
+/** Why an item could not be drawn; with no `id`, the whole output's run ended before any. */
+export type DocsFailure = { readonly id?: string; readonly reason: string };
+/** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. */
+export type DocsEdited = { readonly layer: string; readonly name: string; readonly id: string; readonly aside?: true };
+/**
+ * #4882: one output in this file (`docs-state.ts`). An item is a table key for the style guides, a component's id for usage
+ * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
+ * Update file draws. `unknown`: drawn, but only Update file's check can say whether they are behind. `off`: drawn on a
+ * component whose updates are off, so left as they are. `edited` is absent until it has been read.
+ */
+export type DocsRow = { readonly choice?: 'none' | 'all' | 'chosen'; readonly drawn: string[]; readonly toDraw: string[]; readonly stale: DocsStale[];
+  readonly unknown?: string[]; readonly off?: string[]; readonly failed?: DocsFailure[]; readonly edited?: DocsEdited[] };
+export type DocsState = { readonly [K in DocsOutput]: DocsRow };
 /** One variable, or one text style, as the page's tree lists it. */
 export interface StyleGuideCatalogItem {
   /** The full name, slash-separated, as Figma stores it. */
@@ -454,6 +513,8 @@ export interface StyleGuideCatalogCollection {
   gridStyles?: true;
   /** #4815: the file's animation styles, as one more entry: an item per row of the table, a pattern folder each. */
   animationStyles?: true;
+  /** #4488: the Modes sheet's sections, as one more entry: an item per section, not per variable. */
+  modesSheet?: true;
 }
 /** What the Build style guides page shows before a run (S11.2). */
 export interface StyleGuideCatalog {
@@ -506,6 +567,11 @@ export type Cause = {
   readonly todo?: string;
 };
 
+/** #6419: how one set of an applied update went. `did`: `updated`; `current`, already up to date; `check`, written with something left to look at; `left`,
+ *  nothing written, because of the edits on it; `off`, its updates are off; `failed`, stopped or not updated. `edits`: a
+ *  person's edits still in it. `turnedOff`: this run turned its updates off. */
+export type SetResult = { readonly def: string; readonly did: 'updated' | 'current' | 'check' | 'left' | 'off' | 'failed'; readonly edits?: number; readonly turnedOff?: true };
+
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =
   /** Result of an `apply-theme` write: ok + a human summary (counts / any misses) for the UI.
@@ -526,6 +592,9 @@ export type MainToUi =
     /** #1909: a refused apply's collisions, one per conflict, so the panel can ask Skip or Rename for each. The panel's
      *  refusal only; absent on a clean apply and on an agent's result. `key` is what a choice is posted back under. */
     collisions?: { key: string; kind: string; name: string; detail: string }[];
+    /** #5828: `written` once the file holds the brand, `part` when the write stopped after it began, so a renamed mode may
+     *  already have its new name. Absent for a refusal, which writes nothing, and on an agent's result. */
+    modes?: 'written' | 'part';
     /** #1909, the review of #3518: with `collisions`, the choices this apply already used, when a choice (a Rename onto a
      *  name someone else holds) made the collisions listed. The panel posts them back with the new choices, so it never
      *  asks the earlier list again. Absent when the apply used none. */
@@ -566,6 +635,8 @@ export type MainToUi =
     /** #3359: the ids of the sets this build made first (#1633, #3308), as the "Also built" line names them, so the
      *  panel's run does not post a queued one again. Absent where nothing was built first. */
     alsoBuilt?: string[] }
+  /** #6419: a named version was saved, before the first write it covers: its title, as Figma's version history lists it. */
+  | { type: 'version-saved'; title: string }
   /** Result of the in-place update's dry run, or of a baseline capture (#2265) — the `{ok, headline, summary}`
    *  shape, its own kind for the one-kind-per-fact reason: "what would an update change" is not "did my build
    *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
@@ -587,7 +658,9 @@ export type MainToUi =
     completed?: boolean;
     /** #4067: the sets the applied update wrote to (`wroteTo` in `update-apply.ts`), the count its headline gives, so
      *  Update file's run line says the same number. Absent from every other verdict of this kind. */
-    sets?: number }
+    sets?: number;
+    /** #6419: how each set the applied update reached went (`setResults`). Absent from every other verdict of this kind. */
+    results?: SetResult[] }
   /** Result of a `file-setup` scaffold (#1554) — the same `{ok, headline, summary}` shape as
    *  `apply-result` / `component-result`, a DISTINCT variant for the same one-kind-per-fact reason: "did
    *  the page skeleton get laid" is separately true and separately actionable from a theme or component
@@ -604,7 +677,7 @@ export type MainToUi =
     lines: string[];
     /** The cleanup offer (Q412 A, #2816): tables the generator no longer draws that the run left in place, by node id
      *  and name. The page offers them for removal and removes nothing until the designer confirms. Absent when none. */
-    retired?: { id: string; name: string }[] }
+    retired?: { id: string; name: string; /** #6140: from before Prism3 kept a print of it, so it can't be checked. */ unrecorded?: true }[] }
   /** The answer to `style-guide-cleanup` (Q412 A): the tables removed, by node id, and the sentence that says so. */
   | { type: 'style-guide-cleanup-result'; ok: boolean; removed: string[]; summary: string }
   /** The answer to `style-guide-catalog-request` (S11.2). `error` is set, and the catalog empty, when the file could
@@ -627,6 +700,16 @@ export type MainToUi =
    *  matched to (`match-targets.ts`), or null when no brand was named. */
   | { type: 'layer-scan-result'; scan: LayerScan; own: string[]; targets: MatchTargets | null }
   | { type: 'layer-scan-error'; message: string }
+  /** #5563: what the last layer scan read has changed since (`scan-changed.ts`). Said once a scan. */
+  | { type: 'layer-scan-changed' }
+  /** #5563 (R5 A): what other sessions left unapplied here (`KeptOffer`), and the key this session's own start with. */
+  | { type: 'remap-left'; file: string; session: string; sets: readonly unknown[] }
+  /** #5563: how far a Remap run is, in layers, and the version it saved first. Non-terminal. */
+  | { type: 'remap-progress'; done: number; total: number; version: string }
+  /** #5563: the matches kept in the file (`remap-saved.ts`): asked for, and sent again before each scan's result and after a run. */
+  | { type: 'remap-saved'; saved: RemapSaved }
+  /** #5563: a Remap run's end, a verdict in History. `result` is what the page shows; null when it wrote nothing. */
+  | { type: 'remap-result'; ok: boolean; headline: string; summary: string; causes: Cause[]; result: RemapShown | null }
   /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
   | { type: 'scan-scope'; scope: ScanScope }
   /** A PANEL's style-guide run is starting (S11.2): the tables it will draw, in order, every one `waiting`. Posted once,
@@ -836,6 +919,12 @@ export type MainToUi =
       /** #3308 (Q3308.3 A): on a full read of a file with no `_Doc-block`, the sets the template is built from that the
        *  file lacks (none when it holds them all). Absent when the file holds the template, and on the ledger's read. */
       docBlockLacks?: string[];
+      /** #5510 (owner decision Q-RC11 A): the file has no Arabic type yet, so without Theme each queued right-to-left set
+       *  waits. Sent when the brand lists one, or the file holds or queues one. Absent otherwise, and on the ledger's read. */
+      noArabicType?: true;
+      /** #5510: the right-to-left sets of the brand this was measured against, with what they nest. Without Theme that is the
+       *  file's saved brand, which a build reads too, so one it doesn't list waits. Absent when none, and on the ledger's read. */
+      rtlSets?: string[];
       /** #3467 (Q3 A, Q4 A): on a full read, what Set up file would build on this file now, by name (`setup-incomplete.ts`):
        *  the `↳ File Components` page, a page-furniture template, or `_Doc-block` once it can be built and Docs keeps a
        *  usage panel or a spec (#5826). Absent when there is none, and on the ledger's read. `setUp` is unchanged by it. */
@@ -870,6 +959,9 @@ export type MainToUi =
       addablePanels?: number;
       /** #4876: the components Docs keeps a spec for whose spec is to draw or behind. Absent when none. */
       specs?: string[] }
+  /** #4882: the answer to `docs-state-request`, by its `seq`. `state` is null while a write holds the file (`busy`), and when
+   *  the file could not be read (`error`): the panel then keeps the last one it has, or says why. */
+  | { type: 'docs-state'; seq: number; state: DocsState | null; busy?: true; error?: string }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */

@@ -120,6 +120,21 @@ h1 { font: var(--pds3-type-display-sm-max); }
 /* Nothing else to write: 48px from 768px up, 36px below. */
 ```
 
+**Type in Arabic (#5510).** The CSS of a brand that sets Arabic type switches by the page's language. Prism3's own package has
+no Arabic, so this is for a file you build for your own brand with `cli.ts --css`.
+
+- **Set `lang="ar"`** on the page or any part of it. Regional forms such as `ar-EG` count. The `type.*` styles under it take
+  their Arabic font, size, line height and weight, in every theme and on a phone.
+- **Another language inside it goes back.** `<span lang="en">` in an Arabic page shows the brand's own type.
+- **Letter spacing becomes 0,** because any spacing breaks Arabic's joined letters. It follows by itself when you set it from
+  its role, as [below](#what-a-typography-styles-font-shorthand-leaves-out-3507).
+- **Persian and Urdu** don't take it. They're other languages, so `lang="fa"` shows the brand's own type.
+- **Your own override of a type style** doesn't reach Arabic text. Give it a second rule: `:root:lang(ar)`, on the page, after
+  the import. In a file with more than one brand, a page that sets `data-brand` needs a stronger one beside it:
+  `:root:lang(ar), [data-brand]:lang(ar):lang(ar):lang(ar)`.
+- **Load the font.** The CSS names it and doesn't fetch it.
+- **`<root>-script-…` names are the build's own.** Don't use them: they can change without notice.
+
 **With the shadcn/ui theme.** The shadcn/ui theme the engine exports switches on the `.dark` class, not on
 `data-theme`, and doesn't follow the system setting. On a page that uses both, set `class="dark"` and
 `data-theme="dark"` together on the same element ([The shadcn/ui theme](https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme)).
@@ -145,13 +160,17 @@ The same build makes the token CSS for any brand the engine emits (#5117):
 `node sd.ship.mjs --brand <id> --in <dir> [--out <dir>]` reads that brand's files from `<dir>` and writes
 `<id>.css` and `<id>/<mode>.css`, with the brand's own root as prefix. A brand with a theme named `mobile` or
 `reduced-motion` keeps that name for the theme's file, and the block of the same name is in `<id>/mobile.media.css` or
-`<id>/reduced-motion.media.css`. `cli.ts --css` and the MCP's
+`<id>/reduced-motion.media.css`. `<id>/base.css` is always the light defaults, and a theme named `base` is in
+`<id>/base.theme.css`. `cli.ts --css` and the MCP's
 `export_theme` with `css` in `include` run it and write `css/<id>.css`. `check-package.mjs` builds
 `harbor`, a brand that isn't Prism3's, and holds every block of it to the same contract.
 A brand's file with an added brand gets `data-brand` too, from two more files the engine writes for it:
 `<id>.brands.json`, which mode is which brand's, and `<id>.brand-scope.json`, what can differ between them. The names are
 the `brand` collection's modes in Figma. `packages/engine/lint-brand-css.ts` nests both attributes in Chromium and checks
 every element.
+A brand with Arabic type gets `<id>/arabic.css` too, joined after the phone sizes and before reduced motion. The build reads it from
+`<id>.scripts.json` and a `scripts.` twin of each token file, which the engine writes beside them. If you build from the DTCG
+files yourself, `<id>.arabic.script.tokens.json` holds the same styles, composed after the base like a theme overlay.
 `check-package.mjs` holds the installed CSS to `packages/engine/schema/token-contract.json`: every
 guaranteed name, in every mode block. It also checks each name's value against the engine's value for
 that mode, read from `packages/engine/out/prism3.tokens.json`, which the build never reads (#3563).

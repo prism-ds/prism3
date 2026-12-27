@@ -340,7 +340,7 @@ export const slider: ComponentDef = {
   tileGlyph: TILE_GLYPHS['slider'],
   summary: 'Choose a value, or a range, by moving a thumb along a track. Works with arrow keys too.',
   description:
-    'A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use TextField.',
+    'A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use NumberInput.',
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'Names the dimension being set, such as "Price" or "Volume". Required, even when hidden: it is the accessible name of a single thumb. Shown above the track when hideLabel is false.' },
@@ -780,7 +780,7 @@ export const slider: ComponentDef = {
 
   composition: {
     composesWith: ['field-label', '_slider-thumb', 'text-field', 'field-message'],
-    alternativeTo: ['text-field', 'segmented-control', 'radio-group', 'switch-row'],
+    alternativeTo: ['text-field', 'number-input', 'segmented-control', 'radio-group', 'switch-row'],
     replacesPatterns: ['a native `<input type="range">` styled per browser engine', 'a drag-only custom slider with no keyboard support', 'two separate sliders for a minimum and a maximum'],
     supersededBy: [],
   },
@@ -801,7 +801,7 @@ export const slider: ComponentDef = {
     ],
     unverified: [
       'Figma draws three milestone labels (the ends and one between) spaced evenly, so a middle value sits exactly only at the halfway point; code places one label under each value in milestones (Q550 d). A file that needs more labels between the ends has none to turn on.',
-      'The nested inputs in Figma show TextField\'s own label ("Label") and its message: a host can set a nested instance\'s text and swap properties, not a boolean or a property two levels down (#2781); in code the inputs are labeled "Minimum" and "Maximum" and carry no message.',
+      'The nested inputs in Figma show TextField\'s own label ("Label"): a host cannot set a property two levels down (#2781); in code the inputs are labeled "Minimum" and "Maximum".',
     ],
     evolution: [
       '2026-12-22 (#5577, owner decision): the label is hidden by default, so `hideLabel` defaults to true and the `header` axis leads with `value`. It led with `both`.',

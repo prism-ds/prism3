@@ -33,6 +33,7 @@ import { leaveGuard, type LeaveTarget } from './src/state/leave-guard';
 import * as D from './src/state/depth-motion-input';
 import * as S from './src/state/shape-input';
 import * as T from './src/state/type-input';
+import { addCustomMode } from './src/state/brand-input';
 import { setSurfaceBase, setRoleOverride } from './src/state/fills-input';
 
 let failed = 0;
@@ -655,6 +656,14 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   ok(none === null && same(store.brandState, applied) && !isDirty(store.brandState, store.provenance),
     '#4808 plugin reset over a just-applied brand: no value moves, the file\'s brand becomes the baseline, and no Undo');
 
+  // #5936: applied, then edited back to the values it opened with. The reset moves the brand, so Undo is kept, though the brand
+  // matches the one that was loaded. MUTATION: `resetToSaved` leaving `asked` to `stashBefore`'s default → `#5936 …`.
+  store.initSession(structuredClone(shipped), { kind: 'file' });
+  const back = store.resetToSaved(savedFrom(JSON.parse(JSON.stringify(applied))), 'Aurora');
+  ok(back !== null && store.brandState.density === 'compact' && stillOffered(back, store.brandState, store.provenance), '#5936 a reset from the loaded values to the last Apply keeps an Undo');
+  if (back) store.restoreInput(back.input, back.provenance, back.lastGood);
+  ok(same(store.brandState, shipped) && canReset(store.brandState, store.provenance, applied), '#5936 its Undo puts those values back, and Reset is on again');
+
   // The review of #4808 (must-fix 1): in the plugin, Reset is measured against the last successful Apply (`applied`), not
   // the provenance, which an Apply does not move (#3081). Typed: a brand loaded from the file, then applied with compact
   // density.
@@ -736,6 +745,51 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   boot();
   ok(both({}), `#5734 premise: Brand B's modes hold the settings restated here (${JSON.stringify([levers(L), levers(K)])})`);
   ok(same((store.brandState.customModes ?? []).map((m) => [m.name, m.brand]), [[L, 'brand-b'], [K, 'brand-b']]), '#5734 premise: Prism3 holds one added brand with two modes');
+  // #5761 (owner: A): Italic styles in an added brand's mode is that brand's, in both its modes, and never the main brand's.
+  // MUTATION: `setAddedBrandItalic` writing `typography.italicDefault` → every arm.
+  {
+    const main = JSON.stringify(store.brandState.typography ?? null);
+    const list = (): unknown => [L, K].map((m) => (levers(m) as { italicDefault?: string[] } | undefined)?.italicDefault ?? null);
+    const kept = (): boolean => JSON.stringify(store.brandState.typography ?? null) === main && takes();
+    ok(T.addedBrandItalics('light') === null && T.addedBrandItalics('dark') === null && same([...T.addedBrandItalics(K)!], ['display', 'title']), '#5761 only an added brand has its own italics; Brand B reads its own');
+    T.setAddedBrandItalic(K, 'label', true); store.rebuild();
+    ok(same(list(), [['display', 'title', 'label'], ['display', 'title', 'label']]) && kept(), `#5761 Italic only on Label, from brand-b-dark: both its modes hold it, the main brand doesn't (${JSON.stringify(list())})`);
+    for (const g of ['display', 'title', 'label']) T.setAddedBrandItalic(L, g, false);
+    store.rebuild();
+    ok(same(list(), [[], []]) && kept(), `#5761 all upright, as the main brand is: Brand B keeps a list of its own (${JSON.stringify(list())})`);
+    T.setItalicStyle('display', 'only', new Set(), new Set()); store.rebuild();
+    ok(same(list(), [[], []]) && takes() && same(store.brandState.typography!.italicDefault, ['display']), `#5761 the main brand then sets Display italic: Brand B stays upright (${JSON.stringify(list())})`);
+    boot();
+    for (const m of [L, K]) delete (levers(m) as { italicDefault?: string[] }).italicDefault;
+    store.brandState.typography = { ...store.brandState.typography, italicDefault: ['display'] } as BrandInput['typography'];
+    T.setAddedBrandItalic(L, 'label', false); store.rebuild();
+    ok(same(list(), [null, null]), `#5761 a chip already on writes nothing: with no list of its own, Brand B keeps following (${JSON.stringify(list())})`);
+    T.setAddedBrandItalic(L, 'display', false); store.rebuild();
+    ok(same(list(), [[], []]) && takes() && same(store.brandState.typography!.italicDefault, ['display']), `#5761 upright where the main brand is italic: an empty list of its own (${JSON.stringify(list())})`);
+    boot();
+  }
+  // A custom mode with no `brand` record is a brand of its own too (#5642): Add a mode writes none, nor did an older file.
+  // MUTATION: `addedBrandItalics` asking for `m.brand !== undefined` → both arms of each.
+  {
+    const older = structuredClone(shipped) as BrandInput;
+    older.customModes = [...(older.customModes ?? []), { name: 'promo', base: 'light' }];
+    older.modeLevers = { ...older.modeLevers, promo: { italicDefault: ['display'] } };
+    const CASES: [string, () => string, string[]][] = [
+      ['a brand made with Add a mode', () => { boot(); const n = addCustomMode()!; store.rebuild(); return n; }, []],
+      ['an older file’s custom mode', () => { store.initSession(structuredClone(older), { kind: 'example', id: 'prism3' }); return 'promo'; }, ['display']],
+    ];
+    for (const [what, start, had] of CASES) {
+      const m = start(), main = JSON.stringify(store.brandState.typography ?? null), b = JSON.stringify([levers(L), levers(K)]);
+      const shown = [...(T.addedBrandItalics(m) ?? [])];
+      ok(store.brandState.customModes!.find((c) => c.name === m)!.brand === undefined && T.addedBrandItalics(m) !== null && same(shown, had),
+        `#5761 ${what}, with no brand record, reads its own italics (${JSON.stringify(T.addedBrandItalics(m) && shown)})`);
+      T.setAddedBrandItalic(m, 'label', true); store.rebuild();
+      const got = (levers(m) as { italicDefault?: string[] } | undefined)?.italicDefault ?? null;
+      ok(same(got, [...had, 'label']) && JSON.stringify(store.brandState.typography ?? null) === main && JSON.stringify([levers(L), levers(K)]) === b && takes(),
+        `#5761 ${what}: Italic only on Label is that brand’s alone (${JSON.stringify(got)})`);
+    }
+    boot();
+  }
   const SETTINGS: [string, Record<string, unknown>, (m: string, on: boolean) => void][] = [
     ['tempo', { tempo: 'relaxed' }, (m, on) => D.setTempo(m, on ? 'relaxed' : undefined)],
     ['easing', { easings: { exit: 'linear' } }, (m, on) => D.setEasingRole(m, 'exit', on ? 'linear' : undefined)],

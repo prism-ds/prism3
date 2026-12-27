@@ -349,7 +349,7 @@ The rationale is in the gate's own header: [`packages/engine/lint-guide-claims.t
 
 ### `npx tsx packages/engine/lint-release-notes.ts`
 
-every release's notes in docs/public/releases/ list exactly the changes git shows between its fold and the fold before (#2650), classified by docs/30's rule: a breaking change missing, a change claimed and not in the diff, a removal called a fix, a change note's reader summary dropped or reworded (#2875), a page that drifts from its JSON and a version from 0.234.0 on with no release each fail by name. The diff is re-derived from the committed records with the gate's own code, never the generator. Needs git history.
+every release's notes in docs/public/releases/ list exactly the changes git shows between its fold and the fold before (#2650), classified by docs/30's rule: a breaking change missing, a change claimed and not in the diff, a removal or a moved default called a fix, a required prop called new, a renamed set called removed (#6620), a change note's reader summary dropped or reworded (#2875), a page that drifts from its JSON and a version from 0.234.0 on with no release each fail by name. The diff is re-derived from the committed records with the gate's own code, never the generator. Needs git history.
 
 ### `npx tsx packages/engine/lint-naming.ts`
 
@@ -481,6 +481,14 @@ the new shell's chrome, measured as RENDERED (UI redesign S1.2): host × theme �
 
 studio chrome clears its own contrast floors — STATIC, the token VALUES. Its complement is test:smoke above, which measures what RENDERS; neither subsumes the other (a legal token faded through opacity is invisible to this one, and a token used in a state no sweep visits is invisible to that one)
 
+### `npx tsx apps/studio/lint-messages.ts`
+
+The rationale is in the gate's own header: [`apps/studio/lint-messages.ts`](../apps/studio/lint-messages.ts).
+
+### `npx tsx packages/engine/lint-folded-tree.ts`
+
+The rationale is in the gate's own header: [`packages/engine/lint-folded-tree.ts`](../packages/engine/lint-folded-tree.ts).
+
 ### `npm run lint:live-css -w @prism3/studio`
 
 no LIVE styles.css rule was removed (#2201) — STATIC against live-css.json, the rules the four browser suites' pages were seen to draw. Keyed per rule, not per selector; property names, not values. The baseline moves only by `-- --accept`, which re-sweeps and refuses to forget a rule the DOM still draws unless it is named with `--allow '<key>'`
@@ -508,6 +516,12 @@ THE RELEASE BUILD (#2530, owner Q239 A): release/, with PRISM3_DEV false so ever
 ### `npm run test:start -w @prism3/plugin`
 
 the plugin's START MOMENT (#1197): "+ New brand" and a fresh file both surface the same start screen the web does — start-from-color, start-blank, example chips, design.md upload. A SEPARATE browser suite from test:verdict for the same reason that one is separate from smoke: the subject is a plugin-only TRIGGER. The web knows at boot that nothing is stored (localStorage is synchronous); the plugin learns it from a host message that lands after boot, so the behaviour does not exist in the web bundle at any effort. Its load-bearing assertion is the NEGATIVE one — a file that already holds a brand must still hydrate (#1184) — because every other case makes the start screen appear MORE often and that is the one a too-eager trigger breaks. Written positively (the editor rendered, the brand chip names the restored brand) so "nothing rendered at all" cannot pass as "hydrated". ALSO the plugin bundle's RENDERED-LEGIBILITY pass (§8, #1041) — the only gate that measures dist/ui.html: the shell's resolved color-scheme must not name dark (the arm that fails if #1031's `light dark` opt-in returns), and every text node and form control at the bars test:smoke holds the web bundle to, in both emulated schemes × Figma's stubbed light and dark themes, on every rail page this host offers (the plugin-only Components page included) and the brand menu. Needs the same one-off `npx playwright install chromium` as test:smoke
+
+### `npm run test:open-speed -w @prism3/plugin`
+
+THE PLUGIN DOESN'T GET SLOWER TO OPEN (owner decision 2026-12-26, #5041). It builds this tree's release and main's, and fails a PR that makes opening over 10% slower. The main thread is counted: machine instructions to launch `release/main.js` in QuickJS under valgrind. The panel is counted first (script run and elements made before the first paint that shows the app view, so a loading line isn't read as the panel) and timed only when a count rises over 10%, because its counts are steady but don't follow the time. It needs valgrind, QuickJS and Chromium, so a machine without them (a Mac, for valgrind) skips it in `verify`, and CI's run is the answer. Main not found or not built, a panel that never shows, or a reading of 0 on either side fails as `cannot run`. The rationale is in the gate's own header: [`apps/plugin/test-open-speed.ts`](../apps/plugin/test-open-speed.ts).
+
+The other half of that decision, the size of each shipped file, is `test-size-budget.ts`, inside `npm run test -w @prism3/plugin`: over its number in `size-budget.json` is a warning, and over 50,000 bytes added to one file by one PR is a failure.
 
 ### `npm run test:roundtrip -w @prism3/plugin`
 

@@ -109,13 +109,17 @@ console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].starts
 await import('./src/main');
 
 const realTimeout = globalThis.setTimeout;
-const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promise<any> => {
+/** #6140: a person who ticks every row Clean up asks about, which is what the removals below are about: the preview's `why`
+ *  keys, sent back as `also`. A message that sends its own `also` ticks only those. */
+let asks: string[] = [];
+const send = async (raw: any, kinds: readonly string[], ms = 120_000): Promise<any> => {
+  const msg = raw?.type === 'prune' && raw.confirm && !raw.hold?.also ? { ...raw, hold: { ...raw.hold, also: asks } } : raw;
   posted.length = 0;
   (file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage(msg);
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
     const r = posted.find((m) => m?.type === 'refused' || kinds.includes(m?.type));
-    if (r) return r;
+    if (r) { if (raw?.type === 'prune' && !raw.confirm) asks = Object.keys(r.groups?.why ?? {}); return r; }
     await new Promise((res) => realTimeout(res, 2));
   }
   return null;
@@ -316,7 +320,7 @@ const realSave = (file as unknown as { saveVersionHistoryAsync: (t: string) => P
 let saving = false;
 Object.assign(file, { saveVersionHistoryAsync: async (t: string) => { saving = true; await held; return realSave(t); } });
 posted.length = 0;
-(file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage({ type: 'prune', input, confirm: true, previewHash: String(preview4?.previewHash ?? '') });
+(file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage({ type: 'prune', input, confirm: true, previewHash: String(preview4?.previewHash ?? ''), hold: { also: asks } });
 for (let i = 0; i < 2000 && !saving; i++) await new Promise((res) => realTimeout(res, 2));
 const during = await pass(500);
 ok(saving && during.length === 0,

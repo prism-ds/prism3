@@ -204,10 +204,9 @@ const violations = (page) => page.evaluate(() => window.__csp.slice());
     step = 'Export downloads the component specs';
     await page.locator('[data-p3="rail-export"]').click();
     await page.locator('[data-p3="export-page"]').waitFor({ timeout: 15000 });
-    await page.locator('#p3-export-tab-component-specs').click();
     const chunk = page.waitForResponse((r) => new URL(r.url()).pathname === '/dist/component-specs.js', { timeout: 30000 });
     const download = page.waitForEvent('download', { timeout: 30000 });
-    await page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]').click();
+    await page.locator('[data-p3="export-go"][data-export="component-specs"]').click();
     ok((await chunk).ok(), '/: Download loads the component specs chunk by import()');
     ok(!!(await download).suggestedFilename(), '/: the component specs download');
 

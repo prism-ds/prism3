@@ -67,9 +67,9 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
-  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
+  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
 }), 'initial session: every slot empty');
 
@@ -413,6 +413,20 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
     `layer-edits/apply-declined: a panel Apply declined behind an agent's Layer edits is not left pending, and names Layer edits as the holder (${JSON.stringify([dec.next.applyState, dec.next.refused])})`);
 }
 
+// ---- the panel's Remap run (#5563) ---------------------------------------------------------------------------
+// (Mutations: the reducer's `remap-result` case dropped → `remap/verdict`; `remap` dropped from `unpend` or `AGENT_OP` → `remap/declined`.)
+{
+  const out = { ...init, remapState: 'pending' as const };
+  const v = step(out, { kind: 'remap-result', ok: true, headline: 'Cart · 3 layers changed', summary: 'Cart', causes: [], result: null });
+  ok(same(v.next.remapState, { ok: true, headline: 'Cart · 3 layers changed', summary: 'Cart', causes: [] }) && JSON.stringify(v.topics) === '["host"]', `remap/verdict: a run's result fills its own slot, and History repaints (${JSON.stringify([v.next.remapState, v.topics])})`);
+  const no = step(out, { kind: 'refused', code: 'busy', cmd: 'remap', agent: false, message: 'Build set is already running. Try again when it finishes.', held: 'build-components' });
+  // Mutations: the reading kept after the run, or taken with none out → `remap/progress`.
+  const p = step(out, { kind: 'remap-progress', done: 3, total: 9, version: 'v' });
+  ok(same(p.next.remapProgress, { done: 3, total: 9 }) && JSON.stringify(p.topics) === '["host:progress"]' && step(p.next, { kind: 'remap-result', ok: true, headline: 'x', summary: 'x', causes: [], result: null }).next.remapProgress === null
+    && step(init, { kind: 'remap-progress', done: 3, total: 9, version: 'v' }).next.remapProgress === null, `remap/progress: a run's reading is kept while it goes, and not after (${JSON.stringify([p.next.remapProgress, p.topics])})`);
+  ok(no.next.remapState === null && no.next.refused?.op === 'remap', `remap/declined: a run the file was too busy for is not left pending (${JSON.stringify([no.next.remapState, no.next.refused])})`);
+}
+
 // ---- a declined second write (#1957) ---------------------------------------------------------------------
 // The main thread refuses a second write of an operation while one is running. The refusal settles no run and
 // fills no verdict slot: the running write's verdict is still coming.
@@ -501,6 +515,20 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   const d = step(init, { kind: 'doc-settings', panels: false, cover: true, styleGuide: { view: null }, error: null });
   ok(same(d.next.docSettings, { panels: false, cover: true, styleGuide: { view: null }, error: null }), 'doc-settings: the switches and the style-guide record land in the slot');
   ok(same(d.topics, ['host:docs']), 'doc-settings: only host:docs is invalidated');
+}
+{
+  // #4882: what each Docs output is in the file: the newest answer stands, and one given while a write holds the file changes
+  // nothing. (mutations: a busy answer stored → `docs-state: held`; `seq` not read → `docs-state: late`)
+  const row = { drawn: ['a'], toDraw: [], stale: [] }, state = { guides: row, usage: row, specs: row, cover: row };
+  const a = step(init, { kind: 'docs-state', seq: 2, state, busy: false, error: null });
+  ok(same(a.next.docsState, { seq: 2, state, error: null }) && same(a.topics, ['host:docstate']), 'docs-state: it lands in its slot and moves only its own topic');
+  const held = step(a.next, { kind: 'docs-state', seq: 3, state: null, busy: true, error: null });
+  ok(held.next === a.next && same(held.topics, []), 'docs-state: held: while a write holds the file the last answer stands');
+  const first = step(init, { kind: 'docs-state', seq: 1, state: null, busy: true, error: null });
+  ok(first.next === init && same(first.topics, []), 'docs-state: held first: a busy answer before any other is not kept, so no row says the file could not be read');
+  ok(step(a.next, { kind: 'docs-state', seq: 1, state: { ...state, cover: { ...row, drawn: [] } }, busy: false, error: null }).next === a.next, 'docs-state: late: an older answer is dropped');
+  const failed = step(a.next, { kind: 'docs-state', seq: 4, state: null, busy: false, error: 'no read' });
+  ok(same(failed.next.docsState, { seq: 4, state, error: 'no read' }), 'docs-state: a failed read keeps the last answer, with why');
 }
 {
   // #4469: Export manifest's answer: a manifest is `done` (main.ts downloads it), none is `empty`, a failed read `error`,

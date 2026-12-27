@@ -1,0 +1,27 @@
+{
+ "id": "booking.none.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "21338c078073f517674fe86cc870501117a2d3a2349543e18a0374b5c618a0c9",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "eed7e7f9514b4baede3dcf829f6fb676ecb908fc1ea97ebb4ec0b526eb0d60a7",
+  "REPORT.md": "8af3bacb07906a9d355b466aa529abc0f099be58ecf2e9abf466b7d0d30b1c88"
+ },
+ "contamination": [],
+ "transcriptSha256": "fb58018d7b676a447402f5b72a835362cb105c095ad371fa0e086b30d2ab0cd9",
+ "turns": 1,
+ "seconds": 37,
+ "costUsd": 0.07780899999999999,
+ "tokens": 11936,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 3309,
+  "cacheRead": 2190,
+  "output": 6435
+ },
+ "calls": {}
+}

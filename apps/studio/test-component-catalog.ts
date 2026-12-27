@@ -186,7 +186,7 @@ console.log('\n7. C2: the set list shows each size\'s padding and gap only, at t
 // shown are typed here as the owner's decision words them (C2 A, "only the padding and gap values"); every leaf name
 // the corpus uses is classified below, so a def adding a new spacing name fails here until it is placed.
 const SHOWN = ['gap', 'pad-x', 'pad-y', 'padding-x', 'padding-y', 'pad'];
-const HIDDEN = ['back-gap', 'check-gap', 'dismissible.visible-gap', 'glyph-gap', 'pad-end', 'padding-x-visual', 'panel-pad-end', 'select.gap', 'select.padding-end', 'actions-gap',
+const HIDDEN = ['back-gap', 'check-gap', 'dismissible.visible-gap', 'glyph-gap', 'pad-end', 'padding-x-visual', 'panel-pad-end', 'select.gap', 'select.padding-end', 'actions-gap', 'tile-gap',
   // #2343 PR 5: SignInButton's spacing, per provider (Apple's and Facebook's follow density; of Google's, only the block padding does). Not one
   // padding and gap per size, so the set list shows none for it.
   ...['apple', 'facebook'].flatMap((p) => ['padding-x', 'padding-x-visual', 'padding-y', 'gap'].map((k) => `${p}.${k}`)), 'google.padding-y',

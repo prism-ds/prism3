@@ -116,6 +116,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'tertiary') return inv ? 'Inverse surface, third tier' : 'Third surface step';
       // #3049: the raised panel. It has no inverse twin: a dialog never renders inside an inverse band.
       if (k === 'raised' && !inv) return 'Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary';
+      // #5483: the selected segment's pill. No inverse twin: a segmented control has no inverse variant.
+      if (k === 'selected' && !inv) return 'Selected option on a recessed track — one step lighter than foreground/secondary';
       if (k.endsWith('-subtle')) return `Subtle ${k.slice(0, -'-subtle'.length)} tint — banners, badges, selected rows`;
       return `Bold ${k} fill — ${claim}`;
     }
@@ -148,6 +150,10 @@ export const figmaColorDescription = (f: ColorFacts): string => {
         const rest = `Label, icon or mark on the ${seg[1]} ${inverse}fill — ${num(floor ?? fail())}:1 at rest`;
         return f.dropsOn?.length ? `${rest} only` : rest;
       }
+      // The exact brand color's own roles (#5976).
+      if (part === 'fill-edge') return `${c} fill edge${inv ? ' on inverse — none, the fill stands out on its own' : `${claim ? ` — ${claim}` : ''}, around a fill that keeps the brand color`}`;
+      if (part === 'selected-fill') return `${c} selected control fill${inv ? ' on inverse' : ''}, ${st}`;
+      if (part === 'on-selected-fill') return `Mark on the ${seg[1]} ${inverse}selected fill — ${num(floor ?? fail())}:1`;
       if (part === 'text') return `${c} label, ${st} — ${claim} (outline, text)`;
       if (part === 'icon') return `${c} icon, ${st} — ${claim} (outline, ghost, text)`;
       if (part === 'border') return `${c} outline edge, ${st} — ${claim}, follows the label`;
@@ -239,9 +245,9 @@ export const bandPhrase = (band: string, keys: string[]): string => {
  * hue the engine generated for a status the brand supplies none of (#1623 FG/F-14), which is the one fact
  * about such a ramp a designer needs, so it replaces the band.
  */
-export const figmaPaletteDescription = (p: { label: string; key: string; band: string; bandKeys: string[]; anchor: boolean; generated?: string }): string => {
+export const figmaPaletteDescription = (p: { label: string; key: string; band: string; bandKeys: string[]; anchor: boolean; toned?: boolean; generated?: string }): string => {
   if (p.generated) return `${cap(p.label)} ${p.key} — generated ${p.generated} (the brand supplies none).`;
-  return `${cap(p.label)} ${p.key} — ${p.anchor ? 'the brand color, exact' : bandPhrase(p.band, p.bandKeys)}`;
+  return `${cap(p.label)} ${p.key} — ${p.anchor ? (p.toned ? 'the brand color, toned down to fit sRGB' : 'the brand color, exact') : bandPhrase(p.band, p.bandKeys)}`;
 };
 export const figmaAlphaDescription = (tone: string, pct: number): string => `${cap(tone)} at ${pct}% — composites over any surface`;
 /** A palette color's alpha step (#3073), minted only for a brand glass role: `neutral-050-alpha/70` → `Neutral 050 at 70% — a brand glass fill`. */
@@ -336,7 +342,7 @@ export const figmaControlDescription = (field: string, c: Record<string, number>
     case 'height': return `Checkbox / radio box — ${c.height}px square`;
     case 'width': return `Switch track width — ${c.width}px (twice the ${c.track}px track height)`;
     // `dotShare` is the brand's radio dot setting (#3086), present only off the default half.
-    case 'dot': return `Radio dot — ${c.dot}px (${c.dotShare ? `${c.dotShare / 100} × the ${c.height}px box, on the 2px grid` : `half the ${c.height}px box`})`;
+    case 'dot': return `Radio dot — ${c.dot}px (${c.dotShare ? `${c.dotShare / 100} × the ${c.height}px box, on the 2px grid, at least 1px inside the ring` : `half the ${c.height}px box`})`;
     case 'line-box': return `Label line height (body ${bodyRung}, ${c['line-box']}px) — the control centers on the label's first line.`;
     case 'inset': return `Switch thumb inset — ${c.inset}px ((${c.track}px track − ${c.thumb}px thumb) ÷ 2). Switches only.`;
     case 'radius': return `Checkbox/radio corner — ${c.radius}px, clamped to the ${c.height}px box (does not follow the radius scale).`;

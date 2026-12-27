@@ -23,7 +23,10 @@ import * as I from './src/state/interactive-input';
 import * as O from './src/state/outline-hover-input';
 import * as P from './src/state/palette-input';
 
+const nameOf = (h: { palette: string; step: string } | null): string => (h ? `${h.palette} ${h.step}` : '');
 let executed = 0, failed = 0;
+/** Whether a rename was taken (`renameBrandColor` returns why not, #6145). */
+const renamed = (i: number, to: string): boolean => P.renameBrandColor(i, to) === null;
 const ok = (cond: boolean, label: string): void => {
   executed++;
   if (cond) { console.log(`  ✓ ${label}`); return; }
@@ -168,6 +171,21 @@ I.writeInteractiveRow('light', row('inverse.text.link.default'), '450');
 ok(pins('inverse.text', 'light').split(', ').length === 5 && !pins('inverse.text', 'light').includes('-'), `the Text link · inverse row pins its family's five states (${pins('inverse.text', 'light')})`);
 I.writeInteractiveRow('light', row('inverse.text.link.default'), undefined);
 ok(pristine(), 'and its Auto clears them');
+// #5484: a link row is held by its resting link's override, so it takes the dot, the count and a Reset.
+for (const role of ['text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default']) {
+  for (const mode of ['light', 'dark']) {
+    const before = I.overrideHeldOf(mode, row(role));
+    I.writeInteractiveRow(mode, row(role), '800');
+    const held = nameOf(I.overrideHeldOf(mode, row(role)));
+    I.writeInteractiveRow(mode, row(role), undefined);
+    ok(before === null && held === 'primary 800' && I.overrideHeldOf(mode, row(role)) === null && pristine(),
+      `#5484 ${role}, ${mode}: a pick holds the row (${held}), and Reset leaves the brand as loaded`);
+  }
+}
+// A link held on another palette (the link palette moved since) offers the link ramp only: the pick takes a step alone.
+store.brandState.overrides = { light: { 'text.link.default': { palette: 'neutral', step: '700' } } };
+ok(same(I.pickerPalettesOf('light', row('text.link.default')), ['primary']), `#5484: a link row's picker offers the link ramp only (${JSON.stringify(I.pickerPalettesOf('light', row('text.link.default')))})`);
+reset();
 I.setLinkRung('hover', 3);
 I.setLinkRung('visited', 1);
 ok(same(store.brandState.linkStateRungs, { hover: 3, visited: 1 }), `setLinkRung writes the rung per state (${JSON.stringify(store.brandState.linkStateRungs)})`);
@@ -213,7 +231,8 @@ ok(I.baselineStepOf('interactive.primary.text.hover', 'light') !== '900' && I.ba
 reset();
 I.setAnchor('light', 'primary', 750);
 store.rebuild();
-ok(I.baselineAnchorStepOf('interactive.primary.fill.rest', 'light', 'primary') === '450', `baselineAnchorStepOf names the derived anchor (450), not the pin (${I.baselineAnchorStepOf('interactive.primary.fill.rest', 'light', 'primary')})`);
+const unpinned = I.baselineOf('interactive.primary.fill.rest', 'light', I.unanchored('light', 'primary'));
+ok(unpinned === '450', `with the fill's anchor cleared, the baseline is the derived anchor (450), not the pin (${unpinned})`);
 
 console.log('\n6. The row registry (INTERACTIVE_ROWS)');
 const PRIMARY = [
@@ -323,14 +342,15 @@ console.log('\n9. #3391: an override is labeled by the palette it names, and rem
   fixture();
   ok(I.interactivePaletteOf(row) !== BC && takes() && resolvedPalette() === BC,
     `premise: the row's own family is ${I.interactivePaletteOf(row)}, and the engine resolves the override to ${resolvedPalette()}`);
-  const label = I.overrideLabel(I.overrideHeldOf('light', row));
-  ok(label === 'Override · brand-neutral 350', `#3391 label: the override reads by the palette it names, "Override · brand-neutral 350" (got "${label}")`);
+  // How the row names it, by the palette the override holds (`shadeName`, ui/changed.ts, draws it capitalized).
+  const label = nameOf(I.overrideHeldOf('light', row));
+  ok(label === 'brand-neutral 350', `#3391 label: the override reads by the palette it names, "brand-neutral 350" (got "${label}")`);
   // The case as found: the action palette moved to neutral, and the override still names brand-neutral.
   store.brandState.actionPalette = 'neutral';
-  const moved = I.overrideLabel(I.overrideHeldOf('light', row));
-  ok(takes() && resolvedPalette() === BC && moved === 'Override · brand-neutral 350',
-    `#3391 label: with the action palette on neutral, the label still reads "Override · brand-neutral 350" (got "${moved}", engine ${resolvedPalette()})`);
-  ok(I.overrideHeldOf('dark', row) === null && I.overrideLabel(null) === 'Override · ', 'a row with no override in the mode holds nothing');
+  const moved = nameOf(I.overrideHeldOf('light', row));
+  ok(takes() && resolvedPalette() === BC && moved === 'brand-neutral 350',
+    `#3391 label: with the action palette on neutral, the label still reads "brand-neutral 350" (got "${moved}", engine ${resolvedPalette()})`);
+  ok(I.overrideHeldOf('dark', row) === null && nameOf(null) === '', 'a row with no override in the mode holds nothing');
 
   // THE WARNING: the remove confirm names the role, and what it says (the color can't be removed) is the engine's answer:
   // the removal is atomic (#3697 M1), so the engine's refusal refuses the removal and leaves the brand as it was.
@@ -363,8 +383,8 @@ console.log('\n9. #3391: an override is labeled by the palette it names, and rem
   store.brandState.overrides!.light![INV] = { palette: BC, step: STEP };
   ok(inv?.write === 'inverse-fill' && takes() && resolvedPalette(INV) === BC,
     `premise: ${INV} is an inverse-fill row (${inv?.write}), and the engine resolves its override to ${resolvedPalette(INV)}`);
-  const invLabel = I.overrideLabel(I.overrideHeldOf('light', inv));
-  ok(invLabel === 'Override · brand-neutral 350', `#3391 label, inverse fill: the override reads by the palette it names, "Override · brand-neutral 350" (got "${invLabel}")`);
+  const invLabel = nameOf(I.overrideHeldOf('light', inv));
+  ok(invLabel === 'brand-neutral 350', `#3391 label, inverse fill: the override reads by the palette it names, "brand-neutral 350" (got "${invLabel}")`);
 }
 
 console.log('\n10. #3405: renaming a brand color carries every override that names it, and the brand still builds');
@@ -390,7 +410,7 @@ console.log('\n10. #3405: renaming a brand color carries every override that nam
   ok(build() === 'builds', `premise: before the rename, the brand builds (${build()})`);
   ok(pathOf('promo', ROLE)?.includes('.palette.accent-x.') === true, `premise: the custom mode promo resolves ${ROLE} to accent-x (${pathOf('promo', ROLE)})`);
   const i = store.brandState.brandColors!.findIndex((b) => b.name === 'accent-x');
-  ok(P.renameBrandColor(i, 'accent-y'), 'the rename is taken');
+  ok(renamed(i, 'accent-y'), 'the rename is taken');
   ok(same(store.brandState.overrides, {
     light: { [ROLE]: { palette: 'accent-y', step: '350' } },
     dark: { [ROLE]: { palette: 'accent-y', step: '700' }, [TEXT]: { palette: 'primary', step: '700' } },
@@ -402,7 +422,7 @@ console.log('\n10. #3405: renaming a brand color carries every override that nam
     `#3405 carry: the engine resolves ${ROLE} to accent-y in Light and Dark (${lp}, ${dp})`);
   const pp = pathOf('promo', ROLE) ?? '';
   ok(pp.includes('.palette.accent-y.'), `#3405 carry, custom mode: the engine resolves ${ROLE} to accent-y in promo (${pp})`);
-  ok(!P.renameBrandColor(i, 'primary') && same(store.brandState.overrides!.light, { [ROLE]: { palette: 'accent-y', step: '350' } }),
+  ok(!renamed(i, 'primary') && same(store.brandState.overrides!.light, { [ROLE]: { palette: 'accent-y', step: '350' } }),
     'a refused rename (a taken name) moves no override');
 }
 
@@ -432,7 +452,7 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
   ok(before.fill.endsWith('.palette.accent-x.400') && before.border.endsWith('.palette.accent-x.700') && before.inv.endsWith('.palette.accent-x.100'),
     `premise: before the rename the engine honors the Dark anchor (400), the Light border override (700) and promo's inverse text override (100) (${JSON.stringify(before)})`);
   const i = store.brandState.brandColors!.findIndex((b) => b.name === 'accent-x');
-  ok(P.renameBrandColor(i, 'accent-y'), 'the rename is taken');
+  ok(renamed(i, 'accent-y'), 'the rename is taken');
   const fill = pathOf('dark', FILL('accent-y')), border = pathOf('light', BORDER('accent-y')), inv = pathOf('promo', INV('accent-y'));
   ok(fill.endsWith('.palette.accent-y.400'), `#3448 carry: the column's Dark anchor follows the rename, ${FILL('accent-y')} resolves to accent-y 400 in dark (${fill})`);
   ok(border.endsWith('.palette.accent-y.700'), `#3448 carry: the column's border override follows the rename, ${BORDER('accent-y')} resolves to accent-y 700 in light (${border})`);
@@ -443,7 +463,7 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
     `#3448 carry: no key names the old column (${JSON.stringify(store.brandState.modeAnchors)} ${JSON.stringify(store.brandState.overrides)})`);
   // The named column's keys name the column, not the palette: renaming its palette moves its palette value only.
   const j = store.brandState.brandColors!.findIndex((b) => b.name === 'accent-n');
-  ok(P.renameBrandColor(j, 'accent-m'), 'the second rename is taken');
+  ok(renamed(j, 'accent-m'), 'the second rename is taken');
   ok(da?.['accent-y'] === 400 && da?.named === 300 && Object.keys(da ?? {}).length === 2 && same(store.brandState.overrides!.light![BORDER('named')], { palette: 'accent-m', step: '700' }),
     `#3448 named column: its keys stay on its name, only the override's palette value follows (${JSON.stringify(store.brandState.modeAnchors)} ${JSON.stringify(store.brandState.overrides!.light)})`);
   const nfill = pathOf('dark', FILL('named'));
@@ -456,7 +476,7 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
   store.brandState.overrides!.light![BORDER('accent-z')] = { palette: 'accent-m', step: '200' };
   store.brandState.overrides!.light![BORDER('accent-y')] = { palette: 'accent-y', step: '700' };
   const k = store.brandState.brandColors!.findIndex((b) => b.name === 'accent-y');
-  ok(P.renameBrandColor(k, 'accent-z'), 'the rename onto a name with stale keys is taken');
+  ok(renamed(k, 'accent-z'), 'the rename onto a name with stale keys is taken');
   const zfill = pathOf('dark', FILL('accent-z')), zborder = pathOf('light', BORDER('accent-z'));
   ok(zfill.endsWith('.palette.accent-z.400'), `#3545 old name wins: a stale Dark anchor on the new name does not beat the live one, ${FILL('accent-z')} resolves to accent-z 400 in dark (${zfill})`);
   ok(zborder.endsWith('.palette.accent-z.700'), `#3545 old name wins: a stale border override on the new name does not beat the live one, ${BORDER('accent-z')} resolves to accent-z 700 in light (${zborder})`);
@@ -464,7 +484,7 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
   // A RENAME ONTO ANOTHER COLUMN'S EXPLICIT NAME IS REFUSED (#3545 re-review). `named` is no palette, so only the
   // column-name check stops it; taken, the drop above would delete `named`'s Dark anchor and border override as leftovers.
   const z = store.brandState.brandColors!.findIndex((b) => b.name === 'accent-z');
-  ok(!P.renameBrandColor(z, 'named'), '#3545 a rename onto another interactive column\'s explicit name is refused');
+  ok(!renamed(z, 'named'), '#3545 a rename onto another interactive column\'s explicit name is refused');
   const rfill = pathOf('dark', FILL('named')), rborder = pathOf('light', BORDER('named'));
   ok(rfill.endsWith('.palette.accent-m.300') && rborder.endsWith('.palette.accent-m.700'),
     `#3545 refused rename onto a column name: \`named\`'s Dark anchor and border override survive, accent-m 300 / 700 (${rfill}, ${rborder})`);
@@ -482,7 +502,7 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
   // The inverse head too (#3545 fifth review): #3549 leaves inverse overrides behind as well as plain ones.
   store.brandState.overrides!.light![INV('accent-w')] = { palette: 'accent-m', step: staleInv };
   const w = store.brandState.brandColors!.findIndex((b) => b.name === 'accent-z');
-  ok(P.renameBrandColor(w, 'accent-w'), 'the rename onto a name with unmatched stale keys is taken');
+  ok(renamed(w, 'accent-w'), 'the rename onto a name with unmatched stale keys is taken');
   const wfill = pathOf('light', FILL('accent-w')), wtext = pathOf('light', TEXT('accent-w'));
   ok(wfill.endsWith(`.palette.accent-w.${autoFill}`), `#3545 old name wins, no counterpart: a stale Light anchor on the new name is dropped, ${FILL('accent-w')} resolves to Auto (accent-w ${autoFill}) in light (${wfill})`);
   ok(wtext.endsWith(`.palette.accent-w.${autoText}`), `#3545 old name wins, no counterpart: a stale text override on the new name is dropped, ${TEXT('accent-w')} resolves to Auto (accent-w ${autoText}) in light (${wtext})`);
@@ -503,12 +523,12 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
   ok(sbefore[0].endsWith('.palette.accent-s.300') && sbefore[1].endsWith('.palette.accent-s.700'),
     `premise: the engine takes a palette with an unnamed column and a column named \`same\`, and honors \`same\`'s 300 / 700 (${sbefore.join(', ')})`);
   const s = store.brandState.brandColors!.findIndex((b) => b.name === 'accent-s');
-  ok(!P.renameBrandColor(s, 'same'), '#3545 a rename onto a column name on the same palette, which has an unnamed column, is refused');
+  ok(!renamed(s, 'same'), '#3545 a rename onto a column name on the same palette, which has an unnamed column, is refused');
   const sfill = pathOf('dark', FILL('same')), sborder = pathOf('light', BORDER('same'));
   ok(sfill.endsWith('.palette.accent-s.300') && sborder.endsWith('.palette.accent-s.700'),
     `#3545 refused same-palette rename: \`same\`'s Dark anchor and border override survive, accent-s 300 / 700 (${sfill}, ${sborder})`);
   const t = store.brandState.brandColors!.findIndex((b) => b.name === 'accent-t');
-  ok(P.renameBrandColor(t, 'solo'), '#3545 a palette with no unnamed column may take its own column\'s name: no column is renamed');
+  ok(renamed(t, 'solo'), '#3545 a palette with no unnamed column may take its own column\'s name: no column is renamed');
   const tfill = pathOf('dark', FILL('solo')), tborder = pathOf('light', BORDER('solo'));
   ok(tfill.endsWith('.palette.solo.300') && tborder.endsWith('.palette.solo.700'),
     `#3545 no unnamed column: \`solo\`'s Dark anchor and border override stay on it, solo 300 / 700 (${tfill}, ${tborder})`);
@@ -536,7 +556,7 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
     store.brandState.overrides = { light: { [BORDER('own-u')]: { palette: 'acc-u', step: '700' }, [BORDER('own-n')]: { palette: 'acc-n', step: '700' } } };
     store.rebuild();
     const was = JSON.stringify(store.brandState);
-    const got = P.renameBrandColor(store.brandState.brandColors!.findIndex((b) => b.name === from), to);
+    const got = renamed(store.brandState.brandColors!.findIndex((b) => b.name === from), to);
     const kept = ['own-u', 'own-n'].map((c) => [pathOf('dark', FILL(c)), pathOf('light', BORDER(c))]);
     const holds = kept.every(([f, b]) => f.endsWith('.300') && b.endsWith('.700'));
     ok(got === taken && (taken ? holds : JSON.stringify(store.brandState) === was),
@@ -554,10 +574,10 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
   store.brandState.modeAnchors = { dark: { 'own-n': 300 } };
   store.brandState.overrides = { light: { [BORDER('own-n')]: { palette: 'acc-n', step: '700' } } };
   store.rebuild();
-  ok(P.renameBrandColor(store.brandState.brandColors!.findIndex((b) => b.name === 'acc-o'), 'own-n'), 'premise: acc-o → own-n is taken (no unnamed column)');
+  ok(renamed(store.brandState.brandColors!.findIndex((b) => b.name === 'acc-o'), 'own-n'), 'premise: acc-o → own-n is taken (no unnamed column)');
   I.addAccent('own-n');
   ok(!takes(), 'premise: a button set on `own-n` duplicates the column name, and the engine refuses the brand');
-  ok(P.renameBrandColor(store.brandState.brandColors!.findIndex((b) => b.name === 'own-n'), 'acc-o'), 'premise: the rename back, own-n → acc-o, is taken');
+  ok(renamed(store.brandState.brandColors!.findIndex((b) => b.name === 'own-n'), 'acc-o'), 'premise: the rename back, own-n → acc-o, is taken');
   const bfill = pathOf('dark', FILL('own-n')), bborder = pathOf('light', BORDER('own-n'));
   ok(bfill.endsWith('.palette.acc-n.300') && bborder.endsWith('.palette.acc-n.700') && store.brandState.modeAnchors?.dark?.['own-n'] === 300 && !!store.brandState.overrides?.light?.[BORDER('own-n')],
     `#3545 rename back off a named column's name: \`own-n\` keeps its Dark anchor and border override, acc-n 300 / 700, on its own name (${bfill}, ${bborder}; ${JSON.stringify(store.brandState.modeAnchors)} ${JSON.stringify(store.brandState.overrides)})`);
@@ -574,14 +594,14 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
   const empties = (): string[] => Object.entries(store.brandState.modeAnchors ?? {}).filter(([, m]) => !Object.keys(m ?? {}).length).map(([mode]) => mode);
   store.brandState.modeAnchors = { dark: { 'acc-q': 300 }, promo: { primary: 400, 'acc-q': 200 } };
   const p = store.brandState.brandColors!.findIndex((b) => b.name === 'acc-p');
-  ok(P.renameBrandColor(p, 'acc-q'), 'the rename onto a name whose only Dark key is stale is taken');
+  ok(renamed(p, 'acc-q'), 'the rename onto a name whose only Dark key is stale is taken');
   ok(same(store.brandState.modeAnchors, { promo: { primary: 400 } }) && !empties().length && takes(),
     `#3613 prune: Dark's emptied map is pruned, promo keeps primary 400, and no mode map is left empty (${JSON.stringify(store.brandState.modeAnchors)})`);
   store.brandState.modeAnchors = { dark: { 'acc-r': 300 } };
-  ok(P.renameBrandColor(p, 'acc-r') && store.brandState.modeAnchors === undefined,
+  ok(renamed(p, 'acc-r') && store.brandState.modeAnchors === undefined,
     `#3613 prune: a rename that empties the only mode map leaves no modeAnchors at all (${JSON.stringify(store.brandState.modeAnchors)})`);
   store.brandState.modeAnchors = { dark: {} };
-  ok(P.renameBrandColor(p, 'acc-s') && same(store.brandState.modeAnchors, { dark: {} }),
+  ok(renamed(p, 'acc-s') && same(store.brandState.modeAnchors, { dark: {} }),
     `#3613 prune: an empty map the brand already held is left as it was (${JSON.stringify(store.brandState.modeAnchors)})`);
 
   // NO OVERRIDE MODE MAP IS LEFT EMPTY (#3678). The same drop runs over `overrides`: a stale override on the new
@@ -592,14 +612,14 @@ console.log('\n11. #3448: renaming a brand color carries its interactive column\
   const kept = { palette: 'primary', step: '600' };
   store.brandState.modeAnchors = undefined;
   store.brandState.overrides = { dark: { [BORDER('acc-t')]: { palette: 'primary', step: '700' } }, promo: { [BORDER('primary')]: kept, [`inverse.${BORDER('acc-t')}`]: { palette: 'primary', step: '200' } } };
-  ok(P.renameBrandColor(p, 'acc-t'), 'the rename onto a column name whose only Dark override is stale is taken');
+  ok(renamed(p, 'acc-t'), 'the rename onto a column name whose only Dark override is stale is taken');
   ok(same(store.brandState.overrides, { promo: { [BORDER('primary')]: kept } }) && !oEmpties().length && takes(),
     `#3678 prune: Dark's emptied override map is pruned, promo keeps its primary override, and no override map is left empty (${JSON.stringify(store.brandState.overrides)})`);
   store.brandState.overrides = { dark: { [BORDER('acc-u')]: { palette: 'primary', step: '700' } } };
-  ok(P.renameBrandColor(p, 'acc-u') && store.brandState.overrides === undefined,
+  ok(renamed(p, 'acc-u') && store.brandState.overrides === undefined,
     `#3678 prune: a rename that empties the only override map leaves no overrides at all (${JSON.stringify(store.brandState.overrides)})`);
   store.brandState.overrides = { dark: {} };
-  ok(P.renameBrandColor(p, 'acc-v') && same(store.brandState.overrides, { dark: {} }),
+  ok(renamed(p, 'acc-v') && same(store.brandState.overrides, { dark: {} }),
     `#3678 prune: an empty override map the brand already held is left as it was (${JSON.stringify(store.brandState.overrides)})`);
 }
 
@@ -624,15 +644,15 @@ console.log('\n12. #3562: a brand color cannot be renamed to a palette the engin
     let engine = 'builds';
     try { brandTheme(forced); } catch (e) { engine = (e as Error).message; }
     ok(/is reserved/.test(engine), `premise: the engine refuses a brand color named ${name} (${engine.slice(0, 80)})`);
-    ok(!P.renameBrandColor(i, name) && JSON.stringify(store.brandState) === was,
+    ok(!renamed(i, name) && JSON.stringify(store.brandState) === was,
       `#3562 reserved: renaming accent-x to ${name} is refused, and nothing moves`);
   }
   // Rename-back: the Dark override was ALWAYS on the status palette, so no rename may move it onto the brand color.
-  P.renameBrandColor(i, 'success');
-  P.renameBrandColor(i, 'accent-x');
+  renamed(i, 'success');
+  renamed(i, 'accent-x');
   ok(same(store.brandState.overrides!.dark, { [TEXT]: { palette: 'success', step: '700' } }) && takes(),
     `#3562 rename back: an override on the status palette still names success, and the brand builds (${JSON.stringify(store.brandState.overrides!.dark)})`);
-  ok(P.renameBrandColor(i, 'success-2') && same(store.brandState.overrides!.light, { [ROLE]: { palette: 'success-2', step: '350' } }) && takes(),
+  ok(renamed(i, 'success-2') && same(store.brandState.overrides!.light, { [ROLE]: { palette: 'success-2', step: '350' } }) && takes(),
     '#3562 a name that only starts with a reserved one is taken, and carries its override');
 }
 
@@ -690,7 +710,7 @@ console.log('\n13. #3549: removing a brand color drops its interactive column\'s
   I.addAccent(k);
   const set = [500, 600, 700].find((v) => String(v) !== autoFill && v !== stale)!;
   I.setAnchor('dark', k, set);
-  ok(P.renameBrandColor(store.brandState.brandColors!.findIndex((b) => b.name === k), 'accent-y'), `the rename ${k} → accent-y is taken`);
+  ok(renamed(store.brandState.brandColors!.findIndex((b) => b.name === k), 'accent-y'), `the rename ${k} → accent-y is taken`);
   const rfill = pathOf('dark', FILL('accent-y'));
   ok(rfill.endsWith(`.palette.accent-y.${set}`), `#3549 rename onto the removed name: ${FILL('accent-y')} resolves to the ${set} the user set in dark, not the stale ${stale} (${rfill})`);
   P.removeBrandColor(store.brandState.brandColors!.findIndex((b) => b.name === 'accent-y'));
@@ -721,7 +741,7 @@ console.log('\n14. #3608: "Add button set" lists a palette whose name a column a
   store.brandState.interactivePalettes = [{ name: 'own-n', palette: 'acc-n' }];
   store.rebuild();
   const action = store.theme.roleToPalette.action;
-  ok(P.renameBrandColor(store.brandState.brandColors!.findIndex((b) => b.name === 'acc-o'), 'own-n'), 'premise: acc-o → own-n is taken (no unnamed column)');
+  ok(renamed(store.brandState.brandColors!.findIndex((b) => b.name === 'acc-o'), 'own-n'), 'premise: acc-o → own-n is taken (no unnamed column)');
   const listed = I.addSetOptions(action);
   const takenOf = (p: string): boolean | undefined => listed.find((o) => o.palette === p)?.taken;
   ok(takenOf('own-n') === true, `#3608 a brand color named like a column's explicit name is listed, disabled (${JSON.stringify(listed)})`);

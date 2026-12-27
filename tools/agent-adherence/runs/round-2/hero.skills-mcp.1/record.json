@@ -1,0 +1,32 @@
+{
+ "id": "hero.skills-mcp.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "6a833740e00acecc4eb9029112490981423a9cdd6ac7e9202ef0e186c572a27f",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "61188e603b09a4125eba21890a4f2d54cb36ded778055b2ee811bf5ae079fe36",
+  "REPORT.md": "1cfbda3ba5bf336c4cea0acf148ac4c6903056e4bee687bcb7b0ee0eb014590e"
+ },
+ "contamination": [],
+ "transcriptSha256": "98fbb71d4cd9a782727ebe59c4252474f16d7dd04d0f296262374d64a744eb76",
+ "turns": 9,
+ "seconds": 74,
+ "costUsd": 0.4827832,
+ "tokens": 421176,
+ "tokenParts": {
+  "input": 10,
+  "cacheWrite": 81715,
+  "cacheRead": 327132,
+  "output": 12319
+ },
+ "calls": {
+  "list_components": 1,
+  "get_tokens": 3,
+  "get_component": 2,
+  "score_consumption": 2
+ }
+}

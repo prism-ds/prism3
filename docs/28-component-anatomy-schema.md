@@ -712,8 +712,9 @@ brand's compact mode draws a medium button with an icon at 38px against a 36px m
 46px. Nothing is squeezed, and code with a minimum height and the same padding grows the same way. At the brand's own
 density a one-line button keeps its height (`#1758 one-line button height`, `packages/engine/test.ts`).
 
-SignInButton hugs the same way (#1758). In a comfortable brand's compact mode all three providers draw 30px at small
-(minimum 28) and 38px at medium (minimum 36), so a stack stays level.
+SignInButton hugs the same way (#1758). In a comfortable brand's compact mode Apple and Facebook
+draw 28px at small (minimum 28) and 36px at medium (minimum 36), and Google, whose line is taller, 30 and 38. **Accepted (owner decision, 2026-12-26, #5730):** a compact brand's
+small sign-in button is built at a fixed 36px, and this mode still reads 28 in Figma. Code takes the larger of the two in every mode.
 
 **Accepted for the fields too (owner decision, 2026-12-22, #1758).** Text field, Password field, Search field and Card
 number field hug the same way, and match Select, which already did. The field's minimum, in px, against what one line of
@@ -865,7 +866,7 @@ the 2026-09-29 Tag entry of `docs/00-progress.md`, whose PR closed #1743. The ch
 #### 5.7.11 Decided (2026-10-08, #2350): flush alignment is for text buttons only (Q143)
 
 Icon buttons were proposed for it too and declined; the first record of Q143 said the opposite and was
-corrected the same day. A component that needs a flush icon owns its edge, through the flush icon buttons.
+corrected the same day. A component that needs a flush icon owns its edge, through the flush icon button.
 
 #### 5.7.12 Decided (2026-10-10, #2501): axis values take one order in every component (Q213)
 
@@ -980,7 +981,7 @@ It holds the value of `color.text.primary`.
 
 #### 5.7.38 Decided (2026-12-22, #5577): a field the user types into always shows its label; the other value controls can hide it
 
-- **Always shown:** Text field, Textarea, Password field and Card number field. They have no `hideLabel` and no `label`
+- **Always shown:** Text field, Textarea, Password field, Card number field and Number input. They have no `hideLabel` and no `label`
   switch. A typed form entry always needs a visible label: once the user types, the placeholder is gone and nothing else
   says what the value is.
 - **Can be hidden, shown by default:** Select, Code input and Segmented control.
@@ -988,6 +989,11 @@ It holds the value of `color.text.primary`.
 
 A hidden label stays as the accessible name: in code it is visually hidden, never removed. Show it on Search field, Counter
 and Slider where the control sits in a form, beside others of its kind, or where nothing around it says what it is.
+
+#### 5.7.39 Decided (2026-12-22, #5629): Flush icon button is one component with a `tone`, neutral or primary (C)
+
+Neutral is the default, and every host nests it. Destructive is left out. It stays separate from Icon button (§5.7.11).
+Files that hold the three earlier sets are carried by the `combine` entry in `COMPONENT_RENAMES`.
 
 ---
 

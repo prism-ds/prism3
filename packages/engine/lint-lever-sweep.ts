@@ -110,10 +110,11 @@ import { componentDefs } from './components';
 import type { ComponentDef } from './component-schema';
 import { sizeRefPx } from './scale';
 import {
-  figmaAnatomySet, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT,
+  figmaAnatomySet, applyControlShape, applyFieldStyle, fieldStyleFor, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, applyWeightIntent, applyOutlineInteraction, applyExactColor, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT,
   planBindingErrors, planComponentName, planBoundVars, planTextStyles, planEffectStyles, type AnatomyPlan,
 } from './anatomy-figma';
 import { applyIconMap } from './icon-map';
+import { exactColorSets } from './modes';
 import { applySizePlan, resolveComponentSizes, type SizePlan } from './component-sizes';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -174,7 +175,7 @@ const LIST_BOUNDARIES: Record<string, { refused: Value[]; built: Value[]; ruled?
 const OBJECT_SAMPLES: Record<string, Value[]> = {
   componentSizes: [
     { button: ['medium', 'small'], 'icon-button': ['medium', 'small'], 'text-field': ['small', 'medium'], link: ['x-small', 'small', 'medium'], avatar: ['medium'] } as unknown as Value,
-    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button-neutral': ['small', 'medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
+    { button: ['medium'], 'button-neutral': ['medium'], 'flush-icon-button': ['medium'], 'checkbox-control': ['medium'], 'code-input': ['medium'], list: ['medium'], steps: ['medium'] } as unknown as Value,
   ],
 };
 const valuesOf = (l: Lever): Value[] => {
@@ -206,6 +207,8 @@ const BINDING_DEFECTS: BindingDefect[] = [];
 // ── REFUSALS: a setting the engine is RIGHT to reject on a brand, matched by message ─────────────────
 type Refusal = { brand: BrandId; lever: string; value: Value; message: RegExp; reason: string };
 const REFUSALS: Refusal[] = [
+  { brand: 'harbor', lever: 'brandColors', value: [], message: /^surfaces\.light\.base: palette 'sand' is not a declared palette /,
+    reason: "harbor's light page is on its own `sand` (#5976), so a brand with no colors has no page. Studio takes the page back to white when it removes one" },
   { brand: 'harbor', lever: 'typography.titleFloor', value: 16, message: /titleFloor 16 is incompatible with typeScale 'compact'/,
     reason: 'harbor runs the compact type scale, which already places a title at 16px (the lever description says so)' },
   // #3077: the seed's title ramp starts at a 20px title.2xs (titleFloor 16), so compact is refused for that pairing,
@@ -298,7 +301,7 @@ const sizePlanOf = (input: BrandInput): SizePlan | null => {
 };
 const materialize = (def: ComponentDef, input: BrandInput, theme: Theme): ComponentDef =>
   applyMinWidthRatio(applyButtonLayout(
-    applySpacingDensity(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, sizePlanOf(input)), input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), theme.dims.density),
+    applySpacingDensity(applyExactColor(applyOutlineInteraction(applyWeightIntent(applyCurrentIndicator(applyBannerStyle(applyDialogTitleSize(applyTagStyle(applyFieldStyle(applyControlShape(applyIconMap(applySizePlan(def, sizePlanOf(input)), input.icons), input.controlShape ?? 'rounded'), fieldStyleFor(def, input)), input.tagStyle ?? 'pill'), input.dialogTitleSize ?? 'large'), input.bannerStyle ?? 'tinted'), input.currentIndicator ?? 'full'), weightAvailability(theme.typography)), theme.outlineInteraction), exactColorSets(theme)), theme.dims.density),
     {
       icons: input.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
       content: input.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,

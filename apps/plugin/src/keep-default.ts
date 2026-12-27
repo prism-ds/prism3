@@ -19,16 +19,23 @@
  * itself only if it still reads the new default after that, so no needless override is left on a sublayer.
  */
 import { failureDetail } from './host-detail';
+import { inkOf } from './member-baseline';
 
 export type KeepNode = {
-  name?: unknown; type?: unknown; parent?: unknown; removed?: unknown;
-  componentProperties?: Record<string, { value?: unknown }>;
+  id?: unknown; name?: unknown; type?: unknown; parent?: unknown; removed?: unknown; children?: readonly KeepNode[];
+  componentProperties?: Record<string, { type?: string; value?: unknown }>;
+  getMainComponentAsync?(): Promise<unknown>; findAll?(f: (n: KeepNode) => boolean): unknown[]; fills?: unknown; fontName?: unknown;
   getInstancesAsync?(): Promise<readonly KeepNode[]>;
-  setProperties?(p: Record<string, boolean>): void;
+  setProperties?(p: Record<string, string | boolean>): void;
 };
 export type KeptDefault = { property: string; value: boolean; instances: number };
 
 const valueOf = (i: KeepNode, key: string): unknown => { try { return i.componentProperties?.[key]?.value; } catch { return undefined; } };
+/** A placed instance's name as a miss gives it, or nothing where even that can't be read. */
+const named = (i: KeepNode): string => { try { return ` "${String(i.name ?? '')}"`; } catch { return ''; } };
+/** A placed instance that could not be kept as it was, by name where it has one. */
+export const notKept = (set: string, who: string, property: string, value: boolean, why: string): string =>
+  `${set} instance${who}: ${property} could not be kept ${value ? 'on' : 'off'}${why ? ` (${why})` : ''}`;
 const inInstance = (i: KeepNode): boolean => {
   let p = i.parent as KeepNode | null | undefined;
   while (p) { if (p.type === 'INSTANCE') return true; p = p.parent as KeepNode | null | undefined; }
@@ -43,7 +50,62 @@ export const showing = async (members: readonly KeepNode[], key: string, value: 
     if (breathe && ++k % 24 === 0) await breathe();
     for (const i of (await m.getInstancesAsync?.()) ?? []) if (valueOf(i, key) === value) out.add(i);
   }
-  return [...out];
+  // One somebody switched during a pause keeps what they chose. One that can't be read is `keepShown`'s to name.
+  return [...out].filter((i) => { const v = valueOf(i, key); return v === undefined || v === value; });
+};
+
+/** The variant a layer is in. */
+const variantOf = (layer: KeepNode): KeepNode | null | undefined => {
+  let main = layer.parent as KeepNode | null | undefined;
+  while (main && main.type !== 'COMPONENT') main = main.parent as KeepNode | null | undefined;
+  return main;
+};
+/** The layer that stands for `layer` in the placed copy `i`, as Figma names it: `I<copy>;<layer>`. */
+const standIn = (i: KeepNode, layer: KeepNode): KeepNode | undefined => {
+  const id = `I${String(i.id).replace(/^I/, '')};${String(layer.id)}`;
+  const find = (n: KeepNode): KeepNode | undefined => {
+    for (const c of n.children ?? []) {
+      if (String(c.id) === id) return c;
+      const f = c.type === 'INSTANCE' ? undefined : find(c);
+      if (f) return f;
+    }
+    return undefined;
+  };
+  return find(i);
+};
+/** How many copies deep a layer is: the nearest the page's own layers first, so one that follows it is read after it. */
+const depth = (n: KeepNode): number => String(n.id).split(';').length;
+
+/**
+ * A NESTED PART'S SWITCH, THE SAME WAY (#4421). A set turning a part of a component it nests on or off (Steps' last line)
+ * moves every placed copy that never set that switch itself. So the update keeps what each copy shows, as above: `layer` is
+ * the nested instance in the set's own variant, and these are the layers that stand for it in the placed copies, which
+ * Figma names `I<copy>;<layer>`, where they still show `value`. A copy whose layer has another id (a slot somebody
+ * refilled) doesn't follow the set, so it needs nothing. `drawn` leaves out what Prism3 draws itself (its panels), which
+ * should show the component as it is now. The copy nearest the page's own layers comes first, so one that follows it is
+ * read after it (`keepShown`). Each layer comes with the placed copy it is in, the one a person can find by name.
+ */
+export const showingNested = async (layer: KeepNode, key: string, value: boolean, drawn: (n: KeepNode) => boolean, unread: (who: string, why: string) => void): Promise<Map<KeepNode, KeepNode>> => {
+  const main = variantOf(layer);
+  const isDrawn = (n: KeepNode): boolean => {
+    for (let p = n.parent as KeepNode | null | undefined; p; p = p.parent as KeepNode | null | undefined) if (drawn(p)) return true;
+    return false;
+  };
+  // Read once the wait is over, with none after it, so what somebody switches meanwhile stays theirs. One deleted
+  // meanwhile has nothing to keep; any other that can't be read can't be kept, so it is named.
+  return new Map(((await main?.getInstancesAsync?.()) ?? []).flatMap((i): [KeepNode, KeepNode][] => {
+    try {
+      if (isDrawn(i)) return [];
+      const at = standIn(i, layer);
+      // Read here and not through `valueOf`, whose `undefined` would pass a switch that can't be read off as one not shown.
+      return at && at.componentProperties?.[key]?.value === value ? [[at, i]] : [];
+    } catch (e) {
+      let gone = false;
+      try { gone = i.removed === true; } catch { /* not known to be deleted */ }
+      if (!gone) unread(named(i), failureDetail(e));
+      return [];
+    }
+  }).sort(([a], [b]) => depth(a) - depth(b)));
 };
 
 /**
@@ -52,13 +114,15 @@ export const showing = async (members: readonly KeepNode[], key: string, value: 
  *
  * A field can be deleted during one of `showing`'s pauses, and reading a removed node throws. So one the host reports as
  * `removed` is skipped, and a read that throws anyway is that field's own miss: either way the rest are still written.
+ *
+ * `placed` gives the instance a miss names, where the one written is a layer inside it (`showingNested`).
  */
-export const keepShown = (set: string, property: string, key: string, value: boolean, list: readonly KeepNode[]): { kept: KeptDefault; misses: string[] } => {
+export const keepShown = (set: string, property: string, key: string, value: boolean, list: readonly KeepNode[], placed: (i: KeepNode) => KeepNode = (i) => i): { kept: KeptDefault; misses: string[] } => {
   const misses: string[] = [];
-  const miss = (who: string, why: string): void => { misses.push(`${set} instance${who}: ${property} could not be kept ${value ? 'on' : 'off'}${why ? ` (${why})` : ''}`); };
+  const miss = (who: string, why: string): void => { misses.push(notKept(set, who, property, value, why)); };
   const live: { i: KeepNode; nested: boolean }[] = [];
   for (const i of list) {
-    try { if (i.removed !== true) live.push({ i, nested: inInstance(i) }); } catch (e) { miss('', failureDetail(e)); }
+    try { if (i.removed !== true) live.push({ i, nested: inInstance(i) }); } catch (e) { miss(named(placed(i)), failureDetail(e)); }
   }
   let instances = 0;
   for (const pass of [false, true]) {
@@ -67,11 +131,7 @@ export const keepShown = (set: string, property: string, key: string, value: boo
       let why = '';
       try { if (!nested || valueOf(i, key) !== value) i.setProperties?.({ [key]: value }); } catch (e) { why = failureDetail(e); }
       if (valueOf(i, key) === value) instances++;
-      else {
-        let who = '';
-        try { who = ` "${String(i.name ?? '')}"`; } catch { /* the miss stands without the name */ }
-        miss(who, why);
-      }
+      else miss(named(placed(i)), why);
     }
   }
   return { kept: { property, value, instances }, misses };
@@ -80,3 +140,86 @@ export const keepShown = (set: string, property: string, key: string, value: boo
 /** What the update kept, as a line of the run's result. DRAFT wording for the owner (#5577). */
 export const keptDefaultLine = (set: string, k: KeptDefault): string =>
   `${set}: ${k.instances} placed ${k.instances === 1 ? 'instance keeps' : 'instances keep'} "${k.property}" ${k.value ? 'on' : 'off'}. New ones start with it ${k.value ? 'off' : 'on'}.`;
+
+// ---- what a person set inside a nested component, across a swap to another set (#3038) -----------------------------
+
+type Prop = { name: string; type?: string; value: string | boolean };
+type Held = { placed: KeepNode; layer: KeepNode; props: Prop[]; ink?: unknown };
+export type HeldInside = { set: string; part: string; copies: Held[]; misses: string[] };
+const bare = (k: string): string => k.split('#')[0]!;
+const textIn = (n: unknown): KeepNode | undefined => { const t = (n as KeepNode).findAll?.((x) => x.type === 'TEXT') as KeepNode[] | undefined; return t?.length === 1 ? t[0] : undefined; };
+const setOf = (n: unknown): unknown => { const p = (n as KeepNode | null)?.parent as KeepNode | null | undefined; return p?.type === 'COMPONENT_SET' ? p.name : undefined; };
+/** What a miss calls a property: the words and the color as a person knows them, and any other by its name in the panel. */
+const said = (p: Prop): string => (p.type === 'TEXT' ? `"${String(p.value)}"` : `${p.name} ${p.value === true ? 'on' : p.value === false ? 'off' : p.type === 'INSTANCE_SWAP' ? 'swapped' : String(p.value)}`);
+const lost = (h: { set: string; part: string }, i: KeepNode, what: string, why = ''): string => `${h.set} instance${named(i)}: ${h.part} ${what} could not be kept${why ? ` (${why})` : ''}`;
+
+/**
+ * WHAT WAS SET ON A NESTED INSTANCE IN EACH PLACED COPY, read before the set's own is swapped to another component set (#3038:
+ * Banner's action moves from Button.Neutral to Button). The two sets' properties have different ids, so Figma may drop a
+ * typed label, a switch or a color set on the copy's. A copy holds a property where it differs from the set's own, and an ink
+ * where its label differs from the label of the component it is an instance of. `null` for a swap inside one set, where the
+ * properties are the same ones.
+ *
+ * Every wait comes first, the fonts the words need included. The values are read after the last of them, so what somebody types
+ * meanwhile is what is kept, and `putBack` writes with no wait after the swap: a run stopped anywhere finds each copy as it was.
+ */
+export const heldInside = async (set: string, layer: KeepNode, to: KeepNode, loadFace: (f: { family: string; style: string }) => Promise<void>): Promise<HeldInside | null> => {
+  if (setOf(await layer.getMainComponentAsync?.()) === setOf(to)) return null;
+  const out: HeldInside = { set, part: String(layer.name), copies: [], misses: [] };
+  const mains = new Map<KeepNode, { placed: KeepNode; label?: KeepNode }>();
+  const faces = async (n: unknown): Promise<void> => {
+    const f = textIn(n)?.fontName as { family?: string; style?: string } | undefined;
+    if (f?.family && f.style) try { await loadFace({ family: f.family, style: f.style }); } catch { /* the write names its refusal */ }
+  };
+  await faces(to);
+  const unread = (i: KeepNode, e: unknown): void => { try { if (i.removed === true) return; } catch { /* not known to be deleted */ } out.misses.push(lost(out, i, 'changes', failureDetail(e))); };
+  for (const i of (await variantOf(layer)?.getInstancesAsync?.()) ?? []) {
+    try {
+      const at = standIn(i, layer);
+      if (!at) continue;
+      mains.set(at, { placed: i, label: textIn(await at.getMainComponentAsync?.()) });
+      await faces(at);
+    } catch (e) { unread(i, e); }
+  }
+  const ours = new Map(Object.entries(layer.componentProperties ?? {}).map(([k, p]) => [bare(k), p.value]));
+  for (const [at, { placed, label }] of mains) {
+    try {
+      const props = Object.entries(at.componentProperties ?? {}).filter(([k, p]) => p.value !== ours.get(bare(k))).map(([k, p]): Prop => ({ name: bare(k), type: p.type, value: p.value as string | boolean }));
+      const ink = textIn(at)?.fills;
+      const inked = label !== undefined && ink !== undefined && inkOf(ink) !== inkOf(label.fills);
+      if (props.length || inked) out.copies.push({ placed, layer, props, ...(inked ? { ink } : {}) });
+    } catch (e) { unread(placed, e); }
+  }
+  out.copies.sort((a, b) => depth(a.placed) - depth(b.placed));
+  return out;
+};
+
+/** Put back what the swap dropped, right after it and in the same turn: never `async`. A value the copy still shows is left
+ *  alone, and one Figma refuses, drops or has no place for is returned as a miss that names the copy and the value. */
+export const putBack = (h: HeldInside): string[] => {
+  const misses = [...h.misses];
+  for (const c of h.copies) {
+    let at: KeepNode | undefined;
+    try { if (c.placed.removed === true) continue; at = standIn(c.placed, c.layer); } catch { /* named below */ }
+    // A variant first: it can change which label the rest land on.
+    for (const p of [...c.props].sort((a, b) => Number(b.type === 'VARIANT') - Number(a.type === 'VARIANT'))) {
+      let why = '';
+      const now = (): [string, { type?: string; value?: unknown }] | undefined => Object.entries(at?.componentProperties ?? {}).find(([k, x]) => bare(k) === p.name && x.type === p.type);
+      try {
+        const is = now();
+        if (is && is[1].value !== p.value) at!.setProperties?.({ [is[0]]: p.value });
+        if (now()?.[1].value === p.value) continue;
+      } catch (e) { why = failureDetail(e); }
+      misses.push(lost(h, c.placed, said(p), why));
+    }
+    if (c.ink === undefined) continue;
+    let why = '';
+    try {
+      const label = at && textIn(at);
+      if (label && inkOf(label.fills) !== inkOf(c.ink)) label.fills = c.ink;
+      if (at && inkOf(textIn(at)?.fills) === inkOf(c.ink)) continue;
+    } catch (e) { why = failureDetail(e); }
+    misses.push(lost(h, c.placed, 'text color', why));
+  }
+  return misses;
+};

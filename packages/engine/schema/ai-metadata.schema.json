@@ -341,17 +341,17 @@
         "$description": { "$ref": "#/$defs/prose" },
         "meaning": { "$ref": "#/$defs/prose" },
         "when_to_use": { "$ref": "#/$defs/prose" },
-        "avoid_when": { "$ref": "#/$defs/prose", "description": "Which ink holds on the gradient at every sampled point, and which does not." },
+        "avoid_when": { "$ref": "#/$defs/prose", "description": "Which ink holds everywhere on the gradient, and which does not." },
         "resolves_to": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/reference" }, "description": "The stop colors, in order." },
         "mode_overrides": { "type": "object", "additionalProperties": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/reference" } }, "description": "The stop colors in each mode, keyed by mode name. Present only when a mode's palette swap moves a stop (#1729)." },
         "a11y": {
           "type": "object",
-          "description": "The gradient's worst-case text contrast, sampled along it.",
+          "description": "The gradient's text contrast at its worst point.",
           "additionalProperties": false,
           "required": ["worst_on_white", "worst_on_black"],
           "properties": {
-            "worst_on_white": { "type": "number", "description": "Lowest contrast of white text at any sampled point." },
-            "worst_on_black": { "type": "number", "description": "Lowest contrast of black text at any sampled point." }
+            "worst_on_white": { "type": "number", "description": "Lowest contrast of white text anywhere on the gradient." },
+            "worst_on_black": { "type": "number", "description": "Lowest contrast of black text anywhere on the gradient." }
           }
         }
       }

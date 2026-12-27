@@ -16,10 +16,12 @@
  * or a value disappears without an entry here. The pattern is `materialization-renames.ts`'s, one layer
  * over: an authored rule supplies the pairing, and a diff read from git supplies the compulsion.
  *
- * PURE, and it imports nothing that produces a coordinate. The lint checks this ledger against coordinates
+ * PURE, and it imports nothing that produces a coordinate (only `rtl-source-id.ts`, which reads a set's name). The lint checks this ledger against coordinates
  * made by another revision of the engine; a ledger derived from today's projection would agree with it
  * by construction (`docs/34` shape 11).
  */
+
+import { RTL_PREFIX, sourceIdOf } from './rtl-source-id';
 
 /** One declared change to a def's variant coordinates. `issue` is the issue that made the change. */
 export type ComponentRename =
@@ -87,6 +89,18 @@ export type ComponentRename =
    *  value a placed instance set on the nested instance has no successor there and is listed as a miss, never dropped
    *  silently. `def` is the NEW id, as entries after a def rename are. */
   | { readonly def: string; readonly kind: 'nest-text'; readonly nest: string; readonly from: string; readonly to: string; readonly issue: number }
+  /** #5629 — SETS COMBINED INTO ONE, by an axis the combined set gains. `def` is the combined id, which one of the old
+   *  sets already held (`own`: that set's value on `axis`); the other, renamed into it by a `def` entry, holds the axis's
+   *  first value. A set under the combined id with no `axis` on it is the old one, never the combined one.
+   *    · Both in a file: the renamed set is the one updated in place, so its members, and every instance and nest of them,
+   *      keep their ids. The combined id's old set steps aside as `aside`, each instance of it placed in the file is
+   *      swapped onto the member at `axis=own`, and the set is KEPT, marked deprecated: a file that uses the library may
+   *      still place it.
+   *    · Only the combined id's old set: it is updated in place, its members landing on `own`.
+   *  `left`: old sets the combined one has no value for. Kept as they are and marked deprecated. Nothing is removed.
+   *  A `move` between sets would keep a member's id only if the host does, which is unmeasured, and the host rewrites a
+   *  component property's id when a set takes a member in, so an icon chosen on an instance could be lost. */
+  | { readonly def: string; readonly kind: 'combine'; readonly axis: string; readonly own: string; readonly aside: string; readonly left: readonly string[]; readonly issue: number }
   /** #5577 — A DEFAULT MOVED, AND WHAT IS ALREADY PLACED KEEPS ITS LOOK. With `property`, a BOOLEAN property whose
    *  default is no longer `value`: an update writes `value` onto each instance in the file that shows it
    *  (`apps/plugin/src/keep-default.ts`), because Figma moves every instance nobody touched to the new default. With
@@ -333,40 +347,62 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // and its text is no switch's child. A file from before #5476 already holds `label text`.
   { def: 'progress', kind: 'property', property: 'label', issue: 5577 },
   { def: 'progress', kind: 'property-rename', from: '↳ label text', to: 'label text', issue: 5577 },
+  // #5629 (owner decision C, 2026-12-22) — Flush icon button is one component with a `tone` axis. The neutral set, which six
+  // components nest, is renamed into it in place; the old primary set, which held the bare id, gives it up and its placed
+  // instances move to `tone=primary`. Destructive has no tone, so its set stays, deprecated.
+  { def: 'flush-icon-button-neutral', kind: 'def', to: 'flush-icon-button', issue: 5629 },
+  { def: 'flush-icon-button-destructive', kind: 'drop', issue: 5629 },
+  { def: 'flush-icon-button', kind: 'combine', axis: 'tone', own: 'primary', aside: 'flush-icon-button-primary', left: ['flush-icon-button-destructive'], issue: 5629 },
+  // #2456: Toast's message is a nested Title, edited on its layer. Nothing is carried: no toast has been placed (owner decision, 2026-12-26).
+  { def: 'toast', kind: 'property', property: 'message', issue: 2456 },
 ];
+
+/**
+ * A RIGHT-TO-LEFT SET READS ITS COMPONENT'S ENTRIES (#6529). `rtl/text-field` and `_rtl/field-label` are drawn from the
+ * component they are named for (`rtl-plan.ts`), so a rename there renames them too, and no entry names one. Every reader
+ * below takes either set's id: an entry is found by the component, and an id it gives back keeps the set's own prefix.
+ */
+/** `id` under the prefix `like` has: how an entry's own ids read for a right-to-left set. */
+const prefixed = (like: string, id: string): string => (RTL_PREFIX.exec(like)?.[0] ?? '') + id;
+
+/** The ledger's combine entry for `def`, if it was made from more than one set (#5629), its set names in `def`'s direction. */
+export const combineOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'combine' }> | undefined => {
+  const r = ledger.find((x): x is Extract<ComponentRename, { kind: 'combine' }> => x.def === sourceIdOf(def) && x.kind === 'combine');
+  return r && { ...r, def, aside: prefixed(def, r.aside), left: r.left.map((x) => prefixed(def, x)) };
+};
 
 /** The value placed instances keep for `def`'s BOOLEAN property `name` when its default moves, or `undefined` (#5577). */
 export const keptSwitch = (def: string, name: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): boolean | undefined => {
-  for (const r of ledger) if (r.def === def && r.kind === 'keep' && 'property' in r && r.property === name) return r.value;
+  for (const r of ledger) if (r.def === sourceIdOf(def) && r.kind === 'keep' && 'property' in r && r.property === name) return r.value;
   return undefined;
 };
 
 /** The value a member built before `def`'s `axis` lands on, or `undefined` for the axis's first value (#5577). */
 export const keptAxisValue = (def: string, axis: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): string | undefined => {
-  for (const r of ledger) if (r.def === def && r.kind === 'keep' && 'axis' in r && r.axis === axis) return r.value;
+  for (const r of ledger) if (r.def === sourceIdOf(def) && r.kind === 'keep' && 'axis' in r && r.axis === axis) return r.value;
   return undefined;
 };
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
 export const slotMigrationOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'slot' }> | undefined =>
-  ledger.find((r): r is Extract<ComponentRename, { kind: 'slot' }> => r.def === def && r.kind === 'slot');
+  ledger.find((r): r is Extract<ComponentRename, { kind: 'slot' }> => r.def === sourceIdOf(def) && r.kind === 'slot');
 
 /** The ledger's slot-text entry for `def`, if its slot's plain text moved out to a TEXT property (#3225). */
 export const slotTextMigrationOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'slot-text' }> | undefined =>
-  ledger.find((r): r is Extract<ComponentRename, { kind: 'slot-text' }> => r.def === def && r.kind === 'slot-text');
+  ledger.find((r): r is Extract<ComponentRename, { kind: 'slot-text' }> => r.def === sourceIdOf(def) && r.kind === 'slot-text');
 
 /** The ledger's nest-text entries for `def`: the nested instances' text values its update carries onto its own (#5094). */
 export const nestTextCarriesOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'nest-text' }>[] =>
-  ledger.filter((r): r is Extract<ComponentRename, { kind: 'nest-text' }> => r.def === def && r.kind === 'nest-text');
+  ledger.filter((r): r is Extract<ComponentRename, { kind: 'nest-text' }> => r.def === sourceIdOf(def) && r.kind === 'nest-text');
 
 /** The id a def has now, its ledger renames followed (`a` → `b` → `c` resolves to `c`). The id itself when the
  *  ledger does not rename it. A cycle is a ledger error, refused by throwing. */
 export const currentDefId = (id: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): string => {
-  let at = id;
-  const seen = new Set([id]);
+  let at = sourceIdOf(id);
+  const seen = new Set([at]);
   for (;;) {
     const next = ledger.find((r): r is Extract<ComponentRename, { kind: 'def' }> => r.kind === 'def' && r.def === at);
-    if (!next) return at;
+    if (!next) return prefixed(id, at);
     if (seen.has(next.to)) throw new Error(`COMPONENT_RENAMES: the def renames from '${id}' loop back to '${next.to}'`);
     seen.add(next.to);
     at = next.to;
@@ -376,12 +412,12 @@ export const currentDefId = (id: string, ledger: readonly ComponentRename[] = CO
 /** Every earlier id the ledger renames into `id`, nearest first: the names a file built before the renames holds
  *  the set under. */
 export const formerDefIds = (id: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): string[] => {
-  const out: string[] = [];
+  const out: string[] = [], now = sourceIdOf(id);
   const walk = (to: string): void => {
-    for (const r of ledger) if (r.kind === 'def' && r.to === to && !out.includes(r.def) && r.def !== id) { out.push(r.def); walk(r.def); }
+    for (const r of ledger) if (r.kind === 'def' && r.to === to && !out.includes(r.def) && r.def !== now) { out.push(r.def); walk(r.def); }
   };
-  walk(id);
-  return out;
+  walk(now);
+  return out.map((x) => prefixed(id, x));
 };
 
 /** `def`'s part renames as one map from old layer name to new (see the `part` kind). A name renamed twice is a ledger
@@ -389,7 +425,7 @@ export const formerDefIds = (id: string, ledger: readonly ComponentRename[] = CO
 export const partRenames = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Map<string, string> => {
   const out = new Map<string, string>();
   for (const r of ledger) {
-    if (r.kind !== 'part' || r.def !== def) continue;
+    if (r.kind !== 'part' || r.def !== sourceIdOf(def)) continue;
     if (out.has(r.from)) throw new Error(`COMPONENT_RENAMES: '${def}' renames the part '${r.from}' twice`);
     out.set(r.from, r.to);
   }
@@ -405,7 +441,7 @@ export const renameProperty = (def: string, name: string, ledger: readonly Compo
   let at = name;
   const seen = new Set([name]);
   for (;;) {
-    const next = ledger.find((r): r is Extract<ComponentRename, { kind: 'property-rename' }> => r.def === def && r.kind === 'property-rename' && r.from === at);
+    const next = ledger.find((r): r is Extract<ComponentRename, { kind: 'property-rename' }> => r.def === sourceIdOf(def) && r.kind === 'property-rename' && r.from === at);
     if (!next) break;
     if (seen.has(next.to)) throw new Error(`COMPONENT_RENAMES: the property renames for '${def}' loop back to '${next.to}'`);
     seen.add(next.to);
@@ -449,7 +485,7 @@ const keyOf = (pairs: readonly (readonly [string, string])[]): string =>
  * A CYCLE IS A LEDGER ERROR, refused by throwing: `a` → `b` → `a` names no coordinate the plan could hold.
  */
 export const renameCoordinate = (def: string, key: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): { key: string; renamed: boolean } => {
-  const mine = ledger.filter((r) => r.def === def);
+  const mine = ledger.filter((r) => r.def === sourceIdOf(def));
   let pairs = coordPairs(key);
   const seen = new Set<string>([keyOf(pairs)]);
   for (;;) {
@@ -490,7 +526,7 @@ export const renameCoordinate = (def: string, key: string, ledger: readonly Comp
 export const ledgerForMember = (
   def: string, key: string, width: number, held: (key: string) => boolean, ledger: readonly ComponentRename[] = COMPONENT_RENAMES,
 ): { ledger: readonly ComponentRename[]; reused: boolean } => {
-  const hit = ledger.find((r): r is Extract<ComponentRename, { kind: 'value' }> => r.def === def && r.kind === 'value' && !!r.reused
+  const hit = ledger.find((r): r is Extract<ComponentRename, { kind: 'value' }> => r.def === sourceIdOf(def) && r.kind === 'value' && !!r.reused
     && coordPairs(key).some(([a, v]) => a === r.axis && v === r.from));
   if (!hit?.reused) return { ledger, reused: false };
   const to = keyOf(coordPairs(key).map(([a, v]) => [a, a === hit.axis ? hit.to : v] as const));
@@ -501,7 +537,7 @@ export const ledgerForMember = (
 /** Whether the ledger declares that `axis=value` (or the whole axis, or the whole def) on `def` was
  *  removed on purpose. */
 export const isDeclaredDrop = (def: string, axis: string | null, value: string | null, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): boolean =>
-  ledger.some((r) => r.def === def && r.kind === 'drop'
+  ledger.some((r) => r.def === sourceIdOf(def) && r.kind === 'drop'
     && (r.axis === undefined || (axis !== null && r.axis === axis))
     && (r.value === undefined || (value !== null && r.value === value)));
 
@@ -528,6 +564,10 @@ export const unaccounted = (before: AxesBaseline, after: AxesBaseline, ledger: r
         bad.push(`${def}: the def no longer projects a set — needs { def: '${def}', kind: 'drop', issue } or { def: '${def}', kind: 'def', to, issue }`);
       continue;
     }
+    // #5629 — TWO SETS AT THE BASE, ONE IN THE TREE. The one renamed into an id another held is claimed by the def entry, but
+    // what becomes of the holder is not: without a combine entry an update gives every member of it the axis's first value.
+    if (def !== old && before[def] && !ledger.some((r) => r.def === def && r.kind === 'combine'))
+      bad.push(`${old}: renamed to '${def}', which another set at the base already held — needs { def: '${def}', kind: 'combine', axis, own, aside, left }`);
     for (const [axis, values] of Object.entries(b.axes)) {
       const axisMove = mine.find((r) => r.kind === 'axis' && r.from === axis) as { to: string } | undefined;
       const axisNow = axisMove ? axisMove.to : axis;
@@ -607,6 +647,15 @@ export const danglingTargets = (after: AxesBaseline, ledger: readonly ComponentR
       const props = after[r.def]?.properties;
       if (!after[r.def]) { bad.push(`${r.def}: nest-text entry names a def that projects no set`); continue; }
       if (props && props[r.to] !== 'TEXT') bad.push(`${r.def}: nest-text entry writes '${r.to}', which the set does not declare as TEXT`);
+      continue;
+    }
+    if (r.kind === 'combine') {
+      // #5629 — `own` is a value of the axis but not its first: the first is the renamed set's, which an update gives it. The
+      // axis lists here are sorted, so only membership is held; the names it steps aside to and leaves must be no def's.
+      const a = after[r.def];
+      if (!a?.axes[r.axis]?.includes(r.own)) bad.push(`${r.def}: combine entry puts its old set at ${r.axis}=${r.own}, which the def does not project`);
+      if (!ledger.some((d) => d.kind === 'def' && d.to === r.def)) bad.push(`${r.def}: combine entry has no def entry renaming the other set into it`);
+      for (const id of [r.aside, ...r.left]) if (after[id]) bad.push(`${r.def}: combine entry retires '${id}', which still projects a set`);
       continue;
     }
     if (r.kind === 'def') {

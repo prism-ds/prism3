@@ -172,7 +172,8 @@ text and guides. Never a short form. The reasoning: `29-tone-of-voice.md` §6b (
 | Writing the theme, as a step | **Run Update file with Theme ticked**; its Activity row is **Apply theme** | "Apply the theme", "Write a theme" |
 | The product | **Studio**; **the web Studio** when the host matters | "the studio", "web studio", "dashboard", "playground" |
 | The per-component export | **Component specs** | "component contracts" |
-| Docs' measured drawings | **Spec drawings** | "Spec sheets" |
+| One thing Docs draws | **sheet**, in **Style guides**, **Usage**, **Specs** or **Cover** | "usage panel", "spec panel", "spec drawing" |
+| A drawing somebody changed | **edited by hand** | "changed by hand" |
 | The agent switch | **Agent link** | "Agent" alone |
 | Bringing in a design.md | **Import**, with **Upload…** for a file | "Load", "Upload .md" |
 | The Brand tab's preview | **Brand overview** | "Style guide" (that is Docs' token tables) |

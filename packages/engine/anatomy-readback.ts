@@ -92,6 +92,9 @@ export type ReadPorts = {
   varName: (id: string) => string | null;
   /** A text- or effect-style id → the style's name. */
   styleName: (id: string) => string | null;
+  /** A text style's NAME → the size it holds and the variable that size is bound to (#5730), for a provider's label whose
+   *  size follows a text style. Optional, like `componentName`: a reader without it reports that size as unreadable. */
+  styleSize?: (name: string) => { size: number; variable: string | null } | null;
   /** A component or component set's KEY → its name as the file holds it (#2646), for a native slot's preferred
    *  values. `null` when the file holds nothing under the key. Optional: only a slot that prefers something reads it,
    *  and a reader without it reports that slot as unreadable rather than passing it. */
@@ -397,6 +400,10 @@ export const FIELDS: Record<string, FieldCheck> = {
   // ── auto-layout width floor (#1343a, #1345) ────────────────────────────────────────────────────
   // A literal min-width the executor sets on an auto-layout frame; the host echoes it back on the same
   // property, so this compares directly. Only `select`'s control carries it today.
+  minHeight: {
+    show: (p) => `minHeight ${String(p)}`,
+    check: (p, n) => { const b = (n.boundVariables as Record<string, unknown> | undefined)?.minHeight; return b ? 'bound to a variable, where a fixed number is planned' : n.minHeight === p ? null : str(n.minHeight); },
+  },
   minWidth: {
     show: (p) => `minWidth ${String(p)}`,
     check: (p, n) => (n.minWidth === p ? null : str(n.minWidth)),
@@ -452,6 +459,13 @@ export const FIELDS: Record<string, FieldCheck> = {
   textAutoResize: {
     show: (p) => `textAutoResize ${String(p)}`,
     check: (p, n) => (n.textAutoResize === p ? null : str(n.textAutoResize)),
+  },
+
+  // ── right-to-left text (#5510) ─────────────────────────────────────────────────────────────────────
+  // Carried only by a right-to-left set's plan, so no left-to-right node reaches this. The host echoes it verbatim.
+  textAlignHorizontal: {
+    show: (p) => `textAlignHorizontal ${String(p)}`,
+    check: (p, n) => (n.textAlignHorizontal === p ? null : str(n.textAlignHorizontal)),
   },
 
   // ── reserved lines (textarea's `rows`) ────────────────────────────────────────────────────────────
@@ -602,13 +616,24 @@ export const FIELDS: Record<string, FieldCheck> = {
   // plain properties the host echoes, so both are read: a glyph left in the flow reads `AUTO`, and one lifted
   // without its `MAX`/`MAX` constraints stays where it was pasted when the instance is resized. Its x/y are
   // geometry against the parent's live size, gated in `apps/plugin/test-write-components.ts`.
+  // A right-to-left set's grip is in the LEFT corner (`cornerEdge`, #5510), so the predicate reads the plan's edge.
   cornerInset: {
-    show: () => 'ABSOLUTE, constraints MAX/MAX',
-    check: (_p, n) => {
+    show: () => 'ABSOLUTE, constraints MAX/MAX (MIN/MAX in the left corner)',
+    check: (_p, n, _ports, _isRoot, plan) => {
       const c = n.constraints as { horizontal?: unknown; vertical?: unknown } | undefined;
-      return n.layoutPositioning === 'ABSOLUTE' && c?.horizontal === 'MAX' && c?.vertical === 'MAX'
+      return n.layoutPositioning === 'ABSOLUTE' && c?.horizontal === (plan?.cornerEdge ?? 'MAX') && c?.vertical === 'MAX'
         ? null
         : `${str(n.layoutPositioning)}, constraints ${str(c)}`;
+    },
+  },
+  // WHICH CORNER (#5510): the constraint above says where the child goes when its box is resized, not where it is now. So
+  // this reads where it sits: its middle is in the left half of its parent. The exact inset is geometry, as above.
+  cornerEdge: {
+    show: () => 'in the left corner',
+    check: (_p, n) => {
+      const pw = (n.parent as { width?: unknown } | null | undefined)?.width;
+      if (typeof pw !== 'number' || typeof n.x !== 'number' || typeof n.width !== 'number') return `no parent width / x / width to find the corner by`;
+      return n.x + n.width / 2 < pw / 2 ? null : `x ${n.x} in a box ${pw}px wide`;
     },
   },
   // THE FOOT PIN (#2872, Link's current-page bar): out of the flow AND anchored across the bottom edge. Both halves are
@@ -785,7 +810,7 @@ export const FIELDS: Record<string, FieldCheck> = {
   },
   // #2645 — HOST-TRUTH for a per-instance override. Read off the instance's OWN `componentProperties`, the values
   // Figma holds for it, never off the plan: the one key whose name before `#` is the plan's property and whose type
-  // matches, and its value. A TEXT reads as the text; an INSTANCE_SWAP reads as a component id, named through the
+  // matches, and its value. A TEXT reads as the text and a BOOLEAN as on or off (#4421); an INSTANCE_SWAP reads as a component id, named through the
   // host's own catalog (`componentById`), so an override that was never written reads back the nested default and
   // fails here by name.
   nestOverrides: {
@@ -799,7 +824,7 @@ export const FIELDS: Record<string, FieldCheck> = {
         const [hit] = hits;
         if (hits.length !== 1 || !hit) { bad.push(`${o.property}: ${hits.length} ${o.type} properties of that name`); continue; }
         const v = hit[1].value;
-        if (o.type === 'TEXT') { if (v !== o.value) bad.push(`${o.property}=${str(v)}`); continue; }
+        if (o.type !== 'INSTANCE_SWAP') { if (v !== o.value) bad.push(`${o.property}=${str(v)}`); continue; }
         if (!ports.componentById) { bad.push(`${o.property}: unreadable (no component-by-id port)`); continue; }
         const name = ports.componentById(String(v));
         if (name !== o.value) bad.push(`${o.property}=${name ?? `id ${str(v)}, which names no component`}`);
@@ -889,14 +914,29 @@ export const FIELDS: Record<string, FieldCheck> = {
   },
   literalFont: {
     show: (p) => JSON.stringify(p),
-    check: (p, n) => {
-      const f = p as { family: string; style: string; size: number; lineHeight: number; fallback: { family: string; style: string } };
+    check: (p, n, ports) => {
+      const f = p as { family: string; style: string; size: number; lineHeight: number; sizeStyle?: string; fallback: { family: string; style: string } };
       const fn = n.fontName as { family?: string; style?: string } | undefined, lh = n.lineHeight as { unit?: string; value?: number } | undefined;
+      // #5730: the size is the text style's, bound to the variable the style's own size is bound to, and the line height is the
+      // published proportion of it, compared as the single-precision number the host keeps.
+      const followed = (g: typeof f & { sizeStyle: string }): string[] => {
+        if (!ports.styleSize) return [`size unreadable (no port reads ${g.sizeStyle})`];
+        const want = ports.styleSize(g.sizeStyle);
+        if (!want) return [`size follows ${g.sizeStyle}, which this file does not hold`];
+        const id = (n.boundVariables as Record<string, unknown> | undefined)?.fontSize, one = (Array.isArray(id) ? id[0] : id) as { id?: string } | undefined;
+        const held = want.variable ? one?.id === want.variable : n.fontSize === want.size;
+        return [
+          ...(held ? [] : [`size ${str(n.fontSize)} bound to ${one?.id ? ports.varName(one.id) ?? one.id : 'nothing'}, want ${want.variable ? ports.varName(want.variable) ?? want.variable : want.size} from ${g.sizeStyle}`]),
+          ...(lh?.unit === 'PERCENT' && Math.abs((lh.value ?? 0) - (g.lineHeight / g.size) * 100) < 0.01 ? [] : [`lineHeight ${str(lh)}, want ${g.lineHeight}/${g.size} of the size`]),
+        ];
+      };
       const faceOk = !!fn && ((fn.family === f.family && fn.style === f.style) || (fn.family === f.fallback.family && fn.style === f.fallback.style));
       const bad = [
         ...(faceOk ? [] : [`font ${fn?.family} ${fn?.style}, want ${f.family} ${f.style} or ${f.fallback.family} ${f.fallback.style}`]),
-        ...(n.fontSize === f.size ? [] : [`size ${str(n.fontSize)}`]),
-        ...(lh?.unit === 'PIXELS' && lh.value === f.lineHeight ? [] : [`lineHeight ${str(lh)}`]),
+        ...(f.sizeStyle ? followed(f as typeof f & { sizeStyle: string }) : [
+          ...(n.fontSize === f.size ? [] : [`size ${str(n.fontSize)}`]),
+          ...(lh?.unit === 'PIXELS' && lh.value === f.lineHeight ? [] : [`lineHeight ${str(lh)}`]),
+        ]),
         ...(typeof n.textStyleId === 'string' && n.textStyleId ? [`text style ${n.textStyleId} applied over the literal font`] : []),
       ];
       return bad.length ? bad.join(', ') : null;
@@ -930,6 +970,19 @@ export const FIELDS: Record<string, FieldCheck> = {
         else if (!name.endsWith(`/${s.variable}`) && name !== s.variable) bad.push(`stop ${i}→${name}`);
       });
       return bad.length ? bad.join(', ') : null;
+    },
+  },
+  // #3038: the host's ink on the one text inside a nested instance, read through `findAll` as a snapshot answers it.
+  nestTextInk: {
+    show: (p) => `the text inside bound to ${String(p)}`,
+    check: (p, n, ports) => {
+      const texts = (n as { findAll?: (f: (x: { type?: unknown }) => boolean) => { fills?: unknown }[] }).findAll?.((x) => x.type === 'TEXT') ?? [];
+      if (texts.length !== 1) return `${texts.length} texts inside, not one`;
+      const fill = Array.isArray(texts[0]!.fills) ? (texts[0]!.fills as { boundVariables?: { color?: { id?: string } } }[])[0] : undefined;
+      const id = fill?.boundVariables?.color?.id;
+      const name = id ? ports.varName(id) : null;
+      if (!id) return 'NOT BOUND';
+      return name === p || name?.endsWith(`/${String(p)}`) ? null : name ?? `id ${id} resolves to no variable`;
     },
   },
   descendantFills: { reason: 'applies to nodes the SVG importer created, which this reader does not name; the executor read-back at write time is the only thing that can address them' },

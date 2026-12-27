@@ -81,9 +81,10 @@ export const launchShadcnBrowser = async (): Promise<{ page: any; close: () => P
   return { page, close: () => bound('closing the browser', browser.close() as Promise<void>, EVAL_MS).catch(() => {}) };
 };
 
-export const openShadcnPage = async (css: string): Promise<ShadcnPage> => {
+/** `brand` puts that `data-brand` on the page (#4472), so an added brand is read as a page set to it shows it. */
+export const openShadcnPage = async (css: string, brand?: string): Promise<ShadcnPage> => {
   const { page, close } = await launchShadcnBrowser();
-  await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body><div id="probe"></div></body></html>`);
+  await page.setContent(`<!doctype html><html${brand ? ` data-brand="${brand}"` : ''}><head><style>${css}</style></head><body><div id="probe"></div></body></html>`);
   // A string, not a function: tsx's transform would inject helpers (`__name`) the page does not have.
   await boundedEvaluate(page, `(() => {
     const el = document.getElementById('probe');

@@ -111,7 +111,10 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
   vowel marks. A brand with long Arabic text can set `lineHeights.body` itself, and its medium fields then grow.
 - **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, below.
 - **Every brand in a file uses the file's own Arabic font.** Adding a brand that sets another names it as not kept.
-- **The token files and CSS don't carry the Arabic values yet.** That is a later PR of the same plan.
+- **The token files and CSS carry the same values.** Both emitters read `script-type.ts`. Code keeps the line height as a
+  ratio, where Figma holds whole pixels.
+- **The page's language turns it on in CSS** (Q-RC12 A, 2026-12-24): `lang="ar"`, regional forms included. Another language
+  inside an Arabic page goes back to the brand's own type. Persian and Urdu would each be added.
 
 #### Decided (2026-12-22, #5510): a brand's heaviest weight limits its Arabic too
 
@@ -127,9 +130,9 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 
 #### Decided (2026-12-22, #5510): right-to-left components are sets of their own, made from the left-to-right ones
 
-- **A brand lists them in `rtlComponents`** (Q3 A), and needs `scripts` first. Nine can be listed (Q2 A, Q-RC3 A):
-  Text field, Select, Textarea, Password field, Card number field, Checkbox row and group, Radio row and group. With
-  their parts that is 269 variants.
+- **A brand lists them in `rtlComponents`** (Q3 A), and needs `scripts` first. Twelve can be listed (Q2 A, Q-RC3 A, #6544, Q-RC13 A):
+  Text field, Select, Textarea, Password field, Card number field, Number input, Checkbox row and group, Radio row and
+  group, Choice tile and its group. With their parts that is 401 variants.
 - **A card number and a typed password sit at the right,** under their label, with the card tile at the left (Q-RC3 A).
   The digits keep their normal order.
 - **Separate sets, not a direction property.** Each is named `rtl/<component>` and sits in the core library. The parts they
@@ -139,7 +142,12 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 - **The sets aren't in the component registry,** because in code one component serves both directions.
 - **The property panel keeps the left-to-right order,** leading icon first (Q-RC1 A). Placeholder text stays in English for
   the first release (Q-RC2 A).
-- **The plugin doesn't build them yet.** `rtl-plan.ts` holds the rules and plans them.
+- **The plugin builds them like any other set,** on their component's page, in a row of their own under a "Right to left"
+  header (Q-RC9 A). The component's usage panel names its set in one sentence (Q-RC10 A). `rtl-plan.ts` holds the rules and
+  plans them; `apps/plugin/src/catalog.ts` lists them for the file.
+- **A set waits for Theme** in a file with no Arabic type yet, because it is measured in that type once (Q-RC11 A), and in one
+  whose saved brand doesn't list it, because a build reads that brand.
+- **One taken off the list stays in the file** and is no longer updated (L8 A).
 
 A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
 (`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in

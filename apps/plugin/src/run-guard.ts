@@ -33,7 +33,7 @@ export const NODE_WRITE_COMMANDS = ['set-properties', 'swap-instances', 'restyle
 export type NodeWriteCmd = typeof NODE_WRITE_COMMANDS[number];
 
 /** The operations that write, by the agent command's name (the wire's names for them). */
-export type WriteCmd = 'apply-theme' | 'build-components' | 'file-setup' | 'style-guide' | 'prune' | 'set-properties';
+export type WriteCmd = 'apply-theme' | 'build-components' | 'file-setup' | 'style-guide' | 'prune' | 'set-properties' | 'remap';
 
 /** Each operation's title, as the Activity drawer shows it (`apps/studio/src/shell/activity.ts` `OP_TITLE`). Two copies, because the
  *  plugin's main thread does not bundle the shell; `test-agent-link.ts`'s `busy/titles` keeps them equal (#1995). */
@@ -42,6 +42,8 @@ export const TITLE: Readonly<Record<WriteCmd, string>> = {
   // #5329 Q5316.1 A (approved title): the agent's node writes, one operation. The refusal `busyMessage`
   // fills with it, "Layer edits is already running. Try again when it finishes.", is approved (2026-12-13).
   'set-properties': 'Layer edits',
+  // #5563: the panel's Remap run. No agent command has the name.
+  remap: 'Remap',
 };
 
 export const isWriteCmd = (cmd: string): cmd is WriteCmd => Object.prototype.hasOwnProperty.call(TITLE, cmd);
@@ -75,7 +77,7 @@ export const createRunGuard = () => {
    *  hold. One slot, not one per operation: that is the whole of #3697 R7. */
   let running: { cmd: WriteCmd; hold: object } | null = null;
   /** #4720: whether any write has held the file this session, whatever its outcome. */
-  let ran = false;
+  let runs = 0;
   return {
     /** Whether ANY write holds the file: the check every write makes before it starts. */
     busy: (): boolean => running !== null,
@@ -85,13 +87,15 @@ export const createRunGuard = () => {
     holding: (cmd: WriteCmd): boolean => running?.cmd === cmd,
     /** #4720: whether this session has started a write. A session that never has is read-only, and writes nothing to
      *  the file of its own accord (the strip's file id, `main.ts`). */
-    ran: (): boolean => ran,
+    ran: (): boolean => runs > 0,
+    /** #4882: how many writes have started: a read across turns that finds it moved was overtaken by one, even one already over. */
+    runs: (): number => runs,
     /** Run `fn` holding the file as `cmd`, released however it ends. The caller checks `busy` first, with no await
      *  between, so the check and the hold are one step on the main thread. */
     async run(cmd: WriteCmd, fn: () => Promise<void>): Promise<void> {
       const hold = {};
       running = { cmd, hold };
-      ran = true;
+      runs++;
       try { await fn(); } finally { if (running?.hold === hold) running = null; }
     },
     /** #3128: release the file before `cmd`'s run returns, once the run has written its last and posted its verdict.
@@ -101,4 +105,3 @@ export const createRunGuard = () => {
     release(cmd: WriteCmd): void { if (running?.cmd === cmd) running = null; },
   };
 };
-export type RunGuard = ReturnType<typeof createRunGuard>;

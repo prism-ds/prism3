@@ -13,6 +13,7 @@
  *   · Icon listed under its own section again (`kindOf` keying on 'Subcomponents' only) → `call 11: Icon lists under Subcomponents`.
  *   · rows in catalog order (the sort dropped) → `notes 2, 3: the Components rows…`.
  *   · a family's sets in catalog order → `note 2: a family's sets are alphabetical…`.
+ *   · Icon button's sets alphabetical again (`PAGE_ORDERED` emptied) → `Q-PIC4 A: the Icon button family lists…`.
  *   · a box queuing a set that can't be built (`buildableOf` bypassed) → `G4 under call 8…`.
  *   · #3129: `addableOf` keeping the sets the file holds → `Q3129.6 A: a box acts on the sets the file could add …`; a
  *     mixed box re-queuing its queued sets (`toggleSets` without its filter) → `a mixed box queues the rest, and only the rest …`.
@@ -60,7 +61,7 @@ import { readFileSync } from 'node:fs';
 import { COMPONENT_CATALOG_DATA as catalog } from './src/state/component-catalog-data';
 import type { Catalog, CatalogEntry } from './src/state/component-catalog';
 import { addableOf, alsoBuilds, boxOfSets, costOf, deselectAllOf, displayNameOf, familiesToOpen, groupsOf, heldBy, inFileOf, neededOf, rootsOf, splitsOf, inListOrder, rowMatches, rowOfFocus, selectAllOf, sentenceCase, setFocusKey, tiersOf, toggleSets, GROUPS_COPY, SECTION_BLOCKS } from './src/state/component-groups';
-import { TAXONOMY } from '../plugin/src/file-taxonomy';
+import { leafForDef, TAXONOMY } from '../plugin/src/file-taxonomy';
 import { componentDefs, type ComponentDef } from '@prism3/engine/components';
 // The defs each setting reaches, read off the defs' own `levers` (#3698 R5 moved them there from tables keyed by def
 // id in the engine's projector). The names are the old tables', so each check below reads as it did.
@@ -89,7 +90,7 @@ const WIRE_BUTTONS: [string, string[]][] = [['Buttons', ['Button', 'Button.Destr
 // #2428: Q-2789.3 A puts Code input inside Fields, as the component that nests the cell Field style draws.
 // #2989 (Q656 A): the cell joins the Code input page, so the row holds both sets.
 // #2343 PR 4: the Card number field joins Fields, on its own page.
-const WIRE_FIELDS: [string, string[]][] = [['Card number field', ['CardNumberField']], ['Code input', ['CodeInput', 'CodeInput.Cell']], ['Password field', ['PasswordField']], ['Search field', ['SearchField']], ['Select', ['Select']], ['Text field', ['TextField']], ['Textarea', ['Textarea']]];
+const WIRE_FIELDS: [string, string[]][] = [['Card number field', ['CardNumberField']], ['Code input', ['CodeInput', 'CodeInput.Cell']], ['Number input', ['NumberInput']], ['Password field', ['PasswordField']], ['Search field', ['SearchField']], ['Select', ['Select']], ['Text field', ['TextField']], ['Textarea', ['Textarea']]];
 // Q578 part 2 (A on #2931's wireframe): Tag leaves Other components for its own Tag section.
 // #1739: Tag.Group shares Tag's page, so the page's row holds both sets (Field's rule: the component on the page that nests it).
 const WIRE_TAGS: [string, string[]][] = [['Tag', ['Tag', 'Tag.Group']]];
@@ -105,10 +106,12 @@ const WIRE_RADIOS: [string, string[]][] = [['Radio', ['Radio.Control', 'Radio.Gr
 const WIRE_COMPONENTS: [string, string[]][] = [
   // Avatar (#4110) joins after the wireframe: its own page beside Badge.
   ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['Breadcrumb.Item', 'Breadcrumb.Separator', 'Breadcrumbs']],
-  ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']], ['Counter', ['Counter']], ['Divider', ['Divider']],
-  // #5391 (owner decision 2026-12-14): the flush icon button's three sets join Icon button's page and row, alphabetical
-  // by component name as every family's sets are (note 2).
-  ['Icon button', ['FlushIconButton', 'FlushIconButton.Destructive', 'FlushIconButton.Neutral', 'IconButton', 'IconButton.Destructive', 'IconButton.Neutral']], ['List', ['List', 'List.Item']],
+  ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']],
+  // #3102: Choice tile and its group, on their own page.
+  ['Choice tile', ['ChoiceTile', 'ChoiceTile.Group']], ['Counter', ['Counter']], ['Divider', ['Divider']],
+  // #5391 (owner decision 2026-12-14): the flush icon button's set joins Icon button's page and row. Its sets are in the
+  // Figma page's order, Icon button first (Q-PIC4 A, 2026-12-26), where other families' are alphabetical (note 2).
+  ['Icon button', ['IconButton', 'IconButton.Destructive', 'IconButton.Neutral', 'FlushIconButton']], ['List', ['List', 'List.Item']],
   // Pagination (#2665) joins after the wireframe: its own page, the row and its item, a family.
   // #4007: Menu, its own page, its group and item beside it.
   ['Menu', ['Menu', 'Menu.Group', 'Menu.Item']],
@@ -184,9 +187,12 @@ const nestsOf = (d: ComponentDef): string[] => Object.values(d.anatomy.parts).ma
 const dotDefs = componentDefs.filter((d) => Object.values(d.tokens ?? {}).some((t) => /^control\.size\.(sm|md|lg)\.dot$/.test(String(t))));
 const radioReach = new Set(dotDefs.filter((d) => d.name.startsWith('Radio')).map((d) => d.id));
 for (let grew = true; grew;) { grew = false; for (const d of componentDefs) if (!radioReach.has(d.id) && nestsOf(d).some((n) => radioReach.has(n))) { radioReach.add(d.id); grew = true; } }
+// #3102: a choice tile draws a radio, so the dot setting reaches it, but it is its own component: in this section, Radio's
+// one add box would queue it with the family. It sits under Other components.
+for (const id of ['choice-tile', 'choice-tile-group']) ok(radioReach.delete(id), `#3102: ${id} nests the Radio control, and is not listed as Radio`);
 const radioIds = (groups.find((g) => g.kind === 'radios')?.rows ?? []).flatMap((r) => r.ids).sort();
 ok(JSON.stringify(drawn('radios')) === JSON.stringify(WIRE_RADIOS) && JSON.stringify(radioIds) === JSON.stringify([...radioReach].sort()),
-  `#3086: Radio holds the sets Radio dot size reaches, the Radio def binding control.size.*.dot and every def nesting it (${[...radioReach].sort().join(', ')}), on the Radio page's row (${JSON.stringify(drawn('radios'))})`);
+  `#3086: Radio holds the sets Radio dot size reaches, the Radio def binding control.size.*.dot and every def nesting it but Choice tile (${[...radioReach].sort().join(', ')}), on the Radio page's row (${JSON.stringify(drawn('radios'))})`);
 ok(JSON.stringify(dotDefs.map((d) => d.id).sort()) === JSON.stringify(['radio-control']),
   `#3086, #3155, #3226: the one def that binds control.size.*.dot is Radio.Control, the one Radio dot size moves (${dotDefs.map((d) => d.id).sort().join(', ')})`);
 // #2952 (#2905 Q5 A, Q7 A): a section holds an ordered LIST of settings blocks, not one. Typed from the decisions: Fields
@@ -207,7 +213,12 @@ ok(JSON.stringify(drawn('components').map((r) => r[0])) === JSON.stringify(WIRE_
 ok(JSON.stringify(drawn('subcomponents').map((r) => r[0])) === JSON.stringify(WIRE_SUBS.map((r) => r[0])),
   `note 4: the Subcomponents rows are the wireframe's 7, Skeleton's (#4109) and Title's (#2456), Icon's now shared with Provider logo on Icons & assets (#3148), alphabetical (Breadcrumb item and Code cell left for their consumers' pages, #2989; Flush icon button for Icon button's, #5391) (${drawn('subcomponents').map((r) => r[0]).join(', ')})`);
 ok(JSON.stringify(drawn('components')) === JSON.stringify(WIRE_COMPONENTS) && JSON.stringify(drawn('subcomponents')) === JSON.stringify(WIRE_SUBS),
-  `note 2: a family's sets are alphabetical by component name, and call 12: a part set stays in its family (${JSON.stringify(drawn('components').filter((r) => r[1].length > 1).map((r) => r[1].join('/')))})`);
+  `note 2, Q-PIC4 A: a family's sets are alphabetical by component name, Icon button's in its Figma page's order, and call 12: a part set stays in its family (${JSON.stringify(drawn('components').filter((r) => r[1].length > 1).map((r) => r[1].join('/')))})`);
+// Q-PIC4 A: the oracle is the plugin's taxonomy, the order the Figma page is built in.
+const figmaIcons = leafForDef('icon-button')?.leaf.defs ?? [];
+const listedIcons = groups.flatMap((s) => s.rows).find((r) => r.page === 'Icon button')?.ids ?? [];
+ok(figmaIcons.length === 4 && figmaIcons[0] === 'icon-button' && JSON.stringify(listedIcons) === JSON.stringify(figmaIcons),
+  `Q-PIC4 A: the Icon button family lists in its Figma page's order, Icon button first (${listedIcons.join(', ')})`);
 ok(groups.find((g) => g.kind === 'subcomponents')?.rows.some((r) => r.ids.includes('icon') && r.page === 'Icons & assets') === true,
   'call 11: Icon lists under Subcomponents, and still lands on ↳ Icons & assets');
 // EVERY SET, BY ID, NOT A COUNT (#4510). This held `catalog.length === <n>`, a number every new def raised by hand, so two
@@ -285,8 +296,8 @@ console.log('\n2b. A box per set, needed sets (#3306, Q3306.1–6 A)');
 // rule: [label, its roots].
 const WIRE_SPLITS: [string, string[]][] = [
   ['Buttons', ['button-destructive', 'button-group', 'button-neutral']],
-  // #5391: the flush icon button's three roots share Icon button's row now, one family of six roots.
-  ['Icon button', ['flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral']],
+  // #5391: the flush icon button's root shares Icon button's row now, one family of four roots.
+  ['Icon button', ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button']],
   // #4007: Menu.Group is a root of its own, placed in a Menu's slot rather than nested by default.
   ['Menu', ['menu', 'menu-group']],
   // #4112: the toggle pair, two roots on one page.
@@ -376,13 +387,14 @@ ok(JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false)) === JSON.stringif
 // group, in To add's own line, the four in Components' order, worded as To add's line for a queued Link. None once the file has the template
 // (`panelsFirstOf` null), and none with a queue (To add's line names them). MUTATION: `panelsAlsoOf` returning [] →
 // `#4809 A: a panels-only run in a new file …`.
+const PF = { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
 const pfFirst = panelsFirstOf(catalog, { docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, [], true, ['link']);
-const pfAlso = panelsAlsoOf(catalog, pfFirst, []);
+const pfAlso = panelsAlsoOf(catalog, PF, pfFirst, []);
 ok(UPDATE_COPY.alsoAdds(pfAlso) === 'Also adds: Tag, Badge, Divider, List Item.'
   && UPDATE_COPY.alsoAdds(pfAlso) === UPDATE_COPY.alsoAdds(alsoAddsOf(catalog, { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, ['link'], true)),
   `#4809 A: a panels-only run in a new file names the template's four sets in To add's "Also adds" line ("${UPDATE_COPY.alsoAdds(pfAlso)}")`);
 const pfHeld = panelsFirstOf(catalog, {}, [], true, ['link']);
-ok(pfHeld === null && panelsAlsoOf(catalog, pfHeld, []).length === 0 && panelsAlsoOf(catalog, pfFirst, ['button']).length === 0,
+ok(pfHeld === null && panelsAlsoOf(catalog, PF, pfHeld, []).length === 0 && panelsAlsoOf(catalog, PF, pfFirst, ['button']).length === 0,
   `#4809 A: no line once the file has _Doc-block, or with a queue, whose To add line names them`);
 
 // Q3306.6 A: an on family box takes out only the sets chosen in it; a set a chosen set elsewhere needs stays held.
@@ -432,7 +444,7 @@ const c4 = costOf(catalog, four);
 ok(c4.sets === 4 && c4.variants === 576 + 576 + 64 + 84 && c4.components === 0, `four sets cost ${c4.variants} variants (Dialog's 64: its end placement, #2877, and fill footer, #2880, with the width-only size off the variants since #3392 A, and its four titles since #5475)`);
 const ci = costOf(catalog, ['icon', 'badge']);
 ok(ci.variants === 50 && ci.components === 63, `a set built as separate components counts as components, not variants (Icon: ${ci.components}, 63 since the additions, #5123 slice 2; Badge's 50 members, its contained status label at two sizes and three emphases since #2983 and its inline style since #3199: ${ci.variants})`);
-ok(JSON.stringify(alsoBuilds(catalog, four)) === JSON.stringify(['Icon', 'Spinner', 'Focus ring', 'Flush icon button Neutral', 'Divider', 'Button Group', 'Field label', 'Field message']),
+ok(JSON.stringify(alsoBuilds(catalog, four)) === JSON.stringify(['Icon', 'Spinner', 'Focus ring', 'Flush icon button', 'Divider', 'Button Group', 'Field label', 'Field message']),
   `idea 7: the sets a build makes first, transitively, minus the selection, named as the list names them (Q392 on #2812) (${alsoBuilds(catalog, four).join(', ')})`);
 ok(displayNameOf(catalog, 'button-destructive') === 'Button Destructive' && displayNameOf(catalog, 'tab-item') === 'Tab Item' && displayNameOf(catalog, 'image') === 'Image',
   `a part set reads as its base and its part, a set alone on its row as the row (${displayNameOf(catalog, 'button-destructive')}, ${displayNameOf(catalog, 'tab-item')}, ${displayNameOf(catalog, 'image')})`);
@@ -466,7 +478,7 @@ let full = startRun('subcomponents', ['focus-ring', 'icon'], catalog);
 full = record(full, { id: 'focus-ring', result: 'ok', headline: '' });
 // The set's own build sent its cause (the template line), and one about a set it built first: both kept, the set's
 // reasons carried whole. (mutation: `runCauses` dropping a set's own causes → `causes/run reasons`)
-const iconCause = { kind: 'warn' as const, subject: 'icon', what: 'built with problems', reasons: ['No usage panels drawn: this file has no _Doc-block component. Run Set up file, then build again.'] };
+const iconCause = { kind: 'warn' as const, subject: 'icon', what: 'built with problems', reasons: ['No usage sheets drawn: this file has no _Doc-block component. Run Set up file, then build again.'] };
 const nested = { kind: 'warn' as const, subject: 'focus-ring', what: 'built with problems', reasons: ['2 misses'] };
 full = record(full, { id: 'icon', result: 'issues', headline: '', causes: [iconCause, nested] });
 const fv = runVerdict(full, catalog);

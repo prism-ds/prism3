@@ -305,9 +305,9 @@ const EXPECT_ANATOMY = [
   'icon-button-neutral', 'field-label', 'field-message', 'text-field', 'textarea', 'checkbox-control', 'checkbox-row',
   'checkbox-group', 'radio-control', 'radio-row', 'radio-group', 'switch-control', 'switch-row', 'select', 'veil', 'scrim',
   'image', 'spinner', 'badge', 'avatar', 'tag', 'tag-group', 'tab-item', 'tabs', 'divider', '_accordion-indicator', 'accordion',
-  'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'list-item', 'list',
+  'flush-icon-button', 'list-item', 'list',
   'segmented-control-segment', 'segmented-control', 'link', 'button-group', 'dialog', 'password-field', 'counter', 'pagination-item', 'pagination', 'progress', 'search-field', 'banner', 'toast', '_breadcrumb-separator', 'breadcrumb-item', 'breadcrumbs', '_slider-thumb', 'slider',
-  'code-input-cell', 'code-input', 'provider-logo', 'card-number-field', 'nav-item', 'page-nav',
+  'code-input-cell', 'code-input', 'provider-logo', 'card-number-field', 'number-input', 'nav-item', 'page-nav',
   'toggle-button', 'toggle-icon-button',
   'skeleton',
   'popover', 'menu-item', 'menu-group', 'menu', 'tooltip',
@@ -315,6 +315,8 @@ const EXPECT_ANATOMY = [
   'step-item', 'steps',
   // #2456: the shared title, a box that paints nothing around one text.
   'title',
+  // #3102: the choice tile and its group.
+  'choice-tile', 'choice-tile-group',
 ];
 const EXPECT_PAINTERS = [
   'focus-ring', 'button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive',
@@ -322,6 +324,8 @@ const EXPECT_PAINTERS = [
   'image', 'badge', 'avatar', 'tag', 'tab-item', 'tabs', 'divider', 'list-item', 'segmented-control-segment', 'segmented-control', 'dialog', 'banner',
   // #2665: the page cell's current-page border or underline and the hover wash.
   'pagination-item',
+  // #3102: the tile's outline, wash and selected tint.
+  'choice-tile',
   // #4112: the toggle's box, Button's slots with Tag's selected tint and outline.
   'toggle-button', 'toggle-icon-button',
   // #2669: the thumb's disc and halo; the Slider's rail and selected bar.
@@ -329,8 +333,7 @@ const EXPECT_PAINTERS = [
   // #4109: the bars and the block, one surface in pieces.
   'skeleton',
   // #2457 Q287 A: the round shape's edge and wash. The flush shape's box resolves none of them.
-  // Q295.2 B: three families, as IconButton's three.
-  'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral',
+  'flush-icon-button',
   // #2317: the Password field paints as TextField does.
   'password-field',
   // #2668: the inverse card.
@@ -353,6 +356,8 @@ const EXPECT_PAINTERS = [
   'search-field',
   // #2343 PR 4: the Card number field paints as TextField does; its tile keeps its own paint.
   'card-number-field',
+  // #2606: TextField's painted box, through the same factory.
+  'number-input',
   // #3055: the step's disc (fill and outline) and its line to the next step (the box indicator).
   'step-item',
 ];

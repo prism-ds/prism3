@@ -89,6 +89,7 @@ import { orphansOf, strandedCollections, claimModes, plannedModeNames, stampPlan
 import type { VarMode } from './write-figma';
 import { rootOf } from '@prism3/engine/figma';
 import type { Theme } from '@prism3/engine';
+import type { PruneHold, PruneWhy } from './messages';
 
 /** The four Figma style surfaces the engine writes, each its own API and its own namespace. `text` is
  *  `figma.getLocalTextStylesAsync`, `effect`/`paint` are `write-styles.ts`'s pair, `grid` is #1480's
@@ -622,6 +623,48 @@ export const holdPrunePlan = (p: PrunePlan, hold: { styles?: readonly { kind: st
   };
 };
 
+/** What says whether other files may use an item: its publish status, or null where Figma could not say. */
+export type StatusOf = (of: 'style' | 'collection', name: string, kind?: string) => Promise<string | null>;
+/**
+ * #6140, #6415 (owner decisions Q-HE5 A and Q-HE7 A, 2026-12-24): WHY EACH STALE STYLE, COLLECTION AND MODE STARTS UNTICKED, by
+ * row. Every one has a reason, and stays unless a person ticks it, until Theme records what it writes (#678): nothing says yet
+ * whether its values are Prism3's.
+ *   · edited: a text style whose words name another (a copy, `of` it, or a rename), or any style whose description somebody
+ *     rewrote. A copy may carry Prism3's mark, so the mark can't tell. A copy of a shadow, a gradient or a grid shares the
+ *     words of one the brand writes. Two stale ones that share them can't be told apart, so neither is called the copy.
+ *   · published: other files may use it, and Figma counts only this file's layers.
+ *   · unchecked: the rest. A variable's name is no proof, since a designer names a new token like its neighbors. Nor is a
+ *     mode's recorded id: it survives a rename, so a renamed mode reads as a dropped one.
+ */
+export const pruneWhy = async (plan: PrunePlan, styles: FileStyles, planned: StyleNames, statusOf: StatusOf): Promise<Record<string, PruneWhy>> => {
+  const out: Record<string, PruneWhy> = {};
+  const seen = (status: string | null): PruneWhy => ({ w: status === null || status === 'UNPUBLISHED' ? 'unchecked' : 'published' });
+  for (const g of plan.styles) {
+    const live = styles[g.kind].map(asFileStyle);
+    for (const name of g.names) {
+      const mine = live.filter((s) => s.name === name);
+      const own = g.kind === 'text' && mine.every((s) => describesOwnName('text', s));
+      const twin = own ? undefined : live.find((s) => s.name !== name && !!s.description && mine.some((m) => m.description === s.description) && (g.kind === 'text' ? describesOwnName('text', s) : planned[g.kind].includes(s.name)));
+      const theirs = !own && (g.kind === 'text' || !mine.every((s) => isEngineDescription(g.kind, s.description ?? '', planned[g.kind])));
+      out[`style=${g.kind}/${name}`] = twin ? { w: 'edited', of: twin.name } : theirs ? { w: 'edited' } : seen(await statusOf('style', name, g.kind));
+    }
+  }
+  for (const c of [...plan.variables.map((g) => g.collection), ...plan.collections]) out[`col=${c}`] = seen(await statusOf('collection', c));
+  for (const g of plan.modes) { const why = seen(await statusOf('collection', g.collection)); for (const m of g.modes) out[`mode=${g.collection}/${m.name}`] = why; }
+  return out;
+};
+/** The hold a delete runs with: what the person held, and each item with a `why` nobody ticked (`also`). */
+export const holdWith = (hold: PruneHold, plan: PrunePlan, why: Readonly<Record<string, PruneWhy>>): { hold: PruneHold; kept: string[] } => {
+  const also = new Set(hold.also ?? []);
+  const left = (k: string): boolean => k in why && !also.has(k);
+  const styles = plan.styles.flatMap((g) => g.names.filter((n) => left(`style=${g.kind}/${n}`)).map((name) => ({ kind: g.kind as string, name })));
+  const collections = [...plan.variables.map((g) => g.collection), ...plan.collections].filter((c) => left(`col=${c}`));
+  const modes = plan.modes.flatMap((g) => g.modes.filter((m) => left(`mode=${g.collection}/${m.name}`)).map((m) => ({ collection: g.collection, mode: m.name })));
+  return { hold: { ...hold, styles: [...(hold.styles ?? []), ...styles], collections: [...(hold.collections ?? []), ...collections], modes: [...(hold.modes ?? []), ...modes] },
+    // Each with its kind, as a style, a collection and a mode can share a name.
+    kept: [...styles.map((s) => `${s.kind} style ${s.name}`), ...collections.map((c) => plan.collections.includes(c) ? `collection ${c}` : `variables in ${c}`), ...modes.map((m) => `${m.collection} mode ${m.mode}`)] };
+};
+
 /** Total items a prune plan would remove — the count shown to the designer before they confirm. */
 export const prunePlanCount = (p: PrunePlan): number =>
   p.variables.reduce((n, g) => n + g.names.length, 0) +
@@ -863,9 +906,9 @@ const varNote = (p: PrunePlan): string => {
 
 /**
  * The styles admitted only by their description's signature (#1577), NAMED — the ones whose group the plan
- * no longer emits, so the designer cannot infer them from the plan in front of them. A rename is how a
- * style gets here, which means the name shown is the designer's own, not the engine's; saying where the
- * recognition came from is what makes that reviewable rather than surprising.
+ * no longer emits, so the designer cannot infer them from the plan in front of them. A rename gets a style here,
+ * and so does a brand that stops writing it (a dropped breakpoint), so the note says where the recognition came from
+ * and never that somebody renamed it (#6140).
  */
 const styleNote = (p: PrunePlan): string => {
   const named = p.styles.filter((g) => g.byProvenance.length);
@@ -873,7 +916,7 @@ const styleNote = (p: PrunePlan): string => {
   const list = named.map((g) => `${g.kind} → ${g.byProvenance.join(', ')}`).join('; ');
   const one = named.reduce((n, g) => n + g.byProvenance.length, 0) === 1;
   return ` ${list} ${one ? 'is' : 'are'} outside the groups this theme emits, and ${one ? 'is' : 'are'} ` +
-    `included because ${one ? 'its' : 'their'} description is one the engine wrote — a renamed style.`;
+    `included because ${one ? 'its' : 'their'} description is one the engine wrote.`;
 };
 
 /** `color and core`, `color, core and text-spacing`. */
@@ -968,6 +1011,8 @@ export const pruneAppliedSummary = (r: PruneResult): string => {
  * (D3709.1, as drafted, 2026-11-12): the decision named the behavior, and the owner approved these words on R6's PR.
  */
 export const PRUNE_COPY = {
+  /** #6140, DRAFT: what a confirm kept because it may be somebody's. */
+  keptAsks: (names: readonly string[]): string => `Kept, as Prism3 can't be sure of these: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ` and ${names.length - 8} more` : ''}. To remove any, tick them in Update file › Clean up.`,
   /** #5262 (owner decision (b), 2026-12-11): Clean up judges against the brand the file holds, and this file holds none,
    *  so there is nothing to judge against. Approved by the owner (2026-12-11). */
   noBrand: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.',

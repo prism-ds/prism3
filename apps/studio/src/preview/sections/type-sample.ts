@@ -16,7 +16,7 @@
  *  fallback and says so; a line whose family has no cut at its weight is drawn at the nearest real cut with
  *  `font-synthesis: none`, and says so. The note sits under the line (`type-sample-note`); `ui/fonts.ts` decides. */
 import type { Theme, TypeComposite } from '@prism3/engine';
-import { drawFace, faceDraw, type HostFonts } from '../../ui/fonts';
+import { drawFace, faceDraw, italicIn, type HostFonts } from '../../ui/fonts';
 import { el, hook, palSection, specimen, tokenPillSpan, type SgCtx } from './kit';
 
 /** The display style the sample opens with: large, but not the largest (owner decision Q67: the largest can be
@@ -125,10 +125,10 @@ export const typeSampleSection = (c: SgCtx, ty: Typography, mode: string, ground
     const own = comp.sizeByMode?.[mode] ?? comp.sizePx;
     text.style.fontSize = `${own}px`;
     text.dataset.px = String(own);   // the style's own size, which a line drawn smaller to fit still reports (#4186)
-    const note = drawFace(text, faceDraw(stack[0], wrs.find((w) => w.role === comp.weightRole)?.value ?? 400, !!comp.italicDefault, fonts));
+    const note = drawFace(text, faceDraw(stack[0], wrs.find((w) => w.role === comp.weightRole)?.value ?? 400, italicIn(comp, mode), fonts));
     if (lh !== undefined) text.style.lineHeight = String(lh);
     if (ls !== undefined) text.style.letterSpacing = `${ls}em`;
-    if (comp.italicDefault) text.style.fontStyle = 'italic';
+    if (italicIn(comp, mode)) text.style.fontStyle = 'italic';
     if (comp.textCase !== 'none') text.style.textTransform = comp.textCase;
     row.append(tokenPillSpan(`type.${comp.path}`), text);
     // #4186: the line under a sample drawn smaller than its style, inked and sized as the face note below it.

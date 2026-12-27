@@ -242,6 +242,12 @@
       ],
       "iconSlots": []
     },
+    "choice-tile": {
+      "glyphs": [],
+      "iconSlots": [
+        "visual"
+      ]
+    },
     "counter": {
       "glyphs": [
         {
@@ -309,18 +315,6 @@
       "iconSlots": []
     },
     "flush-icon-button": {
-      "glyphs": [],
-      "iconSlots": [
-        "icon"
-      ]
-    },
-    "flush-icon-button-destructive": {
-      "glyphs": [],
-      "iconSlots": [
-        "icon"
-      ]
-    },
-    "flush-icon-button-neutral": {
       "glyphs": [],
       "iconSlots": [
         "icon"
@@ -453,6 +447,25 @@
               "expanded"
             ]
           }
+        }
+      ],
+      "iconSlots": [
+        "leadingVisual"
+      ]
+    },
+    "number-input": {
+      "glyphs": [
+        {
+          "part": "decrement",
+          "glyph": "minus",
+          "source": "icon set",
+          "how": "nested"
+        },
+        {
+          "part": "increment",
+          "glyph": "plus",
+          "source": "icon set",
+          "how": "nested"
         }
       ],
       "iconSlots": [
@@ -872,7 +885,8 @@
     "minus": [
       "_accordion-indicator",
       "checkbox-control",
-      "counter"
+      "counter",
+      "number-input"
     ],
     "more-horizontal": [
       "breadcrumb-item",
@@ -892,15 +906,15 @@
       "button-destructive",
       "button-neutral",
       "card-number-field",
+      "choice-tile",
       "flush-icon-button",
-      "flush-icon-button-destructive",
-      "flush-icon-button-neutral",
       "icon-button",
       "icon-button-destructive",
       "icon-button-neutral",
       "link",
       "menu-item",
       "nav-item",
+      "number-input",
       "password-field",
       "segmented-control-segment",
       "select",
@@ -913,7 +927,8 @@
     "play": [],
     "plus": [
       "_accordion-indicator",
-      "counter"
+      "counter",
+      "number-input"
     ],
     "progress-arc-determinate-medium": [
       "progress"

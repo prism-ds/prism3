@@ -29,6 +29,6 @@ export type { ShadowLayer, ShadowStep, ShadowAxis } from './theme-shadow';
 export { CONTAINER_MIN_PX, DESKTOP_TYPE_FROM_PX, defaultTypeMode, gridGapLink, gridGapNotes } from './theme-layout';
 export type { Breakpoint, GridStep, LayoutAxis, GapLink, TypeMode } from './theme-layout';
 export type { GradientStopInput, GradientInput, GradientStop, ResolvedGradient, GradientAxis } from './theme-gradient';
-export { brandTheme } from './theme-brand';
+export { brandTheme, PAGE_MIN_L } from './theme-brand';
 export { refLegacySpecsFrom, buildRamp, refLegacyThemeFrom } from './theme-ref-legacy';
 export type { RampSpec } from './theme-ref-legacy';

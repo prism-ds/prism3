@@ -1,0 +1,27 @@
+{
+ "id": "black.docs.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "325e4f5143c380fcdabae95c2371a033ccba75981b104422a597071f4b23e850",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "84d09ba27d61088666650ec24c439dfd2014ca235a633e597ec3ac10a63efc9b",
+  "REPORT.md": "479879d12cff4998662bc225ea2cb9cfb0bdb134371d3ef8fb499933a13dfc26"
+ },
+ "contamination": [],
+ "transcriptSha256": "0adc9043ed9ee34a5f9ce77ab21f183d84544ae3243d57f3d201a769f7cc3694",
+ "turns": 1,
+ "seconds": 42,
+ "costUsd": 0.22590900000000003,
+ "tokens": 48187,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 39044,
+  "cacheRead": 2190,
+  "output": 6951
+ },
+ "calls": {}
+}

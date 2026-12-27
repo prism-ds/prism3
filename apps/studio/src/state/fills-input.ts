@@ -34,11 +34,12 @@
  * writes are surface writes, like the Page's and the band's, never `setRoleOverride`: `setSurfaceTier` (the
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
-import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex } from '@prism3/engine';
+import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex, hexToRgb, rgbToOklch, PAGE_MIN_L } from '@prism3/engine';
 import { brandState, getPath, inMode, keptGradients, provenance, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
 import { floorResetText, groundStepsOf } from './floor-refusal';
+import { groundHexer } from './contrast-pairs';
 
 /** A resolved role, the slice the levers read. `alpha` is set on a translucent role (a wash: the scrim, the
  *  veils), whose `hex` is its opaque base, never the color anyone sees. */
@@ -61,6 +62,9 @@ export const stepsOf = (palette: string): string[] => (theme.palettes.find((p) =
 /** A palette step's hex, by its key. */
 export const stepHex = (palette: string, step: string): string | null =>
   theme.palettes.find((p) => p.palette === palette)?.steps.find((s) => s.key === step)?.hex ?? null;
+/** What a role is measured on, as a hex: a role in `roles`, a palette step, or plain white or black (#6236). */
+export const groundHexOf = (roles: Readonly<Record<string, { readonly hex: string } | undefined>>, ground: string): string | null =>
+  groundHexer(stepHex)({ roles }, ground);
 /** The palette and step a resolved role's path names (`pds3.core.palette.primary.600` → primary, 600), or
  *  null for a fixed primitive with no step (`white`, `transparent`). */
 export const stepOfPath = (path: string | undefined): { palette: string; step: string } | null => {
@@ -149,12 +153,25 @@ export const pageSteps = (): Array<{ key: string; hex: string }> => {
   const pal = theme.palettes.find((p) => p.palette === inMode('neutral'));
   return [{ key: 'white', hex: '#ffffff' }, ...(pal?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })), { key: 'black', hex: '#000000' }];
 };
-/** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). */
-export const pageKeyOf = (base: string | number): string =>
-  typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
-/** The page surface: `white`, `black` or a neutral step (the select's value, or the picker's key). */
-export const setSurfaceBase = (mode: string, v: string): void => {
-  setPath(brandState, `surfaces.${mode}.base`, v === 'white' || v === 'black' ? v : Number(v));
+/** The page as the input holds it: its palette and step key (`'white'`, `'black'` or a step's), or null when unset. A page on
+ *  another palette (#5976) reads as that palette. */
+export const pageOf = (mode: string): { palette: string; step: string } | null => surfaceAt(mode, 'base');
+/** The palettes a page tier picks from (#5976): the page's gray list, then in a light mode every palette the inverse fill can use.
+ *  The page itself (`forPage`) lists only the steps light enough to be one, since the engine refuses the rest. */
+export const pagePalettes = (mode: string, forPage: boolean): Array<{ palette: string; steps: Array<{ key: string; hex: string }> }> => {
+  const nPal = inMode('neutral', mode), gray = { palette: nPal, steps: pageSteps() };
+  if (surfaceSourceOf(mode).family === 'dark') return [gray];
+  return [gray, ...bandPalettes().filter((p) => p !== nPal).map((palette) => ({ palette, steps: (theme.palettes.find((p) => p.palette === palette)?.steps ?? [])
+    .filter((s) => !forPage || rgbToOklch(hexToRgb(s.hex)).l >= PAGE_MIN_L).map((s) => ({ key: s.key, hex: s.hex })) })).filter((p) => p.steps.length)];
+};
+/** A pick as the input holds it: white, black or a neutral step's number, and `{ palette, step }` on another palette. */
+const surfaceValue = (mode: string, v: string, palette?: string): string | number | { palette: string; step: number } =>
+  v === 'white' || v === 'black' ? v : palette === undefined || palette === inMode('neutral', mode) ? Number(v) : { palette, step: Number(v) };
+/** The page surface: `white`, `black` or a step (the picker's key), on the grays unless a `palette` is named, or back to
+ *  the page the mode starts on, `undefined` (#5484). */
+export const setSurfaceBase = (mode: string, v: string | undefined, palette?: string): void => {
+  if (v === undefined) clearSurface(mode, 'base');
+  else setPath(brandState, `surfaces.${mode}.base`, surfaceValue(mode, v, palette));
   resetStrandedFloor(mode);
 };
 /** The notice a floor reset leaves (owner decision Q69 A), for the mode and the brand it was made on, or null. It is
@@ -323,11 +340,11 @@ const clearSurface = (mode: string, field: string): void => {
   if (!Object.keys(forMode).length) delete sf[mode];
   if (!Object.keys(sf).length) delete (brandState as { surfaces?: unknown }).surfaces;
 };
-/** A page tier (`secondary`, `tertiary`): a picker key (`'white'`, `'black'`, a neutral step's key), written as
+/** A page tier (`secondary`, `tertiary`): a picker key (`'white'`, `'black'`, a step's key), written as
  *  the Page writes its key (`setSurfaceBase`); `undefined` is Auto and clears the input. */
-export const setSurfaceTier = (mode: string, tier: PageTier, v: string | undefined): void => {
+export const setSurfaceTier = (mode: string, tier: PageTier, v: string | undefined, palette?: string): void => {
   if (v === undefined) clearSurface(mode, tier);
-  else setPath(brandState, `surfaces.${mode}.${tier}`, v === 'white' || v === 'black' ? v : Number(v));
+  else setPath(brandState, `surfaces.${mode}.${tier}`, surfaceValue(mode, v, palette));
   resetStrandedFloor(mode);
 };
 /** An inverse tier (`inverseSecondary`, `inverseTertiary`): a step on `palette`, written as the Inverse fill's
@@ -339,8 +356,9 @@ export const setInverseTier = (mode: string, tier: InverseTier, palette: string,
 };
 /** A tier as the input holds it, as a picker reads it: its palette and step key, or null when unset (Auto).
  *  `'white'` and `'black'` read as themselves on the neutral palette. */
-export const tierOf = (mode: string, tier: PageTier | InverseTier): { palette: string; step: string } | null => {
-  const cur = brandState.surfaces?.[mode]?.[tier];
+export const tierOf = (mode: string, tier: PageTier | InverseTier): { palette: string; step: string } | null => surfaceAt(mode, tier);
+const surfaceAt = (mode: string, field: 'base' | PageTier | InverseTier): { palette: string; step: string } | null => {
+  const cur = brandState.surfaces?.[mode]?.[field];
   if (cur == null) return null;
   const palette = typeof cur === 'object' ? cur.palette : inMode('neutral', mode);
   if (cur === 'white' || cur === 'black') return { palette, step: cur };
@@ -378,6 +396,8 @@ export type FillRow = {
   readonly transparent?: { readonly ink: string; readonly floor: number };
   readonly sub?: string;
   readonly follows?: string;
+  /** Words settings search finds the row by, never drawn. */
+  readonly alsoSays?: string;
 };
 /** The five semantic families, in the engine's order (`SEMANTICS` in `modes.ts`, which the emitted text, icon and border
  *  groups follow): the order every row list here and every preview card list reads (#2833). */
@@ -402,7 +422,7 @@ export const FOREGROUND_ROWS: readonly FillRow[] = [
 export const FILL_ROWS: readonly FillRow[] = [
   ...SEM.map(([k, l]) => ({ role: `foreground.${k}`, label: l, paletteKey: k })),
   ...SEM.map(([k, l]) => ({ role: `foreground.${k}-subtle`, label: `${l}, subtle`, paletteKey: k })),
-  ...SEM.map(([k, l]) => ({ role: `text.on-${k}`, label: `On ${l.toLowerCase()}`, paletteKey: 'neutral' })),
+  ...SEM.map(([k, l]) => ({ role: `text.on-${k}`, label: `Text on ${l.toLowerCase()}`, paletteKey: 'neutral' })),
   ...grouped(INVERSE_SUB, [
     ...SEM.map(([k, l]) => ({ role: `inverse.foreground.${k}`, label: l, paletteKey: k })),
     ...SEM.map(([k, l]) => ({ role: `inverse.foreground.${k}-subtle`, label: `${l}, subtle`, paletteKey: k })),
@@ -413,8 +433,9 @@ export const FILL_ROWS: readonly FillRow[] = [
  *  subtle forms say "subtle", the token's own word, where the legacy page said "muted" (owner decision Q57). */
 const inkRows = (prefix: string): FillRow[] => [
   ...TIERS.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: 'neutral' })),
-  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} ink`, paletteKey: k })),
-  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}-subtle`, label: `${l} ink, subtle`, paletteKey: k })),
+  // `alsoSays`: the label each had before ("ink"), so settings search still finds it.
+  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: k, alsoSays: `${l} ink` })),
+  ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}-subtle`, label: `${l} text, subtle`, paletteKey: k, alsoSays: `${l} ink, subtle` })),
 ];
 /** The text rows the legacy page's Text section carried, then the inverse band's inks under "Inverse" (Q49).
  *  The link ink is not here: links are edited on Color › Interactive only (owner decision Q28, #1961). */
@@ -531,20 +552,19 @@ export const writeGradients = (arr: GradientInput[]): void => {
 export const ownGradients = (): readonly GradientInput[] => (Array.isArray(brandState.gradients) ? brandState.gradients : []);
 /** The on/off switch. Off takes the gradients out of the brand and keeps the brand's own aside. On puts those back, or
  *  ships the engine's default gradient (`true`) when there are none. A stop's color may have moved meanwhile: it goes by
- *  the name it has now, or the name it had when a Reset put that back, or falls to primary when it is gone, as removing a
- *  color does to a gradient in the brand. */
+ *  the name it has now (`moveKept`, `resetToSaved`), or falls to primary when it is gone, as removing a color does to a
+ *  gradient in the brand. */
 export const setGradientsOn = (on: boolean): void => {
   if (!on) {
     const own = [...ownGradients()];
-    if (own.length) keptGradients.set(provenance, { taken: structuredClone(own), now: structuredClone(own) });
+    if (own.length) keptGradients.set(provenance, { now: structuredClone(own), before: [] });
     else keptGradients.delete(provenance);
     brandState.gradients = false;
     return;
   }
   const kept = keptGradients.get(provenance);
-  const has = (p: string | undefined): p is string => theme.palettes.some((x) => x.palette === p);
-  brandState.gradients = kept ? kept.now.map((g, gi) => ({ ...structuredClone(g),
-    stops: g.stops.map((s, si) => ({ ...s, palette: [s.palette, kept.taken[gi]?.stops[si]?.palette].find(has) ?? 'primary' })) })) : true;
+  brandState.gradients = kept ? kept.now.map((g) => ({ ...structuredClone(g),
+    stops: g.stops.map((s) => ({ ...s, palette: theme.palettes.some((x) => x.palette === s.palette) ? s.palette : 'primary' })) })) : true;
 };
 /** A gradient in one line, for the confirm that lists what the switch takes out. */
 export const gradientLine = (g: GradientInput): string =>

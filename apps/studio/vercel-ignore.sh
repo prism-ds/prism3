@@ -17,11 +17,12 @@
 # each hosted registry item (`registry-hosted.mjs`) and all of `skills/` (`skills-hosted.mjs`). It is configured by files it never imports: `vercel.json`, the root
 # `package.json` and `package-lock.json`, Studio's and the engine's `package.json`, and each `tsconfig.json` esbuild
 # applies. Measured against esbuild's own metafile, the bundle's only out-of-`apps/studio/` inputs are
-# `packages/engine/**`, `packages/engine/schema/**` and five plugin files. `apps/plugin/src/causes.ts`: the Activity
+# `packages/engine/**`, `packages/engine/schema/**` and six plugin files. `apps/plugin/src/causes.ts`: the Activity
 # cause phrases and their merge, which Studio imports at run time (#3326 PR 1); its own imports are type-only.
 # `apps/plugin/src/agent-run-notice.ts` (an agent's run's words) and `apps/plugin/src/agent-stop.ts` (which runs offer
 # Stop), which the Updates drawer's agent row reads (#4992 S5), and `apps/plugin/src/run-guard.ts`, which
-# `agent-run-notice.ts` imports, and `apps/plugin/src/output-choice.ts` (None, All or Chosen), which Docs reads (#5410).
+# `agent-run-notice.ts` imports, and `apps/plugin/src/output-choice.ts` (None, All or Chosen), which Docs reads (#5410),
+# and `apps/plugin/src/scrim-backdrops.ts` (which sets the canvas draws a Scrim behind), which the build queue reads (#6675).
 # The rest of the Figma plugin is NOT part of this build and cannot affect the deployed
 # site, so `apps/plugin/**` is absent from the trigger list except for those files. What is skipped is
 # EXCLUDED (engine files) and EXCLUDED_PATHS (whole classes, #4921), below; `vercel-ignore-check.mjs` holds both against
@@ -102,6 +103,8 @@ EXCLUDED=(
 # under an entry here.
 # --- begin excluded paths
 EXCLUDED_PATHS=(
+  # The docs' Unreleased page (#5983) does read these. They stay skipped so a merge that carries nothing else for the site
+  # doesn't deploy: the page catches up at the next deploy.
   'packages/engine/changes/**'
   'packages/engine/test-arms/**'
   'packages/engine/lint-*.ts'
@@ -118,13 +121,13 @@ EXCLUDED_PATHS=(
 
 # `docs/public` is copied whole to the site's `/docs` by `build-site.mjs` (#2637), so a docs change is a site change.
 # So is a skill change: `skills/` is copied whole to `/.well-known/skills/` (#5168).
-# `apps/plugin/src/causes.ts`, `agent-run-notice.ts`, `agent-stop.ts`, `run-guard.ts` and `output-choice.ts` are the plugin files
-# the web bundle reads (#3326 PR 1, #4992 S5, #5410; see the header).
+# `apps/plugin/src/causes.ts`, `agent-run-notice.ts`, `agent-stop.ts`, `run-guard.ts`, `output-choice.ts` and
+# `scrim-backdrops.ts` are the plugin files the web bundle reads (#3326 PR 1, #4992 S5, #5410, #6675; see the header).
 # `apps/plugin/strip-maintainer-prose.mjs` is a build plugin, not a bundle input: `build-site.mjs` runs it over the
 # component specs chunk it deploys (#3429, `component-specs-build.mjs`), so a change to it alone changes the site.
 # `apps/plugin/package.json` is the manifest esbuild reads for those plugin files (`type`, `sideEffects`), found by the
 # check's nearest-config lookup (#4925 review).
-PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public skills apps/plugin/src/causes.ts apps/plugin/src/agent-run-notice.ts apps/plugin/src/agent-stop.ts apps/plugin/src/run-guard.ts apps/plugin/src/output-choice.ts apps/plugin/strip-maintainer-prose.mjs apps/plugin/package.json)
+PATHS=(apps/studio packages/engine/schema vercel.json package.json package-lock.json packages/engine docs/public skills apps/plugin/src/causes.ts apps/plugin/src/agent-run-notice.ts apps/plugin/src/agent-stop.ts apps/plugin/src/run-guard.ts apps/plugin/src/output-choice.ts apps/plugin/src/scrim-backdrops.ts apps/plugin/strip-maintainer-prose.mjs apps/plugin/package.json)
 for f in "${EXCLUDED[@]}"; do PATHS+=(":(exclude)packages/engine/$f"); done
 for p in "${EXCLUDED_PATHS[@]}"; do PATHS+=(":(exclude,glob)$p"); done
 
@@ -135,6 +138,8 @@ for p in "${EXCLUDED_PATHS[@]}"; do PATHS+=(":(exclude,glob)$p"); done
 # previous SHA this clone does not have (a shallow clone, a force-push), there is nothing to compare with,
 # so it builds. A build skipped here still counts against the daily deployment quota (Vercel's docs), so
 # building more often costs build minutes, not quota.
+# A previous SHA equal to HEAD is an empty diff, so it SKIPS (#1959). That is right for a redundant push.
+# Whether Vercel runs this step on a dashboard Redeploy, which would then be skipped too, isn't confirmed.
 BASE="${VERCEL_GIT_PREVIOUS_SHA:-}"
 [ -n "$BASE" ] || exit 1
 git cat-file -e "${BASE}^{commit}" 2>/dev/null || exit 1

@@ -43,7 +43,6 @@ Use Steps for a fixed sequence a person moves through in order, such as a checko
 - Mark exactly one step as current
 - Keep step names short, so the row fits
 - Link complete steps only when going back keeps the person's work
-- Turn the line off on the last step
 - Leave the step a person is on as current even when it has an error, and show the error on the page
 
 ### Don't
@@ -117,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

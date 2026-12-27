@@ -13,17 +13,19 @@
  * Keys match case-insensitively against the family's primary name. Pure data and arithmetic: no imports, no I/O.
  */
 
+/** The whole ladder, for a face that ships every step of it. */
+const EVERY: readonly number[] = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 /** A curated map of common families to the numeric weights they ship, upright (each also has an italic unless noted). */
 export const KNOWN_WEIGHTS: Readonly<Record<string, readonly number[]>> = {
-  'Inter': [100, 200, 300, 400, 500, 600, 700, 800, 900],
-  'Roboto': [100, 300, 400, 500, 700, 900], 'Roboto Mono': [100, 200, 300, 400, 500, 600, 700],
+  'Inter': EVERY,
+  'Roboto': EVERY, 'Roboto Mono': [100, 200, 300, 400, 500, 600, 700],
   'Clash Display': [200, 300, 400, 500, 600, 700], 'JetBrains Mono': [100, 200, 300, 400, 500, 600, 700, 800],
   'Helvetica': [400, 700], 'Helvetica Neue': [400, 700], 'Arial': [400, 700],
   'Georgia': [400, 700], 'Times New Roman': [400, 700],
-  'Space Grotesk': [300, 400, 500, 600, 700], 'DM Sans': [100, 200, 300, 400, 500, 600, 700, 800, 900], 'DM Mono': [300, 400, 500],
+  'Space Grotesk': [300, 400, 500, 600, 700], 'DM Sans': EVERY, 'DM Mono': [300, 400, 500],
   'IBM Plex Sans': [100, 200, 300, 400, 500, 600, 700], 'IBM Plex Mono': [100, 200, 300, 400, 500, 600, 700],
-  'Work Sans': [100, 200, 300, 400, 500, 600, 700, 800, 900], 'Manrope': [200, 300, 400, 500, 600, 700, 800],
-  'Poppins': [100, 200, 300, 400, 500, 600, 700, 800, 900], 'Montserrat': [100, 200, 300, 400, 500, 600, 700, 800, 900],
+  'Work Sans': EVERY, 'Manrope': [200, 300, 400, 500, 600, 700, 800],
+  'Poppins': EVERY, 'Montserrat': EVERY,
   'Lato': [100, 300, 400, 700, 900], 'Open Sans': [300, 400, 500, 600, 700, 800], 'Nunito': [200, 300, 400, 500, 600, 700, 800, 900],
   'Source Sans 3': [200, 300, 400, 500, 600, 700, 800, 900], 'Source Serif 4': [200, 300, 400, 500, 600, 700, 800, 900],
   // #1727 part 2: the Prism3 default theme's display face until #5185 slice E. It ships 400 to 900, each with an italic.
@@ -61,7 +63,7 @@ export const nearestWeight = (weights: readonly number[], weight: number): numbe
 
 /** The weights Figma has a style name for (`emit-figma-font.ts` holds the names). A weight between them takes the nearest
  *  one's name (#6105), by the same rule. */
-export const NAMED_WEIGHTS: readonly number[] = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+export const NAMED_WEIGHTS: readonly number[] = EVERY;
 
 /** One cut of a family: a numeric weight, upright or italic. */
 export type FaceCut = { readonly weight: number; readonly italic: boolean };

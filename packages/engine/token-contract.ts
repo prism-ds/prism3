@@ -362,6 +362,18 @@ const main = (): void => {
     console.error('  A path with two types is an emitter bug — it would drop out of the guarantee unnoticed.');
     process.exit(1);
   }
+  // WHO THE PROMISE IS READ OVER (#1072). `guaranteed` is an intersection, so a corpus that lost a brand can only grow it: the
+  // run used to fail on whichever name the missing brand had kept out, reported as an ADDED token. Named here instead.
+  const lost = baseline.corpus.filter((id) => !live.corpus.includes(id));
+  const gained = live.corpus.filter((id) => !baseline.corpus.includes(id));
+  if (lost.length || gained.length) {
+    const moved = [...lost.map((id) => `lost ${id}`), ...gained.map((id) => `gained ${id}`)].join(', ');
+    console[check ? 'error' : 'log'](`\n${check ? '✗' : '→'} the corpus ${moved}: the guarantee was read over ${baseline.corpus.length} brands and now reads over ${live.corpus.length}.`);
+    if (check) {
+      console.error('  A brand that leaves makes the promise weaker, whatever the paths say. Restore it to `corpus()`, or record the change with --accept.');
+      process.exit(1);
+    }
+  }
   if (diff.danglingDeprecations.length) {
     console.error(`\n✗ ${diff.danglingDeprecations.length} deprecation(s) point at a path the engine does not emit:`);
     for (const d of diff.danglingDeprecations) console.error(`    ${d.path} → ${d.replacedBy} (missing)`);

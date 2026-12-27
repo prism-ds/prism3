@@ -931,7 +931,7 @@ export type Named = { name: string; readonly id?: string; readonly valuesByMode?
 
 /** The px a FLOAT variable holds in its first mode, one alias after another followed through `all`; undefined where it
  *  can't be read. */
-const floatOf = (v: Named | undefined, all: readonly Named[]): unknown => {
+export const floatOf = (v: Named | undefined, all: readonly Named[]): unknown => {
   const x = Object.values(v?.valuesByMode ?? {})[0] as { id?: string } | number | undefined;
   return typeof x === 'object' ? floatOf(all.find((o) => o.id === x.id), all) : x;
 };

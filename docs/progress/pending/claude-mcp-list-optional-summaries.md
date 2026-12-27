@@ -9,3 +9,5 @@
 **Not changed.** The validator's messages. A near miss says "did you mean scrimStrength?" and does not also name `list_levers`; the field name is the better answer there, and the message is shared with the CLI.
 
 **Trap.** `ownSummaryOnly` is gone. The independent walker in `test.ts` had a branch that kept an optional field's own summary; with it removed, a description on an optional field is "still inline" and fails by name.
+
+**Changed since.** For an optional field with parts of its own, the list now gives the name and type only (owner decision 2026-12-24, A on #6404). Q-BL4 A's "names, types, enums, ranges and defaults stay" holds for a field with no parts.

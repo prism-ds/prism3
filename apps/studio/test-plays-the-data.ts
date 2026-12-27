@@ -122,7 +122,7 @@ import { chromium, type Page } from 'playwright';
 import { parseDesignMd, toDesignMd, type BrandInput } from '@prism3/engine';
 import { boundEvaluates } from './test-bounded.mjs';
 import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
-import { firstLineAndWhy, hookGuard } from './test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openPaste } from './test-hooks.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -641,7 +641,7 @@ const openMotion = async (page: Page, b: { chip?: string; paste?: string }): Pro
   await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
   if (b.chip) await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: b.chip }));
   else {
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await openPaste(hooks, page);
     await hooks.fill(page.locator('[data-p3="start-paste"]'), b.paste!);
     await hooks.click(page.locator('[data-p3="start-import"]'));
   }

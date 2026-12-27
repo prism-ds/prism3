@@ -63,10 +63,9 @@ export const buildDims =(baseUnit: number, spaceBase: number, density: Density, 
   // the grid aliases its step and one off it is a literal px, the `controlLeaf` fallback (`tree.ts`).
   const controls = controlSizes(density, radioDot);
   return {
-    // Icon px join the grid extras for the same reason space does (#274): at a non-default baseUnit
-    // (e.g. 6) the fixed icon ladder lands OFF the grid, and `icon.size.<k> -> {dimension.<px>}`
-    // would dangle. Feeding them in makes every icon alias resolve by construction. At baseUnit 4
-    // they are already grid members, so committed out/* is unaffected.
+    // Icon px join the grid extras as space's do (#274), and rescue nothing today (#952, measured): at `spaceBase` 8 the space
+    // extras already hold every icon px at `baseUnit` 4, 6 and 8, so deleting `...iconSizes()` changes no committed output.
+    // It is kept so an icon size that no space step shares would still have a grid step for its alias.
     grid: dimensionGrid(baseUnit, 128, [...extras, ...space.map((s) => s.px), ...iconSizes().map((i) => i.px),
       // The box mark-clearance `(height − dot) / 2` — the gap a checkbox/radio mark has inside its box.
       // It is fed even though NO token exposes it since #1425 (the tier's `inset` now carries the switch's

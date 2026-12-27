@@ -1,0 +1,27 @@
+{
+ "id": "hero.docs.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "eac0fd9bb9c258cc4bd1144dae2b1e728dcfd47fee8cb8c872601cc41c22fc00",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "bd58fb028c9f255d12776e09018bc1c2dcd794d2b5e9d551c5e1be43fd24a4cd",
+  "REPORT.md": "535bea8d30e2ff94b89d9bf5571a87fd3f5235e0b024c77d7692108a49c4e95e"
+ },
+ "contamination": [],
+ "transcriptSha256": "9251624b61768d82c82bd848dda3d9bab7dbf174467a9ad179db489cd3c0c86a",
+ "turns": 1,
+ "seconds": 31,
+ "costUsd": 0.162451,
+ "tokens": 35765,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 28917,
+  "cacheRead": 2190,
+  "output": 4656
+ },
+ "calls": {}
+}

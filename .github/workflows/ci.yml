@@ -38,7 +38,8 @@ on:
 # #4126: THE TOKEN SCOPE. Without this key every job's `GITHUB_TOKEN` gets the repository's default workflow
 # permissions, a setting nobody sees in review that can be read-write. No step here writes through the token
 # (`queue-exit.sh` lists the remote's branches with it, which is a read): no
-# step names `GITHUB_TOKEN`, `GH_TOKEN`, `gh` or the GitHub API, and none of `.github/scripts/` does either. The
+# step here names `GITHUB_TOKEN`, `GH_TOKEN`, `gh` or the GitHub API. In `.github/scripts/`, `push-relies.sh` does: `main-push.yml`
+# runs it, with that workflow's own token. The
 # summary and outputs are runner files, and `actions/cache` and `upload-artifact`/`download-artifact` use the runner's
 # own runtime token, not this one's scopes. So every job reads the repository and nothing more. A job that ever needs
 # more widens on that job only, and `lint-doc-gates.ts` (`permissionGaps`) fails until the grant is registered there.
@@ -286,6 +287,8 @@ jobs:
       # (comments excluded) at the merge base without raising it. Two PRs claiming one number (#2551): on a
       # PR it re-fetches the base branch and fails a number main already holds; on main's push run it also
       # compares HEAD with its first parent, so a squash that lands a taken number fails there.
+      # A new component joining `CANVAS_FURNITURE` needs no number when every component the base has is planned and
+      # drawn the same by the base's code and by this tree's (#5976). Minutes for such a change; seconds otherwise.
       - name: "The component executor's code moved only with EXECUTOR_REVISION (#1098, #2265)"
         run: npx tsx apps/plugin/lint-executor-revision.ts
 
@@ -1333,6 +1336,19 @@ jobs:
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio lint:contrast
 
+      # #5484: what the strip, the panel's toast and Figma's own toast say comes from two lists, by id. No error class,
+      # arrow or token path in a sentence, and something to do for each warning that lasts. Reads source; builds nothing.
+      - name: Every message is in the list, in plain words, with something to do (#5484)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npx tsx apps/studio/lint-messages.ts
+
+      # The first release PR the bot opened failed four checks that no earlier run could have failed, because nothing had
+      # built a folded tree. This folds what is pending in a scratch clone and runs the suites that read the result there,
+      # so the PR that brings the cause is the one that fails. Under a minute, in this job because it isn't the slowest.
+      - name: The next fold passes the suites that read it (#6617)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npx tsx packages/engine/lint-folded-tree.ts
+
       # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348).
       - name: Resolve the Playwright version (#2323)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
@@ -1666,6 +1682,24 @@ jobs:
       - name: Plugin start-moment suite (#1197)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin test:start
+
+      # #5041 (owner decision, 2026-12-26): a PR is stopped when it makes the plugin noticeably slower to open. The gate
+      # builds main again beside this tree and compares the two: instructions run to launch the main thread, and what the
+      # panel does before its first paint. valgrind counts, and QuickJS is the engine it counts in; both come from
+      # Ubuntu's own packages, after the Chromium install, whose apt settings (timeouts, retries, the lock wait) hold here
+      # too. Three attempts, and then the job fails: setup for a gate is never advisory.
+      - name: Install valgrind and QuickJS for the open-speed gate (#5041)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        timeout-minutes: 10
+        run: |
+          for attempt in 1 2 3; do
+            if sudo timeout 150 apt-get install -y --no-install-recommends valgrind quickjs; then exit 0; fi
+            echo "attempt $attempt failed"; sleep 20; sudo timeout 60 apt-get update || true
+          done
+          echo "::error::could not install valgrind and QuickJS; the open-speed gate cannot run"; exit 1
+      - name: The plugin is not noticeably slower to open than main (#5041)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npm run -w @prism3/plugin test:open-speed
 
       # THE SECOND DIRECTION (#865). Every write the component executor makes is verified by a read-back
       # — set the value, read it, report a miss if the host did not keep it. Nothing verified what it did

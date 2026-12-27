@@ -66,6 +66,17 @@ ok(treeFound.includes(`the building tree: ${TREE}`), `#2028 the building tree's 
 const homeFound = findAbsolutePaths(`x="${HOME}/.npm"`, needles);
 ok(homeFound.includes(`the builder home directory: ${HOME}`), `#2028 the builder's home directory still fails the scan (found ${JSON.stringify(homeFound)})`);
 
+// #4457: a builder whose home is `/root` (a cloud container). Minified, `z / root` reads `z/root`: code, not a path. Each
+// real leak beside it is still caught. MUTATION: `holdsPath` back to `text.includes(needle)` → the four `is code` arms.
+for (const code of ['return Math.sqrt(z/root)', 'f(a)/root+1', 'q[0]/root/2', 's.match(/rootX/)']) {
+  const got = findAbsolutePaths(code, needles);
+  ok(got.length === 0, `#4457 \`${code}\` is code, not the home directory (found ${JSON.stringify(got)})`);
+}
+for (const leak of ['x="/root"', 'x="/root/p3"', 'file:///root/p3', 'cwd=/root', '//# sourceMappingURL=/root/a.map']) {
+  const got = findAbsolutePaths(leak, needles);
+  ok(got.includes(`the builder home directory: ${HOME}`), `#4457 \`${leak}\` is still caught as the home directory (found ${JSON.stringify(got)})`);
+}
+
 // Only base64 payloads are blanked: a plain-text data: URI ships readable, so a path in it still fails.
 const svg = `url("data:image/svg+xml;utf8,<svg><image href='file:///tmp/leak/x.png'/></svg>")`;
 const svgFound = findAbsolutePaths(svg, needles);

@@ -27,6 +27,6 @@ const load = async (): Promise<ComponentSpecsExporter> => {
 
 provideComponentSpecsLoader({
   // The chunk's own order (#1325): the contracts, their compatibility copy, then the Specs projection.
-  fileNames: (slug) => { const n = componentDefsFileNames(slug); return [n.contracts, n.defs, n.specs]; },
+  fileNames: (slug) => { const n = componentDefsFileNames(slug); return [n.contracts, n.specs]; },
   load,
 });

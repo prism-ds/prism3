@@ -13,6 +13,8 @@
  *   · `layer-scan.ts` or `file-facts-figma.ts`: `current-page` reading the selection → `scope/this page …`;
  *   · `panel-scan.ts`: `at` dropped from the readings → `scope/a whole file …`;
  *   · `panel-scan.ts`: a stopped scan's `coverage.pages` left as the scope's → `scope/a stopped scan counts …`;
+ *   · `main.ts`: `remap-apply` called past `guarded` → `run/a second run …`; its `PRISM3_DEV` check dropped → `run/a release …`;
+ *   · `main.ts`: `scanChanged.read` dropped → `since/an edit …`; layers since deleted not left out of a second read → `since/a frame deleted …`;
  *   · `main.ts`: `select-frame` posting nothing for a frame that has gone → `pick/a frame that has gone …`.
  */
 import { makeShim } from './component-shim';
@@ -159,6 +161,76 @@ const facts = async (from: string): Promise<any> => { posted.length = 0; send({ 
   fig.ui.postMessage = post;
   ok(cut?.partial === true && eq([cut.report.coverage.pages, cut.report.coverage.layers, rep.file.coverage.pages], [1, 6, 2]), '#5563 scope/a stopped scan counts the pages it read, a whole one all of them', [cut?.partial, cut?.report.coverage]);
   ok(wrote.length === 0 && eq((p1.selection as N[]).map((n) => n.id), ['1:5']), '#5563 scope/no scan writes to a layer or moves the selection', wrote);
+}
+
+{
+  // Remap's run through the real `main.ts`: a release has no such message, one write holds the file, and the version comes first.
+  const edit = { type: 'remap-apply', name: 'Cart', read: 6, include: { hidden: false, locked: false }, keep: [{ group: 'fill', value: '#ffffff', answer: 'exact|v', role: 'b/color/x', gave: ['#ffffff'] }], edits: [{ category: 'color', value: '#ffffff', was: null, to: 'v', refs: [{ id: 'gone', fields: ['fills'] }] }] };
+  posted.length = 0;
+  send(edit); await settle(40);
+  ok(of('remap-result').length === 0 && of('remap-progress').length === 0, '#5563 run/a release writes nothing when asked', posted.map((m) => m?.type));
+  g.PRISM3_DEV = true;
+  const saves: string[] = [];
+  let let1: () => void = () => undefined;
+  fig.saveVersionHistoryAsync = async (t: string) => { saves.push(t); await new Promise<void>((r) => { let1 = r; }); return { id: 'v' }; };
+  send(edit); await settle(20); send(edit); await settle(20);
+  ok(eq(of('refused').map((m) => [m.cmd, m.held]), [['remap', 'remap']]) && saves.length === 1, '#5563 run/a second run is refused while the first holds the file', [of('refused'), saves]);
+  let1();
+  const end = await answer('remap-result');
+  ok(end?.ok === true && eq([saves, end.summary, end.result?.unchanged], [['Saved before Prism3 remapped Cart'], 'Cart · 0 layers changed, 5 left, 1 not changed', 1]), '#5563 run/a finished run answers with its counts', end);
+  // The file's own record: written by a run that changed a layer, read back when asked and before each scan's result.
+  const store = new Map<string, string>();
+  fig.root.getSharedPluginData = (ns: string, k: string) => store.get(`${ns}/${k}`) ?? '';
+  fig.root.setSharedPluginData = (ns: string, k: string, v: string) => { store.set(`${ns}/${k}`, v); };
+  fig.saveVersionHistoryAsync = async () => ({ id: 'v' });
+  fig.variables.getVariableByIdAsync = async () => ({ id: 'v', resolveForConsumer: () => ({ value: { r: 1, g: 1, b: 1 } }) });
+  fig.variables.setBoundVariableForPaint = (p: object) => ({ ...p, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: 'v' } } });
+  posted.length = 0;
+  send(edit); await answer('remap-result');
+  ok(!store.has('prism3/remap-matches') && of('remap-saved').length === 0, '#5563 saved/a run that changed nothing keeps nothing', [...store.keys()]);
+  cart.fills = [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 1, b: 1 } }];
+  posted.length = 0;
+  send({ ...edit, edits: [{ ...edit.edits[0], refs: [{ id: '1:1', fields: ['fills'] }] }] });
+  const kept = await answer('remap-result');
+  ok(kept?.result?.changed === 1 && kept.result.kept === 1 && eq(of('remap-saved')[0]?.saved.matches, edit.keep) && eq(of('remap-saved')[0]?.saved.runs.map((r: any) => [r.name, r.changed]), [['Cart', 1]]), '#5563 saved/a run that changed a layer keeps its matches in the file, and says how many', [kept?.result, of('remap-saved')]);
+  // More than a file keeps: the result counts what it holds, not what was sent.
+  cart.fills = [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 1, b: 1 } }];
+  const held = new Map(store);
+  posted.length = 0;
+  send({ ...edit, keep: Array.from({ length: 500 }, (_, i) => ({ ...edit.keep[0], value: i })), edits: [{ ...edit.edits[0], refs: [{ id: '1:1', fields: ['fills'] }] }] });
+  const full = await answer('remap-result');
+  ok(eq([full?.result?.kept, of('remap-saved')[0]?.saved.matches.length], [400, 400]), '#5563 saved/a run with more matches than a file keeps says how many it kept', [full?.result, of('remap-saved')[0]?.saved.matches.length]);
+  for (const [k, v] of held) store.set(k, v);
+  posted.length = 0;
+  send({ type: 'remap-saved-read' });
+  send({ type: 'layer-scan', scope: { from: 'current-page' } }); await answer('layer-scan-result');
+  ok(eq(posted.filter((m) => /^(remap-saved|layer-scan-result)$/.test(m?.type)).map((m) => [m.type, m.saved?.matches.length]), [['remap-saved', 1], ['remap-saved', 1], ['layer-scan-result', undefined]]), '#5563 saved/they are read when asked, and again just before a scan answers', posted.map((m) => m?.type));
+  // What was read has changed since: said once, from the page's own event, and only in a development build.
+  let edits: ((e: unknown) => void)[] = [];
+  p1.on = (t: string, f: (e: unknown) => void) => { if (t === 'nodechange') edits.push(f); }; p1.off = (_: string, f: (e: unknown) => void) => { edits = edits.filter((x) => x !== f); };
+  const edited = (node: N): void => { for (const f of [...edits]) f({ nodeChanges: [{ type: 'PROPERTY_CHANGE', id: node.id, node, properties: ['fills'] }] }); };
+  posted.length = 0;
+  send({ type: 'layer-scan', scope: { from: 'ids', ids: ['1:1'] } }); await answer('layer-scan-result');
+  edited(parts);
+  const quiet = of('layer-scan-changed').length;
+  edited(cart); edited(cart);
+  ok(quiet === 0 && of('layer-scan-changed').length === 1 && edits.length === 0, '#5563 since/an edit to the frame that was read is said once, and one to another frame is not', [quiet, of('layer-scan-changed').length, edits.length]);
+  posted.length = 0;
+  send({ type: 'layer-scan', scope: { from: 'ids', ids: ['9:9', '1:1'] } });
+  const rest = (await answer('layer-scan-result'))?.scan;
+  send({ type: 'layer-scan', scope: { from: 'ids', ids: ['9:9'] } });
+  const all = await answer('layer-scan-error');
+  ok(eq(rest?.scope, { from: 'ids', ids: ['1:1'] }) && all?.message === 'the layers it read are no longer in this file' && edits.length === 0, '#5563 since/a frame deleted since is left out of a second read, and with every one gone it says so', [rest?.scope, all, edits.length]);
+  g.PRISM3_DEV = false;
+  edits = []; posted.length = 0;
+  send({ type: 'layer-scan', scope: { from: 'ids', ids: ['1:1'] } }); await answer('layer-scan-result');
+  ok(edits.length === 0, '#5563 since/a release follows nothing');
+  g.PRISM3_DEV = true;
+  posted.length = 0;
+  fig.saveVersionHistoryAsync = async () => { throw new Error('not allowed'); };
+  send(edit);
+  const no = await answer('remap-result');
+  ok(no?.ok === false && no.result === null && /not allowed/.test(no.summary), '#5563 run/with no version saved, the run says why and has no result', no);
 }
 
 console.log(`\n${executed - failed}/${executed} passed`);

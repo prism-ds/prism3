@@ -26,12 +26,10 @@ export const RUN_NOTICE_MS = 6000;
 /** The action's label: the strip's own Restore button's word (#2949), for the same action. */
 export const RUN_NOTICE_ACTION = 'Restore';
 
-export type RunNotice = { readonly message: string; readonly timeout: number; readonly action: string };
-
 /** The notice for a run that ended with the drawer's line `line`, or `null` when none is shown: the window is not the
  *  strip, or the line is empty. */
-export const runNotice = (line: unknown, minimized: boolean): RunNotice | null => {
+export const runNotice = (line: unknown, minimized: boolean): string | null => {
   if (!minimized || typeof line !== 'string') return null;
   const message = line.trim();
-  return message ? { message, timeout: RUN_NOTICE_MS, action: RUN_NOTICE_ACTION } : null;
+  return message || null;
 };

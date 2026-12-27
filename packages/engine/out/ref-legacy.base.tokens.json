@@ -2522,6 +2522,11 @@
           "$value": "{refds.core.palette.white}",
           "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{refds.core.palette.neutral.025}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{refds.core.palette.red.550}",
@@ -6866,8 +6871,8 @@
           },
           "dot": {
             "$type": "dimension",
-            "$value": "{refds.core.dimension.12}",
-            "$description": "`control.size.sm` dot — 12px inner mark for a radio's dot (0.7 × the 16px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 2px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead."
+            "$value": "{refds.core.dimension.10}",
+            "$description": "`control.size.sm` dot — 10px inner mark for a radio's dot (0.7 × the 16px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 3px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead."
           },
           "inset": {
             "$type": "dimension",
@@ -6923,7 +6928,7 @@
               "value": 14,
               "unit": "px"
             },
-            "$description": "`control.size.md` dot — 14px inner mark for a radio's dot (0.7 × the 20px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 3px gap to the boundary; a plain px, as no dimension step holds 14px). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead."
+            "$description": "`control.size.md` dot — 14px inner mark for a radio's dot (0.7 × the 20px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 3px gap to the boundary; a plain px, as no dimension step holds 14px). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead."
           },
           "inset": {
             "$type": "dimension",
@@ -6976,7 +6981,7 @@
           "dot": {
             "$type": "dimension",
             "$value": "{refds.core.dimension.16}",
-            "$description": "`control.size.lg` dot — 16px inner mark for a radio's dot (0.7 × the 24px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 4px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead."
+            "$description": "`control.size.lg` dot — 16px inner mark for a radio's dot (0.7 × the 24px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 4px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead."
           },
           "inset": {
             "$type": "dimension",

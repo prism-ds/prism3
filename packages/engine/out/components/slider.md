@@ -9,7 +9,7 @@
 
 ## Overview
 
-A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use TextField.
+A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use NumberInput.
 
 - **Purpose:** Choose an approximate value, or a minimum and maximum, by moving a thumb along a track.
 - **Use when:** An approximate value where the position within the range matters more than the exact number, such as a volume, a text size or a price filter window.
@@ -120,7 +120,7 @@ Write to the length given; past it, the last column says what the component does
 ## Related components
 
 - **Built from:** `field-label`, `_slider-thumb`, `text-field`, `field-message`
-- **Instead, consider:** `segmented-control`, `radio-group`, `switch-row`
+- **Instead, consider:** `number-input`, `segmented-control`, `radio-group`, `switch-row`
 - **Replaces:**
   - a native `<input type="range">` styled per browser engine
   - a drag-only custom slider with no keyboard support
@@ -168,7 +168,7 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

@@ -1,0 +1,27 @@
+{
+ "id": "repair.none.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "ff215708bff9cd065cfb88f5d428f0713a63589e181aec9a73eabe91d1333e0d",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "835299bab3f02b9cb30dbb17db1fef9a0654fcacd1ba537093ef909feee16054",
+  "REPORT.md": "7a09dd29d635cb1c757d9d5e70c19d68f3e2f24f1271ef6b0c4d92712ac274bf"
+ },
+ "contamination": [],
+ "transcriptSha256": "b38cae4103f2ee4f7a7a79e7d3908cba820255bc62677510b05ba7519ef1504e",
+ "turns": 1,
+ "seconds": 19,
+ "costUsd": 0.045483,
+ "tokens": 9118,
+ "tokenParts": {
+  "input": 2,
+  "cacheWrite": 4000,
+  "cacheRead": 2190,
+  "output": 2926
+ },
+ "calls": {}
+}
