@@ -38563,7 +38563,7 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-stop"]'), null, { timeout: 5000 }).catch(() => {});
     await settle(page);
     const wrote = await count('update-sets'), ended = await page.evaluate(() => ({ stop: !!document.querySelector('[data-p3="update-stop"]'), text: document.querySelector('[data-p3="update-drawer"]')?.textContent ?? '' }));
-    ok(again && wrote === 0 && !ended.stop && /Stopped at the update0 of 2 done/.test(ended.text) && !/Updating|updated/.test(ended.text), `${where}: #6014 stop: Stop pressed while the sets are checked again ends the run, writes nothing and says so (checked again ${again}, ${wrote} writes, still running ${ended.stop}; "${ended.text.slice(0, 160)}")`);
+    ok(again && wrote === 0 && !ended.stop && /Stopped after the check/.test(ended.text) && !/Stopped at/.test(ended.text) && !/Updating|updated/.test(ended.text), `${where}: #6014 stop: Stop pressed while the sets are checked again ends the run, writes nothing and says so (checked again ${again}, ${wrote} writes, still running ${ended.stop}; "${ended.text.slice(0, 160)}")`);
     await updatesClosed(page);
     // ── Clean up ──
     step = 'clean-up failed';
@@ -38633,6 +38633,57 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
   } finally { await ctx.close(); }
 }
 } // 6014
+
+if (runs('6758')) {
+console.log(`\n#6758 — a check that failed says why and what it leaves out, and the ticked sets stay in sight\n${'='.repeat(78)}`);
+// The host is played here in the order `main.ts` posts. EXPECTED is typed: the DRAFT words, and what the panel may post.
+// MUTATIONS, each failing by name: the line back under Components (`body.splice` dropped) → `line`; the left-out sets not named
+// → `line`; a ticked set drawn as in the run (`|| unchecked` dropped) → `rows`; counted with it (`if (!unchecked)`) → `count`.
+const DUE_6758 = { type: 'file-sets', present: ['button', 'tag', 'badge'], setUp: true, queued: [], due: Object.fromEntries(['button', 'tag', 'badge'].map((id) => [id, { state: 'due', reason: 'executor' }])) };
+for (const theme of ['light', 'dark']) for (const w of [1280, 380]) {
+  const where = `6758 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the check';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets', 'apply-theme'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    const until = (type, n = 1) => page.waitForFunction(([t, k]) => window.__q.filter((m) => m.type === t).length >= k, [type, n], { timeout: 5000 }).then(() => true, () => false);
+    await postMsg(page, DUE_6758);
+    await updatesOpen(page);
+    await postMsg(page, DUE_6758);
+    await until('update-check-request');
+    // Theme goes in too, so the run has something left to do; ticking it reads the file and asks the check again.
+    if ((await itemState(page, 'theme')) !== 'true') { const n = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-check-request').length); await hooks.click(itemToggle(page, 'theme'), WAIT); await postMsg(page, DUE_6758); await until('update-check-request', n + 1); }
+    await postMsg(page, { type: 'update-check', previewHash: '', missing: [], refused: [], sets: [], error: 'Figma closed the file.' });
+    await hooks.need(page, '[data-p3="update-check-error"]', WAIT);
+    // One set unticked by hand: it is held, and is not one the failed check left out.
+    await hooks.click(page.locator('[data-id="tag"] > [role="checkbox"]'), WAIT);
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6758-${w}-${theme}.png`) });
+    const seen = await page.evaluate(() => {
+      const err = document.querySelector('[data-p3="update-check-error"]'), rows = [...document.querySelectorAll('.p3-upd-qrow')];
+      const box = err.getBoundingClientRect(), body = document.querySelector('[data-p3="update-body"]').getBoundingClientRect();
+      return { text: err.textContent, first: rows.every((x) => err.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) && box.top >= body.top && box.bottom <= body.bottom,
+        rows: Object.fromEntries(rows.filter((x) => ['button', 'tag', 'badge'].includes(x.dataset.id)).map((x) => [x.dataset.id, [x.querySelector('[role="checkbox"]').getAttribute('aria-checked'), x.querySelector('[data-p3="update-held-line"]')?.textContent ?? null]])),
+        menu: !!document.querySelector('[data-id="button"] [data-p3="update-more"]'), count: document.querySelector('[data-p3="update-count-line"]')?.textContent ?? null };
+    });
+    ok(seen.text === 'Couldn’t check the sets: Figma closed the file. Left out of this update: Button and Badge. Close this and try again.' && seen.first,
+      `${where}: line: above every row and in view, the line says why the check failed and names the ticked sets left out (${JSON.stringify([seen.text, seen.first])})`);
+    ok(JSON.stringify(['button', 'tag', 'badge'].map((id) => seen.rows[id])) === JSON.stringify([['true', 'Not in this update · its check failed'], ['false', 'Prism3 update · Held · stays for a later update'], ['true', 'Not in this update · its check failed']]) && seen.menu,
+      `${where}: rows: each ticked set keeps its tick and its menu, and says it is left out (${JSON.stringify([seen.rows, seen.menu])})`);
+    const themeIn = (await itemState(page, 'theme')) === 'true';
+    ok(themeIn && /^Updating 1 of 1 changes$/.test(seen.count ?? ''), `${where}: count: the foot counts Theme alone, and promises no saved version (${JSON.stringify([themeIn, seen.count])})`);
+    // The run: Theme alone, and the sets it left out are listed on it.
+    step = 'the run';
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await until('apply-theme');
+    const run = await page.evaluate(() => ({ text: document.querySelector('[data-p3="update-drawer"]').textContent, wrote: window.__q.filter((m) => m.type === 'update-sets').length }));
+    ok(run.wrote === 0 && run.text.split('Not in this update · its check failed').length === 3, `${where}: run: the run lists both sets as left out, and sends none (${run.wrote} sent; "${run.text.slice(0, 260)}")`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at ${step} — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6758
 
 if (runs('6349')) {
 console.log(`\n#6349 — a running row in Updates keeps its set's name in whole words\n${'='.repeat(78)}`);

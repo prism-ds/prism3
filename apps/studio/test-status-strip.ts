@@ -142,6 +142,16 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   // (mutation: `stopped: true` → `false` in the stop's verdict → this arm; the count dropped from `run-finished` → this arm)
   ok(J([late, two, v, theme, f].map((x) => [x.say, x.stopped])) === J([['File updated · 12 sets · 0:01', false], ['File updated · 1:15', false],
     ['Stopped after Tag, as you asked · 3 of 12 updated', true], ['Stopped after Theme, as you asked · 0:14', true], ['', false]]), `verdict/toast: the toast's words, and a stop told from the rest (${J([late, two, v, theme, f].map((x) => [x.say, x.stopped]))})`);
+  // #6758: a Stop pressed during the check before the first write ends as every other stop does, a warning named by what it came
+  // after. One that failed with no Stop pressed is still a failure. Literal. (mutation: the `stopped before` return dropped → this arm)
+  {
+    const at = (headline: string, stopped: boolean): unknown => { const x = stripVerdict({ results: [{ step: 'update', ok: false, headline }], steps: ['update', 'guides'], stopped, run: startStripRun(T0), now: T0 + 14_000, nameOf }); return [x.tone, x.what, x.n, x.sub, x.say, x.stopped]; };
+    const got = [at('⚠ stopped before writing: nothing updated', true), at('⚠ stopped before the first set: no sets updated', true), at('✗ update failed', true), at('⚠ stopped before writing: nothing updated', false)];
+    ok(J(got) === J([['warn', 'Stopped after the check', '0:14', 'Stopped before writing: nothing updated. Details in History.', 'Stopped after the check, as you asked · 0:14', true],
+      ['warn', 'Stopped after the check', '0:14', 'Stopped before the first set: no sets updated. Details in History.', 'Stopped after the check, as you asked · 0:14', true],
+      ['bad', 'Stopped at the update', '0:14', 'update failed. Details in History.', '', false], ['bad', 'Stopped at the update', '0:14', 'stopped before writing: nothing updated. Details in History.', '', false]]),
+      `verdict/stopped in the check: "Stopped after the check", a warning, and only where Stop was pressed (${J(got)})`);
+  }
   // #3308: the owner's first run, once the sets step's problems no longer stop it: every step ran, and the line is a
   // warning that names the sets step's own words. Literal. (mutation: `failed` counting a `warn` step → `verdict/warn`)
   const warned = stripVerdict({ results: [{ step: 'setup', ok: true, headline: '✓ file set up' }, { step: 'theme', ok: true, headline: '✓ applied' },

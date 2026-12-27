@@ -585,7 +585,13 @@ export const UPDATE_COPY = {
   checkReading: 'Reading this file…',
   checkedOf: (done: number, total: number): string => `Checked ${done} of ${plural(total)}`,
   checkingSet: 'Checking…',
-  checkError: 'Couldn’t check the sets. Close this and try again.',
+  /** #6758, DRAFT: the check failed as a whole. `why` is the host's words, `out` what is ticked and this run leaves out. */
+  checkError: (why: string, out: readonly string[]): string => {
+    const names = andList(out);
+    return `Couldn’t check the sets: ${why.replace(/[.\s]+$/, '')}. ${names ? `Left out of this update: ${names}. ` : ''}Close this and try again.`;
+  },
+  /** #6758, DRAFT: the second line of a ticked row such a run leaves out. */
+  notChecked: 'Not in this update · its check failed',
   /** #3421 (DRAFT, Q3421.1): a set only Theme's variables and styles block, with Theme ticked. */
   afterTheme: 'Updated after Theme — Theme writes the variables and styles it binds first',
   /** #5252 (the owner's option D, 2026-12-11; the words as mocked in "Option D: grouped"): the Queue's subgroup for the sets

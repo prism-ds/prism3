@@ -310,6 +310,11 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   ok(same(checkScopeOf(['button'], tp, panelSetsOf(CATP, FP)), ['button', 'badge', 'divider']) && same(checkScopeOf(['button'], { panels: false }, ['badge']), ['button']),
     'Q3137.2 A check: the scoped check reads the panel sets with Due while ticked, and Due alone when not');
   const check = { sets: [{ def: 'button', blocked: false }, { def: 'badge', blocked: false }, { def: 'divider', blocked: true }] as never };
+  // #6758: the line for a check that failed: why, then up to three names, or two and how many more. (mutation: `out` ignored → this arm)
+  ok(same([['Figma closed the file.', []], ['no', ['Button']], ['no', ['A', 'B', 'C']], ['no', ['A', 'B', 'C', 'D']]].map(([why, out]) => UPDATE_COPY.checkError(why as string, out as string[])), [
+    'Couldn’t check the sets: Figma closed the file. Close this and try again.', 'Couldn’t check the sets: no. Left out of this update: Button. Close this and try again.',
+    'Couldn’t check the sets: no. Left out of this update: A, B and C. Close this and try again.', 'Couldn’t check the sets: no. Left out of this update: A, B and 2 more. Close this and try again.']),
+  '#6758 check failed: the line says why, and what it leaves out');
   ok(same(updateDefsOf(tp, check, ['badge', 'divider']), ['button', 'badge']),
     'Q3137.2 A update: the panel sets join the ticked Due sets in the update step, less one the check blocked');
   ok(same(updateDefsOf({ ...tp, panels: false }, check, ['badge', 'divider']), ['button']), 'Q3137.2 A update: unticked, the panel sets stay out of the update');
