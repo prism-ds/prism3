@@ -6,7 +6,8 @@
  *
  *   · one update lays every sheet out: two notes under its header, no side column, 1720 wide, the card first on the page;
  *   · what a person wrote, changed or put beside a sheet stays, and a section they changed isn't drawn over;
- *   · stopped, closed at any wait or refused at any write, what is left is due and the next run finishes it.
+ *   · stopped, closed at any wait or refused at any write, what is left is due and the next run finishes it;
+ *   · each thing a person can change on a side text or on the column keeps it, one at a time.
  *
  * The side column's words and every width are typed here (docs/34). MUTATIONS, each proven red by name and restored: in the PR.
  */
@@ -74,7 +75,7 @@ const former = (f: File): void => {
   for (const [i, s] of sheetsIn(f.sem).sort((a: Any, b: Any) => a.x - b.x).entries()) {
     named(s, 'Notes').remove();
     const body = named(s, 'Body'), column = f.host.api.createFrame();
-    column.name = 'Text'; column.layoutMode = 'VERTICAL'; column.resize(400, 300); part(column, 'part', 'column'); part(column, 'words', SIDE.map(([t]) => t).join('|'));
+    column.name = 'Text'; column.fills = []; column.layoutMode = 'VERTICAL'; column.itemSpacing = 48; column.resize(400, 300); part(column, 'part', 'column'); part(column, 'words', SIDE.map(([t]) => t).join('|'));
     for (const [Title, Description] of SIDE) { const t = text.createInstance(); part(t, 'part', 'text'); setWord(t, 'Title', Title); setWord(t, 'Description', Description); part(t, 'words', JSON.stringify({ Title, Description })); column.appendChild(t); }
     body.insertChild(0, column); body.resize(2200, 900); s.resize(2200, 1200); s.children[0].layoutSizingHorizontal = 'FIXED';
     part(s, 'look', 'sheet'); part(s, 'card', '');
@@ -133,6 +134,41 @@ const laidOut = (f: File): boolean => {
   await run(m, TWO);
   const card = named(m.sem, CARD);
   ok(lead.x === 100 && other.x === -600 && card.y >= 500 && m.sem.children.every((n: Any) => n === card || n.x + n.width <= card.x || card.x + card.width <= n.x || n.y + n.height <= card.y || card.y + card.height <= n.y), '#3928: a sheet moved by hand stays, and the card is put where nothing stands');
+}
+{
+  // Each thing a person can change on a side text or on the column, one at a time on the Color sheet. The column stays under the
+  // notes with what they changed, and the result names the sheet. Prism3's own words and sizes are the control.
+  const ink = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  const NAMES = ['Names'], BOTH = ['How to read it', 'Names'];
+  const cases: [string, (f: File, column: Any, text: Any) => void, string[] | null][] = [
+    ['nothing', () => undefined, null],
+    ['the sizes layout gives a text', (_f, _c, t) => { t.layoutSizingHorizontal = 'FILL'; t.children[1].layoutSizingHorizontal = 'FILL'; }, null],
+    ['larger words', (_f, _c, t) => { t.children[1].fontSize = 24; }, NAMES],
+    ['another font', (f, _c, t) => { f.host.loaded.add('Georgia|Regular'); t.children[0].fontName = { family: 'Georgia', style: 'Regular' }; }, NAMES],
+    ['a stroke', (_f, _c, t) => { t.strokes = ink; }, NAMES],
+    ['a shadow', (_f, _c, t) => { t.effects = [{ type: 'DROP_SHADOW', visible: true }]; }, NAMES],
+    ['a fill', (_f, _c, t) => { t.fills = ink; }, NAMES],
+    ['a layer name', (_f, _c, t) => { t.name = 'Read me'; }, NAMES],
+    ['centered words', (_f, _c, t) => { t.children[1].textAlignHorizontal = 'CENTER'; }, NAMES],
+    ['a mode of its own', (f, _c, t) => { const c = f.host.cols[0]; t.setExplicitVariableModeForCollection(c, c.modes[0].modeId); }, NAMES],
+    ['some words set apart', (_f, _c, t) => { t.children[1]._over.add('styledTextSegments'); Object.defineProperty(t.children[1], 'getStyledTextSegments', { configurable: true, value: () => [{}, {}] }); }, NAMES],
+    ['a column with a fill', (_f, c) => { c.fills = ink; }, BOTH],
+    ['a column with a stroke', (_f, c) => { c.strokes = ink; }, BOTH],
+    ['a column with round corners', (_f, c) => { c.cornerRadius = 12; }, BOTH],
+    ['a column with padding', (_f, c) => { c.paddingLeft = 24; }, BOTH],
+    ['a column renamed', (_f, c) => { c.name = 'Our notes'; }, BOTH],
+    ['a column hidden', (_f, c) => { c.visible = false; }, BOTH],
+    ['a note on the column', (_f, c) => { c.annotations = [{ label: 'Check with legal' }]; }, BOTH],
+    ['the texts put in another order', (_f, c, t) => { c.insertChild(0, t); }, ['Names', 'How to read it']],
+  ];
+  for (const [what, change, stays] of cases) {
+    const f = await old(), color = sheetsIn(f.sem).sort((a: Any, b: Any) => a.x - b.x)[0], column = inPart(color, 'column');
+    change(f, column, column.children[1]);
+    const texts = [...column.children], r = await run(f, { tables: await due(f) }), kept = inPart(color, 'column');
+    const said = styleGuideSummary(r).lines.includes('What you wrote or changed beside a sheet is kept, now under its notes: Color');
+    ok(stays ? kept === column && kept.parent === color && said && JSON.stringify(titlesIn(kept)) === JSON.stringify(stays) && kept.children.every((k: Any) => texts.includes(k)) && (what !== 'a column with padding' || kept.paddingLeft === 24) : !kept && !said,
+      `#3928: ${what} on a side text or the column: ${stays ? 'it stays under the notes and the result names the sheet' : 'the column goes, and the result says nothing'} (${kept ? titlesIn(kept) : 'gone'}, ${said ? 'named' : 'not named'})`);
+  }
 }
 {
   // Stopped after its first section, closed at any wait, refused at any write.

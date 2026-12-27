@@ -20,3 +20,9 @@ turn, which was small while one grew at a time. Here they all grow together, so 
 
 **What to know when this meets #6694** (Docs as one page): it changes which sheets are picked, and names them as they are named
 here. This adds no sheet and renames none. The card isn't a sheet and isn't listed.
+
+**A change to a side text is told by what Prism3 writes, not by a list of edits.** The first version counted four fields, so
+larger words, another font, a stroke or a new layer name went with the column and nothing said so. Now everything Figma lists on
+the text counts but the words and the sizes, and the column's own look, name and order count too. Figma lists a run of set-apart
+words as `styledTextSegments`, and may list it for words Prism3 wrote, so that one counts only where the text has more than one run.
+The notes and the card follow the same rule when a page's last sheet goes.

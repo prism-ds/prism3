@@ -143,6 +143,32 @@ const wordsIn = (n: SgNode): Record<string, unknown> => Object.fromEntries(Objec
 const wroteIn = (n: SgNode): Record<string, string> => { try { return JSON.parse(readRecord(n, WORDS_KEY) || '{}') as Record<string, string>; } catch { return {}; } };
 /** Whether every word Prism3 wrote into `n` still reads so. */
 export const asWritten = (n: SgNode): boolean => { const now = wordsIn(n); return Object.entries(wroteIn(n)).every(([k, v]) => now[k] === v); };
+/** What Figma lists as changed on a text Prism3 put on a sheet when nobody touched it: the words, and the sizes and place layout gives it. */
+const OURS_ON_TEXT = new Set(['characters', 'componentProperties', 'styledTextSegments', 'width', 'height', 'x', 'y', 'relativeTransform', 'constraints', 'textAutoResize',
+  'layoutSizingHorizontal', 'layoutSizingVertical', 'layoutAlign', 'layoutGrow', 'counterAxisSizingMode', 'primaryAxisSizingMode', 'parent', 'pluginData', 'expanded']);
+const pinned = (n: SgNode): boolean => Object.keys((n as { explicitVariableModes?: object }).explicitVariableModes ?? {}).length > 0;
+/** Whether a person changed how a text Prism3 wrote looks, or its name: anything Figma lists but the words and sizes, a run of its
+ *  words set apart, or a mode pinned on it, which Figma's list leaves out. */
+const restyled = (n: SgNode): boolean => {
+  const list = (n as { overrides?: readonly { id: string; overriddenFields: readonly string[] }[] }).overrides ?? [];
+  if (list.some((o) => o.overriddenFields.some((k: string) => !OURS_ON_TEXT.has(k)))) return true;
+  const runs = new Set(list.filter((o) => o.overriddenFields.includes('styledTextSegments')).map((o) => String(o.id)));
+  return [n, ...(n.findAll?.(() => true) ?? []) as SgNode[]].some((k) => pinned(k)
+    || (runs.has(String(k.id)) && ((k as { getStyledTextSegments?(f: readonly string[]): readonly unknown[] }).getStyledTextSegments?.(['fontName', 'fontSize', 'fills', 'textStyleId', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight']).length ?? 1) > 1));
+};
+/** The side column as every earlier build drew it, but for its width; a field left out here is one Figma starts a frame with empty. */
+const COLUMN: Readonly<Record<string, unknown>> = { name: 'Text', visible: true, opacity: 1, blendMode: 'PASS_THROUGH', clipsContent: true, layoutMode: 'VERTICAL', layoutWrap: 'NO_WRAP', itemSpacing: 48,
+  primaryAxisAlignItems: 'MIN', counterAxisAlignItems: 'MIN', layoutPositioning: 'AUTO', overflowDirection: 'NONE' };
+const COLUMN_EMPTY = ['fills', 'strokes', 'effects', 'layoutGrids', 'cornerRadius', 'cornerSmoothing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight',
+  'fillStyleId', 'strokeStyleId', 'effectStyleId', 'gridStyleId', 'boundVariables'];
+/** Whether a person changed the side column itself: its name, its look, or the order or number of the texts Prism3 put in it. */
+const columnChanged = (n: SgNode): boolean => {
+  const f = n as unknown as Record<string, unknown>, none = (v: unknown): boolean => !v || (typeof v === 'object' && Object.keys(v).length === 0);
+  const there = ((n.children ?? []) as SgNode[]).map((k) => wroteIn(k).Title).filter(Boolean), had = readRecord(n, WORDS_KEY).split('|').filter((t) => there.includes(t));
+  return Object.entries(COLUMN).some(([k, v]) => f[k] !== undefined && f[k] !== v) || COLUMN_EMPTY.some((k) => !none(f[k])) || pinned(n) || had.join('|') !== there.join('|');
+};
+/** Whether the side column, a sheet's notes or the card hold only texts that are as Prism3 left them; with `column`, whether that frame is too. */
+export const textsAsLeft = (n: SgNode, column = false): boolean => ((n.children ?? []) as SgNode[]).every((k) => !!wroteIn(k).Title && asWritten(k) && !restyled(k)) && !(column && columnChanged(n));
 
 /** The two modes a sheet shows (#4488, Q4488.4 A): Light and Dark by name, one alone where the file has one, and a file that
  *  names neither its first two. */
@@ -360,8 +386,8 @@ export interface SheetHost {
   page: unknown[];
   record(n: SgNode, part: string): void;
   part(n: SgNode): string;
-  /** Whether a person put a note, link, lock or the like on it or in it. */
-  noted(n: SgNode): boolean;
+  /** Whether a person put a note, link, lock or the like on it or in it; `alone`, on it. */
+  noted(n: SgNode, alone?: boolean): boolean;
   yieldTo(): Promise<void>;
   miss(m: string): void;
   /** Milliseconds by step, for the console's line: `rows` to make them, `paint`, `words`, `wait` for Figma. */
@@ -458,23 +484,24 @@ export const sheetWriter = (h: SheetHost) => {
     lay(f, 'HORIZONTAL', SHEET_PAD, SHEET_W);
     return f;
   };
-  /** What a person did to a text Prism3 wrote: its words, a note or link, or how it looks. */
-  const isTheirs = (n: SgNode, dev: ReadonlyMap<string, readonly { url: string; name?: string }[]>): boolean => !wroteIn(n).Title || !asWritten(n) || h.noted(n) || carries(n, dev)
-    || ((n as { overrides?: readonly { overriddenFields: readonly string[] }[] }).overrides ?? []).some((o) => o.overriddenFields.some((k) => /^(fills|textStyleId|opacity|visible)$/.test(k)));
+  /** What a person did to a text Prism3 wrote: anything but the words and sizes Prism3 gives it. */
+  const isTheirs = (n: SgNode, dev: ReadonlyMap<string, readonly { url: string; name?: string }[]>): boolean => !wroteIn(n).Title || !asWritten(n) || h.noted(n) || carries(n, dev) || restyled(n);
   /** Lay a sheet out as this build does, whatever an earlier one or a closed run left: the side column goes with the texts
-   *  Prism3 wrote in it, and what a person wrote, changed or put there stays, in its own frame under the notes. The widths go
-   *  last. A width somebody changed is left. Gives whether anything of a person's was kept. */
+   *  Prism3 wrote in it, and what a person wrote, changed or put there stays, in its own frame under the notes; so does a column
+   *  they changed, whole. The widths go last. A width somebody changed is left. Gives whether anything of a person's was kept. */
   const relay = async (sheet: SgNode): Promise<boolean> => {
     const body = kids(sheet).find((n) => h.part(n) === 'body'), column = body && kids(body).find((n) => h.part(n) === 'column');
     let kept = false;
     if (column) {
       const dev = await h.devLinks(sheet);
-      for (const k of kids(column).slice()) if (!isTheirs(k, dev)) k.remove?.();
-      kept = kids(column).length > 0 || h.noted(column) || dev.has(String(column.id));
+      // A column somebody changed stays whole, with the texts in it.
+      const whole = columnChanged(column) || h.noted(column, true) || dev.has(String(column.id));
+      for (const k of whole ? [] : kids(column).slice()) if (!isTheirs(k, dev)) k.remove?.();
+      kept = whole || kids(column).length > 0;
       if (!kept) column.remove?.();
       else {
         sheet.insertChild?.(kids(sheet).indexOf(body), column);
-        padded(column, SHEET_PAD, 0);
+        if (![column.paddingTop, column.paddingRight, column.paddingBottom, column.paddingLeft].some(Number)) padded(column, SHEET_PAD, 0);
         column.resize?.(CARD_W, Number(column.height) || 1);
         column.layoutSizingVertical = 'HUG';
       }

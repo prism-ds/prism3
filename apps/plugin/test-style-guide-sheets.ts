@@ -395,6 +395,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
 
   // What a designer added to the sheet, or typed on it, keeps the sheet.
   for (const [what, edit] of [
+    ['a note\'s words made larger', (_h: File, sheet: Any) => { named(sheet, 'Notes').children[0].children[1].fontSize = 24; }],
     ['a layer added beside the notes', (h: File, sheet: Any) => { const t = h.host.api.createText(); t.name = 'My note'; named(sheet, 'Notes').appendChild(t); }],
     ['a text retyped in it', (_: File, sheet: Any) => setWord(named(sheet, 'Notes').children[1], 'Description', 'Ask the brand team.')],
     ['a retyped header', (_: File, sheet: Any) => setWord(sheet.children[0], 'Description', 'Our colors.')],

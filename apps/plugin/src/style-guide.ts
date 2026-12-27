@@ -40,7 +40,7 @@ import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
 import type { DocsPart, DocsPartsResult, ModeColumn, PartDef } from './docs-parts';
 import { examplePart, headerPart, modesPart, pinModes, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from './docs-parts';
-import { CARD_W, LOOK_KEY, SHEET_GAP, SHEET_LOOK, cardOf, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, lookOf, partsFor, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
+import { CARD_W, LOOK_KEY, SHEET_GAP, SHEET_LOOK, cardOf, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, lookOf, partsFor, sheetModes, sheetWriter, stepOf, textsAsLeft } from './style-guide-sheet';
 import type { NotKept } from './style-guide-notes';
 import { within } from './agent-writes';
 import { realYield } from './write-components';
@@ -2451,7 +2451,7 @@ const emptyGroup = (g: SgNode): boolean => {
   const grid = guidesGridOf(g);
   const ours = (n: SgNode): boolean => {
     const part = readRecord(n, PART_KEY);
-    return part === 'group-header' ? asWritten(n) : (part === 'notes' || part === 'column') && ((n.children ?? []) as SgNode[]).every((k) => readRecord(k, PART_KEY) === 'text' && asWritten(k));
+    return part === 'group-header' ? asWritten(n) : (part === 'notes' || part === 'column') && textsAsLeft(n, part === 'column');
   };
   if (g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY)) || !layersOf(g).every((n) => ours(n) || (n === grid && !(grid.children ?? []).length))) return false;
   // A title retyped, a layer renamed, the description Prism3 switched off turned on, or a note, link or lock on it is a person's.
@@ -2470,7 +2470,7 @@ const cardOn = (p: SgPage): SgNode | null => (p.children as readonly SgNode[]).f
 const dropCard = (p: SgPage): void => {
   const card = cardOn(p);
   if (!card || (p.children as readonly SgNode[]).some((n) => isOurGroup(n) && isSheetLook(n))) return;
-  if (!carriesNotes(card) && ((card.children ?? []) as SgNode[]).every((k) => readRecord(k, PART_KEY) === 'text' && asWritten(k))) card.remove?.();
+  if (!carriesNotes(card) && textsAsLeft(card)) card.remove?.();
 };
 /** Where the generator last put `n`, or null with no record. */
 const recordOf = (n: SgNode): { x: number; y: number } | null => {
@@ -2483,13 +2483,13 @@ const recordOf = (n: SgNode): { x: number; y: number } | null => {
  *  strikethrough on text with no style (the print reads one set over a style). Prism3 writes none of them on a table, so one is
  *  proof enough, on a table drawn before this too. A turn inside an instance is its component's own: `_Docs-` parts draw one.
  *  What can't be read counts as one. */
-const carriesNotes = (f: SgNode): boolean => {
+const carriesNotes = (f: SgNode, alone = false): boolean => {
   const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
   const has = (n: SgNode, inside: boolean): boolean => {
     const x = n as unknown as Record<string, unknown>;
     return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true || !!x.hyperlink || some(x.dashPattern) || x.isMask === true
       || (!inside && !!x.rotation) || (n.type === 'TEXT' && !x.textStyleId && x.textDecoration !== undefined && x.textDecoration !== 'NONE')
-      || ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE'));
+      || (!alone && ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE')));
   };
   try { return has(f, false); } catch { return true; }
 };
