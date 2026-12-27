@@ -2266,7 +2266,8 @@ Type: color. Bound by 26 component(s).
 | accordion | `body` | placeholder | every member, hidden at expansion=collapsed (48 of 48) |
 | avatar | `label` | initials | type: initials (10 of 30) |
 | badge | `danger.status.inline.subtle.label`, `info.status.inline.subtle.label`, `neutral.status.contained.subtle.label`, `neutral.status.contained.surface.label`, `neutral.status.inline.subtle.label`, `success.status.inline.subtle.label`, `warning.status.inline.subtle.label` | label | emphasis: subtle, surface · type: status (14 of 50) |
-| banner | `body`, `label` | bodyText | every member (10 of 10) |
+| banner | `body`, `label` | action | every member (10 of 10) |
+|  |  | bodyText | every member (10 of 10) |
 |  |  | closeLine | every member (10 of 10) |
 |  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
 |  |  | title | every member (10 of 10) |
@@ -2300,7 +2301,7 @@ Type: color. Bound by 26 component(s).
 
 ### `color.text.secondary`
 
-Type: color. Bound by 22 component(s).
+Type: color. Bound by 23 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2308,6 +2309,7 @@ Type: color. Bound by 22 component(s).
 | checkbox-group | `indicator` | description | every member (6 of 6) |
 | checkbox-row | `indicator` | description | every member (6 of 6) |
 | choice-tile | `unchecked.indicator` | description | selection: unchecked · state: focus-visible, rest (24 of 120) |
+| choice-tile-group | `indicator` | description | every member (48 of 48) |
 | dialog | `indicator` | description | title: both, description (32 of 64) |
 | divider | `label` | label | inset: none · labeled: true (4 of 14) |
 | field-label | `secondary.indicator`, `secondary.label` | indicator | emphasis: secondary · state: rest (6 of 24) |
@@ -3545,6 +3547,7 @@ Type: dimension. Bound by 32 component(s).
 |  |  | items | every member (6 of 6) |
 | checkbox-row | `pad-x` | row | every member (6 of 6) |
 | choice-tile-group | `pad-x`, `pad-y` | container | every member (48 of 48) |
+|  |  | descriptionCell | every member (48 of 48) |
 | code-input-cell | `pad` | content | every member (48 of 48) |
 | counter | `ghost.size.large.pad-x`, `ghost.size.medium.pad-x`, `ghost.size.small.pad-x`, `pad-y` | control | every member (15 of 18) |
 |  |  | entry | every member (18 of 18) |
@@ -3632,7 +3635,7 @@ Type: dimension. Bound by 32 component(s).
 | search-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | segmented-control-segment | `inset` | container | every member (30 of 30) |
 | select | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
-| sign-in-button | `size.small.google.padding-y` | container | provider: google · size: small · style: dark, light, neutral (12 of 96) |
+| sign-in-button | `size.small.apple.padding-y`, `size.small.facebook.padding-y`, `size.small.google.padding-y` | container | size: small (32 of 96) |
 | skeleton | `bar-inset` | firstLine | shape: text (2 of 4) |
 |  |  | lastLine | shape: text (2 of 4) |
 |  |  | middleLine | shape: text (2 of 4) |
@@ -3646,7 +3649,7 @@ Type: dimension. Bound by 32 component(s).
 
 ### `space.075`
 
-Type: dimension. Bound by 25 component(s).
+Type: dimension. Bound by 24 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3667,7 +3670,6 @@ Type: dimension. Bound by 25 component(s).
 | search-field | `size.medium.pad-y` | control | size: medium · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | segmented-control-segment | `size.small.gap` | content | size: small (10 of 30) |
 | select | `size.medium.pad-y` | control | size: medium · state: disabled, filled, hover, read-only, rest (20 of 84) |
-| sign-in-button | `size.small.apple.padding-y`, `size.small.facebook.padding-y` | container | provider: apple, facebook · size: small · style: black, blue, outline, white (20 of 96) |
 | step-item | `size.small.gap` | container | size: small (8 of 16) |
 | steps | `size.small.gap` | items | size: small (2 of 4) |
 | switch-row | `size.small.pad-y` | row | size: small (2 of 4) |
@@ -3703,7 +3705,8 @@ Type: dimension. Bound by 45 component(s).
 |  |  | row | size: medium (2 of 6) |
 | choice-tile | `size.small.gap`, `size.small.pad-y` | container | selection: unchecked · size: small (20 of 120) |
 |  |  | content | size: small (40 of 120) |
-| choice-tile-group | `gap` | container | every member (48 of 48) |
+| choice-tile-group | `description-end`, `gap` | container | every member (48 of 48) |
+|  |  | descriptionCell | every member (48 of 48) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
 |  |  | items | every member (48 of 48) |
 | counter | `root-gap`, `size.large.value-pad` | container | every member (18 of 18) |
@@ -4056,7 +4059,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.default`
 
-Type: typography. Bound by 27 component(s).
+Type: typography. Bound by 28 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4069,6 +4072,7 @@ Type: typography. Bound by 27 component(s).
 |  |  | label | size: medium (2 of 6) |
 | choice-tile | `description.large.text`, `size.medium.text` | description | size: large (40 of 120) |
 |  |  | label | size: medium (40 of 120) |
+| choice-tile-group | `description.large.text` | description | size: large (16 of 48) |
 | counter | `size.small.type` | value | size: small (6 of 18) |
 | field-label | `size.medium.regular.text` | indicator | size: medium · weight: regular (4 of 24) |
 |  |  | label | size: medium · weight: regular (4 of 24) |
@@ -4151,7 +4155,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.xs.default`
 
-Type: typography. Bound by 11 component(s).
+Type: typography. Bound by 12 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4160,6 +4164,7 @@ Type: typography. Bound by 11 component(s).
 |  |  | label | size: small (2 of 6) |
 | choice-tile | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (80 of 120) |
 |  |  | label | size: small (40 of 120) |
+| choice-tile-group | `description.medium.text`, `description.small.text` | description | size: medium, small (32 of 48) |
 | field-label | `size.small.regular.text` | indicator | size: small · weight: regular (4 of 24) |
 |  |  | label | size: small · weight: regular (4 of 24) |
 | link | `size.x-small.type.default.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: default (4 of 256) |
@@ -4327,7 +4332,7 @@ Type: typography. Bound by 14 component(s).
 | progress | `label-type` | label | shape: linear · size: medium (4 of 12) |
 | segmented-control-segment | `size.medium.type.selected` | label | selection: selected · size: medium (5 of 30) |
 |  |  | labelReserve | size: medium (10 of 30) |
-| sign-in-button | `size.medium.type` | label | provider: apple, facebook · size: medium · style: black, blue, outline, white (20 of 96) |
+| sign-in-button | `size.medium.type`, `size.small.type` | label | provider: apple, facebook · size: medium, small · style: black, blue, outline, white (40 of 96) |
 | tab-item | `size.medium.type.selected` | label | selection: selected · size: medium (5 of 30) |
 |  |  | labelReserve | size: medium (10 of 30) |
 | tag | `size.medium.type` | label | size: medium (15 of 45) |
@@ -4370,7 +4375,7 @@ Type: typography. Bound by 7 component(s).
 
 ### `type.label.sm.emphasis`
 
-Type: typography. Bound by 14 component(s).
+Type: typography. Bound by 13 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4386,7 +4391,6 @@ Type: typography. Bound by 14 component(s).
 |  |  | underlineLabel | labeled: false · selection: selected · size: small · state: focus-visible, rest · style: underline · type: page (2 of 87) |
 | segmented-control-segment | `size.small.type.selected` | label | selection: selected · size: small (5 of 30) |
 |  |  | labelReserve | size: small (10 of 30) |
-| sign-in-button | `size.small.type` | label | provider: apple, facebook · size: small · style: black, blue, outline, white (20 of 96) |
 | step-item | `number-type` | number | status: current, upcoming (8 of 16) |
 | tab-item | `size.small.type.selected` | label | selection: selected · size: small (5 of 30) |
 |  |  | labelReserve | size: small (10 of 30) |
@@ -4570,9 +4574,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### choice-tile-group
 
-3 token(s); 48 design-file member(s).
+6 token(s); 48 design-file member(s).
 
-`space.0`, `space.100`, `space.150`
+`color.text.secondary`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
 
 ### code-input
 
@@ -4842,9 +4846,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### sign-in-button
 
-26 token(s); 96 design-file member(s).
+24 token(s); 96 design-file member(s).
 
-`border-width.hairline`, `color.border.transparent`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.050`, `space.075`, `space.100`, `space.150`, `space.200`, `space.300`, `type.label.lg.emphasis`, `type.label.md.emphasis`, `type.label.sm.emphasis`
+`border-width.hairline`, `color.border.transparent`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`, `radius.md`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.050`, `space.100`, `space.150`, `space.200`, `space.300`, `type.label.lg.emphasis`, `type.label.md.emphasis`
 
 Declared, not drawn: `motion.preset.press.duration`, `motion.preset.press.duration-reduced`, `motion.preset.press.easing`, `motion.preset.state.duration`, `motion.preset.state.duration-reduced`, `motion.preset.state.easing`
 

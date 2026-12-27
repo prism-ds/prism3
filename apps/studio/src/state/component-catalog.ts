@@ -80,8 +80,9 @@ type PlanNode = { nestTarget?: string; swapTarget?: string; nestOverrides?: read
  *  the comfortable step each binds. Restated here rather than imported from `component-schema.ts`, which the web
  *  bundle must not carry; `test-component-catalog.ts` holds it equal to the schema's own `densitySpacingKeys`. */
 export const spacingOf = (d: ComponentDef): { key: string; ref: string }[] => {
-  const sizes = (d.variants as Record<string, readonly string[] | undefined> | undefined)?.size ?? d.props.find((p) => p.name === 'size')?.values ?? [];
-  const keys = (d.densitySpacing ?? []).flatMap((k) => (k.includes('{size}') ? sizes.map((v) => k.replace('{size}', v)) : [k]));
+  // The sizes are read only for a key that names one: the panel asks this at launch, and `props` is packed there (#5041).
+  const sizes = (): readonly string[] => (d.variants as Record<string, readonly string[] | undefined> | undefined)?.size ?? d.props.find((p) => p.name === 'size')?.values ?? [];
+  const keys = (d.densitySpacing ?? []).flatMap((k) => (k.includes('{size}') ? sizes().map((v) => k.replace('{size}', v)) : [k]));
   return keys.map((key) => ({ key, ref: String(d.tokens[key]) }));
 };
 

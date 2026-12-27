@@ -452,6 +452,11 @@ export type LiteralFont = {
   size: number;
   /** px. */
   lineHeight: number;
+  /** THE SIZE FOLLOWS THE PART'S OWN `type` (#5730, owner decision 2026-12-26: the words are one size for every provider). The
+   *  label is then as large as the text style the part binds, in every brand, size and script, and its line height keeps the
+   *  published `lineHeight` to `size` proportion. `size` and `lineHeight` stay what the provider publishes. Absent, the pair
+   *  is written as it is. */
+  followsType?: true;
   fallback: { family: string; style: string };
 };
 
@@ -1061,6 +1066,15 @@ export type PartFields = {
    *  auto-layout frame — the `minWidth` rule), and alongside `height`/`size` (a bound height already fixes
    *  the axis, so a floor under it states the height twice). */
   minHeight?: string;
+  /** THE LEAST A BOUND `minHeight` IS BUILT AT, in px, per size (#5730, owner decision 2026-12-26): a third party's floor the
+   *  brand's own height can fall under. `applySpacingDensity` compares each with the height that size's token has at the
+   *  brand's density and, where the token is lower, writes the number into `minHeightPx`. In code the rule is the larger of
+   *  the two (`max()`), so it holds in every mode; a built frame holds one number, so a mode with its own density does not
+   *  move it, and a mode denser than its brand keeps the token's height. Names only sizes the def has. */
+  leastHeight?: Readonly<Record<string, number>>;
+  /** For `box` parts: a LITERAL minimum height in px, per size, in place of the bound `minHeight` at the sizes it names.
+   *  Written before projection from `leastHeight`, never authored on a def (as `applyButtonLayout` writes `minWidth`). */
+  minHeightPx?: Readonly<Record<string, number>>;
   /** For `box` parts: the binding key giving the frame's MINIMUM WIDTH — Figma's auto-layout `minWidth`,
    *  BOUND to a variable. The token-bound twin of the literal `minWidth` above, and the width-axis twin of
    *  `minHeight`, for `minHeight`'s reason: the floor it states IS a token's value. Tag's floor is its own
@@ -1180,10 +1194,16 @@ export type PartFields = {
    *  ITS COST, STATED: in Figma the ink is an override on the instance. A designer who sets one nested button back
    *  to `rest` on a disabled Counter keeps the on-fill ink on it until the host is updated.
    *
-   *  `icon` only, the one slot a nested glyph has. On a `nest` part that is `nest-fixed` or `nest-exposed` only,
+   *  `label` (#3038, owner decision 2026-12-22) is the same push for the nested component's WORDS: Banner's action takes the
+   *  banner's own text color, on every tone. The host's ink for the slot is written as `nestTextInk` on the
+   *  `NESTED_INSTANCE`, and both executors paint it on the one TEXT inside. It holds in every state of the nested
+   *  component, in code too: one ink, no hover or pressed step. On a `nest-fixed` part only, and the nested component must
+   *  draw exactly one text (checked at projection, where the registry is known). A nested icon keeps its own ink.
+   *
+   *  `icon` is the one slot a nested glyph has. On a `nest` part that is `nest-fixed` or `nest-exposed` only,
    *  refused beside `fixedPaint` (a part cannot both keep its content's paint and push the host's), and refused on a
    *  def that binds no key for the slot (a host ink no coordinate can resolve). */
-  hostInk?: 'icon';
+  hostInk?: 'icon' | 'label';
   /** The STATES at which `hostInk` is pushed (#2606). Absent, it is pushed wherever the host keys the slot, which is right
    *  for a host that keys it only where it needs it (Counter). A field keys `icon` at rest too, for its own leading glyph,
    *  so without this the ink would sit as an override on the nested button in every state, and a button the designer sets
@@ -1766,7 +1786,7 @@ export type BoxKey =
   | 'radius' | 'layout' | 'padding' | 'gap' | 'rowGap' | 'strokeWidth' | 'strokeEdges' | 'width' | 'paddingTop' | 'firstLine'
   | 'contentSlot' | 'slotSettings' | 'preferred' | 'preferredWhenBuilt' | 'paintSlots' | 'paintGroup' | 'gradient'
   | 'clipsContent' | 'scroll' | 'minWidth' | 'placementWidth' | 'placementHeight' | 'directionWhen' | 'sizingWhen'
-  | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
+  | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'leastHeight' | 'minHeightPx' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
   | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset' | 'atNextStart';
 export type TextKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'literal' | 'paintSlot' | 'type'
@@ -1952,6 +1972,11 @@ export type FigmaProperties = {
    *  available rather than whichever axis sorts last. Validated against the def's own axis names, so
    *  a `gridAxis` naming an axis this def does not project is an error rather than a silent fallback. */
   gridAxis?: string;
+  /** THE SWITCH THE PANEL LISTS FIRST (#5577, owner question 3 A, 2026-12-22: Banner's `icon`, as in the owner's own order).
+   *  A key of `booleans`, whose switch shows no other property. It leads every text, group and lone switch, and the rest keep the
+   *  order `planSetProperties` gives them. For a new set only: Figma can't move a property, so an update leaves an
+   *  existing set's order as it is. */
+  panelFirst?: string;
   /** WHERE "While pressing" GOES on a set that has no `pressed` look (#2428, owner decision Q344). The prototype
    *  reactions (`apps/plugin/src/reactions.ts`, #2466) are planned for a set whose state axis holds rest, hover and
    *  pressed. Code input's cell holds rest and hover but no pressed: pressing a cell focuses the code input, so its
@@ -3195,6 +3220,8 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
     if (!sv.includes(fp.pressState))
       e.push(`figmaProperties.pressState: '${fp.pressState}' is not a value of the state axis [${sv.join(', ')}] — no member sits at it`);
   }
+  if (fp.panelFirst !== undefined && !Object.keys(fp.booleans ?? {}).includes(fp.panelFirst))
+    e.push(`figmaProperties.panelFirst: '${fp.panelFirst}' is not one of this def's switches [${Object.keys(fp.booleans ?? {}).join(', ')}] — the property the panel leads with must be one the set declares (#5577)`);
   if (fp.gridAxis !== undefined) {
     const names = figmaAxisNames(def);
     if (!names.includes(fp.gridAxis))
@@ -6506,6 +6533,14 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     if (p.minHeight !== undefined && (p.height !== undefined || p.size !== undefined))
       e.push(`anatomy part '${n}' declares 'minHeight' alongside a bound '${p.height !== undefined ? 'height' : 'size'}' — a bound height already fixes the axis, so the floor states the height twice`);
     // ---- `minWidthKey`, the BOX kind's token-bound auto-layout width FLOOR (2026-09-28) ----
+    for (const f of ['leastHeight', 'minHeightPx'] as const) {
+      const least = p[f];
+      if (least === undefined) continue;
+      if (p.minHeight === undefined) e.push(`anatomy part '${n}' declares '${f}' but binds no 'minHeight' — it says how low that floor may be built, so there is nothing to hold up`);
+      const odd = Object.keys(least).filter((k) => !sizes.includes(k));
+      if (odd.length || !Object.keys(least).length) e.push(`anatomy part '${n}' declares '${f}' for [${odd.join(', ') || 'nothing'}] — it names one or more of the def's sizes [${sizes.join(', ')}]`);
+      if (Object.values(least).some((v) => !(typeof v === 'number' && v > 0))) e.push(`anatomy part '${n}' declares a '${f}' that is not a positive number of px`);
+    }
     // `minHeight`'s three rules on the other axis, plus the one only this axis has: the literal `minWidth`
     // is a second floor on the same axis, and two floors on one axis means one of them is not the floor.
     if (p.minWidthKey !== undefined && p.kind !== 'box')
@@ -6590,8 +6625,10 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       const builds = p.kind === 'nest' && (p.nesting?.kind === 'nest-fixed' || p.nesting?.kind === 'nest-exposed');
       if (!builds)
         e.push(`anatomy part '${n}' declares 'hostInk' but is kind '${p.kind}'${p.nesting ? ` with nesting '${p.nesting.kind}'` : ''} — only a 'nest' part that is 'nest-fixed' or 'nest-exposed' builds an instance the host can push its ink into (#3554)`);
-      if (p.hostInk !== 'icon')
-        e.push(`anatomy part '${n}' declares hostInk '${String(p.hostInk)}' — only 'icon' is a slot a nested glyph has (#3554)`);
+      if (p.hostInk !== 'icon' && p.hostInk !== 'label')
+        e.push(`anatomy part '${n}' declares hostInk '${String(p.hostInk)}' — only 'icon' and 'label' are slots a nested component's glyph and words have (#3554, #3038)`);
+      if (p.hostInk === 'label' && p.nesting?.kind === 'nest-exposed')
+        e.push(`anatomy part '${n}' declares hostInk 'label' with nesting 'nest-exposed' — a designer can switch it to a member whose label sits on its own fill, where the host's ink is not measured (#3038)`);
       if (p.fixedPaint)
         e.push(`anatomy part '${n}' declares both 'hostInk' and 'fixedPaint' — a part cannot keep its content's own paint and push the host's into it (#3554)`);
       const slotKey = new RegExp(`(^|\\.)${p.hostInk}(\\.|$)`);

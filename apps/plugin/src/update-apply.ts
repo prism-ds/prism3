@@ -53,8 +53,9 @@ import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slo
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, writeBaseline } from './member-baseline';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
 import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, saysNow, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
+import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -665,7 +666,7 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   instanceSizing: ['size', () => 'fixed'], layoutPositioning: ['position', () => 'in auto layout'],
   pin: ['position', (to) => to.replace(/^ABSOLUTE, constraints (MIN|MAX), (.*) from that edge$/, (_, e, px) => `absolute, ${px} from the ${HOST_WORD[e]}`)],
   absoluteInset: ABSOLUTE, absoluteCenter: ABSOLUTE, absoluteScale: ABSOLUTE, cornerInset: ABSOLUTE, cornerEdge: ABSOLUTE, footPin: ABSOLUTE, atNextStart: ABSOLUTE,
-  minWidth: ['min width'], maxWidth: ['max width'], placementWidth: ['width'], placementHeight: ['height'],
+  minWidth: ['min width'], minHeight: ['min height'], maxWidth: ['max width'], placementWidth: ['width'], placementHeight: ['height'],
   minLines: ['min height', (to) => to.replace('minHeight = ', '')], paddingPx: ['padding', (to) => list(parsed(to))],
   aspectRatio: ['aspect ratio', (to) => String(Math.round(Number(said(to)) * 100) / 100)], aspectLock: ['aspect ratio'],
   glyphPx: ['icon size'], glyphInset: ['icon size', (to) => to.replace(/ of the parent's box.*$/, ' of its frame')], glyphSvg: ['icon drawing', () => "Prism3's"], glyph: ['icon drawing'],
@@ -673,11 +674,12 @@ const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   clipsContent: ['clip content'], overflowDirection: ['scrolling'], strokeInLayout: ['border', () => 'inside, included in layout'],
   zeroOpacity: ['opacity'], visible: ['visibility', (to) => (to.endsWith('true') ? 'shown' : 'hidden')],
   characters: ['text', (to) => to], textStyle: ['text style'], effectStyle: ['effect style'], textAutoResize: ['text resizing'], textAlignHorizontal: ['text alignment', (to) => said(to.replace(/^textAlignHorizontal /, ''))],
-  literalFont: ['font', (to) => { const f = parsed(to) as { family?: string; style?: string; size?: number }; return `${f.family} ${f.style} ${f.size}`; }],
+  literalFont: ['font', (to) => { const f = parsed(to) as { family?: string; style?: string; size?: number; sizeStyle?: string }; return `${f.family} ${f.style}${f.sizeStyle ? ` at the size of ${f.sizeStyle}` : ` ${f.size}`}`; }],
   literalTint: ['color'], gradientFill: ['gradient fill', (to) => list(((parsed(to) as { stops?: { variable?: string }[] }).stops ?? []).map((x) => x.variable))],
   propertyRef: ['linked property', linked], visibleProp: ['visibility property', linked], slotProp: ['slot property', linked],
   swapTarget: ['component', instanceOf], nestTarget: ['component', instanceOf], nestVariant: ['variant'],
   nestExpose: ['exposed properties', (to) => to.replace(/^.*\[(.*)\]\)$/, '$1')], nestOverrides: ['nested properties'],
+  nestTextInk: ['text color', (to) => said(to.replace(/^the text inside bound to /, ''))],
   nestTexts: ['nested text', (to) => list(parsed(to.replace(/^[^{]*/, '')))],
   slotPreferred: ['preferred components', (to) => list(parsed(to))], slotPreferredWhenBuilt: ['preferred components', (to) => list(parsed(to.replace(/^[^[]*(\[.*\]).*$/, '$1')))],
   slotSettings: ['slot limits', (to) => { const v = parsed(to) as { minChildren?: number; maxChildren?: number; allowPreferredValuesOnly?: boolean; displayEmptyByDefault?: boolean };
@@ -974,7 +976,7 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
   });
 };
 
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -1006,10 +1008,12 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // ── WHAT A PERSON CHANGED SINCE THE RUN'S CHECK (#5890). A member deleted, renamed or swapped for a copy is left here. The
   // rest are compared on the read the record below takes anyway, or, where this set's own writes would change what it says,
   // on one of their own first. A member that changed is still marked and takes the set-wide writes, and its layers are left.
-  const { edits, since } = opts;
+  const { edits, since, removed } = opts;
   // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
   try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
-  const early = new Map<string, Edits>(), asWas = new Map<string, Look>();
+  const early = new Map<string, Edits>(), asWas = new Map<string, { look: Look; driven: Driven }>();
+  /** #6660: each variant this update leaves, as it reads before the set's properties change. */
+  const others: [LiveNode, SnapNode][] = [];
   const theirs = new Set([...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)]);
   const swaps = swapDefaults(api, t, theirs, live, twinsOf(live, t.plans, readMade(live)));
   // The ledger holds every rename a def has had, so it is asked of the layers the file holds.
@@ -1032,10 +1036,12 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const to = (l: ReadonlySet<string>): Set<string> => new Set([...l].map((x) => x.split('/').map((k) => renames.get(k) ?? k).join('/')));
       for (const [name, c, was] of mine) {
         const snap = await snapshotMember(c, true), e = changedSince(was, snap, since.renamed);
-        asWas.set(name, lookOf(snap));
+        asWas.set(name, { look: lookOf(snap), driven: drivenIn(snap) });
         if (e) early.set(name, { changed: to(e.changed), added: to(e.added), removed: to(e.removed) });
         await tick?.();
       }
+      const ours = new Set<unknown>(mine.map(([, c]) => c));
+      if (p.properties.remove.length || p.properties.retype.length) for (const c of kidsOf(live)) if (!ours.has(c) && readBaseline(c)) { others.push([c, await snapshotMember(c)]); await tick?.(); }
     }
   }
   const nameOf = new Map<unknown, string>();
@@ -1194,8 +1200,13 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
     const k = madeKeyOf(x.name, defsBefore, madeBefore);
     if (k && !asChecked(k)) continue;
-    if (k) live.deleteComponentProperty?.(k);
+    if (k) { live.deleteComponentProperty?.(k); removed.set(propId(k), defs[k]?.defaultValue); }
     if (k && p.properties.remove.includes(x)) (out.removedProperties ??= []).push(x.name);
+  }
+  // #6660: in the same turn, so a stop can't come between a property going and what the records say of it.
+  if (removed.size) {
+    const keys = new Map(propertyKeys(live).map((k) => [propId(k), k] as const));
+    for (const [c, snap] of others) try { recordLinks(c, snap, (k) => (removed.has(propId(k)) ? undefined : keys.get(propId(k)) ?? k)); } catch { /* read as it did */ }
   }
   // #4421: what the update keeps on placed copies and what it can't, on `out` as each happens: the next run finds the set
   // already moved and has nothing to say, so whatever ends this one, it is said here or never.
@@ -1272,7 +1283,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       let snap: SnapNode;
       try { snap = await snapshotMember(c, true); } catch { edits.report(name, 'left', { changed: new Set(), added: new Set(), removed: new Set() }); work.members.delete(name); continue; }
       const look = lookOf(snap), then = asWas.get(name);
-      const e = !setWrites ? was ? changedSince(was, snap, since.renamed) : null : early.get(name) ?? (then ? acrossSetWrites(then, look, renames) : null);
+      const e = !setWrites ? was ? changedSince(was, snap, since.renamed) : null : early.get(name) ?? (then ? acrossSetWrites(freedIn(then.look, then.driven, look, removed), look, renames) : null);
       try { recordLeft(c, snap, was?.base ?? null, e); } catch { /* read as part-way through, as in `leaveMember` */ }
       if (e) { edits.report(name, 'left', e); work.members.delete(name); }
       edits.hold(c, look);
@@ -1922,19 +1933,19 @@ export const applyUpdate = async (
     // #5891: however the set's write ends, the members it leaves unfinished are recorded as they stand, and a finished one's
     // record is cleared.
     const marked: unknown[] = [];
-    const edits = createRunEdits();
+    const edits = createRunEdits(), removed: Removed = new Map();
     // #5890: an instance whose content this update carries over can be worked on before its variant's turn, which would drop
     // what was typed. Each is read again right before then, and a variant with one that changed is left.
     if (mig || tmig || nmig) {
       const tick = opts.breathe && pacer(opts.breathe);
       for (const m of kidsOf(fresh) as (LiveNode & { getInstancesAsync?(): Promise<readonly unknown[]> })[]) {
-        const placed = ((await m.getInstancesAsync?.()) ?? []).map((i) => [i, saysNow(i)] as const);
-        if (placed.length) edits.guard(m, () => placed.every(([i, was]) => isGone(i) || saysNow(i) === was));
+        const placed = ((await m.getInstancesAsync?.()) ?? []).map((i) => [i, stillSays(i, removed)] as const);
+        if (placed.length) edits.guard(m, () => placed.every(([i, same]) => isGone(i) || same()));
         await tick?.();
       }
     }
     let begun: SetOutcome | undefined;
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
       // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
       // recorded as built: its checks didn't finish.
       if (begun?.keptDefaults || begun?.notKept) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
@@ -2173,6 +2184,8 @@ export const meanwhileLines = (set: string, m: Meanwhile, due = false): string[]
   ];
 };
 
+/** #5922: how many instances left to the component that holds them the result names; the rest are counted. */
+const FOLLOWS_NAMED = 3;
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
 const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.combined && !o.sizesRemoved && !o.sizesKept && !o.moved && !o.setMoved;
 
@@ -2251,6 +2264,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // #5892, #5893 (DRAFT wording): each placed instance Figma refused, and each left alone because it changed since. Said
     // for a stopped set too: a changed instance's saved copy is gone once this run ends.
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
+    // #5922 (DRAFT wording): the instances this set left to the component that holds them, which the check had named alone.
+    for (const c of [o.carried, o.carriedText]) if (c?.follows.length) lines.push(...c.follows.slice(0, FOLLOWS_NAMED), ...(c.follows.length > FOLLOWS_NAMED ? [`${o.set}: ${n(c.follows.length - FOLLOWS_NAMED, 'more instance')} inside other instances, not changed here.`] : []));
     if (o.stopped) {
       causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped, ...contentClause(o)]));
       if (o.meanwhile) lines.push(...meanwhileLines(o.set, o.meanwhile));

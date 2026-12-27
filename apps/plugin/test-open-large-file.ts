@@ -914,6 +914,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
   type AnatomyPlanT = ReturnType<typeof figmaAnatomySet>[number];
   type TPage = { id: string; name: string; type: 'PAGE'; isPageDivider: boolean; loaded: boolean; children: any[];
     loadAsync(): Promise<void>; findAllWithCriteria(c: { types?: string[] }): any[] };
+  let tsearched = 0;
   const tpages: TPage[] = [];
   const mkPage = (name: string, kids: any[]): TPage => {
     const pg: TPage = {
@@ -921,6 +922,7 @@ console.log('\n  Capture baseline and Adopt (#3189)');
       async loadAsync() { if (!this.loaded) { this.loaded = true; loads++; } },
       findAllWithCriteria(c) {
         if (!this.loaded) throw new Error(`page ${this.name} searched before it was loaded`);
+        if (c.types?.includes('COMPONENT_SET')) tsearched++;   // #4882: a read of the file's components
         const was = counting; counting = false;
         const out: any[] = [];
         const walk = (n: any): void => { const r = raws.get(n)!; if (!c.types || c.types.includes(r.type)) out.push(n); for (const k of r.children) walk(k); };
@@ -1069,6 +1071,37 @@ console.log('\n  Capture baseline and Adopt (#3189)');
       const sum = xs.reduce((a, b) => a + b, 0);
       console.log(`    step ${label.padEnd(15)}${xs.length} turns, most ${Math.max(0, ...xs)} host calls in one (${(Math.max(0, ...xs) * CALL_MS).toFixed(0)} ms), ${sum} in all (${(sum * CALL_MS).toFixed(0)} ms)`);
     }
+  }
+
+  // #4882: WHAT EACH DOCS OUTPUT IS IN THE FILE, asked after the open above, as Docs asks it. The answer is worked out from the
+  // read at open, so it loads and searches no page; the hand edits, a walk of every drawn layer, follow in their own turns.
+  //   · `state/cached`: neither answer loads or searches a page. Mutation: `docsState` reading the file itself, or its
+  //     catalog reading it (`readStyleGuideCatalog` with no read) → `state/cached`.
+  //   · `state/paced`: no turn of either makes more than TURN_CAP host calls. Mutation: `tick` not handing back → this.
+  // Measured, not asserted: each answer's host calls.
+  {
+    // Each usage panel tagged as Prism3 draws it, with a record of what it held, so its layers are walked; the read after it
+    // finds them, as an open would. Taken off again below.
+    const tagged = tpages.flatMap((p) => p.children.filter((n) => String(raws.get(n)!.name).endsWith(' usage')).map((n) => ({ raw: raws.get(n)!, set: raws.get(p.children[0])! })));
+    const reread = async (): Promise<void> => { const a = posted.length; send({ type: 'file-sets-request' }); for (let i = 0; i < 12000 && !posted.slice(a).some((p) => p.msg?.type === 'file-sets'); i++) await new Promise((res) => realTimeout(res, 5)); };
+    for (const { raw, set } of tagged) { raw.setSharedPluginData(NS, 'docPanel', JSON.stringify({ v: 1, def: set.name, set: set.id, state: 'live', id: raw.id })); raw.setSharedPluginData(NS, 'docPanelPrint', '5:another'); }
+    await reread();
+    const at = posted.length;
+    calls = 0; callsIn.clear(); loads = 0; tsearched = 0;
+    counting = true;
+    Date.now = () => wall() + calls * CALL_MS;   // the open's clock: a host call costs time
+    const t0 = wall(), answers = () => posted.slice(at).filter((p) => p.msg?.type === 'docs-state');
+    let firstCalls = 0, firstMs = 0;
+    send({ type: 'docs-state-request', seq: 1, edits: true });
+    for (let i = 0; i < 12000 && answers().length < 2; i++) { await new Promise((res) => realTimeout(res, 5)); if (!firstMs && answers().length) { firstCalls = calls; firstMs = wall() - t0; } }
+    counting = false;
+    Date.now = wall;
+    const [one, two] = answers().map((p) => p.msg), most = Math.max(0, ...callsIn.values());
+    ok(!!one?.state && (two?.state?.usage?.edited?.length ?? 0) > 40 && loads === 0 && tsearched === 0, `state/cached: Docs' state is worked out from the open's own read, with no page loaded or searched for its components (${loads} loaded, ${tsearched} searched; ${one?.error ?? 'no error'})`);
+    ok(most <= TURN_CAP, `state/paced: no turn of it makes more than ${TURN_CAP} host calls (${most})`);
+    console.log(`    Docs' state: ${firstCalls} host calls to the first answer (${firstMs} ms), ${calls} with the hand edits (${wall() - t0} ms, ${two?.state?.usage?.edited?.length} of ${tagged.length} usage panels edited)`);
+    for (const { raw } of tagged) { raw.setSharedPluginData(NS, 'docPanel', ''); raw.setSharedPluginData(NS, 'docPanelPrint', ''); }
+    await reread();
   }
 
   // #3313: THE UPDATE CHECK ON THE TEMPLATE, after the open above, every set the template holds ticked. On `main` it made

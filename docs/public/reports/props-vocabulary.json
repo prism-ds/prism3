@@ -1067,6 +1067,10 @@
           "type": "node"
         },
         {
+          "id": "choice-tile-group",
+          "type": "node"
+        },
+        {
           "id": "dialog",
           "type": "node"
         },
@@ -7826,6 +7830,7 @@
         "checkbox-group",
         "checkbox-row",
         "choice-tile",
+        "choice-tile-group",
         "code-input",
         "counter",
         "dialog",
@@ -7841,7 +7846,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "description is declared by checkbox-group, checkbox-row, choice-tile, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, number-input, password-field, search-field, select, slider, text-field, textarea"
+      "detail": "description is declared by checkbox-group, checkbox-row, choice-tile, choice-tile-group, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, number-input, password-field, search-field, select, slider, text-field, textarea"
     },
     {
       "kind": "synonyms",

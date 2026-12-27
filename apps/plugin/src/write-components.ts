@@ -60,7 +60,7 @@ import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
-import { keepShown, notKept, showingNested, type KeepNode, type KeptDefault } from './keep-default';
+import { heldInside, keepShown, notKept, putBack, showingNested, type KeepNode, type KeptDefault } from './keep-default';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
@@ -89,7 +89,9 @@ export interface CompVariable {
 /** A Figma style (text or effect) as this lane needs it — a name to find it by and the id the two
  *  async setters take. Both namespaces have the same shape here; they stay separate maps because they
  *  are separate namespaces in Figma (see `FigmaNodePlan.effectStyle`). */
-export interface CompStyle { id: string; name: string; fontName?: { family: string; style: string } }
+export interface CompStyle { id: string; name: string; fontName?: { family: string; style: string };
+  /** #5730: the size a provider's own face takes, and the variable the style binds it to. */
+  readonly fontSize?: number; readonly boundVariables?: object }
 
 /** A component already in the file, resolved by NAME — the swap targets and the nested shared
  *  components a plan nominates. `id` because an `INSTANCE_SWAP` property's default must be a node id. */
@@ -2316,7 +2318,13 @@ const writeComponentSet = async (
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
         const to = res ? res.member : nested;
         const right = !to || kept || await asked(() => mainIs(ex, to));
-        if (!changed() && !right) ex.swapComponent?.(to!);
+        // #3038: a swap to ANOTHER SET (Banner's action, from Button.Neutral to Button) is where Figma may drop what was typed or
+        // colored on the placed copies. So that is read first, and put back in the same turn as the swap, with no wait between.
+        const held = opts.update?.nested && !changed() && !right ? await asked(() => heldInside(component, ex as KeepNode, to as KeepNode, loadFace)) : null;
+        if (!changed() && !right) {
+          ex.swapComponent?.(to!);
+          if (held) opts.update!.nested!.missed(putBack(held));
+        }
         if (!to) misses.push(`${n.name}.nestTarget -> ${n.nestTarget} (not resolvable in this file; the existing instance was left as it is)`);
         node = ex;
       } else if (res) {
@@ -2570,16 +2578,27 @@ const writeComponentSet = async (
           catch (err) { misses.push(`${n.name}.font -> ${want.family} ${want.style} REFUSED (${errorClass(err)}: ${refusalOf(err)})`); }
         }
         if (changed()) return undefined;
+        // THE SIZE FOLLOWS A TEXT STYLE (#5730): the style's own size, bound to the variable the style binds it to, so the
+        // words stay the size of the other providers' in every brand and script. The line height is the published proportion.
+        const st = f.sizeStyle ? styleByName.get(f.sizeStyle) : undefined;
+        if (f.sizeStyle && !st) misses.push(`${n.name}.textStyle -> ${f.sizeStyle}`);
+        const alias = (st?.boundVariables as { fontSize?: { id: string } } | undefined)?.fontSize;
+        const sizeVar = alias ? localVars.find((v) => (v as { id?: string }).id === alias.id) : undefined;
+        if (alias && !sizeVar) misses.push(`${n.name}.fontSize -> ${f.sizeStyle} (its size variable is not in this file)`);
+        const size = typeof st?.fontSize === 'number' ? st.fontSize : f.size;
+        const line = f.sizeStyle ? { unit: 'PERCENT', value: (f.lineHeight / f.size) * 100 } : { unit: 'PIXELS', value: f.lineHeight };
+        const said = `${size}/${f.sizeStyle ? `${Math.round(line.value * 10) / 10}%` : f.lineHeight}`;
         if (face) {
           if (ex) during?.wrote(ex);
           try {
             node.fontName = { family: face.family, style: face.style };
-            node.fontSize = f.size;
-            node.lineHeight = { unit: 'PIXELS', value: f.lineHeight };
-          } catch (err) { misses.push(`${n.name}.literalFont -> ${face.family} ${face.style} ${f.size}/${f.lineHeight} REFUSED (${failureDetail(err)})`); }
+            node.fontSize = size;
+            node.lineHeight = line;
+            if (sizeVar) node.setBoundVariable?.('fontSize', sizeVar);
+          } catch (err) { misses.push(`${n.name}.literalFont -> ${face.family} ${face.style} ${said} REFUSED (${failureDetail(err)})`); }
           const fn = node.fontName, lh = node.lineHeight;
-          if (!(fn && typeof fn === 'object' && fn.family === face.family && fn.style === face.style) || node.fontSize !== f.size || !(lh && typeof lh === 'object' && lh.unit === 'PIXELS' && lh.value === f.lineHeight))
-            misses.push(`${n.name}.literalFont -> DISCARDED (set ${face.family} ${face.style} ${f.size}/${f.lineHeight})`);
+          if (!(fn && typeof fn === 'object' && fn.family === face.family && fn.style === face.style) || (sizeVar ? !(node.boundVariables as { fontSize?: unknown } | undefined)?.fontSize : node.fontSize !== size) || !(lh && typeof lh === 'object' && lh.unit === line.unit && Math.abs((lh.value ?? 0) - line.value) < 0.01))
+            misses.push(`${n.name}.literalFont -> DISCARDED (set ${face.family} ${face.style} ${said})`);
         }
       }
       // The PLACEHOLDER copy, after the style so it is written on a node already carrying the right font.
@@ -2732,6 +2751,7 @@ const writeComponentSet = async (
       if (ex && node.type !== 'INSTANCE') {
         const planned = new Set(Object.keys(n.bound));
         if (planned.has('strokeWeight')) for (const side of ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight']) planned.add(side);
+        if (n.literalFont?.sizeStyle) planned.add('fontSize');   // bound above, from the text style (#5730)
         for (const field of Object.keys((node.boundVariables ?? {}) as Record<string, unknown>))
           if (!planned.has(field) && field !== 'fills' && field !== 'strokes') node.setBoundVariable?.(field, null);
         // AND A MIN OR MAX SIZE THE PLAN NO LONGER SETS IS CLEARED (#2976). Unbinding leaves the value the binding wrote
@@ -2744,6 +2764,12 @@ const writeComponentSet = async (
           try { node[prop] = null; }
           catch (err) { misses.push(`${n.name}.${prop} -> not cleared (${failureDetail(err)}); it keeps ${String(node[prop])} from an earlier build`); }
         }
+      }
+      // A FIXED MINIMUM HEIGHT (#5730): after the pass above, which leaves the number an unbound floor last held.
+      if (n.minHeight !== undefined) {
+        try { node.minHeight = n.minHeight; }
+        catch (err) { misses.push(`${n.name}.minHeight -> ${n.minHeight} REFUSED (${failureDetail(err)})`); }
+        if (node.minHeight !== n.minHeight) misses.push(`${n.name}.minHeight -> DISCARDED (set ${n.minHeight}, reads ${String(node.minHeight)})`);
       }
 
       // PAINTS — a fourth API shape, and the returned paint must be assigned BACK into the array.
@@ -2881,6 +2907,18 @@ const writeComponentSet = async (
         for (const vec of vecs) {
           const p = paint(n.descendantFills, 'descendantFills');
           if (p) wr(vec as CompNode).fills = [p];
+        }
+      }
+
+      // THE HOST'S INK ON THE NESTED COMPONENT'S WORDS (#3038): on the one text inside, an override on the instance as the
+      // vectors' ink above is, and read back. Lockstep with the paste twin (miss strings byte for byte).
+      if (n.nestTextInk) {
+        const texts = (node.findAll?.((x) => x.type === 'TEXT') ?? []) as CompNode[];
+        const p = texts.length === 1 && paint(n.nestTextInk, 'nestTextInk');
+        if (texts.length !== 1) misses.push(`${n.name}.nestTextInk -> ${n.nestTextInk} (${texts.length} texts inside this node, not one)`);
+        else if (p) {
+          wr(texts[0]).fills = [p];
+          if (!boundPaint(texts[0].fills)) misses.push(`${n.name}.nestTextInk -> DISCARDED (paint set, not retained)`);
         }
       }
 
@@ -3559,6 +3597,11 @@ const writeComponentSet = async (
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.inst?.[p] !== undefined) now.inst = { ...(now.inst ?? {}), [p]: prior.inst[p] };
         else if (now.inst?.[p] !== undefined) { const { [p]: _gone, ...rest } = now.inst; now.inst = Object.keys(rest).length ? rest : undefined; }
+      }
+      // And the ink on the words inside it (#3038): the edit recorded as built would be painted over by the next update.
+      if (!entry.accept && now.ink) for (const p of entry.keep) {
+        if (prior?.ink?.[p] !== undefined) now.ink[p] = prior.ink[p];
+        else delete now.ink[p];
       }
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {

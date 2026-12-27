@@ -223,6 +223,8 @@ export type ShimOpts = {
    *  compute. Unlisted styles read `DEFAULT_STYLE_METRICS`, because on the host every style HAS both; a case
    *  that asserts a height names its own numbers here rather than trusting the default. */
   styleMetrics?: Record<string, { fontSize: number; lineHeight: { unit: 'PIXELS' | 'PERCENT' | 'AUTO'; value?: number } }>;
+  /** #5730: text style name → the variable its size is bound to, by the name `vars` gives it. */
+  styleSizeVars?: Record<string, string>;
   /** VARIABLE MODES THAT MOVE THE TYPE (#5510), opt-in: a collection, its modes in order (the first is the default) and
    *  what each mode gives a text style, as a brand's `script` collection does. A text then reads the metrics of the mode in
    *  force on it: the nearest mode set on it or on anything above it, else the default. As on the host, a detached tree has
@@ -788,7 +790,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
   const windowMembers = new Set(opts.refuseRefsWindow?.members ?? []);
   let windowOpenedAt: number | undefined;
   const unavailable = new Set((opts.unavailableFonts ?? []).map(fontKey));
-  const textStyles = (opts.styles ?? []).map((name) => ({ id: `S:${opts.styleIdPrefix ?? ''}${name}`, name, fontName: opts.styleFont ?? STYLE_FONT }));
+  const textStyles = (opts.styles ?? []).map((name) => ({ id: `S:${opts.styleIdPrefix ?? ''}${name}`, name, fontName: opts.styleFont ?? STYLE_FONT,
+    // #5730: the size a style holds and the variable it is bound to, which a provider's own face reads off the style.
+    fontSize: (opts.styleMetrics?.[name] ?? DEFAULT_STYLE_METRICS).fontSize,
+    ...(opts.styleSizeVars?.[name] ? { boundVariables: { fontSize: { type: 'VARIABLE_ALIAS', id: `V:${opts.styleSizeVars[name]}` } } } : {}) }));
   const fontOfStyle = (id: string): FontName | undefined => textStyles.find((s) => s.id === id)?.fontName;
   // Members LEAVE the page when they join a set, as they do live — otherwise `set.children` and the
   // page disagree about who owns what, which is the state the skip-by-name check reads.
@@ -1801,6 +1806,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
   // VIEW ONTO THE SET-LEVEL PROPERTY'S ONE `defaultValue` (see the accessor below). It is threaded from every
   // call site because `defs` lives inside `combineAsVariants`, below this helper; omitting it (a plain node
   // guard) keeps the pre-#1513 behavior.
+  /** #6660: how a text held its words before a property drove them. */
+  const ownWords = new WeakMap<Node, PropertyDescriptor>();
   const guardRefs = (set: Node, propLookup?: (id: string) => { type: string; defaultValue?: unknown } | undefined): void => {
     for (const n of [set, ...(set.findAll as () => Node[])()]) {
       // #1428 — a node INSIDE a nested instance is a sublayer of ANOTHER component, so it cannot hold one
@@ -1875,6 +1882,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
           const charId = (v ?? {}).characters;
           const pd = charId ? propLookup?.(charId) : undefined;
           if (pd?.type === 'TEXT') {
+            if (!ownWords.has(n)) ownWords.set(n, Object.getOwnPropertyDescriptor(n, 'characters')!);
             Object.defineProperty(n, 'characters', {
               configurable: true, enumerable: true,
               get: () => pd.defaultValue,
@@ -1958,11 +1966,13 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // `_i` is unused since #2645, kept so every call site reads unchanged: the id is now one per component,
         // stable across searches (`componentIdFor`), where it was the search's own counter and two components could
         // share one — which a swap override, whose value IS an id, cannot survive.
+        // A member's key names its set as well: two sets' `state=rest` are two components (#3038).
+        const keyIn = (name: string, owner: { name: string; type: string }): string => `${opts.keyPrefix ?? 'K'}:${owner.type === 'COMPONENT_SET' ? `${owner.name}/` : ''}${name}`;
         const mkRef = (name: string, _i: number, main?: Node, owner: { name: string; type: string } = PAGE_OWNER) => ({
           name, id: componentIdFor(owner.name, name), type: 'COMPONENT',
           // With `identities` a component carries the key its instances' `mainComponent` reads (#2649: a slot's preferred
           // value names a component by key, so a nested component the slot prefers must have one, as on a real file).
-          ...(opts.identities ? { key: `${opts.keyPrefix ?? 'K'}:${name}` } : {}),
+          ...(opts.identities ? { key: keyIn(name, owner) } : {}),
           createInstance: () => {
             const inst = created(mkNode('INSTANCE')); const vec = mkNode('VECTOR'); inst.findOne = () => null;
             // #2456 — ITS TEXT LAYERS, reached by a search as on the host, never as children (an instance's contents
@@ -1975,10 +1985,23 @@ export const makeShim = (opts: ShimOpts = {}) => {
             }
             const textsOf = (): Node[] => {
               const live = inst._liveMain as Node | undefined;
-              const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown }): Node => ({ name, type: 'TEXT', fontSize: m.fontSize, lineHeight: m.lineHeight }) as unknown as Node;
+              // #3038 — ONE LAYER PER TEXT, KEPT, as the host keeps it: its paint is the main's until one is written here, and then
+              // its own, which `overrides` lists (`figmaInstances`). A swap to another main has other texts, so what was written goes.
+              const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown; fills?: unknown; fontName?: unknown; id?: unknown }, key: unknown = name): Node => {
+                if (!inst._innerTexts) Object.defineProperty(inst, '_innerTexts', { enumerable: false, value: new Map() });
+                const kept = inst._innerTexts as Map<unknown, Node>;
+                let t = kept.get(key);
+                if (!t) {
+                  t = { name, type: 'TEXT', id: `I${String(inst.id)};${String(m.id ?? name)}`, get fontSize() { return m.fontSize; }, get lineHeight() { return m.lineHeight; }, get fontName() { return m.fontName; },
+                    get fills() { return '_ink' in this ? (this as Node)._ink : m.fills; }, set fills(v: unknown) { Object.defineProperty(this, '_ink', { configurable: true, enumerable: false, writable: true, value: v });
+                      inst._words = { ...(inst._words as object | undefined), [name]: v }; } } as unknown as Node;   // where `reach-draw.ts` sees the write
+                  kept.set(key, t);
+                }
+                return t;
+              };
               if (!live) return Object.keys(opts.compTexts?.[owner === PAGE_OWNER ? name : owner.name] ?? {}).map((k) => layer(k, DEFAULT_STYLE_METRICS));
               const out: Node[] = [];
-              const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) { if (c.type === 'TEXT') out.push(layer(String(c.name), c as never)); else if (c.type === 'INSTANCE') out.push(...((c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT'))); else take(c); } };
+              const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) { if (c.type === 'TEXT') out.push(layer(String(c.name), c as never, c)); else if (c.type === 'INSTANCE') out.push(...((c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT'))); else take(c); } };
               const outer = readFrom;
               readFrom ??= inst;
               try { take(live); } finally { readFrom = outer; }
@@ -2012,10 +2035,15 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // whose size the file cannot read would not.
             // #3148 — a main this run holds is read by its name NOW, as Figma's live node is: an update that renames the
             // component (or its set) in place leaves the instance pointing at it under the new name. A catalog name has none.
-            const mainNow = { type: 'COMPONENT', ...(opts.identities ? { key: `${opts.keyPrefix ?? 'K'}:${name}` } : {}), ...(main ? { width: main.width, height: main.height } : {}) };
+            const mainNow = { type: 'COMPONENT', ...(opts.identities ? { key: keyIn(name, owner) } : {}), ...(main ? { width: main.width, height: main.height } : {}) };
             const ownerNode = main?.parent as Node | null | undefined;
             Object.defineProperty(mainNow, 'name', { enumerable: true, get: () => (main ? String(main.name) : name) });
             if (main) Object.defineProperty(mainNow, 'id', { enumerable: false, get: () => main.id });
+            // #3038 — and its texts, those inside what it nests included, as the host's own `findAll` reaches them.
+            if (main) Object.defineProperty(mainNow, 'findAll', { enumerable: false, value: (f: (x: Node) => boolean): Node[] => {
+              const texts = (n: Node): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => (c.type === 'TEXT' ? [c] : c.type === 'INSTANCE' ? (c.findAll as (g: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT') : texts(c)));
+              return texts(main).filter(f);
+            } });
             // #4070 — and the property definitions Figma's live node holds: a variant's on its set (`parent`), a plain
             // component's on itself. Non-enumerable, so the descriptor still serializes as before.
             const defsOn = (o: object, holder: Node | null | undefined): object => Object.defineProperty(o, 'componentPropertyDefinitions', { enumerable: false, get: () => holder?.componentPropertyDefinitions });
@@ -2648,7 +2676,17 @@ export const makeShim = (opts: ShimOpts = {}) => {
         delete defs[key];
         for (const n of (set.findAll as () => Node[])()) {
           const refs = n.componentPropertyReferences as Record<string, string> | null;
-          if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) delete refs[f];
+          if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) {
+            delete refs[f];
+            // #6660: a text it drove keeps the words it showed, as its own. Left as the view above, a write to one would reach
+            // every text the property had driven.
+            const own = f === 'characters' ? ownWords.get(n) : undefined;
+            if (own) {
+              let words = n.characters;
+              ownWords.delete(n);
+              Object.defineProperty(n, 'characters', { configurable: true, enumerable: true, get: () => words, set: (v: unknown) => { if (own.set) { own.set.call(n, v); words = own.get!.call(n); } else words = v; } });
+            }
+          }
         }
       };
       set.declaredIds = () => Object.keys(defs);
@@ -2779,7 +2817,14 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
   });
   return new Proxy(raw, {
     get(t, k, r) {
-      if (k === 'overrides') return over.size ? [{ id: t.id, overriddenFields: [...over] }] : [];
+      if (k === 'overrides') {
+        // #3038: a text inside whose paint was written here, listed under its own id, as the host lists a sublayer's.
+        const live = t._liveMain as Node | undefined, texts = new Set<unknown>();
+        const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) if (c.type === 'TEXT') texts.add(c); else if (c.type !== 'INSTANCE') take(c); };
+        if (live) take(live);
+        const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => '_ink' in x && (!live || texts.has(m)));
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: ['fills', 'boundVariables'] }))];
+      }
       if (k === 'boundVariables') return bvView;
       // `mainComponent` is the live main on the host, so its own bindings read from it.
       if (k === 'mainComponent') {

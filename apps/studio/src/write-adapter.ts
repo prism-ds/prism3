@@ -809,6 +809,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const whole = r && [r.changed, r.left, r.unchanged, r.partly, r.notReached, r.kept].every((x) => count(x) !== null) && Array.isArray(r.misses);
     return { ...verdict('remap-result', m, '✓ remapped', '✗ nothing was remapped'), causes: causesOf(m.causes), result: whole ? r as RemapShown : null };
   } : null,
+  // #4882: what each Docs output is in this file. No screen reads it until Docs is one page (build brief PR 3).
+  'docs-state': null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {

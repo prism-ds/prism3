@@ -2007,7 +2007,16 @@
             ]
           }
         ],
-        "properties": [],
+        "properties": [
+          {
+            "name": "description",
+            "type": "BOOLEAN"
+          },
+          {
+            "name": "↳ description text",
+            "type": "TEXT"
+          }
+        ],
         "doc": "https://github.com/prism-ds/prism3/blob/main/packages/engine/out/components/choice-tile-group.md"
       },
       {
@@ -3733,6 +3742,10 @@
         ],
         "properties": [
           {
+            "name": "icon",
+            "type": "BOOLEAN"
+          },
+          {
             "name": "title",
             "type": "BOOLEAN"
           },
@@ -3750,10 +3763,6 @@
           },
           {
             "name": "↳ link",
-            "type": "BOOLEAN"
-          },
-          {
-            "name": "icon",
             "type": "BOOLEAN"
           },
           {

@@ -33,6 +33,8 @@ export interface FactNode {
   fills?: FactPaint[]; strokes?: FactPaint[];
   /** On an instance: the color this component sets inside it, and every other field it sets on layers inside, by layer. */
   inner?: FactPaint[]; inside?: string[];
+  /** #3038: the color set here on the words inside a nested component. */
+  words?: FactPaint[];
   main?: FactMain; exposed?: true;
   /** What the host would not say, each with the field. */
   unread?: string[];

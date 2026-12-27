@@ -63,7 +63,7 @@ Use for a query that finds or filters: a site search, a search within a section,
 - **Focus:** The input takes TextField's 2px focus edge, in place of its border. The clear button takes its own focus ring, and pressing it moves focus back to the input.
 - **Screen readers:** searchbox (native `<input type="search">`), plus a native `<button type="button">` to clear it
 
-  The host wires the label, aria-describedby and aria-invalid as TextField does. A hidden label stays in the DOM, visually hidden, never display: none. The clear button carries aria-label="Clear search" and aria-controls naming the input; the cleared state is announced once through the app's shared polite live region: "Search cleared". While results load, aria-busy.
+  The host wires the label, aria-describedby and aria-invalid as TextField does. A hidden label stays in the DOM, visually hidden, never display: none. The clear button carries aria-label="Clear search" and aria-controls naming the input; the cleared state is announced once through the app's shared polite live region: "Search cleared". While a modal dialog is open, use the dialog's message region, not the toast's. Clear the message when it no longer applies. While results load, aria-busy.
 
 ### WCAG
 

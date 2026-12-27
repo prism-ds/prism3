@@ -186,6 +186,8 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   const ports: ReadPorts = {
     varName: (id) => varById.get(id) ?? null,
     styleName: (id) => styleById.get(id) ?? null,
+    // #5730: a text style's own size and the variable it is bound to, off the host's style.
+    styleSize: (name) => { const t = texts.find((x) => x.name === name) as { fontSize?: number; boundVariables?: { fontSize?: { id: string } } } | undefined; return t?.fontSize ? { size: t.fontSize, variable: t.boundVariables?.fontSize?.id ?? null } : null; },
     componentName: (key) => nameByKey.get(key) ?? null,
     componentById: (id) => nameById.get(id) ?? null,
   };
@@ -291,6 +293,11 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
     const first = Array.isArray(arr) ? (arr[0] as { boundVariables?: { color?: { id?: unknown } } } | undefined) : undefined;
     const id = first?.boundVariables?.color?.id;
     return typeof id === 'string' ? ports.varName(id) : null;
+  };
+  /** The color of the words inside an instance, where the host wrote one (#3038). */
+  const wordsInk = (n: HostNode): string | null => {
+    const texts = (n as { findAll?: (f: (x: HostNode) => boolean) => HostNode[] }).findAll?.((x) => String(x.type) === 'TEXT') ?? [];
+    return texts.map((t) => paintVar(t.fills)).find((v) => v !== null) ?? null;
   };
   /** The ink on the first VECTOR inside an instance: another component's insides, which the walk does not enter. */
   const instanceInk = (n: HostNode): string | null => {
@@ -462,7 +469,7 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
     for (const [k, t] of [['fill', want.fill], ['ink', want.ink], ['stroke', want.stroke]] as const) {
       if (!t) continue;
       facts.claimed++;
-      const host = paintVar(k === 'stroke' ? n.strokes : n.fills);
+      const host = k === 'ink' && String(n.type) === 'INSTANCE' ? wordsInk(n) : paintVar(k === 'stroke' ? n.strokes : n.fills);
       if (!varIs(host, t)) miss(h.name, part.part, k, t, `host ${k === 'stroke' ? 'strokes' : 'fills'} ${host}`);
     }
     // A drawn glyph's fill is on the geometry the importer made inside it; an instance's is on the VECTORs inside

@@ -25,7 +25,7 @@
 import type { AxisKind, ComponentDef, LiteralEntry, LiteralFont, NestVariantWhen, NestVariantWhere, PartDef } from './component-schema';
 import { axisKindOf, weightGroupsOf, densitySizeValues, densitySpacingKeys, visibleGapKeys, fillKey, gridColumnAxis, fillPaintKey, paintKeyPlaceholders, parseRatio, PRIMARY_PAINT_SLOTS, STROKE_PAINT_SLOTS, replacesCandidates, STATE_GATE, statesOf, whenStates, variantsOf, slotAxisFigmaName, variantAxisFigmaName, swapPart, swapFigmaName, textFigmaName, booleanPartsOf, booleanFigmaName, booleanDefault, figmaVariantCount, figmaAxisNames, isExcludedCoordinate } from './component-schema';
 import type { ControlShape, FieldStyle, SearchFieldStyle, TagStyle, DialogTitleSize, BannerStyle, CurrentIndicator, ButtonIcons, ButtonContentSize, ButtonLabelWeight, ButtonTextHover, ButtonBorderWeight, Density } from './scale';
-import { buttonMinWidth, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
+import { buttonMinWidth, componentSizes, CURRENT_INDICATOR_PARTIAL_SHARE, DEFAULT_MIN_WIDTH_MULTIPLIER, densitySpacingStep, ICON_SIZES, ratioMinWidth, spacePx, strokeWeightPx, visibleGapStep } from './scale';
 // #1602 — the weight-role ladder and the default per-category weights, for resolving a component's
 // weight INTENT against a brand's available roles. Value + type imports from `theme.ts`, which imports
 // nothing back from here (no cycle); `theme.ts` already bundles into the plugin alongside this file.
@@ -155,7 +155,11 @@ export type FigmaNodePlan = {
   /** A LITERAL FONT (#2343 PR 5): the face, size and line height a provider fixes, written onto the text node in
    *  place of a text style. The executors load `family`/`style`, fall back to `fallback` when the face is not
    *  installed, and report which one landed. Present INSTEAD of `textStyle`, never beside it. */
-  literalFont?: LiteralFont;
+  literalFont?: LiteralFont & {
+    /** The text style whose SIZE the face takes (#5730, `LiteralFont.followsType`): the part's own `type`, resolved. An
+     *  executor binds the variable that style's size binds, so a size that changes with the brand or the script moves both. */
+    sizeStyle?: string;
+  };
   /** A LINEAR GRADIENT fill (#1318) — a box's `fill` at a coordinate its `PartDef.gradient` names. A SIXTH
    *  API shape, and its own field for the reason `paints` is: a gradient is a `GradientPaint` whose STOPS
    *  carry the variable bindings (`ColorStop.boundVariables.color`, via `createVariableAlias`), and
@@ -215,6 +219,9 @@ export type FigmaNodePlan = {
    *  `on-fill` / `text.rest` and reaches the vector as a per-instance override. Verified to survive
    *  `createComponentFromNode` and nesting one level deeper into an instance. */
   descendantFills?: string;
+  /** For a `NESTED_INSTANCE`: the HOST's ink for the one TEXT inside it (#3038, `PartDef.hostInk: 'label'`), written on that
+   *  text as a per-instance override, as `descendantFills` is on the vectors. Carried only by a part that declares it. */
+  nestTextInk?: string;
   /** For a `NESTED_INSTANCE`: the NAME of the component to instantiate, and the whole reason this node
    *  type exists. A name for the same reason `bound` holds names — the plan is brand-invariant.
    *
@@ -522,6 +529,9 @@ export type FigmaNodePlan = {
    *  `layoutMode` branch, where Figma accepts a minimum width. See `PartDef.minWidth` for why a `select`
    *  gets a min-width and not a bound `width`. */
   minWidth?: number;
+  /** For a `box`: a literal minimum HEIGHT in px, in place of the bound `minHeight` (#5730, `PartDef.minHeightPx`): the
+   *  third party's floor where the brand's own height falls under it. Never beside `bound.minHeight`. */
+  minHeight?: number;
   /** For a ROOT `box` whose `fill` has no placement inside its own def (#1757): the literal px width the
    *  component is BUILT at. The root's x mode projects FIXED beside it, and each executor RESIZES the frame
    *  to it inside the \`layoutMode\` branch, before the layout is written — Figma switches a resized axis to
@@ -765,6 +775,9 @@ export type AnatomyPlan = {
    *  left-to-right set's (#5510, owner decision 2026-12-22, Q-RC1 A). `planSetProperties` reads layer order, which a
    *  reversed row turns around, so it sorts by this where a plan carries it. No left-to-right plan does. */
   propertyOrder?: string[];
+  /** The Figma name of the switch the panel lists first (#5577, `figmaProperties.panelFirst`), on the plan for `gridAxis`'s
+   *  reason. Omitted where the def names none. */
+  panelFirst?: string;
   /** Carried onto the plan rather than dropped, so the ceilings travel WITH the artifact that
    *  fails to honor them. A plan whose `codeOnly` is empty is claiming Figma holds everything. */
   codeOnly: string[];
@@ -1178,6 +1191,13 @@ const nestPreferOf = (defId: string, part: string, p: PartDef): string => {
   for (const k of Object.keys(p.overrides?.texts ?? {})) if (!d.figmaProperties.texts?.[k]) return fail(`has no text property '${k}' to override`);
   for (const k of Object.keys(p.overrides?.swaps ?? {})) if (!d.figmaProperties.swaps?.[k]) return fail(`has no swap property '${k}' to override`);
   return id;
+};
+
+/** A nest whose words take the host's ink (#3038, `hostInk: 'label'`), checked against the registry: the ink lands on the one
+ *  text the nested component draws, so one with none, or several, is refused. */
+const oneTextOf = (defId: string, part: string, p: PartDef): void => {
+  const texts = Object.entries(componentDefs.find((x) => x.id === p.nests)?.anatomy?.parts ?? {}).filter(([, q]) => q.kind === 'text').map(([n]) => n);
+  if (texts.length !== 1) throw new Error(`${defId}: anatomy part '${part}' pushes its label ink into '${p.nests}', which draws ${texts.length} texts [${texts.join(', ')}] and must draw one (#3038)`);
 };
 
 /**
@@ -1945,6 +1965,8 @@ export const figmaAnatomyPlan = (
     if (px === undefined) throw new Error(`${def.id}: part '${part}' has a per-size ${what} with no entry for size '${size}'`);
     return px;
   };
+  /** The literal minimum height at this plan's size (#5730), where the brand's own height falls under a third party's. */
+  const leastPx = (p: PartDef): number | undefined => (size === undefined ? undefined : p.minHeightPx?.[size]);
   const parentOf = parentsOf(def);
   // IS THIS BOX FLUSH at this coordinate (#2350): its `flush.axis` holds `flush.value`. A coordinate that does not
   // give the axis is the box as authored, the conservative reading `positionOf` takes.
@@ -2056,7 +2078,7 @@ export const figmaAnatomyPlan = (
       if (p.rowGap) bound.counterAxisSpacing = varOf(p.rowGap);
       if (p.height) bound.height = varOf(p.height);
       // A token-bound height FLOOR: the row still hugs, and measures max(floor, tallest child).
-      if (p.minHeight) bound.minHeight = varOf(p.minHeight);
+      if (p.minHeight && !leastPx(p)) bound.minHeight = varOf(p.minHeight);
       // A token-bound width FLOOR (`minWidthKey`): the row still hugs, and measures max(floor, content).
       if (p.minWidthKey) bound.minWidth = varOf(p.minWidthKey);
       // A SQUARE box binds one key to both axes (IconButton's control). The same two-axes-one-variable
@@ -2191,7 +2213,9 @@ export const figmaAnatomyPlan = (
       literal = def.literal!.entries[key];
       if (!literal) throw new Error(`${def.id}: anatomy part '${name}' reads literal '${p.literal}' at ${JSON.stringify(paintCoord)}, and the literal record has no entry '${key}'`);
     }
-    const literalFont = p.literal === 'label' ? literal?.font : undefined;
+    const ownFont = p.literal === 'label' ? literal?.font : undefined;
+    if (ownFont?.followsType && !p.type) throw new Error(`${def.id}: anatomy part '${name}' has a literal font that follows its type, and binds no 'type'`);
+    const literalFont = ownFont?.followsType ? { ...ownFont, sizeStyle: figmaTextStyleName(resolveKey(p.type!, 'type')) } : ownFont;
     const literalTint = p.literal === 'mark' ? literal?.markTint : undefined;
     let textStyle: string | undefined;
     // A literal font REPLACES the type binding at this member: the provider fixes the face. A TEXT part only (#3783):
@@ -2219,6 +2243,7 @@ export const figmaAnatomyPlan = (
     const paints: { fills?: string; strokes?: string } = {};
     let gradientFill: FigmaNodePlan['gradientFill'];
     let descendantFills: string | undefined;
+    let nestTextInk: string | undefined;
     if (p.kind === 'box') {
       // THIS LINE USED TO READ `p.kind === 'box' && p.role === 'target'`, and that was #933: `role`
       // answers "what does the user click", and it was also deciding "what carries colour". The two
@@ -2324,8 +2349,9 @@ export const figmaAnatomyPlan = (
       // as a glyph part of the host would resolve it, so the disabled branch asks for the on-fill form where the host's
       // disabled fill lands. Where the host keys nothing for the slot at this coordinate, nothing is pushed and the
       // nested component's own ink stands. The ink rides `descendantFills` on the NESTED_INSTANCE, which both executors
-      // already paint on every VECTOR inside the node (#2380), so no executor code moves.
-      descendantFills = paintOf(p.hostInk);
+      // already paint on every VECTOR inside the node (#2380). The words' ink (#3038) rides `nestTextInk` instead.
+      if (p.hostInk === 'label') { oneTextOf(def.id, name, p); nestTextInk = paintOf('label'); }
+      else descendantFills = paintOf(p.hostInk);
     }
 
     // The placeholder lands only on a TEXT node, and only where the def declares a TEXT property for
@@ -2528,6 +2554,7 @@ export const figmaAnatomyPlan = (
       // A FLUSH box (#2350) has none: it hugs its content, so a floor wider than the label never leaves slack
       // between the label and the edge it aligns to. Its height, and so its hit target, is unchanged.
       ...(p.kind === 'box' && p.minWidth !== undefined && !isFlush(p) ? { minWidth: minWidthAt(name, p.minWidth) } : {}),
+      ...(leastPx(p) !== undefined ? { minHeight: leastPx(p) } : {}),
       // THE RESERVED SIDES (#1667), computed with the padding above — see `paddingPx`.
       ...(Object.keys(paddingPx).length ? { paddingPx } : {}),
       // THE BORDER IN LAYOUT (#4599), computed above — see the field.
@@ -2670,6 +2697,7 @@ export const figmaAnatomyPlan = (
       ...(gradientFill ? { gradientFill } : {}),
       // An inset instance's ink travels with it, onto the child (below): the wrapper frame draws nothing.
       ...(descendantFills && glyphInset === undefined ? { descendantFills } : {}),
+      ...(nestTextInk ? { nestTextInk } : {}),
       ...(p.layout
         ? {
             layoutMode: p.layout.direction === 'row' ? ('HORIZONTAL' as const) : ('VERTICAL' as const),
@@ -2735,6 +2763,7 @@ export const figmaAnatomyPlan = (
     codeOnly: codeOnlyText(a.codeOnly),
     derived: { ...(a.derived ?? {}) },
     ...(def.figmaProperties?.gridAxis ? { gridAxis: def.figmaProperties.gridAxis } : {}),
+    ...(def.figmaProperties?.panelFirst ? { panelFirst: booleanFigmaName(def.figmaProperties.panelFirst, def.figmaProperties.booleans![def.figmaProperties.panelFirst]!) } : {}),
     ...(def.figmaProperties?.pressState ? { pressState: def.figmaProperties.pressState } : {}),
     footprintVaries: [...(def.figmaProperties?.footprintVaries ?? [])],
     ...(() => {
@@ -3386,6 +3415,21 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
 // projector stays a pure function of its def. It replaces the density window padding used to ride on as
 // `size.<rung>.padding-*`; heights keep that window.
 
+/** `PartDef.leastHeight` against the heights a brand has at `density` (#5730). Returns the same object where nothing is under. */
+const applyLeastHeight = (def: ComponentDef, density: Density): ComponentDef => {
+  const heights = new Map<string, number>(componentSizes(density).map((z) => [`size.${z.name}.height`, z.height] as const));
+  let parts = def.anatomy?.parts;
+  for (const [name, p] of Object.entries(def.anatomy?.parts ?? {})) {
+    if (!p.leastHeight) continue;
+    const under = Object.entries(p.leastHeight).filter(([size, least]) => {
+      const ref = def.tokens[p.minHeight!.replace('{size}', size)];
+      return least > must(heights.get(String(ref)), `${def.id}: '${name}' has a least height at ${size} over '${ref}', which is no control height`);
+    });
+    if (under.length) parts = { ...parts, [name]: { ...p, minHeightPx: Object.fromEntries(under) } as PartDef };
+  }
+  return parts === def.anatomy?.parts ? def : { ...def, anatomy: { ...def.anatomy!, parts: parts! } };
+};
+
 /**
  * Materialize a def's spacing for a brand's density. Identity at `comfortable` and for a def that names no
  * `densitySpacing` (it returns the same object, so every comfortable plan is byte-identical). At `compact`
@@ -3398,8 +3442,12 @@ export const applyButtonLayout = (def: ComponentDef, layout: ButtonLayout, px: (
  * Per-mode density (`modeLevers.<mode>.density`) does NOT reach this: a Figma component binds one `space/*`
  * variable per side, and the space collection is density-free, so a mode that runs a different density
  * moves its heights (`size.*.height` carries the per-mode value) and keeps the brand's baseline spacing.
+ *
+ * It also settles `leastHeight` (#5730), at every density: where a size's height token is lower than the least it names, the
+ * least is written as the built number (`minHeightPx`).
  */
 export const applySpacingDensity = (def: ComponentDef, density: Density): ComponentDef => {
+  def = applyLeastHeight(def, density);
   if (density === 'comfortable' || !def.densitySpacing?.length) return def;
   const tokens = { ...def.tokens };
   for (const k of densitySpacingKeys(def)) {
@@ -3860,7 +3908,7 @@ export const planBoundVars = (n: FigmaNodePlan): string[] =>
 
 /** This node's own paint variables (not its children's). */
 const paintVarsOwn = (n: FigmaNodePlan): string[] =>
-  [n.paints?.fills, n.paints?.strokes, n.descendantFills, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)].filter((x): x is string => !!x);
+  [n.paints?.fills, n.paints?.strokes, n.descendantFills, n.nestTextInk, ...(n.gradientFill?.stops ?? []).map((s) => s.variable)].filter((x): x is string => !!x);
 
 /** Every variable name a plan REFERENCES without binding — the two geometry names Figma's `x`/`y`
  *  cannot bind but which the payload still resolves by name to read values from.
@@ -4043,6 +4091,9 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   for (const r of rest) if (slotSwitches.has(r.name)) emit(r);
   // Slots last: Figma places a slot's property where its node creates it, so the order here is the read-back's.
   for (const p of all) if (p.type === 'SLOT') grouped.push(p);
+  // The one switch a def puts at the top (#5577, `figmaProperties.panelFirst`).
+  const lead = grouped.findIndex((p) => p.name === plans[0]?.panelFirst);
+  if (lead > 0) grouped.unshift(...grouped.splice(lead, 1));
   // A right-to-left set lists its properties as the left-to-right set does (#5510, `AnatomyPlan.propertyOrder`).
   const order = plans[0]?.propertyOrder;
   if (!order) return grouped;
@@ -4050,9 +4101,9 @@ export const planSetProperties = (plans: AnatomyPlan[]): FigmaPropertyPlan[] => 
   return grouped.sort((a, b) => at(a) - at(b));
 };
 
-/** Every Figma text style a plan applies. */
+/** Every Figma text style a plan applies, or reads a size from (#5730). */
 export const planTextStyles = (n: FigmaNodePlan): string[] =>
-  [...(n.textStyle ? [n.textStyle] : []), ...n.children.flatMap(planTextStyles)];
+  [...(n.textStyle ? [n.textStyle] : []), ...(n.literalFont?.sizeStyle ? [n.literalFont.sizeStyle] : []), ...n.children.flatMap(planTextStyles)];
 
 /** Every Figma effect style a plan applies. Its own walker, matching `planTextStyles` — see
  *  `FigmaNodePlan.effectStyle` for why the three namespaces stay apart. */
