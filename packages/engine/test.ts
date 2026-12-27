@@ -4544,10 +4544,10 @@ it03: {
       .map((n) => (buildTree(t).tree as any)[Object.keys(buildTree(t).tree)[0]].control?.size?.[n]?.dot?.$extensions?.prism3?.px ?? 'x')
       .join('/');
     const dotLadders = { 'ref-legacy': dotLadder(refLegacyTheme()), compact: dotLadder(compact), harbor: dotLadder(harbor), 'ref-standard': dotLadder(refStandard) };
-    // ref-legacy is off this comparison since #3086: the reference brand sets a 70% radio dot (12/14/16), so its dot is no
+    // ref-legacy is off this comparison since #3086: the reference brand sets a 70% radio dot (10/14/16), so its dot is no
     // longer the density ladder's half. harbor and ref-standard, at the default, still are; #3086's own gates hold ref-legacy's.
-    ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders["ref-standard"] === dotLadders.harbor && dotLadders['ref-legacy'] === '12/14/16',
-      `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/ref-standard 8/10/12, and ref-legacy's 70% radio dot is 12/14/16 (#3086) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
+    ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders["ref-standard"] === dotLadders.harbor && dotLadders['ref-legacy'] === '10/14/16',
+      `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/ref-standard 8/10/12, and ref-legacy's 70% radio dot is 10/14/16 (#3086, #6677) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
 
     // ---- AND THE CONSUMER HALF (#910): a def must READ the varying family, not the invariant one ----
     // Everything above is about the token TIER — that `control.size.*` moves with brand density and that
@@ -9229,7 +9229,7 @@ arm: {
     `badge dot: a fixed square bound to space.100, present only at type dot (${dotPart?.size} → ${badgeDef.tokens[dotPart?.size]})`);
   // #3226 (Q3226.1 A): the dot as EMITTED is 8px in every brand and at every density. The 8 is the owner's figure, typed
   // here; the px is read from each brand's built tree through whatever token the def binds, so a rebind to a token that
-  // follows the brand's radio-dot share (the reference brand's is 12px) or its density (6px at compact) fails, naming
+  // follows the brand's radio-dot share (the reference brand's is 10px) or its density (6px at compact) fails, naming
   // the brand. The emitted brands at their own density, then the example inputs rebuilt at each density.
   {
     const dotRef = String(badgeDef.tokens[dotPart?.size] ?? '');
@@ -20419,24 +20419,25 @@ arm: {
 }
 
 // (19h) #3086 — THE RADIO DOT SETTING (owner decision Q816 A, no new token, 2026-10-27). `radioDot` sets
-// `control.size.{sm,md,lg}.dot` to a share of the box edge (50 default = half, then 60/70/80), snapped to the 2px
-// sub-grid and capped at the box minus its ring. The reference brand sets 70%: 14px at medium.
+// `control.size.{sm,md,lg}.dot` to a share of the box edge (50 default = half, then 60/70), snapped to the 2px
+// sub-grid and capped 1px inside the ring (#6677, owner Q-RD1 A, which also dropped 80). The reference brand sets 70%: 14px at medium.
 //
 // INDEPENDENCE (docs/34). Every expected number here is a HAND-PINNED literal or is read from a different emitted
 // node than the one under test, never from `radioDotPx` or `controlSizes`:
-//   G1 the reference brand's sm/md/lg dot px are the literals 12/14/16, read from the DTCG tree (its `$value`,
+//   G1 the reference brand's sm/md/lg dot px are the literals 10/14/16, read from the DTCG tree (its `$value`,
 //      resolved through the alias if it is one) and from the Figma `control` collection, for the legacy fixture
 //      (`refLegacyThemeFrom`) and the redesign seed (`examples/ref-legacy-redesign.design.md`) alike.
 //   G2 every brand at the default: its dot is half its box (both px read off the tree), its dot leaf carries the
 //      #910 prose and no `share`/`offScale`, and a build with `radioDot: 50` written out is byte-identical to the
 //      unset build, tree and Figma control collection both. Corpus = the token-contract corpus less ref-legacy, plus every
 //      example brand that leaves the setting unset.
-//   G3 the share reaches EVERY size: synthetic brands at 60/70/80 × compact/comfortable/spacious, each rung's dot
-//      against a table worked by hand (nearest even px of edge × share, capped at edge − 4).
-//   G4 the dot never covers the ring: dot ≤ box − 2 × ring at every share, density and rung, the ring's px read
+//   G3 the share reaches EVERY size: synthetic brands at 50/60/70 × compact/comfortable/spacious, each rung's dot
+//      against a table worked by hand (nearest even px of edge × share, capped at edge − 6).
+//   G4 the space between the dot and the inside of the ring, per side, is the px typed in a second table, never
+//      under 1, at every share, density and rung (#6677). The ring's px is read
 //      from the emitted `border-width.thick` leaf and Radio.Control's own `border-width` binding, not from scale.ts.
 //   G5 a mode with its own density (`modeLevers.dark.density`) carries the share: dark's dots, read from the leaf's
-//      `modes.dark` entry, against the same hand table, and inside dark's own box minus the ring.
+//      `modes.dark` entry, against the same hand table, and 1px or more inside dark's own ring.
 //   G6 the Figma line names the share: the reference brand's three dot lines and a default brand's, hand-written,
 //      read from the emitted Figma control collection.
 //
@@ -20448,8 +20449,8 @@ arm: {
 //      #910 prose for every default brand.
 //   M4 (G3) `controlSizes` applies the share at md only (`i === 1 ? radioDotPx(…) : height * 0.5`). G3 fails BY
 //      NAME at sm and lg for every share and density.
-//   M5 (G4) `radioDotPx` loses its cap (`Math.min(…, edge − 2 × ring)`). G4 fails BY NAME (compact 80% sm 10 > 8),
-//      and G3 too.
+//   M5 (G4) `radioDotPx` loses the 1px (`RADIO_DOT_GAP_PX = 0`, the cap before #6677). G4 fails BY NAME (compact 60% sm,
+//      0px), and G1, G3, G5 and G6 too.
 //   M6 (G5) `brandTheme`'s per-mode ladder drops the share (`controlsByMode[m] = controlSizes(lev.density)`). G5 fails
 //      BY NAME for all three mode brands (dark at the default half, e.g. 6/8/10 for compact).
 //   M7 (G6) `emit-figma-dims` stops passing `dotShare` to the Figma line. G6 fails BY NAME at sm/md/lg for the
@@ -20471,7 +20472,7 @@ arm: {
     buildFigmaDims(theme).control.variables.find((v: any) => v.name.endsWith(`control/size/${r}/dot`))?.value ?? NaN);
   const seedInput = (): BrandInput => parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input as BrandInput;
 
-  // G1 — the reference brand: 12/14/16, the owner's 14 at medium.
+  // G1 — the reference brand: 10/14/16, the owner's 14 at medium. Small was 12 until #6677, touching the ring.
   const refs: [string, Theme | undefined][] = [
     ['ref-legacy (legacy fixture)', exampleTheme('ref-legacy', refLegacyTheme)],
     ['ref-legacy-redesign (seed)', exampleTheme('ref-legacy-redesign', () => brandTheme(seedInput()))],
@@ -20479,8 +20480,8 @@ arm: {
   for (const [id, theme] of refs) {
     if (!theme) continue;
     const got = dots(theme).map((d) => d.dot).join('/'); const fig = figmaDots(theme).join('/');
-    ok(got === '12/14/16' && fig === '12/14/16',
-      `#3086 G1: ${id}: the radio dot at sm/md/lg is 12/14/16 (70% of 16/20/24, md 14 the owner's), in DTCG and in the Figma control collection (DTCG ${got}, Figma ${fig})`);
+    ok(got === '10/14/16' && fig === '10/14/16',
+      `#3086 G1: ${id}: the radio dot at sm/md/lg is 10/14/16 (70% of 16/20/24, 1px or more inside the ring, md 14 the owner's), in DTCG and in the Figma control collection (DTCG ${got}, Figma ${fig})`);
   }
 
   // G2 — every brand at the default is byte-identical: half the box, the #910 line, and 50 written out = unset.
@@ -20508,16 +20509,22 @@ arm: {
       `#3086 G2: ${id}: radioDot 50 written out is byte-identical to unset, DTCG tree and Figma control collection`);
   }
 
-  // G3 — the share reaches every size. Worked by hand: nearest even px of edge × share, at most edge − 4.
+  // G3 — the share reaches every size. Worked by hand: nearest even px of edge × share, at most edge − 6.
   //   compact 12/16/20 · comfortable 16/20/24 · spacious 20/24/28.
   const HAND: Record<string, Record<number, string>> = {
-    compact: { 60: '8/10/12', 70: '8/12/14', 80: '8/12/16' },
-    comfortable: { 60: '10/12/14', 70: '12/14/16', 80: '12/16/20' },
-    spacious: { 60: '12/14/16', 70: '14/16/20', 80: '16/20/22' },
+    compact: { 50: '6/8/10', 60: '6/10/12', 70: '6/10/14' },
+    comfortable: { 50: '8/10/12', 60: '10/12/14', 70: '10/14/16' },
+    spacious: { 50: '10/12/14', 60: '12/14/16', 70: '14/16/20' },
+  };
+  // The space between the dot and the inside of the 2px ring, per side: (edge − 4 − dot) / 2, by hand.
+  const GAP: Record<string, Record<number, string>> = {
+    compact: { 50: '1/2/3', 60: '1/1/2', 70: '1/1/1' },
+    comfortable: { 50: '2/3/4', 60: '1/2/3', 70: '1/1/2' },
+    spacious: { 50: '3/4/5', 60: '2/3/4', 70: '1/2/2' },
   };
   const BASE: BrandInput = { id: 'dotshare', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
   const synth: { id: string; share: number; density: string; theme: Theme }[] = [];
-  for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const share of [60, 70, 80] as const) {
+  for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const share of [50, 60, 70] as const) {
     const id = `dot-${density}-${share}`;
     const theme = exampleTheme(id, () => brandTheme({ ...BASE, id, density, radioDot: share } as BrandInput));
     if (!theme) continue;
@@ -20530,16 +20537,19 @@ arm: {
   }
   ok(synth.length === 9, `#3086 G3: all nine share × density brands built (${synth.length})`);
 
-  // G4 — the dot never covers the ring. The ring's px from the emitted token Radio's ring binds.
+  // G4 — at least 1px between the dot and the ring (#6677). The ring's px from the emitted token Radio's ring binds.
   const ringKey = radioControl.tokens['border-width'];
   ok(ringKey === 'border-width.thick' && radioControl.anatomy.parts.control.strokeWidth === 'border-width',
     `#3086 G4: Radio.Control's ring binds border-width.thick (${ringKey})`);
-  for (const { id, theme } of [...synth, ...refs.filter(([, t]) => t).map(([id, t]) => ({ id, theme: t as Theme }))]) {
+  const inRing = [...synth.map((s) => ({ ...s, gaps: GAP[s.density][s.share] })), ...refs.filter(([, t]) => t).map(([id, t]) => ({ id, theme: t as Theme, gaps: '1/1/2' }))];
+  for (const { id, theme, gaps } of inRing) {
     const tree = buildTree(theme).tree as any;
     const ring = pxOfValue(tree, ringKey.split('.').reduce((n: any, k) => n?.[k], rootOf(tree)).$value);
-    for (const d of dots(theme))
-      ok(ring > 0 && d.dot > 0 && d.dot <= d.height - 2 * ring,
-        `#3086 G4: ${id} ${d.rung}: the dot fits inside the ring (${d.dot} ≤ ${d.height} − 2 × ${ring})`);
+    for (const [i, d] of dots(theme).entries()) {
+      const gap = (d.height - 2 * ring - d.dot) / 2;
+      ok(ring > 0 && d.dot > 0 && gap >= 1 && gap === Number(gaps.split('/')[i]),
+        `#6677 G4: ${id} ${d.rung}: ${gaps.split('/')[i]}px shows between the dot and the ring, never under 1 (${gap}px: box ${d.height}, ring ${ring}, dot ${d.dot})`);
+    }
   }
 
   // G5 — the per-mode control ladders carry the share too (review S1 on #3097). A brand whose dark mode sets its own
@@ -20547,7 +20557,7 @@ arm: {
   // the leaf's `$extensions.prism3.modes.dark.$value` (resolved through its alias), each dark box from the height
   // leaf's own mode entry, and both are held to the HAND table above, never to `controlSizes`. One brand per density
   // as the mode's, each at a different share, so the whole table's three columns are crossed.
-  for (const [base, dark, share] of [['comfortable', 'compact', 70], ['compact', 'spacious', 80], ['spacious', 'comfortable', 60]] as const) {
+  for (const [base, dark, share] of [['comfortable', 'compact', 70], ['compact', 'spacious', 70], ['spacious', 'comfortable', 60]] as const) {
     const id = `dot-modes-${base}-${dark}-${share}`;
     const theme = exampleTheme(id, () => brandTheme({ ...BASE, id, density: base, radioDot: share, modeLevers: { dark: { density: dark } } } as BrandInput));
     if (!theme) continue;
@@ -20559,8 +20569,8 @@ arm: {
     ok(modeDots.join('/') === HAND[dark][share] && baseDots === HAND[base][share],
       `#3086 G5: ${id}: dark's own density carries the share, dark ${modeDots.join('/')} (hand ${HAND[dark][share]}) and the base ${baseDots} (hand ${HAND[base][share]})`);
     for (const [i, r] of RUNGS.entries())
-      ok(modeDots[i] > 0 && modeDots[i] <= modeBoxes[i] - 2 * ring,
-        `#3086 G5: ${id} dark ${r}: the mode's dot fits inside the ring (${modeDots[i]} ≤ ${modeBoxes[i]} − 2 × ${ring})`);
+      ok(modeDots[i] > 0 && modeDots[i] <= modeBoxes[i] - 2 * ring - 2,
+        `#6677 G5: ${id} dark ${r}: the mode's dot leaves at least 1px inside the ring (${modeDots[i]} ≤ ${modeBoxes[i]} − 2 × ${ring} − 2)`);
   }
 
   // G6 — the Figma line names the share (review N1 on #3097). Before this, only the committed `figma/ref-legacy/control.json`
@@ -20571,7 +20581,7 @@ arm: {
   for (const [id, theme] of refs) {
     if (!theme) continue;
     const got = figmaDotLines(theme);
-    const want = ['Radio dot — 12px (0.7 × the 16px box, on the 2px grid)', 'Radio dot — 14px (0.7 × the 20px box, on the 2px grid)', 'Radio dot — 16px (0.7 × the 24px box, on the 2px grid)'];
+    const want = ['Radio dot — 10px (0.7 × the 16px box, on the 2px grid, at least 1px inside the ring)', 'Radio dot — 14px (0.7 × the 20px box, on the 2px grid, at least 1px inside the ring)', 'Radio dot — 16px (0.7 × the 24px box, on the 2px grid, at least 1px inside the ring)'];
     for (const [i, r] of RUNGS.entries())
       ok(got[i].startsWith(want[i]), `#3086 G6: ${id} ${r}: the Figma line names the share (${JSON.stringify(got[i])})`);
   }
@@ -20579,6 +20589,16 @@ arm: {
     const theme = exampleTheme('minimal (Figma dot line)', () => brandTheme(MINIMAL_BRAND));
     const got = theme ? figmaDotLines(theme)[1] : '';
     ok(got.startsWith('Radio dot — 10px (half the 20px box)'), `#3086 G6: minimal md: at the default the Figma line is half the box (${JSON.stringify(got)})`);
+  }
+
+  // G7 — 80 is no longer a choice (#6677): a design.md written with it opens at 70, and it is refused as new input. A brand
+  // saved in a file is `apps/plugin/test-stored-brands.ts`'s. Mutation: `currentRadioDot` not read in `parseDesignMd` → fails BY NAME.
+  {
+    const read = parseDesignMd('---\nid: dot\nprimary: { l: 0.55, c: 0.15, h: 262 }\nneutral: { hue: 262, chroma: 0.008 }\nradioDot: 80\n---\n').input as BrandInput;
+    const theme = exampleTheme('a design.md with radioDot 80', () => brandTheme(read));
+    ok(read.radioDot === 70 && !!theme && dots(theme).map((d) => d.dot).join('/') === '10/14/16', `#6677 G7: a design.md with radioDot: 80 opens, read as 70 (${read.radioDot})`);
+    let said = ''; try { brandTheme({ ...BASE, radioDot: 80 } as unknown as BrandInput); } catch (e) { said = (e as Error).message; }
+    ok(said === 'radioDot: 80 is invalid — must be one of 50/60/70', `#6677 G7: 80 is refused as new input, with the choices named (${said || 'taken'})`);
   }
 }
 
@@ -40607,7 +40627,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.12' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.0' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
