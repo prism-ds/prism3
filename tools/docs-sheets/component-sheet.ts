@@ -85,10 +85,10 @@ const shoot = async (name: string, host: DocsHost, m: Parameters<typeof planFor>
     });
     if (pass === 1) { const st = stageOf(r.sheet); pads = Object.fromEntries(PADS.map((k) => [k, st[k]])); continue; }
     if (r.misses.length || r.undrawn) console.log(`${name} ${mode}: ${r.undrawn} undrawn; ${r.misses.join('; ')}`);
-    await show(htmlOf(host, r.sheet, STAND), `${name}-${mode}`);
+    await show(htmlOf(host, r.sheet, STAND, !!only), `${name}-${mode}`);
     // `only`: from the section of this name to the end, for a picture somebody can read.
-    const from = only && r.sheet!.findAll!((n) => n.name === only && n.type === 'FRAME')[0], whole = (await (await page.$('#sheet'))!.boundingBox())!, at = from ? (await (await page.$(`[data-n="${from.id}"]`))!.boundingBox())! : whole;
-    await page.screenshot({ fullPage: true, clip: from ? { x: at.x - 40, y: at.y - 40, width: at.width + 80, height: at.height + 80 } : whole, path: join(out, `${name}-${mode}.png`) });
+    const from = only && r.sheet!.findAll!((n) => n.name === only && n.type === 'FRAME')[0], whole = (await (await page.$('#sheet'))!.boundingBox())!, box = from ? (await (await page.$(`[data-n="${from.id}"]`))!.boundingBox())! : whole;
+    await page.screenshot({ fullPage: true, clip: from ? { x: box.x - 40, y: box.y - 40, width: box.width + 80, height: box.height + 80 } : whole, path: join(out, `${name}-${mode}.png`) });
     console.log(join(out, `${name}-${mode}.png`));
   }
 };
