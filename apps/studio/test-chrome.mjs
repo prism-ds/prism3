@@ -29757,6 +29757,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       ['Prism3 can’t see edits to variables or styles yet. This update writes all of them, replacing any edit.', true, 'true']]),
       `${where}: #678 the Theme row says Prism3 can't see edits to variables, "Up to date" or not, and that an update with it writes all of them (${JSON.stringify([v0, v1])})`);
     await closeDrawer();
+    // Another brand, then the boot's again: the tick above is kept through a close (#6631), and these arms start clean.
+    for (const input of [{ ...BOOT_INPUT, id: 'between-cases' }, BOOT_INPUT]) { await postMsg(page, { type: 'restore-input', input }); await settle(page); }
     // #6017: the last Theme run lacked a font. While it is missing the row says so in place of "Up to date"; once it is here
     // Theme is ticked, and the row says why. The lines are typed here (DRAFT copy).
     // Mutations: `themeFontsLine` answering null, or `themeMatchesOf` blind to `themeFonts` → `… a font still missing: …`.
