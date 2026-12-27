@@ -26738,7 +26738,7 @@ if (runs('3553-shell')) {
 // `wip:` commit): the narrow swatch rule dropped → `#4808 4808-bar figma
 // … 380: the switcher drops the swatch …` and `#3553 Q-UI10 … no trim`.
 const BAR_GLYPH = { stroke: '1.5px', size: 16 };
-const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(166, 167, 169)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(166, 167, 169)' };
+const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(169, 170, 172)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(169, 170, 172)' };
 if (runs('4808-bar')) {
   console.log(`\nThe bar's glyphs share one stroke and one ink; the switcher's whole name beside Reset (#4808)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const [w, h] of [[1280, 900], [1024, 768], [640, 800], [380, 420]]) for (const theme of ['light', 'dark']) {
@@ -35016,8 +35016,8 @@ try {
   await goPlace(page, 'color-fills');
   const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title')].map((t) => t.textContent));
   ok(titles[0] === 'Page background fills' && !titles.includes('Background fills'), `${where}: #5185 Surfaces & fills' first section is "Page background fills" — read ${JSON.stringify(titles.slice(0, 3))}`);
-  const bt = EMITTED_AT('light', 'border.tertiary'), bp = EMITTED_AT('light', 'background.primary'), ft = EMITTED_AT('light', 'foreground.tertiary');
-  const worst = Math.min(contrastOf(bt, bp), contrastOf(bt, ft));
+  const bt = EMITTED_AT('light', 'border.tertiary'), bp = EMITTED_AT('light', 'background.primary'), bs = EMITTED_AT('light', 'background.secondary');   // a field's ground since #6691
+  const worst = Math.min(contrastOf(bt, bp), contrastOf(bt, bs));
   const wantRatio = `${(Math.floor(worst * 100) / 100).toFixed(2)}:1`;
   await hooks.click(page.locator('#p3-pick-border-tertiary'));
   const pk = await page.evaluate(() => ({
@@ -35026,7 +35026,7 @@ try {
   }));
   // MUTATION: the fill row's `also` dropped (`alsoGroundsOf` returning []) → this arm, by name.
   ok(/and the surfaces it sits on/.test(pk.hint ?? '') && pk.ratio === wantRatio,
-    `${where}: #5185 border.tertiary's picker names the other surfaces it is held on, and its row reads its worst ratio across them, ${wantRatio} (page ${contrastOf(bt, bp).toFixed(2)}, foreground.tertiary ${contrastOf(bt, ft).toFixed(2)}) — read ${JSON.stringify(pk)}`);
+    `${where}: #5185 border.tertiary's picker names the other surfaces it is held on, and its row reads its worst ratio across them, ${wantRatio} (page ${contrastOf(bt, bp).toFixed(2)}, background.secondary ${contrastOf(bt, bs).toFixed(2)}) — read ${JSON.stringify(pk)}`);
   await page.keyboard.press('Escape');
   // #5186 (owner decision A): picking the step Auto already resolves to is a no-op, on a fill row and a background row
   // alike: the label stays Auto, the stored brand is byte for byte the same, and Return to Auto stays disabled. A control
@@ -37366,7 +37366,7 @@ console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and 
 // filter keeping every row (`applyShow`, changed.ts) → `shows the changed rows only`; the base row's Reset writing nothing
 // (`setSurfaceBase`, fills-input.ts) → `Reset puts the page color back`.
 /** #5484 (Q-CT21 A): the dot is the rail's blue, `RAIL_R1`'s icon blue in each theme, typed. */
-const CHANGED_BLUE = { light: 'rgb(0, 96, 226)', dark: 'rgb(102, 161, 254)' };
+const CHANGED_BLUE = { light: 'rgb(0, 96, 226)', dark: 'rgb(108, 164, 254)' };
 // The dot before `sel`: its color and its contrast on what it sits on, the first opaque fill up from it.
 const dotOn = (page, sel) => page.locator(sel).first().evaluate((n) => {
   const rgba = (c) => { const v = c.match(/[\d.]+/g).map(Number); return { c: v.slice(0, 3), a: v[3] ?? 1 }; };
