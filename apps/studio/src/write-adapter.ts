@@ -146,8 +146,8 @@ export type HostMessage =
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
   | { kind: 'component-manifest'; text: string | null; error: string | null }
-  // #4881 — the family leads whose set is on the current Figma page, by def id: what Docs › Specs' Draw specs would draw.
-  | { kind: 'spec-page'; defs: readonly string[]; leads: readonly string[] }
+  // #5410 — every component a usage or a specs sheet can be drawn for, by def id.
+  | { kind: 'docs-leads'; leads: readonly string[] }
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
   | { kind: 'saved-input'; input: unknown; error: string | null }
@@ -318,15 +318,13 @@ export interface HostCommit {
    *  `postTheme` is — to keep this DOM layer free of the engine type import. A delete echoes `previewHash`, the hash
    *  its preview's `prune-result` carried (#3697 R6); the host refuses one that does not match the file now. */
   postPrune(input: unknown, confirm: boolean, previewHash?: string, hold?: PruneHold): void;
-  /** #2830 Q2830.3 A: Documentation › Specs' Draw specs, the spec panels for the current page (`draw-specs`). Figma
-   *  only; inert on the web. */
-  postDrawSpecs(due?: boolean): void;
+  /** #4876: Update file's Specs step (`draw-specs`). Figma only; inert on the web. */
+  postDrawSpecs(): void;
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
   requestManifest(): void;
-  /** #4881: Docs › Spec drawings asks which lead sets are on the current page (`spec-page-request`), answered with
-   *  `spec-page`; the host then says it again on each page change. Figma only; inert on the web. */
-  requestSpecPage(): void;
+  /** #5410: Docs asks which components its lists hold (`docs-leads-request`). Figma only; inert on the web. */
+  requestDocsLeads(): void;
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
@@ -344,7 +342,7 @@ export interface HostCommit {
    *  the same `seq`. Figma only; inert on the web. */
   requestDue(input: unknown, seq: number, modesWere?: ModesWere): void;
   /** #4882: ask what each Docs output is in the file (`docs-state-request`). Figma only; inert on the web. */
-  requestDocsState(input: unknown, seq: number): void;
+  requestDocsState(seq: number): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
    *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
   postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
@@ -744,7 +742,7 @@ const docsStateOf = (v: unknown): DocsState | null => {
     return {
       ...(r.choice === 'none' || r.choice === 'all' || r.choice === 'chosen' ? { choice: r.choice } : {}), drawn: ids(r.drawn), toDraw: ids(r.toDraw),
       stale: rows(r.stale).flatMap((y) => (str(y.id) ? [{ id: y.id, why: (Array.isArray(y.why) ? y.why : []).filter((w): w is DocsWhy => DOCS_WHY.has(w)) }] : [])),
-      ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}),
+      ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}), ...(r.waits ? { waits: ids(r.waits) } : {}),
       ...(r.failed ? { failed: rows(r.failed).flatMap((y) => (str(y.reason) ? [{ ...(str(y.id) ? { id: y.id } : {}), reason: y.reason }] : [])) } : {}),
       ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}) }] : [])) } : {}),
     };
@@ -966,7 +964,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4469. A text that is not a string reads as no manifest.
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
-  'spec-page': (m) => (Array.isArray(m.defs) ? { kind: 'spec-page', defs: (m.defs as unknown[]).filter(str), leads: Array.isArray(m.leads) ? (m.leads as unknown[]).filter(str) : [] } : null),
+  'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
   // Q5976.4.5. The panel checks each set before it offers it (`state/kept-work.ts`).
@@ -1128,8 +1126,8 @@ const figmaCommit = (): HostCommit => ({
   requestDue(input, seq, modesWere) {
     post({ type: 'due-request', input: input as ApplyTheme['input'], seq, ...(modesWere ? { modesWere } : {}) });
   },
-  requestDocsState(input, seq) {
-    post({ type: 'docs-state-request', input: input as ApplyTheme['input'], seq });
+  requestDocsState(seq) {
+    post({ type: 'docs-state-request', seq });
   },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
@@ -1170,14 +1168,14 @@ const figmaCommit = (): HostCommit => ({
   saveDocSettings(settings, add) {
     post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });
   },
-  postDrawSpecs(due) {
-    post({ type: 'draw-specs', ...(due ? { due: true } : {}) });
+  postDrawSpecs() {
+    post({ type: 'draw-specs' });
   },
   requestManifest() {
     post({ type: 'manifest-export' });
   },
-  requestSpecPage() {
-    post({ type: 'spec-page-request' });
+  requestDocsLeads() {
+    post({ type: 'docs-leads-request' });
   },
   requestSavedInput() {
     post({ type: 'saved-input-request' });
@@ -1225,7 +1223,7 @@ const webCommit = (): HostCommit => ({
   saveDocSettings() {/* no file on web (#2909) */},
   postDrawSpecs() {/* no canvas on web (#2830) */},
   requestManifest() {/* no file on web (#4469) */},
-  requestSpecPage() {/* no file on web (#4881) */},
+  requestDocsLeads() {/* no Docs on web (#5410) */},
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
   keepEdits() {/* the browser keeps the brand (`saving.ts`) */},
   requestFileSets() {/* no file on web (#2909) */},

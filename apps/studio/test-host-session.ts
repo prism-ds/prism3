@@ -47,7 +47,7 @@ const plain = (s: HostSession): unknown => ({ ...s, hostFontStyles: [...s.hostFo
 /** Every kind the UI's handler receives, written out here rather than read from the code under test. */
 const KINDS = [
   'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'style-guide-result', 'component-progress', 'style-guide-progress',
-  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'spec-page', 'saved-input', 'file-sets',
+  'prune-result', 'seed-info', 'restore-input', 'restore-input-empty', 'restore-input-reading', 'restore-input-library', 'restore-input-error', 'font-list', 'doc-settings', 'component-manifest', 'docs-leads', 'saved-input', 'file-sets',
   'hand-edits', 'hand-edits-done', 'update-check', 'update-check-progress', 'file-due', 'add-queue', 'updates-off', 'set-in-file', 'panels-clean-result',
   'agent-started', 'agent-progress', 'agent-finished', 'refused',
   'style-guide-catalog', 'style-guide-tables', 'style-guide-table', 'style-guide-cleanup-result',
@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -541,15 +541,9 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(same(done.topics, ['host']) && same(none.topics, ['host']), '#4469 component-manifest: only host is invalidated');
 }
 {
-  // #4881 (owner decision A): the page's lead sets land in their own slot and repaint the Spec drawings tab (`host`); an
-  // empty list is kept as empty, not as unknown, since it holds Draw specs off; the same list again moves nothing.
-  const btn = step(init, { kind: 'spec-page', defs: ['button'], leads: ['button', 'badge'] });
-  const none = step(btn.next, { kind: 'spec-page', defs: [], leads: ['button', 'badge'] });
-  const again = step(btn.next, { kind: 'spec-page', defs: ['button'], leads: ['button', 'badge'] });
-  ok(same(btn.next.specPage, ['button']) && same(btn.topics, ['host']),
-    `#4881 spec-page: the page's lead sets land in the slot and only host is invalidated (${JSON.stringify(btn.next.specPage)}, ${JSON.stringify(btn.topics)})`);
-  ok(same(none.next.specPage, []) && same(none.topics, ['host']), `#4881 spec-page: a page with none reads empty, not unknown (${JSON.stringify(none.next.specPage)})`);
-  ok(again.next === btn.next && same(again.topics, []), '#4881 spec-page: the same list again is no change and repaints nothing');
+  // #5410: the components Docs' lists hold land in their own slot and repaint the page; the same list again moves nothing.
+  const got = step(init, { kind: 'docs-leads', leads: ['button', 'badge'] }), again = step(got.next, { kind: 'docs-leads', leads: ['button', 'badge'] });
+  ok(same(got.next.specLeads, ['button', 'badge']) && same(got.topics, ['host']) && again.next === got.next && same(again.topics, []), `#5410 docs-leads: they land once, and the same again repaints nothing (${JSON.stringify(got.next.specLeads)})`);
 }
 {
   // #4808: Reset's read of the file's brand is the brand session's (`main.ts` resets with it): no host state moves, no

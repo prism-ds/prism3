@@ -576,8 +576,8 @@ section('update — the dry run and the baseline capture reach their handlers, r
     posted.length = 0;
     await toUi({ type: 'draw-specs' });
     const vS = posted.filter((m) => m.type === 'component-update-result').pop() as { headline?: string; summary?: string } | undefined;
-    ok(seenS.length === 1 && seenS[0][0] === undefined && seenS[0][1] === 'page' && vS?.headline === '✗ no sets to spec' && /on this page/.test(String(vS?.summary)),
-      `specs/panel: the panel's draw-specs reaches ACTIONS.drawSpecs for the current page, and its verdict comes back to the panel (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))}, "${vS?.headline}": ${String(vS?.summary).slice(0, 60)})`);
+    ok(seenS.length === 1 && seenS[0][0] === undefined && seenS[0][1] === 'due' && vS?.headline === '✗ no sets to spec' && /in this file/.test(String(vS?.summary)),
+      `specs/panel: the panel's draw-specs reaches ACTIONS.drawSpecs for what is due, and its verdict comes back to the panel (${JSON.stringify(seenS.map((a) => a.slice(0, 2)))}, "${vS?.headline}": ${String(vS?.summary).slice(0, 60)})`);
     // #4893: what `activity` logs for it, read through the link's own command. Typed here: the drawer's Specs row.
     const newest = async (): Promise<{ op?: string; by?: string; cmd?: string | null; verdict?: { type?: string } }> => {
       const a = await send('activity', { limit: 1 });

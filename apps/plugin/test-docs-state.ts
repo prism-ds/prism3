@@ -13,7 +13,7 @@
  * draw did not land`; `specsRow` listing a deleted one under Chosen → `specs: chosen`; the cover's `setUp` dropped → `cover: added,
  * a file not set up`; a failure shown once its item is up to date → `failures: only while owed`.
  */
-import { coverRow, docsFailures, guidesRow, reasonIn, specsRow, usageRow, type SpecState } from './src/docs-state';
+import { coverRow, docsFailures, guidesRow, reasonIn, specsRow, usageRow, usageWaits, type SpecState } from './src/docs-state';
 import { panelBehind, type LedgerEntry } from './src/as-built-ledger';
 import { planSpecPanel, specPanelBehind, SPEC_PANEL_PLAN } from './src/spec-panel';
 import { componentDefs } from '@prism3/engine/components';
@@ -52,6 +52,13 @@ is(usage({ was: { badge: entry({ panel: 10 }), tag: entry({ line: 'older' }) }, 
 is(usage({ was: { badge: entry({ panel: 0 }), tag: entry({ changed: 'older' }) } }), { choice: 'all', drawn: [], toDraw: ['link'], stale: [{ id: 'badge', why: ['retry'] }, { id: 'tag', why: ['words'] }] }, 'usage: its last draw did not land, and a new "Last changed in" is its words');
 is(usage({ was: { tag: entry() } }), { choice: 'all', drawn: ['tag'], toDraw: ['link'], stale: [], unknown: ['badge'] }, 'usage: no record of the component: nobody can say yet, so it is not called up to date');
 is(usage({ off: { badge: 'designer' }, was: { badge: entry({ panel: 1 }), tag: entry() } }), { choice: 'all', drawn: ['tag'], toDraw: ['link'], stale: [], off: ['badge'] }, 'usage: updates off: no run draws it, so it is not out of date');
+// PR 4: a run from Docs draws a sheet only where nothing else on its component is due. (mutations: a component's own reason read as the
+// sheet's → `waits`; the kept hand edits not read → `waits`)
+{
+  const r = { drawn: [], toDraw: ['new', 'newer'], stale: ['words', 'moved', 'engine', 'kept', 'gone'].map((id) => ({ id, why: ['words' as const] })) };
+  const got = usageWaits(r, { new: { state: 'current' }, newer: { state: 'due', reason: 'definition' }, words: { state: 'due', reason: 'panel' }, moved: { state: 'due', reason: 'moved' }, engine: { state: 'due', reason: 'engine' }, kept: { state: 'kept', held: { members: 1, changes: [] } } });
+  ok(JSON.stringify(got) === '["newer","engine","kept","gone"]', `usage: waits: a sheet whose component is due for its own change, or keeps hand edits over one, waits for it (${JSON.stringify(got)})`);
+}
 // The same rule makes a set due (`dueOf`), so what Docs says and what Update file lists can't part.
 ok(JSON.stringify(panelBehind('badge', { badge: entry({ text: undefined, def: 'older' }) }, () => entry())) === '["words"]' && !panelBehind('badge', { badge: entry() }, () => ({ def: 'd', rev: 1, engine: '1.0.0' })).length, 'usage: an entry from before the words were kept reads as behind when its component changed; a component with no panel never is');
 

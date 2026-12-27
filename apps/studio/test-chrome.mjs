@@ -3559,13 +3559,23 @@ const UPD_BUTTON = `(() => { const b = document.querySelector('[data-p3="update-
   return { text: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent.trim()).join(' '), name: b.getAttribute('aria-label'),
     going: /updating|the agent is running/.test(b.getAttribute('aria-label') ?? ''), ariaBusy: b.getAttribute('aria-busy'), spins: b.querySelectorAll('.p3-spin').length,
     width: Math.round(b.getBoundingClientRect().width * 10) / 10 }; })()`;
-/** #5866: Documentation › Specs' Draw specs pressed in a wide window, its draw left out: a person's write, and a busy button. */
-const drawSpecs = async (page) => {
+/** A busy button with its spinner: Docs' Export manifest, its answer left out (#4882 took Docs' other one, Draw specs, away). */
+const BUSY_BUTTON = '[data-p3="docs-manifest-export"]';
+const busyButton = async (page) => {
   await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-  await hooks.need(page, '[data-p3="docs-specs-draw"]');
-  await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
-  await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-busy') === 'true', null, WAIT);
+  await hooks.need(page, '[data-p3="docs-manifest-export"]');
+  await hooks.click(page.locator('[data-p3="docs-manifest-export"]'), WAIT);
+  await page.waitForFunction(() => document.querySelector('[data-p3="docs-manifest-export"]')?.getAttribute('aria-busy') === 'true', null, WAIT);
 };
+/** #5823: a person's write that is not Update file's run: Clean up's Remove, its answer left out, the drawer closed over it. */
+const cleaning = async (page) => {
+  await updatesOpen(page);
+  await hooks.click(page.locator('[data-p3="update-tab-clean"]'), WAIT);
+  await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 2, summary: '2 stale items', previewHash: 'h1', groups: { styles: [{ kind: 'text', names: ['a', 'b'], renamed: [] }], variables: [], modes: [], collections: [], furniture: [] } });
+  await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'), WAIT);
+  await updatesClosed(page);
+};
+const CLEANED = { type: 'prune-result', ok: true, applied: true, count: 2, summary: '✓ removed 2 stale items' };
 /** #2908: a busy control's spinner beside its label, never over it. `pendingLabel` (`shell/dom.ts`) draws the busy label
  *  as a "\u2026" cell (`.p3-spin`, the "\u2026" that turns into the arc) and then the words, so while the control is busy the
  *  cell's box, and the "\u2026" it draws, must not meet the words' text box. Measured as rendered: the cell by its box, the
@@ -4685,144 +4695,36 @@ for (const host of ['web', 'figma']) {
         }
         await updatesClosed(page);
         await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-        // #2830 Q2830.3 A: Documentation › Specs is a real control. Draw specs posts the panel's `draw-specs` (for the
-        // current page; the host picks the page) and nothing else, reads as drawing until the host answers, and then shows
-        // the host's verdict as its result line. The verdict is planted as the main thread posts one.
-        await hooks.need(page, '[data-p3="docs-specs-draw"]');
-        const sp0 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
-          return { label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null, off: b?.getAttribute('aria-disabled') ?? null, result: r && !r.hidden ? r.textContent : null }; });
-        ok(sp0.label === 'Draw specs' && sp0.off === null && sp0.result === null, `${where}: #2830 Q2830.3 A: Specs offers Draw specs, available, with no result yet (${JSON.stringify(sp0)})`);
-        // #4881 (owner decision A): opening Specs asks the host which family leads' sets are on the current page; until it
-        // answers, Draw specs offers itself as before (sp0, no line). On a page with none it is off, says where to go, and
-        // a click posts nothing, even from a control left available (the draw's own guard); on a component page it is on
-        // and names what it will draw; each page change the host reports moves the line. The answers are planted as the
-        // main thread posts them; the expected words are typed here (DRAFT, #4881). Mutation: Draw specs left available
-        // off a component page → `specs/no lead set`.
-        const specLine = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const w = document.querySelector('[data-p3="docs-specs-where"]');
-          return { off: b?.getAttribute('aria-disabled') ?? null, line: w && !w.hidden ? w.textContent : null, described: !!w && b?.getAttribute('aria-describedby') === w.id }; });
-        // Leave Docs for Theme and come back, counting the asks the return posts (`spec-page-request`).
-        await page.evaluate(() => { window.__specAsks = 0; if (!window.__specAsking) { window.__specAsking = true; window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'spec-page-request') window.__specAsks++; }); } });
-        await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
-        await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-        await hooks.need(page, '[data-p3="docs-specs-draw"]');
-        await page.waitForFunction(() => window.__specAsks > 0, null, { timeout: 5000 }).catch(() => {});
-        const spAsks = await page.evaluate(() => window.__specAsks);
-        const spUnknown = await specLine();
-        ok(spAsks >= 1 && spUnknown.line === null, `${where}: #4881 specs/asks: opening Specs asks the host for the page's lead sets, and shows no line before it answers (asks ${spAsks}, ${JSON.stringify(spUnknown)})`);
-        const specPageIs = async (defs, off) => {
-          await postMsg(page, { type: 'spec-page', defs });
-          await page.waitForFunction((o) => (document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null) === o, off, { timeout: 5000 }).catch(() => {});
-          await settle(page);
-          return specLine();
-        };
-        const spNone = await specPageIs([], 'true');
-        await settleWrites(page);
-        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-        const spNoneW = await settleWrites(page);
-        await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.removeAttribute('aria-disabled'));
-        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-        const spNoneW2 = await settleWrites(page);
-        ok(spNone.off === 'true' && spNone.line === 'Open a component page to draw its specs.' && spNone.described && spNoneW.length === 0 && spNoneW2.length === 0,
-          `${where}: #4881 specs/no lead set: on a page with no lead set, Draw specs is off, the line beside it says where to go, and a click posts nothing, even from a control left available (${JSON.stringify(spNone)}, posted ${JSON.stringify(spNoneW)}, then ${JSON.stringify(spNoneW2)})`);
-        const spOne = await specPageIs(['button'], null);
-        const spTwo = await specPageIs(['badge', 'divider'], null);
-        const spThree = await specPageIs(['badge', 'divider', 'avatar'], null);
-        const spMany = await specPageIs(['badge', 'divider', 'avatar', 'link'], null);
-        const spBack = await specPageIs([], 'true');
-        const spBtn = await specPageIs(['button'], null);
-        ok(spOne.off === null && spOne.line === 'Draws specs for Button.' && spOne.described,
-          `${where}: #4881 specs/component page: on Button's page, Draw specs is on and the line names what it will draw (${JSON.stringify(spOne)})`);
-        ok(spTwo.line === 'Draws specs for Badge and Divider.' && spThree.line === 'Draws specs for Badge, Divider and Avatar.' && spMany.line === 'Draws specs for Badge, Divider and 2 more.' && spMany.off === null,
-          `${where}: #4881 specs/names: two or three sets are each named, the last with "and"; past three, the first two and how many more (${JSON.stringify(spTwo)}, ${JSON.stringify(spThree)}, ${JSON.stringify(spMany)})`);
-        ok(spBack.off === 'true' && spBack.line === 'Open a component page to draw its specs.' && spBtn.off === null && spBtn.line === 'Draws specs for Button.',
-          `${where}: #4881 specs/page change: each page change moves the line and the button with it (to a bare page ${JSON.stringify(spBack)}, back to Button's ${JSON.stringify(spBtn)})`);
-        await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
-        const spW = await takeWrites(page);
-        const spBusy = await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-busy') ?? null);
-        ok(spW.length === 1 && canon(spW[0]) === canon({ type: 'draw-specs' }) && spBusy === 'true',
-          `${where}: #2830 Q2830.3 A: Draw specs posts draw-specs alone and reads as drawing (${JSON.stringify(spW)}, busy ${spBusy})`);
-        const ovS = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-specs-draw"]');
-        ok(!!ovS && ovS.visible && ovS.words === 'Drawing specs' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
-          `#2908 ${where}: the busy spinner sits beside "Drawing specs", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
-        // Q713 A: Draw specs has its own Specs row in Activity, like Style guides: it runs, reading "Drawing specs…"
-        // (literal), while the Build set row neither runs nor carries the words. Its verdict lands on the Specs row below.
-        await settle(page);
-        const spD = await drawerState(page);
-        const spA = spD.ops['specs'];
-        const spTitle = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="specs"] [data-p3="history-run-name"]')?.textContent ?? null);
-        ok(spA?.state === 'running' && spA.phase === 'Drawing specs…' && spTitle === 'Specs',
-          `${where}: #2830 Q713 A: while Draw specs is out, Activity's own Specs row runs, reading "Drawing specs…" (row ${JSON.stringify(spA)}, title ${JSON.stringify(spTitle)})`);
-        const spC = spD.ops['components'];
-        ok(spC?.state !== 'running' && spC?.phase !== 'Drawing specs…',
-          `${where}: #2830 Q713 A: while Draw specs is out, the Build set row does not run it (row ${JSON.stringify(spC ?? null)})`);
-        // The review of #3034 (C3): the verdict is a `component-update-result`, which any components write sends, so no
-        // other may start while the specs draw. The plugin builds through Update file's sets step (Q2909.5 A): with one set
-        // queued (#3129, the file's add queue) and the theme unticked, its run posts no build and ends on the step's refusal.
-        await openUpdate({ present: [], setUp: true, queued: ['badge'] });
-        await hooks.click(itemToggle(page, 'theme'), WAIT);
-        // #3028 (#3023 Q701 B): a Theme toggle asks the file again, so answer it before the sets step is drawn.
-        await postMsg(page, { type: 'file-sets', present: [], setUp: true, queued: ['badge'] });
-        await openComps(page, WAIT);
-        await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
-        const spT = await page.evaluate(() => ({ theme: (document.querySelector('[data-p3="update-row-theme"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="theme"]') ? 'false' : null) ?? null,
-          sets: document.querySelectorAll('[data-p3="update-add-row"]').length }));
-        await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
-        await updatesClosed(page);
-        await settle(page);
-        const spBW = await settleWrites(page);
-        const spBU = await updBtn();
-        ok(spT.theme === 'false' && spT.sets === 1 && spBW.length === 0 && !spBU.busy,
-          `${where}: #3034 review C3: while Draw specs is out, Update file's sets step builds nothing, and its run ends (queued ${JSON.stringify(spT)}, posted ${JSON.stringify(spBW.map(keyOf))}, Update file ${JSON.stringify(spBU)})`);
-        await updatesClosed(page);
-        await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-        await hooks.need(page, '[data-p3="docs-specs-draw"]');
-        await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 specs sheets', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
-        await page.waitForFunction(() => { const r = document.querySelector('[data-p3="docs-specs-result"]'); return !!r && !r.hidden; }, null, { timeout: 5000 }).catch(() => {});
-        const sp1 = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); const r = document.querySelector('[data-p3="docs-specs-result"]');
-          return { busy: b?.getAttribute('aria-busy') ?? null, result: r && !r.hidden ? r.textContent : null }; });
-        ok(sp1.busy === null && sp1.result?.trim() === 'drew 2 specs sheets. Drew 2 of 2.', `${where}: #2830 Q2830.3 A: the host's verdict ends the drawing and is Specs' result line (${JSON.stringify(sp1)})`);
-        await settle(page);
-        const spVD = await drawerState(page);
-        const spV = spVD.ops['specs'];
-        ok(spV?.state === 'ok' && spV.verdict === 'drew 2 specs sheets',
-          `${where}: #2830 Q713 A: the verdict ends the Specs row's run and is its verdict (row ${JSON.stringify(spV)})`);
-        const spVC = spVD.ops['components'];
-        ok(spVC?.verdict !== 'drew 2 specs sheets' && spVC?.state !== 'running',
-          `${where}: #2830 Q713 A: Draw specs' verdict does not land on the Build set row (row ${JSON.stringify(spVC ?? null)})`);
-        // The review of #3034 (C2, C4): with an agent's components run out, Draw specs reads unavailable and a click posts
-        // nothing; with the control's attribute stripped, as a stale paint would leave it, the draw's own guard still posts
-        // nothing. Clicks are activated in the page, as above.
-        await postMsg(page, { type: 'agent-started', id: 'sp1', cmd: 'build-components' });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === 'true', null, { timeout: 5000 }).catch(() => {});
-        const spG = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, busy: b?.getAttribute('aria-busy') ?? null }; });
-        await settleWrites(page);
-        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-        const spGW = await settleWrites(page);
-        ok(spG.off === 'true' && spG.busy === null && spGW.length === 0,
-          `${where}: #3034 review C2: with an agent's components run out, Draw specs reads unavailable and a click posts nothing (${JSON.stringify(spG)}, posted ${JSON.stringify(spGW)})`);
-        await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.removeAttribute('aria-disabled'));
-        await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-        const spGW2 = await settleWrites(page);
-        ok(spGW2.length === 0, `${where}: #3034 review C4: with an agent's components run out, the draw's own guard posts nothing even from a control left available (posted ${JSON.stringify(spGW2)})`);
-        await postMsg(page, { type: 'agent-finished', id: 'sp1', cmd: 'build-components' });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === null, null, { timeout: 5000 }).catch(() => {});
-        // Q713 A: an agent's `draw-specs` is the same operation: it runs on the Specs row, not the Build set row, and holds
-        // Draw specs unavailable until it finishes.
-        await postMsg(page, { type: 'agent-started', id: 'sp2', cmd: 'draw-specs' });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === 'true', null, { timeout: 5000 }).catch(() => {});
+        // #4882 (Q-DX2 A): Docs' one button is a real control. What it runs is `test-style-guides-page.mjs`'s; here, that it
+        // stands at the page's foot, waits while another write is out and gives its place to Stop while Update file runs.
+        const DUE = { choice: 'all', drawn: [], toDraw: ['button'], stale: [] }, OFF = { choice: 'none', drawn: [], toDraw: [], stale: [] };
+        await hooks.need(page, '[data-p3="docs-update"]');
+        await postMsg(page, { type: 'docs-state', seq: 9999, state: { guides: OFF, usage: OFF, specs: DUE, cover: OFF } });
+        const footIs = (want) => page.waitForFunction((x) => { const b = document.querySelector('[data-p3="docs-update"]'); return (b.checkVisibility() ? (b.disabled ? 'off' : 'on') : 'gone') === x; }, want, { timeout: 5000 }).then(() => want, () => null);
+        const fo0 = await footIs('on');
+        const fo1 = await page.evaluate(() => { const r = document.querySelector('[data-p3="docs-foot"]').getBoundingClientRect(), p = document.querySelector('[data-p3="menu-page"]').getBoundingClientRect(); return { words: document.querySelector('[data-p3="docs-update"]').textContent, line: document.querySelector('[data-p3="docs-foot-line"]').textContent, gap: Math.round(p.bottom - r.bottom) }; });
+        ok(fo0 === 'on' && canon(fo1) === canon({ words: 'Update file', line: '1 to draw: Specs. Saves a version first.', gap: 0 }), `${where}: #4882 Q-DX2 A: Update file stands at the foot of Docs and says what it draws (${fo0}, ${JSON.stringify(fo1)})`);
+        // #2908: a busy button on this page, its spinner beside its words.
+        await busyButton(page);
+        const ovS = await page.evaluate(BUSY_OVERLAP, BUSY_BUTTON);
+        ok(!!ovS && ovS.visible && ovS.words === 'Exporting manifest' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
+          `#2908 ${where}: the busy spinner sits beside "Exporting manifest", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
+        await postMsg(page, { type: 'component-manifest', text: null });
+        // Q713 A: an agent's `draw-specs` runs on the Specs row in History, not the Build set row, and its verdict is that row's.
+        await postMsg(page, { type: 'agent-started', id: 'sp2', cmd: 'draw-specs', busy: true });
+        const agOff = await footIs('off');
         await settle(page);
         const spAg = await drawerState(page);
-        const spAgOff = await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null);
-        ok(spAgOff === 'true' && spAg.ops['specs']?.state === 'running' && spAg.ops['specs']?.phase === 'Drawing specs…' && spAg.ops['components']?.state !== 'running',
-          `${where}: #2830 Q713 A: an agent's draw-specs runs on the Specs row, not the Build set row, and holds Draw specs unavailable (Draw specs ${spAgOff}, Specs ${JSON.stringify(spAg.ops['specs'] ?? null)}, Build set ${JSON.stringify(spAg.ops['components'] ?? null)})`);
+        const spTitle = await page.evaluate(() => document.querySelector('[data-p3="activity-drawer"] [data-p3="activity-op"][data-op="specs"] [data-p3="history-run-name"]')?.textContent ?? null);
+        ok(agOff === 'off' && spTitle === 'Specs' && spAg.ops['specs']?.state === 'running' && spAg.ops['specs']?.phase === 'Drawing specs…' && spAg.ops['components']?.state !== 'running',
+          `${where}: #2830 Q713 A: an agent's draw-specs runs on the Specs row, not the Build set row, and holds Docs' button off (button ${agOff}, Specs ${JSON.stringify(spAg.ops['specs'] ?? null)}, Build set ${JSON.stringify(spAg.ops['components'] ?? null)})`);
         await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 3 specs sheets', summary: 'Drew 3 of 3.', lines: ['Drew 3 of 3.'] });
         await postMsg(page, { type: 'agent-finished', id: 'sp2', cmd: 'draw-specs' });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === null, null, { timeout: 5000 }).catch(() => {});
-        // The review of #3034 @ 4291c315 (M1): during Update file's setup and theme steps `componentBusy()` is false, so the
-        // run itself holds Draw specs. Go closes the dialog and the run carries on; Documentation › Specs, opened then, reads
-        // unavailable and posts nothing, even from a control left available, until the step's verdict ends the run.
+        const agOn = await footIs('on');
+        const spV = await drawerState(page);
+        ok(agOn === 'on' && spV.ops['specs']?.state === 'ok' && spV.ops['specs']?.verdict === 'drew 3 specs sheets' && spV.ops['components']?.verdict !== 'drew 3 specs sheets',
+          `${where}: #2830 Q713 A: its verdict ends the Specs row's run, and the button is back (${agOn}, ${JSON.stringify(spV.ops['specs'] ?? null)})`);
+        // The review of #3034 (M1): Update file's setup and theme steps hold the page's button too, with the drawer closed.
         for (const [step, setUp, end] of [
           ['setup', false, { type: 'file-setup-result', ok: false, headline: '✗ file setup failed', summary: 'file setup failed.' }],
           ['theme', true, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' }],
@@ -4832,29 +4734,20 @@ for (const host of ['web', 'figma']) {
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
           const urW = (await takeWrites(page)).map(keyOf);
-          await updatesClosed(page);
           await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-          await hooks.need(page, '[data-p3="docs-specs-draw"]');
-          const urG = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-specs-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, busy: b?.getAttribute('aria-busy') ?? null }; });
-          const urU = await updBtn();
-          await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-          const urGW = await settleWrites(page);
-          await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.removeAttribute('aria-disabled'));
-          await page.evaluate(() => { const n = document.querySelector('[data-p3="docs-specs-draw"]'); if (n) HTMLElement.prototype.click.call(n); });
-          const urGW2 = await settleWrites(page);
-          ok(JSON.stringify(urW) === JSON.stringify([step === 'setup' ? 'file-setup' : 'apply-theme']) && urU.busy && urG.off === 'true' && urG.busy === null && urGW.length === 0 && urGW2.length === 0,
-            `${where}: #3034 review M1: with Update file's ${step} step out and its dialog closed, Draw specs reads unavailable and posts nothing, even from a control left available (run posted ${JSON.stringify(urW)}, Update file busy ${urU.busy}, ${JSON.stringify(urG)}, posted ${JSON.stringify(urGW.concat(urGW2))})`);
+          await hooks.need(page, '[data-p3="docs-foot"]');
+          const urG = await footIs('gone'), urS = await page.evaluate(() => document.querySelector('[data-p3="docs-stop"]')?.checkVisibility() ?? null);
+          ok(JSON.stringify(urW) === JSON.stringify([step === 'setup' ? 'file-setup' : 'apply-theme']) && urG === 'gone' && urS === true,
+            `${where}: #3034 review M1: with Update file's ${step} step out and its drawer closed, Docs' button gives its place to Stop (run posted ${JSON.stringify(urW)}, ${urG}, Stop ${urS})`);
           await postMsg(page, end);
-          await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') === null, null, { timeout: 5000 }).catch(() => {});
-          const urE = await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]')?.getAttribute('aria-disabled') ?? null);
-          const urEU = await updBtn();
-          ok(urE === null && !urEU.busy, `${where}: #3034 review M1: once the ${step} step's verdict ends the run, Draw specs is available again (aria-disabled ${urE}, Update file busy ${urEU.busy})`);
+          const urE = await footIs('on');
+          ok(urE === 'on', `${where}: #3034 review M1: once the ${step} step's verdict ends the run, Docs' button is back (${urE})`);
           await settleWrites(page);
           await updatesClosed(page);
         }
         if (!narrow) {
-          const msp = await measure(page, `${where} / Documentation › Specs`, host, w);
-          check(msp, `${where} / Documentation › Specs`, columnOf(host, w), PLACE_FLOOR, { state: 'area', only: ['[data-p3="docs-specs-draw"]'] });
+          const msp = await measure(page, `${where} / Docs`, host, w);
+          check(msp, `${where} / Docs`, columnOf(host, w), PLACE_FLOOR, { state: 'area', only: ['[data-p3="docs-update"]'] });
         }
         const bad2 = errors.filter((e) => !/WebSocket/.test(e));
         ok(bad2.length === 0, `${where} S1.4: 0 console errors (the agent link's bridge socket aside)${bad2.length ? ` — ${bad2.slice(0, 2).join(' | ')}` : ''}`);
@@ -24495,8 +24388,8 @@ for (const host of ['web', 'figma']) {
 //     Button's row running with "Updating Button" and no count inside the set; the rows read Updating, then Done, the set
 //     not reached Waiting (#5207: the q4-running board's words, approved as drawn 2026-12-09, for S2's Due and Updated;
 //     the board draws no bar on a row, so the running row has none);
-//   · Q3170.3 A: while the run is out every writing control on Components (each box) and Documentation (the two switches,
-//     Draw specs) is off, its hover reason "Update is running", and on again when the run ends;
+//   · Q3170.3 A: while the run is out every writing control on Components (each box) and Documentation (the Usage choice, and
+//     Update file at its foot) is off, its hover reason "Update is running", and on again when the run ends;
 //   · Q3170.5 A: "Still working on Button" at the drawer's head after 3 s with no reading, and not at 1 s;
 //   · Q3170.4 A: "Stop after Button" posts `update-stop` and reads "Stopping after Tag…", unavailable;
 //   · #4859 (option C) and #4992 S4: the run's end leaves its result in the Done receipt, its words and tone ("2 sets
@@ -24615,12 +24508,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
       // #4882: the Usage choice, which writes to the file as the add it replaced did.
       const sw = await page.evaluate(() => { const s = document.querySelector('[data-p3="docs-usage-choice-all"]'); return s ? [s.disabled, s.getAttribute('title')] : null; });
-      const draw = await page.evaluate(() => { const d = document.querySelector('[data-p3="docs-specs-draw"]'); return d ? [d.getAttribute('aria-disabled') === 'true', d.getAttribute('title')] : null; });
+      const draw = await page.evaluate(() => { const d = document.querySelector('[data-p3="docs-update"]'); return d ? !d.checkVisibility() : null; });
       return { boxes, sw, draw };
     };
     const during = await offs();
-    ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update is running') && JSON.stringify(during.sw) === '[true,"Update is running"]' && JSON.stringify(during.draw) === '[true,"Update is running"]',
-      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, Docs' Usage choice and Draw specs (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
+    ok(during.boxes.length > 0 && during.boxes.every(([d, t]) => d && t === 'Update is running') && JSON.stringify(during.sw) === '[true,"Update is running"]' && during.draw === true,
+      `${where}: Q3170.3 A: while the run is out every writing control is off, "Update is running" on hover: ${during.boxes.length} boxes on Components, Docs' Usage choice, and Update file gone from its foot (${JSON.stringify({ boxes: [...new Set(during.boxes.map(String))], sw: during.sw, draw: during.draw })})`);
     await updatesOpen(page);
     // ── Q3170.5 A ──
     step = 'the silence';
@@ -24667,7 +24560,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(v.head === null && v.receipt?.[0] === 'ok' && v.receipt?.[1] === '2 sets updated' && TOOK(2, 2).test(v.receipt?.[2] ?? ''),
       `${where}: #4859, #4992 S4: the run's end leaves its result in the Done receipt, "2 sets updated", "2 of 2 done · took m:ss" (${JSON.stringify(v)})`);
     const after = await offs();
-    ok(after.boxes.length > 0 && after.boxes.every(([d]) => !d) && after.sw?.[1] === null && after.draw?.[0] === false, `${where}: Q3170.3 A: the run ended, every writing control is on again (${JSON.stringify({ boxes: [...new Set(after.boxes.map(String))], sw: after.sw, draw: after.draw })})`);
+    ok(after.boxes.length > 0 && after.boxes.every(([d]) => !d) && after.sw?.[1] === null && after.draw === false, `${where}: Q3170.3 A: the run ended, every writing control is on again (${JSON.stringify({ boxes: [...new Set(after.boxes.map(String))], sw: after.sw, draw: after.draw })})`);
     // ── a run the person stops after the first set ──
     step = 'a stopped run';
     // #4762: no table stale or queued from here, so Style guides is not listed and each run below is the update alone.
@@ -28877,7 +28770,7 @@ console.log(`\n#4864 — Docs' choices that add are marked new, and the add noti
     await hooks.click(page.locator('[data-p3="rail-documentation"]'));
     await hooks.need(page, '[data-p3="docs-guides"]');
     await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
-    await postMsg(page, { type: 'spec-page', defs: [], leads: ['badge', 'button'] });
+    await postMsg(page, { type: 'docs-leads', leads: ['badge', 'button'] });
     const presses = [
       ['Style guides on All, an add', 'docs-guides-choice-all', '["new"]'],
       ['Style guides back on None, a setting', 'docs-guides-choice-none', '["new","setting"]'],
@@ -31481,7 +31374,7 @@ console.log(`\n#5866 — the busy spinner draws a ring behind its arc\n${'='.rep
 // The owner saw each spinner as a small curved stroke: only the arc's side of the circle was drawn. EXPECTED, typed
 // here: on the arc's side the ink of the words beside it, opaque; on the other three sides that same ink at 22%. The
 // ink is read off the words, never off the spinner's own rule or a token. ACTUAL: the ring's four computed border
-// colors. The controls are Documentation's Draw specs, busy while its draw is out (the bar's Updates button holds no
+// colors. The control is Docs' Export manifest, busy while its answer is out (the bar's Updates button holds no
 // spinner). No shipped primary button holds a spinner at rest, so the primary case
 // puts the primary class on the busy button.
 // MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the plain arm, by name,
@@ -31502,12 +31395,12 @@ const ringRead = (page, box) => page.evaluate((sel) => {
   return { sides: [a.borderTopColor, a.borderRightColor, a.borderBottomColor, a.borderLeftColor], width: parseFloat(a.borderTopWidth),
     ink: getComputedStyle(spin.parentElement).color };
 }, box);
-const BUTTON_WORDS = '[data-p3="docs-specs-draw"] [data-p3="label-busy"]';
+const BUTTON_WORDS = '[data-p3="docs-manifest-export"] [data-p3="label-busy"]';
 for (const theme of ['light', 'dark']) {
   const where = `#5866 figma ${theme}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
   try {
-    await drawSpecs(page);
+    await busyButton(page);
     await settle(page);
     const arm = (name, r) => {
       const ink = rgbaOf(r?.ink);
@@ -31520,7 +31413,7 @@ for (const theme of ['light', 'dark']) {
     };
     const plain = arm('a plain button', await ringRead(page, BUTTON_WORDS));
 
-    await page.evaluate(() => document.querySelector('[data-p3="docs-specs-draw"]').classList.add('p3-btn-primary'));
+    await page.evaluate(() => document.querySelector('[data-p3="docs-manifest-export"]').classList.add('p3-btn-primary'));
     await settle(page);
     const primary = arm('a primary button', await ringRead(page, BUTTON_WORDS));
     ok(!!plain && !!primary && plain.join() !== primary.join(), `${where}: premise: the primary button's ink is not the plain one's (${JSON.stringify([plain, primary])})`);
@@ -33800,19 +33693,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       // MUTATION: the badge's forced-colors edge dropped → this arm, by name.
       ok(edged(fc), `${where}: in forced colors the count's circle keeps an edge (${JSON.stringify(fc)})`);
       await page.emulateMedia({ forcedColors: 'none' });
-      step = "a person's draw";
+      step = "a person's removal";
       await updatesClosed(page);
       const b0 = await count(11);
-      await drawSpecs(page);
+      await cleaning(page);
       await postMsg(page, u66File(3));
       await settle(page);
       const b1 = await page.evaluate(UPD_BUTTON);
-      await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 specs sheets', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+      await postMsg(page, CLEANED);
       await railGone(page);
       await settle(page);
       const b2 = await page.evaluate(UPD_BUTTON);
       // MUTATION: the hold for Update file's run and an agent's alone (`jobOf(r) === null` → `!(r.run || ag)`) → this arm, by name.
-      ok(b0?.text === 'Updates 11' && b1?.text === 'Updates 11' && b2?.text === 'Updates 3', `${where}: a recount during a person's Draw specs waits for its end: "Updates 11" throughout, then "Updates 3" (${JSON.stringify([b0, b1, b2])})`);
+      ok(b0?.text === 'Updates 11' && b1?.text === 'Updates 11' && b2?.text === 'Updates 3', `${where}: a recount during a person's removal waits for its end: "Updates 11" throughout, then "Updates 3" (${JSON.stringify([b0, b1, b2])})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -34104,7 +33997,7 @@ for (const host of ['figma', 'web']) for (const [w, h] of [[1280, 900], [380, 42
 //   · it stays about a second after the run ends, its Stop unavailable, then goes (owner decision, 2026-12-22); runs one after
 //     another in that time show one rail, the page at one width and focus where it was;
 //   · in small windows the brand switcher keeps its icon's width, with no control drawn over another;
-//   · a person's Draw specs brings it too, untagged in the Queue; a drawer drawn while a run is out shows it.
+//   · a person's removal in Clean up brings it too, untagged in the Queue; a drawer drawn while a run is out shows it.
 // EXPECTED is typed here: the 60 the rail takes, its words, and the messages the host really sends (`agent-progress`).
 if (runs('5823')) {
 console.log(`\n#5823 — the rail for any run, while the drawer is closed\n${'='.repeat(78)}`);
@@ -34245,19 +34138,17 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await r23Beat(page, R23_WAITED + 300);
     ok(!(await railRead(page)).rail, `${where}: an agent's read writes nothing, so it brings no rail`);
     await postMsg(page, { type: 'agent-finished', id: 'q3', cmd: 'context' });
-    step = "a person's Draw specs";
-    await postMsg(page, { type: 'spec-page', defs: ['button'] });
-    await hooks.click(page.locator('[data-p3="rail-documentation"]'), WAIT);
-    await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
+    step = "a person's removal";
+    await cleaning(page);
     const d0 = await r23Shown(page);
     await settle(page);
     const d1 = await railRead(page);
     // MUTATION: a person's other writes left out (`own: null` in `soloViews`) → this arm, by name.
-    ok(d0 && !d1.drawer && JSON.stringify(d1.ring) === '["img","Specs","","0 100"]' && /^Specs · /.test(d1.now ?? '') && d1.stop === null,
-      `${where}: a person's Draw specs brings the rail, a track alone named "Specs" (${JSON.stringify([d1.drawer, d1.ring, d1.now, d1.stop])})`);
+    ok(d0 && !d1.drawer && JSON.stringify(d1.ring) === '["img","Clean up","","0 100"]' && /^Clean up · /.test(d1.now ?? '') && d1.stop === null,
+      `${where}: a person's removal brings the rail, a track alone named "Clean up" (${JSON.stringify([d1.drawer, d1.ring, d1.now, d1.stop])})`);
     await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
     await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
-    ok(await page.evaluate(() => { const c = document.querySelector('[data-p3="update-agent-row"]'); return c?.querySelector('.p3-upd-runtitle')?.textContent === 'Specs' && !c.querySelector('.p3-upd-runtop > svg'); }), `${where}: a person's run heads the Queue as "Specs", with no "Agent" and no agent icon`);
+    ok(await page.evaluate(() => { const c = document.querySelector('[data-p3="update-agent-row"]'); return c?.querySelector('.p3-upd-runtitle')?.textContent === 'Clean up' && !c.querySelector('.p3-upd-runtop > svg'); }), `${where}: a person's run heads the Queue as "Clean up", with no "Agent" and no agent icon`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -39104,21 +38995,9 @@ for (const theme of ['light', 'dark']) {
     same(await drawn('[data-p3="clean-prune-result"]'), [['Nothing removed', 'error:img Failed']], "Clean up's answer draws the failure icon");
     await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
 
-    step = 'Docs';
-    await openStyleGuides(page);
-    await hooks.need(page, '[data-p3="docs-specs-draw"]');
-    await hooks.click(page.locator('[data-p3="docs-specs-draw"]'), WAIT);
-    await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ drew 1 of 2 specs sheets', summary: 'Tag: ⚠ not drawn', lines: ['Tag: ⚠ not drawn'] });
-    await page.waitForFunction(() => document.querySelector('[data-p3="docs-specs-result"]')?.hidden === false, null, WAIT).catch(() => {});
-    same(await drawn('[data-p3="docs-specs-result"]'), [['drew 1 of 2 specs sheets. Tag: not drawn', 'warn:img Warning', 'warn:img Warning']], "Specs' result draws both icons");
-    await page.evaluate(() => { window.__said = 0; new MutationObserver((r) => { window.__said += r.length; }).observe(document.querySelector('[data-p3="docs-specs-result"]'), { childList: true, characterData: true, subtree: true }); });
-    await postMsg(page, { type: 'component-progress', phase: 'build', done: 1, total: 2, chunkMs: 40 });
+    step = 'the report';
     await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
     await settle(page);
-    ok((await page.evaluate(() => window.__said)) === 0, `#5827 ${where}: another message leaves Specs' live line as it is, so it is not announced twice`);
-    await shot('specs');
-
-    step = 'the report';
     await pressFoot(page, 'report-open');
     await hooks.need(page, '[data-p3="report-text"]', WAIT);
     ok((await page.locator('[data-p3="report-text"]').inputValue()).includes('✓ applied'), `#5827 ${where}: the kept exception report-text shows the text its Copy copies (${MARKS_KEPT['report-text']})`);
@@ -40444,7 +40323,7 @@ console.log(`\n#5866 — a run that ends is said by a toast, and the Updates but
 // Owner decision Q5866.10 A (2026-12-24), on the built panel, the host's answers played in. EXPECTED, typed: the toast's
 // words, six seconds, and the button's words for each ending. A failure, and a run that left something to look at, keep
 // the button's state until the message card is drawn (#5484), so no ending goes quiet. Mutations, each failing here by
-// name: `toast.say(words)` dropped → `finished`, `stopped`, `Draw specs`; `!receipt.toast` dropped → `finished`;
+// name: `toast.say(words)` dropped → `finished`, `stopped`, `a removal`; `!receipt.toast` dropped → `finished`;
 // `stops.has(k)` dropped → `an agent's stopped run`; the `look` of the update's result not kept (main.ts) → `edits kept`;
 // `halted ?` dropped → `stopped, with something to look at`; the toast's `focus` or `pointermove` listener dropped → `held`; `pointermove` →
 // `pointerenter` → `there after 5 seconds` at 380, where the pointer rests under it;
@@ -40619,13 +40498,12 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     ok(await toastGone(page, 7500), `${where}: #5866 the toast left from under the pointer: it still goes by itself`);
     await page.evaluate(() => window.__deaf.abort());
     if (w === 1280) {
-      step = 'Draw specs';
-      await updatesClosed(page);
-      await drawSpecs(page);
-      await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ drew 2 spec panels', summary: 'Drew 2 of 2.', lines: ['Drew 2 of 2.'] });
+      step = 'a removal';
+      await cleaning(page);
+      await postMsg(page, CLEANED);
       await page.waitForFunction(() => document.querySelector('[data-p3="run-toast"]')?.hidden === false, null, WAIT).catch(() => {});
       const d = await endsRead(page);
-      ok(d.toast === 'Specs finished.' && d.live === 'Specs finished.' && d.mark === null, `${where}: #5866 Draw specs: its clean end is a toast too, "Specs finished." (${JSON.stringify([d.toast, d.live, d.button])})`);
+      ok(d.toast === 'Clean up finished.' && d.live === 'Clean up finished.' && d.mark === null, `${where}: #5866 a removal: its clean end is a toast too, "Clean up finished." (${JSON.stringify([d.toast, d.live, d.button])})`);
       step = "an agent's stopped run";
       await toastGone(page, 8000);
       await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });

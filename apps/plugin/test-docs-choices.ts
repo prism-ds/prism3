@@ -192,7 +192,7 @@ const groups = async (): Promise<any> => (await agent('update-file')).data?.upda
 /** Update file's update step over `defs`. */
 const update = async (defs: string[]): Promise<any> => { const c = await send({ type: 'update-check-request', defs }, ['update-check']); return send({ type: 'update-sets', defs, previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']); };
 /** Update file's Specs step, as the panel posts it. */
-const drawDue = async (): Promise<any> => send({ type: 'draw-specs', due: true }, ['component-update-result']);
+const drawDue = async (): Promise<any> => send({ type: 'draw-specs' }, ['component-update-result']);
 /** #4882: what each Docs output is in the file; `edits` waits for the second answer, with the hand edits read. */
 const state = async (edits = false): Promise<any> => {
   const seq = ++stateSeq, t0 = Date.now(), done = (m: any): boolean => m?.type === 'docs-state' && m.seq === seq && (!edits || !m.state || !!m.state.guides.edited);

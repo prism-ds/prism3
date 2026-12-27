@@ -157,6 +157,8 @@ export const panelsAlsoOf = (catalog: Catalog, f: TemplateFile, first: readonly 
  *  they cleared the list, so a row they never pressed is out, one that arrives later included. `kept`: `Ticks.kept`. */
 export type Picks = { readonly cleared: boolean; readonly own: ReadonlyMap<string, boolean>; readonly kept: Ticks['kept'] };
 export const NO_PICKS: Picks = { cleared: false, own: new Map(), kept: new Map() };
+/** #4882 (Q-DX2 A): what Docs' Update file starts from: the Docs rows, and nothing else in the Queue. */
+export const DOCS_PICKS: Picks = { cleared: true, own: new Map(['panels', 'guides', 'specs', 'cover'].map((k) => [`item=${k}`, true])), kept: new Map() };
 /** Whether a row is in: as the person left it, else its default, else out once they cleared the list. */
 export const pickedOf = (p: Picks, key: string, byDefault = true): boolean => p.own.get(key) ?? (byDefault && !p.cleared);
 export const withPick = (p: Picks, ids: readonly string[], on: boolean | null): Picks => {
