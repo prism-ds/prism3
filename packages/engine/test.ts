@@ -52408,6 +52408,8 @@ arm: {
   expectTree('Choice tile group, three across', memberOf(rtlSet(defOf('choice-tile-group')), 'columns=3', 'selection mode=single', 'status=default', 'size=medium'), [
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
+    '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    description "Supporting text"',
     '  items column MIN/MAX',
     '    line row MAX/MIN',
     '      tile3 -> choice-tile',
@@ -52417,6 +52419,8 @@ arm: {
   expectTree('Choice tile group, one across', memberOf(rtlSet(defOf('choice-tile-group')), 'columns=1', 'selection mode=multiple', 'status=default', 'size=large'), [
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
+    '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    description "Supporting text"',
     '  items column MIN/MAX',
     '    stackedTile1 -> choice-tile',
     '    stackedTile2 -> choice-tile',
