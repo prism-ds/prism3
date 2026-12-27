@@ -358,8 +358,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** The person's choices as they change them: kept for Updates too while Docs' list shows. */
   const choose = (next: Picks): void => { if (docsRun) docsRun = { ...docsRun, held: picksOver(docsRun.held, picks, next) }; picks = next; };
   const chooseRemovals = (retire: string | null, sizes: string | null): void => { retireFor = retire; sizesFor = sizes; if (docsRun) docsRun = { ...docsRun, retire, sizes }; };
-  /** The person changes the Queue's list: a run Docs asked for no longer starts by itself. */
-  const listChanged = (): void => { touched = true; if (docsRun && !docsRun.wide) { docsRun = { ...docsRun, asked: true, wide: true }; checkedFor = null; } };
+  /** The person presses a control on the Queue's list: a run Docs asked for no longer starts by itself. Heard on the list as a
+   *  whole (`repaint`), before the control's own answer to the press, so no control has to say it and none can be missed. One
+   *  that only shows or hides more of the list (`aria-expanded`) changes nothing. */
+  const listPressed = (e: Event): void => {
+    const c = e.target instanceof Element ? e.target.closest(e.type === 'change' ? 'select, input' : 'button, [role="menuitem"]') : null;
+    if (!docsRun || docsRun.wide || !c || c.hasAttribute('aria-expanded')) return;
+    docsRun = { ...docsRun, asked: true, wide: true };
+    checkedFor = null;
+  };
   /** #6631: the hand edits each choice was made over (`CheckedSetView.edits`), by def; null where they hadn't been read. A
    *  choice holds for those edits alone: once a check reads others, it is dropped and the row says so (`dropMoved`). */
   const over = new Map<string, string | null>();
@@ -689,7 +696,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     bx.setAttribute('aria-hidden', 'true');
     bx.append(glyph('check'));
     b.append(bx);
-    b.onclick = () => { refocus = to; if (tab === 'queue') listChanged(); else touched = true; pressed = tab === 'queue' ? key : null; onToggle(); paint(); };
+    b.onclick = () => { refocus = to; touched = true; pressed = tab === 'queue' ? key : null; onToggle(); paint(); };
     return b;
   };
   /** A list's master checkbox (#5198 slice 1): checked while every row is in, mixed while some are, clear while none is,
@@ -1141,7 +1148,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
      *  the Queue stays as drawn meanwhile, and the answer lists the due sets afresh, so a set turned off leaves Components
      *  · out of date and one turned back on that is due joins it. */
     const setOff = (id: string, off: boolean): void => {
-      listChanged();
       announcedOff = null;
       // #5198 slice 1: a set turned off lands in Updates off, so the disclosure opens for focus to follow it there (#4217).
       if (off) offOpen = true;
@@ -1250,7 +1256,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       sel.value = t.kept.get(id) ?? 'keep';
       sel.onchange = () => {
         const c = sel.value as HandEditChoice;
-        listChanged();
+        touched = true;
         choose({ ...picks, kept: new Map(picks.kept).set(id, c) });
         // The edits the row was drawn from: the check's, else the last one that dropped a choice here, else the pass after load.
         over.set(id, lineOf(id)?.edits ?? seenEdits.get(id) ?? r.handEdits.get(id)?.edits ?? null);
@@ -1398,7 +1404,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // Components label, as each added row's Remove from queue is: holds stay in checkboxes, removals in menus.
       if (queue.length >= 2) comps.head.append(more(COMPONENTS_MENU, UPDATE_COPY.components, [{ role: 'update-remove-all', key: 'remove-all', label: UPDATE_COPY.removeAll, act: () => {
         refocus = afterRemove(`pick-add=${queue[queue.length - 1]}`);
-        listChanged();
         choose(withPick(picks, queue, null));
         lend.queueSets(queue, false);
       } }]));
@@ -1417,7 +1422,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         // The ⋯ menu's Remove from queue is a queue write, as Components' boxes are, so a teammate sees it.
         const menu = more(id, name, [{ role: 'update-remove', key: `remove=${id}`, label: UPDATE_COPY.removeFromQueue, desc: UPDATE_COPY.removeFromQueueSub, act: () => {
           refocus = afterRemove(key);
-          listChanged();
           choose(withPick(picks, [id], null));
           lend.queueSets([id], false);
         } }]);
@@ -1437,7 +1441,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // Q-FR3 A: the starter set, or all of them.
       const starter = starterToAdd(r.catalog, f.present), offers = h('div', 'p3-upd-offers');
       const offer = (role: string, key: string, label: string, ids: readonly string[]): HTMLButtonElement =>
-        btn('p3-btn p3-btn-page', role, key, label, () => { refocus = `pick-add=${inListOrder(r.catalog, [...ids])[0]}`; listChanged(); choose(withPick(picks, ids, true)); lend.queueSets(ids, true); });
+        btn('p3-btn p3-btn-page', role, key, label, () => { refocus = `pick-add=${inListOrder(r.catalog, [...ids])[0]}`; choose(withPick(picks, ids, true)); lend.queueSets(ids, true); });
       offers.append(offer('update-add-starter', 'add-starter', STARTER_COPY.add, starter), offer('update-add-all', 'add-all', UPDATE_COPY.addAll(addable.length), addable));
       comps.grp.append(offers);
     }
@@ -1531,7 +1535,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const row = hook(h('div', 'p3-upd-handrow'), 'update-unrecorded');
       row.append(h('span', 'p3-sub', UPDATE_COPY.unrecorded(unrec.length)),
         btn('p3-btn p3-btn-page', 'update-check-unrecorded', 'unrecorded', UPDATE_COPY.checkUnrecorded(unrec.length), () => {
-          listChanged();
           checkedFor = [...due, ...unrec];
           lend.checkSets(checkedFor, t.theme);
         }));
@@ -2519,6 +2522,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     bodyEl.dataset.tab = tab;
     bodyEl.dataset.place = place;
     bodyEl.append(...body);
+    if (tab === 'queue') for (const on of ['click', 'change']) bodyEl.addEventListener(on, listPressed, true);
     const tabRow = h('div', 'p3-upd-tabrow');
     tabRow.append(tabs, ...(compact ? [x] : []));
     drawer.append(compact ? title : head, tabRow, bodyEl);

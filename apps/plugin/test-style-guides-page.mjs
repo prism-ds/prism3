@@ -1113,9 +1113,75 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
+{
+  // EVERY CONTROL ON THE LIST, found on the page, not named here, so one added later is walked too: pressed while the check is
+  // out, each leaves the run to the person. One that only shows or hides more of the list is no change. The file below draws
+  // every kind of row the list has before a check answers; the controls it must at least hold are typed.
+  // (mutations: the listener left off the list → every one; the checkbox over every row left out of it → `master`)
+  const WALK = { ...FOOT_FILE, setupIncomplete: ['_Label'], present: [...FOOT_FILE.present, 'link', 'select', 'icon', 'dialog'], queued: ['tabs', 'progress'], specs: ['divider'],
+    due: { ...FOOT_FILE.due, link: { state: 'kept', held: { members: 2, changes: ['border'] } }, select: { state: 'off', by: 'designer' }, icon: { state: 'unrecorded' } } };
+  const DEFS = ['badge', 'avatar', 'button', 'tag', 'link', 'icon', 'divider'];
+  const out = async () => { const made = await openFoot(1280, 820); await pressFoot(made.page, WALK); await posted(made.page, 'update-check-request', 1); await settle(made.page); return made; };
+  const controls = (page, inMenu) => page.evaluate((m) => [...document.querySelectorAll(m ? '[data-p3="update-body"] [role="menuitem"]' : '[data-p3="update-body"] :is(button, select, input)')]
+    .filter((n) => !n.disabled && (m || !n.closest('[role="menu"]'))).map((n) => ({ key: n.dataset.key ?? null, menu: n.getAttribute('aria-haspopup') === 'menu', shows: n.hasAttribute('aria-expanded'), sel: n.tagName === 'SELECT' })), inMenu);
+  const at = (key) => `[data-p3="update-body"] [data-key="${key}"]`;
+  const first = await out(), found = await controls(first.page, false);
+  // Rows under a closed heading are drawn once it is opened.
+  const open = found.filter((c) => c.shows && !c.menu).map((c) => c.key);
+  for (const k of open) await hooks.click(first.page.locator(at(k)));
+  const all = await controls(first.page, false), presses = all.filter((c) => !c.shows).map((c) => [c]);
+  for (const m of all.filter((c) => c.menu)) {
+    await hooks.click(first.page.locator(at(m.key)));
+    for (const i of await controls(first.page, true)) presses.push([m, i]);
+    await first.page.keyboard.press('Escape');
+  }
+  await first.page.close();
+  const keys = presses.map((p) => p.at(-1).key), MUST = ['master', 'add-item=setup', 'add-item=theme', 'pick-add=tabs', 'kept=link', 'unrecorded', 'turn-on=select', 'remove-all', 'remove=tabs', 'turn-off=avatar', 'remove-item=guides', 'remove-item=panels', 'remove-item=specs', 'remove-item=cover'];
+  ok(!keys.includes(null) && MUST.every((k) => keys.includes(k)), `Q-DX2 A every control: the list holds each kind it can (${keys.length}: ${keys.join(', ')}; missing: ${MUST.filter((k) => !keys.includes(k)).join(', ') || 'none'})`);
+  // One of each kind: a key without its component, so the same control on another row isn't pressed again.
+  const kinds = new Map(presses.map((p) => [/^(add|remove)-item=/.test(p.at(-1).key) ? p.at(-1).key : p.at(-1).key.split('=')[0], p])), bad = [];
+  await Promise.all([0, 1, 2].map(async (lane) => {
+    for (const [i, [kind, path]] of [...kinds].entries()) {
+      if (i % 3 !== lane) continue;
+      const { page } = await out();
+      for (const k of open) if (await page.locator(at(k)).getAttribute('aria-expanded') === 'false') await hooks.click(page.locator(at(k)));
+      for (const c of path) { if (c.sel) await hooks.selectOption(page.locator(at(c.key)), 'overwrite'); else await hooks.click(page.locator(at(c.key))); }
+      // Whatever the press asked for is answered, and so is the check that was out.
+      for (let n = 0; n < 3; n++) { await post(page, { ...WALK }); await settle(page); await answerCheck(page, DEFS); }
+      const sent = (await wrote(page)).filter((m) => m.type !== 'add-queue');
+      if (sent.length) bad.push(`${kind}: ${sent.map((m) => m.type).join(', ')}`);
+      await page.close();
+    }
+  }));
+  ok(kinds.size >= 14 && !bad.length, `Q-DX2 A every control: pressed while the check is out, none leaves the run to start by itself (${kinds.size} kinds: ${[...kinds.keys()].join(', ')}; started: ${bad.join(' | ') || 'none'})`);
+}
+{
+  // What the checkbox over every row does is the person's own choice: every row out stays out in Updates, one ticked after too.
+  // (mutation: `held` not set by it → this)
+  const { page, errors } = await openFoot(1280, 820);
+  await pressFoot(page);
+  await posted(page, 'update-check-request', 1);
+  const master = () => hooks.click(page.locator('[data-p3="update-body"] [data-key="master"]'));
+  await master();
+  await posted(page, 'update-check-request', 2);
+  await answerCheck(page, ['badge', 'avatar', 'button', 'tag']);
+  ok((await wrote(page)).length === 0 && await ticked(page, 'avatar') === 'true', `Q-DX2 A changed: every row ticked at once while the check is out, nothing starts by itself (${JSON.stringify((await wrote(page)).map((m) => m.type))}, Avatar ${await ticked(page, 'avatar')})`);
+  await master();
+  await settle(page);
+  await page.keyboard.press('Escape');
+  const n = sentOf(await read(page), 'file-sets-request').length;
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await posted(page, 'file-sets-request', n + 1);
+  await post(page, { ...FOOT_FILE });
+  await answerCheck(page, ['badge', 'avatar', 'button', 'tag']);
+  const left = [await ticked(page, 'avatar'), await ticked(page, 'cover'), await ticked(page, 'guides')];
+  ok(canon(left) === canon(['false', 'false', 'false']), `Q-DX2 A changed: every row unticked at once stays unticked in Updates (${JSON.stringify(left)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
 for (const [id, name] of [['theme', 'Theme'], ['avatar', 'Avatar']]) {
   // Changed while the check is out, the list is the person's: it waits for Updates' button, and then sends what it shows.
-  // (mutation: `listChanged` leaving `asked` as it was → both)
+  // (mutation: `listPressed` leaving `asked` as it was → both)
   const { page, errors } = await openFoot(1280, 820);
   await pressFoot(page);
   await posted(page, 'update-check-request', 1);
