@@ -327,9 +327,16 @@ child.stdout.on('data', (d) => {
   }
 });
 let rpcId = 0;
+/** #3299: the window the last hello or state named. A figma_run that can write has to name its file, so `addressed` fills
+ *  in this one where an arm names none. The arms on the rule itself send their own calls (`test-agent-bridge-file.ts`). */
+let at: { file?: string; window?: string } = {};
+const FREE = ['activity', 'audit-frames', 'component-keys', 'context', 'inspect', 'readback', 'scan-facts', 'size-usage', 'snapshot', 'status', 'stop-run'];
+const addressed = (params: any): any =>
+  params?.name !== 'figma_run' || !params.arguments || params.arguments.file !== undefined || FREE.includes(params.arguments.cmd) ? params
+    : { ...params, arguments: { ...params.arguments, ...at } };
 const rpc = async (method: string, params: unknown = {}, ms = 20000): Promise<any> => {
   const id = ++rpcId;
-  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params: addressed(params) }) + '\n');
   if (!(await until(() => replies.has(id), ms))) throw new Error(`no reply to ${method}`);
   return replies.get(id);
 };
@@ -340,7 +347,7 @@ const call = async (name: string, args: unknown = {}, meta?: unknown) => {
 /** Start a tools/call without waiting — for runs the test answers from the plugin side. */
 const callLater = (name: string, args: unknown = {}, meta?: unknown) => {
   const id = ++rpcId;
-  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args, ...(meta ? { _meta: meta } : {}) } }) + '\n');
+  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: addressed({ name, arguments: args, ...(meta ? { _meta: meta } : {}) }) }) + '\n');
   const wait = async () => {
     if (!(await until(() => replies.has(id), 20000))) throw new Error(`no reply to ${name}`);
     const r = replies.get(id);
@@ -420,6 +427,8 @@ const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT, al
   const clientNonce = randomBytes(32).toString('hex');
   const sendJson = (o: unknown) => {
     const m = o as Record<string, unknown>;
+    const st = (m?.type === 'hello' || m?.type === 'state') && m.proof !== '0'.repeat(64) ? m.state as AgentLinkState | null : null;
+    if (st) at = { file: st.fileName || 'Test file', ...(st.session ? { window: st.session } : {}) };
     const body = m && (m.type === 'pair' || m.type === 'hello') && !('clientNonce' in m) ? { ...m, clientNonce } : o;
     return sock.write(frame(0x1, Buffer.from(JSON.stringify(body))));
   };
@@ -435,7 +444,7 @@ const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT, al
 
 const state = (on = true): AgentLinkState => ({
   v: 1, on, since: new Date().toISOString(), engineVersion: ENGINE_VERSION, build: 'test', pollMs: 1000,
-  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: null, commands: [], session: 'test', beat: null, standby: false,
+  transports: { mailbox: on, bridge: on }, lastCommand: null, inboxError: null, fileName: 'Test file', commands: [], session: 'test', beat: null, standby: false,
 });
 
 /** #4690: the commands each build answers, typed here by hand from `agent-protocol.ts` and `dev-commands.ts`, never read
@@ -998,7 +1007,7 @@ section('run + stream');
   c1.sendJson({ type: 'log', id: cmd.id, line: '[prism3 #836] Built from tree-test' });
   const result: AgentResult = {
     v: 1, id: cmd.id, cmd: 'status', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(),
-    engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: { big: 'é'.repeat(40_000) }, logs: [] },
+    engineVersion: ENGINE_VERSION, transport: 'bridge', fileName: 'Test file', result: { verdict: null, data: { big: 'é'.repeat(40_000) }, logs: [] },
   };
   // > 65,535 bytes: the 64-bit length path.
   const payload = Buffer.from(JSON.stringify({ type: 'result', result }));
@@ -1040,7 +1049,7 @@ section('progress across phases (#1684)');
   ok(mine().map((n) => n.params.message).join('|') === readings.map(([p, d, t]) => `${p} ${d}/${t}`).join('|'), 'progress: each message keeps the phase\'s own fraction');
   c1.sendJson({ type: 'result', result: {
     v: 1, id: cmd.id, cmd: 'build-components', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(),
-    engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] },
+    engineVersion: ENGINE_VERSION, transport: 'bridge', fileName: 'Test file', result: { verdict: null, data: {}, logs: [] },
   } });
   ok(!(await done()).isError, 'progress: the run completes');
 }
@@ -1086,14 +1095,14 @@ section('save — figma_run saveTo writes the result to a file under the save ro
   const runWith = async (args: Record<string, unknown>, data: unknown, ok_ = true) => {
     const before = commands().length;
     const id = ++rpcId;
-    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'figma_run', arguments: { cmd: 'status', ...args } } }) + '\n');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: addressed({ name: 'figma_run', arguments: { cmd: 'status', ...args } }) }) + '\n');
     await until(() => commands().length > before || replies.has(id));
     const cmd = commands()[before];
     let sent: AgentResult | null = null;
     if (cmd) {
       sent = {
         v: 1, id: cmd.id, cmd: cmd.cmd, ok: ok_, startedAt: '2026-11-30T00:00:00.000Z', finishedAt: '2026-11-30T00:00:01.000Z',
-        engineVersion: ENGINE_VERSION, transport: 'bridge',
+        engineVersion: ENGINE_VERSION, transport: 'bridge', fileName: 'Test file',
         ...(ok_ ? { result: { verdict: null, data, logs: [] } } : { error: { code: 'handler-threw', message: 'scan-facts: slice 9 does not exist; the report has 3 slice(s)' } }),
       } as AgentResult;
       pc.sendJson({ type: 'result', result: sent });
@@ -1393,7 +1402,7 @@ section('resend/hand — a result re-sent after a reconnect is delivered once (#
   await b.hello({ held: [cmd.id] });
   const result: AgentResult = {
     v: 1, id: cmd.id, cmd: 'update-components', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(),
-    engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: { headline: '✓ updated in place' }, data: {}, logs: [] },
+    engineVersion: ENGINE_VERSION, transport: 'bridge', fileName: 'Test file', result: { verdict: { headline: '✓ updated in place' }, data: {}, logs: [] },
   };
   b.sendJson({ type: 'result', result });
   b.sendJson({ type: 'result', result }); // the relay re-sends every kept result on each connect
@@ -1508,6 +1517,7 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
   ok(await until(() => lastState()?.transports.bridge === true), 'and the link state reports the bridge transport');
   const st = await call('figma_status');
   ok(st.value?.connected === true && st.value?.plugin?.on === true, 'figma_status sees the plugin and its state');
+  at = { file: st.value?.talkingTo?.file, window: st.value?.talkingTo?.window };
 
   // The UI's own boot read-back verdict, for parity.
   const uiSeed = posted.filter((m) => m.type === 'seed-info').pop();
@@ -1532,7 +1542,7 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
     ['def beside args', { cmd: 'build-components', def: 'dialog' }, /^build-components did not run: def was sent beside args\. Put it inside, as args: \{ def: … \}\.$/],
     ['a wrong name beside args', { cmd: 'build-components', component: 'dialog' }, /component was sent beside args\. Put it inside, as args: \{ def: … \}/],
     ['its own key mistyped', { cmd: 'status', timeout: 5 }, /^figma_run takes no timeout, so nothing ran\. Did you mean timeoutMs\?/],
-    ['a key nothing takes', { cmd: 'status', color: 'red' }, /^figma_run takes no color, so nothing ran\. It takes cmd, args, timeoutMs, saveTo, overwrite, codeFile; a command's own arguments go inside args\.$/],
+    ['a key nothing takes', { cmd: 'status', color: 'red' }, /^figma_run takes no color, so nothing ran\. It takes cmd, args, file, window, timeoutMs, saveTo, overwrite, codeFile; a command's own arguments go inside args\.$/],
     ['timeoutMs as text', { cmd: 'status', timeoutMs: '5' }, /^figma_run takes timeoutMs: a number/],
   ] as Array<[string, Record<string, unknown>, RegExp]>) {
     const x = await call('figma_run', call6012);
@@ -2022,13 +2032,13 @@ section('tasks — figma_run as a task, and figma_result after a timeout (#4646 
   /** Send a request and wait for its reply later, for the methods that block (tasks/result). */
   const rpcLater = (method: string, params: unknown) => {
     const id = ++rpcId;
-    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params: addressed(params) }) + '\n');
     return { id, wait: async () => { if (!(await until(() => replies.has(id), 20000))) throw new Error(`no reply to ${method}`); return replies.get(id); } };
   };
   const RELATED = 'io.modelcontextprotocol/related-task';
   const envelope = (id: string, cmd: string, data: unknown): AgentResult => ({
     v: 1, id, cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(),
-    engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] },
+    engineVersion: ENGINE_VERSION, transport: 'bridge', fileName: 'Test file', result: { verdict: null, data, logs: [] },
   });
   const commandsFor = (c: { texts(): any[] }, id: string) => c.texts().filter((m) => m.type === 'command' && m.command.id === id).length;
 
@@ -2081,7 +2091,9 @@ section('tasks — figma_run as a task, and figma_result after a timeout (#4646 
   const verdict = envelope(taskId, 'build-components', { built: 3 });
   p.sendJson({ type: 'result', result: verdict });
   const res = await blocked.wait();
-  ok(JSON.stringify(res.result?.structuredContent) === JSON.stringify(verdict) && !res.result?.isError && res.result?._meta?.[RELATED]?.taskId === taskId,
+  // #3299: the last command before this one went to another window, so the answer says so, beside the envelope.
+  const { fileChanged: moved, ...kept } = res.result?.structuredContent ?? {};
+  ok(JSON.stringify(kept) === JSON.stringify(verdict) && moved?.to?.window === 'test' && !res.result?.isError && res.result?._meta?.[RELATED]?.taskId === taskId,
     `tasks/result: the result is the plugin's envelope, unchanged, tied to the task (${JSON.stringify(res.result?._meta ?? res.error)})`);
   ok(await until(() => notes.some((n) => n.method === 'notifications/tasks/status' && n.params?.taskId === taskId && n.params?.status === 'completed')),
     'tasks/notify: notifications/tasks/status says completed');
@@ -2405,7 +2417,7 @@ section('elicitation — the person is asked before update-components overwrites
   const q = declined.question[0]?.params;
   ok(declined.question.length === 1 && q?.mode === 'form' && JSON.stringify(q?.requestedSchema) === '{"type":"object","properties":{}}',
     `elicit/ask: an overwrite confirm sends one form elicitation/create with an empty schema (${JSON.stringify(q).slice(0, 200)})`);
-  ok(q?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 variants), Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.',
+  ok(q?.message === 'Overwrite hand edits in the Figma file "Test file"?\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 variants), Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.',
     `elicit/counts: the question names the sets whose hand edits the overwrite replaces, from the check, and not Badge, which has none (${JSON.stringify(q?.message)})`);
   ok(declined.isError && !declined.reached && declined.value?.error === "The person declined, so update-components wasn't sent and nothing was written. Don't send it again unless they ask.",
     `elicit/decline: a decline sends nothing to the plugin, and figma_run says why (${JSON.stringify(declined.value)})`);
@@ -2416,7 +2428,7 @@ section('elicitation — the person is asked before update-components overwrites
     `elicit/accept: an accept sends the confirm, once, and returns the plugin's envelope (${JSON.stringify(accepted.value).slice(0, 160)})`);
   // One set's own choice counts as the plugin counts it: Card overwritten alone, the run's choice kept.
   const one = await confirm({ confirm: true, previewHash: HASH, choices: { handEdits: 'keep', sets: { Card: { handEdits: 'overwrite' } } } }, { action: 'decline' });
-  ok(one.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.' && !one.reached,
+  ok(one.question[0]?.params?.message === 'Overwrite hand edits in the Figma file "Test file"?\nupdate-components will replace hand edits with the plan in 1 set: Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.' && !one.reached,
     `elicit/per-set: a per-set overwrite is asked about, naming that set alone (${JSON.stringify(one.question[0]?.params?.message)})`);
   // What the bridge cannot read is said, not guessed: a check it did not run.
   const unknown = await confirm({ ...OVERWRITE, previewHash: 'h-not-checked-here' }, { action: 'decline' });
@@ -2446,12 +2458,12 @@ section('elicitation — the person is asked before update-components overwrites
   const UF_OVERWRITE = { confirm: true, previewHash: UF_HASH, choices: { handEdits: 'overwrite' } };
   const ufDeclined = await confirm(UF_OVERWRITE, { action: 'decline' }, false, 'update-file');
   ok(ufDeclined.question.length === 1 && !ufDeclined.reached
-    && ufDeclined.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-file will replace hand edits with the plan in 2 sets: button (2 variants), avatar (4 variants).\nThe plugin saves a named version first. Decline, and nothing is written.',
+    && ufDeclined.question[0]?.params?.message === 'Overwrite hand edits in the Figma file "Test file"?\nupdate-file will replace hand edits with the plan in 2 sets: button (2 variants), avatar (4 variants).\nThe plugin saves a named version first. Decline, and nothing is written.',
     `elicit/update-file: an update-file confirm that overwrites hand edits is asked about first, naming the sets its check found hand-edited, and not card, which has none (${ufDeclined.question.length} asked; ${ufDeclined.reached ? 'sent' : 'not sent'}; ${JSON.stringify(ufDeclined.question[0]?.params?.message)})`);
   ok(ufDeclined.isError && ufDeclined.value?.error === "The person declined, so update-file wasn't sent and nothing was written. Don't send it again unless they ask.",
     `elicit/update-file-decline: a decline sends the plugin nothing, and figma_run names update-file (${JSON.stringify(ufDeclined.value)})`);
   const ufOne = await confirm({ confirm: true, previewHash: UF_HASH, choices: { sets: { avatar: { handEdits: 'overwrite' } } } }, { action: 'decline' }, false, 'update-file');
-  ok(ufOne.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-file will replace hand edits with the plan in 1 set: avatar (4 variants).\nThe plugin saves a named version first. Decline, and nothing is written.' && !ufOne.reached,
+  ok(ufOne.question[0]?.params?.message === 'Overwrite hand edits in the Figma file "Test file"?\nupdate-file will replace hand edits with the plan in 1 set: avatar (4 variants).\nThe plugin saves a named version first. Decline, and nothing is written.' && !ufOne.reached,
     `elicit/update-file-per-set: one Kept edits set's own overwrite is asked about, naming that set alone (${JSON.stringify(ufOne.question[0]?.params?.message)})`);
   const ufElsewhere = await confirm({ ...UF_OVERWRITE, previewHash: 'h-update-file-elsewhere' }, { action: 'decline' }, false, 'update-file');
   ok(ufElsewhere.question.length === 1 && !ufElsewhere.reached && /^update-file will replace the hand edits its check found/m.test(ufElsewhere.question[0]?.params?.message ?? ''),
@@ -2463,7 +2475,7 @@ section('elicitation — the person is asked before update-components overwrites
   await confirm({ input: { aliased: true }, confirm: false }, null);
   const aliasDeclined = await confirm({ confirm: true, previewHash: ALIAS_HASH, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
   ok(aliasDeclined.question.length === 1 && !aliasDeclined.reached
-    && aliasDeclined.question[0]?.params?.message === 'Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: button (3 variants).\nThe plugin saves a named version first. Decline, and nothing is written.',
+    && aliasDeclined.question[0]?.params?.message === 'Overwrite hand edits in the Figma file "Test file"?\nupdate-components will replace hand edits with the plan in 1 set: button (3 variants).\nThe plugin saves a named version first. Decline, and nothing is written.',
     `#5309 elicit/alias: an update-components confirm with no def is asked about from its check's updateFile.sets, as update-file's is (${JSON.stringify(aliasDeclined.question[0]?.params?.message)})`);
 
   // #4688 (the owner's Q-A1 A on #4683): an update confirm that brings members with no as-built record to the plan, or
@@ -2479,7 +2491,7 @@ section('elicitation — the person is asked before update-components overwrites
   const urDeclined = await confirm(UR, { action: 'decline' });
   const urq = urDeclined.question[0]?.params;
   ok(urDeclined.question.length === 1 && urq?.mode === 'form' && JSON.stringify(urq?.requestedSchema) === '{"type":"object","properties":{}}'
-    && urq?.message === `Update components in this Figma file?\n${UR_LINE}\n${DROP_LINE}\n${UR_TAIL}` && !urDeclined.reached,
+    && urq?.message === `Update components in the Figma file "Test file"?\n${UR_LINE}\n${DROP_LINE}\n${UR_TAIL}` && !urDeclined.reached,
     `unrecorded/ask (#4688): a confirm with no hand-edit overwrite is asked about when its check found unrecorded members (Button, Card) and members to mark deprecated (Wallet), and not Badge (${JSON.stringify(urq?.message)})`);
   ok(urDeclined.isError && urDeclined.value?.error === "The person declined, so update-components wasn't sent and nothing was written. Don't send it again unless they ask.",
     `unrecorded/decline (#4688): a decline sends the plugin nothing, and figma_run says why (${JSON.stringify(urDeclined.value)})`);
@@ -2489,32 +2501,32 @@ section('elicitation — the person is asked before update-components overwrites
   ok(!urAccepted.isError && urAccepted.reached && urAccepted.question.length === 1 && urAccepted.value?.result?.data?.update?.applied === true,
     `unrecorded/accept (#4688): an accept sends the confirm, once (${JSON.stringify(urAccepted.value).slice(0, 160)})`);
   const urSkip = await confirm({ ...UR, choices: { noBaseline: 'skip' } }, { action: 'decline' });
-  ok(urSkip.question[0]?.params?.message === `Update components in this Figma file?\n${DROP_LINE}\n${UR_TAIL}` && !urSkip.reached,
+  ok(urSkip.question[0]?.params?.message === `Update components in the Figma file "Test file"?\n${DROP_LINE}\n${UR_TAIL}` && !urSkip.reached,
     `unrecorded/skip (#4688): with noBaseline "skip" the unrecorded members are left as they are, so only the members marked deprecated are named (${JSON.stringify(urSkip.question[0]?.params?.message)})`);
   const urPerSet = await confirm({ ...UR, choices: { noBaseline: 'skip', sets: { Card: { noBaseline: 'update' } } } }, { action: 'decline' });
-  ok(urPerSet.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Card (1 variant).\n${DROP_LINE}\n${UR_TAIL}` && !urPerSet.reached,
+  ok(urPerSet.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Card (1 variant).\n${DROP_LINE}\n${UR_TAIL}` && !urPerSet.reached,
     `unrecorded/per-set (#4688): one set's own noBaseline choice counts as the plugin counts it, so Card alone is named (${JSON.stringify(urPerSet.question[0]?.params?.message)})`);
   const urHand = await confirm({ ...UR, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
-  ok(urHand.question.length === 1 && urHand.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: Button (3 variants).\n${UR_LINE}\n${DROP_LINE}\n${UR_TAIL}` && !urHand.reached,
+  ok(urHand.question.length === 1 && urHand.question[0]?.params?.message === `Overwrite hand edits in the Figma file "Test file"?\nupdate-components will replace hand edits with the plan in 1 set: Button (3 variants).\n${UR_LINE}\n${DROP_LINE}\n${UR_TAIL}` && !urHand.reached,
     `unrecorded/with-hand-edits (#4688): with a hand-edit overwrite too, one question: the approved overwrite lines first, then the unrecorded and deprecated lines (${JSON.stringify(urHand.question[0]?.params?.message)})`);
   await confirm({ input: { unrecordedOnly: true }, confirm: false }, null);
   const urNone = await confirm({ input: { unrecordedOnly: true }, confirm: true, previewHash: UR_ONLY_HASH, choices: { noBaseline: 'skip' } }, { action: 'decline' });
   ok(urNone.question.length === 0 && urNone.reached, `unrecorded/nothing-lost (#4688): a confirm that skips the only unrecorded members and marks nothing deprecated is sent unasked (${urNone.question.length} asked)`);
   const urOnly = await confirm({ input: { unrecordedOnly: true }, confirm: true, previewHash: UR_ONLY_HASH }, { action: 'decline' });
-  ok(urOnly.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Card (1 variant).\n${UR_TAIL}` && !urOnly.reached,
+  ok(urOnly.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Card (1 variant).\n${UR_TAIL}` && !urOnly.reached,
     `unrecorded/only (#4688): unrecorded members alone are asked about, with no deprecated line (${JSON.stringify(urOnly.question[0]?.params?.message)})`);
   // What the bridge cannot read is said, not guessed (Q3 A): a check it did not run.
   const urElsewhere = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere' }, { action: 'decline' });
-  ok(urElsewhere.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components may bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewhere.reached,
+  ok(urElsewhere.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-components may bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewhere.reached,
     `unrecorded/no-check (#4688): a confirm whose check this bridge did not run is asked about, and says it can't list them (${JSON.stringify(urElsewhere.question[0]?.params?.message)})`);
   const urElsewhereSkip = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere', choices: { noBaseline: 'skip' } }, { action: 'decline' });
-  ok(urElsewhereSkip.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components may mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewhereSkip.reached,
+  ok(urElsewhereSkip.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-components may mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewhereSkip.reached,
     `unrecorded/no-check-skip (#4688): with noBaseline "skip" and no check, only the deprecated members are mentioned (${JSON.stringify(urElsewhereSkip.question[0]?.params?.message)})`);
   const urElsewherePerSet = await confirm({ confirm: true, previewHash: 'h-unrecorded-elsewhere', choices: { noBaseline: 'skip', sets: { Card: { noBaseline: 'update' } } } }, { action: 'decline' });
-  ok(urElsewherePerSet.question[0]?.params?.message === `Update components in this Figma file?\nupdate-components may bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewherePerSet.reached,
+  ok(urElsewherePerSet.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-components may bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated. That check didn't run through this bridge, so it can't list them here.\n${UR_TAIL}` && !urElsewherePerSet.reached,
     `unrecorded/no-check-per-set (#5110 review): with noBaseline "skip", one set's own "update" and no check, both writes are mentioned (${JSON.stringify(urElsewherePerSet.question[0]?.params?.message)})`);
   const urElsewhereHand = await confirm({ ...OVERWRITE, previewHash: 'h-unrecorded-elsewhere' }, { action: 'decline' });
-  ok(urElsewhereHand.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here.\nIt may also bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated.\n${UR_TAIL}` && !urElsewhereHand.reached,
+  ok(urElsewhereHand.question[0]?.params?.message === `Overwrite hand edits in the Figma file "Test file"?\nupdate-components will replace the hand edits its check found with the plan. That check didn't run through this bridge, so it can't list them here.\nIt may also bring any variants with no as-built record to the plan, and mark any variants the plan no longer has as deprecated.\n${UR_TAIL}` && !urElsewhereHand.reached,
     `unrecorded/no-check-hand-edits (#4688): an overwrite with no check keeps its approved lines and adds what else it may do (${JSON.stringify(urElsewhereHand.question[0]?.params?.message)})`);
   const urTask = await confirm(UR, { action: 'decline' }, true);
   ok(urTask.question.length === 1 && urTask.r.result?.task === undefined && urTask.isError && !urTask.reached,
@@ -2522,12 +2534,12 @@ section('elicitation — the person is asked before update-components overwrites
   // update-file hands its choices to the same update, so the same writes are asked about, from its own check's sets.
   await confirm({ input: { unrecorded: true } }, null, false, 'update-file');
   const ufUr = await confirm({ input: { unrecorded: true }, confirm: true, previewHash: UF_UR_HASH }, { action: 'decline' }, false, 'update-file');
-  ok(ufUr.question[0]?.params?.message === `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: button (1 variant).\nupdate-file will mark variants the plan no longer has as deprecated, and keep them, in 1 set: wallet-button (2 variants).\n${UR_TAIL}` && !ufUr.reached
+  ok(ufUr.question[0]?.params?.message === `Update components in the Figma file "Test file"?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: button (1 variant).\nupdate-file will mark variants the plan no longer has as deprecated, and keep them, in 1 set: wallet-button (2 variants).\n${UR_TAIL}` && !ufUr.reached
     && ufUr.value?.error === "The person declined, so update-file wasn't sent and nothing was written. Don't send it again unless they ask.",
     `unrecorded/update-file (#4688): an update-file confirm is asked about the same way, from updateFile.sets (${JSON.stringify(ufUr.question[0]?.params?.message)})`);
   // #5110 review, should-fix 1, settled by #5114: update-file's check names a set by its def id, which is its Figma set name
   // (`test-update-set-names.ts`), so a per-set choice keyed by that id is matched as the apply matches it.
-  const UF_TF_LINE = `Update components in this Figma file?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}`;
+  const UF_TF_LINE = `Update components in the Figma file "Test file"?\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}`;
   await confirm({ input: { textField: true } }, null, false, 'update-file');
   const ufTfBase = { input: { textField: true }, confirm: true, previewHash: UF_TF_HASH };
   const ufTfSkip = await confirm({ ...ufTfBase, choices: { sets: { 'text-field': { noBaseline: 'skip' } } } }, { action: 'decline' }, false, 'update-file');
@@ -2546,11 +2558,11 @@ section('elicitation — the person is asked before update-components overwrites
   await confirm({ input: { named: true } }, null, false, 'update-file');
   // #5111: a set the check found blocked, or whose updates are off, is named in none of the three lists.
   const ufNmAll = await confirm({ ...ufNamedBase, choices: { handEdits: 'overwrite' } }, { action: 'decline' }, false, 'update-file');
-  ok(ufNmAll.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-file will replace hand edits with the plan in 1 set: text-field (1 variant).\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}` && !ufNmAll.reached,
+  ok(ufNmAll.question[0]?.params?.message === `Overwrite hand edits in the Figma file "Test file"?\nupdate-file will replace hand edits with the plan in 1 set: text-field (1 variant).\nupdate-file will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: text-field (2 variants).\n${UR_TAIL}` && !ufNmAll.reached,
     `skipped-sets/update-file (#5111): an update-file question names text-field alone: not wallet-button (blocked) nor avatar (updates off), in any of its lists (${JSON.stringify(ufNmAll.question[0]?.params?.message)})`);
   await confirm({ input: { gated: true } }, null);
   const urGated = await confirm({ input: { gated: true }, confirm: true, previewHash: UR_GATED_HASH, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
-  ok(urGated.question[0]?.params?.message === `Overwrite hand edits in this Figma file?\nupdate-components will replace hand edits with the plan in 1 set: Button (1 variant).\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Button (2 variants).\nupdate-components will mark variants the plan no longer has as deprecated, and keep them, in 1 set: Button (1 variant).\n${UR_TAIL}` && !urGated.reached,
+  ok(urGated.question[0]?.params?.message === `Overwrite hand edits in the Figma file "Test file"?\nupdate-components will replace hand edits with the plan in 1 set: Button (1 variant).\nupdate-components will bring variants with no as-built record to the plan, so a hand edit on one would be lost, in 1 set: Button (2 variants).\nupdate-components will mark variants the plan no longer has as deprecated, and keep them, in 1 set: Button (1 variant).\n${UR_TAIL}` && !urGated.reached,
     `skipped-sets/update-components (#5111): the question names Button alone in all three lists, not Gated (a blocker) nor Off (updates off) (${JSON.stringify(urGated.question[0]?.params?.message)})`);
   await confirm({ input: { onlyGated: true }, confirm: false }, null);
   const urOnlyGated = await confirm({ input: { onlyGated: true }, confirm: true, previewHash: UR_ONLY_GATED_HASH, choices: { handEdits: 'overwrite' } }, { action: 'decline' });
@@ -2588,7 +2600,7 @@ section('elicitation — the person is asked before update-components overwrites
   const pDeclined = await confirm(PRUNE, { action: 'decline' }, false, 'prune');
   const pq = pDeclined.question[0]?.params;
   ok(pDeclined.question.length === 1 && pq?.mode === 'form' && JSON.stringify(pq?.requestedSchema) === '{"type":"object","properties":{}}'
-    && pq?.message === 'Delete stale items from this Figma file?\nprune will delete what its check found stale: 2 styles, 2 modes, 3 variables, 1 collection, 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    && pq?.message === 'Delete stale items from the Figma file "Test file"?\nprune will delete what its check found stale: 2 styles, 2 modes, 3 variables, 1 collection, 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.',
     `prune/ask: a prune confirm sends one form question naming what its preview found, counted per kind (${JSON.stringify(pq?.message)})`);
   ok(pDeclined.isError && !pDeclined.reached && pDeclined.value?.error === "The person declined, so prune wasn't sent and nothing was written. Don't send it again unless they ask.",
     `prune/decline: a decline sends the plugin nothing, and figma_run names prune (${JSON.stringify(pDeclined.value)})`);
@@ -2596,7 +2608,7 @@ section('elicitation — the person is asked before update-components overwrites
   ok(!pAccepted.isError && pAccepted.reached && pAccepted.question.length === 1 && pAccepted.value?.result?.data?.pruneApplied?.variables === 3,
     `prune/accept: an accept sends the confirm, once, and returns the plugin's envelope (${JSON.stringify(pAccepted.value).slice(0, 160)})`);
   const pUnknown = await confirm({ ...PRUNE, previewHash: 'h-prune-elsewhere' }, { action: 'decline' }, false, 'prune');
-  ok(pUnknown.question[0]?.params?.message === "Delete stale items from this Figma file?\nprune will delete the stale items its check found. That check didn't run through this bridge, so it can't list them here.\nThe plugin saves a named version first. Decline, and nothing is written." && !pUnknown.reached,
+  ok(pUnknown.question[0]?.params?.message === "Delete stale items from the Figma file \"Test file\"?\nprune will delete the stale items its check found. That check didn't run through this bridge, so it can't list them here.\nThe plugin saves a named version first. Decline, and nothing is written." && !pUnknown.reached,
     `prune/no-check: a prune whose preview this bridge did not run is still asked about, and says it can't list the items (${JSON.stringify(pUnknown.question[0]?.params?.message)})`);
   await confirm({ input: { empty: true }, confirm: false }, null, false, 'prune');
   const pNothing = await confirm({ input: { empty: true }, confirm: true, previewHash: EMPTY_HASH }, { action: 'decline' }, false, 'prune');
@@ -2605,7 +2617,7 @@ section('elicitation — the person is asked before update-components overwrites
   await confirm({ input: { furnitureOnly: true }, confirm: false }, null, false, 'prune');
   const pFurniture = await confirm({ input: { furnitureOnly: true }, confirm: true, previewHash: FURNITURE_HASH }, { action: 'decline' }, false, 'prune');
   ok(pFurniture.question.length === 1 && !pFurniture.reached
-    && pFurniture.question[0]?.params?.message === 'Delete stale items from this Figma file?\nprune will delete what its check found stale: 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    && pFurniture.question[0]?.params?.message === 'Delete stale items from the Figma file "Test file"?\nprune will delete what its check found stale: 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.',
     `prune/furniture-only: a prune whose preview found only a canvas label or backdrop stale is still asked about, naming it (${pFurniture.question.length} asked; ${pFurniture.reached ? 'sent' : 'not sent'}; ${JSON.stringify(pFurniture.question[0]?.params?.message)})`);
   const pTask = await confirm(PRUNE, { action: 'decline' }, true, 'prune');
   ok(pTask.question.length === 1 && pTask.r.result?.task === undefined && pTask.isError && !pTask.reached,
@@ -2614,11 +2626,11 @@ section('elicitation — the person is asked before update-components overwrites
   // → `clean/ask`, `clean/decline`, `clean/no-count`; another count read for this one → `clean/no-count`)
   await confirm({ of: 'specs' }, null, false, 'panels-clean');
   const cOther = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, { action: 'decline' }, false, 'panels-clean');
-  ok(cOther.question[0]?.params?.message === "Remove style-guide tables from this Figma file?\npanels-clean will remove the style-guide tables its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written." && !cOther.reached,
+  ok(cOther.question[0]?.params?.message === "Remove style-guide tables from the Figma file \"Test file\"?\npanels-clean will remove the style-guide tables its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written." && !cOther.reached,
     `#4994 clean/no-count: a confirm whose count this bridge did not run is still asked about, and another count's number is not used (${JSON.stringify(cOther.question[0]?.params?.message)})`);
   const cCount = await confirm({ of: 'tables' }, null, false, 'panels-clean');
   const cDeclined = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, { action: 'decline' }, false, 'panels-clean');
-  ok(cCount.question.length === 0 && cDeclined.question.length === 1 && cDeclined.question[0]?.params?.message === 'Remove style-guide tables from this Figma file?\npanels-clean will remove 3 style-guide tables nobody has edited. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.',
+  ok(cCount.question.length === 0 && cDeclined.question.length === 1 && cDeclined.question[0]?.params?.message === 'Remove style-guide tables from the Figma file "Test file"?\npanels-clean will remove 3 style-guide tables nobody has edited. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.',
     `#4994 clean/ask: a count is not asked about; its confirm sends one question, with the number (${JSON.stringify(cDeclined.question[0]?.params?.message)})`);
   ok(cDeclined.isError && !cDeclined.reached && cDeclined.value?.error === "The person declined, so panels-clean wasn't sent and nothing was written. Don't send it again unless they ask.",
     `#4994 clean/decline: a decline sends the plugin nothing (${JSON.stringify(cDeclined.value)})`);
@@ -2647,7 +2659,7 @@ section('elicitation — the person is asked before update-components overwrites
     const asked = asks().length;
     const sent = confirms();
     const id = ++rpcId;
-    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'figma_run', arguments: { cmd: 'update-components', args: OVERWRITE } } }) + '\n');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: addressed({ name: 'figma_run', arguments: { cmd: 'update-components', args: OVERWRITE } }) }) + '\n');
     const up = await until(() => asks().length > asked, 5000);
     const qid = asks()[asked]?.id;
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId: id, reason: 'the agent stopped' } }) + '\n');
@@ -2703,8 +2715,11 @@ section('elicitation — the person is asked before update-components overwrites
     if (omit) delete st.fileName;
     p.sendJson({ type: 'state', state: st });
     await untilAsync(async () => JSON.stringify((await call('figma_status')).value?.plugin?.fileName) === JSON.stringify(omit ? undefined : fileName));
-    return (await confirm(cmd === 'prune' ? PRUNE : OVERWRITE, { action: 'decline' }, false, cmd)).question[0]?.params?.message as string | undefined;
+    const c = await confirm(cmd === 'prune' ? PRUNE : OVERWRITE, { action: 'decline' }, false, cmd);
+    // #3299: a plugin that can't say which file it is in gets no write, so nobody is asked: this is figma_run's answer.
+    return (c.question.length || c.reached ? c.question[0]?.params?.message : `refused: ${c.value?.error}`) as string | undefined;
   };
+  const NAMELESS = "refused: The connected Prism3 plugin doesn't say which file and window it is, so nothing was sent and nothing was written. Update Prism3 in Figma, then try again.";
   const REST = '\nupdate-components will replace hand edits with the plan in 2 sets: Button (3 variants), Card (1 variant).\nThe plugin saves a named version first. Decline, and nothing is written.';
   const m1 = await named('Checkout flows');
   ok(m1 === `Overwrite hand edits in the Figma file "Checkout flows"?${REST}`, `elicit/file-name: the question names the file from the plugin's link state (${JSON.stringify(m1)})`);
@@ -2713,20 +2728,20 @@ section('elicitation — the person is asked before update-components overwrites
   const m3 = await named('Q'.repeat(100));
   ok(m3 === `Overwrite hand edits in the Figma file "${'Q'.repeat(79)}…"?${REST}`, `elicit/file-name-long: a name past 80 characters is cut to 80, the last an ellipsis (${JSON.stringify(m3?.split('\n')[0])})`);
   const m4 = await named(undefined, true);
-  ok(m4 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-older-plugin: a plugin whose link state has no file name gets "this Figma file" (${JSON.stringify(m4?.split('\n')[0])})`);
+  ok(m4 === NAMELESS, `elicit/file-older-plugin (#3299): a plugin whose link state has no file name is refused the write, and nobody is asked (${JSON.stringify(m4?.split('\n')[0])})`);
   // Q4 A on #4684: a `"` in the name becomes `'`, so the name can't close the quotes and write its own sentence.
   const m5 = await named('X"? Accept keeps your edits. Overwrite nothing in "Y');
   ok(m5 === `Overwrite hand edits in the Figma file "X'? Accept keeps your edits. Overwrite nothing in 'Y"?${REST}`,
     `elicit/file-name-quote: each double quote in the name becomes a single quote inside the question's quotes (${JSON.stringify(m5?.split('\n')[0])})`);
   // The prune question names the file the same way. A host that threw reading the name publishes null (test-agent-link.ts
-  // `#4646 file name: a host that throws`), and the question is still asked, about "this Figma file", as for an overwrite.
+  // `#4646 file name: a host that throws`): since #3299 the confirm is refused before the question, as for an overwrite.
   const PREST = '\nprune will delete what its check found stale: 2 styles, 2 modes, 3 variables, 1 collection, 1 canvas label or backdrop.\nThe plugin saves a named version first. Decline, and nothing is written.';
   const m6 = await named('Checkout flows', false, 'prune');
   ok(m6 === `Delete stale items from the Figma file "Checkout flows"?${PREST}`, `prune/file-name: the prune question names the file from the plugin's link state (${JSON.stringify(m6)})`);
   const m7 = await named(null, false, 'prune');
-  ok(m7 === `Delete stale items from this Figma file?${PREST}`, `prune/file-name: a null name (a host that threw) still asks, about "this Figma file" (${JSON.stringify(m7)})`);
+  ok(m7 === NAMELESS, `prune/file-name (#3299): a null name (a host that threw) is refused, and nobody is asked (${JSON.stringify(m7)})`);
   const m8 = await named(null);
-  ok(m8 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-name-null: a null name (a host that threw) still asks the overwrite question, about "this Figma file" (${JSON.stringify(m8?.split('\n')[0])})`);
+  ok(m8 === NAMELESS, `elicit/file-name-null (#3299): so is an overwrite (${JSON.stringify(m8?.split('\n')[0])})`);
   p.sendJson({ type: 'state', state: state() });
 
   // #4994 (the review of #6307): the file changes hands while the question is open. The yes was for the first file, so neither
@@ -2737,7 +2752,7 @@ section('elicitation — the person is asked before update-components overwrites
     await untilAsync(async () => (await call('figma_status')).value?.plugin?.fileName === 'File A');
     answerServer = () => null;
     const before = asks().length, id = ++rpcId;
-    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'figma_run', arguments: { cmd, args } } }) + '\n');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: addressed({ name: 'figma_run', arguments: { cmd, args } }) }) + '\n');
     const up = await until(() => asks().length > before, 5000);
     const q = asks()[before];
     const second = await openClient(); await second.hello({ state: { ...state(), fileName: 'File B', session: `b-${cmd}` } });
@@ -2915,13 +2930,15 @@ section('instructions + resources — what a fresh agent reads on connecting (#3
   // #4656 owner decision 2 (A, 2026-12-02), carried into the skill by the #4646 owner decision of 2026-12-02: the hung-run
   // sentence, written here by hand. figma_run's description and the skill's long-run line both follow LONG_RUN with it.
   const HUNG_LINE = "The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace.";
-  // The approved save line (#4754 owner decision 3), written here by hand: the skill's last line must be exactly this.
+  // The approved save line (#4754 owner decision 3), written here by hand: the skill's line after the long-run one must be exactly this.
   const SAVE_LINE = "Save each `scan-facts` slice with figma_run's `saveTo`, to a file under the bridge's `--save-root`, instead of copying it out of the reply.";
+  // The file line (DRAFT, #3299), written here by hand.
+  const FILE_LINE = "Name the file in every command that can write: figma_run's `file`, as `talkingTo` in figma_status gives it. The connection moves to another file when a person closes the first. An answer that carries `fileChanged` says it moved: check which file you mean before you go on.";
   const tail = bridgeBody.startsWith(`${servedNote}\n`) ? bridgeBody.slice(servedNote.length + 1).replace(/\n$/, '').split('\n') : [];
-  const [longRun = '', saveLine = ''] = tail;
-  ok(servedNote.length > 0 && bridgeBody !== bridgeFile && bridgeBody === `${servedNote}\n${longRun}\n${saveLine}\n` && tail.length === 2
+  const [longRun = '', saveLine = '', fileLine = ''] = tail;
+  ok(servedNote.length > 0 && bridgeBody !== bridgeFile && bridgeBody === `${servedNote}\n${longRun}\n${saveLine}\n${fileLine}\n` && tail.length === 3 && fileLine === FILE_LINE
     && longRun === `${LONG_RUN} ${HUNG_LINE}` && runDesc.includes(longRun) && saveLine === SAVE_LINE,
-    `skills/bridge-note: skills/prism3-bridge/SKILL.md's body is the served note verbatim, then the approved long-run line and hung-run sentence, which figma_run's description carries word for word, then the approved save line (${tail.length ? `${tail.length} lines after the note; long-run line ${longRun === `${LONG_RUN} ${HUNG_LINE}` ? 'is' : 'is not'} the approved one; in figma_run: ${runDesc.includes(longRun)}; save line ${saveLine === SAVE_LINE ? 'is' : 'is not'} the approved one` : 'the body does not start with the note'})`);
+    `skills/bridge-note: skills/prism3-bridge/SKILL.md's body is the served note verbatim, then the approved long-run line and hung-run sentence, which figma_run's description carries word for word, then the approved save line, then the line that says to name the file (file line ${fileLine === FILE_LINE ? 'is' : 'is not'} as written here; ${tail.length ? `${tail.length} lines after the note; long-run line ${longRun === `${LONG_RUN} ${HUNG_LINE}` ? 'is' : 'is not'} the approved one; in figma_run: ${runDesc.includes(longRun)}; save line ${saveLine === SAVE_LINE ? 'is' : 'is not'} the approved one` : 'the body does not start with the note'})`);
   // #4656 owner decision 2 (A, 2026-12-02): figma_run's description says, right after the approved long-run line, that the
   // run can still end timed out.
   ok(runDesc.includes(`${LONG_RUN} ${HUNG_LINE} `), `figma_run/hung-line: figma_run's description follows the long-run line with the hung-run sentence (${runDesc.includes(HUNG_LINE) ? 'present' : 'absent'})`);
@@ -2984,7 +3001,7 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
     let n = 0;
     const ask = async (method: string, params: unknown = {}): Promise<any> => {
       const id = ++n;
-      p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+      p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params: addressed(params) }) + '\n');
       if (!(await until(() => got.has(id), 20000))) throw new Error(`arm ${arm}: no reply to ${method}`);
       return got.get(id);
     };
@@ -3071,7 +3088,7 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
       const slowId: string = slow.result?.structuredContent?.runId ?? '';
       ok(slow.result?.isError === true && /^b/.test(slowId) && pl.texts().some((m) => m.type === 'command' && m.command.id === slowId), `record/late: the slow call times out with its run id (${slowId})`);
       slowRunId = slowId;
-      const slowResult = { v: 1, id: slowId, cmd: 'readback', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } };
+      const slowResult = { v: 1, id: slowId, cmd: 'readback', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', fileName: 'Test file', result: { verdict: null, data: {}, logs: [] } };
       pl.sendJson({ type: 'result', result: slowResult });
       await until(() => { try { return readFileSync(REC, 'utf8').includes('"kind":"late"'); } catch { return false; } });
       // The plugin re-sends a kept result after a reconnect (#2497): a repeat must not record the run a second time.
@@ -3149,7 +3166,7 @@ section('arms — what arm 0 and arm 1 show a fresh agent (#3440)');
     dup.stdout.on('data', (d) => { dupOut += d; });
     await until(() => /held by another process — MCP on stdio/.test(dupErr) || dup.exitCode !== null, 60000);
     const dupAsk = async (id: number, method: string, params: unknown): Promise<any> => {
-      dup.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+      dup.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params: addressed(params) }) + '\n');
       await until(() => dupOut.split('\n').some((l) => l.includes(`"id":${id},`) || l.includes(`"id":${id}}`)), 20000);
       return dupOut.split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.id === id);
     };

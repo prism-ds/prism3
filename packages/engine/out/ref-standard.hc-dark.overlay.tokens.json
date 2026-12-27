@@ -46,12 +46,12 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.200}",
+          "$value": "{rsds.core.palette.primary.250}",
           "$description": "Bold brand fill — clears 7:1 on `background.secondary`"
         },
         "success": {
           "$type": "color",
-          "$value": "{rsds.core.palette.success.250}",
+          "$value": "{rsds.core.palette.success.300}",
           "$description": "Bold success fill — clears 7:1 on `background.secondary`"
         },
         "warning": {
@@ -108,7 +108,7 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.200}",
+          "$value": "{rsds.core.palette.primary.250}",
           "$description": "brand text — 7:1 on `background.secondary` and on its own tint"
         },
         "success": {
@@ -157,14 +157,14 @@
           "$description": "Text on a solid info fill — 4.5:1"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.200}",
-            "$description": "Link text — default, 7:1 on `background.secondary`"
+            "$value": "{rsds.core.palette.primary.250}",
+            "$description": "Link text — rest, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.100}",
+            "$value": "{rsds.core.palette.primary.150}",
             "$description": "Link text — hover, 7:1 on `background.secondary`"
           },
           "visited": {
@@ -174,12 +174,12 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.200}",
+            "$value": "{rsds.core.palette.primary.250}",
             "$description": "Link text — focused, 7:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.050}",
+            "$value": "{rsds.core.palette.primary.100}",
             "$description": "Link text — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -198,7 +198,7 @@
         "tertiary": {
           "$type": "color",
           "$value": "{rsds.core.palette.neutral.025}",
-          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on every page and surface tier"
+          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on the surfaces a form field's border does"
         },
         "brand": {
           "$type": "color",
@@ -249,7 +249,7 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.200}",
+          "$value": "{rsds.core.palette.primary.250}",
           "$description": "brand icon — 7:1 on `background.secondary` and on its own tint"
         },
         "success": {
@@ -298,14 +298,14 @@
           "$description": "Icon on a solid info fill — 4.5:1"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.200}",
-            "$description": "Link icon — default, 7:1 on `background.secondary`"
+            "$value": "{rsds.core.palette.primary.250}",
+            "$description": "Link icon — rest, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.100}",
+            "$value": "{rsds.core.palette.primary.150}",
             "$description": "Link icon — hover, 7:1 on `background.secondary`"
           },
           "visited": {
@@ -315,12 +315,12 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.200}",
+            "$value": "{rsds.core.palette.primary.250}",
             "$description": "Link icon — focused, 7:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.050}",
+            "$value": "{rsds.core.palette.primary.100}",
             "$description": "Link icon — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -330,27 +330,27 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.200}",
+              "$value": "{rsds.core.palette.primary.250}",
               "$description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.100}",
+              "$value": "{rsds.core.palette.primary.150}",
               "$description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.200}",
+              "$value": "{rsds.core.palette.primary.250}",
               "$description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
             },
             "selected": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.200}",
+              "$value": "{rsds.core.palette.primary.250}",
               "$description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
             }
           },
@@ -362,68 +362,68 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.200}",
+              "$value": "{rsds.core.palette.primary.250}",
               "$description": "primary interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.100}",
+              "$value": "{rsds.core.palette.primary.150}",
               "$description": "primary interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "primary interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.200}",
+              "$value": "{rsds.core.palette.primary.250}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.100}",
+              "$value": "{rsds.core.palette.primary.150}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.200}",
+              "$value": "{rsds.core.palette.primary.250}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.100}",
+              "$value": "{rsds.core.palette.primary.150}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.200}",
+              "$value": "{rsds.core.palette.primary.250}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.100}",
+              "$value": "{rsds.core.palette.primary.150}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
           },
@@ -450,12 +450,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.9961,
-                  0.6353,
-                  0.6157
+                  1,
+                  0.5725,
+                  0.5529
                 ],
                 "alpha": 0.102,
-                "hex": "#fea29d"
+                "hex": "#ff928d"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -893,7 +893,7 @@
           },
           "brand": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.700}",
+            "$value": "{rsds.core.palette.primary.650}",
             "$description": "brand text — 7:1 on `inverse.background.secondary` and on its own tint"
           },
           "success": {
@@ -917,10 +917,10 @@
             "$description": "info text — 7:1 on `inverse.background.secondary` and on its own tint"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{rsds.core.palette.primary.600}",
-              "$description": "Link text on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+              "$description": "Link text on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
@@ -1009,7 +1009,7 @@
           },
           "brand": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.700}",
+            "$value": "{rsds.core.palette.primary.650}",
             "$description": "brand icon — 7:1 on `inverse.background.secondary` and on its own tint"
           },
           "success": {
@@ -1033,10 +1033,10 @@
             "$description": "info icon — 7:1 on `inverse.background.secondary` and on its own tint"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{rsds.core.palette.primary.600}",
-              "$description": "Link icon on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+              "$description": "Link icon on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",

@@ -21,9 +21,9 @@ A control for a binary on/off setting that takes effect immediately — no save,
 Shown on the default member: size `medium`, status `default`.
 
 1. **Row** — The setting's text and the switch, centered on each other. Stretched to a panel's width, the switch sits at the trailing edge.
-2. **Text stack** — The label and the description under it, starting at the label's edge.
+2. **Text stack** — The label and the helper text under it, starting at the label's edge.
 3. **Label** — The setting's name, and part of what a person clicks; it stays the same when the switch changes.
-4. **Description** (optional) — The optional description under the label: what turning the setting on does, in the muted text color, one type step smaller. Hidden by default.
+4. **Description** (optional) — The optional helper text under the label: what turning the setting on does, in the muted text color, one type step smaller. Hidden by default.
 5. **Control** — The switch, centered on the setting's text; it follows the row's size, status and selection.
 
 ## Styles
@@ -88,7 +88,7 @@ Use for a binary on/off setting that applies immediately — notifications, dark
 
 ## Content guidelines
 
-The label names the setting and never changes. The description says what turning it on will do. Async failures say what did not happen and that it reverted.
+The label names the setting and never changes. The helper text says what turning it on will do. Async failures say what did not happen and that it reverted.
 
 - **Labels:** Names the setting, not the state and not the action — "Airplane mode", "Location services"; not "Airplane mode is on" and not "Turn on airplane mode". A stable noun or adjective phrase that does not change on toggle: a label flipping between Enable and Disable is disorienting and is a common bug. Positive framing is mandatory — the on state is the affirmative, so off never means a double negative. Sentence case, no terminal punctuation. Long labels wrap; the fixed-width track does not shrink. And reject hardcoded adjacent "On"/"Off" text, which is the label rule this control has and its siblings do not: it competes with the track state, produces duplicative screen-reader output, and does not localize. The track plus the `role="switch"` announcement already carries it.
 - **Errors:** An outcome failure, not a validation failure: say what did not happen and that it reverted — "Couldn't turn on notifications. Try again." Near the control, as a status message rather than a field error. Never "Invalid input"; there was no input to invalidate.
@@ -100,7 +100,7 @@ Write to the length given; past it, the last column says what the component does
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
 | `label` | `richText` | — | `wrap`: wraps onto more lines |
-| `description` | `text` | — | `wrap`: wraps onto more lines |
+| `helpText` | `text` | — | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -115,7 +115,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Announce through the one polite `role="status"` region the whole app shares, never a region of this component's own (Textarea's character count is the one exception). It is on the page and empty from app start; clear your message when it no longer applies. While a modal dialog is open, use the dialog's message region, not the toast's
-- In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name
+- In a row with helper text, point the input's `aria-labelledby` at the label text only, so the helper text is not read as part of the name
 - Default to optimistic: flip immediately, then revert and say what failed if the effect did not take
 - Guard the re-toggle race: until the effect resolves, set `aria-disabled="true"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don't use the native disabled attribute, which drops keyboard focus
 
@@ -125,7 +125,7 @@ Write to the length given; past it, the last column says what the component does
 | --- | --- | --- | --- | --- |
 | `checked` | boolean | — | no | The binary, with defaultChecked for the uncontrolled form — native naming. onChange is expected to apply the effect immediately: that expectation is the component's contract, and a switch whose change is committed by a later Save button is a Checkbox.Row. For an async effect the controlled value is the server-confirmed source of truth with optimistic local state layered over it. |
 | `label` | node | — | no | Rich content, and part of the hit target — the Checkbox.Row label model, inherited. Names the setting as a stable noun or adjective phrase in sentence case ("Airplane mode"), never the state ("Airplane mode is on") and never an action ("Turn on airplane mode"). It does not change on toggle: a label that flips Enable/Disable is disorienting and is a common bug. |
-| `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the consequence of the setting, what turning it on does. |
+| `helpText` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the consequence of the setting, what turning it on does. |
 | `labelPosition` | enum: 'leading' \| 'trailing' | `leading` | no | Where Switch.Row differs structurally from Checkbox.Row and Radio.Row, whose control always leads. Defaults to label-leading because a switch usually sits in a settings row, with the toggle at the row's trailing edge where the eye expects it; flip to control-leading when a switch sits inline among other form controls. A prop and not a variants axis: it changes a row's direction and no color in any variant, so it is an anatomy concern (see the header). |
 | `disabled` | boolean | `false` | no | Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested switch takes its disabled skin and the label dims. Reserve for a setting that does not apply in the current state. |
 | `isPending` | boolean | `false` | no | A first-class state here, because an immediate change can still wait on the network. Locks input (set aria-disabled="true" and cancel the click with event.preventDefault(), or the native checkbox still flips), swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful. |
@@ -210,8 +210,8 @@ Keyed by `status`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Switch label` |
-| `description` | boolean | `false` |
-| `↳ description text` | text | `Supporting text` |
+| `help` | boolean | `false` |
+| `↳ help text` | text | `Supporting text` |
 
 ---
 

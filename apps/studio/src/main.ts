@@ -454,7 +454,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
   const migrated = PRISM3_HOST === 'figma' && mg?.notes.length ? message('file-brand-updated', [mg.notes], () => closeMigratedNote()) : null;
-  const m: typeof raw = mg && migrated && raw.kind === 'restore-input' ? { ...raw, input: mg.input } : raw;
+  const m: typeof raw = mg && raw.kind === 'restore-input' && mg.input !== raw.input ? { ...raw, input: mg.input } : raw;   // a repair with nothing to say still counts (#4165)
   const prev = host;
   host = reduce(prev, m);
   // #2879: any answer to the restore ends "Reading this file"; the library answer opens its home below.
@@ -487,7 +487,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #2909: Update file's run moves to its next step on the verdict of the one out, before this message's topics fire.
   if (PRISM3_HOST === 'figma') advanceUpdate(m, prev);
   // #3081 Q810 A: a write's verdict, or a fresh read of the file's sets, may change what Update file would change.
-  if (DUE_AFTER.has(m.kind)) recountDue();
+  // #6713: Theme's own write moves what is due as a brand change does, so an open Queue takes the count that covers it.
+  if (m.kind === 'apply-result') brandMoved(); else if (DUE_AFTER.has(m.kind)) recountDue();
   // #5411: style guides just set to None, or a clean-up answered: the host reads again which tables Clean up offers.
   if (commit.isFigma && guidesNone() && (m.kind === 'style-guide-cleanup-result' || (m.kind === 'doc-settings' && readSaved(prev.docSettings?.styleGuide)?.choice !== 'none'))) commit.requestStyleGuideCatalog();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against

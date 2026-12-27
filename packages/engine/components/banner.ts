@@ -123,7 +123,7 @@ export const banner: ComponentDef = {
     'danger.icon': 'color.icon.danger',
     // #3225 (Q-BN3.1 A, Q-BN3.3 A): the neutral tone. The first surface step (#5185; it was the page's secondary ground,
     // the same value in every example brand) and the neutral edge contracted at the
-    // non-text bar on every ground (#2569, #1745); no glyph, so no `neutral.icon`.
+    // non-text bar (#2569, #6691); no glyph, so no `neutral.icon`.
     'neutral.fill': 'color.foreground.primary',
     'neutral.border': 'color.border.tertiary',
     // ── INK (Q327.4 A): the title and the body in primary text, in every tone.

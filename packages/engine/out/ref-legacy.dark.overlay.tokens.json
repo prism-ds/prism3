@@ -192,10 +192,10 @@
           "$description": "Text on a solid success fill — 4.5:1"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{refds.core.palette.red.350}",
-            "$description": "Link text — default, 4.5:1 on `background.secondary`"
+            "$description": "Link text — rest, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -229,11 +229,6 @@
           "$type": "color",
           "$value": "{refds.core.palette.neutral.650}",
           "$description": "Stronger border / divider — decorative, ~2.4:1"
-        },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{refds.core.palette.neutral.450}",
-          "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
         },
         "success": {
           "$type": "color",
@@ -323,10 +318,10 @@
           "$description": "Icon on a solid success fill — 4.5:1"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{refds.core.palette.red.350}",
-            "$description": "Link icon — default, 4.5:1 on `background.secondary`"
+            "$description": "Link icon — rest, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -725,12 +720,12 @@
                 "$value": {
                   "colorSpace": "srgb",
                   "components": [
-                    0.9098,
-                    0.9137,
-                    0.9176
+                    0.9412,
+                    0.9412,
+                    0.9451
                   ],
                   "alpha": 0.1,
-                  "hex": "#e8e9ea"
+                  "hex": "#f0f0f1"
                 },
                 "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
               },
@@ -739,12 +734,12 @@
                 "$value": {
                   "colorSpace": "srgb",
                   "components": [
-                    0.9098,
-                    0.9137,
-                    0.9176
+                    0.9412,
+                    0.9412,
+                    0.9451
                   ],
                   "alpha": 0.2,
-                  "hex": "#e8e9ea"
+                  "hex": "#f0f0f1"
                 },
                 "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
               }
@@ -917,7 +912,7 @@
           },
           "success": {
             "$type": "color",
-            "$value": "{refds.core.palette.green.600}",
+            "$value": "{refds.core.palette.green.550}",
             "$description": "success text — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
           "warning": {
@@ -961,10 +956,10 @@
             "$description": "Muted info text — 3:1 on `inverse.background.primary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{refds.core.palette.red.550}",
-              "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
+              "$description": "Link text on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
@@ -991,7 +986,7 @@
         "border": {
           "primary": {
             "$type": "color",
-            "$value": "{refds.core.palette.neutral.200}",
+            "$value": "{refds.core.palette.neutral.250}",
             "$description": "Default border on an inverse surface — decorative, ~1.8:1"
           },
           "secondary": {
@@ -1033,7 +1028,7 @@
           },
           "success": {
             "$type": "color",
-            "$value": "{refds.core.palette.green.600}",
+            "$value": "{refds.core.palette.green.550}",
             "$description": "success icon — 4.5:1 on `inverse.background.secondary` and on its own tint"
           },
           "warning": {
@@ -1077,10 +1072,10 @@
             "$description": "Muted info icon — low-emphasis accent, 3:1 on `inverse.background.primary`"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{refds.core.palette.red.550}",
-              "$description": "Link icon on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
+              "$description": "Link icon on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
@@ -1226,13 +1221,13 @@
             "hover-fill": {
               "hover": {
                 "$type": "color",
-                "$value": "{refds.core.palette.neutral.050}",
-                "$description": "primary outline/text hover fill on an inverse surface — neutral.050, the default step on the inverse band; opaque, the label and icon are measured on it"
+                "$value": "{refds.core.palette.neutral.100}",
+                "$description": "primary outline/text hover fill on an inverse surface — neutral.100, the default step on the inverse band; opaque, the label and icon are measured on it"
               },
               "pressed": {
                 "$type": "color",
-                "$value": "{refds.core.palette.neutral.100}",
-                "$description": "primary outline/text pressed fill on an inverse surface — neutral.100, the next step past hover; opaque, the label and icon are measured on it"
+                "$value": "{refds.core.palette.neutral.150}",
+                "$description": "primary outline/text pressed fill on an inverse surface — neutral.150, the next step past hover; opaque, the label and icon are measured on it"
               }
             }
           },
@@ -1357,13 +1352,13 @@
             "hover-fill": {
               "hover": {
                 "$type": "color",
-                "$value": "{refds.core.palette.neutral.050}",
-                "$description": "destructive outline/text hover fill on an inverse surface — neutral.050, the default step on the inverse band; opaque, the label and icon are measured on it"
+                "$value": "{refds.core.palette.neutral.100}",
+                "$description": "destructive outline/text hover fill on an inverse surface — neutral.100, the default step on the inverse band; opaque, the label and icon are measured on it"
               },
               "pressed": {
                 "$type": "color",
-                "$value": "{refds.core.palette.neutral.100}",
-                "$description": "destructive outline/text pressed fill on an inverse surface — neutral.100, the next step past hover; opaque, the label and icon are measured on it"
+                "$value": "{refds.core.palette.neutral.150}",
+                "$description": "destructive outline/text pressed fill on an inverse surface — neutral.150, the next step past hover; opaque, the label and icon are measured on it"
               }
             }
           },
@@ -1488,13 +1483,13 @@
             "hover-fill": {
               "hover": {
                 "$type": "color",
-                "$value": "{refds.core.palette.neutral.050}",
-                "$description": "neutral outline/text hover fill on an inverse surface — neutral.050, the default step on the inverse band; opaque, the label and icon are measured on it"
+                "$value": "{refds.core.palette.neutral.100}",
+                "$description": "neutral outline/text hover fill on an inverse surface — neutral.100, the default step on the inverse band; opaque, the label and icon are measured on it"
               },
               "pressed": {
                 "$type": "color",
-                "$value": "{refds.core.palette.neutral.100}",
-                "$description": "neutral outline/text pressed fill on an inverse surface — neutral.100, the next step past hover; opaque, the label and icon are measured on it"
+                "$value": "{refds.core.palette.neutral.150}",
+                "$description": "neutral outline/text pressed fill on an inverse surface — neutral.150, the next step past hover; opaque, the label and icon are measured on it"
               }
             }
           }

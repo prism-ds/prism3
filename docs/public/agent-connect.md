@@ -43,7 +43,7 @@ A finished answer has `ok`. Read `result.verdict.summary` for what happened and 
 
 If an answer asks for something to be done in Prism3 itself, such as running **Update file** or changing a setting in Theme, first ask the person to close Prism3 and open it again.
 
-If your app already has the tools `figma_status` and `figma_run`, a Prism3 bridge is set up on this computer. If `figma_status` says the plugin is connected, call `figma_run` with the same `cmd` and `args`, and skip the scripts.
+If your app already has the tools `figma_status` and `figma_run`, a Prism3 bridge is set up on this computer. It is connected to one open file, which may not be the one you were given. Call `figma_status`, and ask the person whether `talkingTo.file` is the file they mean. If it is, call `figma_run` with the same `cmd` and `args`, and `file` set to that name, and skip the scripts. If it isn't, use the scripts. If an answer has `fileChanged`, the bridge has moved to another file: stop, and check with the person before you go on.
 
 ## The order of work
 
@@ -112,6 +112,7 @@ A request that was refused has `error`, with a `code` and a `message`. Nothing w
 | `bad-args` | A setting is missing, misspelled or of the wrong kind. `message` names it | Fix it, then write it again |
 | `unknown-command` | This Prism3 doesn't know that `cmd` | Check the spelling. If it is right, ask the person to update Prism3 |
 | `link-off` | `figma_run` only: the agent link is off | Ask the person to turn **Agent on**, at the foot of Prism3's left rail, then send it again |
+| `wrong-file` | `figma_run` only: the request was for another window, or the bridge is older than this Prism3 | Do what the `message` says |
 | `bad-version` | These scripts and this Prism3 are from different versions | Open this page again and copy the scripts again. If they are the same, ask the person to update Prism3 |
 | `newer-file` | A newer Prism3 wrote this file, so this one won't change it | Give the person the `message`, which says how to update, and stop |
 | `handler-threw` | Prism3 failed, and may have written part of it | Stop, and give the person the `message` |

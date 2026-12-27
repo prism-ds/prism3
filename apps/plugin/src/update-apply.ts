@@ -37,7 +37,7 @@
  * build's own pass, which configures the members, builds the new ones, declares and wires properties, lays out
  * the grid and reads everything back. Each member's stamp is written LAST, after its record, so a run that stops
  * part-way leaves its finished members current and the rest out of date, and running the update again finishes
- * it. One undo reverts the whole run: nothing here calls `commitUndo`.
+ * it. One undo reverts the whole run: nothing here calls `commitUndo`, and `undo-step.ts` closes the step after its last write (#6717).
  *
  * ── VERIFY, READ OFF THE HOST (§7) ────────────────────────────────────────────────────────────────────────
  *
@@ -65,7 +65,8 @@ import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
 import { withDocBlock } from './doc-block';
-import { docPanelReaches, isLivePanel, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
+import { itemEditsHeld } from './item-edits';
+import { docPanelReaches, isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
@@ -1573,6 +1574,11 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
   const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  // #2456: drawing sets an edited panel aside under another name, with a fresh one under its own, so what List item waits for is
+  // named again after.
+  const items = res.outcomes.find((o) => o.def === 'list-item' && o.refused), itemsAt = items && targets.find((x) => x.def === 'list-item');
+  const waits = async (): Promise<string> => { const set = itemsAt && await liveFor(host, itemsAt, items!.set, opts.ledger); return set ? (await itemEditsHeld(host as unknown as Pick<PanelApi, 'root'>, set)).join('; ') : ''; };
+  const waited = await waits();
   for (const o of res.outcomes) {
     const t = targets.find((x) => x.def === o.def);
     // A set this run leaves as it is, its updates off or refused, gets no labels or panel either: the run may have saved no
@@ -1584,6 +1590,7 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
     // #3177: the labels and the panel just drawn are on the set's page; the run's next lookup reads that page anew.
     await opts.reread?.([set]);
   }
+  if (waited) items!.refused = items!.refused!.replace(waited, await waits() || waited);
   if (res.outcomes.some((o) => o.stopped) || res.halted) return;
   await respaceLive(host, targets, preview, res, opts, async (names) => {
     if (res.version) return true;
@@ -1881,6 +1888,17 @@ export const applyUpdate = async (
     // so an older print stops reading "(edited)" at the next change. The same pass, the same place: before any set is written.
     const again = (await rerecordDocPanels(live as unknown as PNode)) + (await rerecordSpecPanels(live as unknown as PNode));
     if (again) res.rerecorded = (res.rerecorded ?? 0) + again;
+  }
+  // #2456: every usage panel holds List items, wherever it is, so each is read before List item is written.
+  // An edit made since the check, on anything that nests one, holds List item here as it does there (`item-edits.ts`).
+  const items = ready.findIndex(({ p }) => p.set === 'list-item');
+  if (items >= 0) {
+    const panels = host as unknown as Pick<PanelApi, 'root'>, held = await itemEditsHeld(panels, ready[items].live, opts.breathe);
+    if (!held.length) await recordBarePrints(panels, opts.breathe);
+    else {
+      const [{ t, p }] = ready.splice(items, 1);
+      res.outcomes.push({ def: t.def, set: p.set, refused: held.join('; '), updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] });
+    }
   }
   // #5892: a carry loads the fonts of what it writes, each face once a run. The line for an instance Figma refused ends
   // with where its content is now, which only the save after the fill knows.

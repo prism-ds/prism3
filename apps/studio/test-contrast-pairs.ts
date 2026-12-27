@@ -8,7 +8,7 @@
  *     fail count, per mode and in all, on the default theme and on one seeded with a hand-picked step below its floor.
  *     The verdict's own module is the independent side: it counts by its own loop, not through this one.
  *   · ONE PAIR, BY HAND. `foreground.brand` on the contrast floor in Light, the default theme: its two hexes typed here
- *     (#026dfd on #e9e9e9; #1e1eff before #5185 slice E), its WCAG ratio computed by this file's own formula, against the pair's cell.
+ *     (#026dfd on #f0f1f1 since #3928, #e9e9e9 before it; #1e1eff before #5185 slice E), its WCAG ratio computed by this file's own formula, against the pair's cell.
  *   · THE ORDER. Rows run lowest margin first: each row's worst margin, recomputed here from its cells, never falls.
  *   · THE SEEDED MISS. Text secondary at neutral 300 in Light: the two roles it moves are below floor, first in the
  *     order, and the engine's own warnings name them.
@@ -44,7 +44,7 @@ const build = (input: BrandInput) => {
 // white and black line → both arms.
 for (const [mode, tier, hex] of [['dark', 'black', '#000000'], ['light', 'white', '#ffffff']] as const) {
   const { all, hexOf, pairs } = build({ id: 'second-tier', name: 'Second tier', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 }, surfaces: { [mode]: { secondary: tier } } } as unknown as BrandInput);
-  const link = all.find((m) => m.mode === mode)!.roles['text.link.default']!, cell = pairs.find((p) => p.key === 'text.link.default')?.byMode[mode];
+  const link = all.find((m) => m.mode === mode)!.roles['text.link.rest']!, cell = pairs.find((p) => p.key === 'text.link.rest')?.byMode[mode];
   ok(link.against === tier && hexOf(all.find((m) => m.mode === mode)!, tier) === hex && cell?.groundHex === hex && Math.abs(wcag(link.hex, hex) - link.ratio) < 0.01,
     `#6236 ${mode}: a role measured on plain ${tier} has ${hex} as its ground (on ${link.against}, ${JSON.stringify(cell)})`);
 }
@@ -87,13 +87,13 @@ for (const [name, input, wantFail] of [['default theme', base, 0], ['text second
   const { pairs, all } = build(base);
   const p = pairs.find((x) => x.role === 'foreground.brand')!;
   const c = p.byMode.light!;
-  const hand = wcag('#026dfd', '#e9e9e9');
-  ok(c.against === 'neutral.050' && c.inkHex === '#026dfd' && c.groundHex === '#e9e9e9', `#5095 by hand: foreground.brand is #026dfd on the floor neutral.050, #e9e9e9 (${c.inkHex} on ${c.against} ${c.groundHex})`);
-  ok(Math.abs(c.ratio - hand) < 0.01 && Math.floor(hand * 100) / 100 === 3.75, `#5095 by hand: foreground.brand on neutral.050 is ${hand.toFixed(3)}:1, 3.75 shown (cell ${c.ratio.toFixed(3)})`);
+  const hand = wcag('#026dfd', '#f0f1f1');
+  ok(c.against === 'neutral.050' && c.inkHex === '#026dfd' && c.groundHex === '#f0f1f1', `#5095 by hand: foreground.brand is #026dfd on the floor neutral.050, #f0f1f1 (${c.inkHex} on ${c.against} ${c.groundHex})`);
+  ok(Math.abs(c.ratio - hand) < 0.01 && Math.floor(hand * 100) / 100 === 4.02, `#5095 by hand: foreground.brand on neutral.050 is ${hand.toFixed(3)}:1, 4.02 shown (cell ${c.ratio.toFixed(3)})`);
   ok(c.min === 3 && c.state === 'pass' && p.kind === 'non-text', `#5095 by hand: a non-text fill, floor 3, a pass (${c.min}, ${c.state}, ${p.kind})`);
   const light = all.find((m) => m.mode === 'light')!;
   const bands = bandsOf(pairs, light);
-  ok(bands[0].kind === 'floor' && bands[0].ground === 'neutral.050' && bands[0].hex === '#e9e9e9' && bands[1].ground === 'background.primary',
+  ok(bands[0].kind === 'floor' && bands[0].ground === 'neutral.050' && bands[0].hex === '#f0f1f1' && bands[1].ground === 'background.primary',
     `#5095 the bands open on the contrast floor, then the page (${bands.slice(0, 3).map((b) => `${b.kind} ${b.ground}`).join(', ')})`);
   // The component pairs, by margin, with no floor last.
   const rows = byMargin(contractRows(resolvePreview(build(base).theme).contracts as never, ['light', 'dark']), (r) => r.key);
@@ -151,6 +151,7 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // #5792's button labels on hover and pressed, none in the band.
   // 262 of 1992 since #5483, measured on that tree: the neutral column's six washes join every mode, none near its floor.
   // 252 of 1976 since #6693, measured on that tree: text.tertiary and its inverse twin left the 8 modes, 10 of those 16 pairs in the band.
+  // 192 of 1976 since #3928, measured on that tree by this loop: the pale steps are lighter, so what is read on them has more room.
   const { all, modes, pairs, theme } = build(base);
   let near = 0;
   const band = (ratio: number, min: number): void => { if (ratio + 1e-9 >= min && ratio - min < 0.25) near++; };
@@ -162,10 +163,10 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
     for (const c of m.tierChecks ?? []) band(c.ratio, c.min);
   }
   const t = tallyOf(pairs, modes);
-  ok(near === 252 && t.near === 252 && t.total === 1976, `#5095 near floor on the default theme is 252 of 1976, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 192 && t.near === 192 && t.total === 1976, `#5095 near floor on the default theme is 192 of 1976, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
-for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
+for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.rest', true, 'interactive'],
   ['disabled.text', true, 'contrast'], ['inverse.disabled.fill', true, 'contrast'], ['neutral.050', false, 'contrast'], ['background.primary', true, 'fills']] as const)
   ok(homeOfRole(role, isRole) === page, `#5095 ${role} is set on ${page} (${homeOfRole(role, isRole)})`);
 for (const [role, kind] of [['text.primary', 'text'], ['interactive.primary.on-fill', 'text'], ['field.placeholder', 'text'], ['icon.primary', 'non-text'], ['border.focus', 'non-text'], ['foreground.brand', 'non-text']] as const)

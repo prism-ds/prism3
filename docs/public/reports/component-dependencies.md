@@ -42,7 +42,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | tab-item | tabs | tabs |
 | tag | tag-group | tag-group |
 | text-field | slider | slider |
-| title | toast | toast |
+| title | list-item, toast | list, list-item, toast |
 
 A component not in this table is nested by nothing; a change to it reaches only itself.
 
@@ -84,8 +84,8 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | icon-button-neutral | 1 | focus-ring, spinner | focus-ring, spinner |
 | image | 1 | skeleton | skeleton |
 | link | 1 | focus-ring | focus-ring |
-| list | 1 | list-item | list-item |
-| list-item | 0 | — | — |
+| list | 2 | list-item | list-item, title |
+| list-item | 1 | title | title |
 | menu | 2 | menu-item | focus-ring, menu-item |
 | menu-group | 2 | menu-item | focus-ring, menu-item |
 | menu-item | 1 | focus-ring | focus-ring |
@@ -215,6 +215,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | list | item1 | nest | list-item | nest-fixed | type=unordered, size=medium | type, size | — |
 | list | item2 | nest | list-item | nest-fixed | type=unordered, size=medium | type, size | — |
 | list | item3 | nest | list-item | nest-fixed | type=unordered, size=medium | type, size | — |
+| list-item | title | nest | title | nest-exposed | ramp=body, size=medium, weight=regular, surface=default | size | weight |
 | menu | item1 | nest | menu-item | nest-fixed | type=action, intent=default, state=rest | — | — |
 | menu | item2 | nest | menu-item | nest-fixed | type=action, intent=default, state=rest | — | — |
 | menu | item3 | nest | menu-item | nest-fixed | type=action, intent=default, state=rest | — | — |

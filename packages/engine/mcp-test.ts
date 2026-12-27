@@ -1443,9 +1443,9 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(lines.length > 30 && cut.length === 0 && radii.css === '--hds-radius-*', `#6007: no line of use stops at "e.g.", and a group gives its CSS names' prefix (cut: ${cut.map((t) => t.name).slice(0, 3).join(', ') || 'none'}; ${radii.css})`);
   const top = (await ask(['color'])).structuredContent?.tokens[0];
   ok(top?.groups?.['color.text'] > 5 && !top.tokens, `#6007: a group too big to list answers with its own groups and their sizes (${JSON.stringify(top?.groups)?.slice(0, 80)})`);
-  const [state, none] = (await ask(['color.text.link.rest', 'banana'])).structuredContent?.tokens ?? [];
-  ok(JSON.stringify(state?.nearest) === JSON.stringify(['default', 'hover', 'visited', 'focused', 'pressed'].map((x) => `color.text.link.${x}`)) && /no token or group/.test(none?.error ?? '') && none.groups.includes('space'),
-    `#6007 WRONG LAST PART: link.rest answers with the link's real states, and a name that means nothing with the groups there are (${JSON.stringify(state?.nearest)})`);
+  const [state, none] = (await ask(['color.text.link.default', 'banana'])).structuredContent?.tokens ?? [];
+  ok(JSON.stringify(state?.nearest) === JSON.stringify(['rest', 'hover', 'visited', 'focused', 'pressed'].map((x) => `color.text.link.${x}`)) && /no token or group/.test(none?.error ?? '') && none.groups.includes('space'),
+    `#6007 WRONG LAST PART: link.default answers with the link's real states, and a name that means nothing with the groups there are (${JSON.stringify(state?.nearest)})`);
   const lots = await ask(['color.text', 'color.icon', 'color.foreground', 'color.border', 'color.interactive.primary', 'color.interactive.neutral', 'color.interactive.destructive', 'type.body', 'space', 'radius', 'control.size', 'motion.duration', 'color.inverse.text', 'color.inverse.icon', 'color.inverse.foreground']);
   ok(lots.content[0]!.text.length <= 25_000 && (lots.structuredContent?.omitted ?? []).length > 0 && lots.structuredContent!.tokens.length + lots.structuredContent!.omitted!.length === 15,
     `#6007 SEVERAL AT ONCE: fifteen groups answer within 25,000 characters, and what didn't fit is named, not cut (${lots.content[0]!.text.length} characters, ${lots.structuredContent?.tokens.length} answered, ${lots.structuredContent?.omitted?.length} left out)`);

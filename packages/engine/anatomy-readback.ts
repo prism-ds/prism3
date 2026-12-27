@@ -251,6 +251,8 @@ const stretchedMode = (field: 'primaryAxisSizingMode' | 'counterAxisSizingMode',
   return field === (counter ? 'counterAxisSizingMode' : 'primaryAxisSizingMode');
 };
 
+/** An override's property, after the part it is in where it is one level further down (#2781). */
+const overrideName = (o: NestOverride): string => ('part' in o && o.part ? `${o.part}/${o.property}` : o.property);
 export const FIELDS: Record<string, FieldCheck> = {
   // ── matched, not compared: these two ARE the identity the diff walks by ────────────────────────
   name: { reason: 'the node is FOUND by this, so a mismatch surfaces as an absence plus an extra child, which is more precise than a field diff' },
@@ -814,17 +816,20 @@ export const FIELDS: Record<string, FieldCheck> = {
   // host's own catalog (`componentById`), so an override that was never written reads back the nested default and
   // fails here by name.
   nestOverrides: {
-    show: (p) => (p as readonly NestOverride[]).map((o) => `${o.property}=${o.value}`).join(', '),
+    show: (p) => (p as readonly NestOverride[]).map((o) => `${overrideName(o)}=${o.value}`).join(', '),
     check: (p, n, ports) => {
       const props = n.componentProperties as Record<string, { type?: unknown; value?: unknown }> | null | undefined;
       if (!props || typeof props !== 'object') return `componentProperties=${str(props)} — the instance holds no component properties to override`;
       const bad: string[] = [];
       for (const o of p as readonly NestOverride[]) {
-        const hits = Object.entries(props).filter(([k, d]) => k.split('#')[0] === o.property && d.type === o.type);
+        const inside = 'part' in o && o.part ? (n as { findAll?: (f: (x: { type?: unknown; name?: unknown }) => boolean) => { componentProperties?: unknown }[] }).findAll?.((x) => x.type === 'INSTANCE' && x.name === o.part) ?? [] : null;
+        // #2781: a snapshot holds the instances inside that something was set on, so none is the override not written.
+        if (inside && inside.length !== 1) { bad.push(`${overrideName(o)}: set on ${inside.length} instances of that name inside, not one`); continue; }
+        const hits = Object.entries((inside ? inside[0]!.componentProperties ?? {} : props) as typeof props).filter(([k, d]) => k.split('#')[0] === o.property && d.type === o.type);
         const [hit] = hits;
-        if (hits.length !== 1 || !hit) { bad.push(`${o.property}: ${hits.length} ${o.type} properties of that name`); continue; }
+        if (hits.length !== 1 || !hit) { bad.push(`${overrideName(o)}: ${hits.length} ${o.type} properties of that name`); continue; }
         const v = hit[1].value;
-        if (o.type !== 'INSTANCE_SWAP') { if (v !== o.value) bad.push(`${o.property}=${str(v)}`); continue; }
+        if (o.type !== 'INSTANCE_SWAP') { if (v !== o.value) bad.push(`${overrideName(o)}=${str(v)}`); continue; }
         if (!ports.componentById) { bad.push(`${o.property}: unreadable (no component-by-id port)`); continue; }
         const name = ports.componentById(String(v));
         if (name !== o.value) bad.push(`${o.property}=${name ?? `id ${str(v)}, which names no component`}`);

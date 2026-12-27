@@ -21,7 +21,7 @@
 import type { AnatomyPlan, FigmaNodePlan, FigmaPropertyPlan, ScriptModeRef } from './anatomy-figma';
 import {
   AMBIGUOUS_COMPONENT, ICON_PLACEHOLDER, NEST_TARGET_SLOT, SWAP_NO_PROPERTY, SWAP_PLACEHOLDER, SWAP_TARGET_SLOT,
-  applyNestItemPrefersSrc, applyNestOverridesSrc, must, nestMissAdvice, nestVariantMatchSrc, nestVariantMissAdviceSrc,
+  applyInnerOverridesSrc, applyNestItemPrefersSrc, applyNestOverridesSrc, must, nestMissAdvice, nestVariantMatchSrc, nestVariantMissAdviceSrc,
   planComponentName, planPaintVars, planPartNames, planSetLayout, resolveNestMemberSrc, scriptModeMiss, swapMissAdvice,
   TRANSPARENT_EDGE,
 } from './anatomy-figma';
@@ -226,6 +226,11 @@ const NEST_OVERRIDES_DEF_SLOT = '/*__NEST_OVERRIDES_DEF__*/';
 const NEST_OVERRIDES_SLOT = '/*__NEST_OVERRIDES__*/';
 // #3828: the swap value read through \`one\`, as the nest and swap targets are (#1796): a name two plain components hold is \`AMB\`.
 const PAYLOAD_NEST_OVERRIDES = `if(node&&n.nestOverrides)for(const m of applyNestOverrides(node,n.nestOverrides,x=>{const c=one.get(x);return c?c.id:null;},x=>one.get(x)===0?AMB:null))misses.push(n.name+m);`;
+/** The overrides one level further down (#2781), for a payload that has one: the faces inside are loaded first, since this set's own
+ *  texts may use none of them, and the writer above is given the rest. */
+const PAYLOAD_INNER = `if(node&&n.nestOverrides&&n.nestOverrides.some(o=>o.part)){for(const t of node.findAll(x=>x.type==='TEXT'))try{await figma.loadFontAsync(t.fontName);}catch(e){}
+for(const m of applyInnerOverrides(node,n.nestOverrides,applyNestOverrides))misses.push(n.name+m);}`;
+const hasInner = (n: FigmaNodePlan): boolean => !!n.nestOverrides?.some((o) => 'part' in o) || n.children.some(hasInner);
 const hasNestOverrides = (n: FigmaNodePlan): boolean => n.nestOverrides !== undefined || n.children.some(hasNestOverrides);
 /**
  * A HOST'S ITEM PREFERENCES (#2661, Q418), spliced in ONLY for a payload whose plans carry `nestItemPrefer`: the shared
@@ -605,8 +610,8 @@ const payloadBuildFor = (roots: FigmaNodePlan[], mode?: ScriptModeRef): string =
     .replace(IN_LAYOUT_CLAIM_SLOT, roots.some(hasInLayout) ? '!!m.strokeInLayout' : 'false')
     .replace(IN_LAYOUT_PAINT_SLOT, roots.some(hasInLayout) ? '!!n.strokeInLayout' : 'false')
     // A function replacer, so the shipped source is inserted as written: a string replacement reads `$` patterns.
-    .replace(NEST_OVERRIDES_DEF_SLOT, () => (roots.some(hasNestOverrides) ? 'const applyNestOverrides=' + applyNestOverridesSrc() + ';' : ''))
-    .replace(NEST_OVERRIDES_SLOT, () => (roots.some(hasNestOverrides) ? PAYLOAD_NEST_OVERRIDES : ''))
+    .replace(NEST_OVERRIDES_DEF_SLOT, () => (roots.some(hasNestOverrides) ? 'const applyNestOverrides=' + applyNestOverridesSrc() + ';' : '') + (roots.some(hasInner) ? 'const applyInnerOverrides=' + applyInnerOverridesSrc() + ';' : ''))
+    .replace(NEST_OVERRIDES_SLOT, () => (!roots.some(hasNestOverrides) ? '' : roots.some(hasInner) ? PAYLOAD_NEST_OVERRIDES.replace('(node,n.nestOverrides,', '(node,n.nestOverrides.filter(o=>!o.part),') + PAYLOAD_INNER : PAYLOAD_NEST_OVERRIDES))
     .replace(NEST_ITEM_PREFER_DEF_SLOT, () => (roots.some(hasNestItemPrefer) ? 'const applyNestItemPrefers=' + applyNestItemPrefersSrc() + ';' : ''))
     .replace(NEST_ITEM_PREFER_SLOT, () => (roots.some(hasNestItemPrefer) ? PAYLOAD_NEST_ITEM_PREFER : ''));
 
