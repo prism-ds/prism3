@@ -10158,11 +10158,14 @@ section('dialog size — a set built with the width-only size axis leaves 16 mem
   } as ComponentDef;
   const nowPlans = figmaAnatomySet(now, { swapTarget: SWAP_TARGET });
   const panel = now.anatomy!.parts.panel as { builtSize: { widths: Record<string, unknown> } };
+  // #6676: the header packed at its start then, and the right-to-left note named the wrong edge. Both are put back.
+  const header = now.anatomy!.parts.header as { layout: object };
+  const noteWas = JSON.parse(JSON.stringify(now.anatomy!.codeOnly).replace('stays at the end edge, which is the left, and', 'moves to the start edge and'));
   const oldDef = {
     ...now,
     variants: { placement: now.variants.placement, size: ['medium', 'small', 'large'], footer: now.variants.footer },
     axisKinds: { ...now.axisKinds, size: 'authoring' },
-    anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, panel: { ...panel, builtSize: { ...panel.builtSize, widths: { ...panel.builtSize.widths, center: { medium: 560, small: 400, large: 720 } } } } } },
+    anatomy: { ...now.anatomy!, codeOnly: noteWas, parts: { ...now.anatomy!.parts, header: { ...header, layout: { ...header.layout, justify: 'start' } }, panel: { ...panel, builtSize: { ...panel.builtSize, widths: { ...panel.builtSize.widths, center: { medium: 560, small: 400, large: 720 } } } } } },
     figmaProperties: { ...now.figmaProperties!, variantAxes: ['placement', 'size', 'footer'], excludeCoordinates: [{ placement: ['bottom', 'full', 'end'], size: ['small', 'large'] }] },
   } as ComponentDef;
   const w = await world('dialog', figmaAnatomySet(oldDef, { swapTarget: SWAP_TARGET }), { componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } });
