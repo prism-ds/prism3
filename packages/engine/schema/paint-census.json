@@ -508,13 +508,13 @@
     "list-item": {
       "set": {
         "members": 12,
-        "assignments": 24,
-        "sha256": "78637131615ab98d729799dd85e529cd45e759e4c4e6597fb6eecb41dc00e2bf"
+        "assignments": 12,
+        "sha256": "b7e484f55576c1dd29e07dc5fa617a698d597c5fc1dd442fb759b5eb1242679c"
       },
       "grid": {
         "members": 12,
-        "assignments": 24,
-        "sha256": "84803b9bd9fa811397e662f691184379d469e61bdda866050b0fd2c25555d84b"
+        "assignments": 12,
+        "sha256": "e3817cd31d46cd069d4e9ce76c4097e497977beb3424d838eb3e4473f3c7ef86"
       }
     },
     "list": {

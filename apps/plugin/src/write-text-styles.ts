@@ -51,7 +51,8 @@ export interface TextStyleNode extends Markable {
    *  the write on a text style was verified in a live file (orchestrator, 2026-10-23, #2942). */
   textDecorationThickness?: Unit | { unit: 'AUTO' };
   textDecorationOffset?: Unit | { unit: 'AUTO' };
-  /** What the style binds now (#5510): read only to let go of a line height or letter spacing before its value is written. */
+  /** What the style binds now (#5510): read to let go of a line height or letter spacing before its value is written, and by
+   *  `write-differs.ts`. */
   readonly boundVariables?: { readonly lineHeight?: unknown; readonly letterSpacing?: unknown };
   setBoundVariable(field: 'fontFamily' | 'fontSize' | 'fontWeight' | 'fontStyle' | 'lineHeight' | 'letterSpacing', variable: Variable | null): void;
 }
@@ -70,6 +71,9 @@ export interface TextStylesApi {
    *  the plan's emitted style verbatim, which is exactly the pre-#499 behavior — so the paste path and
    *  any older shim keep working unchanged. */
   listAvailableFontsAsync?(): Promise<ReadonlyArray<{ fontName: { family: string; style: string } }>>;
+  /** Whether a style holds its whole row already, so it is left alone (#6595, `write-differs.ts`). Without it every style is
+   *  written. */
+  holds?(s: TextStyleNode, row: TextStylePlan[number], fontName: FontName, vars: ReadonlyMap<string, Variable>): boolean;
 }
 
 /* ---- #499: the emitted style name is a GUESS, and no fixed guess can be right ------------------
@@ -264,26 +268,31 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
     // `description` is what a designer reads in the Figma style panel to know what a rung is FOR —
     // the plan has always carried it and this executor silently dropped it, so the sibling
     // `materialise-to-figma.ts` paste path would have written it and the plugin would not.
-    s.description = row.description;
-    s.fontName = { family: row.fontFamilyPrimary, style };   // the RESOLVED style — must match what was loaded
-    // #3557: a size variable the person chose to Skip leaves no binding, so the style takes the literal size that
-    // variable resolved to (`fontSizePx`, set by the collision choice) rather than the host's default 12.
-    if (!row.fontSizeVar && typeof row.fontSizePx === 'number') s.fontSize = row.fontSizePx;
-    // #5510: a line height or letter spacing still bound (Arabic turned off, or a second apply) is let go before its
-    // percentage is written, so the value is the style's own and not one the old binding holds.
-    for (const f of ['lineHeight', 'letterSpacing'] as const) if (s.boundVariables?.[f]) s.setBoundVariable(f, null);
-    s.lineHeight = { unit: 'PERCENT', value: row.lineHeightPct };
-    s.letterSpacing = { unit: 'PERCENT', value: row.letterSpacingPct };
-    s.textCase = row.textCase;
-    s.textDecoration = row.textDecoration;
-    // #2942 — on an underlined style, the brand's PERCENT, or AUTO written explicitly: the style is reused by name, so
-    // a brand that goes back to auto must not keep the previous one's value. Written after `textDecoration`, and only
-    // on UNDERLINE rows; a plain style's fields are left alone.
-    if (row.textDecoration === 'UNDERLINE') {
-      const pctOrAuto = (v: number | 'AUTO' | undefined): Unit | { unit: 'AUTO' } =>
-        typeof v === 'number' ? { unit: 'PERCENT', value: v } : { unit: 'AUTO' };
-      s.textDecorationThickness = pctOrAuto(row.underlineThicknessPct);
-      s.textDecorationOffset = pctOrAuto(row.underlineOffsetPct);
+    const fontName = { family: row.fontFamilyPrimary, style };
+    // #6595: a style that holds its row already is left alone, bindings and all.
+    const held = api.holds?.(s, row, fontName, varByName);
+    if (!held) {
+      s.description = row.description;
+      s.fontName = fontName;   // the RESOLVED style — must match what was loaded
+      // #3557: a size variable the person chose to Skip leaves no binding, so the style takes the literal size that
+      // variable resolved to (`fontSizePx`, set by the collision choice) rather than the host's default 12.
+      if (!row.fontSizeVar && typeof row.fontSizePx === 'number') s.fontSize = row.fontSizePx;
+      // #5510: a line height or letter spacing still bound (Arabic turned off, or a second apply) is let go before its
+      // percentage is written, so the value is the style's own and not one the old binding holds.
+      for (const f of ['lineHeight', 'letterSpacing'] as const) if (s.boundVariables?.[f]) s.setBoundVariable(f, null);
+      s.lineHeight = { unit: 'PERCENT', value: row.lineHeightPct };
+      s.letterSpacing = { unit: 'PERCENT', value: row.letterSpacingPct };
+      s.textCase = row.textCase;
+      s.textDecoration = row.textDecoration;
+      // #2942 — on an underlined style, the brand's PERCENT, or AUTO written explicitly: the style is reused by name, so
+      // a brand that goes back to auto must not keep the previous one's value. Written after `textDecoration`, and only
+      // on UNDERLINE rows; a plain style's fields are left alone.
+      if (row.textDecoration === 'UNDERLINE') {
+        const pctOrAuto = (v: number | 'AUTO' | undefined): Unit | { unit: 'AUTO' } =>
+          typeof v === 'number' ? { unit: 'PERCENT', value: v } : { unit: 'AUTO' };
+        s.textDecorationThickness = pctOrAuto(row.underlineThicknessPct);
+        s.textDecorationOffset = pctOrAuto(row.underlineOffsetPct);
+      }
     }
 
     // #1296 — RECONCILE THE CUT VARIABLE THIS STYLE BINDS, in every mode, against the family that mode
@@ -306,7 +315,7 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
       if (!name) return;
       const v = varByName.get(name);
       if (!v) { misses.push(`${row.name}.${field} -> ${name}`); return; }
-      s!.setBoundVariable(field, v);
+      if (!held) s!.setBoundVariable(field, v);
       bound++;
     };
     bind('fontFamily', row.fontFamilyVar);
