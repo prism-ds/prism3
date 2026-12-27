@@ -11,10 +11,12 @@
  *
  * MUTATIONS, each failing by name: the `isn't attached` line dropped from `zips.mjs` → "missing/one" and "missing/both";
  * its stamp check dropped → "stamp/another-commit"; its exit code fixed at 0 → every case that must be red; `contents: read`
- * raised to `write` in the workflow → "workflow/permissions".
+ * raised to `write` in the workflow → "workflow/permissions"; `persist-credentials: true` → "workflow/the checkout leaves no
+ * credentials behind"; `--latest=false` dropped from `prepare.ts` → "prepare/a Figma publish never becomes GitHub's latest
+ * release"; the line breaks printed as they are → "plugin/a name with line breaks stays one line".
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,6 +87,8 @@ try {
   red('stamp/none', check([['prism3-studio-9.8.7.zip', { ...STUDIO, 'main.js': 'x' }], BOTH[1]]), 'main.js in prism3-studio-9.8.7.zip carries no build stamp, so nothing says which commit it is from');
   red('plugin/the two swapped', check([['prism3-studio-9.8.7.zip', OFFLINE], ['prism3-studio-offline-9.8.7.zip', STUDIO]]),
     'prism3-studio-9.8.7.zip holds the plugin "Prism3 Studio Offline", not "Prism3 Studio"', 'prism3-studio-offline-9.8.7.zip holds the plugin "Prism3 Studio", not "Prism3 Studio Offline"');
+  red('plugin/a name with line breaks stays one line, so it starts no workflow command', check([['prism3-studio-9.8.7.zip', { ...STUDIO, 'manifest.json': JSON.stringify({ name: 'x\r\n::warning::injected' }) }], BOTH[1]]),
+    'prism3-studio-9.8.7.zip holds the plugin "x ::warning::injected", not "Prism3 Studio"');
   red('files/in a folder, where the guide looks for them at the top', check([['prism3-studio-9.8.7.zip', Object.fromEntries(Object.entries(STUDIO).map(([f, t]) => [`release/${f}`, t]))], BOTH[1]]),
     'prism3-studio-9.8.7.zip holds release/main.js, release/manifest.json, release/ui.html, not main.js, manifest.json, ui.html');
   red('files/not a ZIP', check([['prism3-studio-9.8.7.zip', 'not a zip'], BOTH[1]]), "prism3-studio-9.8.7.zip doesn't open as a ZIP");
@@ -93,6 +97,36 @@ try {
   red('github/no such release', check(null), "GitHub didn't answer for releases/tags/v9.8.7: HTTP 404: repos/o/r/releases/tags/v9.8.7");
   red('github/no tag given', check(BOTH, 'v9.8.7', { TAG: '' }), 'TAG and GITHUB_REPOSITORY must both be set');
   ok(PUBLISH_LINE === MARK, 'mark/the mark typed here is the one the build writes', PUBLISH_LINE);
+
+  // THE COMMANDS `prepare.ts` PRINTS. It runs for real, in a small repository of its own: the files it reads, copied, two
+  // stand-in builds stamped with the commit, and an `origin` beside it. Nothing here reaches GitHub.
+  const own = join(dir, 'repo'), origin = join(dir, 'origin.git');
+  const git = (...args: string[]): string => {
+    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: own, encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args[0]} failed, so this test can't run: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  for (const f of ['tools/release/prepare.ts', 'tools/release/zips.mjs', 'apps/plugin/git-stamp.mjs', 'apps/plugin/src/executor-revision.ts', 'packages/engine/version.ts']) cpSync(join(REPO, f), join(own, f));
+  writeFileSync(join(own, 'package.json'), '{"type":"module"}');
+  writeFileSync(join(own, '.gitignore'), 'apps/plugin/release*/\ntools/release/out/\n');
+  git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'x');
+  git('init', '-q', '--bare', origin); git('remote', 'add', 'origin', origin); git('push', '-q', 'origin', 'main');
+  const at = git('rev-parse', '--short=8', 'HEAD');
+  /** What `prepare.ts` prints as commands, from two builds with or without the publish mark. */
+  const printed = (withMark: boolean, ...args: string[]): string[] => {
+    for (const [folder, name] of [['release', 'Prism3 Studio'], ['release-offline', 'Prism3 Studio Offline']]) {
+      mkdirSync(join(own, 'apps/plugin', folder), { recursive: true });
+      for (const [f, text] of Object.entries(withMark ? marked(plugin(name, at)) : plugin(name, at))) writeFileSync(join(own, 'apps/plugin', folder, f), text);
+    }
+    const r = spawnSync('node', [join(REPO, 'node_modules/tsx/dist/cli.mjs'), 'tools/release/prepare.ts', ...args], { cwd: own, encoding: 'utf8' });
+    if (r.status !== 0) return [`exit ${r.status}: ${r.stderr.trim()}`];
+    return r.stdout.split('\n').filter((l) => /^ {2}(git|gh) /.test(l)).map((l) => l.trim());
+  };
+  const published = (lines: string[]): string => lines.filter((l) => l.includes('--draft=false')).join(' · ');
+  const publish = printed(true, '--figma-version', '3'), download = printed(false);
+  ok(published(publish) === 'gh release edit studio-r3 --draft=false --latest=false', "prepare/a Figma publish never becomes GitHub's latest release, where the guide sends people", publish.join('\n      '));
+  ok(/^gh release edit v\d+\.\d+\.\d+ --draft=false$/.test(published(download)), 'prepare/a release to download does', download.join('\n      '));
+  ok([publish, download].every((l) => l.length === 4 && /^gh release create \S+ --draft .*prism3-studio-\S+\.zip \S*prism3-studio-offline-\S+\.zip$/.test(l[2])), 'prepare/each is made as a draft, with both ZIPs in the same command', [...publish, ...download].join('\n      '));
 
   // The workflow, its comments and blank lines aside: each part is held to the text typed here, so nothing can be added.
   const code = readFileSync(join(REPO, '.github/workflows/release-zips.yml'), 'utf8').split('\n').filter((l) => l.trim() && !/^\s*#/.test(l)).map((l) => l.replace(/\s+#.*$/, ''));
@@ -103,6 +137,7 @@ try {
   ok(!/\bsecrets\b/.test(all), 'workflow/no secret');
   const uses = [...all.matchAll(/\buses:\s*(\S+)/g)].map((m) => m[1]);
   ok(uses.length === 2 && uses.every((u) => /^actions\/(checkout|setup-node)@[0-9a-f]{40}$/.test(u)), "workflow/only GitHub's own actions, each pinned", uses.join(', '));
+  ok(/uses: actions\/checkout@[0-9a-f]{40}\n {8}with:\n {10}persist-credentials: false\n/.test(all), 'workflow/the checkout leaves no credentials behind', all);
   ok(part('on') === 'on:\n  release:\n    types: [published]\n  workflow_dispatch:\n    inputs:\n      tag:\n        description: The release\'s tag\n        required: true\n        type: string', 'workflow/starts when a release is published, and by hand', part('on'));
   const runs = [...all.matchAll(/\brun:\s*(.*)$/gm)].map((m) => m[1]);
   ok(runs.join() === 'node tools/release/zips.mjs' && !/^\s*(- )?(if|continue-on-error):/m.test(all), "workflow/runs the check, always, and its result is the run's", runs.join(' · '));

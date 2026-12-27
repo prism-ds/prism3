@@ -145,5 +145,7 @@ console.log(`  git tag -a ${tag} ${full} -m "Prism3 Studio ${name}"`);
 console.log(`  git push origin ${tag}`);
 console.log(`  gh release create ${tag} --draft --title "Prism3 Studio ${name}" --notes-file ${q(notePath)} ${zips.map((z) => q(z)).join(' ')}`);
 console.log('\nThat makes a draft. Read it on GitHub, see both ZIPs under Assets, then publish it:\n');
-console.log(`  gh release edit ${tag} --draft=false`);
+// The guide sends people to the latest release, which GitHub makes of each one published. A Figma publish's ZIPs carry the
+// publish mark (#6013), so they must never be the ones it hands out.
+console.log(`  gh release edit ${tag} --draft=false${figma ? ' --latest=false' : ''}`);
 console.log('\nPublishing starts the "release zips" check (Actions), which goes red if a ZIP is missing or from another commit.');

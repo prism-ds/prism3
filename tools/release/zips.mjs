@@ -99,7 +99,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   let problems;
   if (!tag || !repo) problems = ['TAG and GITHUB_REPOSITORY must both be set'];
   else try { problems = releaseProblems(repo, tag); } catch (e) { problems = [e.message]; }
-  for (const p of problems) console.log(`::error title=The plugin ZIPs on ${tag || 'this release'}::${p}`);
+  // One line each: a problem can quote what is inside a ZIP, and a line break there would start a workflow command of its own.
+  for (const p of problems) console.log(`::error title=The plugin ZIPs on ${tag || 'this release'}::${p}`.replace(/[\r\n]+/g, ' '));
   if (problems.length) console.log('To put this right: tools/release/README.md, "Add the ZIPs to a release". Then run this check again: Actions, release zips, Run workflow.');
   else console.log(`✓ ${tag}: both plugin ZIPs are attached and were built from its commit.`);
   process.exitCode = problems.length ? 1 : 0;

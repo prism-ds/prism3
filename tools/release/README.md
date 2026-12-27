@@ -45,8 +45,13 @@ Then it prints, for the owner:
 git tag -a <tag> <commit> -m "Prism3 Studio <name>"
 git push origin <tag>
 gh release create <tag> --draft --title "Prism3 Studio <name>" --notes-file <note> <zip> <zip>
-gh release edit <tag> --draft=false      # once both ZIPs show under Assets
+gh release edit <tag> --draft=false                   # a release to download, once both ZIPs show under Assets
+gh release edit <tag> --draft=false --latest=false    # a Figma publish
 ```
+
+**Keep `--latest=false` on a Figma publish.** Start here sends people to GitHub's latest release, and GitHub gives that to
+each new one unless told not to. A Figma publish's ZIPs carry the publish mark, so a file they write refuses everyone on
+another version (#6013).
 
 ## The check on a published release
 
