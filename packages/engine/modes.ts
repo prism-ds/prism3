@@ -58,7 +58,6 @@
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
-import { RED_CHROMA_FLOOR } from './theme-color';
 import { Step } from './ramp';
 import { Theme, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS, OUTLINE_WASH_DEFAULTS } from './theme';
 
