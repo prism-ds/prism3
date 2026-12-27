@@ -52705,7 +52705,7 @@ arm: {
   ]);
   expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
     'panel column MIN/MIN pad space/0|space/0',
-    '  header row MAX/MIN pad space/300|space/300',
+    '  header row MIN/MIN pad space/300|space/300',
     '    close -> flush-icon-button',
     '    titleBox column MIN/MIN',
     '      title "Dialog title"',
