@@ -82,20 +82,21 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    start before or after the plugin. **One plugin holds the bridge at a time** (#3297). With the link on
    in two files, the file that connected last holds it, unless a command is running in the first: then the
    second file waits (#6011), and so does any other file while the first is away mid-run, within the grace.
-   Every result names the file it ran in as `fileName`, and so does the error for a run that was lost, so
-   check it before you send a command again. The server closes the other file's connection with
+   Every result names the file it ran in as `fileName`, and so does the error for a run that was lost.
+   When the holder closes, the bridge moves to another file with nobody told, so every command that can write says which
+   file it is for (below, "Which file a command is for"). The server closes the other file's connection with
    4409, and that file reads `Listening · mailbox` until the holder leaves. Its retries back off from 2 s
    to 30 s and send `yield: true`, so they never take the bridge from the holder. A socket that drops and
    comes back within 5 s does not change the word.
-2. `figma_status` — `connected: true`, plus the link state the plugin last reported, and `commands`: the commands the
+2. `figma_status` — `connected: true`, `talkingTo` (the `file`, the `window` and the plugin `build` it is connected to), plus the link state the plugin last reported, and `commands`: the commands the
    connected build answers. Every build adds `scan-facts` (#2075 S2), and a dev build `run-code`; with no plugin connected, the list is the
    commands every build answers (#4690).
 3. `figma_run { cmd: "status" }` — confirms the round trip, the engine version and the plugin build.
-4. `figma_run { cmd, args, timeoutMs }` for each command. The result is the protocol's result
+4. `figma_run { cmd, args, file, window?, timeoutMs }` for each command. The result is the protocol's result
    envelope, unchanged: `result.verdict` is the panel's own verdict, `result.data` the structured
    facts, `result.logs` the console lines, `progress` the build readings. A command that was not run
    comes back with `error` (`unknown-command`, `bad-version`, `bad-args`, `link-off`,
-   `busy` while another write runs, `newer-file` when a newer release wrote the file, `handler-threw`).
+   `wrong-file` when it is for another window, `busy` while another write runs, `newer-file` when a newer release wrote the file, `handler-threw`).
    **To save a result instead of reading it back** (#4753), add `saveTo` (and `overwrite: true` to replace a file
    that exists). The bridge writes the result envelope to that file, byte for byte the text a plain call returns,
    and answers with a short envelope: the run's `id`, `cmd` and `ok`, `savedTo` (the file's real path), `bytes` (its
@@ -198,6 +199,39 @@ One command runs at a time. `figma_run` fails as a tool error (`isError`) only w
 come back: no plugin connected, a timeout (default 600 s), or the plugin not coming back after a
 mid-run disconnect. A result whose `ok` is false is the action's own verdict and arrives as a normal
 result.
+
+## Which file a command is for (#3299)
+
+The bridge talks to one Prism3 window at a time, the one that connected last. With Prism3 open in two files, closing one
+moves the bridge to the other.
+
+**The rule: every command that can write names its file**, as `file` on `figma_run`, exactly as `figma_status` gives it in
+`talkingTo.file`. Always, not only once a second file has been seen: a count of files starts again when the bridge does,
+and an agent that never looked would still write in whatever file is there. The commands that may leave it out write
+nothing whatever their args: `status`, `context`, `activity`, `inspect`, `component-keys`, `audit-frames`, `snapshot`,
+`size-usage`, `readback`, `scan-facts` and `stop-run`. A preview has to name it too, and so does a command this bridge has
+never heard of.
+
+Each of these is refused, nothing is sent, and the answer names the file that is connected:
+
+- a command that can write and names no file;
+- any command, a read too, that names a file or window that isn't the connected one;
+- one that names only the file, when more than one window with that file's name has connected since the bridge started.
+  They may be one file opened twice or two files with one name, and the plugin can't tell which. Send `window` as well, from
+  `talkingTo.window`. Prism3 opened again in the same file is a new window, so this happens after a reload too;
+- a write to a plugin that doesn't say which file and window it is.
+
+It is checked when the call arrives, before a person is asked anything, and again as the command leaves the queue. The
+command then carries the window it was checked against, and the plugin refuses one for another window with `wrong-file`.
+So a bridge from before this rule, which names no window, can still read through a newer plugin and can't write.
+
+**Every answer says when the file changed.** Once the connected window isn't the one your last command went to, each answer
+from every tool carries `fileChanged`: `from`, `to` (each a `file` and a `window`) and a `note`. It stops after the first
+command sent to the new window, whose own answer still carries it. In a result saved with `saveTo`, it is on the short
+answer, not in the file.
+
+**One gap.** The bridge forgets which windows it has seen when it restarts. If the file closed then and another file
+with the same name is open after, the name alone matches. Send `window` with `file` where two files could share a name.
 
 ## Long runs: tasks and `figma_result` (#4646)
 
