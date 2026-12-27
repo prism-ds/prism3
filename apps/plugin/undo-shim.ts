@@ -47,3 +47,20 @@ export class UndoShim {
     };
   }
 }
+
+/**
+ * THE SAME HISTORY OVER THE WHOLE FILE (#6722). `UndoShim` knows only the writes a suite reports, so a kind of write nobody
+ * reported could sit in a step of its own unseen. This one reads the file itself (`read`, all of it, as one string) as each step
+ * closes: what an undo leaves is the file as it was, whatever wrote it. It takes nothing back, so a suite asks it last.
+ */
+export class UndoFile {
+  private steps: string[];
+  commits = 0;
+  constructor(private readonly read: () => string) { this.steps = [read()]; }
+  private close(): void { const now = this.read(); if (now !== this.steps.at(-1)) this.steps.push(now); }
+  commitUndo(): void { this.commits++; this.close(); }
+  /** A person's own edit: it closes its step as it ends, whatever the plugin left open in it. */
+  edit(change: () => void): void { change(); this.close(); }
+  /** The file after `n` presses of Cmd+Z from here. */
+  after(n: number): string { this.close(); return this.steps.at(-1 - n) ?? this.steps[0]; }
+}

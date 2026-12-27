@@ -37,7 +37,7 @@
  * UNDO IS ONE STEP FOR THE WHOLE SET, and we get that by NOT calling `figma.commitUndo()` during a run: by
  * Figma's own default, plugin actions are not committed to undo history individually, so the entire run
  * collapses into a single undo entry. It is called as a write STARTS (`guarded`, `main.ts`, #4158), which closes the
- * step an earlier run is in, and once after its last write (`undo-step.ts`, #6717), so the step is this run's alone. Chunking would let us commit per chunk and it is deliberately not
+ * step an earlier run is in, and once after its last write (`undo-step.ts`, #6717), so the step is this run's alone, or its Update file run's (#6722). Chunking would let us commit per chunk and it is deliberately not
  * done — a designer who did not mean to build presses ⌘Z once and the set is gone, because "Build Button
  * set" was one action from where they were standing. This is the one host behavior here that is a
  * DECISION rather than a measurement, so it is stated rather than left to be inferred from an absence.
