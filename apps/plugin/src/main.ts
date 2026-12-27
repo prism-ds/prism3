@@ -1575,6 +1575,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           [(e as Error)?.message ?? String(e), ...(partial ? [partialWriteItem(partial)] : [])])],
       }, sink);
     }
+  } finally {
+    if (!verdictPosted) restampQuiet();   // a build that landed no set still records the others, as every write does
   }
 };
 
@@ -3859,6 +3861,8 @@ export const ACTIONS: AgentActions = {
 let agentCmd: string | null = null;
 /** Whether that command is an update's check: it writes nothing, reads no Stop and runs to its end (#4994). */
 let agentCheck = false;
+/** #6717: whether the last agent command was one that writes, so its stored result closes with the run or, late, by itself. */
+let agentWrote = false;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: { cancel: () => void } | null } | null = null;
 /** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
@@ -3897,7 +3901,7 @@ const dispatch = createDispatcher({
     if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && cmd === 'run-code' && !guard.busy()) undo.start();   // #6717: its code may write
     agentCheck = (cmd === 'update-file' || cmd === 'update-components') && confirm !== true;
     agentStop.start(id);
-    const busy = announces(cmd, confirm === true);
+    const busy = agentWrote = announces(cmd, confirm === true);
     postToUi({ type: 'agent-started', id, cmd, ...(apply ? { apply: true as const } : {}), ...(cmd === 'build-components' ? { def: def ?? button.id } : {}),
       ...(busy ? { busy: true as const } : {}) });
     if (busy) {
@@ -4005,6 +4009,7 @@ export const agentLink = createAgentLink({
   commands: () => acceptedCommands(),
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+  onStored: () => { if (agentWrote) undo.wrote(); },
   onState: (state) => {
     postToUi({ type: 'agent-link-state', state });
     // #2368: the announced run's result is written once the link publishes it as its last command: its start notice

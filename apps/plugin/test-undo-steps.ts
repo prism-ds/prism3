@@ -13,6 +13,12 @@
  * INDEPENDENCE (docs/34): what an undo took back is read off the history and the file, never from the plugin. The waits
  * are typed here, not read from `undo-step.ts`.
  *
+ *   · `flush` closing only a step that is waiting → `closed mid-run`;
+ *   · the `held()` check dropped from an end → `late end: …`;
+ *   · a run's step closed only when it doesn't throw → `threw out`;
+ *   · the stored result of an agent's write left open (`onStored`) → `agent build: … and the agent's result stays`;
+ *   · a failed build no longer recording the other sets → `failed build: …`.
+ *
  * On `main` before #6717 these fail: every arm named `… : one undo takes back the person's edit alone`.
  * Mutations, each failing by name:
  *   · `undo.end()` dropped from `guarded` → `finished`, `stopped`, `threw`, `refused`, `agent`;
@@ -31,6 +37,8 @@ import { makeShim, type Node } from './component-shim';
 import { envelope, sendSnippet } from './agent-snippets';
 import { materializeForBrand } from './src/brand-def';
 import { SWAP_TARGET } from './src/build-deps';
+import { applyComponentPlan } from './src/write-components';
+import { createUndoStep } from './src/undo-step';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -59,7 +67,7 @@ const open = async (undo: UndoShim, host: Record<string, any>) => {
   Object.assign(host, {
     showUI: () => undefined, ui, notify: () => ({ cancel: () => undefined }),
     clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined, deleteAsync: async () => undefined, keysAsync: async () => [] },
-    on: (e: string, f: () => void) => { on[e] = f; }, commitUndo: () => undo.commitUndo(),
+    on: (e: string, f: () => void) => { on[e] = f; }, commitUndo: () => undo.commitUndo(), triggerUndo: () => { undo.undo(); },
   });
   g.figma = host;
   const main = await import(`./src/main?launch=${++launches}`) as typeof import('./src/main');
@@ -194,6 +202,46 @@ log('\nApply Theme');
   ok(w.undo.commits === c, '#6717 preview: a Clean up preview writes nothing and commits nothing');
 }
 
+{
+  // Prism3 closed while a run is going: nothing can close its step later.
+  const w = await themeWorld();
+  let reached = false;
+  w.hooks.midway = async () => { if (w.values() === '[]') return; reached = true; await new Promise<void>(() => {}); };
+  w.send({ type: 'apply-theme', input: A });
+  await until(() => reached);
+  const some = w.values();
+  ok(some !== '[]' && !w.posted.some((m) => m.type === 'apply-result'), 'premise: the run is partway, with some of it written');
+  w.on.close();
+  w.alone('closed mid-run');
+  ok(w.values() === some, '#6717 closed mid-run: and what the run wrote stays');
+  w.undo.undo();
+  ok(w.values() === '[]', '#6717 closed mid-run: the second takes back what the run wrote');
+}
+
+{
+  // A run whose error comes out of it, not into its result: an agent's layer edits.
+  const w = await themeWorld();
+  let out = '';
+  const edits = async (): Promise<never> => { w.undo.change('layer edit', () => undefined); throw new Error('the host refused'); };
+  await (w.main.ACTIONS.layerEdits as any)('set-properties', edits, { post: () => undefined, data: () => undefined }).catch((e: Error) => { out = e.message; });
+  await wait(CLOSED);
+  ok(out === 'the host refused', `premise: the run threw out (${out})`);
+  w.alone('threw out');
+  ok(J(w.undo.undo()) === '["layer edit"]', '#6717 threw out: the second takes back what it wrote');
+}
+
+{
+  // A build lets go of the file early, so its end can come while the next run holds it.
+  let commits = 0, held = true;
+  const step = createUndoStep(() => { commits++; }, () => held);
+  step.start(); held = false; step.end();
+  step.start(); held = true; step.end();
+  await wait(CLOSED);
+  ok(commits === 2, `#6717 late end: a build's end inside the next run commits nothing, so that run stays one step (${commits} commits)`);
+  held = false; step.end(); await wait(CLOSED);
+  ok(commits === 3, `#6717 late end: and that run's own end closes for both (${commits} commits)`);
+}
+
 log('\nWrites outside a run');
 {
   const w = await themeWorld();
@@ -248,6 +296,10 @@ log('\nThe agent link');
   ok(stored(), "#6717 agent: and the agent's result stays");
   w.undo.undo();
   ok(w.values() === '[]' && !stored(), '#6717 agent: the second takes back the run, its result with it');
+  // `tools/figma-mcp/README.md`'s way to undo a run: `run-code`, through the bridge, in a development build.
+  const undoes = async (send: () => Promise<unknown>): Promise<boolean> => { await w.theme(A); await wait(CLOSED); g.PRISM3_DEV = true; await send(); await wait(SOON); g.PRISM3_DEV = false; return w.values() === '[]'; };
+  const code = envelope('run-code' as never, { code: 'figma.triggerUndo()' } as never, 'b6717');
+  ok(await undoes(async () => w.send({ type: 'agent-command', command: code })), '#6717 run-code: through the bridge, an undo straight after a run takes back the run');
   w.send({ type: 'agent-link', on: false });
 }
 
@@ -289,8 +341,9 @@ log('\nA stopped run');
 }
 
 /* ── a build, which lets go of the file before Figma has settled ──────────────────────────────────────────────────── */
-log('\nA build');
-{
+/** A spacing the updated set was drawn with before. */
+const WAS = 'space/0';
+const setWorld = async () => {
   const undo = new UndoShim(), data = new Map<string, string>();
   const page: any = {
     id: 'PAGE:1', name: 'Page 1', type: 'PAGE', isPageDivider: false, parent: null, children: [] as Node[], selection: [],
@@ -301,18 +354,24 @@ log('\nA build');
       c.parent = this; this.children.splice(Math.min(at, this.children.length), 0, c);
       undo.change('layer', () => { const j = this.children.indexOf(c); if (j >= 0) this.children.splice(j, 1); });
     },
+    findAllWithCriteria(c: { types?: string[] }) { const below = (n: any): any[] => (n.children ?? []).flatMap((x: any) => [x, ...below(x)]); return below(this).filter((n) => !c.types || c.types.includes(String(n.type))); },
     findOne(f: (n: unknown) => boolean) { return this.children.find(f) ?? null; },
     remove() { /* the only page */ },
   };
-  const plans = componentDefs.filter((d) => ['divider', 'badge'].includes(d.id)).flatMap((d) => [d, materializeForBrand(d, A)]).flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
+  const plans = componentDefs.filter((d) => ['divider', 'badge', 'tag'].includes(d.id)).flatMap((d) => [d, materializeForBrand(d, A)]).flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
   const shim = makeShim({
-    vars: [...new Set(plans.flatMap((x) => [...planBoundVars(x.root), ...planPaintVars(x.root)]))], styles: [...new Set(plans.flatMap((x) => planTextStyles(x.root)))],
+    vars: [...new Set(plans.flatMap((x) => [...planBoundVars(x.root), ...planPaintVars(x.root)])), WAS], styles: [...new Set(plans.flatMap((x) => planTextStyles(x.root)))],
     effects: [...new Set(plans.flatMap((x) => planEffectStyles(x.root)))], page, pages: () => [page], liveRoot: true, liveComponents: true, identities: true }) as Record<string, any>;
   Object.defineProperty(shim.root, 'children', { get: () => [page] });
   Object.assign(shim.root, { name: 'build file', type: 'DOCUMENT', getPluginData: () => '', setPluginData: () => undefined, insertChild: () => undefined, appendChild: () => undefined, ...undo.shared(data) });
   page.parent = shim.root;
   const empty = async () => [];
   Object.assign(shim, { createPage: () => page, createPageDivider: () => page, createComponent: () => shim.createComponentFromNode(shim.createFrame()), setCurrentPageAsync: async () => undefined, listAvailableFontsAsync: empty, getLocalPaintStylesAsync: empty, getLocalGridStylesAsync: empty });
+  return { undo, data, page, shim, before: plans.filter((x) => x.component === 'tag') };
+};
+log('\nA build');
+{
+  const { undo, data, page, shim } = await setWorld();
   const p = await open(undo, shim);
   // Figma stays busy after the build, so the settle probe goes on past the step's close.
   const real = globalThis.setTimeout;
@@ -339,6 +398,66 @@ log('\nA build');
   p.alone('build, once it has');
   undo.undo();
   ok(page.children.length === before && engine() === '0.0.1', `#6717 build: the second takes back the whole build, the re-record with it (${page.children.length - before} layers left; ${engine()})`);
+  // A build that lands no set still records the others.
+  const miss = await build('no-such-set');
+  ok(miss.ok === false && engine() === today, `#6717 failed build: the sets already in the file are still recorded (${engine()})`);
+  // An agent's build stores its result once Figma has settled, after the build's step has closed.
+  p.send({ type: 'agent-link', on: true });
+  const AsyncFn = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (f: unknown) => Promise<any>;
+  await new AsyncFn('figma', sendSnippet(envelope('build-components', { def: 'badge' }, 'c6717')))({ root: shim.root });
+  undo.commitUndo();
+  busy(true);
+  const run = p.main.agentLink.poll();
+  await until(() => page.children.length > before);
+  await run; busy(false); await wait(CLOSED);
+  const stored = (): boolean => [...data.keys()].some((k) => k.includes('result:c6717'));
+  ok(stored(), 'premise: the agent has its result');
+  p.alone('agent build');
+  ok(stored(), "#6717 agent build: and the agent's result stays");
+  p.send({ type: 'agent-link', on: false });
+}
+
+/* ── an update of a set in place: what the live fault was seen after ──────────────────────────────────────────────── */
+log('\nAn update in place');
+for (const how of ['updated', 'update stopped'] as const) {
+  const { undo, page, shim, before: plans } = await setWorld();
+  const p = await open(undo, shim);
+  // What the set nests and swaps to is in the file already.
+  type Part = { swapTarget?: string; nestTarget?: string; nestOverrides?: { type: string; value: string }[]; children?: Part[] };
+  const nests = (x: Part): string[] => [x.swapTarget, x.nestTarget, ...(x.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...(x.children ?? []).flatMap(nests)].filter((y): y is string => !!y);
+  for (const name of new Set([SWAP_TARGET, 'focus-ring', ...plans.flatMap((x) => nests(x.root as Part))])) { const c = shim.createComponentFromNode(shim.createFrame()); c.name = name; page.appendChild(c); }
+  const was = figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === 'tag')!, null), { swapTarget: SWAP_TARGET }).map((x) => {
+    const q = JSON.parse(J(x));
+    for (const n of [q.root, ...q.root.children]) for (const k of Object.keys(n.bound ?? {})) if (/^(padding|itemSpacing)/.test(k)) n.bound[k] = WAS;
+    return q;
+  });
+  await applyComponentPlan(was, shim as never);
+  const set = page.children.find((n: Node) => n.type === 'COMPONENT_SET' && n.name === 'tag');
+  const parts = (): any[] => set.children.flatMap((m: any) => [m, ...(m.children ?? [])]);
+  const paddings = (): string => J(parts().map((m) => [m.name, m.boundVariables?.paddingLeft?.id, m.boundVariables?.itemSpacing?.id]));
+  let n = 0;
+  for (const m of parts()) {
+    if (!m.setBoundVariable) continue;
+    const bind = m.setBoundVariable.bind(m);
+    m.setBoundVariable = (k: string, v: unknown) => {
+      const old = m.boundVariables?.[k];
+      bind(k, v);
+      undo.change('member', () => { m.boundVariables = { ...m.boundVariables, [k]: old }; });
+    };
+  }
+  // The class of stop `test-update-kept-main.ts` makes: a call that ends the set's own pass.
+  if (how === 'update stopped') for (const m of parts()) { const real = m.unlockAspectRatio; if (real) m.unlockAspectRatio = () => { if (++n === 40) throw new Error('the host stopped'); real.call(m); }; }
+  undo.commitUndo();
+  const before = paddings();
+  const c = await p.answer({ type: 'update-check-request', defs: ['tag'] }, 'update-check');
+  const r = await p.answer({ type: 'update-sets', defs: ['tag'], previewHash: c.previewHash, handEdits: 'keep' }, 'component-update-result');
+  await wait(CLOSED);
+  const after = paddings();
+  ok(after !== before && (how === 'updated' ? r.ok : r.headline === '✗ update stopped at tag'), `premise: ${how}: the set's variants were written in place (${r.headline}; ${r.lines?.slice(0, 2).join(' / ')})`);
+  p.alone(how);
+  ok(paddings() === after, `#6717 ${how}: and the set stays as the run left it`);
+  undo.undo();
+  ok(paddings() === before, `#6717 ${how}: the second takes back the whole update`);
 }
 
 console.log = log;
