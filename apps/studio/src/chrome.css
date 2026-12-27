@@ -2477,7 +2477,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-cards-line-text { overflow: hidden; font-weight: var(--p3-fw-strong); text-overflow: ellipsis; white-space: nowrap; }
 .p3-cards-line-show { color: var(--p3-text-2); font-weight: var(--p3-fw-emphasis); }
 /* Room at the end of the page under a card, so a control it lies on can always be scrolled out from under it. */
-.p3-frame:has(> .p3-cards:not([hidden], [data-dock])) :is(.p3-sgpage:not(:has(.p3-sg-actbar, .p3-export-page)), .p3-preview-body, .p3-levers, .p3-review-scroll, .p3-export-body)::after { content: ""; display: block; flex: none; height: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-frame:has(> .p3-cards:not([hidden], [data-dock])) :is(.p3-sgpage:not(:has(.p3-sg-actbar, .p3-export-page, > .p3-review-foot:not([hidden]))), .p3-preview-body, .p3-levers, .p3-review-scroll, .p3-export-body)::after { content: ""; display: block; flex: none; height: calc(var(--p3-dlg-unit) * 2.5); }
 .p3-frame:has(> .p3-cards:not([hidden], [data-dock])) .p3-sg-actbar { margin-top: calc(var(--p3-dlg-unit) * 2.5); }
 .p3-cards-dock > * { flex: none; pointer-events: auto; }
 .p3-msgcard {

@@ -12,6 +12,8 @@
 
 **#6330's rule, by construction.** The rows scroll in their own area above the foot, as Start's review does, so a focused control can't be under it. The first build pinned the foot over the rows with a measured `scroll-padding`; the chrome allows no inline style, and a fixed one would have to guess how many lines the foot takes.
 
+A page with a foot no longer gets the end room for a message card twice: the second lay under the foot and pushed it, and the card, up the window (`5484-card`).
+
 **Removed with Draw specs.** The panel's page scope of `draw-specs`, `spec-page` and its page-change listener (#4881), which only that button read. `docs-leads` carries the list of components. The agent's `draw-specs` is as it was. Arms retired: #4881 in `test-chrome.mjs` and `test-host-session.ts`. The browser suites that used Draw specs as "a person's own write" use Clean up's Remove, and the ones that used it as "a busy button" use Export manifest.
 
 **Kept until its own PR.** Cover's add and switch (PR 7).
