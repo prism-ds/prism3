@@ -2413,6 +2413,19 @@
       }
     },
     {
+      "from": "toast",
+      "to": "title",
+      "part": "title",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "ramp": "body",
+        "size": "small",
+        "weight": "regular",
+        "surface": "inverse"
+      }
+    },
+    {
       "from": "toggle-button",
       "to": "focus-ring",
       "part": "focusRing",
@@ -3645,20 +3658,26 @@
     "title": {
       "nests": [],
       "nestsTransitively": [],
-      "nestedBy": [],
-      "affectedByChange": [],
+      "nestedBy": [
+        "toast"
+      ],
+      "affectedByChange": [
+        "toast"
+      ],
       "inheritedBy": []
     },
     "toast": {
       "nests": [
         "button",
-        "flush-icon-button"
+        "flush-icon-button",
+        "title"
       ],
       "nestsTransitively": [
         "button",
         "flush-icon-button",
         "focus-ring",
-        "spinner"
+        "spinner",
+        "title"
       ],
       "nestedBy": [],
       "affectedByChange": [],

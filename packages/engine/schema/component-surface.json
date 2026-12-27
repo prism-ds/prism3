@@ -792,11 +792,10 @@
     },
     "toast": {
       "members": 2,
-      "sha256": "f447287603483303d4a6bb54f624641bfc725bbfd21286af285e0bc298dc065e",
+      "sha256": "b92869aeb628526212e2e19f9d068a168d447be019506f60817fbf85457672e1",
       "properties": [
         "action:BOOLEAN",
-        "close:BOOLEAN",
-        "message:TEXT"
+        "close:BOOLEAN"
       ]
     },
     "_breadcrumb-separator": {

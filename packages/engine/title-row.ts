@@ -13,7 +13,7 @@
  * parts, the column and the trailing parts, binds the glyph's size key, lists `title` in `composesWith`, and keeps its
  * padding off both cells, which `firstLine` pads itself. The validator holds all of that by name (`firstLine`'s rules).
  *
- * WHICH HOST NEEDS WHICH FIELD, each tested on a trial host (`#2456 title/row` in `test.ts`): Toast, `presentWhen`, `sizing`
+ * WHICH HOST NEEDS WHICH FIELD, each tested in `test.ts` (`#2456 title/row`), Toast's on the shipped def and the others' on a trial host: Toast, `presentWhen`, `sizing`
  * and `text`; Banner, `column`, `trailing` and `optional`; List.Item, `width`, `follow` and `expose`.
  *
  * A HOST IT CAN'T BUILD AS IT SHIPS. List.Item builds since #6200: its number has no size to match `glyph.size`, but no

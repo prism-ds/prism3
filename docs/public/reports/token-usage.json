@@ -18134,17 +18134,6 @@
             }
           }
         },
-        "toast": {
-          "keys": [
-            "label"
-          ],
-          "parts": {
-            "message": {
-              "members": 2,
-              "where": {}
-            }
-          }
-        },
         "tooltip": {
           "keys": [
             "label"
@@ -34716,17 +34705,6 @@
             }
           }
         },
-        "toast": {
-          "keys": [
-            "type"
-          ],
-          "parts": {
-            "message": {
-              "members": 2,
-              "where": {}
-            }
-          }
-        },
         "tooltip": {
           "keys": [
             "type"
@@ -34867,21 +34845,6 @@
               "where": {
                 "size": [
                   "medium"
-                ]
-              }
-            }
-          }
-        },
-        "toast": {
-          "keys": [
-            "glyph-cell"
-          ],
-          "parts": {
-            "glyphCell": {
-              "members": 1,
-              "where": {
-                "intent": [
-                  "success"
                 ]
               }
             }
@@ -41217,7 +41180,6 @@
       "tokens": [
         "color.inverse.background.primary",
         "color.inverse.icon.success",
-        "color.inverse.text.primary",
         "icon.size.sm",
         "radius.xl",
         "shadow.lg",
@@ -41226,9 +41188,7 @@
         "space.100",
         "space.150",
         "space.200",
-        "space.550",
-        "type.body.sm.default",
-        "type.body.sm.line-box"
+        "space.550"
       ],
       "declaredNotDrawn": [
         "space.550"
