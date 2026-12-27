@@ -29396,7 +29396,7 @@
         },
         "checkbox-group": {
           "keys": [
-            "description-gap"
+            "help-text-gap"
           ],
           "parts": {
             "descriptionCell": {
@@ -29407,7 +29407,7 @@
         },
         "checkbox-row": {
           "keys": [
-            "description-gap"
+            "help-text-gap"
           ],
           "parts": {
             "textStack": {
@@ -29418,7 +29418,7 @@
         },
         "choice-tile": {
           "keys": [
-            "description-gap"
+            "help-text-gap"
           ],
           "parts": {
             "texts": {
@@ -29429,7 +29429,7 @@
         },
         "choice-tile-group": {
           "keys": [
-            "description-lift"
+            "help-text-lift"
           ],
           "parts": {
             "descriptionLift": {
@@ -29622,7 +29622,7 @@
         },
         "radio-group": {
           "keys": [
-            "description-gap"
+            "help-text-gap"
           ],
           "parts": {
             "descriptionCell": {
@@ -29633,7 +29633,7 @@
         },
         "radio-row": {
           "keys": [
-            "description-gap"
+            "help-text-gap"
           ],
           "parts": {
             "textStack": {
@@ -29758,7 +29758,7 @@
         },
         "switch-row": {
           "keys": [
-            "description-gap"
+            "help-text-gap"
           ],
           "parts": {
             "textStack": {
@@ -30491,7 +30491,7 @@
         },
         "checkbox-group": {
           "keys": [
-            "description-end"
+            "help-text-end"
           ],
           "parts": {
             "descriptionCell": {
@@ -30553,9 +30553,9 @@
         },
         "choice-tile-group": {
           "keys": [
-            "description-end",
-            "description-overlap",
-            "gap"
+            "gap",
+            "help-text-end",
+            "help-text-overlap"
           ],
           "parts": {
             "container": {
@@ -30808,7 +30808,7 @@
         },
         "radio-group": {
           "keys": [
-            "description-end"
+            "help-text-end"
           ],
           "parts": {
             "descriptionCell": {
@@ -34098,7 +34098,7 @@
         },
         "checkbox-group": {
           "keys": [
-            "description.large.text"
+            "help-text.large.text"
           ],
           "parts": {
             "description": {
@@ -34113,7 +34113,7 @@
         },
         "checkbox-row": {
           "keys": [
-            "description.large.text",
+            "help-text.large.text",
             "size.medium.text"
           ],
           "parts": {
@@ -34137,7 +34137,7 @@
         },
         "choice-tile": {
           "keys": [
-            "description.large.text",
+            "help-text.large.text",
             "size.medium.text"
           ],
           "parts": {
@@ -34161,7 +34161,7 @@
         },
         "choice-tile-group": {
           "keys": [
-            "description.large.text"
+            "help-text.large.text"
           ],
           "parts": {
             "description": {
@@ -34451,7 +34451,7 @@
         },
         "radio-group": {
           "keys": [
-            "description.large.text"
+            "help-text.large.text"
           ],
           "parts": {
             "description": {
@@ -34466,7 +34466,7 @@
         },
         "radio-row": {
           "keys": [
-            "description.large.text",
+            "help-text.large.text",
             "size.medium.text"
           ],
           "parts": {
@@ -34977,8 +34977,8 @@
       "components": {
         "checkbox-group": {
           "keys": [
-            "description.medium.text",
-            "description.small.text"
+            "help-text.medium.text",
+            "help-text.small.text"
           ],
           "parts": {
             "description": {
@@ -34994,8 +34994,8 @@
         },
         "checkbox-row": {
           "keys": [
-            "description.medium.text",
-            "description.small.text",
+            "help-text.medium.text",
+            "help-text.small.text",
             "size.small.text"
           ],
           "parts": {
@@ -35020,8 +35020,8 @@
         },
         "choice-tile": {
           "keys": [
-            "description.medium.text",
-            "description.small.text",
+            "help-text.medium.text",
+            "help-text.small.text",
             "size.small.text"
           ],
           "parts": {
@@ -35046,8 +35046,8 @@
         },
         "choice-tile-group": {
           "keys": [
-            "description.medium.text",
-            "description.small.text"
+            "help-text.medium.text",
+            "help-text.small.text"
           ],
           "parts": {
             "description": {
@@ -35142,8 +35142,8 @@
         },
         "radio-group": {
           "keys": [
-            "description.medium.text",
-            "description.small.text"
+            "help-text.medium.text",
+            "help-text.small.text"
           ],
           "parts": {
             "description": {
@@ -35159,8 +35159,8 @@
         },
         "radio-row": {
           "keys": [
-            "description.medium.text",
-            "description.small.text",
+            "help-text.medium.text",
+            "help-text.small.text",
             "size.small.text"
           ],
           "parts": {
@@ -35235,8 +35235,8 @@
         },
         "switch-row": {
           "keys": [
-            "description.medium.text",
-            "description.small.text",
+            "help-text.medium.text",
+            "help-text.small.text",
             "size.small.text"
           ],
           "parts": {

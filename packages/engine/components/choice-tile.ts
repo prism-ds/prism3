@@ -6,17 +6,17 @@
  * screen-reader pattern: a tile is a real radio or checkbox (Q822 A). Category `form`, as both of those are.
  *
  * Owner decisions, 2026-12-22 (comments 7962069043, 7963968731 and 7969424863 on #3102): every recommendation on the
- * drawn page, with the icon and the description in the first version.
+ * drawn page, with the icon and the helper text in the first version.
  *   · Q823 A: selected is the tint plus a 2px outline, Tag's selection look (`selected-in-place`).
  *   · Q3102.3 A: single or multiple is set on the group alone. The tile's `indicator` axis is what it draws for each,
  *     a radio or a checkbox, and the group picks it.
  *   · Q3102.4 A: `selection` is spelled as the radio and checkbox spell it.
  *   · Q3102.6 B: a visible Radio.Control or Checkbox.Control in each tile.
  *   · Q3102.10 A: `radius.md`, and the rows' label type.
- * And 2026-12-23, the ten questions on #5905 (comment 7994413278), all as recommended: 1 A the description's ink; 4 A the
+ * And 2026-12-23, the ten questions on #5905 (comment 7994413278), all as recommended: 1 A the helper text's ink; 4 A the
  * spacing and the 20, 24 and 32px icons; 5 A no control shape; 9 B the control's hover color while pressed; 10 A `indicator`.
  *
- * MEMBERS: 2 selections × 2 indicators × 3 sizes × 2 statuses × 5 states = 120. The icon and the description are
+ * MEMBERS: 2 selections × 2 indicators × 3 sizes × 2 statuses × 5 states = 120. The icon and the helper text are
  * switches, so neither multiplies the set.
  */
 import { ComponentDef, PartDef } from '../component-schema';
@@ -48,13 +48,13 @@ export const choiceTile: ComponentDef = {
   tileGlyph: TILE_GLYPHS['radio-row'],
   summary: 'One option drawn as a box you press anywhere. A radio or a checkbox, set by its group.',
   description:
-    'One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and description. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).',
+    'One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and helper text. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).',
 
   // The rows' per-option props plus `icon`. `checked`, `onChange`, `name`, `required` and the mode are the group's.
   props: [
     { name: 'value', type: 'string', required: true, description: 'The option\'s identity in its group. Selection is derived from it: the tile is checked when the group\'s value is this value (single) or includes it (multiple).' },
     { name: 'label', type: 'node', required: true, description: 'The option\'s name, and the accessible name of its radio or checkbox. Keep labels parallel and brief across the group. A long label wraps.' },
-    { name: 'description', type: 'node', required: false, description: 'Helper text under the label: the price, the wait, the caveat. Read by assistive tech through aria-describedby.' },
+    { name: 'helpText', type: 'node', required: false, description: 'Helper text under the label: the price, the wait, the caveat. Read by assistive tech through aria-describedby.' },
     { name: 'icon', type: 'slot', required: false, description: 'An optional icon above the label. Decorative: the label carries the name. Give every tile in a group an icon, or none.' },
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'Set by the group, never by one tile alone: the group passes its validation status to every tile, and error draws the danger border on each.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled: this option is out of play while the others work. It leaves the tab order and is not submitted.' },
@@ -115,14 +115,14 @@ export const choiceTile: ComponentDef = {
     'size.large.icon': 'icon.size.lg',
     'icon-gap': 'space.075',
 
-    // The rows' label and description type (Q3102.10 A), and their fixed gap.
+    // The rows' label and helper text type (Q3102.10 A), and their fixed gap.
     'size.small.text': 'type.body.xs.default',
     'size.medium.text': 'type.body.sm.default',
     'size.large.text': 'type.body.md.default',
-    'description.small.text': 'type.body.xs.default',
-    'description.medium.text': 'type.body.xs.default',
-    'description.large.text': 'type.body.sm.default',
-    'description-gap': 'space.050',
+    'help-text.small.text': 'type.body.xs.default',
+    'help-text.medium.text': 'type.body.xs.default',
+    'help-text.large.text': 'type.body.sm.default',
+    'help-text-gap': 'space.050',
 
     // UNCHECKED: Tag's outline and wash.
     'unchecked.border': 'color.interactive.neutral.border.rest',
@@ -136,14 +136,14 @@ export const choiceTile: ComponentDef = {
     'unchecked.icon': 'color.interactive.neutral.icon.rest',
     'unchecked.icon.hover': 'color.interactive.neutral.icon.hover',
     'unchecked.icon.pressed': 'color.interactive.neutral.icon.pressed',
-    // THE DESCRIPTION, in the `indicator` slot as on the rows. The muted ink misses 4.5:1 on the wash (4.44:1 at hover
+    // THE HELPER TEXT, in the `indicator` slot as on the rows. The muted ink misses 4.5:1 on the wash (4.44:1 at hover
     // on the approved page, 2.77:1 at its lowest when pressed), so there it takes the label's ink. Type size still
     // sets the two apart. `test.ts` #3102 measures it on every brand.
     'unchecked.indicator': 'color.text.secondary',
     'unchecked.indicator.hover': 'color.interactive.neutral.text.hover',
     'unchecked.indicator.pressed': 'color.interactive.neutral.text.pressed',
 
-    // CHECKED: the system selection look. The tint holds at every state and the outline steps. The description takes the
+    // CHECKED: the system selection look. The tint holds at every state and the outline steps. The helper text takes the
     // label's ink here too: on the tint the muted ink reads 3.86:1 on one corpus brand, though the page's brand clears it.
     'checked.border': 'color.interactive.primary.indicator.rest',
     'checked.border.hover': 'color.interactive.primary.indicator.hover',
@@ -218,7 +218,7 @@ export const choiceTile: ComponentDef = {
         gap: 'icon-gap',
         grow: true,
         children: ['visual', 'texts'],
-        note: 'The optional icon above the label and description.',
+        note: 'The optional icon above the label and helper text.',
       },
       visual: {
         kind: 'slot', mirror: 'per-glyph',
@@ -231,10 +231,10 @@ export const choiceTile: ComponentDef = {
         kind: 'box',
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
-        gap: 'description-gap',
+        gap: 'help-text-gap',
         crossAxisFill: true,
         children: ['label', 'description'],
-        note: 'The label and the description under it.',
+        note: 'The label and the helper text under it.',
       },
       label: {
         kind: 'text',
@@ -244,7 +244,7 @@ export const choiceTile: ComponentDef = {
       },
       description: {
         kind: 'text',
-        type: 'description.{size}.text',
+        type: 'help-text.{size}.text',
         paintSlot: 'indicator',
         optional: true,
         wrap: true,
@@ -262,13 +262,13 @@ export const choiceTile: ComponentDef = {
     },
     codeOnly: [
       { class: 'not-projected', disposition: 'refused', description: 'read-only — not projected: it paints as rest, so a member would repeat rest. In code (readOnly) the control takes aria-readonly and its change is prevented; it keeps full contrast and its place in the tab order.' },
-      { class: 'semantics', disposition: 'refused', description: 'The native input — the tile is a <label> wrapping one real <input>, type="radio" or type="checkbox" by the group\'s selectionMode. The input\'s aria-labelledby points at the label text alone, and its aria-describedby at the description: without the first, the whole <label> becomes the name and the description is read twice. The drawn control is that input, never a second one, so nothing is announced twice.' },
+      { class: 'semantics', disposition: 'refused', description: 'The native input — the tile is a <label> wrapping one real <input>, type="radio" or type="checkbox" by the group\'s selectionMode. The input\'s aria-labelledby points at the label text alone, and its aria-describedby at the helper text: without the first, the whole <label> becomes the name and the helper text is read twice. The drawn control is that input, never a second one, so nothing is announced twice.' },
       { class: 'keyboard-and-focus', disposition: 'lowered', description: 'The ring moves to the tile — the tile draws it with :has(:focus-visible), and the input\'s own ring is off. Figma draws the nested control at rest on a focused tile for the same reason.' },
       { class: 'live-geometry', disposition: 'unsupported', description: 'Height — the control-height rung is a min-block-size, never a height: a wrapped label, 200% text or the reader\'s own spacing grows the tile. Tiles on one line stretch to the tallest, which the grid does in code and a designer sets by hand in Figma.' },
       { class: 'visual-treatment', disposition: 'unsupported', description: 'The selected tint — `interactive.primary.subtle-fill.selected` over the page. A brand whose outline interaction is none has no tint, and the 2px outline and the control carry the state. Keep the 1px border at every selection and draw the second pixel inside it as an inset box-shadow, so nothing moves. A contrast theme removes the tint, the shadow and the control\'s fill, so the control needs the contrast-theme colors in Checkbox.Control and Radio.Control to show the state.' },
       { class: 'hit-target', disposition: 'unsupported', description: 'The small tile — 36px tall on comfortable density. Use medium where touch matters.' },
       { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the tile mirrors through logical properties, which put the control at the reading start and align the text to it. Neither control glyph mirrors. The icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. Figma members are drawn left to right.' },
-      { class: 'localization', disposition: 'lowered', description: 'text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. In code a word longer than the line breaks (min-width: 0 and overflow-wrap: break-word on the text), or it runs past the tile in two columns on a phone. Translations run 30–50% longer, so check four columns first.' },
+      { class: 'localization', disposition: 'lowered', description: 'text expansion — labels and helper text wrap and the tile grows, in code and in Figma. In code a word longer than the line breaks (min-width: 0 and overflow-wrap: break-word on the text), or it runs past the tile in two columns on a phone. Translations run 30–50% longer, so check four columns first.' },
     ],
   },
 
@@ -278,11 +278,11 @@ export const choiceTile: ComponentDef = {
     gridAxis: 'state',
     texts: {
       label: { part: 'label', default: 'Choice option' },
-      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
+      helpText: { part: 'description', default: 'Supporting text', figmaName: '↳ help text' },
     },
     booleans: {
       icon: { part: 'visual', default: false },
-      description: { part: 'description', default: false },
+      helpText: { part: 'description', default: false, figmaName: 'help' },
     },
     swaps: { icon: { part: 'visual', figmaName: '↳ swap icon' } },
   },
@@ -291,7 +291,7 @@ export const choiceTile: ComponentDef = {
     role: 'radio or checkbox, by the group\'s selectionMode: a native `<input type="radio">` sharing the group\'s name, or a native `<input type="checkbox">`',
     wcag: [
       '1.4.1 Use of Color (a checked tile fills its control and doubles its outline, so color is never the only cue)',
-      '1.4.3 Contrast (Minimum) (the label and the description, at every state but disabled)',
+      '1.4.3 Contrast (Minimum) (the label and the helper text, at every state but disabled)',
       '1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (the box, the control and the focus ring, as intent)',
       '2.5.8 Target Size (Minimum) (the whole tile is the target)',
       '3.3.1 Error Identification (the group\'s, announced once; the danger border is never the only signal)',
@@ -299,24 +299,24 @@ export const choiceTile: ComponentDef = {
     ],
     keyboard: 'The group sets the model. Single: the group is one tab stop, and arrow keys move and select. Multiple: each tile is its own tab stop, and Space toggles it. Never override Enter, which submits the form.',
     focus: 'The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.',
-    aria: 'Wrap the native input in the tile\'s `<label>`, so pressing anywhere selects it. Point the input\'s `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden="true"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does.',
+    aria: 'Wrap the native input in the tile\'s `<label>`, so pressing anywhere selects it. Point the input\'s `aria-labelledby` at the label text alone and its `aria-describedby` at the helper text. Without the first, the helper text is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden="true"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does.',
   },
 
   content: {
-    labelPattern: 'Parallel, brief and in sentence case, with no end punctuation: "Standard", "Express", "Pick up". Put the detail in the description.',
+    labelPattern: 'Parallel, brief and in sentence case, with no end punctuation: "Standard", "Express", "Pick up". Put the detail in the helper text.',
     errorPattern: 'Never on one tile. The group shows one message under the tiles.',
   },
 
   contentModel: {
     label: { kind: 'richText', overflow: 'wrap' },
-    description: { kind: 'text', overflow: 'wrap' },
+    helpText: { kind: 'text', overflow: 'wrap' },
   },
 
   docs: {
     usage: 'Use inside a ChoiceTile.Group when options need comparing or a large target helps: a delivery method with a price and a wait, or a set of interests with icons. The tile takes more space than a row, so keep Radio.Row and Checkbox.Row for plain form questions.',
     do: [
-      'Give every tile in a group the same parts: an icon on all or none, a description on all or none',
-      'Put the fact that decides the choice in the description, such as the price or the wait',
+      'Give every tile in a group the same parts: an icon on all or none, helper text on all or none',
+      'Put the fact that decides the choice in the helper text, such as the price or the wait',
     ],
     implementation: [
       'Render one native input per tile, inside the tile\'s `<label>`, named by the label text alone through `aria-labelledby`',
@@ -330,11 +330,11 @@ export const choiceTile: ComponentDef = {
       'Put a link, a button or another control inside a tile — the whole tile is one press, so a second control in it has nowhere to be pressed',
       'Use the icon alone to say what the option is — people read icons differently, and a screen reader skips this one',
     ],
-    contentGuidelines: 'Labels are short and parallel. The description holds one or two facts, not a paragraph.',
+    contentGuidelines: 'Labels are short and parallel. The helper text holds one or two facts, not a paragraph.',
   },
 
   ai: {
-    primaryPurpose: 'Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and description.',
+    primaryPurpose: 'Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and helper text.',
     whenToUse: 'Only inside a ChoiceTile.Group. Use the ChoiceTile.Group, which adds one tile per option and sets which are selected.',
     avoidWhen: 'The options are plain and need no comparing (Radio.Row or Checkbox.Row), it is one independent opt-in (Checkbox.Row), it filters a list (Tag), it switches a view at once (SegmentedControl), or the box holds its own links or buttons.',
     commonPartners: ['choice-tile-group', 'icon', 'radio-control', 'checkbox-control'],
@@ -370,7 +370,7 @@ export const choiceTile: ComponentDef = {
       'THE SET IS UNVERIFIED ON A REAL HOST. Look for a nested control that does not change with the tile at checked, hover or disabled, and for two focus rings on one tile.',
     ],
     evolution: [
-      'The description takes the label\'s ink on every fill. The page measured the muted ink at 4.44:1 on the hover wash; pressed, and dark, were lower still, and the selected tint reads 3.86:1 on one corpus brand.',
+      'The helper text takes the label\'s ink on every fill. The page measured the muted ink at 4.44:1 on the hover wash; pressed, and dark, were lower still, and the selected tint reads 3.86:1 on one corpus brand.',
     ],
   },
 };

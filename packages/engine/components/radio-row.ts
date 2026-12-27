@@ -62,7 +62,7 @@
  * `inherits: 'checkbox-row'` (renamed from `checkbox`, #1347). The brief's §15 states
  * `inherits: [text-field, checkbox]` — **a chain** — and `ComponentDef.inherits` is a single string, so the
  * chain cannot be written down. The nearest parent is named and the rest is this sentence: the form-field
- * substrate (`description`/helper, the `aria-describedby` wiring, `name`/`id`/`required`/`disabled`/`readOnly`)
+ * substrate (`helpText`/helper, the `aria-describedby` wiring, `name`/`id`/`required`/`disabled`/`readOnly`)
  * reaches this def *through* `checkbox-row` — all but `error`, which stops at the group since #1698 (decision 1) —, along with the Row's own shape — the rich-content label that doubles as the hit
  * target, top-baseline alignment, and native DOM naming.
  *
@@ -102,12 +102,12 @@
  *
  * `test.ts` #2894 measures the result in every corpus brand.
  *
- * ── THE 14px LABEL, THE LINE-BOX CELL AND THE DESCRIPTION (#3153, owner Q852 and Q853 A) ────────────────────
+ * ── THE 14px LABEL, THE LINE-BOX CELL AND THE HELPER TEXT (#3153, owner Q852 and Q853 A) ────────────────────
  *
  * Checkbox.Row's construction, unchanged here (its header has the decisions): the label one body rung below the row's
  * size (12/14/16), the control cell floored at the label's own line box and hugging the disc, the label set down by
- * `control.size.*.label-inset` where the disc outgrows the line, and the description projected under the label in
- * the same text column, muted and one step smaller, off by default. This closes the gap the description used to be
+ * `control.size.*.label-inset` where the disc outgrows the line, and the helper text projected under the label in
+ * the same text column, muted and one step smaller, off by default. This closes the gap the helper text used to be
  * listed as. `test.ts` #3153 measures it in px in every corpus brand.
  *
  * ── WHAT §15 CALLS RADIO-SPECIFIC STATES, TWO OF WHICH ARE NOT STATES ──────────────────────────────
@@ -152,8 +152,8 @@ export const radioRow: ComponentDef = {
   // `validation` IS restated (owner Q354, #2751), narrowed to two values and documented as the group's to set.
   props: [
     { name: 'value', type: 'string', required: true, description: 'Required, where Checkbox.Row\'s is optional. This is the option\'s identity within its group, not a string that happens to be submitted. Selection is derived from it: checked = (group.value === props.value). The option never holds a boolean of its own.' },
-    { name: 'label', type: 'node', required: false, description: 'Rich content, inline-end of the control, and part of the hit target — the Checkbox.Row label model, inherited. Option labels are parallel, mutually exclusive and brief: the same grammatical shape across the set, with no overlap that would make two options both apply. Long labels wrap rather than truncate, with the control centered within the first line-box so it stays on the first line. Per-option detail or price belongs in description, not in the label.' },
-    { name: 'description', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat.' },
+    { name: 'label', type: 'node', required: false, description: 'Rich content, inline-end of the control, and part of the hit target — the Checkbox.Row label model, inherited. Option labels are parallel, mutually exclusive and brief: the same grammatical shape across the set, with no overlap that would make two options both apply. Long labels wrap rather than truncate, with the control centered within the first line-box so it stays on the first line. Per-option detail or price belongs in the helper text, not in the label.' },
+    { name: 'helpText', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat.' },
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'Set by the Radio group, never by one radio alone: the group passes its validation status to every option, and error draws the danger ring on each. A consumer sets validation on the group, not here.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested control takes its disabled skin and the label dims. Reserve for an option that does not apply in the current state.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Restated for the caveat Checkbox.Row carries: <input type="radio"> has no working readonly, only disabled, and ARIA doesn\'t support aria-readonly on a radio. Set aria-readonly on the group and cancel each option\'s click with event.preventDefault(), because canceling the change event does nothing, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not.' },
@@ -200,7 +200,7 @@ export const radioRow: ComponentDef = {
     // (field-label's pairing) and not `disabled.on-fill`.
     'label': 'color.text.primary',
     'disabled.label': 'color.disabled.text',
-    // THE DESCRIPTION (#3153, owner Q853 A): helper text under the label in the muted ink, dimming with the label. It
+    // THE HELPER TEXT (#3153, owner Q853 A): helper text under the label in the muted ink, dimming with the label. It
     // paints through the `indicator` slot, Dialog's slot for its own muted description: the projector's slots are a
     // closed list, and `indicator` is the one that means secondary text beside the main one.
     'indicator': 'color.text.secondary',
@@ -270,15 +270,15 @@ export const radioRow: ComponentDef = {
     'size.small.text': 'type.body.xs.default',
     'size.medium.text': 'type.body.sm.default',
     'size.large.text': 'type.body.md.default',
-    // THE DESCRIPTION'S TYPE (#3153, owner Q853 A): one step below the label, floored at `body.xs` (Q3153.1 A): the
+    // THE HELPER TEXT'S TYPE (#3153, owner Q853 A): one step below the label, floored at `body.xs` (Q3153.1 A): the
     // body ladder has no rung under 12, and 10px helper text is too small to read. So 12 under 12, 12 under 14, 14
-    // under 16. The gap above it is a small FIXED step, not moved by density. Keyed `description.{size}.*`, not
+    // under 16. The gap above it is a small FIXED step, not moved by density. Keyed `help-text.{size}.*`, not
     // `size.{size}.*`: `lint-rung-names` reads every `size.*` key as the size's own rung, one ladder per token family,
     // and this is a second ladder in the label's family, deliberately one step down. `test.ts` #3153 holds it in px.
-    'description.small.text': 'type.body.xs.default',
-    'description.medium.text': 'type.body.xs.default',
-    'description.large.text': 'type.body.sm.default',
-    'description-gap': 'space.050',
+    'help-text.small.text': 'type.body.xs.default',
+    'help-text.medium.text': 'type.body.xs.default',
+    'help-text.large.text': 'type.body.sm.default',
+    'help-text-gap': 'space.050',
   },
 
   // ── ANATOMY — THE LABELED ROW THAT NESTS THE CONTROL (#910, #1348) ─────────────────────────────────
@@ -289,7 +289,7 @@ export const radioRow: ComponentDef = {
   // asked for and #1330/#1354 proved twice — a shared control single-sourced, a fix to it propagating here.
   //
   // THE CONTROL AND LABEL MUST NOT CENTER ON EACH OTHER. Option labels wrap by design (the guidance is to wrap
-  // rather than truncate, keeping per-option detail in `description`), so centering them would float the disc to
+  // rather than truncate, keeping per-option detail in `helpText`), so centering them would float the disc to
   // the middle of a two-line option, the wrong repair `test.ts` #1009 half-1 forbids. Since #2894 (owner Q539,
   // Q?3 A, Accordion's Q276 A pattern) the ROW centers ONE child, `content`, in its ladder floor, and `content`
   // keeps the control and label top-aligned, with the centring one level further down in `controlCell`, which
@@ -370,7 +370,7 @@ export const radioRow: ComponentDef = {
         // the taller wrapper rather than stretched to fill it.
         note: 'The radio, centered on the label\'s first line; it follows the row\'s size, status and selection.',
       },
-      // THE TEXT COLUMN (#3153, owner Q853 A and Q852). The label and, under it, the description, so the description
+      // THE TEXT COLUMN (#3153, owner Q853 A and Q852). The label and, under it, the helper text, so the helper text
       // starts at the label's start edge and never under the control. Its top inset is `label-inset`, half of the box
       // less the line where the box is the taller, so the label's first line stays centered on the control when the
       // cell grows to it. FILLS the row's width beside the hugging cell, so both texts have a bounded width to wrap
@@ -380,9 +380,9 @@ export const radioRow: ComponentDef = {
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         paddingTop: 'size.{size}.label-inset',
-        gap: 'description-gap',
+        gap: 'help-text-gap',
         children: ['label', 'description'],
-        note: 'The label and the description under it, starting at the label\'s edge. Its top inset keeps the label\'s first line centered on the control.',
+        note: 'The label and the helper text under it, starting at the label\'s edge. Its top inset keeps the label\'s first line centered on the control.',
       },
       // No `paintSlot` — the default is `label`, and at `disabled` the projector reaches `disabled.label`
       // (page ink) rather than `disabled.label.on-fill`, because this text sits beside the control and not
@@ -400,15 +400,15 @@ export const radioRow: ComponentDef = {
         // what is being chosen.
         note: 'This option\'s name, and part of what a person clicks; the row is as wide as its label.',
       },
-      // THE DESCRIPTION (#3153, owner Q853 A). Helper text under the label: one type step below it, in the muted
+      // THE HELPER TEXT (#3153, owner Q853 A). Helper text under the label: one type step below it, in the muted
       // ink, starting at the label's edge (it is the text column's second child), a small fixed gap above it. Hidden
-      // by default behind the `description` boolean, so a row without one is unchanged.
+      // by default behind the `helpText` boolean, so a row without one is unchanged.
       description: {
         kind: 'text',
-        type: 'description.{size}.text',
+        type: 'help-text.{size}.text',
         paintSlot: 'indicator',
         optional: true,
-        note: 'The optional description under the label, in the muted text color, one type step smaller and starting at the label\'s edge. Hidden by default.',
+        note: 'The optional helper text under the label, in the muted text color, one type step smaller and starting at the label\'s edge. Hidden by default.',
       },
     },
     codeOnly: [
@@ -482,15 +482,15 @@ export const radioRow: ComponentDef = {
       // REVERSES #798): the shipped placeholder reads as obviously replaceable, not as a real product's
       // option (voice-standard §1 recessive).
       label: { part: 'label', default: 'Radio option' },
-      // DRAFT copy (#3153): the description's placeholder, Dialog's.
-      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
+      // DRAFT copy (#3153): the helper text's placeholder, Dialog's.
+      helpText: { part: 'description', default: 'Supporting text', figmaName: '↳ help text' },
     },
     // No `swaps` — the Row nests `radio-control` and exposes its selection/state (the def picks the
     // control, the consumer drives it), and the dot gated by `presentWhen` lives in that atom now. No
     // `slotAxes`.
-    // #3153 (owner Q853 A): the description is off by default.
+    // #3153 (owner Q853 A): the helper text is off by default.
     booleans: {
-      description: { part: 'description', default: false },
+      helpText: { part: 'description', default: false, figmaName: 'help' },
     },
   },
 
@@ -519,7 +519,7 @@ export const radioRow: ComponentDef = {
   // for the design file). No length is stated, so no budget.
   contentModel: {
     label: { kind: 'richText', overflow: 'wrap' },
-    description: { kind: 'text', overflow: 'wrap' },
+    helpText: { kind: 'text', overflow: 'wrap' },
   },
 
   docs: {
@@ -531,7 +531,7 @@ export const radioRow: ComponentDef = {
       'Start empty to force a deliberate choice; pre-select only a genuinely safe default',
     ],
     implementation: [
-      'In a row with a description, point the input\'s `aria-labelledby` at the label text only, so the description is not read as part of the name',
+      'In a row with helper text, point the input\'s `aria-labelledby` at the label text only, so the helper text is not read as part of the name',
       'Keep `onChange` cheap, since selection follows focus and a screen-reader user arrowing through fires it at every step',
       'On focus restore, focus the checked option rather than the first',
     ],
@@ -543,7 +543,7 @@ export const radioRow: ComponentDef = {
       'Reach for radio past 7 options or in tight vertical space — that is Select',
       'Use radio for a choice that takes effect instantly — that is Switch.Row, or SegmentedControl',
     ],
-    contentGuidelines: 'Option labels are parallel and brief; the detail that distinguishes them goes in the description. The group label names the decision. Errors are group-level and say what to do.',
+    contentGuidelines: 'Option labels are parallel and brief; the detail that distinguishes them goes in the helper text. The group label names the decision. Errors are group-level and say what to do.',
   },
 
   ai: {

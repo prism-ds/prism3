@@ -549,15 +549,8 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | text-field | — | — |
 | delay | progress | 400 | — |
 |  | tooltip | — | — |
-| description | checkbox-group | — | — |
-|  | checkbox-row | — | — |
-|  | choice-tile | — | — |
-|  | choice-tile-group | — | — |
-|  | dialog | — | — |
+| description | dialog | — | — |
 |  | menu-item | — | — |
-|  | radio-group | — | — |
-|  | radio-row | — | — |
-|  | switch-row | — | — |
 | disabled | _slider-thumb | false | — |
 |  | button | false | — |
 |  | button-destructive | false | — |
@@ -615,13 +608,20 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 | height | image | — | — |
 |  | skeleton | — | — |
 | helpText | card-number-field | — | — |
+|  | checkbox-group | — | — |
+|  | checkbox-row | — | — |
+|  | choice-tile | — | — |
+|  | choice-tile-group | — | — |
 |  | code-input | — | — |
 |  | counter | — | — |
 |  | number-input | — | — |
 |  | password-field | — | — |
+|  | radio-group | — | — |
+|  | radio-row | — | — |
 |  | search-field | — | — |
 |  | select | — | — |
 |  | slider | — | — |
+|  | switch-row | — | — |
 |  | text-field | — | — |
 |  | textarea | — | — |
 | hideLabel | code-input | false | — |
