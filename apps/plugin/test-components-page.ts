@@ -332,5 +332,15 @@ for (const [kept, gone] of [['_Section-header', '_Headings'], ['_Headings', '_Se
   ok(!page().children.some((n) => n.name === gone), `#4919 only ${kept}: Set up file builds no ${gone} beside it (${boxes().map((b) => b.name).join(', ')})`);
 }
 
+/* ── Page 1 (#6686): a component built before Set up file ─────────────────────────────────────────────────────────── */
+// The build itself removes Figma's own empty "Page 1", and its lines say so. Mutation: the call dropped from `buildOne`.
+{
+  freshFile();
+  Object.assign(first, { remove: () => { pages.splice(pages.indexOf(first), 1); } });
+  const r = await send({ type: 'build-components', def: 'divider' }, ['component-result']);
+  ok(r?.completed === true && !pages.includes(first) && pages.some((p) => p.name === '↳ Divider') && (r.lines ?? []).some((l: string) => l.startsWith('Removed the empty Page 1')),
+    `#6686 build: a first build with no Set up file removes the empty "Page 1" and says so (${pages.map((p) => p.name).join(', ')}; ${JSON.stringify(r?.lines)})`);
+}
+
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

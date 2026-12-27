@@ -2146,14 +2146,13 @@ Type: color. Bound by 1 component(s).
 
 ### `color.inverse.text.primary`
 
-Type: color. Bound by 4 component(s).
+Type: color. Bound by 3 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | badge | `neutral.count.contained.bold.label`, `neutral.status.contained.bold.label` | count | emphasis: bold · size: medium · style: contained · tone: neutral · type: count (1 of 50) |
 |  |  | label | emphasis: bold · style: contained · tone: neutral · type: status (2 of 50) |
 | title | (projection only) | label | surface: inverse (14 of 28) |
-| toast | `label` | message | every member (2 of 2) |
 | tooltip | `label` | label | every member (4 of 4) |
 
 ### `color.scrim.default`
@@ -3601,7 +3600,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 32 component(s).
+Type: dimension. Bound by 33 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3617,6 +3616,7 @@ Type: dimension. Bound by 32 component(s).
 | checkbox-group | `description-gap` | descriptionCell | every member (6 of 6) |
 | checkbox-row | `description-gap` | textStack | every member (6 of 6) |
 | choice-tile | `description-gap` | texts | every member (120 of 120) |
+| choice-tile-group | `description-lift` | descriptionLift | every member (48 of 48) |
 | counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (12 of 18) |
 | field-label | `gap` | container | every member (24 of 24) |
 | link | `size.medium.gap`, `size.small.gap`, `size.x-small.gap` | container | size: medium, small, x-small (192 of 256) |
@@ -3705,7 +3705,7 @@ Type: dimension. Bound by 45 component(s).
 |  |  | row | size: medium (2 of 6) |
 | choice-tile | `size.small.gap`, `size.small.pad-y` | container | selection: unchecked · size: small (20 of 120) |
 |  |  | content | size: small (40 of 120) |
-| choice-tile-group | `description-end`, `gap` | container | every member (48 of 48) |
+| choice-tile-group | `description-end`, `description-overlap`, `gap` | container | every member (48 of 48) |
 |  |  | descriptionCell | every member (48 of 48) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
 |  |  | items | every member (48 of 48) |
@@ -4059,7 +4059,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.default`
 
-Type: typography. Bound by 28 component(s).
+Type: typography. Bound by 27 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4108,7 +4108,6 @@ Type: typography. Bound by 28 component(s).
 | textarea | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (64 of 336) |
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (48 of 336) |
 | title | `size.small.body.regular.text` | label | ramp: body · size: small · weight: regular (2 of 28) |
-| toast | `type` | message | every member (2 of 2) |
 | tooltip | `type` | label | every member (4 of 4) |
 
 ### `type.body.sm.default-link`
@@ -4121,7 +4120,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.line-box`
 
-Type: dimension. Bound by 6 component(s).
+Type: dimension. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -4132,7 +4131,6 @@ Type: dimension. Bound by 6 component(s).
 |  |  | lastLine | shape: text · size: small (1 of 4) |
 |  |  | middleLine | shape: text · size: small (1 of 4) |
 | switch-row | `size.medium.control-box` | controlCell | size: medium (2 of 4) |
-| toast | `glyph-cell` | glyphCell | intent: success (1 of 2) |
 
 ### `type.body.sm.strong`
 
@@ -4574,9 +4572,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### choice-tile-group
 
-6 token(s); 48 design-file member(s).
+7 token(s); 48 design-file member(s).
 
-`color.text.secondary`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
+`color.text.secondary`, `space.0`, `space.050`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
 
 ### code-input
 
@@ -4952,9 +4950,9 @@ Drawn, not declared: `color.inverse.text.primary`
 
 ### toast
 
-14 token(s); 2 design-file member(s).
+11 token(s); 2 design-file member(s).
 
-`color.inverse.background.primary`, `color.inverse.icon.success`, `color.inverse.text.primary`, `icon.size.sm`, `radius.xl`, `shadow.lg`, `size.md.height`, `space.050`, `space.100`, `space.150`, `space.200`, `space.550`, `type.body.sm.default`, `type.body.sm.line-box`
+`color.inverse.background.primary`, `color.inverse.icon.success`, `icon.size.sm`, `radius.xl`, `shadow.lg`, `size.md.height`, `space.050`, `space.100`, `space.150`, `space.200`, `space.550`
 
 Declared, not drawn: `space.550`
 

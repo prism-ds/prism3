@@ -144,14 +144,15 @@ const SG_CATALOG = {
   ],
   notes: [],
 };
-/** Documentation › Style guides (#2909, Q667 A): a full-width page no tab shows, opened by the rail's Docs tile, with
- *  `SG_CATALOG` posted, waiting on its Collection select: a real condition, not a sleep. Until #2909 this was the Build
+/** Docs (#2909, Q667 A; #4882): a full-width page no tab shows, opened by the rail's Docs tile, with `SG_CATALOG` posted
+ *  and the style guides' Options opened, waiting on them: a real condition, not a sleep. Until #2909 this was the Build
  *  style guides page the Figma menu opened (S11.2), which took the old Style guide page's place in H12 (#2289). */
 const openStyleGuides = async (page) => {
   await hooks.click(page.locator('[data-p3="rail-documentation"]'));
   await hooks.need(page, '[data-p3="documentation"]');
   await page.evaluate((c) => window.postMessage({ pluginMessage: { type: 'style-guide-catalog', catalog: c } }, '*'), SG_CATALOG);
-  await hooks.need(page, '[data-p3="sg-collection"]');
+  await hooks.click(page.locator('[data-p3="docs-guides-options"]'));
+  await hooks.need(page, '[data-p3="sg-options"]');
 };
 
 // ---- the assertion harness -------------------------------------------------------------------
@@ -1704,7 +1705,6 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const ctl = '[data-p3="docs-specs-draw"]';
   await post(page, { type: 'spec-page', defs: ['button'] });
   await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-  await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
   await hooks.need(page, ctl);
   const sel = `${ctl} .p3-spin`;
   await page.waitForFunction((q) => {

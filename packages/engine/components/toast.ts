@@ -13,8 +13,8 @@
  * ── THE SURFACE (call 9 A) ────────────────────────────────────────────────────────────────────────────────────
  *
  * The inverse surface, `color.inverse.background.primary`, dark on a light page and light on a dark one: 15.98:1
- * against the page in the lowest committed cell (the proposal's §8), so it needs no border. The message is
- * `color.inverse.text.primary`, the success glyph `color.inverse.icon.success`. The nested action and close sit at
+ * against the page in the lowest committed cell (the proposal's §8), so it needs no border. The success glyph is
+ * `color.inverse.icon.success`. The nested message, action and close sit at
  * `surface: inverse`, so the projector's `color.inverse.*` rewrite gives them their inverse ink and focus ring and no
  * new role is minted. `test.ts` holds every one of these pairs over every committed brand × mode.
  *
@@ -32,20 +32,21 @@
  * its height. Everything Figma cannot express is in `codeOnly`, stated plainly as code-side. The proposal's canvas
  * furniture (a phone frame and a desktop frame) is filed as a follow-up, not built here.
  *
- * ── THE MESSAGE AT 14PX, ON THE LADDER (#3165, Q3165.1 A) ─────────────────────────────────────────────────────
+ * ── THE MESSAGE IS A NESTED TITLE (#2456), AT 14PX, ON THE LADDER (#3165, Q3165.1 A) ───────────────────────────
  *
- * The message is `type.body.sm.default` (14px), one body step below the 16px it was built at, after the option rows'
- * 14px label (#3153). Its line box is 21px where it was 24, so a toast with no action would have measured 8 + 21 + 8 =
- * 37px, off the control-height ladder. The card takes a floor instead, `size.md.height` (the ladder's medium rung, 44
- * at comfortable, 36 compact, 56 spacious), as the option rows' medium row does (#2894), and centers its one line in
- * it. A toast with the action measures 8 + 36 + 8 = 52 at comfortable, as before: the small Button sets it, not the
- * message. The glyph sits in #3153's line-box cell, as Checkbox.Row's and Radio.Row's control does: a cell whose floor
- * is the message's own line box (`type.body.sm.line-box`, 21px), centring the glyph, inside a `content` that stays
- * top-aligned. So the glyph is exactly centered on line one, and on a wrapped message it stays beside line one.
+ * The message is the shared `Title` at body, small, regular, inverse: `type.body.sm.default` (14px) in
+ * `color.inverse.text.primary`. `titleRow` builds the row, so the glyph centers on the message's first line, and on a
+ * wrapped message it stays beside line one. Title is not exposed (Q-TR7 A), because the space that centers the glyph is a
+ * number written at build and doesn't follow a size changed on a placed toast. One line is 21px, so a toast with no
+ * action would measure 8 + 21 + 8 = 37px, off the control-height ladder. The card takes a floor instead,
+ * `size.md.height` (the ladder's medium rung, 44 at comfortable, 36 compact, 56 spacious), as the option rows' medium row
+ * does (#2894), and centers its one line in it. A toast with the action measures 8 + 36 + 8 = 52 at comfortable: the
+ * small Button sets it, not the message.
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { titleRow } from '../title-row';
 import { LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE, TOAST_OVER_DIALOG } from '../shared-rules';
 
 export const toast: ComponentDef = {
@@ -81,18 +82,13 @@ export const toast: ComponentDef = {
   tokens: {
     // ── PAINT (call 9 A). The inverse surface and its ink.
     'fill': 'color.inverse.background.primary',
-    'label': 'color.inverse.text.primary',
     'success.icon': 'color.inverse.icon.success',
     'shadow': 'shadow.lg',
     // 8px, between a menu's or a popover's 6px and a dialog's 12px (#5483): those two open from a trigger, and a toast floats
     // on its own.
     'radius': 'radius.xl',
-    // ── TYPE AND GLYPH.
-    // 14px (#3165): one body step below the 16px the toast was built at, after the option rows' label (#3153).
-    'type': 'type.body.sm.default',
+    // ── GLYPH. The message's type and ink are the nested Title's (#2456).
     'glyph-size': 'icon.size.sm',
-    // The glyph cell's floor (#3165, #3153's rule): the message's own line box, so the glyph centers on line one.
-    'glyph-cell': 'type.body.sm.line-box',
     // ── SPACE (the proposal's §8, DRAFT, approved by call 13 A): block 8, inline start 16, inline end 8; the glyph to
     // the message 12; the action to the close 4. The message to the controls is this build's, 8 (the wireframe's).
     'pad-y': 'space.100',
@@ -132,40 +128,26 @@ export const toast: ComponentDef = {
         children: ['content', 'controls'],
         note: 'The toast: the inverse surface, its shadow and its corners. It is never shorter than a medium control, and holds the message on the start side and the action and close button on the end side.',
       },
-      content: {
-        kind: 'box', mirror: 'reverses',
-        role: 'presentation',
-        // Start, not center: a two-line message keeps the glyph beside its first line.
-        layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
-        grow: true,
-        gap: 'glyph-gap',
-        children: ['glyphCell', 'message'],
-        note: 'The glyph and the message. It takes the width the action and close button do not.',
-      },
-      // THE LINE-BOX CELL (#3165, #3153's rule as Checkbox.Row and Radio.Row build it). One line of the message tall
-      // as its floor, hugging the glyph, so the glyph centers on line one while `content` stays top-aligned. Draws
-      // nothing. On the success member only: a neutral toast has no glyph, so no cell and no gap before the message.
-      glyphCell: {
-        kind: 'box',
-        role: 'presentation',
-        minHeight: 'glyph-cell',
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
-        presentWhen: { intent: ['success'] },
-        children: ['successGlyph'],
-        note: 'One line of the message tall, centering the glyph on the message\'s first line.',
-      },
+      // THE TITLE ROW (#2456): the glyph centered on the message's first line, and the message a nested Title. The glyph's
+      // cell is on the success member only: a neutral toast has no glyph, so no cell and no gap before the message.
+      ...titleRow({
+        row: {
+          name: 'content', mirror: 'reverses', role: 'presentation', grow: true, gap: 'glyph-gap', sizing: { x: 'hug', y: 'hug' },
+          note: 'The glyph and the message. It takes the width the action and close button do not.',
+        },
+        glyph: { size: 'glyph-size', children: ['successGlyph'], presentWhen: { intent: ['success'] }, note: 'Holds the glyph, centered on the message\'s first line.' },
+        // Not exposed (owner decision Q-TR7 A): the text is edited on the layer, as the action's label is.
+        title: {
+          variant: { ramp: 'body', size: 'small', weight: 'regular', surface: 'inverse' }, text: 'Status message',
+          note: 'The message: a Title, body, small, on the inverse surface. It wraps onto a second line rather than truncating.',
+        },
+      }),
       successGlyph: {
         kind: 'vector',
         glyph: 'status-success-solid',
         size: 'glyph-size',
         presentWhen: { intent: ['success'] },
         note: 'The success glyph, a check in a solid circle, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.',
-      },
-      message: {
-        kind: 'text',
-        type: 'type',
-        wrap: true,
-        note: 'The message. It wraps onto a second line rather than truncating.',
       },
       controls: {
         kind: 'box', mirror: 'reverses',
@@ -294,9 +276,8 @@ export const toast: ComponentDef = {
 
   figmaProperties: {
     variantAxes: ['intent'],
-    texts: {
-      message: { part: 'message', default: 'Status message' },
-    },
+    // No text of its own: the message is edited on the nested Title's layer (owner decision Q-TR7 A, #2456).
+    texts: {},
     booleans: {
       action: { part: 'action', default: false, figmaName: 'action' },
       dismissible: { part: 'close', default: true, figmaName: 'close' },
@@ -368,7 +349,7 @@ export const toast: ComponentDef = {
   },
 
   composition: {
-    composesWith: ['button', 'flush-icon-button'],
+    composesWith: ['button', 'flush-icon-button', 'title'],
     alternativeTo: ['dialog', 'field-message', 'banner'],
     replacesPatterns: ['an `alert()` after a save', 'a status message that moves focus', 'a timed message with no pause'],
     supersededBy: [],
@@ -386,6 +367,7 @@ export const toast: ComponentDef = {
       'The live-region timing (one frame after the region exists) and NVDA\'s behavior, against current assistive technology.',
     ],
     evolution: [
+      'The message is the shared Title, nested (#2456, owner decision of 2026-12-26). Before, it was the toast\'s own text with a `message` property in the panel. Title is not exposed (Q-TR7 A), so the text is edited on its layer.',
       'The success glyph is the solid circled check, Banner\'s (owner decision 6 A on #5483, 2026-12-23). Toast was built to match Banner, which moved to the solid glyphs later (#2925).',
       // Moved from `contested` (#1716): each describes a decision already taken, so it is evolution.
       'Decided: Q436 (a) (#2668): the close nests FlushIconButton (neutral) (Q386, as Dialog), not the proposal\'s IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton\'s) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button\'s text, as Dialog\'s footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).',

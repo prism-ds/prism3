@@ -19,7 +19,8 @@
  * tile that grows along a line cannot grow down a column that hugs; Button group's stacked buttons are the precedent.
  *
  * AN OPTIONAL DESCRIPTION under the question (#6509, owner decision 12 A on #5905), off by default: Radio.Group's and
- * Checkbox.Group's (#5843), in the same place, type and ink. It is a switch, so it adds no members.
+ * Checkbox.Group's (#5843), in the same place, type and ink. It is a switch, so it adds no members. Its space is its own box's
+ * (`descriptionCell`), so a group already placed keeps its layout, and what someone changed on it by hand.
  *
  * MEMBERS: 4 columns × 2 modes × 3 sizes × 2 statuses = 48. The mode is an axis because the control is visible.
  */
@@ -96,9 +97,13 @@ export const choiceTileGroup: ComponentDef = {
     'description.medium.text': 'type.body.xs.default',
     'description.large.text': 'type.body.sm.default',
     'indicator': 'color.text.secondary',
-    // The 8px #5843 adds before the options. The space above is the group's own `gap`, 8px where the row groups have 4:
-    // they bind that gap to 0, and moving this one would relayout every group already placed. Fixed: density does not move it.
+    // The 8px #5843 adds before the options, on top of the group's own 8px gap: 16 above the tiles.
     'description-end': 'space.100',
+    // 4px UNDER THE QUESTION (#6509, owner decision B on 2026-12-26), where the group's own gap would put it at 8. Halving
+    // that gap moves every placed group whose gap, padding or label someone changed by hand. So the box starts with a 4px
+    // empty layer and overlaps by 8, which starts the text 4px above the box. Fixed: density does not move them.
+    'description-lift': 'space.050',
+    'description-overlap': 'space.100',
   },
 
   anatomy: {
@@ -130,10 +135,18 @@ export const choiceTileGroup: ComponentDef = {
         role: 'presentation',
         optional: true,
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
+        overlap: 'description-overlap',
         padding: { block: 'pad-y', blockEnd: 'description-end', inlineLabel: 'pad-x' },
         crossAxisFill: true,
-        children: ['description'],
-        note: 'Holds the optional description and the space under it, so both hide together. Hidden by default.',
+        children: ['descriptionLift', 'description'],
+        note: 'Holds the optional description and the space around it, so both hide together. Hidden by default. The text starts 4px above this box, so it sits 4px under the question; in code, a negative top margin of 4px does the same.',
+      },
+      // Empty: the text overlaps it, and 4px more. No `note`, so the anatomy list names only what a reader sees.
+      descriptionLift: {
+        kind: 'box', mirror: 'reverses',
+        role: 'presentation',
+        height: 'description-lift',
+        crossAxisFill: true,
       },
       description: {
         kind: 'text',
@@ -287,6 +300,7 @@ export const choiceTileGroup: ComponentDef = {
       'The columns are lines of growing tiles, not a grid. A native grid, where a designer adds a tile and it lands in the next cell, needs the component executor to write Figma\'s grid layout.',
     ],
     unverified: [
+      'THE DESCRIPTION STARTS ABOVE ITS OWN BOX (#6509), by a negative gap wider than the empty layer before it. Check on a real host that Figma draws the text 4px under the question and keeps 16px above the tiles.',
       'THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.',
       'SWITCHING AN EDITED GROUP TO ONE COLUMN. The one-column tiles are layers of their own, outside a line, so check on a real host whether labels typed at three columns carry over.',
     ],

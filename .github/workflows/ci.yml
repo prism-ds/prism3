@@ -1683,6 +1683,24 @@ jobs:
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/plugin test:start
 
+      # #5041 (owner decision, 2026-12-26): a PR is stopped when it makes the plugin noticeably slower to open. The gate
+      # builds main again beside this tree and compares the two: instructions run to launch the main thread, and what the
+      # panel does before its first paint. valgrind counts, and QuickJS is the engine it counts in; both come from
+      # Ubuntu's own packages, after the Chromium install, whose apt settings (timeouts, retries, the lock wait) hold here
+      # too. Three attempts, and then the job fails: setup for a gate is never advisory.
+      - name: Install valgrind and QuickJS for the open-speed gate (#5041)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        timeout-minutes: 10
+        run: |
+          for attempt in 1 2 3; do
+            if sudo timeout 150 apt-get install -y --no-install-recommends valgrind quickjs; then exit 0; fi
+            echo "attempt $attempt failed"; sleep 20; sudo timeout 60 apt-get update || true
+          done
+          echo "::error::could not install valgrind and QuickJS; the open-speed gate cannot run"; exit 1
+      - name: The plugin is not noticeably slower to open than main (#5041)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npm run -w @prism3/plugin test:open-speed
+
       # THE SECOND DIRECTION (#865). Every write the component executor makes is verified by a read-back
       # — set the value, read it, report a miss if the host did not keep it. Nothing verified what it did
       # NOT write, and a Figma node is never silent: a property no def mentioned kept Figma's own default

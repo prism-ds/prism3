@@ -12872,7 +12872,6 @@
         "message": {
           "kind": "text",
           "required": true,
-          "part": "message",
           "overflow": "wrap"
         }
       },
@@ -12934,7 +12933,8 @@
       "composition": {
         "composesWith": [
           "button",
-          "flush-icon-button"
+          "flush-icon-button",
+          "title"
         ],
         "alternativeTo": [
           "dialog",
@@ -19561,7 +19561,8 @@
         "whenToUse": "As the title or lead text of a component you compose, when no component already draws that text.",
         "avoidWhen": "As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner or the text of a List.Item. Not for paragraphs of body copy.",
         "commonPartners": [
-          "icon"
+          "icon",
+          "toast"
         ],
         "triggerKeywords": [
           "title",
@@ -19569,7 +19570,7 @@
           "row title",
           "lead text"
         ],
-        "generationPriority": 3
+        "generationPriority": 6
       },
       "motion": {
         "enter": "none",

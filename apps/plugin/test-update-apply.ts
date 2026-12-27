@@ -334,6 +334,7 @@ import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { recordMade } from './src/made-properties';
 import { readFileSync } from 'node:fs';
+import { toastOwnText } from './toast-own-text';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
 let failed = 0;
@@ -364,7 +365,7 @@ const planChild = (n: PlanNode, name: string): PlanNode => n.children!.find((c) 
 type World = { host: ApplyHost; api: Record<string, any>; page: Page; set: () => Node; plans: AnatomyPlan[] };
 /** A fresh file holding one set, built by the executor, with identities on. `extraVars` are variables the file
  *  holds beyond the plans', for a later plan to bind. */
-const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; mark?: string | string[] } = {}): Promise<World> => {
+const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; compTexts?: Record<string, Record<string, string>>; looseHost?: string; mark?: string | string[] } = {}): Promise<World> => {
   const marks = o.mark === undefined ? [] : [o.mark].flat();
   const page: Page = { children: [] };
   const api = makeShim({
@@ -386,7 +387,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     componentProps: o.componentProps,
     looseHost: o.looseHost,
     liveComponents: marks.length > 0,
-    compTexts: { button: { label: 'Label' } },   // Banner colors the one text in it (#3038)
+    compTexts: { button: { label: 'Label' }, ...o.compTexts },   // Banner colors the one text in it (#3038)
   }) as any;
   // A provider logo the plans nest is a real 32×20 component: its slot locks to that proportion, which a name alone lacks.
   for (const name of marks) {
@@ -584,6 +585,53 @@ section('pages — component pages out of alphabetical order: listed by the dry 
   const tabs = pages.find((p) => p.name === '↳ Tabs')!; pages.splice(pages.indexOf(tabs), 1); pages.splice(3, 0, tabs);
   const res2 = await applyUpdate(host, w.api as any, targets, previewHashOf(pre2));
   ok(!!res2.refusedAll && !res2.reordered, `pages/hash: a page moved since the check refuses the confirm (${res2.refusedAll})`);
+}
+
+/* ── page canvas ─────────────────────────────────────────────────────────────────────────────────────── */
+// #6692, owner decision 2026-12-26: the pages Prism3 made that still have its earlier white go to #F7F7F7, one the owner
+// colored by hand stays. Mutations: the dry run's read dropped → `canvas/dry run`; the apply's write dropped →
+// `canvas/apply`, `canvas/converges`; left out of the hash → `canvas/hash`; left out of the stop's facts → `canvas/stopped`.
+section('page canvas — the pages still on the earlier white: listed by the dry run, set by the apply, nothing else colored');
+{
+  const canvasWorld = async () => {
+    const w = await world(TAG);
+    const solid = (v: number) => [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: v, g: v, b: v } }];
+    const pg = (name: string, v: number, data: Record<string, string> = {}) => ({ name, isPageDivider: false, getSharedPluginData: (_: string, k: string) => data[k] ?? '', setSharedPluginData(_: string, k: string, x: string) { data[k] = x; }, backgrounds: solid(v) as readonly unknown[], children: [], appendChild() {} });
+    const pages = [pg('Cover', 247 / 255), pg('Components', 1), pg('↳ Tag', 1), pg('Notes', 1), pg('Sandbox', 0)];
+    const host = { ...w.host, root: { ...w.host.root, get children() { return pages; }, insertChild() {} } } as unknown as ApplyHost;
+    return { w, pages, host, at: (n: string) => pages.find((p) => p.name === n)!, shades: () => pages.map((p) => Math.round((p.backgrounds[0] as any).color.r * 255)) };
+  };
+  const targets = [{ def: TAG, plans: (await world(TAG)).plans }];
+  const c = await canvasWorld();
+  const pre = await previewUpdate(c.host, targets), v = previewVerdict(pre);
+  ok(JSON.stringify(pre.canvas) === JSON.stringify(['Components', '↳ Tag']) && v.headline === 'Would recolor 2 pages' && v.lines.includes('Page canvas: 2 to set to #F7F7F7 (Components, Tag).'),
+    `canvas/dry run: the two white pages Prism3 made are listed (${JSON.stringify(pre.canvas)}; ${v.headline}; ${v.lines.join(' | ')})`);
+  const res = await applyUpdate(c.host, c.w.api as any, targets, previewHashOf(pre)), done = applyVerdict(res);
+  ok(JSON.stringify(c.shades()) === JSON.stringify([247, 247, 247, 255, 0]) && done.ok && done.headline === '✓ 2 pages recolored' && done.lines.includes('Page canvas: 2 set to #F7F7F7 (Components, Tag).'),
+    `canvas/apply: both are set, and a designer's page and one colored by hand stay (${c.shades().join(', ')}; ${done.headline})`);
+  ok(JSON.stringify(c.w.api._versions) === JSON.stringify(['Saved before Prism3 updated the page canvas']), `canvas/version: one named version first (${JSON.stringify(c.w.api._versions)})`);
+  const again = await previewUpdate(c.host, targets);
+  ok(!again.canvas && !previewVerdict(again).lines.some((l) => l.startsWith('Page canvas')), `canvas/converges: the next check lists none (${previewVerdict(again).headline})`);
+  // A page a person sets to white after the update stays white, the one it left in another color too.
+  c.at('Components').backgrounds = c.at('Notes').backgrounds; c.at('Sandbox').backgrounds = c.at('Notes').backgrounds;
+  const white = await previewUpdate(c.host, targets);
+  await applyUpdate(c.host, c.w.api as any, targets, previewHashOf(white));
+  ok(!white.canvas && c.shades()[1] === 255 && c.shades()[4] === 255, `canvas/white by hand: pages set to white after the update aren't listed and stay white (${JSON.stringify(white.canvas ?? [])}; ${c.shades().join(', ')})`);
+  // A page colored by hand after the check: the confirm writes nothing.
+  const h = await canvasWorld(), pre2 = await previewUpdate(h.host, targets);
+  h.at('↳ Tag').backgrounds = h.at('Sandbox').backgrounds;
+  const stale = await applyUpdate(h.host, h.w.api as any, targets, previewHashOf(pre2));
+  ok(!!stale.refusedAll && h.shades()[1] === 255, `canvas/hash: a page colored since the check refuses the confirm (${stale.refusedAll})`);
+  // Refused by Figma on one page: never a bare ✓, and that page is due again.
+  const f = await canvasWorld(), kept = f.at('↳ Tag').backgrounds;
+  Object.defineProperty(f.at('↳ Tag'), 'backgrounds', { get: () => kept, set() { throw new Error('refused'); } });
+  const said = applyVerdict(await applyUpdate(f.host, f.w.api as any, targets, previewHashOf(await previewUpdate(f.host, targets))));
+  ok(!said.ok && said.headline === '⚠ 1 page recolored · 1 page not recolored' && said.lines.includes('Page canvas: Figma refused the change on Tag. Run Update file again.') && JSON.stringify((await previewUpdate(f.host, targets)).canvas) === JSON.stringify(['↳ Tag']),
+    `canvas/refused: the page Figma refused is named and still due (${said.headline})`);
+  // Stopped right after the canvas, before the first set: what is done is said, and a second run has only the rest.
+  const s = await canvasWorld(); let asked = 0;
+  const halted = await applyUpdate(s.host, s.w.api as any, targets, previewHashOf(await previewUpdate(s.host, targets)), { stop: () => ++asked > 2 });
+  ok(halted.halted?.moved === true && halted.canvas?.length === 2 && !(await previewUpdate(s.host, targets)).canvas, `canvas/stopped: a stop after it keeps the canvas and says the file was changed (${JSON.stringify({ halted: halted.halted, canvas: halted.canvas })})`);
 }
 
 /* ── page moves ───────────────────────────────────────────────────────────────────────────────────────── */
@@ -2607,15 +2655,15 @@ section('accordion side padding — a file built at the old large 24px updates i
 }
 
 // #3165 (owner request, Q3165.1 A): the Toast's message moved from body/md (16px) to body/sm (14px), the card took a
-// floor at size/md/height, and the success glyph moved into #3153's line-box cell (the #3169 review, option a). A file
-// built before holds both members with the 16px style, no floor and the glyph straight under `content`; the Update
-// rewrites both in place and inserts the cell. THE FILE is reconstructed from today's def by putting those facts back
-// (as `before3153` does), so the subject is the real def's projection on both sides. EXPECTED, typed here: the success
-// member's `content` holding [glyphCell, message] and the cell [successGlyph], the neutral member's [message].
-// Mutation: the def's message back at `type.body.md.default` → `toast 14/written`.
-section('toast 14 — a Toast built with the 16px message, no floor and no glyph cell updates in place to 14px on the ladder, the glyph moved into its cell (#3165)');
+// floor at size/md/height, and the success glyph moved into #3153's line-box cell (the #3169 review, option a). #2456 then
+// made the message a nested Title. A file built before all of it holds both members with the 16px style, no floor and the
+// glyph straight under `content`; one Update inserts the cell and puts the Title in the message's place. THE FILE is
+// today's def with those facts put back (`toast-own-text.ts`, and the four below). EXPECTED, typed here: the success
+// member's `content` holding [glyphCell, titleCell], the cells [successGlyph] and [title], the neutral member's [titleCell].
+// Mutation: the nested Title at `size: 'medium'` → `toast 14/written`.
+section('toast 14 — a Toast built with its own 16px message, no floor and no glyph cell updates in place to a nested 14px Title on the ladder, the glyph moved into its cell (#3165, #2456)');
 {
-  const now = componentDefs.find((x) => x.id === 'toast')!;
+  const now = toastOwnText;
   const { 'min-height': _mh, 'glyph-cell': _gc, ...oldTokens } = now.tokens;
   const { glyphCell: _cell, ...oldParts } = now.anatomy!.parts;
   const { minHeight: _m, ...oldContainer } = oldParts.container;
@@ -2625,6 +2673,7 @@ section('toast 14 — a Toast built with the 16px message, no floor and no glyph
     anatomy: { ...now.anatomy!, parts: { ...oldParts, container: oldContainer, content: { ...oldParts.content, children: oldParts.content.children!.map((c) => (c === 'glyphCell' ? 'successGlyph' : c)) } } },
   } as ComponentDef;
   const plans = plansOf('toast');
+  const TITLE = 'ramp=body, size=small, weight=regular, surface=inverse';
   // The shim holds the nested Button and FlushIconButton as plain components with no `label` or `swap icon` property,
   // so the two nest overrides are misses on the build, as on the corpus arm's; the update must add none.
   const builtMisses: string[] = [];
@@ -2632,13 +2681,13 @@ section('toast 14 — a Toast built with the 16px message, no floor and no glyph
     allowMisses: builtMisses,
     extraVars: plans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
     extraStyles: plans.flatMap((q) => planTextStyles(q.root)),
-    extraComps: [...new Set(plans.flatMap((p) => planComps(p.root)))],
+    extraComps: [...new Set(plans.flatMap((p) => planComps(p.root)))].filter((c) => c !== 'title'),
+    fileSets: [{ name: 'title', variants: [TITLE, TITLE.replace('small', 'medium')] }], compTexts: { title: { 'title text': 'Title' } },
   });
   const kids = (n: Node | undefined): string[] => ((n?.children as Node[] | undefined) ?? []).map((c) => String(c.name));
   const messageOf = (m: Node) => childNamed(childNamed(m, 'content'), 'message');
   const floorOf = (m: Node) => (m.boundVariables as Record<string, { id: string } | undefined>)?.minHeight?.id;
   const floor = await varIdOf(w, 'size/md/height');
-  const lineBox = await varIdOf(w, 'type/body/sm/line-box');
   const isSuccess = (m: Node) => /intent=success/.test(String(m.name));
   ok(membersOf(w.set()).length === 2 && membersOf(w.set()).every((m) => /body\/md\/default/.test(String(messageOf(m).textStyleId)) && !floorOf(m) && !kids(childNamed(m, 'content')).includes('glyphCell'))
     && membersOf(w.set()).filter(isSuccess).length === 1 && membersOf(w.set()).filter(isSuccess).every((m) => JSON.stringify(kids(childNamed(m, 'content'))) === '["successGlyph","message"]'),
@@ -2651,20 +2700,22 @@ section('toast 14 — a Toast built with the 16px message, no floor and no glyph
   const after = identityOf(w.set());
   const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
   // KEPT, BY ID: every node a member held before is still in it, wherever it now sits; the glyph MOVED into the cell.
-  const kidsLost = [...before.members].flatMap(([name, b]) => { const ids = new Set(after.members.get(name)?.kids.values() ?? []); return [...b.kids].filter(([, id]) => !ids.has(id)).map(([path]) => `${name}/${path}`); });
+  const kidsLost = [...before.members].flatMap(([name, b]) => { const ids = new Set(after.members.get(name)?.kids.values() ?? []); return [...b.kids].filter(([path, id]) => !ids.has(id) && !/message#\d+$/.test(path)).map(([path]) => `${name}/${path}`); });
   const extra = res.outcomes[0].misses.filter((x) => !builtMisses.includes(x));
   ok(builtMisses.every((x) => /^(action\.nestOverrides -> label|close\.nestOverrides -> swap icon) /.test(x)) && extra.length === 0 && moved.length === 0 && kidsLost.length === 0 && after.members.size === 2,
-    `toast 14/in place: every member and child keeps its key and id, adding no miss to the build's (${applyVerdict(res).headline}; ${moved.length} members moved, ${kidsLost.slice(0, 2).join(', ') || 'no child lost'}; ${extra.slice(0, 1).join('')})`);
+    `toast 14/in place: every member and child but the message keeps its key and id, adding no miss to the build's (${applyVerdict(res).headline}; ${moved.length} members moved, ${kidsLost.slice(0, 2).join(', ') || 'no child lost'}; ${extra.slice(0, 1).join('')})`);
   const glyphId = (m: Node | undefined) => m && [...(before.members.get(String(m.name))?.kids ?? [])].find(([path]) => /successGlyph/.test(path))?.[1];
   const success = membersOf(w.set()).find(isSuccess)!;
   const cell = childNamed(childNamed(success, 'content'), 'glyphCell');
-  ok(JSON.stringify(kids(childNamed(success, 'content'))) === '["glyphCell","message"]' && JSON.stringify(kids(cell)) === '["successGlyph"]'
+  ok(JSON.stringify(kids(childNamed(success, 'content'))) === '["glyphCell","titleCell"]' && JSON.stringify(kids(cell)) === '["successGlyph"]'
     && String(childNamed(cell, 'successGlyph').id) === glyphId(success)
-    && (cell.boundVariables as Record<string, { id: string } | undefined>)?.minHeight?.id === lineBox && cell.counterAxisAlignItems === 'CENTER' && childNamed(success, 'content').counterAxisAlignItems === 'MIN'
-    && membersOf(w.set()).filter((m) => !isSuccess(m)).every((m) => JSON.stringify(kids(childNamed(m, 'content'))) === '["message"]'),
-    `toast 14/cell: the success member's content holds [glyphCell, message], the inserted cell centers the glyph it kept (same id) on a type/body/sm/line-box floor, content top-aligned; neutral holds [message] (${membersOf(w.set()).map((m) => `${String(m.name)}: [${kids(childNamed(m, 'content')).join(', ')}]`).join('; ')}; cell [${kids(cell).join(', ')}] ${String(cell?.counterAxisAlignItems)})`);
-  const wrong = membersOf(w.set()).filter((m) => !(/body\/sm\/default/.test(String(messageOf(m).textStyleId)) && floorOf(m) === floor)).map((m) => `${String(m.name)}: ${String(messageOf(m).textStyleId)}, floor ${floorOf(m)}`);
-  ok(wrong.length === 0, `toast 14/written: both members' message is body/sm/default and the card's minHeight binds size/md/height (${wrong.slice(0, 2).join('; ')})`);
+    && !(cell.boundVariables as Record<string, { id: string } | undefined>)?.minHeight && childNamed(success, 'content').counterAxisAlignItems === 'MIN'
+    && membersOf(w.set()).filter((m) => !isSuccess(m)).every((m) => JSON.stringify(kids(childNamed(m, 'content'))) === '["titleCell"]'),
+    `toast 14/cell: the success member's content holds [glyphCell, titleCell], the inserted cell holds the glyph it kept (same id) with no floor, content top-aligned; neutral holds [titleCell] (${membersOf(w.set()).map((m) => `${String(m.name)}: [${kids(childNamed(m, 'content')).join(', ')}]`).join('; ')}; cell [${kids(cell).join(', ')}] ${String(cell?.counterAxisAlignItems)})`);
+  const titleOf = (m: Node) => childNamed(childNamed(childNamed(m, 'content'), 'titleCell'), 'title') as unknown as { type: string; mainComponent?: { name: string }; componentProperties?: Record<string, { value: unknown }> };
+  const says = (m: Node) => `${titleOf(m)?.type} ${titleOf(m)?.mainComponent?.name} ${JSON.stringify(Object.entries(titleOf(m)?.componentProperties ?? {}).filter(([k]) => /^title text/.test(k)).map(([, v]) => v.value))}, floor ${floorOf(m)}`;
+  const wrong = membersOf(w.set()).filter((m) => says(m) !== `INSTANCE ${TITLE} ["Status message"], floor ${floor}`).map((m) => `${String(m.name)}: ${says(m)}`);
+  ok(wrong.length === 0, `toast 14/written: both members hold a Title at body, small, regular, inverse reading "Status message", and the card's minHeight binds size/md/height (${wrong.slice(0, 2).join('; ')})`);
   const post = (await previewUpdate(w.host, [{ def: 'toast', plans }])).sets[0];
   ok(post?.counts.current === 2, `toast 14/current: both members read current after (${JSON.stringify(post?.counts)})`);
 }
@@ -7637,7 +7688,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   ok(lookBefore.size > MEMBERS && changed.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/unmoved: none of the ${lookBefore.size} nodes already there changes a layout, size or paint field (${changed.slice(0, 1).join('').slice(0, 400) || 'none changed'})`);
   const shape = membersOf(w.set()).filter((m) => {
     const want = ['label', 'descriptionCell', 'items', ...(/status=error/.test(String(m.name)) ? ['message'] : [])];
-    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === '["description"]');
+    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === (ISSUE === '6509' ? '["descriptionLift","description"]' : '["description"]'));
   });
   ok(shape.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
