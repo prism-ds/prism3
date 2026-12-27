@@ -1,0 +1,15 @@
+## (2026-12-27) — Banner's action takes the banner's text color, and `icon` leads its panel (#3038, #5577)
+
+**What changed.** Banner's action is the standard Button with its label in `color.text.primary`, on every tone, Tinted and Outlined, at rest, hover, focus and press. `PartDef.hostInk` takes `label` beside `icon`, and both executors write it on the one text inside the nested instance (`nestTextInk`). A new Banner's panel starts with `icon`, a named exception in `lint-property-order.ts` (`panelFirst`). Bold stays parked on #3038. `EXECUTOR_REVISION` is 106, and it reaches Banner only.
+
+**Decisions applied.** #5047, 2026-12-22 A: Banner always nests the standard Button, and the preference for Button.Neutral goes. #3038, 2026-12-22 A: one color on every tone, no change on hover or press, never disabled. #5577, question 3 A: the owner's hand-set order, with `↳ link` kept under `body`.
+
+**What a diff cannot show.**
+- **The swap is the risk, not the color.** An older file's action was Button.Neutral, and the two Buttons' properties have different ids. So Figma may drop words typed on a placed banner's action when the set's own action changes to the other Button. Nobody has measured it. `heldInside` reads each placed copy before the swap and `putBack` writes what is missing after it, in the same turn, so a run stopped at any pause finds every copy whole. The test models both hosts, one that drops the values and one that keeps them. It only runs for a swap between two sets.
+- **A label recolored in the Banner set read as untouched.** The as-built record stops at a nested instance, so the update would have painted over it. The record now holds the ink set on words inside a nested component (`Baseline.ink`), read off Figma's own `overrides` list. A record from before this has no such field. There, any ink on a label the plan now colors is somebody's, because Prism3 had never written one.
+- **A kept action is kept whole.** Somebody who recolored or retyped it in the set keeps their Button.Neutral too, until they choose Overwrite.
+- **`lint-paint`'s host-ink rule could not judge this pair.** It asks whether an ink is contracted to the fill under it, and `text.primary` is contracted to the page. So nested words are measured instead, at 4.5:1 in every corpus brand and mode.
+- **An existing panel is not reordered.** Figma has no call to move a property, and deleting and adding one would reset every placed banner. In a file that already has Banner, drag `icon` to the top once.
+- **The test stand-in gave two sets' variants one key** where they had the same name, so a swap from one Button to the other read as already done. Its keys now name the set.
+
+**Limits.** Whether the label keeps the color when a designer sets the nested button to hover or pressed, or in a prototype, is a live step. A leading or trailing icon turned on in the action keeps the Button's own icon color. If a definition later changes which ink it pushes, that is an ordinary update: the record says the old ink was Prism3's. No component uses `prefersWhenBuilt` now.

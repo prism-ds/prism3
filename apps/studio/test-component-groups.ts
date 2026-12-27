@@ -387,13 +387,14 @@ ok(JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false)) === JSON.stringif
 // group, in To add's own line, the four in Components' order, worded as To add's line for a queued Link. None once the file has the template
 // (`panelsFirstOf` null), and none with a queue (To add's line names them). MUTATION: `panelsAlsoOf` returning [] →
 // `#4809 A: a panels-only run in a new file …`.
+const PF = { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
 const pfFirst = panelsFirstOf(catalog, { docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, [], true, ['link']);
-const pfAlso = panelsAlsoOf(catalog, pfFirst, []);
+const pfAlso = panelsAlsoOf(catalog, PF, pfFirst, []);
 ok(UPDATE_COPY.alsoAdds(pfAlso) === 'Also adds: Tag, Badge, Divider, List Item.'
   && UPDATE_COPY.alsoAdds(pfAlso) === UPDATE_COPY.alsoAdds(alsoAddsOf(catalog, { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, ['link'], true)),
   `#4809 A: a panels-only run in a new file names the template's four sets in To add's "Also adds" line ("${UPDATE_COPY.alsoAdds(pfAlso)}")`);
 const pfHeld = panelsFirstOf(catalog, {}, [], true, ['link']);
-ok(pfHeld === null && panelsAlsoOf(catalog, pfHeld, []).length === 0 && panelsAlsoOf(catalog, pfFirst, ['button']).length === 0,
+ok(pfHeld === null && panelsAlsoOf(catalog, PF, pfHeld, []).length === 0 && panelsAlsoOf(catalog, PF, pfFirst, ['button']).length === 0,
   `#4809 A: no line once the file has _Doc-block, or with a queue, whose To add line names them`);
 
 // Q3306.6 A: an on family box takes out only the sets chosen in it; a set a chosen set elsewhere needs stays held.

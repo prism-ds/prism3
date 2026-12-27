@@ -547,7 +547,8 @@ const PAYLOAD_NO_SLOTS = 'const __slotsNow=()=>{};';
  * type switch (and the glyph's imported-layer claim), and the centered and inset passes over the absolute children, whose
  * lists fill only from \`absoluteCenter\` and \`absoluteInset\`. \`swapAdvice\` in the preamble is the fifth: read only by
  * the INSTANCE_SWAP arm and by an INSTANCE_SWAP property. The sixth is the nest arm's `nestTexts` write (#5047): Banner's
- * unit is the largest and sets no text that way. Three more left it
+ * unit is the largest and sets no text that way. The nest arm's
+ * `nestPrefer` and `nestTextInk` are regions too (#3038): Banner stopped using the first and took the second. Three more left it
  * when Banner's glyphs moved into cells (#5047): the centering on a named sibling, the aspect ratio and the effect style.
  * Every byte of the build ships in every chunk (#1809), and the
  * sets nearest #1798's ceiling carry none of the first five, so a payload whose plans never reach a region leaves it out, the
@@ -564,6 +565,8 @@ export const cutPayloadRegion = (src: string, tag: string, keep: boolean): strin
 const hasSwapNode = (n: FigmaNodePlan): boolean => n.type === 'INSTANCE_SWAP' || n.children.some(hasSwapNode);
 const hasGlyph = (n: FigmaNodePlan): boolean => n.type === 'GLYPH' || n.children.some(hasGlyph);
 const hasNestTexts = (n: FigmaNodePlan): boolean => !!n.nestTexts || n.children.some(hasNestTexts);
+const hasNestPrefer = (n: FigmaNodePlan): boolean => !!n.nestPrefer || n.children.some(hasNestPrefer);
+const hasNestInk = (n: FigmaNodePlan): boolean => !!n.nestTextInk || n.children.some(hasNestInk);
 const hasCentered = (n: FigmaNodePlan): boolean => !!n.absoluteCenter || n.children.some(hasCentered);
 const hasCenterOn = (n: FigmaNodePlan): boolean => !!n.absoluteCenterOn || n.children.some(hasCenterOn);
 const hasAspect = (n: FigmaNodePlan): boolean => !!n.aspectRatio || !!n.aspectLock || n.children.some(hasAspect);
@@ -572,7 +575,7 @@ const hasAbsoluteInset = (n: FigmaNodePlan): boolean => !!n.absoluteInset || n.c
 /** The preamble for a payload: \`swapAdvice\` only when an INSTANCE_SWAP node or property can read it. */
 const payloadPreambleFor = (keepSwapAdvice: boolean): string => cutPayloadRegion(PAYLOAD_PREAMBLE, 'SWAP_ADVICE', keepSwapAdvice);
 const payloadBuildFor = (roots: FigmaNodePlan[], mode?: ScriptModeRef): string =>
-  [['SWAP_NODE', hasSwapNode], ['NEST_TEXTS', hasNestTexts], ['GLYPH', hasGlyph], ['GLYPH_CLAIM', hasGlyph], ['CENTER_ON', hasCenterOn], ['CENTERED', hasCentered], ['ASPECT', hasAspect], ['EFFECT', hasEffect], ['ABSOLUTES', hasAbsoluteInset]]
+  [['SWAP_NODE', hasSwapNode], ['NEST_TEXTS', hasNestTexts], ['NEST_INK', hasNestInk], ['NEST_PREFER', hasNestPrefer], ['NEST_PREFER_MISS', hasNestPrefer], ['GLYPH', hasGlyph], ['GLYPH_CLAIM', hasGlyph], ['CENTER_ON', hasCenterOn], ['CENTERED', hasCentered], ['ASPECT', hasAspect], ['EFFECT', hasEffect], ['ABSOLUTES', hasAbsoluteInset]]
     .reduce((src, [tag, has]) => cutPayloadRegion(src, tag as string, roots.some(has as (n: FigmaNodePlan) => boolean)), PAYLOAD_BUILD)
     .replace('/*__SLOTS__*/', roots.some(hasContentSlot) ? PAYLOAD_SLOTS : PAYLOAD_NO_SLOTS).replace(MIN_LINES_SLOT, roots.some(hasMinLines) ? measured(PAYLOAD_MIN_LINES, 'c.minLines', 'node', mode) : '')
     .replace(PIN_LIFT_SLOT, roots.some(hasPin) ? PAYLOAD_PIN_LIFT : '')
@@ -706,8 +709,8 @@ const build=async(n)=>{
     // #2661 — A FALLBACK-ONLY PREFERENCE first (\`nestPrefer\`): the sibling set's member at the same coordinate when the
     // file has that set, else \`nestTarget\` below with no miss. A set of that name that cannot yield the member is named
     // once the instance is made, and it falls back the same way. Worded byte-identically to the plugin executor's twin.
-    const pre=n.nestPrefer&&n.nestVariant?resolveNestMember(compSets,n.nestPrefer,n.nestVariant,nestVariantMatch,nestVariantMissAdvice):null;
-    const preMember=pre&&!pre.miss?pre.member:null;
+    let pre=null,preMember=null;
+    /*<NEST_PREFER*/if(n.nestPrefer&&n.nestVariant){pre=resolveNestMember(compSets,n.nestPrefer,n.nestVariant,nestVariantMatch,nestVariantMissAdvice);preMember=pre&&!pre.miss?pre.member:null;}/*NEST_PREFER>*/
     const nested=preMember?undefined:one.get(n.nestTarget);
     // A SET the def named a coordinate in (#681). Checked only when the plain-component lookup missed:
     // a component and a set can share a name, and the component needs no coordinate to be unambiguous.
@@ -743,7 +746,7 @@ const build=async(n)=>{
     // So: collected, and written by \`__exposeNow()\` after \`createComponentFromNode\`. Twin of the plugin
     // executor's collector, and the twin is the point — this half was never gated (#1377), so the plugin's
     // round-trip caught the identical defect here only by reading.
-    if(node&&pre&&pre.miss)misses.push(n.name+'.nestPrefer -> '+n.nestPrefer+' (in this file, but it did not resolve: '+pre.miss.slice(1)+'; made from '+n.nestTarget+' instead)');
+    /*<NEST_PREFER_MISS*/if(node&&pre&&pre.miss)misses.push(n.name+'.nestPrefer -> '+n.nestPrefer+' (in this file, but it did not resolve: '+pre.miss.slice(1)+'; made from '+n.nestTarget+' instead)');/*NEST_PREFER_MISS>*/
     if(node&&n.nestExpose&&n.nestExpose.length)__expose.push(node);
     // #2645 — the per-instance overrides, written now: unlike exposure, \`setProperties\` needs no containing component.
     /*__NEST_OVERRIDES__*/
@@ -941,6 +944,9 @@ ${LITERAL_FILL_SLOT}
   // Paints read back too, and from the ARRAY rather than the node — a paint binding lives on the
   // paint object, so \`boundVariables.fills\` is not where it is.
   const boundPaint=(arr)=>!!(arr&&arr[0]&&arr[0].boundVariables&&arr[0].boundVariables.color);
+  /*<NEST_INK*/if(n.nestTextInk){const T=node.findAll?node.findAll(x=>x.type==='TEXT'):[],p=T.length===1&&paint(n.nestTextInk,'nestTextInk');
+    if(T.length!==1)misses.push(n.name+'.nestTextInk -> '+n.nestTextInk+' ('+T.length+' texts inside this node, not one)');
+    else if(p){T[0].fills=[p];if(!boundPaint(T[0].fills))misses.push(n.name+'.nestTextInk -> DISCARDED (paint set, not retained)');}}/*NEST_INK>*/
   if(painted.fills&&!boundPaint(node.fills))misses.push(n.name+'.fills -> DISCARDED (paint set, not retained)');
   if(painted.strokes&&!boundPaint(node.strokes))misses.push(n.name+'.strokes -> DISCARDED (paint set, not retained)');
 ${LITERAL_READBACK_SLOT}

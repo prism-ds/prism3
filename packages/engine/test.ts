@@ -9589,7 +9589,7 @@ arm: {
         if (find(r, t)?.paints?.fills !== 'color/text/primary') wrong.push(`${name} ${t} ink ${find(r, t)?.paints?.fills}`);
       const row = find(r, 'actions'), a = find(r, 'action'), d = find(r, 'close');
       // Q533.1: ONE action, a text Button, small, the row's only child.
-      if (a?.nestTarget !== 'button' || a?.nestPrefer !== 'button-neutral' || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}`);
+      if (a?.nestTarget !== 'button' || a?.nestPrefer !== undefined || a?.nestTextInk !== 'color/text/primary' || a?.descendantFills !== undefined || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}, prefers ${a?.nestPrefer ?? 'nothing'}, in ${a?.nestTextInk ?? 'its own color'}`);
       if ((row?.children ?? []).length !== 1) wrong.push(`${name} actions row holds ${(row?.children ?? []).map((c: any) => c.name).join('+') || 'nothing'}`);
       // Q386 (#2808): the dismiss is the neutral FlushIconButton, flush, small (owner QA 2026-10-19, as Dialog's close), the close glyph fixed.
       if (d?.nestTarget !== 'flush-icon-button' || d?.nestVariant?.shape !== 'flush' || d?.nestVariant?.size !== 'small' || d?.nestOverrides?.length !== 1 || d?.nestOverrides?.[0]?.value !== 'icon/close') wrong.push(`${name} dismiss ${d?.nestTarget}/${d?.nestVariant?.shape}/${d?.nestVariant?.size}/${d?.nestOverrides?.map((o: any) => o.value).join('+')}`);
@@ -9598,7 +9598,7 @@ arm: {
       if (find(r, 'titleBox')?.visible === false) wrong.push(`${name} title hidden by default`);
     }
     ok(wrong.length === 0 && outlined.length === 10,
-      `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE primary text action (Button.Neutral preferred when built, never required: Q386) and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
+      `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE text action, the standard Button in the banner's text.primary on every tone (#3038, #5047), and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
 
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
@@ -9775,6 +9775,7 @@ arm: {
     // #3225: each pair measures the role the STYLED DEF binds (the subject), held to a literal floor, so a rebinding fails
     // its pair by name; the members arm above holds each binding to the decision's literal.
     const bound = (style: string, key: string): string => String((style === 'outlined' ? applyBannerStyle(bannerDef, 'outlined') : bannerDef).tokens[key] ?? '').replace(/^color\./, '');
+    const actionInk = String(find(set[0]!.root, 'action')?.nestTextInk ?? 'none').replace(/^color\//, '').replace(/\//g, '.');
     const PAIRS: [string, string, number, string][] = (['tinted', 'outlined'] as const).flatMap((style) => TONES.flatMap((t) => {
       const fill = bound(style, `${t}.fill`), edge = bound(style, `${t}.border`);
       return [
@@ -9785,10 +9786,8 @@ arm: {
         t === 'neutral' ? [edge, fill, 3, `${style}: the ${t} edge against its fill`] : [`icon.${t}`, fill, 3, `${style}: the ${t} glyph on its fill`],
         // #3225 (Q-BN4 all A): the inline link's rest ink on the fill, in every tone.
         ['text.link.default', fill, 4.5, `${style}: the inline link on the ${t} fill`],
-        // The nested neutral text action and dismiss paint their rest ink on the banner's fill.
-        ['interactive.neutral.text.rest', fill, 4.5, `${style}: the action label on the ${t} fill`],
-        // The fallback when the file has no Button.Neutral: the primary Button's text label, held to 4.5:1 by #2820's surface contract (Q419 A).
-        ['interactive.primary.text.rest', fill, 4.5, `${style}: the primary-Button action label on the ${t} fill`],
+        // #3038: the action's label, in the ink the banner's plan writes on it. One ink, so one pair, for rest, hover, focus and press.
+        [actionInk, fill, 4.5, `${style}: the action label, in every state, on the ${t} fill`],
         ['interactive.neutral.icon.rest', fill, 3, `${style}: the dismiss glyph on the ${t} fill`],
         // Q533.5: the flush dismiss has no wash, so its hover and pressed states are the glyph ink alone, and its focus is
         // the shared ring, drawn on the banner's fill. Each is held to the non-text 3:1 on every fill.
@@ -9797,7 +9796,8 @@ arm: {
         ['border.focus', fill, 3, `${style}: the dismiss focus ring on the ${t} fill`],
       ] as [string, string, number, string][];
     }));
-    ok(PAIRS.length === 100, `banner contrast covers 100 pairs, 10 per tone in each of the 2 Banner styles (got ${PAIRS.length})`);
+    ok(actionInk === 'text.primary', `#3038 banner action ink: ${actionInk}`);
+    ok(PAIRS.length === 90, `banner contrast covers 90 pairs, 9 per tone in each of the 2 Banner styles (got ${PAIRS.length})`);
     for (const [a, b, floor, what] of PAIRS) {
       const { measured, low, min } = measure(a, b, floor);
       ok(measured === CELLS && low.length === 0,
@@ -27811,7 +27811,7 @@ arm: {
     const noIcon = Object.fromEntries(Object.entries(counter.tokens).filter(([k]) => !/(^|\.)icon(\.|$)/.test(k)));
     const HOST_INK_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
       { why: 'a part that builds no instance', def: { ...counter, anatomy: { ...counter.anatomy!, parts: { ...counter.anatomy!.parts, entry: { ...counter.anatomy!.parts.entry!, hostInk: 'icon' } } } } as unknown as ComponentDef, want: /'entry' declares 'hostInk' but is kind 'box'/ },
-      { why: 'a slot other than icon', def: withStep({ hostInk: 'label' }), want: /declares hostInk 'label' — only 'icon'/ },
+      { why: 'a slot other than icon or label', def: withStep({ hostInk: 'value' }), want: /declares hostInk 'value' — only 'icon' and 'label'/ },
       { why: 'hostInk beside fixedPaint', def: withStep({ fixedPaint: true }), want: /declares both 'hostInk' and 'fixedPaint'/ },
       { why: 'a host that keys no icon ink', def: withStep({}, noIcon), want: /declares hostInk 'icon' but the def binds no 'icon' paint key/ },
     ];
@@ -27819,6 +27819,22 @@ arm: {
       const errs = validateComponentDef(c.def).errors;
       ok(errs.some((e) => c.want.test(e)), `#3554 hostInk refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
     }
+    // #3038 — THE WORDS' INK (`hostInk: 'label'`), and #5577 — THE SWITCH THE PANEL LISTS FIRST: each refusal, by name.
+    const bannerNow = componentDefs.find((d) => d.id === 'banner')!;
+    const withAction = (patch: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ ...bannerNow, ...more, anatomy: { ...bannerNow.anatomy!, parts: { ...bannerNow.anatomy!.parts, action: { ...bannerNow.anatomy!.parts.action!, ...patch } } } }) as unknown as ComponentDef;
+    const { label: _label, ...noLabel } = bannerNow.tokens;
+    const WORDS_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
+      { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'label' with nesting 'nest-exposed'/ },
+      { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk 'label' but the def binds no 'label' paint key/ },
+      { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: 'glyph' } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
+    ];
+    for (const c of WORDS_CASES) {
+      const errs = validateComponentDef(c.def).errors;
+      ok(errs.some((e) => c.want.test(e)), `#3038 #5577 refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
+    }
+    let severalTexts = '';
+    try { figmaAnatomySet(withAction({ nests: 'badge', nesting: { kind: 'nest-fixed', variant: {} }, overrides: undefined })); } catch (e) { severalTexts = (e as Error).message; }
+    ok(/'action' pushes its label ink into 'badge', which draws \d texts .* must draw one/.test(severalTexts), `#3038 refuses a label ink on a nest that does not draw one text (${severalTexts || 'projected'})`);
   }
 
   // ---- #4017: THE CONTROLS WITH A LABEL AND AN ICON DRAW A BUTTON'S ICON — owner decision Q-FG3 A (2026-12-22) ----
@@ -52533,6 +52549,39 @@ arm: {
     '    row3 -> radio-row',
     '  message -> field-message',
   ]);
+  // #6546: the control at the right edge of a tile, and the first tile at the right of a line. One column keeps its order.
+  expectTree('Choice tile', memberOf(rtlSet(defOf('choice-tile')), 'selection=unchecked', 'indicator=radio', 'status=default', 'size=medium', 'state=rest'), [
+    'container row MAX/CENTER pad space/200|space/200',
+    '  content row MAX/MIN',
+    '    textStack column MIN/MAX',
+    '      visual',
+    '      texts column MIN/MIN',
+    '        label "Choice option"',
+    '        description "Supporting text"',
+    '    controlCell row CENTER/CENTER',
+    '      radioControl -> radio-control',
+  ]);
+  expectTree('Choice tile group, three across', memberOf(rtlSet(defOf('choice-tile-group')), 'columns=3', 'selection mode=single', 'status=default', 'size=medium'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    description "Supporting text"',
+    '  items column MIN/MAX',
+    '    line row MAX/MIN',
+    '      tile3 -> choice-tile',
+    '      tile2 -> choice-tile',
+    '      tile1 -> choice-tile',
+  ]);
+  expectTree('Choice tile group, one across', memberOf(rtlSet(defOf('choice-tile-group')), 'columns=1', 'selection mode=multiple', 'status=default', 'size=large'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    description "Supporting text"',
+    '  items column MIN/MAX',
+    '    stackedTile1 -> choice-tile',
+    '    stackedTile2 -> choice-tile',
+    '    stackedTile3 -> choice-tile',
+  ]);
   expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
     'panel column MIN/MIN pad space/0|space/0',
     '  header row MAX/MIN pad space/300|space/300',
@@ -52847,12 +52896,12 @@ arm: {
   ok(strayed.length === 0, `#5510 a part that does not say reverses keeps its order, alignment and sides${few(strayed)}`);
 
   // ---- #5510 PR 5: THE SETS A BRAND GETS, `rtlSets`, from its `rtlComponents` setting. EXPECTED is typed: the build plan's
-  // table (Q2 A, the two fields of Q-RC3 A, and Number input, #6544: 305 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
+  // table (Q2 A, the two fields of Q-RC3 A, Number input, #6544, and Choice tile and its group, Q-RC13 A: 401 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
   // Mutations, each failing by name: a nested name left as it was (`nameOf` returns `id`) → `#5510(i)`; `filled` out of
   // `RTL_STATES`, or Textarea's `cut` dropped → `#5510(h)`; `textAlignHorizontal` not set → `#5510(k)`; the incomplete check removed → `#5510(m)`;
   // any of `unstatedParts`' edge, stretched-row or slot clauses dropped → `#5510(m)`; `mirror` off a group's `items` → that group's tree and `#5510(m)`.
   {
-    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group'];
+    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'];
     const SWAP = { swapTarget: 'icon/placeholder' };
     const says = (f: () => unknown): string => { try { f(); return 'no refusal'; } catch (e) { return (e as Error).message; } };
     // One that is refused fails `#5510(m)` by name, and the rest are still built, so the refusal isn't a throw that hides the others.
@@ -52862,10 +52911,10 @@ arm: {
     const byName = new Map(full.map((x) => [x.name, x]));
     // (h) names and sizes
     const TABLE: Record<string, number> = { 'rtl/text-field': 36, 'rtl/select': 36, 'rtl/textarea': 72, 'rtl/password-field': 36, 'rtl/card-number-field': 36, 'rtl/number-input': 36, 'rtl/checkbox-row': 6, 'rtl/radio-row': 6, 'rtl/checkbox-group': 6,
-      'rtl/radio-group': 6, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
+      'rtl/radio-group': 6, 'rtl/choice-tile': 48, 'rtl/choice-tile-group': 48, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
     const counts = Object.fromEntries(full.map((x) => [x.name, x.plans.length]));
     const line = (r: Record<string, number>): string => Object.entries(r).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, v]) => `${k} ${v}`).join(', ');
-    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 305, `#5510(h) the ten components and their parts are the build plan's 305 variants (${line(counts)})`);
+    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 401, `#5510(h) the twelve components and their parts are the build plan's 401 variants (${line(counts)})`);
     const on = (name: string, axis: string): string => [...new Set(byName.get(name)!.plans.map((p) => p.coord[axis]))].join();
     ok(on('rtl/text-field', 'state') === 'rest,filled,disabled' && on('rtl/textarea', 'footer') === 'none,both' && on('_rtl/field-label', 'state') === 'rest,disabled',
       `#5510(h) fields are built at rest, filled and disabled, and Textarea with no footer or both (${on('rtl/text-field', 'state')} | ${on('rtl/textarea', 'footer')} | ${on('_rtl/field-label', 'state')})`);
@@ -52886,6 +52935,7 @@ arm: {
       'rtl/number-input': '_rtl/field-label _rtl/field-message flush-icon-button',
       'rtl/checkbox-row': 'checkbox-control', 'rtl/radio-row': 'radio-control',
       'rtl/checkbox-group': '_rtl/field-label _rtl/field-message rtl/checkbox-row', 'rtl/radio-group': '_rtl/field-label _rtl/field-message rtl/radio-row',
+      'rtl/choice-tile': 'checkbox-control radio-control', 'rtl/choice-tile-group': '_rtl/field-label _rtl/field-message rtl/choice-tile',
       '_rtl/field-label': '', '_rtl/icon/resize-grip': '' };
     const wrongNests = Object.entries(NESTS).map(([k, v]) => [k, byName.has(k) ? nestsOf(byName.get(k)!) : 'no such set', v] as const).filter(([, got, v]) => got !== v).map(([k, got]) => `${k}: ${got}`);
     ok(!wrongNests.length, `#5510(i) each set holds the right-to-left version of what it nests, and the same Checkbox control, Radio control and icons as before${few(wrongNests)}`);
@@ -52933,7 +52983,7 @@ arm: {
     }
     ok(!astray.length && nested >= 2000, `#5510(j) every nested name resolves to exactly one variant, over ${BRANDS.length} brands (${nested})${few(astray)}`);
     ok(!moved.length && compared >= 1000, `#5510(l) every member is the brand's own left-to-right one, mirrored and renamed, and nothing else (${compared})${few(moved)}`);
-    ok(sizesOf['fewer sizes']! < 305 && sizesOf.prism3 === 305, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
+    ok(sizesOf['fewer sizes']! < 401 && sizesOf.prism3 === 401, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
 
     // (k) text starts at the right
     const texts = full.flatMap((x) => x.plans.flatMap((p) => walk(p.root)).filter(([, n]) => n.type === 'TEXT').map(([, n]) => [x.name, n] as const));
@@ -52979,7 +53029,7 @@ arm: {
     const slipped = REFUSED.map(([what, f, want]) => [what, says(f), want] as const).filter(([, got, want]) => !got.includes(want)).map(([what, got]) => `${what}: ${got.slice(0, 120)}`);
     ok(!slipped.length, `#5510(m) each wrong rtlComponents setting is refused by name (${REFUSED.length})${few(slipped)}`);
     const enumOf = (JSON.parse(readFileSync(new URL('./schema/theme-schema.json', import.meta.url), 'utf8')) as any).properties.rtlComponents.items.enum as string[];
-    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the ten components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
+    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the twelve components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
 
     // (n) IT ADDS SETS AND NOTHING ELSE: no token, variable or style moves, and no left-to-right definition does.
     const emitted = (b: BrandInput): string => JSON.stringify([buildTree(brandTheme(b)).tree, figmaArtifacts(brandTheme(b)).artifacts.map((x) => [x.path, x.content])]);
@@ -60599,7 +60649,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const nests = sizeNests(componentDefs);
   ok(JSON.stringify(nests['flush-icon-button']?.small) === JSON.stringify(['Banner', 'Breadcrumb.Item', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
     `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
-  // Banner prefers Button neutral small, never needs it (owner, 2026-12-22): off, the action is the default Button.
+  // Banner nests the standard Button whatever the brand keeps of Button neutral (owner, 2026-12-22, #5047).
   const bannerAction = (cs: Record<string, string[]>): string[] => {
     const d = applySizePlan(componentDefs.find((x) => x.id === 'banner')!, resolveComponentSizes(cs, componentDefs));
     type N = { name: string; nestTarget?: string; nestPrefer?: string; nestVariant?: Record<string, string>; children?: N[] };
@@ -60608,7 +60658,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   };
   const neutralOff = bannerAction({ 'button-neutral': ['medium', 'large'] }), neutralOn = bannerAction({ 'button-neutral': ['small', 'medium'] });
   ok(neutralOff.join(' | ') === 'button/small, prefers nothing', `#5556: with Button neutral small off, Banner's action is a default Button small and prefers nothing (got ${neutralOff.join(' | ')})`);
-  ok(neutralOn.join(' | ') === 'button/small, prefers button-neutral', `#5556: with Button neutral small kept, Banner's action still prefers Button neutral (got ${neutralOn.join(' | ')})`);
+  ok(neutralOn.join(' | ') === 'button/small, prefers nothing', `#5047: with Button neutral small kept, Banner's action is still the standard Button small (got ${neutralOn.join(' | ')})`);
   // Refusals, by name.
   const refuse = (v: unknown, re: RegExp, what: string): void => {
     let e: string[] = [], threw = '';
@@ -61656,6 +61706,30 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   ok(pairs >= 220 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
 
+  // #6264: a pressed label moved to clear its wash takes hover to its side of rest. Steps typed here, and read in
+  // high contrast but for the last three, where nothing may move. MUTATIONS, one each: `if (second)` never taken → the rose and navy rows; pressed left on
+  // `to` → `rose light band 150,100,100`; `isHc(m)` dropped → the last three; no wash held → `rose tinted`. Hover's own wash is measured too, and
+  // no brand was found (5,040 labels) where the first step past rest doesn't clear it.
+  const ROSE = { l: 0.84, c: 0.02, h: 15 }, tinted = { outlineInteraction: 'solid-tint' }, washed = { outlineInteraction: 'overlay-neutral' };
+  const strongWash = made('strong-wash', { l: 0.293, c: 0.131, h: 175 }, { ...tinted, neutral: { hue: 311, chroma: 0.001 }, outlineWash: { hover: 30, pressed: 40 }, customModes: [{ name: 'night', base: 'dark' }] }).theme;
+  const LABELS: Array<[string, Theme, string, string, string]> = [
+    ['rose light band', made('rose', ROSE, washed).theme, 'hc-light', 'inverse.interactive.primary.text', '150,100,50'],
+    ['rose tinted light band, wash held', made('rose-tint', ROSE, tinted).theme, 'hc-light', 'inverse.interactive.primary.text', '150,250,25'],
+    ['navy tinted dark band', made('navy-tint', { l: 0.25, c: 0.05, h: 262 }, tinted).theme, 'hc-dark', 'inverse.interactive.primary.text', '850,900,950'],
+    ['one step left, so split', made('ink-tint', { l: 0.15, c: 0.005, h: 15 }, tinted).theme, 'hc-dark', 'interactive.primary.text', '50,150,25'],
+    ['strong wash, dark keeps its hover', strongWash, 'dark', 'inverse.interactive.primary.text', '800,700,850'],
+    ['strong wash, a custom dark mode keeps its hover', strongWash, 'night', 'inverse.interactive.primary.text', '800,700,850'],
+    ['picked rest, dark keeps its hover', made('own-rest', { l: 0.15, c: 0.02, h: 15 }, { ...washed, outlineWash: { hover: 20, pressed: 30 }, overrides: { dark: { 'interactive.primary.text.rest': { palette: 'primary', step: '200' } } } }).theme, 'dark', 'interactive.primary.text', '200,250,100'],
+  ];
+  const offLabels = LABELS.map(([name, t, mode, col, want]) => [name, steps(t, mode, col).join(), want]).filter(([, got, want]) => got !== want);
+  ok(offLabels.length === 0, `#6264 pressed past rest: hover goes the same way where the ramp has room for both (off: ${offLabels.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+  // An outline button's border and mark move with its hover label. MUTATION: `twins` empty for hover → both named.
+  const rose = resolveAllModes(made('rose', ROSE, washed).theme).find((m) => m.mode === 'hc-light')!.roles;
+  const apart = ['border', 'indicator'].map((x) => `${x} ${rose[`inverse.interactive.primary.${x}.hover`]?.path.split('.').pop()}`);
+  ok(apart.join() === 'border 100,indicator 100', `#6264 pressed past rest: the hover border and mark sit on the label's step (got ${apart.join()}, want 100)`);
+  // The rose tinted brand's light and dark hover wash is not strengthened to make room for that label. MUTATION: no wash held → named.
+  const washes = ['light', 'dark'].map((mode) => resolveAllModes(made('rose-tint', ROSE, tinted).theme).find((m) => m.mode === mode)!.roles['inverse.interactive.primary.subtle-fill.hover']!.alpha);
+  ok(washes.join() === '0.1,0.1', `#6264 pressed past rest: light and dark keep their hover wash (got ${washes.join()})`);
   const light = (extra: object) => resolveAllModes(made('own', NAVY, extra).theme).find((m) => m.mode === 'light')!.roles;
   const GREEN = [{ name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
   const at = (R: ReturnType<typeof light>, k: string) => R[k]!.path.split('.').slice(-2).join('.');

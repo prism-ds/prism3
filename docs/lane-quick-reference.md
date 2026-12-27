@@ -139,6 +139,8 @@ issue fills the template's Escape review.
 
 - Anything marked `DRAFT` (voice, UI strings, brand-facing naming, copy) goes to the owner as a
   question with options and a recommendation. Flag, don't pick, and never ship a DRAFT string.
+- Prism3 hasn't shipped: recommend the correct fix, not a weaker one that protects consumers
+  (`docs/30-versioning-and-compatibility.md`, Decided 2026-12-26).
 - Design decisions are the owner's: component API or identity, visual or behavioral design, new
   shapes, public-contract changes. A fix that turns out to carry one stops and flags.
 - File what you find outside your concern as its own issue, citing where it was found.
