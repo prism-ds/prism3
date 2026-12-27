@@ -335,6 +335,7 @@ import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { recordMade } from './src/made-properties';
 import { readFileSync } from 'node:fs';
 import { toastOwnText } from './toast-own-text';
+import { listItemOwnText } from './list-item-own-text';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
 let failed = 0;
@@ -387,7 +388,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     componentProps: o.componentProps,
     looseHost: o.looseHost,
     liveComponents: marks.length > 0,
-    compTexts: { button: { label: 'Label' }, ...o.compTexts },   // Banner colors the one text in it (#3038)
+    compTexts: { button: { label: 'Label' }, title: { 'title text': 'Title' }, ...o.compTexts },   // Banner colors the one text in it (#3038); Toast and List.Item set Title's (#2456)
   }) as any;
   // A provider logo the plans nest is a real 32×20 component: its slot locks to that proportion, which a name alone lacks.
   for (const name of marks) {
@@ -999,7 +1000,7 @@ const nestedWorld = async () => {
     vars: [...new Set([...item, ...list].flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]).concat('space/999'))],
     styles: [...new Set([...item, ...list].flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set([...item, ...list].flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...[...item, ...list].flatMap((p) => planComps(p.root))])].filter((c) => c !== 'list-item'),
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...[...item, ...list].flatMap((p) => planComps(p.root))])].filter((c) => c !== 'list-item'), compTexts: { title: { 'title text': 'Title' } },
     page, liveRoot: true, identities: true, scaleConstrained: true, wrapNode: figmaInstances(page),
   }) as any;
   const misses = [...(await applyComponentPlan(item, api)).misses, ...(await applyComponentPlan(list, api)).misses];
@@ -1174,14 +1175,14 @@ const recordOf = (m: Node) => JSON.parse(pdOfMember(m, BASELINE_KEY)) as { nodes
 // is the finding: a List member holds no text of its own (each is inside a List.Item instance, whose layers the record
 // does not walk), so no type family reaches List's record. Its 12 flags fit `#4070 nested/written before` instead.
 section('#4470 members — a theme that changes the type families is not a hand edit on CardNumberField or List');
-for (const [subject, nested, count] of [['list', ['list-item'], 12], ['card-number-field', ['field-label', 'field-message'], 84]] as const) {
+for (const [subject, nested, count] of [['list', ['title', 'list-item'], 12], ['card-number-field', ['field-label', 'field-message'], 84]] as const) {
   const all = [...nested, subject].map(plansOf), flat = all.flat();
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set(flat.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
     styles: [...new Set(flat.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(flat.flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...flat.flatMap((p) => planComps(p.root))])].filter((c) => !(nested as readonly string[]).includes(c)),
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...flat.flatMap((p) => planComps(p.root))])].filter((c) => !(nested as readonly string[]).includes(c)), compTexts: { title: { 'title text': 'Title' } },
     page, liveRoot: true, identities: true, scaleConstrained: true, wrapNode: figmaInstances(page),
   }) as any;
   const misses: string[] = [];
@@ -4092,34 +4093,34 @@ for (const [def, from, to] of PROPERTY_RENAMES_Q345) {
   ok(post.counts.current === post.counts.members && !post.properties.rename.length && !post.properties.add.length && !post.properties.remove.length, `property rename/settled: ${def}: a second dry run lists no property change (${JSON.stringify(post.properties)})`);
 }
 
-/* ── TEXT property rename (#3554, Q-CC19 A) ──────────────────────────────────────────────────────────────── */
-section('TEXT property rename — List.Item\'s `text` property becomes `label` in place, and a placed item keeps its typed text (#3554, Q-CC19 A)');
+/* ── TEXT property rename (#5577) ──────────────────────────────────────────────────────────────── */
+section('TEXT property rename — Field label\'s `↳ required marker` becomes `↳ required text` in place, and a placed label keeps its typed text (#3554, #5577)');
 {
   // Typed here, not read off COMPONENT_RENAMES: the ledger is the subject, so deleting the shipped entry fails this
   // section by name (`docs/34` shape 1).
-  const DEF = 'list-item', FROM = 'text', TO = 'label', TYPED = 'At least 12 characters';
+  const DEF = 'field-label', FROM = '↳ required marker', TO = '↳ required text', TYPED = '(required)';
   const planned = plansOf(DEF);
   const ref = (p: string): string => `"propertyRef":{"field":"characters","prop":${JSON.stringify(p)}}`;
-  // A file built before Q-CC19 A, by the real executor from the plans as they were: the item text's property was `text`.
+  // A file built before #5577, by the real executor from the plans as they were: the required text's property was `↳ required marker`.
   const old = planned.map((p) => JSON.parse(JSON.stringify(p).split(ref(TO)).join(ref(FROM))) as AnatomyPlan);
   ok(JSON.stringify(planned).includes(ref(TO)) && !JSON.stringify(old).includes(ref(TO)) && JSON.stringify(old).includes(ref(FROM)),
-    `premise: ${DEF}: the plans name the item text's property '${TO}', and the file was built from plans naming it '${FROM}'`);
+    `premise: ${DEF}: the plans name the required text's property '${TO}', and the file was built from plans naming it '${FROM}'`);
   const w = await world(DEF, old);
   const defs0 = w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>;
   const oldKey = Object.keys(defs0).find((k) => k.split('#')[0] === FROM)!;
-  ok(!!oldKey && defs0[oldKey].type === 'TEXT' && defs0[oldKey].defaultValue === 'List item',
-    `premise: ${DEF}: the set as built declares the TEXT property '${FROM}', default "List item" (${Object.keys(defs0).filter((k) => !k.includes('=')).join(', ')})`);
+  ok(!!oldKey && defs0[oldKey].type === 'TEXT' && defs0[oldKey].defaultValue === '*',
+    `premise: ${DEF}: the set as built declares the TEXT property '${FROM}', default "*" (${Object.keys(defs0).filter((k) => !k.includes('=')).join(', ')})`);
   const id = oldKey.slice(oldKey.lastIndexOf('#'));
-  // A designer's placed item with its own text: the value the rename must keep.
+  // A designer's placed label with its own text: the value the rename must keep.
   const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
   const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
   (inst.setProperties as (p: Record<string, string>) => void)({ [oldKey]: TYPED });
   const valueOf = (): unknown => Object.entries(inst.componentProperties as Record<string, { value: unknown }>).find(([k]) => k.endsWith(id))?.[1].value;
-  ok(valueOf() === TYPED, `premise: ${DEF}: the placed item reads "${TYPED}" under '${oldKey}' (${String(valueOf())})`);
+  ok(valueOf() === TYPED, `premise: ${DEF}: the placed label reads "${TYPED}" under '${oldKey}' (${String(valueOf())})`);
   const before = identityOf(w.set());
   const unclaimed = (await previewUpdate(w.host, [{ def: DEF, plans: planned }], undefined, [])).sets[0].properties;
   ok(unclaimed.remove.some((x) => x.name === FROM) && unclaimed.add.some((x) => x.name === TO) && !unclaimed.rename.length,
-    `premise: ${DEF}: with no ledger entry the dry run removes '${FROM}' and adds '${TO}', which would reset every placed item's text (${JSON.stringify(unclaimed)})`);
+    `premise: ${DEF}: with no ledger entry the dry run removes '${FROM}' and adds '${TO}', which would reset every placed label's text (${JSON.stringify(unclaimed)})`);
   // The engine's own ledger, so the shipped entry is what is under test.
   const pre = await previewUpdate(w.host, [{ def: DEF, plans: planned }]);
   const props = pre.sets[0].properties;
@@ -4131,7 +4132,7 @@ section('TEXT property rename — List.Item\'s `text` property becomes `label` i
   const named = Object.keys(defs1).filter((k) => !k.includes('=') && (k.split('#')[0] === TO || k.split('#')[0] === FROM));
   ok(named.length === 1 && named[0] === `${TO}${id}` && defs1[named[0]].type === 'TEXT',
     `TEXT property rename/in place: ${DEF}: one TEXT property, '${TO}' under the same id ${id}, and no '${FROM}' (${named.join(', ')})`);
-  ok(valueOf() === TYPED, `TEXT property rename/text kept: ${DEF}: the placed item still reads "${TYPED}", now under '${TO}' (${String(valueOf())})`);
+  ok(valueOf() === TYPED, `TEXT property rename/text kept: ${DEF}: the placed label still reads "${TYPED}", now under '${TO}' (${String(valueOf())})`);
   const after = identityOf(w.set());
   ok(after.set.join() === before.set.join() && [...before.members].every(([name, b]) => after.members.get(name)?.key === b.key && after.members.get(name)?.id === b.id), `TEXT property rename/keys: ${DEF}: the set and every member keep their keys and ids`);
   const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
@@ -7487,7 +7488,7 @@ section('icons — a set built with inline glyphs updates to icon instances, as 
 const OLD_TEXT: Record<string, string> = { small: 'type.body.sm.default', medium: 'type.body.md.default', large: 'type.body.lg.default' };
 const OLD_BOX: Record<string, string> = { small: 'control.size.sm.line-box', medium: 'control.size.md.line-box', large: 'control.size.lg.line-box' };
 const before3153 = (now: ComponentDef): ComponentDef => {
-  const tokens = Object.fromEntries(Object.entries(now.tokens).filter(([k]) => !/label-inset|description|indicator/.test(k)));
+  const tokens = Object.fromEntries(Object.entries(now.tokens).filter(([k]) => !/label-inset|help-text|indicator/.test(k)));
   for (const size of Object.keys(OLD_TEXT)) {
     if (tokens[`size.${size}.text`]) tokens[`size.${size}.text`] = OLD_TEXT[size];
     if (tokens[`size.${size}.control-box`]) tokens[`size.${size}.control-box`] = OLD_BOX[size];
@@ -7498,8 +7499,8 @@ const before3153 = (now: ComponentDef): ComponentDef => {
   parts.controlCell = { ...cell, height: 'size.{size}.control-box', layout: { ...cell.layout!, sizing: { ...cell.layout!.sizing, y: 'fixed' } } };
   parts.content = { ...parts.content, children: parts.content.children!.map((c) => (c === 'textStack' ? 'label' : c)) };
   const fp = now.figmaProperties!;
-  const { description: _dt, ...texts } = fp.texts ?? {};
-  const { description: _db, ...booleans } = fp.booleans ?? {};
+  const { helpText: _dt, ...texts } = fp.texts ?? {};
+  const { helpText: _db, ...booleans } = fp.booleans ?? {};
   return { ...now, tokens, anatomy: { ...a, parts }, figmaProperties: { ...fp, texts, booleans } } as ComponentDef;
 };
 
@@ -7628,8 +7629,8 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
   ok(shape.length === 0, `${ROW} rows3153/structure: every member but the skipped one: content holds [controlCell, textStack], the text column [label, description], the description hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(childNamed(m, 'content')).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   {
     const defs = w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>;
-    const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k));
-    const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k));
+    const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^help#/.test(k));
+    const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ help text#/.test(k));
     ok(!!bool && bool[1].defaultValue === false && !!text, `${ROW} rows3153/description: the set gains a description boolean, off by default, and its text property (${JSON.stringify(Object.keys(defs))})`);
   }
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
@@ -7652,7 +7653,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
   const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
   const old = {
-    ...def, paintKeys: undefined, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))), gap: GAP_WAS },
+    ...def, paintKeys: undefined, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/help-text|indicator/.test(k))), gap: GAP_WAS },
     anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
   } as unknown as ComponentDef;
   const newPlans = plansOf(GROUP);
@@ -7692,7 +7693,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   });
   ok(shape.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
-  ok(props.some(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k) && d.defaultValue === false) && props.some(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k)),
+  ok(props.some(([k, d]) => d.type === 'BOOLEAN' && /^help#/.test(k) && d.defaultValue === false) && props.some(([k, d]) => d.type === 'TEXT' && /^↳ help text#/.test(k)),
     `${GROUP} #${ISSUE} groups${ISSUE}/property: the set gains the description switch, off, and its text (${JSON.stringify(props.map(([k]) => k))})`);
   const post = (await previewUpdate(w.host, [{ def: GROUP, plans: newPlans }])).sets[0];
   ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
@@ -7706,7 +7707,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
   const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
   const old = {
-    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/help-text|indicator/.test(k))),
     anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
   } as unknown as ComponentDef;
   const newPlans = plansOf(ID);
@@ -7794,11 +7795,11 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   const { textStack: _t, description: _d, ...restParts } = a.parts;
   const { gap: rowGap, ...rowRest } = a.parts.row;
   const fp = def.figmaProperties!;
-  const { description: _dt, ...texts } = fp.texts ?? {};
-  const { description: _db, ...booleans } = fp.booleans ?? {};
+  const { helpText: _dt, ...texts } = fp.texts ?? {};
+  const { helpText: _db, ...booleans } = fp.booleans ?? {};
   const old = {
     ...def,
-    tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/help-text|indicator/.test(k))),
     anatomy: { ...a, parts: {
       ...restParts,
       row: { ...rowRest, layout: { ...rowRest.layout!, justify: 'start' }, children: ['content'] },
@@ -7854,8 +7855,8 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   });
   ok(shape.length === 0, `switch5435/structure: every member's row holds [textStack, controlCell], centered and space-between, the text column [label, description], the description hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: ${String(m.primaryAxisAlignItems)} [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const defs = w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>;
-  const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k));
-  const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k));
+  const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^help#/.test(k));
+  const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ help text#/.test(k));
   ok(!!bool && bool[1].defaultValue === false && !!text, `switch5435/description: the set gains a description boolean, off by default, and its text property (${JSON.stringify(Object.keys(defs))})`);
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
   ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `switch5435/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
@@ -11066,13 +11067,13 @@ section('Menu item — a set built around an empty trailing cell updates in plac
     `menu item/hand edits: an edited cell and an edited row keep their fill, and a submenu item with an edited cell is left as it is (${o.kept.length} kept, ${o.skipped.length} left)`);
 }
 
-section('List item — a set built with its text straight in the row takes the text cell in place (#6200)');
+section('List item — a set built with its own text straight in the row takes the text cell and the nested Title in place (#6200, #2456)');
 {
-  // THE FILE as `main` built it, typed here: the label in the row, the marker column one line tall at every type.
-  // MUTATION: `textCell` out of the def → `/premise`.
+  // THE FILE as `main` built it before #6200, typed here: the item's own label in the row, the marker column one line tall at
+  // every type. MUTATION: `textCell` out of the def → `/premise`.
   const DEF = 'list-item', next = plansOf(DEF);
   const LINE: Record<string, string> = { 'x-small': 'type/body/xs/line-box', small: 'control/size/sm/line-box', medium: 'control/size/md/line-box', large: 'control/size/lg/line-box' };
-  const old = next.map((p) => {
+  const old = figmaAnatomySet(listItemOwnText, { swapTarget: SWAP_TARGET }).map((p) => {
     const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
     delete (q.root as { firstLine?: unknown }).firstLine;
     q.root.children = q.root.children.map((c) => (c.name === 'textCell' ? c.children[0] : c));
@@ -11081,24 +11082,21 @@ section('List item — a set built with its text straight in the row takes the t
     box.counterAxisSizingMode = 'FIXED';
     return q;
   });
-  ok(next.length === 12 && next.every((p) => p.root.children.some((c) => c.name === 'textCell')) && old.every((p) => p.root.children.map((c) => c.name).join() === 'markerBox,label'),
-    'list item/premise: the 12 plans hold the text in a cell, and the file is built from plans that do not');
-  const w = await world(DEF, old, { extraVars: [...new Set(next.flatMap((p) => planBoundVars(p.root)))] });
-  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
-  const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
-  const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'label')!;
-  (inst.setProperties as (p: Record<string, string>) => void)({ [key]: 'Typed by hand' });
+  ok(next.length === 12 && next.every((p) => p.root.children.some((c) => c.name === 'textCell' && c.children.map((x) => x.name).join() === 'title')) && old.every((p) => p.root.children.map((c) => c.name).join() === 'markerBox,label'),
+    'list item/premise: the 12 plans hold a nested Title in a cell, and the file is built from plans that do not');
+  const w = await world(DEF, old, { extraVars: [...new Set(next.flatMap((p) => planBoundVars(p.root)))], extraComps: ['title'] });
   const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
   const edited = childNamed(membersOf(w.set())[1], 'label');
   edited.fills = JSON.parse(JSON.stringify(RED));
   const before = identityOf(w.set());
   const { pre, res } = await confirm(w, [{ def: DEF, plans: next }]);
-  const o = res.outcomes[0], after = identityOf(w.set());
-  const lost = [...before.members].flatMap(([n, b]) => { const now = new Set(after.members.get(n)?.kids.values()); return [...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${n}/${path}`); });
+  const o = res.outcomes[0], after = identityOf(w.set()), left = String(membersOf(w.set())[1].name);
+  const lost = [...before.members].flatMap(([n, b]) => { const now = new Set(after.members.get(n)?.kids.values()); return [...b.kids].filter(([path, id]) => !now.has(id) && (n === left || !/label#\d+$/.test(path))).map(([path]) => `${n}/${path}`); });
   ok(pre.sets[0].counts.add === 0 && pre.sets[0].counts.drop === 0 && after.set.join() === before.set.join() && lost.length === 0 && !o.misses.length && !o.content.length,
-    `list item/in place: every layer keeps its id, the text among them (${lost.length} lost: ${lost.slice(0, 2).join('; ')}; ${[...o.misses, ...o.content][0] ?? 'clean'})`);
-  ok((inst.componentProperties as Record<string, { value: unknown }>)[key]?.value === 'Typed by hand', 'list item/instance kept: the placed item keeps its text');
-  ok(JSON.stringify(edited.fills) === JSON.stringify(RED) && o.skipped.length === 1 && o.skipped[0].member === String(membersOf(w.set())[1].name),
+    `list item/in place: every layer but the text keeps its id (${lost.length} lost: ${lost.slice(0, 2).join('; ')}; ${[...o.misses, ...o.content][0] ?? 'clean'})`);
+  const untitled = membersOf(w.set()).filter((m) => m.name !== left && childNamed(childNamed(m, 'textCell'), 'title')?.type !== 'INSTANCE');
+  ok(o.updated.length === 11 && untitled.length === 0, `list item/written: the 11 variants nobody edited hold a nested Title in the cell (${o.updated.length} updated, ${untitled.length} without)`);
+  ok(JSON.stringify(edited.fills) === JSON.stringify(RED) && o.skipped.length === 1 && o.skipped[0].member === left,
     `list item/hand edit: a variant whose text layer was edited by hand is left as it is, and named (${JSON.stringify(o.skipped)}; ${o.kept.length} kept)`);
 }
 

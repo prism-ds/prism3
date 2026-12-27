@@ -1055,40 +1055,12 @@
     "description": {
       "components": [
         {
-          "id": "checkbox-group",
-          "type": "node"
-        },
-        {
-          "id": "checkbox-row",
-          "type": "node"
-        },
-        {
-          "id": "choice-tile",
-          "type": "node"
-        },
-        {
-          "id": "choice-tile-group",
-          "type": "node"
-        },
-        {
           "id": "dialog",
           "type": "node"
         },
         {
           "id": "menu-item",
           "type": "string"
-        },
-        {
-          "id": "radio-group",
-          "type": "node"
-        },
-        {
-          "id": "radio-row",
-          "type": "node"
-        },
-        {
-          "id": "switch-row",
-          "type": "node"
         }
       ],
       "types": [
@@ -1801,6 +1773,22 @@
           "type": "string | node"
         },
         {
+          "id": "checkbox-group",
+          "type": "node"
+        },
+        {
+          "id": "checkbox-row",
+          "type": "node"
+        },
+        {
+          "id": "choice-tile",
+          "type": "node"
+        },
+        {
+          "id": "choice-tile-group",
+          "type": "node"
+        },
+        {
           "id": "code-input",
           "type": "string | node"
         },
@@ -1817,6 +1805,14 @@
           "type": "string | node"
         },
         {
+          "id": "radio-group",
+          "type": "node"
+        },
+        {
+          "id": "radio-row",
+          "type": "node"
+        },
+        {
           "id": "search-field",
           "type": "string | node"
         },
@@ -1829,6 +1825,10 @@
           "type": "string | node"
         },
         {
+          "id": "switch-row",
+          "type": "node"
+        },
+        {
           "id": "text-field",
           "type": "string | node"
         },
@@ -1838,6 +1838,7 @@
         }
       ],
       "types": [
+        "node",
         "string | node"
       ],
       "valueSets": []
@@ -7846,7 +7847,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "description is declared by checkbox-group, checkbox-row, choice-tile, choice-tile-group, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, number-input, password-field, search-field, select, slider, text-field, textarea"
+      "detail": "description is declared by dialog, menu-item; helpText by card-number-field, checkbox-group, checkbox-row, choice-tile, choice-tile-group, code-input, counter, number-input, password-field, radio-group, radio-row, search-field, select, slider, switch-row, text-field, textarea"
     },
     {
       "kind": "synonyms",

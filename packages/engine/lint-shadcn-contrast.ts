@@ -194,7 +194,7 @@ const PAGE_GROUNDS = ['background', 'card', 'popover'] as const;
 export const textUses = (pin: ShadcnClasses): Readonly<Record<string, TextUse>> => ({
   'error text': { html: '<p id="p" class="text-destructive">x</p>', grounds: PAGE_GROUNDS, role: 'color.text.danger' },
   'invalid field label': { html: '<div data-invalid="true" class="data-[invalid=true]:text-destructive"><label id="p">x</label></div>', grounds: PAGE_GROUNDS },
-  'text link': { html: '<a id="p" href="#x" class="text-primary">x</a>', grounds: PAGE_GROUNDS, role: 'color.text.link.default' },
+  'text link': { html: '<a id="p" href="#x" class="text-primary">x</a>', grounds: PAGE_GROUNDS, role: 'color.text.link.rest' },
   'link button': { html: `<button id="p" class="${pin.styles[pin.defaultStyle]!.button.variant.link}">x</button>`, grounds: PAGE_GROUNDS },
   'Alert description': { html: '<div class="*:data-[slot=alert-description]:text-destructive/90"><div id="p" data-slot="alert-description">x</div></div>', grounds: ['card'] },
   'menu Delete': { html: `<div id="p" tabindex="-1" data-variant="destructive" class="${MENU_ITEM}">x</div>`, grounds: ['popover'] },

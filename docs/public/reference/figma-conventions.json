@@ -1697,11 +1697,11 @@
             "type": "TEXT"
           },
           {
-            "name": "description",
+            "name": "help",
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ description text",
+            "name": "↳ help text",
             "type": "TEXT"
           }
         ],
@@ -1744,11 +1744,11 @@
         ],
         "properties": [
           {
-            "name": "description",
+            "name": "help",
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ description text",
+            "name": "↳ help text",
             "type": "TEXT"
           }
         ],
@@ -1830,11 +1830,11 @@
             "type": "TEXT"
           },
           {
-            "name": "description",
+            "name": "help",
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ description text",
+            "name": "↳ help text",
             "type": "TEXT"
           }
         ],
@@ -1877,11 +1877,11 @@
         ],
         "properties": [
           {
-            "name": "description",
+            "name": "help",
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ description text",
+            "name": "↳ help text",
             "type": "TEXT"
           }
         ],
@@ -1951,11 +1951,11 @@
             "swapTarget": "icon/placeholder"
           },
           {
-            "name": "description",
+            "name": "help",
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ description text",
+            "name": "↳ help text",
             "type": "TEXT"
           }
         ],
@@ -2009,11 +2009,11 @@
         ],
         "properties": [
           {
-            "name": "description",
+            "name": "help",
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ description text",
+            "name": "↳ help text",
             "type": "TEXT"
           }
         ],
@@ -2093,11 +2093,11 @@
             "type": "TEXT"
           },
           {
-            "name": "description",
+            "name": "help",
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ description text",
+            "name": "↳ help text",
             "type": "TEXT"
           }
         ],
@@ -2745,10 +2745,6 @@
           }
         ],
         "properties": [
-          {
-            "name": "label",
-            "type": "TEXT"
-          },
           {
             "name": "number",
             "type": "TEXT"

@@ -132,9 +132,9 @@ export const switchControl: ComponentDef = {
   tileGlyph: TILE_GLYPHS['switch-control'],
   summary: 'Switch track, thumb and focus ring. Nested by a switch row; no label.',
   description:
-    'The atomic switch control — the painted pill track, its traveling thumb and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies (off and on differ by thumb position, track color and stroke; in the error status, by thumb position and track color; when disabled, by thumb position and stroke), the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.',
+    'The atomic switch control — the painted pill track, its traveling thumb and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies (off and on differ by thumb position, track color and stroke; in the error status, by thumb position and track color; when disabled, by thumb position and stroke), the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.',
 
-  // The atom's surface, not the field's. No `label`, no `description`, no form wiring — those are the
+  // The atom's surface, not the field's. No `label`, no `helpText`, no form wiring — those are the
   // Row's.
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The on/off appearance. Driven by the host row — a bare Switch.Control is styled by the coordinate, not wired to state here. The flip is immediate by the Row\'s contract; this atom only renders the two positions.' },
@@ -408,7 +408,7 @@ export const switchControl: ComponentDef = {
       'Put the focus ring on the thumb — it moves, so the indicator would travel with it',
       'Hardcode "On"/"Off" text beside the control — thumb position and the role announcement carry it',
     ],
-    contentGuidelines: 'The atom has no copy of its own; all label, description and error text belongs to the row that composes it.',
+    contentGuidelines: 'The atom has no copy of its own; all label, helper and error text belongs to the row that composes it.',
   },
 
   ai: {

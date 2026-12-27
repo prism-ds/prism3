@@ -74,7 +74,7 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{pds3.core.palette.success.250}",
+          "$value": "{pds3.core.palette.success.300}",
           "$description": "Bold success fill — clears 7:1 on `background.secondary`"
         },
         "warning": {
@@ -180,10 +180,10 @@
           "$description": "Text on a solid info fill — 4.5:1"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.brand-b-primary.250}",
-            "$description": "Link text — default, 7:1 on `background.secondary`"
+            "$description": "Link text — rest, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -221,7 +221,7 @@
         "tertiary": {
           "$type": "color",
           "$value": "{pds3.core.palette.neutral.025}",
-          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on every page and surface tier"
+          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on the surfaces a form field's border does"
         },
         "brand": {
           "$type": "color",
@@ -321,10 +321,10 @@
           "$description": "Icon on a solid info fill — 4.5:1"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.brand-b-primary.250}",
-            "$description": "Link icon — default, 7:1 on `background.secondary`"
+            "$description": "Link icon — rest, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
@@ -456,12 +456,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6863,
-                  0.6745,
-                  0.9922
+                  0.7098,
+                  0.6941,
+                  0.9843
                 ],
                 "alpha": 0.102,
-                "hex": "#afacfd"
+                "hex": "#b5b1fb"
               },
               "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -470,12 +470,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6863,
-                  0.6745,
-                  0.9922
+                  0.7098,
+                  0.6941,
+                  0.9843
                 ],
                 "alpha": 0.2,
-                "hex": "#afacfd"
+                "hex": "#b5b1fb"
               },
               "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -484,12 +484,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6863,
-                  0.6745,
-                  0.9922
+                  0.7098,
+                  0.6941,
+                  0.9843
                 ],
                 "alpha": 0.102,
-                "hex": "#afacfd"
+                "hex": "#b5b1fb"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -602,12 +602,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.9137,
-                  0.6353,
-                  0.6
+                  0.9176,
+                  0.6588,
+                  0.6275
                 ],
                 "alpha": 0.102,
-                "hex": "#e9a299"
+                "hex": "#eaa8a0"
               },
               "$description": "destructive interactive subtle fill — hover (the destructive fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -616,12 +616,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.9137,
-                  0.6353,
-                  0.6
+                  0.9176,
+                  0.6588,
+                  0.6275
                 ],
                 "alpha": 0.2,
-                "hex": "#e9a299"
+                "hex": "#eaa8a0"
               },
               "$description": "destructive interactive subtle fill — pressed (the destructive fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -630,12 +630,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.9137,
-                  0.6353,
-                  0.6
+                  0.9176,
+                  0.6588,
+                  0.6275
                 ],
                 "alpha": 0.102,
-                "hex": "#e9a299"
+                "hex": "#eaa8a0"
               },
               "$description": "destructive interactive subtle fill — selected (the destructive fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -998,7 +998,7 @@
           },
           "brand": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.700}",
+            "$value": "{pds3.core.palette.brand-b-primary.650}",
             "$description": "brand text — 7:1 on `inverse.background.secondary` and on its own tint"
           },
           "success": {
@@ -1022,10 +1022,10 @@
             "$description": "info text — 7:1 on `inverse.background.secondary` and on its own tint"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.brand-b-primary.600}",
-              "$description": "Link text on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+              "$description": "Link text on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
@@ -1114,7 +1114,7 @@
           },
           "brand": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.700}",
+            "$value": "{pds3.core.palette.brand-b-primary.650}",
             "$description": "brand icon — 7:1 on `inverse.background.secondary` and on its own tint"
           },
           "success": {
@@ -1138,10 +1138,10 @@
             "$description": "info icon — 7:1 on `inverse.background.secondary` and on its own tint"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.brand-b-primary.600}",
-              "$description": "Link icon on an inverse surface — default, 7:1 on `inverse.background.secondary`"
+              "$description": "Link icon on an inverse surface — rest, 7:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",

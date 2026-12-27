@@ -14,3 +14,4 @@ Start with figma_status, then figma_run `context`. Full rules: prism3://skills/p
 After a run the owner started from the panel, or when they mention Activity or a result, run `activity` instead of asking them to paste it.
 A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace.
 Save each `scan-facts` slice with figma_run's `saveTo`, to a file under the bridge's `--save-root`, instead of copying it out of the reply.
+Name the file in every command that can write: figma_run's `file`, as `talkingTo` in figma_status gives it. The connection moves to another file when a person closes the first. An answer that carries `fileChanged` says it moved: check which file you mean before you go on.

@@ -33,6 +33,7 @@ import { restorePlacement, stripPlacement } from './window-place';
 import type { Point, WindowAt } from './window-place';
 import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold, DocsState } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
+import { createUndoStep } from './undo-step';
 import { announces, agentDoneNotice } from './agent-run-notice';
 import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
@@ -212,7 +213,7 @@ const sendHistory = (): void => { postToUi({ type: 'history-kept', runs: keptHis
 const keepHistory = (run: unknown): void => {
   try {
     const next = keepRun(readRecord(figma.root, HISTORY_KEY), run, runner(), ENGINE_VERSION);
-    if (next !== null) writeRecord(figma.root, HISTORY_KEY, next);
+    if (next !== null) { writeRecord(figma.root, HISTORY_KEY, next); undo.wrote(); }
   } catch { /* not written: History keeps it for this session only */ }
 };
 const DEFAULT_SIZE = { width: 1280, height: 900 };
@@ -264,6 +265,7 @@ const fileId = (make: boolean): string | null => {
     if (was || !make) return was || null;
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     writeRecord(figma.root, FILE_ID_KEY, id);
+    undo.wrote();
     return id;
   } catch { return null; }
 };
@@ -1350,6 +1352,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // The real `PageNode` (same #1561 reasoning as `targetPage` above), which satisfies `HeaderPage`.
       // Keyed by the header it labels (#3172): a block with its own header is labeled beside its page's.
       if (page) landed(headerOver(target.id, page.name, componentDefs)?.key ?? page.name, { page: page as unknown as PageNode, defId: target.id });
+      // #2456: Figma lists a property a set just gained on its instances only from its next turn (JOB 128), so the thread goes
+      // back before a set that nests this one writes it: List item sets the text of the Title built just before it.
+      await hand.every();
       return built;
     };
     // NESTED COMPONENTS FIRST (#1633) — every def this one nests or swaps to that the file does not hold yet
@@ -1401,6 +1406,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // ordering is `verdictBeforeSettle`'s, and its header says why it is a named function with a test.
     // #3467 Q5 A: read here, before the settle, because the verdict below is posted synchronously.
     const fix = await docBlockFixOf(furniture);
+    restampQuiet();   // #6717: here, not after the probe: it writes, and the undo step closes with the verdict
     const settleMs = await verdictBeforeSettle(measureSettle, () => {
       // #4185 B: the screen gets a count, never the list: a starved file can produce one miss per binding per
       // member. The lines go to the console (every one) and the in-memory run log (at most REASONS_MAX).
@@ -1485,6 +1491,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // console telemetry) writes nothing. The panel posts its next set the moment this verdict lands (#2700), and
       // Update file its update step; held through the probe, that post was refused and the run never ended.
       guard.release('build-components');
+      undo.end();   // #6717: the probe can run for seconds, and an edit made meanwhile is the person's own
     });
     // BOTH CONSOLE BLOCKS RUN AFTER THE AWAIT, deliberately. They are the only two things left that need
     // the settle number, and keeping them out of the sampling window matters: a `console.log` is
@@ -1571,6 +1578,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           [(e as Error)?.message ?? String(e), ...(partial ? [partialWriteItem(partial)] : [])])],
       }, sink);
     }
+  } finally {
+    if (!verdictPosted) restampQuiet();   // a build that landed no set still records the others, as every write does
   }
 };
 
@@ -1897,7 +1906,7 @@ const panelsAddedNow = async (): Promise<OutputChoice> => {
   if (newerFileMessage(figma.root)) return usageOf(docSettingsNow());
   // #4809 review must-fix 1: and Docs is told, so it never holds a stale "not added" for a file whose record now says added
   // (its next save could not lower it, `saveDocSettings`, but it would show the add meanwhile).
-  try { writeDocSettings(figma.root, docsBase()); postToUi({ type: 'doc-settings', settings: docSettingsNow() }); } catch { /* decided again by the next run */ }
+  try { writeDocSettings(figma.root, docsBase()); undo.wrote(); postToUi({ type: 'doc-settings', settings: docSettingsNow() }); } catch { /* decided again by the next run */ }
   return usageOf(docSettingsNow());
 };
 /** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while usage panels are added (#4809). While
@@ -2059,11 +2068,12 @@ const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: 
   // names, else "new" (#4926's rule: new means the queue changed). Read before the write; a refused write shows none.
   const was = readQueue(queueRoot());
   const kind = ids.some((id) => !was.includes(id)) ? 'new' : 'again';
-  try { setQueued(queueRoot(), on ? ids.filter(queueable) : ids, on); if (add && on) addNoticeOf(kind); } catch (e) { error = (e as Error)?.message ?? String(e); }
+  try { setQueued(queueRoot(), on ? ids.filter(queueable) : ids, on); if (ids.length) undo.wrote(); if (add && on) addNoticeOf(kind); } catch (e) { error = (e as Error)?.message ?? String(e); }
   let present: readonly string[] = [];
   try {
     present = presentCache ?? await presentDefs();
-    clearQueued(queueRoot(), staleOf(readQueue(queueRoot()), queueable, present));
+    const stale = staleOf(readQueue(queueRoot()), queueable, present);
+    if (stale.length) { clearQueued(queueRoot(), stale); undo.wrote(); }
   } catch { /* the next write clears them */ }
   // #4994 PR B: through the caller's sink: the panel's channel, or an agent's `add-queue`, whose verdict it is.
   // A refused write fails an agent's `add-queue` (review of #5005, S4): the dispatcher reads only `ok`. The panel ignores it.
@@ -3514,6 +3524,8 @@ const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refus
 };
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
 const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).commitUndo?.(); } catch { /* no undo history to close */ } };
+/** #6717: and the step a write leaves, so a person's next edit is its own (`undo-step.ts`). */
+const undo = createUndoStep(commitUndo, () => guard.busy());
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
     if (!writes(cmd, confirm ? confirm(...a) : undefined)) return fn(...a);
@@ -3529,7 +3541,8 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     // #4158: Figma keeps a plugin's actions in one undo step until `commitUndo`, so with the panel open across runs (or an
     // agent's command after one) a single undo would also take back the run before. Committing as a write starts closes
     // what came before it as its own step, and the run itself stays one step, as `write-components.ts` intends.
-    return guard.run(cmd, () => { commitUndo(); return fn(...a); }).finally(() => { presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
+    // #6717: and its end closes its own, however it ended.
+    return guard.run(cmd, () => { undo.start(); return fn(...a); }).finally(() => { undo.end(); presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
   };
 
 /**
@@ -3723,6 +3736,7 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
   }
   try {
     saveDocSettings(figma.root, settings, legacyHasPanels ?? false, legacyHasCover);
+    undo.wrote();
     // Read back, so choices the save left undecided still show as the file's own specs and cover decide them (#5410, #5414).
     sink.post({ type: 'doc-settings', settings: docSettingsNow() });
     // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
@@ -3814,7 +3828,7 @@ const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult
 
 export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
-  buildComponents: thenTellSet(guarded('build-components', thenRestamp(buildComponents))),
+  buildComponents: thenTellSet(guarded('build-components', buildComponents)),
   fileSetup: guarded('file-setup', fileSetup),
   styleGuide: guarded('style-guide', styleGuide),
   prune: guarded('prune', prune, (confirm) => confirm),
@@ -3850,6 +3864,8 @@ export const ACTIONS: AgentActions = {
 let agentCmd: string | null = null;
 /** Whether that command is an update's check: it writes nothing, reads no Stop and runs to its end (#4994). */
 let agentCheck = false;
+/** #6717: whether the last agent command was one that writes, so its stored result closes with the run or, late, by itself. */
+let agentWrote = false;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: { cancel: () => void } | null } | null = null;
 /** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
@@ -3885,9 +3901,10 @@ const dispatch = createDispatcher({
   // notice says it is running and that closing Prism3 stops it; the notice stays up until its result is written.
   onStart: (id, cmd, apply, def, confirm) => {
     agentCmd = cmd;
+    if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && cmd === 'run-code' && !guard.busy()) undo.start();   // #6717: its code may write
     agentCheck = (cmd === 'update-file' || cmd === 'update-components') && confirm !== true;
     agentStop.start(id);
-    const busy = announces(cmd, confirm === true);
+    const busy = agentWrote = announces(cmd, confirm === true);
     postToUi({ type: 'agent-started', id, cmd, ...(apply ? { apply: true as const } : {}), ...(cmd === 'build-components' ? { def: def ?? button.id } : {}),
       ...(busy ? { busy: true as const } : {}) });
     if (busy) {
@@ -3895,7 +3912,7 @@ const dispatch = createDispatcher({
       announced = { id, cmd, notice: sayNotice('agent-running', [cmd]) };
     }
   },
-  onFinish: (id, cmd) => { agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
+  onFinish: (id, cmd) => { if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && cmd === 'run-code') undo.end(); agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
   // #4992 S5 (B9): a run a person stopped short from the drawer answers `stopped: { by: 'person', at }`.
   stopped: (id) => agentStop.result(id),
   // #1957, #3697 R7: an agent's write is declined before it starts while any write holds the file.
@@ -3995,6 +4012,7 @@ export const agentLink = createAgentLink({
   commands: () => acceptedCommands(),
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+  onStored: () => { if (agentWrote) undo.wrote(); },
   onState: (state) => {
     postToUi({ type: 'agent-link-state', state });
     // #2368: the announced run's result is written once the link publishes it as its last command: its start notice
@@ -4008,7 +4026,7 @@ export const agentLink = createAgentLink({
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
 // nobody is listening rather than waiting on a poll that will never come.
-figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } });
+figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } undo.flush(); });
 
 onUiMessage((msg: UiToMain) => {
   switch (msg.type) {
@@ -4247,7 +4265,7 @@ onUiMessage((msg: UiToMain) => {
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
       { const newer = newerRefusal('style-guide', false); if (newer) { uiSink.post(newer); return; } }
-      void guard.run('style-guide', () => styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink)).finally(docsAgain);
+      void guard.run('style-guide', () => { undo.start(); return styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink); }).finally(() => { undo.end(); docsAgain(); });
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.

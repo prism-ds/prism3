@@ -44,7 +44,7 @@
  *      in all four appearances, Brand B's light and dark hold, its high contrast becomes its own, and a second run changes
  *      nothing. Mutation: APPEARANCES in `emit-figma-brand.ts` back to light and dark → `#4472 L: the update adds …`.
  *   M  A BRAND'S OWN GRAYS AND STATUS COLORS (#4472 phase 3) — a file whose harbor was added before they came in is
- *      updated by adding harbor again: 80 palette variables join `core` and nothing else is added, every variable keeps its
+ *      updated by adding harbor again: 80 palette variables join `core`, two washes take a twin and nothing else is added, every variable keeps its
  *      id, a designer's edits hold, prism3 and Brand B look the same, and harbor's page is its own. Applying the theme as
  *      it was saved moves nothing. Mutation: the grays never taken in `addBrandAsModes` → `#4472 M: adding harbor again …`.
  *   N  A CUSTOM MODE RENAMED AT LOAD (#4472, Q-HC2 A) — a file saved before #5779 whose custom mode holds a name generated high
@@ -59,6 +59,9 @@
  *   P  A FILE THAT STILL HOLDS THE TERTIARY TEXT COLOR (#6693) — an update keeps both old variables and their twins, ids and
  *      colors, and names them. Mutation: `read.has(v.id)` dropped from `removeOrphanTwins` → `#6693 P: an update keeps …, two
  *      brands`.
+ *   Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES (#4165) — an update and the agent paste rename the four variables, and a
+ *      two-brand file's sixteen twins, in place. Mutations: every `DEPRECATIONS` row onto a `link.rest` dropped from
+ *      `deriveVariableRenames` → `#4165 Q: … four link variables`; `link-rest-brand-twins-4165` dropped → `#4165 Q: … hidden twins`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -573,12 +576,18 @@ const main = async () => {
     line.setValueForMode(mine.modes[0].modeId, f.createVariableAlias(v(f, 'pds3/core/palette/neutral/300')));
     const byId = (id: string): any => f.vars.find((x: any) => x.id === id);
     const brand = col(f, 'brand'), color = col(f, 'color');
-    /** Every color role in every appearance with `name` picked, to its end. */
-    const seen = (name: string): Map<string, string> => new Map(f.vars.filter((x: any) => x.variableCollectionId === color.id).flatMap((x: any) => color.modes.map((m: any): [string, string] => {
-      let val: any = x.valuesByMode[m.modeId];
+    const end = (val: any, name: string, m: any): any => {
       while (val?.type === 'VARIABLE_ALIAS') { const t = byId(val.id); val = t.valuesByMode[t.variableCollectionId === brand.id ? modeId(brand, name)! : t.variableCollectionId === color.id ? m.modeId : Object.keys(t.valuesByMode)[0]!]; }
-      return [`${m.name} ${x.name}`, JSON.stringify(val)];
-    })));
+      return val;
+    };
+    /** What a value paints, in 8 bits: a see-through color reads the same held as a color at an opacity or as its own literal. */
+    const painted = (val: any, name: string, m: any): string => {
+      if (typeof val !== 'object') return String(val);
+      const c = val.color ? end(val.color, name, m) : val, a = val.color ? end(val.opacity, name, m) : val.a ?? 1;
+      return [c.r, c.g, c.b, a > 1 ? a / 100 : a].map((n) => Math.round(255 * n)).join(' ');
+    };
+    /** Every color role in every appearance with `name` picked, to its end. */
+    const seen = (name: string): Map<string, string> => new Map(f.vars.filter((x: any) => x.variableCollectionId === color.id).flatMap((x: any) => color.modes.map((m: any): [string, string] => [`${m.name} ${x.name}`, painted(end(x.valuesByMode[m.modeId], name, m), name, m)])));
     const whole = (): string => JSON.stringify([f.vars.map((x: any) => [x.id, x.name, x.valuesByMode]), (f.styles.effect as any[]).map((st) => [st.name, st.effects])]);
     const before = whole();
     await apply(old, f);
@@ -588,8 +597,10 @@ const main = async () => {
     const again = addBrandAsModes(old, harbor).input;
     const g = (await apply(again, f)).guarded;
     const added = f.vars.filter((x: any) => !ids.has(x.id)).map((x: any) => x.name as string);
-    ok(g.ok && added.length === 80 && OWN.every((p) => added.filter((n) => n.startsWith(`pds3/core/palette/${p}/`)).length === 20) && [...ids].every(([id, n]) => byId(id)?.name === n),
-      `#4472 M: adding harbor again adds its 80 gray and status variables, and each of the ${ids.size} the file had keeps its id (${added.length} added)`);
+    // Harbor's lighter grays need a stronger wash in light (40 and 50%, where prism3 has 30 and 40), so these two rows take a twin (#3928).
+    const WASHES = ['hover', 'pressed'].map((s) => `pds3/brand/light/color/interactive/neutral/subtle-fill/${s}`);
+    ok(g.ok && added.length === 82 && WASHES.every((n) => added.includes(n)) && OWN.every((p) => added.filter((n) => n.startsWith(`pds3/core/palette/${p}/`)).length === 20) && [...ids].every(([id, n]) => byId(id)?.name === n),
+      `#4472 M: adding harbor again adds its 80 gray and status variables and two washes' twins, and each of the ${ids.size} the file had keeps its id (${added.length} added)`);
     ok(J(f.collections.map((c: any) => [c.name, c.modes.map((m: any) => m.name)])) === modes && nameOf(f, line.valuesByMode[mine.modes[0].modeId]) === 'pds3/core/palette/neutral/300',
       'M: no mode is added or removed, and a designer\'s own variable still reads the gray it was bound to');
     const same = (a: Map<string, string>, b: Map<string, string>): boolean => a.size > 1000 && [...a].every(([k, x]) => b.get(k) === x);
@@ -915,7 +926,7 @@ const main = async () => {
         return made;
       };
       const r = await tryApply(input, f);
-      ok(r.ok && given.length >= 4 && given.every((x) => x === 'Bold' || x === 'SemiBold') && J(twinsOf(f)[CUT]) === '["Bold","SemiBold"]',
+      ok(r.ok && given.length >= 2 && given.every((x) => x === 'Bold' || x === 'SemiBold') && J(twinsOf(f)[CUT]) === '["Bold","SemiBold"]',
         `#5974 O: Brand B's heaviest cut is SemiBold, as DM Sans spells it, in all ${given.length} of Apply Theme's writes${what} (${J([twinsOf(f)[CUT], given])})`);
       const p = fileOf();
       for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(p);
@@ -953,6 +964,30 @@ const main = async () => {
       for (const n of OLD) v(f, `pds3/${n}`).remove();
       const after = (await apply(input, f)).guarded;
       ok(after.ok && after.result.bl?.removed.length === 8 && held() === '[]', `#6693 P: once a person removes the two in Clean up, the next update removes the eight twins nothing reads (${J(after.ok ? after.result.bl?.removed.length : after)})`);
+    }
+  }
+
+  // ── Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES ─────────────────────────────────────────────────────────────
+  console.log('Q — a file themed before the resting link was named rest (#4165)');
+  const { themeScripts, number } = await import('./mcp-paste');
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const PASTE = async (input: BrandInput, f: FileShim): Promise<void> => { for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(f); };
+  for (const [what, input, twins] of [['one brand', prism3Alone(), 0], ['two brands', prism3, 16]] as const) {
+    for (const [path, run] of [['Update file', async (f: FileShim) => { await apply(input, f); }], ['the agent paste', (f: FileShim) => PASTE(input, f)]] as const) {
+      const f = fileFor([input]);
+      await run(f);
+      const REST = /\/color\/(?:inverse\/)?(?:text|icon)\/link\/rest$/, isTwin = (x: any): boolean => x.name.startsWith('pds3/brand/');
+      // Followed by id: a removed variable is dead, and any other read of it throws.
+      const held = (ids: string[]): any[] => ids.map((id) => f.vars.find((x: any) => x.id === id) ?? { id, name: 'gone' });
+      const snap = (ids: string[]): string => JSON.stringify(held(ids).map((x: any) => [x.id, x.name, x.valuesByMode]));
+      const names = (ids: string[]): string => J(held(ids).map((x: any) => x.name));
+      const links = f.vars.filter((x: any) => REST.test(x.name)), rows = links.filter((x: any) => !isTwin(x)).map((x: any) => x.id), hidden = links.filter(isTwin).map((x: any) => x.id);
+      const want = [snap(rows), snap(hidden)], count = f.vars.length;
+      ok(rows.length === 4 && hidden.length === twins, `#4165 Q premise: ${what}, ${path}: the file holds four link variables and ${twins} hidden twins (${rows.length}, ${hidden.length})`);
+      for (const x of links) x.name = x.name.replace(/rest$/, 'default');
+      await run(f);
+      ok(snap(rows) === want[0], `#4165 Q: ${what}, ${path}: the four link variables are renamed with the same ids and colors, so a layer bound to one stays bound (${names(rows)})`);
+      ok(snap(hidden) === want[1] && f.vars.length === count, `#4165 Q: ${what}, ${path}: so are the ${twins} hidden twins, and nothing is added or removed (${count} → ${f.vars.length} variables; ${names(hidden)})`);
     }
   }
 

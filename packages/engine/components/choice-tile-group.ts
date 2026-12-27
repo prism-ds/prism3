@@ -6,7 +6,7 @@
  *
  * Owner decisions, 2026-12-22 (#3102): Q3102.1 A the names; Q3102.2 A `selectionMode`; Q3102.3 A it is set here only;
  * Q3102.7 A `columns` is a Figma variant, 3 by default; Q3102.9 A three sizes; and on a small screen the
- * columns follow the content, one with descriptions and two without. 2026-12-23 (#5905, question 3 B): one column joins 2, 3
+ * columns follow the content, one with helper text and two without. 2026-12-23 (#5905, question 3 B): one column joins 2, 3
  * and 4, so a phone screen has a variant of its own.
  *
  * EQUAL COLUMNS WITHOUT A GRID. The projector has rows and columns, not a grid. So the `items` slot is a column of
@@ -18,7 +18,7 @@
  * under the last. Three are drawn, as Radio.Group and Checkbox.Group draw three rows. They are parts of their own because a
  * tile that grows along a line cannot grow down a column that hugs; Button group's stacked buttons are the precedent.
  *
- * AN OPTIONAL DESCRIPTION under the question (#6509, owner decision 12 A on #5905), off by default: Radio.Group's and
+ * OPTIONAL HELPER TEXT under the question (#6509, owner decision 12 A on #5905), off by default: Radio.Group's and
  * Checkbox.Group's (#5843), in the same place, type and ink. It is a switch, so it adds no members. Its space is its own box's
  * (`descriptionCell`), so a group already placed keeps its layout, and what someone changed on it by hand.
  *
@@ -54,10 +54,10 @@ export const choiceTileGroup: ComponentDef = {
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The question, rendered as the nested FieldLabel and the group\'s accessible name through aria-labelledby.' },
-    { name: 'description', type: 'node', required: false, description: 'Helper text for the whole group, shown under the question and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every tile; a detail about one option goes on that tile.' },
+    { name: 'helpText', type: 'node', required: false, description: 'Helper text for the whole group, shown under the question and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every tile; a detail about one option goes on that tile.' },
     { name: 'items', type: 'slot', anyOf: ['choice-tile'], minItems: 1, required: true, description: 'The options, each a ChoiceTile, in order. They fill the columns and wrap onto further lines.' },
     { name: 'selectionMode', type: "enum: 'single' | 'multiple'", values: ['single', 'multiple'], default: 'single', required: false, description: 'Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it.' },
-    { name: 'columns', type: "enum: '1' | '2' | '3' | '4'", values: ['1', '2', '3', '4'], default: '3', required: false, description: 'Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only.' },
+    { name: 'columns', type: "enum: '1' | '2' | '3' | '4'", values: ['1', '2', '3', '4'], default: '3', required: false, description: 'Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have helper text, and two when they have labels only.' },
     { name: 'value', type: 'string | string[]', required: false, description: 'The controlled selection: one option value at single, an array at multiple. The group owns it, and each tile\'s checked look is derived from it. Pair with onChange.' },
     { name: 'defaultValue', type: 'string | string[]', required: false, description: 'Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option.' },
     { name: 'onChange', type: '(value: string | string[], event) => void', required: false, description: 'Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus.' },
@@ -65,7 +65,7 @@ export const choiceTileGroup: ComponentDef = {
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the label and every tile together.' },
     { name: 'name', type: 'string', required: false, description: 'The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field.' },
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The group\'s validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile.' },
-    { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text under the tiles at error, added to the group\'s aria-describedby after the description. Say how to fix it: "Choose a delivery option", never "Invalid".' },
+    { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text under the tiles at error, added to the group\'s aria-describedby after the helper text. Say how to fix it: "Choose a delivery option", never "Invalid".' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole set. To take one option out of play, set disabled on its tile.' },
   ],
 
@@ -81,7 +81,7 @@ export const choiceTileGroup: ComponentDef = {
 
   densitySpacing: ['tile-gap'],
 
-  // The group paints one ink, its description's, as the two row groups do (#5843).
+  // The group paints one ink, its helper text's, as the two row groups do (#5843).
   paintKeys: ['{slot}'],
 
   tokens: {
@@ -92,18 +92,18 @@ export const choiceTileGroup: ComponentDef = {
     // No space above or below, so the question starts level with the label of a field or group beside it (8 A on #5483, 11 A on #5905).
     'pad-y': 'space.0',
     'pad-x': 'space.0',
-    // The description (#6509): the two row groups' type and ink (#5843), one step under the question, floored at 12.
-    'description.small.text': 'type.body.xs.default',
-    'description.medium.text': 'type.body.xs.default',
-    'description.large.text': 'type.body.sm.default',
+    // The helper text (#6509): the two row groups' type and ink (#5843), one step under the question, floored at 12.
+    'help-text.small.text': 'type.body.xs.default',
+    'help-text.medium.text': 'type.body.xs.default',
+    'help-text.large.text': 'type.body.sm.default',
     'indicator': 'color.text.secondary',
     // The 8px #5843 adds before the options, on top of the group's own 8px gap: 16 above the tiles.
-    'description-end': 'space.100',
+    'help-text-end': 'space.100',
     // 4px UNDER THE QUESTION (#6509, owner decision B on 2026-12-26), where the group's own gap would put it at 8. Halving
     // that gap moves every placed group whose gap, padding or label someone changed by hand. So the box starts with a 4px
     // empty layer and overlaps by 8, which starts the text 4px above the box. Fixed: density does not move them.
-    'description-lift': 'space.050',
-    'description-overlap': 'space.100',
+    'help-text-lift': 'space.050',
+    'help-text-overlap': 'space.100',
   },
 
   anatomy: {
@@ -128,32 +128,32 @@ export const choiceTileGroup: ComponentDef = {
         crossAxisFill: true,
         note: 'The question and the group\'s accessible name. Its text, required marker, emphasis and weight are set on the group.',
       },
-      // A box of its own, not one around the question and the description, which would move the nested label in every file
-      // already built. Hiding it takes its space too, so a group without a description is unchanged (#5843, #6509).
+      // A box of its own, not one around the question and the helper text, which would move the nested label in every file
+      // already built. Hiding it takes its space too, so a group without helper text is unchanged (#5843, #6509).
       descriptionCell: {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         optional: true,
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
-        overlap: 'description-overlap',
-        padding: { block: 'pad-y', blockEnd: 'description-end', inlineLabel: 'pad-x' },
+        overlap: 'help-text-overlap',
+        padding: { block: 'pad-y', blockEnd: 'help-text-end', inlineLabel: 'pad-x' },
         crossAxisFill: true,
         children: ['descriptionLift', 'description'],
-        note: 'Holds the optional description and the space around it, so both hide together. Hidden by default. The text starts 4px above this box, so it sits 4px under the question; in code, a negative top margin of 4px does the same.',
+        note: 'Holds the optional helper text and the space around it, so both hide together. Hidden by default. The text starts 4px above this box, so it sits 4px under the question; in code, a negative top margin of 4px does the same.',
       },
       // Empty: the text overlaps it, and 4px more. No `note`, so the anatomy list names only what a reader sees.
       descriptionLift: {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
-        height: 'description-lift',
+        height: 'help-text-lift',
         crossAxisFill: true,
       },
       description: {
         kind: 'text',
-        type: 'description.{size}.text',
+        type: 'help-text.{size}.text',
         paintSlot: 'indicator',
         wrap: true,
-        note: 'The optional description under the question, in the secondary text color, one type step smaller. Fills the group\'s width, so a long one wraps.',
+        note: 'The optional helper text under the question, in the secondary text color, one type step smaller. Fills the group\'s width, so a long one wraps.',
       },
       items: {
         kind: 'box', mirror: 'reverses',
@@ -197,12 +197,12 @@ export const choiceTileGroup: ComponentDef = {
       { class: 'runtime-behavior', disposition: 'refused', description: 'value / onChange — the group owns the selection, a string at single and an array at multiple, and each tile\'s checked look is derived from it. Figma shows every tile unchecked, and a designer sets each tile\'s selection in place.' },
       { class: 'runtime-behavior', disposition: 'refused', description: 'name — at single the shared name makes the radios exclusive, so a tile never sets its own.' },
       { class: 'keyboard-and-focus', disposition: 'refused', description: 'The keyboard model — single is one tab stop, arrows that move and select in reading order, and Home and End; native radios that share a name need no `tabindex`, and only Home and End are added; multiple is one tab stop per tile and Space. Arrows never follow the columns.' },
-      { class: 'responsive-layout', disposition: 'lowered', description: 'Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px), 2, 3 and 4 become one column when any tile has a description and two when none does. Figma does not switch by itself: a designer sets columns to 1 or 2 on a phone screen.' },
+      { class: 'responsive-layout', disposition: 'lowered', description: 'Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px), 2, 3 and 4 become one column when any tile has helper text and two when none does. Figma does not switch by itself: a designer sets columns to 1 or 2 on a phone screen.' },
       { class: 'static-placeholder', disposition: 'lowered', description: 'Further lines — code wraps the tiles by itself, and a short last line keeps its column width. At two, three and four columns Figma draws one line; a designer duplicates it, and the tiles of a line with fewer tiles grow wider. At one column a designer adds a tile.' },
       { class: 'not-projected', disposition: 'lowered', description: 'validationMessage — the text is the consumer\'s. Figma shows FieldMessage\'s placeholder at error, which a designer overrides.' },
-      { class: 'composition', disposition: 'refused', description: 'The disabled group — every tile and the label dim from the group\'s context, and the description with them, to `color.disabled.text`. Figma has no disabled group; set the tiles\' own state.' },
-      { class: 'composition', disposition: 'refused', description: 'The wiring — the host generates ids, ties the FieldLabel to the group with aria-labelledby, and lists the description, then the message, in aria-describedby.' },
-      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the group mirrors through logical properties: the grid fills from the reading start, so the first tile is at the right edge, and the question and the description start there too. Figma members are drawn left to right.' },
+      { class: 'composition', disposition: 'refused', description: 'The disabled group — every tile and the label dim from the group\'s context, and the helper text with them, to `color.disabled.text`. Figma has no disabled group; set the tiles\' own state.' },
+      { class: 'composition', disposition: 'refused', description: 'The wiring — the host generates ids, ties the FieldLabel to the group with aria-labelledby, and lists the helper text, then the message, in aria-describedby.' },
+      { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the group mirrors through logical properties: the grid fills from the reading start, so the first tile is at the right edge, and the question and the helper text start there too. Figma members are drawn left to right.' },
       { class: 'localization', disposition: 'lowered', description: 'text expansion — labels wrap inside equal columns, so a longer language needs fewer columns, not smaller type.' },
     ],
   },
@@ -210,10 +210,10 @@ export const choiceTileGroup: ComponentDef = {
   figmaProperties: {
     // The switch hides the box, so the space goes with the text. The placeholder is the row groups' (#5843).
     booleans: {
-      description: { part: 'descriptionCell', default: false },
+      helpText: { part: 'descriptionCell', default: false, figmaName: 'help' },
     },
     texts: {
-      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
+      helpText: { part: 'description', default: 'Supporting text', figmaName: '↳ help text' },
     },
     variantAxes: ['columns', 'selectionMode', 'size', 'status'],
     variantAxisNames: { selectionMode: 'selection mode' },
@@ -233,7 +233,7 @@ export const choiceTileGroup: ComponentDef = {
     ],
     keyboard: 'Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last that are not disabled. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.',
     focus: 'The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.',
-    aria: 'Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile. The group\'s `aria-describedby` lists the description first, then the message, so a screen reader says the question, the description, the error, then the tile.',
+    aria: 'Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile. The group\'s `aria-describedby` lists the helper text first, then the message, so a screen reader says the question, the helper text, the error, then the tile.',
   },
 
   content: {
@@ -243,21 +243,21 @@ export const choiceTileGroup: ComponentDef = {
   },
 
   contentModel: {
-    description: { kind: 'text', overflow: 'wrap' },
+    helpText: { kind: 'text', overflow: 'wrap' },
     items: { kind: 'items', overflow: 'wrap' },
   },
 
   docs: {
-    usage: 'Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for descriptions, more for short labels.',
+    usage: 'Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for helper text, more for short labels.',
     do: [
       'Word the question so it says whether to pick one or several',
-      'Choose one or two columns when tiles have descriptions, and three or four for short labels',
+      'Choose one or two columns when tiles have helper text, and three or four for short labels',
       'Give an optional single group a "None" option, because a radio cannot be deselected',
     ],
     implementation: [
       'Let the group own the value, the name, required and validation; a tile never manages its own',
       'Lay the tiles out as a grid of equal columns that stretches each line to its tallest tile',
-      'On a small screen use one column when any tile has a description, and two when none does',
+      'On a small screen use one column when any tile has helper text, and two when none does',
       'Move the arrow keys in reading order, not by row and column',
     ],
     dont: [
@@ -300,12 +300,12 @@ export const choiceTileGroup: ComponentDef = {
       'The columns are lines of growing tiles, not a grid. A native grid, where a designer adds a tile and it lands in the next cell, needs the component executor to write Figma\'s grid layout.',
     ],
     unverified: [
-      'THE DESCRIPTION STARTS ABOVE ITS OWN BOX (#6509), by a negative gap wider than the empty layer before it. Check on a real host that Figma draws the text 4px under the question and keeps 16px above the tiles.',
+      'THE HELPER TEXT STARTS ABOVE ITS OWN BOX (#6509), by a negative gap wider than the empty layer before it. Check on a real host that Figma draws the text 4px under the question and keeps 16px above the tiles.',
       'THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.',
       'SWITCHING AN EDITED GROUP TO ONE COLUMN. The one-column tiles are layers of their own, outside a line, so check on a real host whether labels typed at three columns carry over.',
     ],
     evolution: [
-      'THE GROUP `description` IS BUILT (#6509, owner decision 12 A on #5905), the one Radio.Group and Checkbox.Group gained in #5843.',
+      'THE GROUP `helpText` IS BUILT (#6509, owner decision 12 A on #5905), the one Radio.Group and Checkbox.Group gained in #5843.',
       'The proposal counted 18 members with no mode axis, because one and several looked the same. With the control visible (Q3102.6 B) they do not, so the mode is an axis, for 36 members. One column (question 3 B on #5905) makes it 48.',
     ],
   },

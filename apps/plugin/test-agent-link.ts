@@ -2587,10 +2587,10 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // THE FIXTURE: aurora with one stored override on a palette that is NOT the role's family (accent), the shape #3391's
   // bug mislabeled. Every expected number below is a literal, typed from an independent WCAG calculation (relative
   // luminance, sRGB, in Python) of the palette hexes, never read off `resolveAllModes`: neutral 600 #5c5c61 on white
-  // 6.65, neutral 400 #8e8e92 3.26, neutral 300 #a7a7aa 2.40, accent 600 #006194 6.69; on the link floor neutral 050
-  // #e9e9ea, neutral 500 #75767a 3.74 and neutral 550 #68686d 4.57, so a 4.5:1 link clamps to 550.
+  // 6.65, neutral 400 #8f8f93 3.22, neutral 300 #aaaaad 2.32, accent 600 #006194 6.69; on the link floor neutral 050
+  // #f0f1f1, neutral 500 #75767a 4.01 and neutral 550 #68686d 4.90, so a 4.5:1 link clamps to 550.
   // Those are the `data` ratios, rounded to two places; a line prints the floored form (#3697 L3): 6.6487 reads 6.64:1,
-  // 2.3997 reads 2.39:1.
+  // 2.3172 reads 2.31:1.
   const stored = { ...(brand as Record<string, unknown>), overrides: { light: { 'interactive.primary.border.rest': { palette: 'neutral', step: '600' } } } } as unknown as BrandInput;
   const BRAND_KEY = k('prism3', 'brandInput');
   const putBrand = (b: BrandInput | null): void => { if (b) store.set(BRAND_KEY, serializeBrandInput(b)); else store.delete(BRAND_KEY); };
@@ -2643,24 +2643,24 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     `set-override/preview-writes-nothing: ok, 0 brand writes (${prismWrites}), no Theme write (${calls.join(', ')})`);
   ok(verdictOf(pv)?.type === 'override-result' && verdictOf(pv)?.preview === true && verdictOf(pv)?.applied === false
     && verdictOf(pv)?.headline === 'Preview — 1 change; no pair moves below its minimum.'
-    && verdictOf(pv)?.summary === 'Light · interactive.primary.border.rest: neutral 600 → neutral 400 (6.64:1 → 3.26:1)',
+    && verdictOf(pv)?.summary === 'Light · interactive.primary.border.rest: neutral 600 → neutral 400 (6.64:1 → 3.22:1)',
     `set-override/preview-verdict: "${verdictOf(pv)?.headline}" / "${verdictOf(pv)?.summary}"`);
   ok(JSON.stringify(pvd.changes?.[0]?.before) === JSON.stringify({ override: { palette: 'neutral', step: '600' }, resolved: { palette: 'neutral', step: '600' }, hex: '#5c5c61', ratio: 6.64, min: 3, against: 'background.primary' })
-    && JSON.stringify(pvd.changes?.[0]?.after) === JSON.stringify({ override: { palette: 'neutral', step: '400' }, resolved: { palette: 'neutral', step: '400' }, hex: '#8e8e92', ratio: 3.26, min: 3, against: 'background.primary' }),
+    && JSON.stringify(pvd.changes?.[0]?.after) === JSON.stringify({ override: { palette: 'neutral', step: '400' }, resolved: { palette: 'neutral', step: '400' }, hex: '#8f8f93', ratio: 3.22, min: 3, against: 'background.primary' }),
     `set-override/before-names-real-palette: before is the stored neutral 600, never the row's accent (${JSON.stringify(pvd.changes?.[0]?.before?.override)})`);
   ok(typeof pvd.previewHash === 'string' && /^[0-9a-f]{16}$/.test(pvd.previewHash) && Array.isArray(pvd.newMisses) && pvd.newMisses.length === 0,
     `set-override/preview-hash: a 16-digit previewHash (the brand's 8, then the changes' 8: #3693), no new misses (${pvd.previewHash})`);
   ok(!(await activityRuns()).some((x: any) => x.op === 'override'), 'set-override/preview-not-logged: Activity records no run for a preview');
 
   // The contrast refusal: the pair, its ratio and its minimum, and nothing stored.
-  // The `data` ratio is floored like the line (#3759): 2.39 beside "2.39:1", where a rounded one read 2.4.
+  // The `data` ratio is floored like the line (#3759): 2.31 beside "2.31:1", where a rounded one read 2.32.
   calls.length = 0;
   prismWrites = 0;
   const lo = await run({ changes: [{ ...one, step: '300' }], confirm: false });
   const lr = dataOf(lo).refusals?.[0];
   ok(lo.ok === false && verdictOf(lo)?.headline === 'Not saved — 1 change puts a pair below its minimum.'
-    && verdictOf(lo)?.summary === 'Light · interactive.primary.border.rest → neutral 300: 2.39:1 against background.primary — below the 3:1 minimum.'
-    && lr?.reason === 'below-minimum' && lr?.ratio === 2.39 && lr?.min === 3 && lr?.against === 'background.primary' && prismWrites === 0,
+    && verdictOf(lo)?.summary === 'Light · interactive.primary.border.rest → neutral 300: 2.31:1 against background.primary — below the 3:1 minimum.'
+    && lr?.reason === 'below-minimum' && lr?.ratio === 2.31 && lr?.min === 3 && lr?.against === 'background.primary' && prismWrites === 0,
     `set-override/refuses-below-minimum: "${verdictOf(lo)?.summary}" (${JSON.stringify(lr)})`);
   // A confirmed write of the same list is refused the same way, before any Theme write.
   const loHash = dataOf(lo).previewHash as string;
@@ -2670,9 +2670,9 @@ section('set-override — color overrides: a preview that writes nothing, refusa
     `set-override/refuses-below-minimum-write: the confirmed write is refused too, with no Theme write (${calls.join(', ')})`);
 
   // The link clamp: the engine would emit 550 for an asked 300, so the change is refused rather than stored.
-  const cl = await run({ changes: [{ mode: 'light', role: 'text.link.default', palette: 'neutral', step: '300' }], confirm: false });
+  const cl = await run({ changes: [{ mode: 'light', role: 'text.link.rest', palette: 'neutral', step: '300' }], confirm: false });
   ok(cl.ok === false && dataOf(cl).refusals?.[0]?.reason === 'clamped'
-    && verdictOf(cl)?.summary === 'Light · text.link.default → neutral 300 resolves to neutral 550 — links hold 4.5:1. Pick neutral 550 or a step with more contrast.',
+    && verdictOf(cl)?.summary === 'Light · text.link.rest → neutral 300 resolves to neutral 550 — links hold 4.5:1. Pick neutral 550 or a step with more contrast.',
     `set-override/refuses-clamped-link: "${verdictOf(cl)?.summary}"`);
 
   // A role the mode lacks is refused, not skipped; every refusal in a list comes back in one round.
@@ -2822,7 +2822,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   ok(JSON.stringify(restore?.input?.overrides) === JSON.stringify({ light: LIGHT }), 'set-override/restore: the panel is sent the brand the file now holds');
   ok(!posted.some((m) => m.type === 'apply-result'), 'set-override/one-verdict: the Theme write\'s own verdict is not posted; the run has one, override-result');
   const runRow = (await activityRuns()).find((x: any) => x.op === 'override' && x.verdict?.ok === true);
-  ok(runRow?.by === 'agent' && runRow?.cmd === 'set-override' && JSON.stringify(runRow?.lines) === JSON.stringify(['Light · interactive.primary.border.rest: neutral 600 → neutral 400 (6.64:1 → 3.26:1)']),
+  ok(runRow?.by === 'agent' && runRow?.cmd === 'set-override' && JSON.stringify(runRow?.lines) === JSON.stringify(['Light · interactive.primary.border.rest: neutral 600 → neutral 400 (6.64:1 → 3.22:1)']),
     `set-override/activity: one run, the agent's, its line before → after (${JSON.stringify(runRow?.lines)})`);
   // #4656: the Theme write's readings go on to the agent's sink, so the bridge hears the run is alive while it writes. EXPECTED,
   // typed here: Apply Theme's seven stage readings, each a boundary (so none is throttled), as phase apply-theme, and none
