@@ -101,7 +101,7 @@ import { brandMark, markOf, pendingModeRenames, restoreInput, storedInput, holds
 import { contractAsHeld, modeKeysOf, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
-import { heldAgrees, readValues, valuesMoved, type FileValues, type WriteNotes } from './file-moved';
+import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
@@ -520,8 +520,9 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
 /** #6009: WHAT THIS PANEL KNOWS OF THE FILE, by the rule in `file-moved.ts`; null before the first read. `mark` is the saved
  *  brand (`brandMark`), `values` its variables and styles. `sure` is false when the file didn't show that the two go together:
  *  whose they are, it doesn't say, so a write asks. `replace`: the person said to write over them, readable or not.
+ *  `coming`: the word for a brand on its way that it knows of (`onItsWay`): its own write that stopped, or one it was told about.
  *  Never the brand on screen: an imported brand must still apply. */
-type FileSeen = { mark: string; values: FileValues | null; sure: boolean; replace?: true };
+type FileSeen = { mark: string; values: FileValues | null; coming: string; sure: boolean; replace?: true };
 let fileSeen: FileSeen | null = null;
 /** #6009: what it knew before the panel took the last brand it was sent, which Undo reset goes back to with the brand on screen. */
 let fileBefore: FileSeen | null = null;
@@ -535,13 +536,15 @@ let fileWritten: FileSeen | null = null;
 let openRead: Promise<void> = Promise.resolve();
 /** #6009: the brand first, then the rest, handing the thread back as a build does (`pace.ts`): a brand that arrives during the
  *  read then reads as moved at the next check, never as known. */
-const readNow = async (): Promise<{ mark: string; values: FileValues | null }> => {
-  const { mark } = brandMark(figma.root);
-  return { mark, values: await readValues(figma, handBack(), fileSeen?.values) };
+const readNow = async (): Promise<Pick<FileSeen, 'mark' | 'values' | 'coming'>> => {
+  const { mark } = brandMark(figma.root), coming = onItsWay(figma.root, mark);
+  return { mark, coming, values: await readValues(figma, handBack(), fileSeen?.values) };
 };
+/** Whether the file still has the saved brand, and the word for one on its way, that `now` was read with. */
+const stillAt = (now: Pick<FileSeen, 'mark' | 'coming'>): boolean => brandMark(figma.root).mark === now.mark && onItsWay(figma.root, now.mark) === now.coming;
 const readSeen = async (): Promise<FileSeen> => {
   const now = await readNow(), sure = await heldAgrees(figma.root, now.mark, now.values, handBack());
-  return brandMark(figma.root).mark === now.mark ? { ...now, sure } : readSeen();   // a brand arrived during the reads: read what came with it
+  return stillAt(now) ? { ...now, sure } : readSeen();   // a brand arrived during the reads: read what came with it
 };
 /** #6009: the saved brand (`brandMark`) the running `set-override` made its changes on. */
 let overrideFrom = '';
@@ -571,10 +574,10 @@ const stopTheme = async (input: BrandInput, sink: ActionSink): Promise<FileValue
   const was = fileSeen;
   const { mark, values } = now;
   // The reads take turns, so a saved brand can arrive during them: then the check starts again.
-  const go = () => (brandMark(figma.root).mark === mark ? values : stopTheme(input, sink));
+  const go = () => (stillAt(now) ? values : stopTheme(input, sink));
   if (!mark && values?.bare) return go();   // no theme in the file, so none to lose
   // What this panel knows, unmoved: under the saved brand it knows, or under none.
-  if (was?.sure && (!mark || mark === was.mark)
+  if (was?.sure && (!mark || mark === was.mark) && (!now.coming || now.coming === was.coming || now.coming === wordFor(was.mark))
     && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)) return go();
   // Or the file shows the values go with its saved brand, and that is the one this panel knows or the one being written.
   if (was && (mark === was.mark || mark === markOf(input)) && await heldAgrees(figma.root, mark, values, handBack())) return go();
@@ -626,7 +629,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     }
     // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
-    const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, sure: !!guarded.result.held };
+    const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, coming: '', sure: !!guarded.result.held };
     if (sink === uiSink) { if (!undone) fileSeen = seen; }
     else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
     const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, styleRenames, modeMoves } = guarded.result;
@@ -833,7 +836,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       return;
     }
     // #6009: a write that got part-way knows what it set so far. The saved brand may be either one by now.
-    if (began && sink === uiSink && fileSeen && !undone) fileSeen = { mark: brandMark(figma.root).mark === markOf(input) ? markOf(input) : fileSeen.mark, values: began.values(), sure: true };
+    if (began && sink === uiSink && fileSeen && !undone) { const mark = brandMark(figma.root).mark === markOf(input) ? markOf(input) : fileSeen.mark; fileSeen = { mark, values: began.values(), coming: mark === markOf(input) ? '' : wordFor(markOf(input)), sure: true }; }
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
     postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure], ...(began && sink === uiSink ? { modes: 'part' as const } : {}) }, sink);

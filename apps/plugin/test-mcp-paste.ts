@@ -72,7 +72,7 @@ import { pack, unpack, componentFigma, runComponentEmit } from './src/mcp-steps'
 import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
 import { LEFT_OUT_KEY, PASTE_LEFT_KEY, readLeftOut } from './src/theme-left-out';
 import { readRecord, recordOf } from './src/theme-record';
-import { HELD_KEY } from './src/file-moved';
+import { COMING_KEY, HELD_KEY } from './src/file-moved';
 import { NS } from './src/persist-figma';
 import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
 import { fixHostMethods, makeShim } from './component-shim';
@@ -143,7 +143,7 @@ const snapshot = (f: FileShim) => {
   // #6077: what the paste's scripts tell its last one, so those keys are the paste's alone. What a run left out is both's.
   // #6009: the plugin alone stamps what the file reads as after Theme (`file-moved.ts`). A file the paste wrote has none for its
   // brand, so the panel asks before its first Theme write there.
-  const root = Object.fromEntries(Object.entries(f.rootRecord()).filter(([k]) => !k.startsWith(`${NS}/${PASTE_LEFT_KEY}:`) && !k.startsWith(`${NS}/${HELD_KEY}`)));
+  const root = Object.fromEntries(Object.entries(f.rootRecord()).filter(([k]) => !k.startsWith(`${NS}/${PASTE_LEFT_KEY}:`) && !k.startsWith(`${NS}/${HELD_KEY}`) && k !== `${NS}/${COMING_KEY}`));
   return { collections, variables, styles, root };
 };
 type Snap = ReturnType<typeof snapshot>;

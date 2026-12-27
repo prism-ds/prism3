@@ -48,7 +48,9 @@ import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { NS, storedInput } from './src/persist-figma';
 import { EMISSION_KEY } from './src/theme-emission';
-import { HELD_KEY, readValues } from './src/file-moved';
+import { COMING_KEY, HELD_KEY, readValues } from './src/file-moved';
+import * as store from '../studio/src/state/store';
+import * as FB from '../studio/src/state/file-brands';
 
 let failed = 0;
 let executed = 0;
@@ -443,6 +445,84 @@ console.log('\nUpdate file pressed while the other window is still writing');
     const after = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
     ok(after?.ok === false && !!after?.brandMoved && kept(p.now), `#6009 mid-write/${name}, opened then: a panel opened at that moment asks too (${after?.ok}, ${JSON.stringify(after?.brandMoved)})`);
   }
+}
+
+/* ── a file with several brands, and what moves no variable or style ── */
+console.log('\na file with several brands');
+// A removed brand's mode and colors stay in the file for Clean up (#4472), so only the saved brand shows that it went, and Theme
+// writes that last. Theme says which brand it is writing before its first variable (`COMING_KEY`). Three moments, laid by hand:
+//   started   what the other window has written is here, with its first word, and its saved brand is not;
+//   word      its first word alone is here;
+//   arrived   all of it is here.
+// The brands are made by Studio's own Add, Rename and Remove. Mutations: the word not written, or not looked at (`onItsWay`) →
+// `#6009 brands/remove one, started`; the word after a write that stopped read from the file, not its own → `#6009 brands/another
+// window's word`; what a brand's modes are left out of `brandMark` → `#6009 brands/remove one, arrived`.
+{
+  store.initSession(structuredClone(EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3!, { kind: 'example', id: 'prism3' });
+  const now = (): BrandInput => { store.rebuild(); if (store.lastError) throw new Error(`premise: ${store.lastError}`); return structuredClone(store.brandState); };
+  const from = (b: BrandInput): void => store.initSession(structuredClone(b), { kind: 'file' });
+  const two = now(), slug = FB.addBrandCopy('Prism3')!, three = now();
+  FB.removeBrand(slug); const removed = now();
+  from(three); const renamedAs = FB.renameBrand(slug, 'Harvest', 'Prism3'); const renamed = now();
+  from(two); const [last] = FB.addedBrands(); FB.removeBrand(last!); const none = now();
+  if (!slug || renamedAs.line || !last || new Set([two, three, renamed, none].map((b) => JSON.stringify(b))).size !== 4) throw new Error('premise: Studio added, renamed and removed a brand');
+  const was = file.faces;
+  file.faces = [...was, ...themePlans(three).textPlan.map((r) => ({ family: r.fontFamilyPrimary, style: r.fontStyle }))];
+  // Every brand's modes are in the file from here on, as they are in one whose brands came and went.
+  await settle(three); await settle(renamed);
+  const WORD = `${NS}/${COMING_KEY}`;
+  for (const [name, A, B, quiet] of [
+    ['add', two, three, false], ['put back', removed, three, false], ['rename', three, renamed, false], ['remove one', three, removed, false], ['remove the last', two, none, false],
+    ['name', two, { ...two, name: 'Another name' }, true], ['border weight', two, { ...two, borderWeight: (two as any).borderWeight === 'thick' ? 'thin' : 'thick' }, true],
+  ] as [string, BrandInput, BrandInput, boolean][]) {
+    const mineNow = { ...structuredClone(A), density: 'compact' } as BrandInput;
+    for (const at of ['started', 'word', 'arrived'] as const) for (const opened of [false, true]) {
+      if (opened && at !== 'started') continue;   // arrived, it opens on the other window's brand and knows it
+      await settle(A);
+      const before = values(), old = new Map(file.rootData), vars = new Map(file.vars.map((v: any) => [v.id, structuredClone(v.valuesByMode)]));
+      const w = await windowWrites(B);
+      if (quiet && values() !== before) throw new Error(`premise: ${name} moves no variable`);
+      w.deliver();
+      const word = file.rootData.get(WORD) ?? '';
+      if (at !== 'arrived') { file.rootData.clear(); for (const [k, v] of old) file.rootData.set(k, v); if (word) file.rootData.set(WORD, word); }
+      if (at === 'word') for (const v of file.vars as any[]) if (vars.has(v.id)) v.valuesByMode = structuredClone(vars.get(v.id));
+      if (opened) await reopen();
+      const here = values(), saved = JSON.stringify(held());
+      versions = 0;
+      const said = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
+      ok(said?.ok === false && said?.brandMoved?.loadable === (at === 'arrived') && versions === 0 && values() === here && JSON.stringify(held()) === saved,
+        `#6009 brands/${name}, ${at}${opened ? ', opened then' : ''}: Update file asks, and nothing is written (${said?.ok}, ${JSON.stringify(said?.brandMoved)})`);
+      if (at === 'started' && !opened) {
+        const rep = await send({ type: 'apply-theme', input: mineNow, replace: true }, 'apply-result'), next = await send({ type: 'apply-theme', input: A }, 'apply-result');
+        ok(rep?.ok === true && next?.ok === true, `#6009 brands/${name}, Replace: the answer is taken, and the next Update file doesn't ask (${rep?.ok}, ${next?.ok})`);
+      }
+    }
+  }
+  // The word lands while the version is saved.
+  await settle(three);
+  const word = file.rootData.get(WORD) ?? '';
+  onVersion = () => { file.rootData.set(WORD, '0'.repeat(word.length || 8)); };
+  const mid = await send({ type: 'apply-theme', input: { ...three, density: 'compact' } }, 'apply-result');
+  ok(mid?.ok === false && !!mid?.brandMoved, `#6009 brands/during the version: another write that starts while the version saves stops this one (${mid?.ok})`);
+  // This window's own write that stopped part-way left its word: it finishes without asking.
+  await settle(three);
+  const grid = (file as any).getLocalGridStylesAsync;
+  let once = false;
+  (file as any).getLocalGridStylesAsync = async (...a: unknown[]) => { if (!once && file.root.getSharedPluginData(NS, EMISSION_KEY) === '') { once = true; throw new Error('the host stopped'); } return grid.apply(file, a); };
+  const part = await send({ type: 'apply-theme', input: removed }, 'apply-result');
+  (file as any).getLocalGridStylesAsync = grid;
+  const done = await send({ type: 'apply-theme', input: removed }, 'apply-result');
+  ok(once && part?.ok === false && done?.ok === true, `#6009 brands/own part-way: a write of this window's that stopped is finished without a question (${part?.ok}, ${done?.ok}, ${JSON.stringify(done?.brandMoved)})`);
+  // Another window's word that lands as this one's write stops is not taken for its own.
+  await settle(three);
+  once = false;
+  (file as any).getLocalGridStylesAsync = async (...a: unknown[]) => { if (!once && file.root.getSharedPluginData(NS, EMISSION_KEY) === '') { once = true; file.rootData.set(WORD, '0'.repeat(8)); throw new Error('the host stopped'); } return grid.apply(file, a); };
+  await send({ type: 'apply-theme', input: removed }, 'apply-result');
+  (file as any).getLocalGridStylesAsync = grid;
+  const theirsNow = await send({ type: 'apply-theme', input: removed }, 'apply-result');
+  ok(once && theirsNow?.ok === false && !!theirsNow?.brandMoved, `#6009 brands/another window's word: one that lands as this window's write stops is asked about (${theirsNow?.ok})`);
+  file.faces = was;
+  await settle(withHue(312));
 }
 
 /* ── Load, then Undo reset ── */

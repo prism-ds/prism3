@@ -22,7 +22,7 @@
 
 **`set-override` too.** It adds its change to the saved brand and writes the whole of it, so on an old saved brand one border color brought the old palette back. It is refused as `file-moved`, at the preview, at the write, and again after the version is saved.
 
-**What no read of the variables and styles can see.** The brand's name, the button icons, the smallest button width and the border weight change neither. Only the saved brand shows those, so if it is late, they are written over with no question.
+**What no read of the variables and styles can see.** The brand's name, the button icons, the smallest button width and the border weight change neither. Only the saved brand shows those, so for the seconds before it lands, the word below is what shows them.
 
 **What it also asks about.** A Prism3 variable or style changed by hand. Theme wrote over both before, without a word. One added by hand isn't asked about: Theme doesn't touch it.
 
@@ -33,6 +33,8 @@
 **Replace covers one brand.** It allows the brand the last refusal was about. If the file moves again before the click, the panel asks again.
 
 **"Unsaved" is the panel's word.** `due-request` carries `unsaved`, which is Reset's own rule (`canReset`). Comparing the panel with the file would read a teammate's change, or a brand migrated at load, as the designer's edits, and lock the agent out.
+
+**A word for the brand being written.** Removing one of several brands (#4472) usually moves no variable, since its mode and colors stay for Clean up. Only the saved brand showed it, and Theme writes that last, so Update file pressed meanwhile put the removed brand back. The saved brand isn't slow to arrive: each value takes about a second, and it is written 5 to 7 seconds after the first. So Theme's first write is now a hash of the brand it is writing (`themeComing`), left in the file. A word for another brand than the saved one makes a window ask, unless that word is its own from a write that stopped. After a write that stopped, it takes the word it wrote, never the one in the file.
 
 **Undo reset takes the knowledge back.** Load makes the file's brand known, and Undo reset then puts the brand from before it on screen. The next Update file wrote that over the other window's with no question. The panel now says the brand is off the screen again (`brand-taken` with `undone`), and the host goes back to what it knew before. Pressed while a write runs, it stands after that write ends.
 

@@ -11,6 +11,11 @@
  *   4. Just before a write, the file is read again. If it holds anything the window doesn't know, or the window can't tell,
  *      nothing is written and the person is asked.
  *
+ * WHICH BRAND IS ON ITS WAY. Theme writes the saved brand last, 5 to 7 seconds after its first variable in Figma, and what each step
+ * writes reaches another window within about a second. So its first write is a word for the brand it is writing (`sayComing`),
+ * left in the file. A word for another brand than the saved one is a write not finished, or not all here yet: unless this
+ * window knows it, it asks. A brand removed from a file with several shows nowhere else until the saved brand lands.
+ *
  * The saved brand (`persist-figma.ts`) alone was not enough: in Figma, with two windows on one file, it did not show the other
  * window's change. Nothing Figma documents says when shared plugin data written in one window reaches another, or that it
  * always does. Theme bakes shadows, gradients and grids into styles, where no variable shows them, so styles are read too.
@@ -24,7 +29,7 @@
  * spelling, a Skip or Rename, or Figma's rounding.
  *
  * WHAT NO READ HERE CAN SEE: a setting that changes neither a variable nor a style, such as the brand's name, the button
- * icons, the smallest button width or the border weight. Only the saved brand shows those.
+ * icons, the smallest button width or the border weight. Only the saved brand shows those, and the word for it.
  *
  * COST. A theme is thousands of variables, so every loop offers `tick` after each one, for the caller's hand-back, and what
  * makes a variable Theme's is read only for one `known` doesn't have.
@@ -103,6 +108,8 @@ export const readValues = async (host: ThemeHost, tick?: () => Promise<void>, kn
   } catch { return null; }
 };
 
+const HASH = 8;
+const hash = (s: string): string => fnv(s).slice(0, HASH);
 const same = (s: string): string => s;
 /** Whether `now` holds a value `was` did not. `as` spells `now`'s values as `was` has them: hashed, for a stamp. */
 const moved = async (was: Pick<FileValues, 'vars' | 'collections'>, now: FileValues, as: (s: string) => string, tick?: () => Promise<void>): Promise<boolean> => {
@@ -183,12 +190,18 @@ export const notedStyles = (plan: { effects: readonly { name: string }[]; paints
   };
 };
 
+/* ── the word for the brand being written ── */
+
+export const COMING_KEY = 'themeComing';
+export const wordFor = (mark: string): string => hash(mark);
+export const sayComing = (root: SharedDataPort, mark: string): void => { root.setSharedPluginData(NS, COMING_KEY, wordFor(mark)); };
+/** The word in the file when it is for another brand than the saved one, `mark`; '' when they agree, or for a file with none. */
+export const onItsWay = (root: SharedDataPort, mark: string): string => { const word = root.getSharedPluginData(NS, COMING_KEY); return word === wordFor(mark) ? '' : word; };
+
 /* ── the stamp ── */
 
 export const HELD_KEY = 'themeHeld';
 const partKey = (i: number): string => `${HELD_KEY}.${i}`;
-const HASH = 8;
-const hash = (s: string): string => fnv(s).slice(0, HASH);
 /** The collections, the mode lists, and by variable or style its mode list's index and a hash per mode, in that order. */
 type Held = { readonly c: readonly string[]; readonly m: readonly (readonly string[])[]; readonly r: Readonly<Record<string, readonly [number, string]>> };
 
@@ -214,10 +227,11 @@ export const stampHeld = async (root: SharedDataPort, mark: string, known: FileV
 };
 
 /** Whether the file's values are the ones the stamp holds for the saved brand `mark` names. False when the plugin can't tell:
- *  no values, no stamp, one left with another brand, or one that does not read. */
+ *  no values, no stamp, one left with another brand, one that does not read, or another brand on its way. */
 export const heldAgrees = async (root: SharedDataPort, mark: string, now: FileValues | null, tick?: () => Promise<void>): Promise<boolean> => {
   if (!now || !mark) return false;
   try {
+    if (onItsWay(root, mark)) return false;
     const ix = JSON.parse(root.getSharedPluginData(NS, HELD_KEY) || 'null') as { v?: unknown; parts?: unknown; brand?: unknown } | null;
     if (ix?.v !== 1 || typeof ix.parts !== 'number' || ix.brand !== hash(mark)) return false;
     let text = '';
