@@ -458,7 +458,8 @@ designer's edit (owner Q on #3287).
 
 **Unused icons (#4100, owner decisions #3076 Q4 A and #5052 Q6 A).** An icon the brand's icon map replaced, or one of the
 six #5123 retired, is kept by an update and marked deprecated. While the file holds any, the Queue lists **Remove unused
-icons**, which names each one and opens unticked every time; the master checkbox never ticks it. Ticked, the update saves
+icons**, which names each one and starts unticked; the master checkbox never ticks it. A tick holds while the list is the
+same, through closing Updates, until another brand is loaded (#6631). Ticked, the update saves
 its version, writes the sets, then reads each named icon again and removes it only if it carries Prism3's stamp and its own
 as-built record, was not edited by hand (its drawing or its description), is not published, has no instance in the file and
 is named by no component property, as its default or a preferred value. A record that can't show a redraw, or a description

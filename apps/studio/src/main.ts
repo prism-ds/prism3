@@ -515,6 +515,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // instead (`heldRestore`), and the strip offers to load it. Only the boot read is held: a restore the host sends later
   // (#3394's override sync, which it sends only while the panel's brand is the one it wrote) still loads.
   const late = effect === 'loadBrand' && m.kind === 'restore-input' && !bootRestoreSeen && userActed();
+  // #6631: a later restore of the brand already on screen (#3394's override sync) is not another brand.
+  const sameBrand = bootRestoreSeen && m.kind === 'restore-input' && (m.input as BrandInput | null)?.id === brandState.id;
   if (m.kind === 'restore-input' || m.kind === 'restore-input-empty' || m.kind === 'restore-input-error' || m.kind === 'restore-input-library') bootRestoreSeen = true;
   // #4808: before any Apply in this session, the last save is the brand the file already stores (the owner's decision:
   // the plugin's last save is the input stored in the file). Taken as Reset takes the host's answer (`savedFrom`), so a
@@ -524,7 +526,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
-    loadBrand(storedInput(m.input), { kind: 'file' });
+    loadBrand(storedInput(m.input), { kind: 'file' }, !sameBrand);
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
     else if (migrated) { migratedNote = migrated; syncErrorBar(); }
   }
@@ -1269,6 +1271,8 @@ let applyPosted: BrandInput | null = null;
 let modesLanded: ReturnType<typeof modesPosted> | null = null;   // #5828: what came of the modes that post named
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
+/** How many times a brand has been loaded over the working one (`replaceWorking`). */
+let brandLoads = 0;
 
 // A PAGE CHANGE REPAINTS THROUGH THE STORE (UI redesign S1.2). The new tab row, the Depth & motion switch
 // and the Pages menu all call `setPage` and nothing else; this legacy surface subscribes once, at module
@@ -1311,17 +1315,19 @@ subscribe('brand', () => {
  *
  *  A lint script could have checked the same thing by pattern; the required parameter checks it by
  *  construction, over every call site, with no scan to keep in scope. */
-const loadBrand = (input: BrandInput, origin: Origin): void => replaceWorking(() => loadInput(input, origin));
+const loadBrand = (input: BrandInput, origin: Origin, loads = true): void => replaceWorking(() => loadInput(input, origin), loads);
 
 /** What every wholesale replacement shares: `loadBrand`'s load, and Undo load's restore (#1037). Any replacement ends
  *  an Undo load offer; `loadReplacing` sets a new one after it. */
-const replaceWorking = (put: () => void): void => {
+const replaceWorking = (put: () => void, loads = true): void => {
   // The store replaces the input, sets the provenance from that same value, and resets the view to
   // the first page and mode (`loadInput`); what is left here is this file's own menus and the render.
   // `loadInput` tells its subscribers once each, after the new brand is resolved (#2487 A13); the `page`
   // subscriber still waits for `loading` to clear, because the `build()` below is this file's one render.
   loading = true;
   undoLoad = null;
+  // #6631 (Q-UT1 A): what Updates holds lasts until another brand is loaded; a reset, and its Undo, load none.
+  if (loads) brandLoads++;
   if (PRISM3_HOST === 'figma') { book.replaced(); undoAside = null; }
   resetAsked = false;
   // #1994: a brand loading is what ends a `rejected` or `unreadable` restore failure (see `restoreFailure`).
@@ -1463,7 +1469,7 @@ const resetWith = (saved: BrandInput | null): void => {
   const name = shownName(brandState);
   const failed = restoreFailure;
   let keep: UndoLoad | null = null;
-  replaceWorking(() => { keep = resetToSaved(saved, name); });
+  replaceWorking(() => { keep = resetToSaved(saved, name); }, false);
   undoLoad = keep;
   undoFailure = failed;
   undoBy = 'reset';
@@ -1484,7 +1490,7 @@ const undoLastLoad = (): void => {
   // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
   // is on offer in its turn, whichever way the person goes.
   const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
-  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'), undoBy !== 'reset');
   if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
   // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
   if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
@@ -2646,7 +2652,7 @@ let updatesOffTheme = false;
 const goToStart = (): void => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(), noBrand: noBrand(),
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(), noBrand: noBrand(), brandLoads,
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
