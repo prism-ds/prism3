@@ -2,7 +2,7 @@
  *
  *  PURE — no `node:*`, no I/O, and no wording: the caller has the words.
  *
- *  READ OFF THE MIRROR ITSELF. Each member is projected and mirrored by `mirrorPlan`, which builds the right-to-left sets,
+ *  READ OFF THE MIRROR ITSELF. Each member is projected and mirrored by `mirrorLayout`, which the right-to-left sets are built with,
  *  and what differs between the two trees is what is listed. So a row can't say a part moves that a set leaves where it is.
  *  A component no brand can list yet is read the same way: its parts state how they mirror, and that is all this needs.
  *
@@ -12,7 +12,7 @@
 import { figmaAnatomySet } from './anatomy-figma';
 import type { ComponentDef } from './component-schema';
 import { mirrorParts } from './rtl-mirror';
-import { type RtlNodePlan, type RtlPlan, mirrorPlan, outOfFlow } from './rtl-plan';
+import { type RtlNodePlan, type RtlPlan, mirrorLayout, outOfFlow } from './rtl-layout';
 
 /** Where something is drawn left to right; right to left it is at the other side. `both`: it depends on the variant. */
 export type RtlSide = 'left' | 'right' | 'both';
@@ -109,7 +109,7 @@ export const rtlSpec = (def: ComponentDef, nested: (id: string) => ComponentDef 
       walk(c, twin, p, n, coord);
     }
   };
-  for (const p of figmaAnatomySet(def) as RtlPlan[]) walk(p.root, mirrorPlan(def, p).root, '', null, p.coord);
+  for (const p of figmaAnatomySet(def) as RtlPlan[]) walk(p.root, mirrorLayout(def, p).root, '', null, p.coord);
 
   const moves: RtlMove[] = seen.flatMap((part): RtlMove[] => {
     // A shorter list that is a longer one with parts left out says nothing more.

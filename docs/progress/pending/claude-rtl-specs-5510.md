@@ -2,7 +2,7 @@
 
 **What it does.** In a file whose brand has Arabic, the sheet Docs › Specs draws has one more section, "Right to left", after "Built from": what moves, what flips, and where typing goes on (owner decisions Q-RC17, Q-RC18 and Q-RC19, all A). 70 of the 77 components have one. The drawings, and the text cursor marked on them, are the next PR.
 
-**Read off the mirror, not off prose.** `rtl-spec.ts` mirrors each member with `mirrorPlan`, which builds the right-to-left sets, and lists what differs. So the sheet can't say a part moves that a set leaves where it is.
+**Read off the mirror, not off prose.** `rtl-spec.ts` mirrors each member with `mirrorLayout`, which the right-to-left sets are built with, and lists what differs. So the sheet can't say a part moves that a set leaves where it is.
 
 **Only what shows.**
 - A row inside a row that reverses too is one row, as the approved drawing had it.
@@ -14,5 +14,7 @@
 **The approved Text field drawing left out one thing.** It gave `dir="auto"` alone for an empty field with the cursor at the right edge. Chromium puts it at the left without `text-align: match-parent`, so every typed field shows both. Three definitions don't say so: #6767.
 
 **All of it runs in the panel,** so `main.js` doesn't grow.
+
+**Trap.** The panel may not read a glyph's outline: most provider marks reach it without theirs (`drop-mark-outlines.mjs`). The mirror flipped glyphs and layout in one function, so CI's `readers/artwork` failed. `rtl-layout.ts` is now the layout half, and `rtl-plan.ts` adds the glyphs.
 
 **Trap.** The six components that only ever say "Never" (Wallet button, Checkbox control, Radio control, Image, Spinner, Accordion's indicator) are in the 70, because that is the number the owner decided on.
