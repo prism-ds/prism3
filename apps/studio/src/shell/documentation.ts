@@ -110,10 +110,11 @@ export const DOCS_COPY = {
 
 /** What each line's tone draws beside it. The words carry the meaning, so the mark is hidden from a screen reader. */
 const TONE: Record<'ok' | 'due' | 'bad' | 'none', Glyph> = { ok: 'check', due: 'updates', bad: 'error', none: 'info' };
-const CHOICES = (['none', 'all', 'chosen'] as const).map((v) => [v, DOCS_COPY.choice[v]] as const);
 
 /** Mount the area into `root`. Its subscriptions go into `cleanups`. */
 export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, cleanups: (() => void)[]): void => {
+  // Built here: a list made at the module's top level kept this whole plugin-only view in the web bundle.
+  const CHOICES = (['none', 'all', 'chosen'] as const).map((v) => [v, DOCS_COPY.choice[v]] as const);
   const page = hook(h('div', 'p3-docs'), 'documentation');
   const head = pageHead(hook(h('h1', undefined, DOCS_COPY.heading), 'docs-heading'));
   const note = hook(h('p', 'p3-sg-note p3-sg-warn'), 'docs-setup');

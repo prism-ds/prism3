@@ -2466,7 +2466,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
 let dueSeq = 0;
 /** #4882: whether Docs is on screen, which asks what each output is in the file as it opens and with each recount. */
 let docsOpen = false, docsSeq = 0;
-const askDocsState = (): void => { if (commit.isFigma) commit.requestDocsState(liveShown() ? posted() : undefined, ++docsSeq); };
+const askDocsState = (): void => { if (commit.isFigma) commit.requestDocsState(panelBrand(liveShown()), ++docsSeq); };
 let dueTimer: ReturnType<typeof setTimeout> | null = null;
 // #3137: and Documentation's answer (the panels switch moves the Usage panels item) and Clean up's panels removal.
 const DUE_AFTER: ReadonlySet<string> = new Set(['file-sets', 'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'agent-finished', 'doc-settings', 'panels-clean-result', 'updates-off']);
