@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Style Dictionary verification harness for the directory-per-mode export layout (v2.2.0).",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "build:desktop": "style-dictionary build --config sd.desktop.json",
     "build:mobile": "style-dictionary build --config sd.mobile.json",
