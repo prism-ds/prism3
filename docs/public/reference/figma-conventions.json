@@ -3742,10 +3742,6 @@
             "type": "BOOLEAN"
           },
           {
-            "name": "↳ title text",
-            "type": "TEXT"
-          },
-          {
             "name": "body",
             "type": "BOOLEAN"
           },

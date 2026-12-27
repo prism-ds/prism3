@@ -316,7 +316,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     ['switch-row', 'description text'],
     ['dialog', 'description text'], ['dialog', 'close'],
     ['progress', 'value text'], ['progress', 'complete value text'],
-    ['banner', 'title text'], ['banner', 'body text'], ['banner', 'link'],
+    ['banner', 'body text'], ['banner', 'link'],
     ['slider', 'min label'], ['slider', 'milestone'], ['slider', 'max label'],
     ['popover', 'title'], ['popover', 'title text'], ['popover', 'close'],
     ['menu-item', 'indicator'], ['menu-item', 'checked'], ['menu-item', 'leading icon'], ['menu-item', 'description text'], ['menu-item', 'shortcut text'],
@@ -356,6 +356,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'list-item', kind: 'property', property: 'text', issue: 2456 },   // its name before #3554
   // And Banner's title, edited on the nested Title's layer as Toast's message is (Q-TR7 A).
   { def: 'banner', kind: 'property', property: '↳ title text', issue: 2456 },
+  { def: 'banner', kind: 'property', property: 'title text', issue: 2456 },   // its name before #5476
 ];
 
 /**
