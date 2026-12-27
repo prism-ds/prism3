@@ -22,6 +22,7 @@
  * It counts host calls and property writes (`writes`), so a test can say what one row costs. It lays nothing out: the
  * picture tool hands that to a browser, and a test reads the sizing asked for.
  */
+import { LINKED, textStyleOverrides } from './text-override-shape';
 import { buildAnimationStylesPlan, buildFigmaTextStyles } from '@prism3/engine/figma';
 import { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript } from '@prism3/engine/harness';
 import { FileShim } from './file-shim';
@@ -166,9 +167,10 @@ export class DocsHost {
       applyAnimationStyle: (id: string) => { if (!host.animations.some((x) => x.id === id)) throw new Error(`in applyAnimationStyle: no style ${id}`); host.writes++; own.animationStyleId = id; return id; },
       getStyledTextSegments: (f: string[] = []) => {
         const end = String(own.characters).length, links = (own._links ?? []) as { start: number; end: number; to: Any }[];
-        if (!f.includes('hyperlink')) return [{ fontName: own.fontName, start: 0, end }];
+        if (!f.includes('hyperlink') && !f.includes('textStyleOverrides')) return [{ fontName: own.fontName, start: 0, end }];
         const cuts = [...new Set([0, end, ...links.flatMap((l) => [l.start, l.end])])].sort((a, b) => a - b);
-        return cuts.slice(1).map((e, i) => ({ start: cuts[i], end: e, characters: String(own.characters).slice(cuts[i], e), hyperlink: links.find((l) => l.start <= cuts[i] && e <= l.end)?.to ?? null }));
+        return cuts.slice(1).map((e, i) => ({ start: cuts[i], end: e, characters: String(own.characters).slice(cuts[i], e), hyperlink: links.find((l) => l.start <= cuts[i] && e <= l.end)?.to ?? null }))
+          .map((r) => (f.includes('textStyleOverrides') ? { ...r, textStyleOverrides: textStyleOverrides(...(r.hyperlink && own.textStyleId ? LINKED : [])) } : r));
       },
       get hyperlink() { const runs = type === 'TEXT' ? raw.getStyledTextSegments(['hyperlink']) : []; return type !== 'TEXT' ? undefined : runs.every((r: Any) => !r.hyperlink) ? null : runs.length === 1 ? runs[0].hyperlink : Symbol('mixed'); },
       setRangeHyperlink: (start: number, end: number, to: Any) => {

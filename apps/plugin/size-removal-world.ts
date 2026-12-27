@@ -33,10 +33,11 @@ const world = async () => {
       appendChild(c: any) { detach(c); this.children.push(c); c.parent = this; },
       insertChild(at: number, c: any) { detach(c); c.parent = this; this.children.splice(at, 0, c); },
       findOne(pred: (n: unknown) => boolean) { return this.children.find(pred) ?? null; },
+      /** `_told`: what a node's data says, where a test makes the node refuse to say it. Figma still finds it by its key. */
       findAllWithCriteria(c: Criteria) {
         hook.arm(); // a variant the run just built can be instanced by the next set, as on the host
         return below(this).filter((n) => (!c.types || c.types.includes(String(n.type)))
-          && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as any).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
+          && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!((n as any)._told ?? (n as any).getSharedPluginData)?.(c.sharedPluginData!.namespace, k))));
       },
     };
     pages.push(p);

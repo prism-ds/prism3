@@ -519,6 +519,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
       ['a deferred ref', `⚠ 1 misses (ref Card/title.characters -> Title REFUSED (${fd(e)}))`],
       ['an unreadable set', `⚠ 1 misses (set -> definitions UNREADABLE on the combine-time handle (${fd(e)}) and READABLE on a freshly-resolved one)`],
       ['the slot carry', unkeptLine('Card', { kind: 'rows', bytes: 0, refused: fd(e) })],
+      ['a sheet the check couldn’t read', `list-item: not updated. It waits for "Tag usage", because Prism3 couldn't read it (${fd(e)}).`],
       ['the marking', `✗ write failed — ${partialWriteItem({ loose: 2, parked: 0, frame: null, intoExistingSet: 0, markError: fd(e) })}`],
       ['the contrast note', `The saved brand did not resolve (${fd(e)}), so contrast reads "—"`],
       ['the restore', `Saved brand not restored — ${fd(e)}`],
