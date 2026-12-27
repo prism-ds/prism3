@@ -64,12 +64,14 @@ const ref = (slug: string) => ({ slug, isDefault: false });
 export const addedBrands = (b: BrandInput = brandState): string[] => [...new Set(owned(b).map((c) => c.brand))];
 /** The colors a brand brought: the engine's name for each palette its modes swap, and, as `addBrandAsModes` reads them, each
  *  of its own that a page or an inverse section of its modes is on, which is under no swap (#5976); where the file holds it.
- *  Of two brands whose names both start the color's, it is the longer one's. */
+ *  Of two brands whose names both start the color's, it is the longer one's. An older custom mode has no record that it brought
+ *  any, so it has none: a color that fits its name is the main brand's. LIMIT: a recorded brand whose page was moved onto a main
+ *  brand color that starts with its name counts that color as its own, as `addBrandAsModes` does. The file reads the same either way. */
 const colorsOf = (b: BrandInput, slug: string): string[] => {
-  const held = new Set((b.brandColors ?? []).map((c) => c.name)), mine = owned(b).filter((c) => c.brand === slug);
+  const held = new Set((b.brandColors ?? []).map((c) => c.name)), recorded = owned(b).filter((c) => c.recorded), mine = recorded.filter((c) => c.brand === slug);
   const starts = (p: string, s: string): boolean => p.startsWith(brandPaletteName(ref(s), ''));
   const pages = mine.flatMap((c) => Object.values(b.surfaces?.[c.name] ?? {})).flatMap((x) => (x && typeof x === 'object' ? [x.palette] : []))
-    .filter((p) => starts(p, slug) && !addedBrands(b).some((s) => s.length > slug.length && starts(p, s)));
+    .filter((p) => starts(p, slug) && !recorded.some((c) => c.brand.length > slug.length && starts(p, c.brand)));
   return [...new Set([...mine.flatMap((c) => Object.keys(b.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(ref(slug), k)), ...pages])].filter((p) => held.has(p));
 };
 /** The main brand's own colors, primary first: what a copy takes. */

@@ -384,6 +384,44 @@ console.log('\n9. A page on a brand\'s own palette (#5976)');
   ok(page(`${slug}-light`) === `{"palette":"${slug}-sand","step":25}` && shown(`${slug}-light`) === own, `#5976 copy: its page is on its own copy of the color (${page(`${slug}-light`)}, ${own})`);
   FB.removeBrand(slug);
   ok(page('light') === '{"palette":"sand","step":25}' && shown('light') === own && !names().includes(`${slug}-sand`), `#5976 copy removed: the main brand's page is as it was (${page('light')}, ${names()})`);
+  // AN OLDER CUSTOM MODE has no brand record, so no color is its own, however the main brand's are named. Its page is on one of
+  // them, and its swap has the key of another. MUTATION: `colorsOf` reading every mode, not the recorded ones → `an older mode`.
+  const color = (name: string, h: number) => ({ name, oklch: { l: 0.8, c: 0.04, h } });
+  const older = (): void => {
+    load({ ...alone(), brandColors: [...alone().brandColors!, color('clay', 40), color('warm-sand', 80), color('warm-clay', 30)], customModes: [{ name: 'warm', base: 'light' }],
+      modePalettes: { warm: { clay: 'warm-sand' } }, surfaces: { warm: { base: { palette: 'warm-sand', step: 25 } } } } as BrandInput);
+    store.rebuild();
+    if (store.lastError) throw new Error(`premise: ${store.lastError}`);
+  };
+  const mains = '["accent","clay","warm-sand","warm-clay"]';
+  older();
+  const asks = FB.brandRemovalLines('warm');
+  ok(FB.removeBrand('warm') === null && J(names()) === mains && !J(FB.addedBrands()).includes('warm') && !asks.some((l) => l.includes('warm-')),
+    `#5976 an older mode removed: the main brand keeps its colors, and the question names none (${names()}, ${J(asks)})`);
+  older();
+  const wore = shown('warm');
+  ok(FB.renameBrand('warm', 'Cozy', 'Prism3').slug === 'cozy' && J(names()) === mains && page('cozy') === '{"palette":"warm-sand","step":25}' && shown('cozy') === wore,
+    `#5976 an older mode renamed: the main brand's colors keep their names (${names()}, ${page('cozy')})`);
+  older();
+  const next = FB.addBrandCopy('Prism3')!, took = names().filter((n) => n.startsWith(`${next}-`));
+  ok(J(took) === J(['primary', 'accent', 'clay', 'warm-sand', 'warm-clay'].map((n) => `${next}-${n}`)), `#5976 beside an older mode, a new brand copies every color of the main brand (${took})`);
+  // Two brands whose names both start a color's: it is the longer one's. MUTATION: that guard dropped from `colorsOf` →
+  // `the longer name`; the guard counting an older mode, which has no color of its own → `not an older mode's`.
+  const two = (second: string | undefined): void => {
+    load({ ...alone(), brandColors: [...alone().brandColors!, ...['harbor-primary', 'harbor-two-primary', 'harbor-two-sand'].map((n, i) => color(n, 40 * i))],
+      customModes: [{ name: 'harbor-light', base: 'light', brand: 'harbor' }, { name: second ? 'harbor-two-light' : 'harbor-two', base: 'light', ...(second ? { brand: second } : {}) }],
+      modePalettes: { 'harbor-light': { primary: 'harbor-primary' }, ...(second ? { 'harbor-two-light': { primary: 'harbor-two-primary' } } : {}) },
+      surfaces: { 'harbor-light': { base: { palette: 'harbor-two-sand', step: 25 } }, ...(second ? { 'harbor-two-light': { base: { palette: 'harbor-two-sand', step: 25 } } } : {}) } } as BrandInput);
+    store.rebuild();
+    if (store.lastError) throw new Error(`premise: ${store.lastError}`);
+  };
+  two('harbor-two');
+  FB.renameBrand('harbor', 'Coast', 'Prism3');
+  ok(J(names()) === '["accent","coast-primary","harbor-two-primary","harbor-two-sand"]' && page('harbor-two-light') === '{"palette":"harbor-two-sand","step":25}',
+    `#5976 the longer name: renaming Harbor leaves Harbor Two's page color its own (${names()})`);
+  two(undefined);
+  FB.removeBrand('harbor');
+  ok(J(names()) === '["accent","harbor-two-primary"]', `#5976 not an older mode's: Harbor's own page color goes with Harbor beside an older mode with a longer name (${names()})`);
 }
 
 console.log(`\n${executed - failed}/${executed} file-brands assertions passed.`);
