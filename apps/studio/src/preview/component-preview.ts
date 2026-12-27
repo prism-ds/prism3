@@ -27,15 +27,11 @@ export const PREVIEW_COPY = {
   state: (set: string, state: string): string => `${set}, ${state}`,
 } as const;
 
-/** Icon button opens on its first root, the flush icon button, until the owner says which set stands for it (Q-PIC4,
- *  #6586). */
-const HELD = 'Icon button';
-
 /** The set that stands for a family: the one it is named for (Tag for Tag), else the one nothing else in the family nests
  *  (Radio group for Radio). */
 export const leadOf = (catalog: Catalog, row: GroupRow): string | undefined => {
   const bare = (x: string): string => x.toLowerCase().replace(/s$/, '');
-  const named = row.label === HELD ? undefined : row.ids.find((id) => bare(listNameOf(entryOf(catalog, id)?.name ?? '')) === bare(row.label));
+  const named = row.ids.find((id) => bare(listNameOf(entryOf(catalog, id)?.name ?? '')) === bare(row.label));
   return named ?? rootsOf(catalog, row.ids)[0] ?? row.ids[0];
 };
 

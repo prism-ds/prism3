@@ -103,4 +103,3 @@ export const createRunGuard = () => {
     release(cmd: WriteCmd): void { if (running?.cmd === cmd) running = null; },
   };
 };
-export type RunGuard = ReturnType<typeof createRunGuard>;

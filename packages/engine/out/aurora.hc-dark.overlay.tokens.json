@@ -455,12 +455,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.3529,
-                  0.7412,
-                  0.9451
+                  0.4863,
+                  0.7333,
+                  0.9255
                 ],
                 "alpha": 0.102,
-                "hex": "#5abdf1"
+                "hex": "#7cbbec"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -738,12 +738,12 @@
       "disabled": {
         "fill": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.700}",
+          "$value": "{ads.core.palette.neutral.750}",
           "$description": "Disabled control fill — one muted neutral, any intent"
         },
         "on-fill": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.250}",
+          "$value": "{ads.core.palette.neutral.300}",
           "$description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
         },
         "text": {

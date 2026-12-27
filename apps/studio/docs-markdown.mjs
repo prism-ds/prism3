@@ -49,7 +49,9 @@ const inline = (s) => {
     // Bold may hold an italic span, `**Build *Name***`, so the closing `**` is the one after it, not inside `***`. It may
     // also hold a star that means "any name", as in `**role peers: *.Row**`.
     .replace(/\*\*((?:[^*]|\*(?=\.)|\*[^*\s][^*]*\*)+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[^\w*])\*([^*\s][^*]*?)\*(?![\w*])/g, '$1<em>$2</em>')
+    // A star in a name is no mark (#6609): `icon.size.*` ends one, `*.Row` starts one. So italics never open after a full
+    // stop, and never on a star with a closing sign after it, as in `(*)`.
+    .replace(/(^|[^\w*.])\*([^*\s.,;:)][^*]*?)\*(?![\w*])/g, '$1<em>$2</em>')
     .replace(/\0(\d+)\0/g, (_, i) => code[+i]);
 };
 export const plain = (html) => html.replace(/<[^>]+>/g, '');

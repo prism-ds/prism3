@@ -73,9 +73,6 @@ export const BRAND_COPY = {
 fault: "Nothing was changed, because Prism3 can't use the brand saved in this file. Open Start, choose a brand and run Update file with Theme checked, then try again.",
 } as const;
 
-/** The weight roles a brand ships per type category, or the defaults when there is no usable brand. */
-export const brandWeightAvailability = (input: BrandInput | null): WeightAvailability => brandLevers(input).avail;
-
 /** The brand's button settings (#1667, and #1752's label weight), off the raw input like `controlShape`, defaults filled in. */
 export const brandButtonLayout = (input: BrandInput | null): ButtonLayout => ({
   icons: input?.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,

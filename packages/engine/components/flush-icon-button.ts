@@ -157,6 +157,14 @@ export const flushIconButton: ComponentDef = {
     'border-width': 'border-width.hairline',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
+    // The state change and the press, bound as Button binds them (#5967, #4625): see `button.ts`. Timing only: the
+    // press does not shrink here.
+    'motion.state': 'motion.preset.state.duration',
+    'motion.state-easing': 'motion.preset.state.easing',
+    'motion.state-reduced': 'motion.preset.state.duration-reduced',
+    'motion.press': 'motion.preset.press.duration',
+    'motion.press-easing': 'motion.preset.press.easing',
+    'motion.press-reduced': 'motion.preset.press.duration-reduced',
     // THE PAINT, PER TONE (#5629): the glyph ink on both shapes, and the round wash and edge.
     ...tonePaint('neutral'),
     ...tonePaint('primary'),
@@ -310,7 +318,7 @@ export const flushIconButton: ComponentDef = {
   motion: {
     enter: 'none (present on mount)',
     exit: 'none',
-    reduceMotion: 'The glyph color change, and the round shape\'s fill, run on motion.duration.fast with motion.easing-role.default. Under prefers-reduced-motion the change stays, on motion.duration-reduced.fast.',
+    reduceMotion: 'The glyph color change, and the round shape\'s fill, run on the motion.preset.state preset. A press runs its color change on the motion.preset.press preset, and the release runs on motion.preset.state. Under prefers-reduced-motion the color change stays, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise.',
   },
 
   notes: {
@@ -327,7 +335,6 @@ export const flushIconButton: ComponentDef = {
       'Q305.1 A (2026-10-14): the round edge stays the decorative color.border.secondary (color.disabled.border at disabled) at every color; the glyph carries it.',
     ],
     unverified: [
-      'motion timing — the change names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.',
       'The focus ring clears 3:1 against the page (gated, focus-ring.ts); against a host\'s fill it is not measured.',
       'The round edge, `color.border.secondary`, is about 2:1 against the page by design (decorative, no floor). The glyph ink clears 3:1 against the page at each tone (gated, `test.ts` #2457); on the round shape\'s hover and pressed wash it keeps its contrast through the overlay contract (`interactive.<tone>.overlay.*` against that color\'s text ink), which is gated for text ink, not the icon ink. Under `outlineInteraction: opaque-fill` (#3071) the round hover and pressed fill is the opaque `interactive.<tone>.hover-fill.*` instead, and the icon ink is measured on it as its second pair.',
     ],

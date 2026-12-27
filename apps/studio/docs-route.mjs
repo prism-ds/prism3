@@ -19,7 +19,7 @@
 import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMPONENT_PAGES, componentMarkdown } from './docs-components.mjs';
+import { COMPONENT_PAGES, componentMarkdown, componentPictures } from './docs-components.mjs';
 import { searchIndex } from './docs-data/search.mjs';
 import { UNRELEASED_PAGE } from './docs-unreleased.mjs';
 import { TOKEN_PAGES } from './docs-tokens.mjs';
@@ -69,6 +69,9 @@ export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR
 /** The engine's markdown for each component, served beside its page: `{ path, file }`, `path` relative to `docs/public/`. */
 export const engineDocs = componentMarkdown;
 
+/** The component pictures' values, as `/docs/components/pictures.css` holds them. */
+export { componentPictures };
+
 /** The two faces the docs are set in (#5983, Q-DS11 A), and their licenses: Studio's own files, served at `/docs/fonts/`. */
 const FONTS = join(root, 'chrome/fonts');
 export const docsFonts = () => readdirSync(FONTS).sort().map((f) => ({ path: `fonts/${f}`, file: join(FONTS, f) }));
@@ -77,6 +80,18 @@ export const docsFonts = () => readdirSync(FONTS).sort().map((f) => ({ path: `fo
 export const sitePages = () => {
   const drawn = drawnPages(), paths = new Set(drawn.map((p) => p.path));
   return [...drawn, ...docsFiles().filter((f) => f.endsWith('.html') && !paths.has(f)).map((path) => ({ path, html: readFileSync(join(DOCS_DIR, path), 'utf8') }))];
+};
+
+/** The site's public address, which a sitemap must give in full. */
+const SITE = 'https://prism3-ds.vercel.app';
+/** `sitemap.xml` and the `robots.txt` that names it (#5983), at the site root: Studio, then every page of the docs, a folder's
+ *  index by the folder's address. */
+export const crawlFiles = () => {
+  const pages = ['/', ...sitePages().map((p) => `${DOCS_ROUTE}${p.path.replace(/(^|\/)index\.html$/, '$1')}`)].sort();
+  return [
+    { path: 'sitemap.xml', text: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('\n')}\n</urlset>\n` },
+    { path: 'robots.txt', text: `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` },
+  ];
 };
 
 /** The search index (#5983), as `/docs/search.json` holds it. */
@@ -162,6 +177,7 @@ export const serveDocs = (req, res) => {
   const moved = docsRedirect(req.url);
   if (moved) { res.writeHead(301, { location: moved }); res.end(); return true; }
   if (path === `${DOCS_ROUTE}search.json`) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }); res.end(searchFile()); return true; }
+  if (path === `${DOCS_ROUTE}components/pictures.css`) { res.writeHead(200, { 'content-type': TYPES['.css'], 'cache-control': 'no-store' }); res.end(componentPictures()); return true; }
   const page = drawnPage(req.url);
   if (page !== null) { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(page); return true; }
   const file = docsPath(req.url) ?? [...engineDocs(), ...docsFonts()].find((e) => path === `${DOCS_ROUTE}${e.path}`)?.file;

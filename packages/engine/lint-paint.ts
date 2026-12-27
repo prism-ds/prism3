@@ -392,6 +392,9 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
   'menu-item|default.icon': 'intent `default` maps to the neutral interactive family: a plain menu action takes the neutral ink, and the token tier has no `default` family (#4007)',
   'menu-item|default.icon.hover': 'intent `default` maps to the neutral interactive family: a plain menu action takes the neutral ink, and the token tier has no `default` family (#4007)',
   'menu-item|default.icon.pressed': 'intent `default` maps to the neutral interactive family: a plain menu action takes the neutral ink, and the token tier has no `default` family (#4007)',
+  'menu-item|default.indicator.hover': 'the description and shortcut take the label\'s own ink on the highlight (#6035 row 8, owner 2026-12-26), and a plain action\'s label is the neutral family (#4007)',
+  'menu-item|default.indicator.pressed': 'the description and shortcut take the label\'s own ink on the highlight (#6035 row 8, owner 2026-12-26), and a plain action\'s label is the neutral family (#4007)',
+  'menu-item|default.indicator.focus-visible': 'the description and shortcut take the label\'s own ink on the highlight (#6035 row 8, owner 2026-12-26), and a plain action\'s label is the neutral family (#4007)',
   // Banner (#3225, owner Q-BN3.1 A): the neutral tone has no `neutral` color family to draw from. Its surface is the
   // page's secondary ground and its edge the neutral edge contracted at the non-text bar on every ground.
   'banner|neutral.fill':

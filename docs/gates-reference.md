@@ -349,7 +349,7 @@ The rationale is in the gate's own header: [`packages/engine/lint-guide-claims.t
 
 ### `npx tsx packages/engine/lint-release-notes.ts`
 
-every release's notes in docs/public/releases/ list exactly the changes git shows between its fold and the fold before (#2650), classified by docs/30's rule: a breaking change missing, a change claimed and not in the diff, a removal called a fix, a change note's reader summary dropped or reworded (#2875), a page that drifts from its JSON and a version from 0.234.0 on with no release each fail by name. The diff is re-derived from the committed records with the gate's own code, never the generator. Needs git history.
+every release's notes in docs/public/releases/ list exactly the changes git shows between its fold and the fold before (#2650), classified by docs/30's rule: a breaking change missing, a change claimed and not in the diff, a removal or a moved default called a fix, a required prop called new, a renamed set called removed (#6620), a change note's reader summary dropped or reworded (#2875), a page that drifts from its JSON and a version from 0.234.0 on with no release each fail by name. The diff is re-derived from the committed records with the gate's own code, never the generator. Needs git history.
 
 ### `npx tsx packages/engine/lint-naming.ts`
 
@@ -484,6 +484,10 @@ studio chrome clears its own contrast floors — STATIC, the token VALUES. Its c
 ### `npx tsx apps/studio/lint-messages.ts`
 
 The rationale is in the gate's own header: [`apps/studio/lint-messages.ts`](../apps/studio/lint-messages.ts).
+
+### `npx tsx packages/engine/lint-folded-tree.ts`
+
+The rationale is in the gate's own header: [`packages/engine/lint-folded-tree.ts`](../packages/engine/lint-folded-tree.ts).
 
 ### `npm run lint:live-css -w @prism3/studio`
 

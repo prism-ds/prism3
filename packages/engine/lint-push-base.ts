@@ -85,6 +85,12 @@
  *   - **the base branch took the number** after this branch left it, refused before any merge;
  *   - **a PR that raises the number itself**, which only the PRs in `TOOK_A_NUMBER` may do.
  *
+ * ── BUILT, NOT RUN ───────────────────────────────────────────────────────────────────────────────────
+ *
+ * `--build-only` builds every replay and runs no gate, so it proves one thing: each case can be built on this tree. A case
+ * that needs something only an unfolded `main` holds is found there in seconds. `lint-folded-tree.ts` runs it over a fold.
+ * It says so in its last line, and is no substitute for the run below.
+ *
  * Run: `npx tsx packages/engine/lint-push-base.ts`
  */
 import { spawnSync } from 'node:child_process';
@@ -101,6 +107,8 @@ const die = (lines: string[]): never => {
   for (const l of lines.slice(1)) console.error(l);
   process.exit(1);
 };
+
+const BUILD_ONLY = process.argv.includes('--build-only');
 
 const GIT_ENV = {
   ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
@@ -235,6 +243,9 @@ const firstAxis = (v: Record<string, { axes: Record<string, string[]> }>): strin
 interface Case {
   gate: string;
   label: string;
+  /** A pending note this case's squash adds itself, so it is taken out first, in a commit of its own, where `main` holds
+   *  it. A fold leaves none to take out. `parent` stays strict: one that changes nothing CANNOT RUN. */
+  without?: string;
   /** Committed on `main` first, so the squash below lands on it: the parent's state. In a QUEUE case, the group ahead. */
   parent: Edit[];
   /** The squash: committed on top, and HEAD for the run. In a QUEUE case, the queued PR. */
@@ -345,8 +356,8 @@ const CASES: Case[] = [
   },
   {
     gate: 'lint-contract-version', label: 'a listed PR lands with the number it took (#5976)',
-    // The replay has to add that note, so it goes first when the PR itself, or `main` before the next fold, already holds it.
-    parent: [(dir) => rmSync(join(dir, `packages/engine/changes/${LISTED[0]}.md`), { force: true })], squash: [componentName('replay-ghost'), raiseComponents('minor'), recordNumber, declare('', LISTED[0])],
+    without: `packages/engine/changes/${LISTED[0]}.md`,
+    parent: [], squash: [componentName('replay-ghost'), raiseComponents('minor'), recordNumber, declare('', LISTED[0])],
     expect: 'passes',
   },
   {
@@ -487,6 +498,11 @@ try {
     if (c.queue) queueRan++; else ran++;
     git(clone, ['checkout', '-q', '-f', 'main']);
     git(clone, ['checkout', '-q', '-B', 'replay']);
+    if (c.without && existsSync(join(clone, c.without))) {
+      rmSync(join(clone, c.without));
+      git(clone, ['add', '-A']);
+      git(clone, ['commit', '-qm', 'the note, not yet added']);
+    }
     if (c.parent.length) {
       for (const e of c.parent) e(clone);
       git(clone, ['add', '-A']);
@@ -496,6 +512,7 @@ try {
     for (const e of c.squash) e(clone);
     git(clone, ['add', '-A']);
     git(clone, ['commit', '-qm', 'the squash']);
+    if (BUILD_ONLY) continue;
     let runEnv: NodeJS.ProcessEnv = pushEnv;
     if (!c.queue) {
       // Main's push run: `origin/main` is HEAD, and no pull request names a base.
@@ -560,6 +577,7 @@ try {
   for (const c of STEP_CASES) {
     stepsRan++;
     c.make();
+    if (BUILD_ONLY) continue;
     const gate = () => engine('lint-contract-version.ts');
     const refusal = gate();
     let wrong = refusal.ok ? 'the gate passed it' : refusal.out.includes(c.refused) ? '' : `the gate refused it in other words: ${refusal.err.split('\n')[0]}`;
@@ -603,6 +621,10 @@ if (failures.length)
     '  `comparison-base.ts` compares against the first parent there; each gate must call it.',
     '  Under `merge_group` (#4106) the base is the group\'s parent, `MERGE_GROUP_BASE_SHA`, through `mergeGroupBase`;',
     '  each gate\'s ladder must try it first and fail when it is lost.']);
+if (BUILD_ONLY) {
+  console.log(`✓ --build-only: all ${ran + queueRan + stepsRan} replays can be built on this tree. No gate was run`);
+  process.exit(0);
+}
 console.log(`✓ main's push run (#2556): ${ran}/${EXPECTED_CASES} replayed squashes answered as expected — each of the ${GATES.length} git-history gates fails a squash that breaks its rule and passes one that keeps it`);
 console.log(`✓ the merge-queue run (#4106): ${queueRan}/${EXPECTED_QUEUE_CASES} replayed merge groups answered as expected — each queued PR that breaks a rule against the group ahead fails by name (its control, read against origin/main, passes), and each of the ${QUEUE_GATES.length} gates fails closed without its base`);
 console.log(`✓ the steps a refusal prints (#5520): ${stepsRan}/${EXPECTED_STEP_CASES} real collisions cleared by running what lint-contract-version.ts prints`);

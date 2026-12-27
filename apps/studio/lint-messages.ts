@@ -3,11 +3,11 @@
  *
  *   npx tsx apps/studio/lint-messages.ts
  *
- * The strip under the top bar, the panel's toast and Figma's own toast say what the two lists hold, by id:
+ * The strip under the top bar, the message cards, the panel's toast and Figma's own toast say what the two lists hold, by id:
  * `src/state/messages.ts` (the panel) and `apps/plugin/src/notices.ts` (the main thread). Six rules, each failing by name:
- *   · [listed]   code draws one of the three around its list: a second `notify`, however it is reached, a line in Figma's
+ *   · [listed]   code draws one of them around its list: a second `notify`, however it is reached, a line in Figma's
  *                toast said by anything but its id, a strip that can be shown something other than `message(…)`, in any branch
- *                of a choice, a toast or a strip built somewhere new, words handed to a toast raw.
+ *                of a choice, a card put anything but `message(…)`, a toast, a strip or a card built somewhere new, words handed to a toast raw.
  *   · [action]   a danger or a warning that lasts gives nothing to do.
  *   · [plain]    a title or a sentence holds an error class, an arrow, a token path or "the engine". Those go in Details.
  *   · [raw]      the same, once a caller's text is let into it.
@@ -30,7 +30,8 @@
  * → [listed] notify; `sayNotice({ … } as never, [])`, and `tellFigma` or `hostToast` called again → [listed]; one branch of
  * `globalErr.show(x ? message(…) : { … })` a literal → [listed] show; "The engine" before the words of `change-refused`, which
  * [raw] excuses → [plain];
- * `globalErr.show({ … })` in `main.ts` → [listed] show; `toast.say('x')` → [listed] toast.say; `actions` dropped from
+ * `globalErr.show({ … })` in `main.ts` → [listed] show; `onCard({ … })` in `main.ts`, or `messageCardsNow()?.put({ … })` in
+ * `entry.ts` → [listed] card; `toast.say('x')` → [listed] toast.say; `actions` dropped from
  * `not-saving` → [action]; "→" or "the engine" in a sentence → [plain]; `run-finished` made a warning → [toast]; an entry
  * added to a list alone → [sample]; an exception for `not-saving` added to TODAY → [stale].
  */
@@ -71,13 +72,12 @@ const FIXED = new Set(['file-held', 'agent-running', 'replace-brand', 'kept-work
 const CARD = 'the words are the owner\'s, and change with the card (step 7)';
 const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   action: {
-    'file-brand-refused': `names the way out in words, with no button: ${CARD}`, 'file-brand-unreadable': `the same: ${CARD}`,
     'change-refused': `Undo is in the page, and the message names no button: ${CARD}`, 'review-not-kept': `Start's own buttons finish or export the review: ${CARD}`,
     'kept-work-unread': `closing Prism3 is the way out, and no button can do it: ${CARD}`,
   },
   // Read with raw text only: its own words are held to [plain] like any other's.
   raw: {
-    'file-brand-unreadable': `the host's reason is in the title: ${CARD}`, 'change-refused': `the refusal is in the title: ${CARD}`, 'first-breakpoint-refused': `the same: ${CARD}`,
+    'change-refused': `the refusal is in the title: ${CARD}`, 'first-breakpoint-refused': `the same: ${CARD}`,
     'file-brand-updated': `each repair's own line is in the title: ${CARD}`, 'saved-brand-updated': `the same: ${CARD}`,
     'file-newer-save': 'the caller\'s sentence, written once for the notice and the refusal (`build-stamp.ts`)', 'file-newer': 'the same',
     'agent-finished': 'the command\'s own headline is in it (#2368)', 'agent-unfinished': 'the same, until Q-MS8 is answered', 'run-ended': 'the panel\'s own line, from its list',
@@ -87,7 +87,7 @@ const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'file-newer-save': 'the panel shows the refusal only in some places (#6013)', 'file-newer': 'the same',
   },
 };
-/** Where one of the three is built or called, with how many times: typed here, so a new one is seen. */
+/** Where one of them is built or called, with how many times: typed here, so a new one is seen. */
 const CALLS: readonly (readonly [what: string, re: RegExp, at: Readonly<Record<string, number>>, instead: string])[] = [
   // By the name, however it is reached: `figma?.notify`, or taken out of `figma` first.
   ['notify', /\bnotify\b/g, { 'apps/plugin/src/main.ts': 1 }, 'put it in NOTICES and say it with `sayNotice(id, …)`'],
@@ -97,7 +97,10 @@ const CALLS: readonly (readonly [what: string, re: RegExp, at: Readonly<Record<s
   ['errorStrip(', /\berrorStrip\(\)/g, { 'apps/studio/src/main.ts': 1 }, 'the panel has one strip: show a listed message in it'],
   ['mountToast(', /\bmountToast\((?!role)/g, { 'apps/studio/src/shell/update-file.ts': 1 }, 'the panel has one toast'],
   ['toast.say(', /\btoast\.say\(/g, { 'apps/studio/src/shell/update-file.ts': 1 }, 'a run\'s words come through `onEnd`, from the list'],
-  ["'p3-errstrip'", /'p3-errstrip'/g, { 'apps/studio/src/shell/notices.ts': 1, 'apps/studio/src/entry.ts': 1 }, 'a message drawn as the strip is belongs in the strip'],
+  ["'p3-errstrip'", /'p3-errstrip'/g, { 'apps/studio/src/shell/notices.ts': 1 }, 'a message drawn as the strip is belongs in the strip'],
+  // `onCard`'s own call, and in `entry.ts` the web's saved brand and the test hook.
+  ['cards.put', /(?:\bcards|\bmessageCardsNow\(\))\??\.put\b/g, { 'apps/studio/src/main.ts': 1, 'apps/studio/src/entry.ts': 2 }, 'put it in MESSAGES and show it through `onCard(message(id, …))`'],
+  ["'p3-msgcard'", /'p3-msgcard'/g, { 'apps/studio/src/shell/message-cards.ts': 1 }, 'the cards are drawn in one place: put a listed message on them'],
 ];
 
 // ── the rules over what each entry says ──
@@ -181,21 +184,26 @@ const branches = (x: string): string[] => {
 const isListed = (x: string): boolean => /^(?:null|migratedNote)$/.test(x) || (/^(?:message|overwriteConfirm)\(/.test(x) && closes(x, x.indexOf('(')) === x.length - 1);
 const isNoticeId = (x: string): boolean => /^'[a-z-]+'$/.test(x);
 if (branches("a ? message('x', [b ? 1 : 2]) : c?.d ? null : { title: 'e' }").join('|') !== "message('x', [b ? 1 : 2])|null|{ title: 'e' }" || isListed("message('x', []) ?? y")) fail('self-check', 'a choice is no longer read to its last branch');
-let shown = 0, noticed = 0;
-for (const [f, s] of sources) for (const m of s.matchAll(/\b(globalErr\??\.show|sayNotice)\(/g)) {
-  const from = m.index + m[0].length, strip = m[1] !== 'sayNotice';
+/** The one put that isn't a listed message: the test hook's (`entry.ts`), which no release bundle carries. */
+const HOOK_PUT = /^\{ \.\.\.m, actions: m\.actions\.map\(/;
+let shown = 0, noticed = 0, carded = 0;
+for (const [f, s] of sources) for (const m of s.matchAll(/\b(globalErr\??\.show|sayNotice|onCard|messageCardsNow\(\)\??\.put)\(/g)) {
+  const from = m.index + m[0].length, kind = m[1] === 'sayNotice' ? 'toast' : m[1].startsWith('globalErr') ? 'strip' : 'card';
   const all = s.slice(from, closes(s, from - 1));
-  // `sayNotice`'s id is its first argument.
+  // `sayNotice`'s id and `onCard`'s message are their first argument.
   let cut = all.length;
-  if (!strip) for (let k = 0; k < all.length; k++) { if ('([{'.includes(all[k])) k = closes(all, k); else if (all[k] === ',') { cut = k; break; } }
-  if (strip) shown++; else noticed++;
-  for (const b of branches(all.slice(0, cut))) if (!(strip ? isListed(b) : isNoticeId(b))) {
-    fail('listed', `${f}:${s.slice(0, m.index).split('\n').length} ${strip ? 'shows the strip something other than a listed message' : "says something in Figma's toast that isn't an id of NOTICES"}: ${b.slice(0, 60).replace(/\s+/g, ' ')}`);
+  if (kind === 'toast' || m[1] === 'onCard') for (let k = 0; k < all.length; k++) { if ('([{'.includes(all[k])) k = closes(all, k); else if (all[k] === ',') { cut = k; break; } }
+  if (kind === 'strip') shown++; else if (kind === 'toast') noticed++; else carded++;
+  // A card's message may stand behind the fact that makes it true: `failure && message(…)`.
+  const said = kind === 'card' ? all.slice(0, cut).replace(/^\s*[\w.]+\s*&&\s*/, '') : all.slice(0, cut);
+  for (const b of branches(said)) if (!(kind === 'toast' ? isNoticeId(b) : isListed(b) || (kind === 'card' && f === 'apps/studio/src/entry.ts' && HOOK_PUT.test(b)))) {
+    fail('listed', `${f}:${s.slice(0, m.index).split('\n').length} ${kind === 'strip' ? 'shows the strip something other than a listed message' : kind === 'card' ? 'puts a card something other than a listed message' : "says something in Figma's toast that isn't an id of NOTICES"}: ${b.slice(0, 60).replace(/\s+/g, ' ')}`);
   }
 }
 if (noticed < 6) fail('self-check', `only ${noticed} calls of sayNotice were found`);
 if (shown < 10) fail('self-check', `only ${shown} calls that show the strip were found`);
+if (carded < 3) fail('self-check', `only ${carded} calls that put a card were found`);
 
 for (const f of failures) console.error(`  ✗ ${f}`);
 if (failures.length) { console.error(`\n✗ lint-messages — ${failures.length} problem(s). Each rule is in this file's header.`); process.exit(1); }
-console.log(`✓ lint-messages — ${read.length} messages in two lists, each read twice; ${shown} strip calls and ${CALLS.length} ways to draw one, over ${sources.length} files; ${used.size} exceptions, none stale`);
+console.log(`✓ lint-messages — ${read.length} messages in two lists, each read twice; ${shown} strip calls, ${carded} card calls and ${CALLS.length} ways to draw one, over ${sources.length} files; ${used.size} exceptions, none stale`);

@@ -108,8 +108,6 @@ const savedBrand = (root: unknown): { id: string; name?: string } | null => {
   if (typeof r?.getSharedPluginData !== 'function') return null;
   try { return restoreInput(r as SharedDataPort); } catch { return null; }
 };
-/** The name of the brand the file holds, or null. */
-export const savedBrandName = (root: unknown): string | null => brandNameOf(savedBrand(root));
 
 /**
  * THE NAME TO SHOW, and, when it is the readable id because no display name is set, that name again (`unnamed`).

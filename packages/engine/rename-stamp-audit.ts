@@ -160,6 +160,15 @@ export const readStamps = (src: StampSources): { stamps: Stamp[]; problems: stri
 export const onlyFilledStamps = (baseSrc: string, headSrc: string, version: string): boolean =>
   baseSrc.includes(QUOTED_PENDING) && baseSrc.split(QUOTED_PENDING).join(`'${version}'`) === headSrc;
 
+/**
+ * The same question about a contract baseline (#5976, #6617): is its WHOLE diff the fold's number? True only when the base,
+ * with its number line set to `version` and every pending contract `since` filled with it, is byte-identical to HEAD. So a
+ * fold that also moves a name in the baseline is not pure. Restated from the fold, as above.
+ */
+export const onlyMovedNumber = (baseSrc: string, headSrc: string, field: string, version: string): boolean =>
+  baseSrc.replace(new RegExp(`^(  "${field}": ")[^"]*(",)$`, 'm'), `$1${version}$2`)
+    .split('"since": "{{CONTRACT' + '_VERSION}}"').join(`"since": "${version}"`) === headSrc;
+
 export type StampAudit = {
   base: Stamp[];
   head: Stamp[];
