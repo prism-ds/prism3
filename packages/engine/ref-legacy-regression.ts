@@ -36,6 +36,9 @@ const BLACK: RGB = { r: 0, g: 0, b: 0 };
 const PER_STEP_CEILING = 3.5;                    // ΔE00 bar for every non-hand-nudged step
 const KNOWN_OUTLIERS: Record<string, number> = { // Ref Legacy hand-nudges: `${palette}.${stepKey}` → max ΔE00
   'red.050': 4.7, 'red.100': 5.5, 'red.300': 7.7, 'red.900': 4.3, 'red.950': 5.1, 'amber.600': 9.8,
+  // #6691, owner 1A (2026-12-27): with 050 at its own lightness these three match Ref Legacy's lightness and miss its color
+  // strength, which is higher than one arc gives. Measured 3.95, 3.70 and 3.74.
+  'red.150': 4.2, 'red.200': 4.0, 'amber.150': 4.0,
 };
 const EXPECTED_STEPS_PER_SPEC = 20;              // Ref Legacy ships 20 steps/palette — fewer = truncated/renamed
 // FLOORS on the two check populations this report counts (#659). `EXPECTED_STEPS_PER_SPEC` above

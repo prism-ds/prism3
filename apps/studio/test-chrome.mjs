@@ -703,7 +703,7 @@ const PRISM3_DISABLED = (() => {
  *  default theme's values at main 1bc1aed57), never read from the studio's CSS, `chrome/spec.mjs` or the emission, so a
  *  move in any of them is seen here (docs/34). Rest: icon and label share the muted ink (`icon.secondary`,
  *  `text.secondary`). Hover: the levers panel's wash (neutral 025 in light, neutral 850 in dark) and full ink. Selected:
- *  the blue tint (`foreground.brand-subtle`, primary 050, in light; primary 950 in dark, owner-approved 2026-12-07,
+ *  the blue tint (primary 100 in light; primary 950 in dark, owner-approved 2026-12-07,
  *  softer than the role's 900), the blue icon (`icon.brand`, primary 600 and 450) and the label in full ink at 600. Divider: the hairline. */
 /** #5205 item 8 (the owner, 2026-12-09): the current tile's tint reads about as visible as R1's boards did (#e2eafb,
  *  1.21:1 off the page), so it is held to this floor against the page as drawn, in light. Typed, not read from the map. */
@@ -711,11 +711,11 @@ const RAIL_SEL_FLOOR = 1.2;
 const RAIL_R1 = {
   light: { rest: { fill: null, icon: '#67696b', label: '#67696b', weight: '400' }, hover: { fill: '#f7f7f7', icon: '#0d0d0e', label: '#0d0d0e', weight: '400' },
     // Re-measured on #5185 slice E's brand: the icon primary 550 on #026DFD, and the divider `border.primary`, held on
-    // neutral 050 for the owner. The tint is primary 050 (#dfe9f9), the owner's item 8 on #5205 (2026-12-09): the derived
+    // neutral 100 for the owner. The tint is primary 100 (#d4e2fa), the least step over the owner's floor since #3928 (item 8 on #5205): the derived
     // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
-    sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
-  dark: { rest: { fill: null, icon: '#a6a7a9', label: '#a6a7a9', weight: '400' }, hover: { fill: '#212223', icon: '#e9e9e9', label: '#e9e9e9', weight: '400' },
-    sel: { fill: '#000a29', icon: '#66a1fe', label: '#e9e9e9', weight: '600' }, line: '#424346' },   // primary 950 and 300 on #026DFD (#5185 slice E, #5792; 300 was #6ba1f8 before #5976)
+    sel: { fill: '#d4e2fa', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e2e2e3' },
+  dark: { rest: { fill: null, icon: '#a9aaac', label: '#a9aaac', weight: '400' }, hover: { fill: '#212223', icon: '#f0f1f1', label: '#f0f1f1', weight: '400' },
+    sel: { fill: '#000a29', icon: '#6ca4fe', label: '#f0f1f1', weight: '600' }, line: '#424346' },   // primary 950 and 300 on #026DFD (#5185 slice E, #5792; 300 was #6ba1f8 before #5976)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -753,9 +753,9 @@ const LIVE_SELECTED = (() => {
  *  (2026-12-03): the gray fill, the hairline edge, the ink, and the track and live fill it is held apart from. */
 const HELD_HEX = {
   // The edge is `border.secondary` since #5205 item 1 (the owner, 2026-12-09). It was `border.primary`, which the Prism3
-  // file holds on neutral 050 (#e9e9e9), the light track's own step, so the edge vanished against the track.
-  light: { held: '#cececf', edge: '#b3b4b5', ink: '#0d0d0e', track: '#e9e9e9', fill: '#ffffff' },
-  dark: { held: '#37383a', edge: '#4e5052', ink: '#e9e9e9', track: '#2c2c2e', fill: '#171718' },   // each but the edge a step lighter with the dark page (#5792)
+  // file held on neutral 050, the light track's own step, so the edge vanished against the track.
+  light: { held: '#d3d4d5', edge: '#b7b8b9', ink: '#0d0d0e', track: '#f0f1f1', fill: '#ffffff' },
+  dark: { held: '#37383a', edge: '#4e5052', ink: '#f0f1f1', track: '#2c2c2e', fill: '#171718' },   // each but the edge a step lighter with the dark page (#5792)
 };
 /** #4803's floors, typed: the held fill against the live fill (the owner's "visibly darker than the live white fill"),
  *  against the track ("distinct from the track"), and the hairline edge against the held fill ("still visible"). */
@@ -2790,7 +2790,7 @@ console.log(`\nBehavior\n${'='.repeat(78)}`);
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   const bar = await page.evaluate(() => getComputedStyle(document.querySelector('[data-p3="top-bar"]')).backgroundColor);
   ok(before === 'light', `the plugin starts on Figma's light theme (data-theme "${before}")`);
-  ok(bar !== 'rgb(233, 233, 233)', `the plugin follows Figma to dark live: the top bar repaints (${bar})`);
+  ok(bar !== 'rgb(240, 241, 241)', `the plugin follows Figma to dark live: the top bar repaints (${bar})`);
   // Since the owner's top-bar decision (2026-10-05) the plugin offers a Theme menu too, on Match Figma by default,
   // which is what the live follow above shows; §29b holds its choices.
   const toggle = await page.evaluate(() => document.querySelector('[data-p3="theme-toggle"]')?.getAttribute('aria-label') ?? null);
@@ -26745,7 +26745,7 @@ if (runs('3553-shell')) {
 // `wip:` commit): the narrow swatch rule dropped → `#4808 4808-bar figma
 // … 380: the switcher drops the swatch …` and `#3553 Q-UI10 … no trim`.
 const BAR_GLYPH = { stroke: '1.5px', size: 16 };
-const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(166, 167, 169)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(166, 167, 169)' };
+const BAR_ICON_INK = { 'web light': 'rgb(103, 105, 107)', 'web dark': 'rgb(169, 170, 172)', 'figma light': 'rgb(103, 105, 107)', 'figma dark': 'rgb(169, 170, 172)' };
 if (runs('4808-bar')) {
   console.log(`\nThe bar's glyphs share one stroke and one ink; the switcher's whole name beside Reset (#4808)\n${'='.repeat(78)}`);
   for (const host of ['web', 'figma']) for (const [w, h] of [[1280, 900], [1024, 768], [640, 800], [380, 420]]) for (const theme of ['light', 'dark']) {
@@ -28791,8 +28791,8 @@ for (const host of ['web', 'figma']) {
 if (runs('4889')) {
 console.log(`\n#4889: a check row draws no hover; only its box answers the pointer\n${'='.repeat(78)}`);
 const CR_NONE = 'rgba(0, 0, 0, 0)';   // the row's edge and fill, at rest and under the pointer
-// #808284 → #4e5052 light, #808284 → #c0c1c2 dark: the field's rest and hover edges, read off the build once (2026-12-04; dark 2026-12-26, #6283).
-const CR_BOX = { light: { rest: 'rgb(128, 130, 132)', hover: 'rgb(78, 80, 82)' }, dark: { rest: 'rgb(128, 130, 132)', hover: 'rgb(192, 193, 194)' } };
+// #818285 → #4e5052 light, #818285 → #c5c6c7 dark: the field's rest and hover edges, neutral 450 to 650 and 450 to 200 (#6283, #3928).
+const CR_BOX = { light: { rest: 'rgb(129, 130, 133)', hover: 'rgb(78, 80, 82)' }, dark: { rest: 'rgb(129, 130, 133)', hover: 'rgb(197, 198, 199)' } };
 /** The row's four edges, fill and shadow, its box's edge and fill, and whether it is ticked. */
 const crRead = (loc) => loc.evaluate((n) => {
   const cs = getComputedStyle(n), b = n.querySelector('.p3-check-box'), bs = b && getComputedStyle(b);
@@ -32344,7 +32344,7 @@ console.log(`\n#5095 S1 — Color › Contrast's contrast views: by ground and e
 // and on #5120 the same day: the words approved as written, By ground the view the page opens on, near floor within
 // 0.25 of the floor. What is typed here, not read from the code: the three views' order, the view chosen on opening,
 // the near band's 0.25, the one pair worked by
-// hand (foreground.brand #1e1eff on the floor neutral.050 #e9e9e9 in Light, the default theme, its WCAG ratio computed
+// hand (foreground.brand #1e1eff on the floor neutral.050 #f0f1f1 in Light, the default theme, its WCAG ratio computed
 // below by this section's own formula), and the seeded miss (text secondary at neutral 300 in Light, which the engine
 // moves icon secondary with: two roles below floor). The counts are held to the verdict ON THE BAR, the line it draws.
 // MUTATIONS (each committed `wip:` first): the Roles rows sorted highest margin first → `#5095 … the Roles rows run
@@ -32360,7 +32360,7 @@ const lumOf = (hex) => {
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 };
 // foreground.brand is #026dfd since #5185 slice E (#1e1eff before).
-const HAND = (() => { const [a, b] = [lumOf('#026dfd'), lumOf('#e9e9e9')].sort((x, y) => y - x); return Math.floor(((a + 0.05) / (b + 0.05)) * 100) / 100; })();
+const HAND = (() => { const [a, b] = [lumOf('#026dfd'), lumOf('#f0f1f1')].sort((x, y) => y - x); return Math.floor(((a + 0.05) / (b + 0.05)) * 100) / 100; })();
 const cvBar = (page) => page.evaluate(() => {
   const line = document.querySelector('[data-p3="verdict"]')?.dataset.line ?? '';
   const m = /^(\d+) of (\d+) below floor/.exec(line) ?? /^All (\d+) pairs/.exec(line);
@@ -32425,8 +32425,8 @@ for (const w of [1280, 380]) {
         filters: [...document.querySelectorAll('[data-p3="contrast-filter"] button')].map((b) => b.textContent),
       };
     });
-    ok(g.grounds[0] === 'neutral.050' && g.grounds[1] === 'background.primary' && g.floorBg === 'rgb(233, 233, 233)',
-      `#5095 ${where}: By ground opens on the contrast floor, in its own color #e9e9e9, then the page (${JSON.stringify(g.grounds.slice(0, 3))} ${g.floorBg})`);
+    ok(g.grounds[0] === 'neutral.050' && g.grounds[1] === 'background.primary' && g.floorBg === 'rgb(240, 241, 241)',
+      `#5095 ${where}: By ground opens on the contrast floor, in its own color #f0f1f1, then the page (${JSON.stringify(g.grounds.slice(0, 3))} ${g.floorBg})`);
     ok(!!g.fb && g.fb.tag === 'BUTTON' && g.fb.ratio === `${HAND.toFixed(2)} / 3.00` && g.fb.ratioDir === 'ltr' && g.fb.mark === 'pass' && /Pass$/.test(g.fb.name ?? ''),
       `#5095 ${where}: foreground.brand on the floor shows ${HAND.toFixed(2)} / 3.00, the ratio worked by hand, a pass said in words too (${JSON.stringify(g.fb)})`);
     const perMode = bar.total / g.chips.length;
@@ -35023,8 +35023,8 @@ try {
   await goPlace(page, 'color-fills');
   const titles = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lsec-title')].map((t) => t.textContent));
   ok(titles[0] === 'Page background fills' && !titles.includes('Background fills'), `${where}: #5185 Surfaces & fills' first section is "Page background fills" — read ${JSON.stringify(titles.slice(0, 3))}`);
-  const bt = EMITTED_AT('light', 'border.tertiary'), bp = EMITTED_AT('light', 'background.primary'), ft = EMITTED_AT('light', 'foreground.tertiary');
-  const worst = Math.min(contrastOf(bt, bp), contrastOf(bt, ft));
+  const bt = EMITTED_AT('light', 'border.tertiary'), bp = EMITTED_AT('light', 'background.primary'), bs = EMITTED_AT('light', 'background.secondary');   // a field's ground since #6691
+  const worst = Math.min(contrastOf(bt, bp), contrastOf(bt, bs));
   const wantRatio = `${(Math.floor(worst * 100) / 100).toFixed(2)}:1`;
   await hooks.click(page.locator('#p3-pick-border-tertiary'));
   const pk = await page.evaluate(() => ({
@@ -35033,7 +35033,7 @@ try {
   }));
   // MUTATION: the fill row's `also` dropped (`alsoGroundsOf` returning []) → this arm, by name.
   ok(/and the surfaces it sits on/.test(pk.hint ?? '') && pk.ratio === wantRatio,
-    `${where}: #5185 border.tertiary's picker names the other surfaces it is held on, and its row reads its worst ratio across them, ${wantRatio} (page ${contrastOf(bt, bp).toFixed(2)}, foreground.tertiary ${contrastOf(bt, ft).toFixed(2)}) — read ${JSON.stringify(pk)}`);
+    `${where}: #5185 border.tertiary's picker names the other surfaces it is held on, and its row reads its worst ratio across them, ${wantRatio} (page ${contrastOf(bt, bp).toFixed(2)}, background.secondary ${contrastOf(bt, bs).toFixed(2)}) — read ${JSON.stringify(pk)}`);
   await page.keyboard.press('Escape');
   // #5186 (owner decision A): picking the step Auto already resolves to is a no-op, on a fill row and a background row
   // alike: the label stays Auto, the stored brand is byte for byte the same, and Return to Auto stays disabled. A control
@@ -37373,7 +37373,7 @@ console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and 
 // filter keeping every row (`applyShow`, changed.ts) → `shows the changed rows only`; the base row's Reset writing nothing
 // (`setSurfaceBase`, fills-input.ts) → `Reset puts the page color back`.
 /** #5484 (Q-CT21 A): the dot is the rail's blue, `RAIL_R1`'s icon blue in each theme, typed. */
-const CHANGED_BLUE = { light: 'rgb(0, 96, 226)', dark: 'rgb(102, 161, 254)' };
+const CHANGED_BLUE = { light: 'rgb(0, 96, 226)', dark: 'rgb(108, 164, 254)' };
 // The dot before `sel`: its color and its contrast on what it sits on, the first opaque fill up from it.
 const dotOn = (page, sel) => page.locator(sel).first().evaluate((n) => {
   const rgba = (c) => { const v = c.match(/[\d.]+/g).map(Number); return { c: v.slice(0, 3), a: v[3] ?? 1 }; };
@@ -41232,7 +41232,7 @@ for (const host of ['web', 'figma']) {
 // inks are typed; the Warning shape is the engine's emitted set, not the chrome's copy (docs/34).
 // MUTATIONS, each → its arms by name: the text rule's color back to `--p3-bad-text` → `words in the page's ink`; `failedLine`
 // drawing `LEVELS.danger` → `Warning icon`; the level rule's selector losing `[data-level="warning"]` → `export-off`.
-const DOWNLOAD_INK = { light: { text: 'rgb(13, 13, 14)', icon: 'rgb(142, 95, 0)', off: 'rgb(181, 65, 58)' }, dark: { text: 'rgb(233, 233, 233)', icon: 'rgb(219, 153, 43)', off: 'rgb(230, 144, 134)' } };
+const DOWNLOAD_INK = { light: { text: 'rgb(13, 13, 14)', icon: 'rgb(142, 95, 0)', off: 'rgb(181, 65, 58)' }, dark: { text: 'rgb(240, 241, 241)', icon: 'rgb(223, 156, 45)', off: 'rgb(231, 149, 139)' } };
 const WARNING_ICON = /'status-warning-solid': "([^"]+)"/.exec(readFileSync(join(REPO, 'packages/engine/icon-glyphs.ts'), 'utf8'))?.[1] ?? 'none in the engine';
 const lineLook = (page, hook) => page.evaluate((h) => {
   const line = document.querySelector(`[data-p3="${h}"]`), ico = line.querySelector('svg');

@@ -54,12 +54,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.8667,
-              0.1373,
-              0.2275
+              0.8745,
+              0.1412,
+              0.2314
             ],
             "alpha": 0.2,
-            "hex": "#dd233a"
+            "hex": "#df243b"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
@@ -133,7 +133,7 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.250}",
+          "$value": "{rsds.core.palette.primary.300}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
@@ -169,7 +169,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.050}",
+            "$value": "{rsds.core.palette.primary.100}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -179,7 +179,7 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.100}",
+            "$value": "{rsds.core.palette.primary.150}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -194,16 +194,6 @@
           "$type": "color",
           "$value": "{rsds.core.palette.neutral.650}",
           "$description": "Stronger border / divider — decorative, ~2.4:1"
-        },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.neutral.450}",
-          "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
-        },
-        "danger": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.danger.400}",
-          "$description": "danger border — SC 1.4.11 non-text contrast, 3:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
@@ -234,7 +224,7 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{rsds.core.palette.primary.250}",
+          "$value": "{rsds.core.palette.primary.300}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
@@ -270,7 +260,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.050}",
+            "$value": "{rsds.core.palette.primary.100}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -280,7 +270,7 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.100}",
+            "$value": "{rsds.core.palette.primary.150}",
             "$description": "Link icon — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -410,12 +400,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.949,
-                  0.2039,
-                  0.2667
+                  0.9569,
+                  0.2157,
+                  0.2745
                 ],
                 "alpha": 0.102,
-                "hex": "#f23444"
+                "hex": "#f43746"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -626,12 +616,12 @@
                 "$value": {
                   "colorSpace": "srgb",
                   "components": [
-                    0.9137,
-                    0.9137,
-                    0.9137
+                    0.9412,
+                    0.9412,
+                    0.9451
                   ],
                   "alpha": 0.102,
-                  "hex": "#e9e9e9"
+                  "hex": "#f0f0f1"
                 },
                 "$description": "neutral interactive indicator halo — hover (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.10`; translucent, the 4px halo around a slider thumb while it is hovered. Feedback only, with no contrast floor: the disc carries the contrast)"
               },
@@ -640,12 +630,12 @@
                 "$value": {
                   "colorSpace": "srgb",
                   "components": [
-                    0.9137,
-                    0.9137,
-                    0.9137
+                    0.9412,
+                    0.9412,
+                    0.9451
                   ],
                   "alpha": 0.2,
-                  "hex": "#e9e9e9"
+                  "hex": "#f0f0f1"
                 },
                 "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
               }
@@ -857,7 +847,7 @@
         "border": {
           "primary": {
             "$type": "color",
-            "$value": "{rsds.core.palette.neutral.200}",
+            "$value": "{rsds.core.palette.neutral.250}",
             "$description": "Default border on an inverse surface — decorative, ~1.8:1"
           },
           "secondary": {
