@@ -20,7 +20,7 @@
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
 import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote } from './apply-summary';
-import { ENGINE_VERSION, currentDefId, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, type BrandInput } from '@prism3/engine';
+import { ENGINE_VERSION, currentDefId, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
@@ -39,7 +39,7 @@ import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, holdWith, pruneWhy, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, keepUsedByKeptModes, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, holdWith, pruneWhy, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import { isMarkedOwned } from './provenance';
 import type { FileStyle, PruneInput, PruneApi, PrunePlan, FileStyles, StyleKind } from './prune-figma';
 import { darkHasOwnType, isRefusal, rootOf, SCRIPT_COLLECTION } from '@prism3/engine/figma';
@@ -98,7 +98,7 @@ import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './b
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
 import { brandMark, markOf, pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
-import { contractAsHeld, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
+import { contractAsHeld, modeKeysOf, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { heldAgrees, readValues, valuesMoved, type FileValues, type WriteNotes } from './file-moved';
@@ -629,7 +629,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     const seen = fileWritten = { mark: markOf(input), values: guarded.result.held, sure: !!guarded.result.held };
     if (sink === uiSink) { if (!undone) fileSeen = seen; }
     else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(seen) }); }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames, modeMoves } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -775,6 +775,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       supersededBrandModesItem(ob),
       // #5642 (owner decision Q4 A): and every other leftover `core` mode, kept and named. Copy DRAFT.
       leftoverCoreModesItem(names.core ?? 'core', lm),
+      leftoverCoreModesItem(exec.brand[0]?.name ?? 'brand', lb),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy
@@ -965,7 +966,8 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     const modesInUse = wanted.length
       ? modesInUseOf(figma.root.findAll((n) => Object.keys((n as { explicitVariableModes?: object }).explicitVariableModes ?? {}).length > 0) as unknown as ModePinNode[], wanted)
       : [];
-    const plan = modesInUse.length || first.styles.length ? computePrunePlan({ ...snapshot, brands, modesInUse, styles: await withStyleUse(styles, first.styles) }) : first;
+    // #4472: and what a kept mode still shows, such as a removed brand's colors, stays with it.
+    const plan = modesInUse.length || first.styles.length ? keepUsedByKeptModes(computePrunePlan({ ...snapshot, brands, modesInUse, styles: await withStyleUse(styles, first.styles) }), cols, vars) : first;
     // THE CANVAS FURNITURE (#2406, #2188): labels and backdrops whose set is gone, whose def the pilot no longer
     // covers, or whose set moved to another parent and left them behind (#2485, Q294 A). Found by their tag,
     // file-wide; furniture beside its live set is the build's to redraw, never prune's.
@@ -2430,12 +2432,19 @@ const themeDetailOf = (input: BrandInput | undefined, due: boolean, modesWere?: 
   if (!input || !due) return null;
   try {
     const was = readValueRecord(figma.root);
-    return was ? detailOf(recordAsRenamed(was, modeNamesOf(figma.root, input, modesWere), (input.customModes ?? []).map((c) => c.name)), emissionMemoOf(input).record) : null;
+    return was ? detailOf(recordAsRenamed(was, modeNamesOf(figma.root, input, modesWere), modeKeysOf(input)), emissionMemoOf(input).record) : null;
   } catch { return null; }
 };
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's
  *  variables and styles were written by another emission than this plugin's (an engine update under the same brand). */
 const themeDiffers = (input: BrandInput | undefined): boolean => !!input && themeDue(figma.root, input, () => emissionNow(input));
+/** #4472: the added brands in the brand the file holds, by slug, or undefined where it holds none this build reads. */
+const heldBrands = (): string[] | undefined => {
+  try {
+    const held = restoreInput(figma.root);
+    return held ? [...new Set(modesAsBrands(held.customModes ?? [], fileBrandSlug(held.id, held.root ?? 'prism')).map((c) => c.brand))] : undefined;
+  } catch { return undefined; }
+};
 /** #6017: with nothing else for Theme to change, the fonts its last run lacked: Theme is due when one can be used now, and
  *  the row names them either way. The host's font list is read only for a file whose run lacked one. */
 /** #6315: a face Figma listed and would not load, asked for again, once a session: one that loads now makes Theme due. */
@@ -2484,7 +2493,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number, modesWere?: u
     await printYielding(print, needsPrint(ledger, present, now));
     const differs = themeDiffers(input), waiting = differs ? null : await themeFontsNow(input);
     const theme = differs || !!waiting?.due;
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme, modesWere), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, { ...off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme, modesWere), brands: heldBrands(), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, { ...off, ...unlistedIn(present, setsOf(brandOf(input))) }, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -3704,8 +3713,8 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     // #4158: Figma keeps a plugin's actions in one undo step until `commitUndo`, so with the panel open across runs (or an
     // agent's command after one) a single undo would also take back the run before. Committing as a write starts closes
     // what came before it as its own step, and the run itself stays one step, as `write-components.ts` intends.
-    // #6717: and its end closes its own, however it ended.
-    return guard.run(cmd, () => { undo.start(); return fn(...a); }).finally(() => { undo.end(); presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
+    // #6717: and its end closes its own, however it ended. #6722: the parts of one Update file run share a step.
+    return guard.run(cmd, () => { undo.start(to === uiSink); return fn(...a); }).finally(() => { undo.end(); presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
   };
 
 /**
@@ -4326,7 +4335,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'update-check-request':
       // #2909 Q2909.8 A: the full check, scoped to the sets the checklist flags. A read: never guarded.
-      void checkSets(msg.defs, msg.input, msg.seq);
+      undo.during(checkSets(msg.defs, msg.input, msg.seq));   // #6722: Update file's run can wait on it between two parts
       return;
     case 'update-sets':
       // #2909: Update file's in-place update of the sets its checklist ticked, under the check's hash. Guarded, as the
@@ -4334,6 +4343,10 @@ onUiMessage((msg: UiToMain) => {
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
       void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
         ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}) }, msg.input, uiSink);
+      return;
+    case 'update-run':
+      // #6722: one press of Update file, from its start to its end, is one undo step.
+      if (msg.on) undo.begin(msg.n); else undo.finish(msg.n);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.
@@ -4416,7 +4429,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'style-guide-catalog-request':
       // S11.2 — the Build style guides page's tree, titles and Set up file state. A read: never guarded.
-      void styleGuideCatalog();
+      undo.during(styleGuideCatalog());   // #6722: as the check
       return;
     case 'scan-file':
       // #2075 S2 — Start's "From this Figma file", over the scope control's choice (#5563). A read: never guarded.

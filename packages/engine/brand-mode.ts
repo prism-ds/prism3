@@ -36,7 +36,7 @@
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
 import { ALL_MODES, holdsStrength } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
-import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, WEIGHT_ROLE_ORDER, PER_MODE_SIZE_GROUPS, deriveFamilies } from './theme-type';
+import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, WEIGHT_ROLE_ORDER, PER_MODE_SIZE_GROUPS, deriveFamilies, followedGroup } from './theme-type';
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
 import { resolveHexAnchors } from './hex-anchors';
 import { resolveVocabulary } from './vocabulary';
@@ -431,12 +431,16 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
 
   const yI: TypographyInput = incoming.typography ?? {}, yH: TypographyInput = host.typography ?? {};
   const families: NonNullable<ModeLevers['families']> = {};
+  // #5997: what a category with no font of its own draws in, `body` before `caption` and `label` before `eyebrow`, as
+  // `TYPE_GROUPS` runs. The mode's is read with the fonts already written for it, since the mode's captions follow its own body.
+  const drawsIn = (fam: TypographyInput['families'], g: TypeGroup, pins: TypographyInput['faces']): string | string[] =>
+    fam?.[g] ?? fam?.[followedGroup(fam, g, pins) ?? g] ?? TYPE_FAMILY_DEFAULT[g].face;
   for (const g of TYPE_GROUPS as readonly TypeGroup[]) {
     const fH = yH.families?.[g], fI = yI.families?.[g];
     if (fH === null) { if (fI !== undefined && fI !== null) drop(`typography.families.${g}`, 'the file ships no face for this category'); continue; }
     if (fI === null) { drop(`typography.families.${g}`, "the file's face: a mode can't turn a category off"); continue; }
-    const want = fI ?? TYPE_FAMILY_DEFAULT[g].face;
-    if (!same(want, fH ?? TYPE_FAMILY_DEFAULT[g].face)) families[g] = copy(want);
+    const want = drawsIn(yI.families, g, yI.faces);
+    if (!same(want, drawsIn({ ...yH.families, ...families }, g, yH.faces))) families[g] = copy(want);
   }
   if (Object.keys(families).length) levers.families = families;
   // A mode keeps the file's variable-font flags (`ModeLevers.families` has no `variable`).

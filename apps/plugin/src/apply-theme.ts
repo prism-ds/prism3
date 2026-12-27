@@ -268,6 +268,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       const core = cols.find((c) => c.name === names.core);
       const corePlanned = [...floatPlan, ...cutPlans].filter((p) => p.name === names.core).flatMap((p) => p.modes);
       const lm = core ? staleModesOf(core.modes, corePlanned, ownedModeIds(core)).map((m) => m.name).filter((n) => !unmoved.includes(n) && !ob.some((o) => o.collection === core.name && o.mode === n)) : [];
+      // #4472 (Q-AM1 A): and the brands `brand` still holds that this theme doesn't, a removed or renamed one's mode.
+      const brandCol = cols.find((c) => c.name === brandPlan[0]?.name);
+      const lb = brandCol ? staleModesOf(brandCol.modes, brandPlan[0]!.modes, ownedModeIds(brandCol)).map((m) => m.name) : [];
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, tick, bindIn);
@@ -302,7 +305,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // target still left these values with this brand.
       const held = notes.values();
       await stampHeld(host.root, markOf(input), held, tick);
-      return { held, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames: [...sr, ...tr], modeMoves: moves };
+      return { held, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, styleRenames: [...sr, ...tr], modeMoves: moves };
     },
   );
   return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts };

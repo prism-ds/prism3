@@ -161,12 +161,13 @@ decision recorded there is correct prose forever and is not this file's subject 
 | an added brand's durations snap to the nearest step the file has, and the import report names each snap (Q-BL3 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.3 | #4472 |
 | no Add a brand for designers until each brand's high contrast is generated (Q-BL4 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.4 | #4472 |
 | the prism3 example becomes a real two-brand file, with `brand-b` as a brand in the layer (Q-BL5 A) | 2026-12-11 | `docs/47-brands-as-modes.md` §4.5 | #4472 |
-| every added mode is a brand; built in the engine, and Studio's Add custom mode is next (#5642 Q1 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.6 | #5642 |
+| every added mode is a brand; built in the engine and in Studio (#5642 Q1 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.6 | #5642 |
 | a font family is a token in the one `core` set, never a mode on it; built in #5679 (#5642 Q2 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.7 | #5642 |
 | Figma uses Light's type in Dark and the run log says so, while code keeps Dark's own type; built in #5677 (#5642 Q3 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.8 | #5642 |
 | an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.9 | #5642 |
 | the shadcn theme keeps shadcn's own dark rule, so a light section inside a dark page stays out | 2026-12-24 | `docs/47-brands-as-modes.md` §4.10 | #4472 |
 | the MCP takes a `brands` list beside `brand` | 2026-12-24 | `docs/47-brands-as-modes.md` §4.11 | #4472 |
+| Studio's custom modes list becomes "Brands in this file", one row per brand; Remove takes the whole brand, and Add a brand copies the main brand's Light (Q-AM1 A) | 2026-12-23 | `docs/47-brands-as-modes.md` §4.12 | #4472 |
 | a brand's Arabic type is a mode of one `script` collection, one size step up with taller lines, set by `scripts` (Q1 A, Q3 A) | 2026-12-21 | `docs/10-figma-materialization.md` §3 | #5510 |
 | a brand's heaviest weight limits its Arabic text too, per brand and mode, so both scripts look about equally heavy (Q-RC5 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |
 | a brand's right-to-left components are sets of their own, `rtl/<component>`, made from the left-to-right ones and listed in `rtlComponents` (Q2 A, Q-RC1 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |

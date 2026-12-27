@@ -395,10 +395,26 @@ export const SHADCN_RING_FORMS: readonly string[] = [
   '.focus-visible\\:ring-destructive\\/20:focus-visible',
 ];
 /** An invalid field, flagged on the element itself (`aria-invalid:ring-destructive/20`) or on a field inside it
- *  (`has-aria-invalid:`, the Combobox): stock shadcn draws that ring in `destructive`, and no rule here touches it. */
+ *  (`has-aria-invalid:`, the Combobox). The ring rule leaves it to `SHADCN_INVALID_RING_SELECTOR`. */
 const NOT_INVALID = ':not([aria-invalid="true"], :has([aria-invalid="true"]))';
 /** The one selector the ring rule carries: every form, minus an invalid field. */
 export const SHADCN_RING_SELECTOR = `:is(${SHADCN_RING_FORMS.join(', ')})${NOT_INVALID}`;
+/** #6164 (owner decision 2026-12-27 A): an invalid field you are in. Stock shadcn paints its ring in `destructive` at 20%
+ *  (40% in dark), and in nova the field wears that ring at rest too, so focus changes nothing. Each form is a stock class
+ *  that fades the invalid ring, with the state its component focuses in: the field itself, the Input OTP's active slot, the
+ *  Combobox, and the Input Group in both styles. The older Switch, a Field drawn as a card and a Questionnaire choice have no
+ *  invalid ring of their own, so theirs is named by its `ring-ring/50` form. */
+export const SHADCN_INVALID_RING_FORMS: readonly string[] = [
+  '.aria-invalid\\:ring-destructive\\/20[aria-invalid="true"]:focus-visible',
+  '.focus-visible\\:ring-ring\\/50[aria-invalid="true"]:focus-visible',
+  '.data-\\[active\\=true\\]\\:aria-invalid\\:ring-destructive\\/20[data-active="true"][aria-invalid="true"]',
+  '.has-aria-invalid\\:ring-destructive\\/20:has([aria-invalid="true"]):focus-within',
+  '.has-\\[\\[data-slot\\]\\[aria-invalid\\=true\\]\\]\\:ring-destructive\\/20:has([data-slot][aria-invalid=true]):has([data-slot=input-group-control]:focus-visible)',
+  '.has-\\[\\[data-slot\\]\\[aria-invalid\\=true\\]\\]\\:\\[\\&\\:not\\(\\:has\\(\\[popover\\]_\\[data-slot\\]\\[aria-invalid\\=true\\]\\)\\)\\]\\:ring-destructive\\/20:has([data-slot][aria-invalid=true]):has([data-slot=input-group-control]:focus-visible):not(:has([popover] [data-slot][aria-invalid=true]))',
+  '.has-\\[\\>\\[data-slot\\=field\\]\\]\\:has-\\[\\:focus-visible\\]\\:ring-ring\\/50:has([aria-invalid="true"]:focus-visible)',
+  '.has-\\[\\>input\\:focus-visible\\]\\:ring-ring\\/50:has(> input[aria-invalid="true"]:focus-visible)',
+];
+export const SHADCN_INVALID_RING_SELECTOR = `:is(${SHADCN_INVALID_RING_FORMS.join(', ')})`;
 
 /** #5988: the destructive Button of every style since nova: `destructive` text on a 10% tint of itself (20% in dark),
  *  about 4.0:1 in light and 3.2:1 in dark, and less on hover. The three classes together name that Button alone: the
@@ -410,18 +426,30 @@ export const SHADCN_TINTED_DESTRUCTIVE = '.bg-destructive\\/10.text-destructive.
  *  `fill-primary`. The readable link color would ring the dot in a second color, so the radio keeps the fill. */
 export const SHADCN_RADIO = '.text-primary[role="radio"]';
 
-/** The destructive Button's hover fill in one mode: the role's own, or the rest fill where the label would drop under 4.5:1
- *  on it. In dark the hover fill lightens toward a white label until Q5792.7 B is built (#6021), and a brand can set its
- *  own hover color, which nothing holds to the label. */
-const destructiveHover = (h: Handoff, mode: ShadcnMode): string => {
-  const [fill, label] = ['fill.hover', 'on-fill'].map((r) => parseEmittedColor(resolveRole(h, `color.interactive.destructive.${r}`, mode).value));
-  return colorValue(h, `color.interactive.destructive.fill.${contrast(fill!, label!) >= 4.5 ? 'hover' : 'rest'}`, mode);
+/** #6071 (owner decision 2026-12-27 A): the solid Buttons, whose stock hover fades the fill and the label's contrast with it:
+ *  the default Button in nova (`/80`) and `new-york-v4` (`/90`), and the older destructive one. Each needs its fill class
+ *  too, so a Button whose own `className` replaces the fill is left alone. */
+export const SHADCN_SOLID_BUTTONS = {
+  primary: ':is(.bg-primary.hover\\:bg-primary\\/80, .bg-primary.hover\\:bg-primary\\/90)',
+  destructive: '.bg-destructive.hover\\:bg-destructive\\/90',
+} as const;
+type Solid = keyof typeof SHADCN_SOLID_BUTTONS;
+const SOLID = Object.keys(SHADCN_SOLID_BUTTONS) as Solid[];
+
+/** A solid Button's hover fill in one mode: the role's own, or the rest fill where the label would drop under 4.5:1 on it,
+ *  since a brand can set its own hover color, which nothing holds to the label. A brand with an exact button color wears its
+ *  `selected` step as `primary` (`SHADCN_EXACT_COLOR_VARS`), so that one's hover goes with it. */
+const hoverFill = (h: Handoff, color: Solid, mode: ShadcnMode): string => {
+  const [hover, rest, label] = (color === 'primary' && exactPrimary(h) ? ['selected-fill.hover', 'fill.selected', 'on-selected-fill'] : ['fill.hover', 'fill.rest', 'on-fill'])
+    .map((r) => `color.interactive.${color}.${r}`) as [string, string, string];
+  const [fill, ink] = [hover, label].map((r) => parseEmittedColor(resolveRole(h, r, mode).value));
+  return colorValue(h, contrast(fill!, ink!) >= 4.5 ? hover : rest, mode);
 };
 
-/** #4472: that fill as a variable, in a file with an added brand, where one value can't serve every brand. The name follows
- *  the other `-value` ones (#4309). With one brand there is none, and the rule holds the value. */
-const DESTRUCTIVE_HOVER = shadowModeVar('destructive-hover');
-const hoverRows = (h: Handoff, of: Handoff, mode: ShadcnMode): Rows => (h.brands.length ? [[DESTRUCTIVE_HOVER, destructiveHover(of, mode)]] : []);
+/** #4472: those fills as variables, in a file with an added brand, where one value can't serve every brand. The names follow
+ *  the other `-value` ones (#4309). With one brand there are none, and the rules hold the values. */
+const hoverVar = (color: Solid): string => shadowModeVar(`${color}-hover`);
+const hoverRows = (h: Handoff, of: Handoff, mode: ShadcnMode): Rows => (h.brands.length ? SOLID.map((c) => [hoverVar(c), hoverFill(of, c, mode)]) : []);
 
 /** Q2997.17 B: stock shadcn's scaffold fades the focus outline to 50% (`outline-ring/50`), below 3:1 on the page. The
  *  registry item restores the full-strength outline the theme's own `ring` was measured at.
@@ -432,32 +460,44 @@ const hoverRows = (h: Handoff, of: Handoff, mode: ShadcnMode): Rows => (h.brands
  *
  *  `SHADCN_RADIO` keeps the older style's radio dot in one color (#5876).
  *
- *  #5988: the last three rules draw nova's destructive Button as Prism3's own destructive button is drawn, a solid fill
- *  under its `on-fill` ink, with the role's own hover fill. That fill is written as a value per mode, because shadcn has
- *  no variable for it and a new one would be a public name. Where that fill can't carry the label at 4.5:1, the Button keeps
- *  its rest fill instead (`destructiveHover`).
+ *  #6164: an invalid field's focus ring is its red at full strength: `destructive` in light. In dark that is only 2.3 to
+ *  2.5:1 from the 40% ring the field already wears at rest, so there it is the lighter red the theme gives error text.
+ *
+ *  #5988: nova's destructive Button is drawn as Prism3's own destructive button is, a solid fill under its `on-fill` ink.
+ *  #6071: it and every solid Button hover in the role's own hover fill (`hoverFill`), written as a value per mode, because
+ *  shadcn has no variable for it and a new one would be a public name.
  *
  *  All are `!important` because the stock classes live in the later `utilities` layer, and an important declaration in an
  *  earlier layer outranks them. They are tied to shadcn's class names, so a renamed class orphans them;
  *  `lint-shadcn-contrast` draws every form from the classes pinned per style in `schema/shadcn-classes.json`, with these
  *  rules applied, and fails by name when one stops reaching its component. The plain `<brand>.css` carries none of them. */
 export const shadcnBaseCss = (h: Handoff): Record<string, unknown> => {
-  const hover = (mode: ShadcnMode): Record<string, string> =>
-    ({ 'background-color': `${h.brands.length ? `var(--${DESTRUCTIVE_HOVER})` : destructiveHover(h, mode)} !important` });
-  // A light-only theme leaves the Button to the project under `.dark`, as it leaves the colors.
-  const tinted = hasDark(h) ? SHADCN_TINTED_DESTRUCTIVE : `${SHADCN_TINTED_DESTRUCTIVE}:not(:where(.dark, .dark *))`;
+  const hover = (color: Solid, mode: ShadcnMode): Record<string, string> =>
+    ({ 'background-color': `${h.brands.length ? `var(--${hoverVar(color)})` : hoverFill(h, color, mode)} !important`,
+      // The older destructive Button's label is stock's white, and a red brand's dark fill takes a dark one.
+      ...(color === 'destructive' ? { color: 'var(--destructive-foreground) !important' } : {}) });
+  // A light-only theme leaves the Buttons to the project under `.dark`, as it leaves the colors.
+  const light = (sel: string): string => (hasDark(h) ? sel : `${sel}:not(:where(.dark, .dark *))`);
+  const solid: Array<[Solid, string]> = [
+    // An exact button color hovers by its own rule (`SHADCN_EXACT_BUTTON_CSS`), which needs the Button's `data-slot`. A link
+    // drawn with `buttonVariants()` has none.
+    ['primary', exactPrimary(h) ? `${SHADCN_SOLID_BUTTONS.primary}:not([data-slot="button"])` : SHADCN_SOLID_BUTTONS.primary],
+    ['destructive', `:is(${SHADCN_TINTED_DESTRUCTIVE}, ${SHADCN_SOLID_BUTTONS.destructive})`],
+  ];
   return {
     '@layer base': {
       '*': { '@apply outline-ring': {} },
       [SHADCN_RING_SELECTOR]: { '--tw-ring-color': 'var(--ring) !important' },
+      [SHADCN_INVALID_RING_SELECTOR]: { '--tw-ring-color': 'var(--destructive) !important' },
+      ...(hasDark(h) ? { [`.dark ${SHADCN_INVALID_RING_SELECTOR}`]: { '--tw-ring-color': `var(--${shadowModeVar('text-color-destructive')}) !important` } } : {}),
       [`.focus-visible\\:border-destructive\\/40:focus-visible${NOT_INVALID}`]: { 'border-color': 'var(--ring) !important' },
       [SHADCN_RADIO]: { 'color': 'var(--primary) !important' },
       ...(exactPrimary(h) ? SHADCN_EXACT_BUTTON_CSS : {}),
-      [tinted]: { 'background-color': 'var(--destructive) !important', 'color': 'var(--destructive-foreground) !important' },
-      '@media (hover: hover)': {
-        [`${tinted}:hover`]: hover('light'),
-        ...(hasDark(h) ? { [`.dark ${SHADCN_TINTED_DESTRUCTIVE}:hover`]: hover('dark') } : {}),
-      },
+      [light(SHADCN_TINTED_DESTRUCTIVE)]: { 'background-color': 'var(--destructive) !important', 'color': 'var(--destructive-foreground) !important' },
+      '@media (hover: hover)': Object.fromEntries(solid.flatMap(([color, sel]) => [
+        [`${light(sel)}:hover`, hover(color, 'light')],
+        ...(hasDark(h) ? [[`.dark ${sel}:hover`, hover(color, 'dark')]] : []),
+      ])),
     },
   };
 };

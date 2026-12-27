@@ -750,6 +750,65 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   (root as any).findAll = () => [];
 }
 
+// #4472 — A REMOVED BRAND'S MODE STAYS UNTIL A PERSON TICKS IT IN CLEAN UP. The live check's order: Brand B removed, another
+// added under its name (the old mode steps aside as brand-b-2), then that one renamed to Summer, an update after each, through
+// main.ts. A frame on a page nobody opened pins the old mode, so `findAll` sees it only once the page is loaded, as in Figma.
+// No update removes a mode. Clean up loads the page, keeps the mode and names the frame. With the pin gone it lists the mode
+// unticked, and in a published library says other files may use it, since Figma can't see their layers: a confirm that ticks
+// nothing keeps it. The names and ids are typed here or read before the update.
+// Mutations: `reconcileModes` removing the `brand` modes the plan doesn't name → `#4472 main/updates keep …`; the pages not loaded
+// before the pin scan → `#4472 main/unloaded page`; `pruneWhy` leaving modes out → `#4472 main/published`.
+{
+  const P = structuredClone((EXAMPLE_BRANDS_JSON as Record<string, BrandInput>).prism3) as BrandInput & Record<string, any>;
+  const drop = (o: Record<string, unknown> | undefined) => o && Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('brand-b')));
+  const { customModes: _c, ...rest } = P;
+  const ALONE = { ...rest, modePalettes: drop(P.modePalettes), modeLevers: drop(P.modeLevers), overrides: drop(P.overrides), surfaces: drop(P.surfaces) } as BrandInput;
+  const SUMMER = JSON.parse(JSON.stringify(P).replaceAll('brand-b', 'summer')) as BrandInput;
+  const brand = (): any => file.collections.find((c: any) => c.name === 'brand');
+  const modes = (): string[] => brand().modes.map((m: any) => m.name);
+  const idOf = (n: string): string | undefined => brand().modes.find((m: any) => m.name === n)?.modeId;
+  const run = async (b: BrandInput, modesWere?: Record<string, string[]>): Promise<void> => {
+    const r = await send({ type: 'apply-theme', input: b, ...(modesWere ? { modesWere } : {}) }, ['apply-result']);
+    if (r?.ok !== true) throw new Error(`premise: the update runs (${JSON.stringify(r?.summary)})`);
+  };
+  await run(P);
+  const old = idOf('brand-b')!;
+  const removed: string[] = [], real = brand().removeMode;
+  brand().removeMode = function (m: string) { removed.push(m); real.call(this, m); };
+  const frame = { name: 'Old hero', explicitVariableModes: { [brand().id]: old } as Record<string, string> };
+  let loads = 0;
+  const loaded: any[] = [];
+  const away = { name: 'Not opened', type: 'PAGE', isPageDivider: false, children: [{ id: 'f9', type: 'FRAME', name: 'Old hero', getSharedPluginData: () => '' }], loadAsync: async () => { loads++; if (!loaded.length) loaded.push(frame); } };
+  (root as any).children = [away];
+  (root as any).findAll = (pred?: (n: unknown) => boolean) => (pred ? loaded.filter(pred) : loaded);
+  const looks = (): string => JSON.stringify(file.vars.filter((v: any) => !v.removed && v.variableCollectionId === brand().id && /\/color\//.test(v.name)).map((v: any) => [v.id, v.valuesByMode[old]]));
+  const was = looks();
+  await run(ALONE);
+  await run(P, { 'brand-b': [] });
+  const aside = idOf('brand-b-2');
+  await run(SUMMER, { summer: ['brand-b'] });
+  ok(aside === old && idOf('brand-b-2') === old && !!idOf('summer') && !modes().includes('brand-b') && !removed.length && was.length > 1000 && looks() === was,
+    `#4472 main/updates keep a removed brand's mode: removed, replaced and renamed, brand-b-2 is the old mode by id, every color on it as it was, and no update removed a mode (${JSON.stringify([modes(), removed])})`);
+  loaded.length = 0; loads = 0;
+  const listed = (r: any): string[] => (r?.groups?.modes ?? []).flatMap((g: any) => g.collection === 'brand' ? g.names : []);
+  const pv = await send({ type: 'prune', input: SUMMER, confirm: false }, ['prune-result']);
+  ok(loads > 0 && !listed(pv).includes('brand-b-2') && String(pv?.summary).includes('brand-b-2 mode on brand — 1 layer still uses it (Old hero).'),
+    `#4472 main/unloaded page: Clean up loads the page nobody opened, keeps the mode its frame uses and names the frame (${JSON.stringify([loads, listed(pv), String(pv?.summary ?? '').slice(-120)])})`);
+  delete frame.explicitVariableModes[brand().id];
+  brand().getPublishStatusAsync = async () => 'CURRENT';
+  const pv2 = await send({ type: 'prune', input: SUMMER, confirm: false }, ['prune-result']);
+  await send({ type: 'prune', input: SUMMER, confirm: true, previewHash: pv2?.previewHash, hold: { also: [] } }, ['prune-result']);
+  ok(listed(pv2).includes('brand-b-2') && pv2?.groups?.why?.['mode=brand/brand-b-2']?.w === 'published' && idOf('brand-b-2') === old,
+    `#4472 main/published: in a library, Clean up says other files may use the mode, and a confirm nobody ticked it for keeps it (${JSON.stringify([listed(pv2), pv2?.groups?.why?.['mode=brand/brand-b-2'], modes()])})`);
+  const pv3 = await send({ type: 'prune', input: SUMMER, confirm: false }, ['prune-result']);
+  await send({ type: 'prune', input: SUMMER, confirm: true, previewHash: pv3?.previewHash, hold: { also: ['mode=brand/brand-b-2'] } }, ['prune-result']);
+  ok(JSON.stringify(modes()) === '["prism3","summer"]' && JSON.stringify(removed) === JSON.stringify([old]), `#4472 main/ticked: a person ticks it, and only then does it go (${JSON.stringify([modes(), removed])})`);
+  delete brand().getPublishStatusAsync;
+  brand().removeMode = real;
+  (root as any).findAll = () => [];
+  (root as any).children = [];
+}
+
 // #5392 (owner decision 2026-12-17) — CLEAN UP OFFERS AN EMPTY FORMER PAGE, THROUGH main.ts. Four pages: Flush Icon Button
 // holding only its own header, Code Cell with nothing on it, Brand marks holding a designer's frame, and an empty page of
 // a designer's own name. The preview lists the first two, by name, in its groups and its summary, and they are in the
