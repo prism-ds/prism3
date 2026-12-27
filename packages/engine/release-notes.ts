@@ -107,6 +107,8 @@ const SOURCES = {
   manifest: 'packages/engine/schema/payload-manifest.json',
 } as const;
 const LEDGER = 'packages/engine/component-renames.ts';
+/** The one file the ledger imports, copied beside it. Absent at a commit older than it, where the ledger imports nothing. */
+const LEDGER_IMPORT = 'packages/engine/rtl-source-id.ts';
 
 // ---- the data a release carries ------------------------------------------------------------------
 
@@ -208,7 +210,7 @@ export type Snapshot = { axes: Axes; surface: Surface; components: Components; c
 /** Each component's tokens by binding key, e.g. `icon` → `size.x-small` → `icon.size.xs`, as its definition has them. */
 type Bindings = Record<string, Record<string, string>>;
 
-/** The ledger is TypeScript that imports nothing, so a copy of it at any commit can be loaded as it stood. */
+/** The ledger is TypeScript that imports at most `LEDGER_IMPORT`, so a copy of the two at any commit can be loaded as they stood. */
 const ledgerAt = async (ref: string | null): Promise<Rename[]> => {
   const src = readAt(ref, LEDGER);
   if (!src) return [];
@@ -216,6 +218,8 @@ const ledgerAt = async (ref: string | null): Promise<Rename[]> => {
   try {
     const f = join(dir, 'component-renames.ts');
     writeFileSync(f, src);
+    const dep = readAt(ref, LEDGER_IMPORT);
+    if (dep !== null) writeFileSync(join(dir, 'rtl-source-id.ts'), dep);
     const mod = (await import(pathToFileURL(f).href)) as { COMPONENT_RENAMES?: Rename[] };
     return [...(mod.COMPONENT_RENAMES ?? [])];
   } finally {
