@@ -919,8 +919,10 @@ export const CONTRACT_VERSION = '19.0.0';
  *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
  * 1.12.0 (the schema, MINOR): `prism3-component-defs/1.12`, the optional `spec.hitTarget` added
  *   (#3917). A def with no `hit-target` token has no key.
+ * 2.0.0 (the schema, MAJOR): `prism3-component-defs/2.0`, 80 removed from the brand settings' `radioDot` (#6677, owner
+ *   decision Q-RD1 A of 2026-12-26). No field moves: a reader of 1.12 reads 2.0 unchanged.
  */
-export const COMPONENT_SCHEMA_VERSION = '1.12.0';
+export const COMPONENT_SCHEMA_VERSION = '2.0.0';
 export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
