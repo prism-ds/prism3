@@ -6,9 +6,19 @@
 
 **Why the variables too.** With two windows on one file in Figma, comparing the saved brand alone let the old brand back with no question. For that to happen, the first window's own copy of the saved brand must still have been the old one, or empty: every other way past the check is closed. Why it was, only Figma can say. So the variables' values are compared as well, before the run and again after the version is saved. When they moved and the saved brand didn't, the panel asks and offers no Load, since the saved brand here is the old one.
 
-**The styles, and a stamp for the panel that opens later.** Theme bakes shadows, gradients and grids into styles, so a change to one moved no variable and was written over. The styles are read too, less any field bound to a variable. At open there is nothing earlier to compare with, so each Theme write leaves a stamp (`themeHeld`): what every variable and style reads as just after it, hashed, tied to the saved brand. The value record beside it couldn't answer. It holds what the engine planned, before a font's own spelling, a Skip or Rename, or Figma's rounding, and a style's print there is of the plan's row.
+**The rule, written once in `file-moved.ts`.** A window knows a value because it set it, because the file showed as the panel opened (or loaded its brand) that the value goes with the saved brand, or because the person said to replace it. What it set is noted in the same step it is set, before the thread is handed back. What it knows after a write is what it knew just before, with that on top, and the stamp (`themeHeld`) it leaves beside the saved brand holds the same, so a panel that opens later knows it too. Just before a write the file is read again. Anything the window doesn't know, or can't tell, stops the write and asks.
 
-**The rule: when the plugin can't tell, it asks.** A failed read, no stamp, or a stamp for another brand all ask. So a file whose theme an older Prism3 or the agent paste wrote is asked about once, until the panel next writes it. The paste leaves no stamp.
+**Never read back.** The stamp was first taken by reading the file after the write, so values another window wrote just before that read were taken as this one's, and the old brand later went back with no question. The write that stops part-way read back too. Both reads are gone. The variable, text, grid and animation executors say each value as they set it (`Tick.wrote`). `write-styles.ts` doesn't, because the component build shares it and a change there asks every built component to update (`EXECUTOR_REVISION`), so `notedStyles` works out its row from its tick.
+
+**Why not stamp the plans.** The plans come before a font's own spelling, a Skip or Rename, a value Figma refused and Figma's rounding, so the plugin would ask when nothing had changed. The value record beside the stamp holds the plans, which is why it can't answer.
+
+**What isn't set but is this window's.** Figma fills an added mode for every variable in the collection, and every mode of a new variable. `writeNotes` works those out. Miss one and the plugin asks with nobody else there: `test-brand-interleaved.ts`, "one window alone".
+
+**An agent's `apply-theme`** isn't asked about the file (choice 2 is only about unsaved edits). What it finds counts as known only when the stamp says so. Leftovers it doesn't know stay out of its stamp, so the next Update file asks.
+
+**When the plugin can't tell, it asks.** A failed read, no stamp, or a stamp for another brand. So a file whose theme an older Prism3 or the agent paste wrote is asked about once, until the panel next writes it. The paste leaves no stamp.
+
+**Tested as a table.** `test-brand-interleaved.ts` plays every operation, by each wait inside it, by six things that can arrive there, and judges from the file alone. It found two more on its first runs: a saved brand that arrived while the last check was reading was written over, and Reset called a whole new brand unknown.
 
 **`set-override` too.** It adds its change to the saved brand and writes the whole of it, so on an old saved brand one border color brought the old palette back. It is refused as `file-moved`, at the preview, at the write, and again after the version is saved.
 
@@ -32,7 +42,7 @@
 
 **Trap for tests.** A `due-request` with no `unsaved` counts as unsaved edits, so a suite that drives an agent's `apply-theme` after one says `unsaved: false`. A suite that writes a second brand straight into the file has the panel read it (`saved-input-request`, then `brand-taken`) before the panel's next apply.
 
-**Not covered.** A change neither half of which has reached this window by the time the version is saved. Two windows writing at the same moment is #5966's.
+**Not covered.** What arrives after the last check has read it, and before this window sets the same value, is written over. What is left of the other window's change is still asked about at the next Update file. An animation style's entries go in one at a time, each waiting on Figma, so its value is noted after the last one. Two windows writing at the same moment is #5966's.
 
 **With #6646.** `main` made `runApply` the one place that posts a Theme, and it posts nothing while no brand is chosen. Replace it
 now goes through it too, so that guard holds all three ways in. `test-start-screen.mjs` §4d, "with Updates", holds the two

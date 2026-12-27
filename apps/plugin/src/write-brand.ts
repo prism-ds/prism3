@@ -73,12 +73,12 @@ export const keptModesOf = async (plans: readonly VarCollectionPlan[], vars: Var
 };
 /** #5828: a twin made by this run holds Figma's blank value (0, white) on each kept mode, and the row it stands behind reads it
  *  from now on. A layer on that mode read the file's own brand there until now, so it is given that brand's value. */
-export const fillKeptModes = async (kept: Awaited<ReturnType<typeof keptModesOf>>, plans: readonly VarCollectionPlan[], vars: VariablesApi): Promise<void> => {
+export const fillKeptModes = async (kept: Awaited<ReturnType<typeof keptModesOf>>, plans: readonly VarCollectionPlan[], vars: VariablesApi, tick?: Tick): Promise<void> => {
   if (!kept) return;
   const names = new Set(plans.flatMap((p) => p.rows.map((r) => r.name)));
   for (const v of await vars.getLocalVariablesAsync()) {
     const value = !kept.had.has(v.id) && names.has(v.name) ? v.valuesByMode?.[kept.house] : undefined;
-    if (value !== undefined && value !== null) for (const id of kept.modeIds) v.setValueForMode(id, value as Parameters<typeof v.setValueForMode>[1]);
+    if (value !== undefined && value !== null) for (const id of kept.modeIds) { v.setValueForMode(id, value as Parameters<typeof v.setValueForMode>[1]); tick?.wrote?.(v, id); }
   }
 };
 

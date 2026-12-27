@@ -14,6 +14,8 @@
  * plugin's own dispatcher, over the panel's bridge message. In Figma a second window's variables were there and its saved brand
  * was not, as far as this panel could tell, so `otherWindow` in the shim holds the root's data back.
  *
+ * Every operation, interleaved with another window at each of its waits, is `test-brand-interleaved.ts`.
+ *
  * INDEPENDENCE (docs/34): what the file holds is read from its shared data and its variables, never from the plugin's
  * verdict. The hues are typed here.
  *
@@ -397,7 +399,7 @@ toMain({ type: 'brand-taken', sent: posted.find((m) => m.type === 'restore-input
 const o6 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
 ok(o6?.ok === true, `#6009 set-override/then the panel writes: its own write is known (${o6?.ok}, ${JSON.stringify(o6?.brandMoved)})`);
 
-const all = await readValues(file as any, true);
+const all = await readValues(file as any);
 const wrote = themePlans(withHue(312));
 const planned = wrote.stylesPlan.effects.length + wrote.stylesPlan.paints.length + wrote.gridPlan.length + wrote.textPlan.length;
 const known = file.vars.filter((v: any) => all?.themed.has(v.id)).length;

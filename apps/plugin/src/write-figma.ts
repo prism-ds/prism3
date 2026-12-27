@@ -559,9 +559,9 @@ export const unownedCore = async (
  * not to the first: a mode the write skipped kept whatever it held before, which on a re-apply is the last apply's
  * value. `extraModes` writes it into the modes beyond those a plan names.
  */
-const writeExtraModes = (v: Variable, collection: VarCollection, planned: Record<string, string>, value: Rgba | VariableAlias | number | string | FigmaEasing): void => {
+const writeExtraModes = (v: Variable, collection: VarCollection, planned: Record<string, string>, value: Rgba | VariableAlias | number | string | FigmaEasing, tick?: Tick): void => {
   const covered = new Set(Object.values(planned));
-  for (const m of collection.modes) if (!covered.has(m.modeId)) v.setValueForMode(m.modeId, value);
+  for (const m of collection.modes) if (!covered.has(m.modeId)) put(v, m.modeId, value, tick);
 };
 /** The modes a pass ADDS to a collection that already holds variables (#1729): each variable that pass does not plan
  *  takes its default mode's value there, as Figma copies it when a mode is added, so the new mode never reads a row
@@ -574,7 +574,7 @@ const fillAddedModes = async (vars: VariablesApi, collection: VarCollection, bef
     if (v.variableCollectionId !== collection.id || plannedNames.has(v.name)) continue;
     const value = v.valuesByMode[first.modeId];
     if (value === undefined) continue;
-    for (const m of added) v.setValueForMode(m.modeId, value as Rgba | VariableAlias | number | string | FigmaEasing);
+    for (const m of added) put(v, m.modeId, value as Rgba | VariableAlias | number | string | FigmaEasing, tick);
     await tick?.();   // a chance to hand back per variable, as every row loop here gives (#2537's cadence)
   }
 };
@@ -630,7 +630,10 @@ const upsertCollection = async (
  * of work has run since it last did (`main.ts`'s `themePace`), the cadence a component write keeps; so the strip's timer
  * ticks and Stop answers whatever a stage writes. A caller with none (the paste harness, most tests) writes in one turn.
  */
-export type Tick = () => Promise<void>;
+/** `wrote` (#6009): told each value as it is set, in the same step, before the thread is handed back (`file-moved.ts`). */
+export type Tick = (() => Promise<void>) & { wrote?(node: object, modeId?: string): void };
+/** Set one mode's value, and say so. Every value this file's executors write goes through here. */
+const put = (v: Variable, modeId: string, value: Parameters<Variable['setValueForMode']>[1], tick?: Tick): void => { v.setValueForMode(modeId, value); tick?.wrote?.(v, modeId); };
 
 /** `names` (#1909): the two collections this executor writes. Each defaults to its usual name; a collision choice can
  *  give either another name (Rename) or `null` (Skip), and a skipped collection is neither found nor created. Its rows are
@@ -659,8 +662,8 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
     v.description = row.description;
     v.hiddenFromPublishing = row.hidden;
     writeCodeSyntax(v, row, misses);
-    v.setValueForMode(palModeId, row.value);
-    writeExtraModes(v, pal.collection, { first: palModeId }, row.value);   // a primitive is one value in every `core` mode (#1729)
+    put(v, palModeId, row.value, tick);
+    writeExtraModes(v, pal.collection, { first: palModeId }, row.value, tick);   // a primitive is one value in every `core` mode (#1729)
     await tick?.();
   }
 
@@ -682,7 +685,7 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
     v.scopes = row.scopes;
     v.description = row.description;
     writeCodeSyntax(v, row, misses);
-    modes.forEach((m, i) => v!.setValueForMode(modeIds[m], row.valuesByMode[i]));
+    modes.forEach((m, i) => put(v!, modeIds[m], row.valuesByMode[i], tick));
     await tick?.();
   }
 
@@ -721,8 +724,8 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
         const wash: AliasWithOpacity = { color: vars.createVariableAlias(tv), opacity: vars.createVariableAlias(ov) };
         // The host accepts this shape (probed on the owner's file, #1646) but the plugin typings do not list it
         // yet (figma/plugin-typings#375), so the port keeps the typed union and this one write is cast.
-        v.setValueForMode(modeIds[m], wash as unknown as VariableAlias);
-      } else v.setValueForMode(modeIds[m], vars.createVariableAlias(tv));
+        put(v, modeIds[m], wash as unknown as VariableAlias, tick);
+      } else put(v, modeIds[m], vars.createVariableAlias(tv), tick);
       bound++;
     });
     await tick?.();
@@ -829,10 +832,10 @@ export const applyFloatPlan = async (
       v.description = row.description;
       v.hiddenFromPublishing = row.hidden;
       writeCodeSyntax(v, row, misses);
-      p.modes.forEach((m, i) => v!.setValueForMode(modeIds[m], row.valuesByMode[i]));
+      p.modes.forEach((m, i) => put(v!, modeIds[m], row.valuesByMode[i], tick));
       // A one-mode plan into a `core` with more modes (#1729): a primitive is one value in every mode. Only there: an old
       // brand mode left on `radius` keeps what it held, so a layer still set to it looks as it did (#5642, docs/47 §2.12).
-      if (p.modes.length === 1 && row.valuesByMode[0] !== undefined && row.name.split('/')[1] === 'core') writeExtraModes(v, collection, modeIds, row.valuesByMode[0]);
+      if (p.modes.length === 1 && row.valuesByMode[0] !== undefined && row.name.split('/')[1] === 'core') writeExtraModes(v, collection, modeIds, row.valuesByMode[0], tick);
       await tick?.();
     }
     const createNames = p.create.map((r) => r.name);
@@ -857,7 +860,7 @@ export const applyFloatPlan = async (
         if (!target) return; // literal-only for this mode — leave the pass-A value
         const tv = byNameGlobal.get(target) ?? elsewhere.get(target);
         if (!tv) { misses.push(`${row.name} @${m} -> ${target}`); return; }
-        v.setValueForMode(modeIds[m], vars.createVariableAlias(tv));
+        put(v, modeIds[m], vars.createVariableAlias(tv), tick);
         bound++;
       });
       await tick?.();
@@ -925,9 +928,10 @@ const setSurviving = (
   mode: string,
   value: Rgba | VariableAlias | number | string | FigmaEasing,
   refused: VarCollectionApplyResult['refused'],
+  tick?: Tick,
 ): void => {
   try {
-    v.setValueForMode(modeId, value);
+    put(v, modeId, value, tick);
   } catch (e) {
     refused.push({ name: v.name, mode, reason: (e as Error)?.message ?? 'setValueForMode refused the write' });
   }
@@ -992,7 +996,7 @@ export const applyVarCollectionPlan = async (
       v.description = row.description;
       v.hiddenFromPublishing = row.hidden;
       writeCodeSyntax(v, row, misses);
-      p.modes.forEach((m, i) => setSurviving(v!, modeIds[m], m, row.valuesByMode[i], refused));
+      p.modes.forEach((m, i) => setSurviving(v!, modeIds[m], m, row.valuesByMode[i], refused, tick));
       await tick?.();
     }
     const rowNames = p.rows.map((r) => r.name);
@@ -1030,7 +1034,7 @@ export const applyVarCollectionPlan = async (
         // Counted as bound only if the host accepted it — `bound` is a report of what is in the file,
         // and incrementing past a refusal would make the summary claim a binding that is not there.
         const before = refused.length;
-        setSurviving(v, modeIds[m], m, vars.createVariableAlias(tv), refused);
+        setSurviving(v, modeIds[m], m, vars.createVariableAlias(tv), refused, tick);
         if (refused.length === before) bound++;
       });
       await tick?.();

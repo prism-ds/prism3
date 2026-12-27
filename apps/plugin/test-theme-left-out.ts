@@ -213,10 +213,7 @@ console.log('\n#5828: a custom mode renamed in the panel, through main.ts');
   const part = await send({ type: 'apply-theme', input: withMode('deal'), modesWere: { deal: ['sale'] } }, 'apply-result');
   file.getLocalVariablesAsync = vars;
   ok(r?.modes === 'written' && none?.ok === false && !('modes' in none) && part?.ok === false && part.modes === 'part', `#5828 main: said: written, nothing for a refusal, and part-way for a run that stopped (${J([r?.modes, none?.headline, none?.modes, part?.headline, part?.modes])})`);
-  // #6009: the stopped run's own values couldn't be read either, so the plugin can't tell, and asks; Replace goes on.
-  const asked = await send({ type: 'apply-theme', input: withMode('sale'), modesWere: { sale: ['deal', 'sale'] } }, 'apply-result');
-  if (asked?.brandMoved?.variables !== true) throw new Error(`premise: after a host that stopped answering, the next write asks (${asked?.headline})`);
-  await send({ type: 'apply-theme', input: withMode('sale'), modesWere: { sale: ['deal', 'sale'] }, replace: true }, 'apply-result');
+  await send({ type: 'apply-theme', input: withMode('sale'), modesWere: { sale: ['deal', 'sale'] } }, 'apply-result');
   // Asked for while Theme runs, a build is refused with the words for it: the guard finds where to answer by its shape, since
   // the build's options come last. Mutation: the guard's sink read as the last argument again → `#5828 main: refused`.
   const onmessage = (file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage;

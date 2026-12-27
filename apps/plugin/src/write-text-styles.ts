@@ -22,7 +22,7 @@
  * `apps/plugin/test-write-typography.ts`); the real `figma` structurally satisfies it.
  */
 import type { TextStylePlan } from '@prism3/engine/figma';
-import type { VariablesApi, Variable } from './write-figma';
+import type { Tick, VariablesApi, Variable } from './write-figma';
 import { markOwned, type Markable } from './provenance';
 import { errorClass } from './apply-summary';
 import { bindingTargets } from './binding-targets';
@@ -174,7 +174,7 @@ export type TextStyleApplyResult = {
  * variable-backed props. Assumes `applyVarCollectionPlan` already wrote `core/font`/`type-sets` (so the
  * bound targets exist); a missing target is recorded in `misses` but doesn't abort.
  */
-export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi, tick?: () => Promise<void>, bindIn?: readonly string[]): Promise<TextStyleApplyResult> => {
+export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi, tick?: Tick, bindIn?: readonly string[]): Promise<TextStyleApplyResult> => {
   // `tick` (#3208): offered after every style written, as in every Apply Theme executor (`Tick` in `write-figma.ts`).
   const byName = new Map((await api.getLocalTextStylesAsync()).map((s) => [s.name, s] as const));
   // Unfiltered by type — the bound targets are STRING (family) + FLOAT (size/weight) vars (the #146 lesson). Scoped to
@@ -234,7 +234,7 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
       const avail = stylesByFamily.get(fam);
       const real = avail && resolveFontStyle(avail, cut);
       if (!real || real === cut) continue;
-      try { cutVar.setValueForMode(modeId, real); resolvedCuts++; }
+      try { cutVar.setValueForMode(modeId, real); tick?.wrote?.(cutVar, modeId); resolvedCuts++; }
       catch (e) { cutRefused.push({ name: cutVar.name, mode: modeId, reason: (e as Error)?.message ?? 'setValueForMode refused the write' }); }
     }
   };
@@ -314,6 +314,7 @@ export const applyTextStylePlan = async (plan: TextStylePlan, api: TextStylesApi
     bind('fontStyle', row.fontStyleVar);
     bind('lineHeight', row.lineHeightVar);
     bind('letterSpacing', row.letterSpacingVar);
+    tick?.wrote?.(s);
     await tick?.();
   }
 
