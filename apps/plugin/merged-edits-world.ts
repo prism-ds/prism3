@@ -41,7 +41,15 @@ export const oldNav = older.map((p) => {
   Object.assign(q.root, { paints: undefined, bound: { itemSpacing: 'space/0' }, children: [{ name: 'link', type: 'NESTED_INSTANCE', nestTarget: 'link', nestVariant: { style: 'standalone', weight: 'default', surface: 'default', selection: q.coord.selection, size: q.size, state: 'rest' }, nestExpose: ['state'], bound: {}, children: [] }] });
   return q;
 });
-export const all = [...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring')];
+/** Page nav as it was: a `size`, and the nav item each one nests in it. */
+export const oldPageNav = plansOf('page-nav').slice(0, 1).flatMap((p) => ['medium', 'small'].map((size) => {
+  const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+  q.coord = {} as never; q.gridAxisOrder = []; q.size = size;
+  const walk = (n: any): void => { if (n.nestTarget === 'nav-item') n.nestVariant = { selection: n.nestVariant.selection, size }; (n.children ?? []).forEach(walk); };
+  walk(q.root);
+  return q;
+}));
+export const all = [...plansOf('page-nav'), ...oldPageNav, ...next, ...older, ...oldIcon, ...oldLink, ...linkNow, ...plansOf('icon'), ...plansOf('focus-ring')];
 
 /* ── the host: the shared shim, plus what a document has ── */
 type Criteria = { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } };
@@ -176,21 +184,21 @@ export const waited = (r: { check: any; lines: string[] }, was: string, placed: 
 export const merges = (small: any): boolean => small.removed === true && clean();
 
 /** The earlier file, built: icon, focus ring, Link (4) and nav item (4) on the page itself, with no stand-ins beside them. */
-export const chain = async (): Promise<{ nav: (n: string) => any; links: any[] }> => {
+export const chain = async (paged = false): Promise<{ nav: (n: string) => any; links: any[] }> => {
   await fresh();
   page.children.splice(0);
-  deps.children.splice(0, deps.children.length, ...deps.children.filter((c) => !/^(icon\/placeholder|icon\/FPO|focus-ring$|link$)/.test(String(c.name))));
-  for (const [plans, o] of [[oldIcon, { emitAsComponents: true }], [plansOf('focus-ring'), {}], [oldLink, {}], [oldNav, {}]] as const) {
+  deps.children.splice(0, deps.children.length, ...deps.children.filter((c) => !/^(icon\/placeholder|icon\/FPO|focus-ring$|link$|nav-item$)/.test(String(c.name))));
+  for (const [plans, o] of [[oldIcon, { emitAsComponents: true }], [plansOf('focus-ring'), {}], [oldLink, {}], [oldNav, {}], ...(paged ? [[oldPageNav, {}] as const] : [])] as const) {
     const r = await applyComponentPlan(plans as AnatomyPlan[], shim as never, o as never);
     if (r.misses.length) throw new Error(`premise: ${r.misses[0]}`);
     for (const c of page.children) c.parent = page as never;
   }
   // A page's own search answers with bare nodes; a ring's variant makes its instance as the file's search has it.
   const found = (set: string): any[] => (shim.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as any[]).find((x) => x.name === set).children;
-  for (const set of ['focus-ring', 'link']) for (const m of page.children.find((n) => n.name === set)!.children as any[]) m.createInstance ??= () => found(set).find((x) => x.name === m.name).createInstance();
+  for (const set of ['focus-ring', 'link', 'nav-item']) for (const m of page.children.find((n) => n.name === set)!.children as any[]) m.createInstance ??= () => found(set).find((x) => x.name === m.name).createInstance();
   const link = page.children.find((n) => n.name === 'link') as any;
   // As on a real file, a Link variant lists the instances other sets nest of it, so merging it re-points those too.
-  for (const m of link.children) m.getInstancesAsync = async () => below(page).filter((n) => n.type === 'INSTANCE' && n._liveMain === m);
+  for (const m of [...link.children, ...(paged ? setOf().children : [])]) m.getInstancesAsync = async () => below(page).filter((n) => n.type === 'INSTANCE' && n._liveMain === m);
   return { nav: (n) => setOf().children.find((m: Node) => m.name === n), links: link.children.filter((m: Node) => String(m.name).includes('selection=selected')) };
 };
 export const CHAIN = ['icon', 'focus-ring', 'link', 'nav-item'];

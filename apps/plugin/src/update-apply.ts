@@ -982,6 +982,13 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
   });
 };
 
+/** #5896: does a variant this update merges away hold a person's work that its check didn't list? Asked of a set before its first write,
+ *  and of the sets around it before the ones they nest merge, so both get one answer. */
+const ownSince = async (t: UpdateTarget, mg: NonNullable<SetPreview['merges']>[number], gone: unknown, into: unknown, since: Pick<SinceCheck, 'members' | 'renamed'>, ledger?: readonly ComponentRename[]): Promise<boolean> => {
+  const was = since.members.get(idOf(gone)), now = mg.own && await snapshotMember(gone);
+  return now ? faceMark(gone, now) !== mg.face || retypedSince(was, now)
+    : ownWorkNow(gone, mg.member, into, mg.into, { was, renamed: since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger });
+};
 const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; around: () => Promise<Map<string, boolean>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
@@ -1012,10 +1019,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     return gone && into ? [{ mg, gone, into, was: faceOf(gone, NONE), placed: [] as MergeInstance[], own: false }] : [];
   });
   for (const x of merging) {
-    const { mg, gone, into } = x, was = opts.since.members.get(idOf(gone));
-    const now = mg.own && await snapshotMember(gone);
-    x.own = now ? faceMark(gone, now) !== mg.face || retypedSince(was, now)
-      : await ownWorkNow(gone, mg.member, into, mg.into, { was, renamed: opts.since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger: opts.ledger });
+    const { mg, gone, into } = x;
+    x.own = await ownSince(t, mg, gone, into, opts.since, opts.ledger);
     x.placed = (await gone.getInstancesAsync?.()) ?? [];
   }
   // And the sets that nest this one, as they stand now.
@@ -1768,17 +1773,19 @@ export const applyUpdate = async (
   }
   views.clear();
   const renamed = new Map<string, string>();
-  /** #5896: whether each set of this run that merges variants away waits: not one it overwrites, and else one edited since the check,
-   *  which found it clean. A set the run doesn't write is read by `waitingAround`. */
+  /** #5896: whether each set of this run that still has variants to merge away waits: one was edited since the check, Overwrite or not.
+   *  A set the run doesn't write is read by `waitingAround`. */
   const around = async (): Promise<Map<string, boolean>> => {
-    const out = new Map<string, boolean>([...taken].map((d) => [d, false]));
-    for (const { t, p, live } of ready) if (p.merges && !taken.has(t.def)) {
-      let edited = false;
+    const out = new Map<string, boolean>();
+    for (const { t, p, live } of ready) {
+      const since = checked.get(p);
+      if (!p.merges || !since) continue;
+      let own = false;
       for (const mg of p.merges) {
-        const c = kidsOf(live).find((x) => x.name === mg.member), was = c && checked.get(p)?.members.get(idOf(c));
-        if (was && changedSince(was, await snapshotMember(c), renamed)) edited = true;
+        const at = (name: string): LiveNode | undefined => kidsOf(live).find((c) => c.name === name), gone = at(mg.member), into = at(mg.into);
+        own ||= !!gone && !!into && await ownSince(t, mg, gone, into, { ...since, renamed }, opts.ledger);
       }
-      out.set(t.def, edited);
+      out.set(t.def, own);
     }
     return out;
   };

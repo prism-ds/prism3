@@ -2050,7 +2050,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // #4070 — and the property definitions Figma's live node holds: a variant's on its set (`parent`), a plain
             // component's on itself. Non-enumerable, so the descriptor still serializes as before.
             const defsOn = (o: object, holder: Node | null | undefined): object => Object.defineProperty(o, 'componentPropertyDefinitions', { enumerable: false, get: () => holder?.componentPropertyDefinitions });
-            Object.defineProperty(mainNow, 'parent', { enumerable: true, get: () => (ownerNode && ownerNode.type === 'COMPONENT_SET' ? defsOn({ name: String(ownerNode.name), type: owner.type }, ownerNode) : { ...owner }) });
+            // #5896 — and its way up, as Figma's live node has it: the set's variants, the page, the file.
+            const above = (o: object, node: Node | null | undefined): object => Object.defineProperties(o, { children: { enumerable: false, get: () => node?.children }, parent: { enumerable: false, get: () => node?.parent ?? (node?.type === 'DOCUMENT' ? null : shim.root) } });
+            Object.defineProperty(mainNow, 'parent', { enumerable: true, get: () => (ownerNode && ownerNode.type === 'COMPONENT_SET' ? above(defsOn({ name: String(ownerNode.name), type: owner.type }, ownerNode), ownerNode) : above({ ...owner }, ownerNode)) });
             if (main && !(ownerNode && ownerNode.type === 'COMPONENT_SET')) defsOn(mainNow, main);
             Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: mainNow });
             // …and the call the host offers for it under `documentAccess: dynamic-page`, which the paste reads (#5510).
