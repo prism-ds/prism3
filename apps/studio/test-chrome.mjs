@@ -40053,6 +40053,159 @@ console.log(`\n#6502 — a press counts when a progress message lands while it i
 }
 } // 6502
 
+if (runs('6712')) {
+console.log(`\n#6712, #6713 — Stop is one button for the whole run, and Theme reads as the run left it\n${'='.repeat(78)}`);
+// The panel's half of a run, with a stand-in host (`pHost`). EXPECTED, typed: the element that is Stop as the run starts is
+// Stop until it ends, so a press that outlasts #6502's one second counts, and so does one by a tool that found the button
+// some messages ago. Mutations, each failing by name: `drawInto(prev, drawer)` back to `prev.replaceWith(drawer)` → "the
+// drawer's Stop" and "a press on the drawer's Stop held 1.3 s"; the same for the rail → the rail's two; the agent's card
+// painted whole → "an agent's Stop"; `holdPressed` off the Components list → "a box on Components"; `apply-result` back to
+// `recountDue()` → #6713.
+for (const place of ['drawer', 'rail']) {
+  const where = `6712 figma light 1280 ${place}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const STOP = place === 'rail' ? '[data-p3="update-rail-stop"]' : '[data-p3="update-stop"]';
+    const OTHERS = place === 'rail' ? ['update-expand'] : ['update-collapse', 'update-tab-queue', 'update-tab-history'];
+    const on = (item, done, i) => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item, done, total: 2, fill: { done: i, total: 24 } });
+    const said = () => page.evaluate((q) => { const b = document.querySelector(q); return b ? b.getAttribute('aria-label') ?? b.innerText : null; }, STOP);
+    await pHost(page, ['button', 'tag']);
+    // Theme isn't due here. The panel's first count can be answered before this says so, so the one waited for is the next.
+    const counted = await page.evaluate(() => { const H = window.__h; H.theme = false; H.post({ type: 'file-sets', present: ['button', 'tag'], setUp: true, due: H.due, queued: [] }); return H.seq; });
+    await page.waitForFunction((n) => window.__h.seq > n, counted, WAIT);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await pRest(page);
+    step = 'the run';
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-run-head"]', WAIT);
+    if (place === 'rail') await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await hooks.need(page, STOP, WAIT);
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'check', item: null, done: 0, total: 2 });
+    await page.waitForFunction((q) => /the check$/.test(document.querySelector(q)?.getAttribute('aria-label') ?? document.querySelector(q)?.innerText ?? ''), STOP, WAIT);
+    await page.evaluate(([q, l]) => { window.__stop = document.querySelector(q); window.__others = l.map((x) => document.querySelector(`[data-p3="${x}"]`)); }, [STOP, OTHERS]);
+    for (let i = 1; i <= 4; i++) await on('button', 0, i);
+    await on('tag', 1, 1);
+    await page.waitForTimeout(60);
+    const same = await page.evaluate(([q, l]) => [document.querySelector(q) === window.__stop, l.every((x, i) => window.__others[i] && document.querySelector(`[data-p3="${x}"]`) === window.__others[i])], [STOP, OTHERS]);
+    const now = await said();
+    ok(same[0] && same[1] && now === 'Stop after Tag', `${where}: #6712: the ${place}'s Stop is the same button from the check to the second set, its words the step's, and so are the controls beside it ([Stop, the others, its words]: ${JSON.stringify([...same, now])})`);
+    step = 'a long press';
+    const b = await page.locator(STOP).boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    for (let i = 2; i <= 14; i++) { await on('tag', 1, i); await page.waitForTimeout(100); }
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+    const held = [await said(), await page.evaluate(() => window.__h.writes.filter((m) => m.type === 'update-stop').length)];
+    ok(held[0] === 'Stopping after Tag…' && held[1] === 1, `${where}: #6712: a press on the ${place}'s Stop held 1.3 s through 13 progress messages counts, says so at once and is sent once ([its words, sent]: ${JSON.stringify(held)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6712 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '6712 figma light 1280 agent';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } } });
+    await updatesOpen(page);
+    step = "the agent's run";
+    await postMsg(page, { type: 'agent-started', id: 'ag-1', cmd: 'update-file', apply: true, busy: true });
+    await hooks.need(page, '[data-p3="update-agent-stop"]', WAIT);
+    await page.evaluate(() => { window.__stop = document.querySelector('[data-p3="update-agent-stop"]'); });
+    for (let i = 1; i <= 6; i++) await postMsg(page, { type: 'agent-progress', id: 'ag-1', progress: { at: '2026-12-27T00:00:00.000Z', phase: 'update', done: i, total: 12, chunkMs: 40 } });
+    await page.waitForTimeout(60);
+    const got = await page.evaluate(() => [document.querySelector('[data-p3="update-agent-stop"]') === window.__stop, document.querySelector('[data-p3="update-agent-bar"]')?.value ?? null]);
+    ok(got[0] && got[1] === 6, `${where}: #6712: an agent's Stop is the same button through six progress messages, its bar at the last ([same button, bar]: ${JSON.stringify(got)})`);
+    // The rail stays up a moment as a run ends, and the next run takes it over: its Stop, the same button, is then that run's.
+    // MUTATION: `drawInto` not copying `onclick` → this arm, by name.
+    step = 'one run after another in the rail';
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-rail-stop"]', WAIT);
+    const kept = await page.evaluate(async () => {
+      const say = (m) => window.postMessage({ pluginMessage: m }, '*'), wait = () => new Promise((r) => setTimeout(r, 80));
+      const q = () => document.querySelector('[data-p3="update-rail-stop"]'), was = q();
+      window.__sent = [];
+      window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'agent-stop') window.__sent.push(e.data.pluginMessage.id); });
+      say({ type: 'agent-finished', id: 'ag-1', cmd: 'update-file' }); await wait();
+      say({ type: 'agent-started', id: 'ag-2', cmd: 'update-file', apply: true, busy: true }); await wait();
+      return q() === was;
+    });
+    await hooks.click(page.locator('[data-p3="update-rail-stop"]'), WAIT);
+    await page.waitForTimeout(80);
+    const taken = [kept, await page.evaluate(() => window.__sent)];
+    ok(JSON.stringify(taken) === '[true,["ag-2"]]', `${where}: #6712: when one agent's run follows another in the rail, Stop stops the one running ([same button, runs stopped]: ${JSON.stringify(taken)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6712 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '6712 figma light 1280 components';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    await pHost(page, ['button']);
+    const file = (present) => page.evaluate((p) => window.__h.post({ type: 'file-sets', present: p, setUp: true, due: {}, queued: [] }), present);
+    await file(['button']);
+    await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
+    await hooks.need(page, '[data-p3="cp-opts-toggle"]', WAIT);
+    step = 'the press';
+    const T = '[data-p3="cp-opts-toggle"]';
+    const b = await page.locator(T).first().boundingBox();
+    const was = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-expanded'), T);
+    await page.mouse.move(b.x + 20, b.y + b.height / 2);
+    await page.mouse.down();
+    await file(['button', 'tag']);
+    await page.waitForTimeout(60);
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+    const is = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-expanded'), T);
+    ok(was === 'false' && is === 'true', `${where}: #6712: a press on Button options counts when the file's sets are read again while it is down (expanded: ${was}, then ${is})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6712 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '6713 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    const theme = () => page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'), x = d?.querySelector('.p3-upd-pick[data-id="theme"], [data-p3="update-left-row"][data-id="theme"]'); return x ? [x.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null, /Differs from the brand/.test(x.innerText), /Up to date/.test(x.innerText)] : null; });
+    await pHost(page, ['button']);
+    await page.evaluate(() => window.__h.post({ type: 'file-sets', present: ['button'], setUp: true, due: window.__h.due, queued: [] }));
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await pRest(page);
+    const before = await theme();
+    step = 'the run, stopped after Theme';
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await page.waitForFunction(() => window.__h.writes.some((m) => m.type === 'apply-theme'), null, WAIT);
+    await hooks.click(page.locator('[data-p3="update-stop"]'), WAIT);
+    // The file holds the brand from here, and the count that says so is slow, as a large file's is.
+    const asked = await page.evaluate(() => { const H = window.__h; H.theme = false; H.count = false; H.post({ type: 'apply-result', ok: true, headline: '✓ theme applied', summary: 'applied' }); return H.seq; });
+    await page.waitForFunction((n) => window.__h.seq > n, asked, WAIT);
+    step = 'Done';
+    await hooks.click(page.locator('[data-key="receipt-done"]').first(), WAIT);
+    await page.evaluate(() => window.__h.counted());
+    await pRest(page);
+    const after = await theme();
+    ok(JSON.stringify(before) === '["true",true,false]' && JSON.stringify(after) === '["false",false,true]', `${where}: #6713: after a run that applied Theme, its row reads Up to date and is unticked once the count that covers the write lands, the drawer left open ([ticked, differs, up to date], before and after: ${JSON.stringify([before, after])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6713 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6712
+
 if (runs('5484-card')) {
 console.log(`\n#5484 — the message card, on the built Studio and panel\n${'='.repeat(78)}`);
 // Owner decisions Q-MS13 A, Q-MS16 A and Q-MS2 to Q-MS11 A (2026-12-24), as drawn in "Messages, round three". No part of Studio

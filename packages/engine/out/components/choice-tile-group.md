@@ -21,8 +21,8 @@ Shown on the default member: columns `3`, selectionMode `single`, size `medium`,
 
 1. **Container** — The group: the question, the tiles, and the message at error. It fills the width it is given.
 2. **Label** — The question and the group's accessible name. Its text, required marker, emphasis and weight are set on the group.
-3. **Description cell** (optional) — Holds the optional description and the space around it, so both hide together. Hidden by default. The text starts 4px above this box, so it sits 4px under the question; in code, a negative top margin of 4px does the same.
-4. **Description** — The optional description under the question, in the secondary text color, one type step smaller. Fills the group's width, so a long one wraps.
+3. **Description cell** (optional) — Holds the optional helper text and the space around it, so both hide together. Hidden by default. The text starts 4px above this box, so it sits 4px under the question; in code, a negative top margin of 4px does the same.
+4. **Description** — The optional helper text under the question, in the secondary text color, one type step smaller. Fills the group's width, so a long one wraps.
 5. **Items** — The tiles: a native slot. At one column it holds the tiles, one under another. At two, three and four it holds one line of tiles; duplicate the line to add more.
 6. **Line** — One line of equal-width tiles, as many as the columns setting. One column has no line.
 7. **Tile1** — The first tile.
@@ -38,21 +38,21 @@ Shown on the default member: columns `3`, selectionMode `single`, size `medium`,
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `columns` | `3`, `1`, `2`, `4` | once, when authored | Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only. |
+| `columns` | `3`, `1`, `2`, `4` | once, when authored | Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have helper text, and two when they have labels only. |
 | `selectionMode` | `single`, `multiple` | once, when authored | Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it. |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the label and every tile together. |
 | `status` | `default`, `error` | at runtime | Set by `validation`. The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile. |
 
 ## Usage guidelines
 
-Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for descriptions, more for short labels.
+Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for helper text, more for short labels.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
 ### Do
 
 - Word the question so it says whether to pick one or several
-- Choose one or two columns when tiles have descriptions, and three or four for short labels
+- Choose one or two columns when tiles have helper text, and three or four for short labels
 - Give an optional single group a "None" option, because a radio cannot be deselected
 
 ### Don't
@@ -68,7 +68,7 @@ Use for 2 to 6 options that need comparing, or where a large target helps, such 
 - **Focus:** The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.
 - **Screen readers:** radiogroup at single, group at multiple, on the container, with `aria-labelledby` pointing at the FieldLabel; each tile is a native radio or checkbox
 
-  Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile. The group's `aria-describedby` lists the description first, then the message, so a screen reader says the question, the description, the error, then the tile.
+  Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile. The group's `aria-describedby` lists the helper text first, then the message, so a screen reader says the question, the helper text, the error, then the tile.
 
 ### WCAG
 
@@ -100,7 +100,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
-| `description` | `text` | — | `wrap`: wraps onto more lines |
+| `helpText` | `text` | — | `wrap`: wraps onto more lines |
 | `items` | `items`: `choice-tile`, 1 or more | — | `wrap`: the items wrap onto more rows |
 
 ## Related components
@@ -116,7 +116,7 @@ Write to the length given; past it, the last column says what the component does
 
 - Let the group own the value, the name, required and validation; a tile never manages its own
 - Lay the tiles out as a grid of equal columns that stretches each line to its tallest tile
-- On a small screen use one column when any tile has a description, and two when none does
+- On a small screen use one column when any tile has helper text, and two when none does
 - Move the arrow keys in reading order, not by row and column
 
 ### Props
@@ -124,10 +124,10 @@ Write to the length given; past it, the last column says what the component does
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `label` | string \| node | — | yes | The question, rendered as the nested FieldLabel and the group's accessible name through aria-labelledby. |
-| `description` | node | — | no | Helper text for the whole group, shown under the question and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every tile; a detail about one option goes on that tile. |
+| `helpText` | node | — | no | Helper text for the whole group, shown under the question and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every tile; a detail about one option goes on that tile. |
 | `items` | slot of `choice-tile`, 1 or more | — | yes | The options, each a ChoiceTile, in order. They fill the columns and wrap onto further lines. |
 | `selectionMode` | enum: 'single' \| 'multiple' | `single` | no | Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it. |
-| `columns` | enum: '1' \| '2' \| '3' \| '4' | `3` | no | Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only. |
+| `columns` | enum: '1' \| '2' \| '3' \| '4' | `3` | no | Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have helper text, and two when they have labels only. |
 | `value` | string \| string[] | — | no | The controlled selection: one option value at single, an array at multiple. The group owns it, and each tile's checked look is derived from it. Pair with onChange. |
 | `defaultValue` | string \| string[] | — | no | Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option. |
 | `onChange` | (value: string \| string[], event) => void | — | no | Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus. |
@@ -135,7 +135,7 @@ Write to the length given; past it, the last column says what the component does
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the label and every tile together. |
 | `name` | string | — | no | The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile. |
-| `validationMessage` | string \| node | — | no | The error text under the tiles at error, added to the group's aria-describedby after the description. Say how to fix it: "Choose a delivery option", never "Invalid". |
+| `validationMessage` | string \| node | — | no | The error text under the tiles at error, added to the group's aria-describedby after the helper text. Say how to fix it: "Choose a delivery option", never "Invalid". |
 | `disabled` | boolean | `false` | no | Disables the whole set. To take one option out of play, set disabled on its tile. |
 
 ## Specs
@@ -325,8 +325,8 @@ Keyed by `columns`, `selectionMode`, `status`.
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `description` | boolean | `false` |
-| `↳ description text` | text | `Supporting text` |
+| `help` | boolean | `false` |
+| `↳ help text` | text | `Supporting text` |
 | `items` | slot | — |
 
 ---

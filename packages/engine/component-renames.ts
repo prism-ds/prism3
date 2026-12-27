@@ -357,6 +357,13 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // And Banner's title, edited on the nested Title's layer as Toast's message is (Q-TR7 A).
   { def: 'banner', kind: 'property', property: '↳ title text', issue: 2456 },
   { def: 'banner', kind: 'property', property: 'title text', issue: 2456 },   // its name before #5476
+  // #4204 (owner decision 2026-12-27) — helper text has one name: `description` is `helpText` on the choice rows, groups and
+  // tiles. In Figma the switch is `help` and its text `↳ help text`, renamed in place, so a placed copy keeps its switch and
+  // its words. The layers keep the names they had: renaming one writes over a variant's own edit on it under Keep (#6652).
+  ...(['checkbox-row', 'radio-row', 'switch-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'] as const).flatMap((def) => [
+    { def, kind: 'property-rename', from: 'description', to: 'help', issue: 4204 },
+    { def, kind: 'property-rename', from: '↳ description text', to: '↳ help text', issue: 4204 },
+  ] as const),
 ];
 
 /**
