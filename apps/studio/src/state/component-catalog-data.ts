@@ -2075,7 +2075,6 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "members": 10,
     "nests": [
       "icon",
-      "title",
       "link",
       "button",
       "flush-icon-button"

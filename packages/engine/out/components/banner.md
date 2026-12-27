@@ -24,7 +24,7 @@ Shown on the default member: tone `info`, edge `contained`.
 3. **Content** — The text, and the action beside it or under it. It fills the row between the glyph and the close button.
 4. **Text column** — The title and the body, stacked. It keeps at least 200px; when the action does not fit beside that, the action moves under it.
 5. **Title box** (optional) — The title's row. The glyph centers on its first line.
-6. **Title** — The title: a short heading that names the issue, in the shared Title. It wraps rather than truncating.
+6. **Title** — The title: a short heading that names the issue. It wraps rather than truncating.
 7. **Body row** (optional) — The body sentence, with the link on its own line under it. In code the link follows the last word instead.
 8. **Body text** — The body: what happened and what to do next. It fills the text column and wraps there.
 9. **Link** (optional) — The inline link: a Link, inline, default weight, medium, on its own line under the body text; in code, after the last word. Off by default, and never shown with the action.
@@ -108,7 +108,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `button`, `flush-icon-button`, `link`, `title`
+- **Built from:** `button`, `flush-icon-button`, `link`
 - **Instead, consider:** `dialog`, `field-message`, `badge`, `toast`
 - **Often used with:** `list`
 - **Replaces:**
@@ -155,7 +155,7 @@ The token names and px values here are the ones the default brand settings give.
 | `container/content` | frame | every member |
 | `container/content/textColumn` | frame | every member |
 | `container/content/textColumn/titleBox` | frame | every member |
-| `container/content/textColumn/titleBox/title` | instance | every member |
+| `container/content/textColumn/titleBox/title` | text | every member |
 | `container/content/textColumn/bodyRow` | frame | every member |
 | `container/content/textColumn/bodyRow/bodyText` | text | every member |
 | `container/content/textColumn/bodyRow/link` | instance | every member |
@@ -205,6 +205,7 @@ Keyed by nothing: one row covers every member.
 | Members | Part | Text style |
 | --- | --- | --- |
 | every member | `container/iconCell/iconLine` | `type.body.md.default` |
+| every member | `container/content/textColumn/titleBox/title` | `type.body.md.strong` |
 | every member | `container/content/textColumn/bodyRow/bodyText` | `type.body.md.default` |
 | every member | `container/closeCell/closeLine` | `type.body.md.default` |
 
@@ -219,6 +220,7 @@ Keyed by `tone`, `edge`.
 | `container` | `color.foreground.info-subtle` | `color.border.info` | — | — |
 | `container/iconCell/iconLine` | — | — | `color.text.primary` | — |
 | `container/iconCell/toneGlyph` | — | — | — | `color.icon.info` |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -230,6 +232,7 @@ Keyed by `tone`, `edge`.
 | `container` | `color.foreground.info-subtle` | `color.border.info` | — | — |
 | `container/iconCell/iconLine` | — | — | `color.text.primary` | — |
 | `container/iconCell/toneGlyph` | — | — | — | `color.icon.info` |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -241,6 +244,7 @@ Keyed by `tone`, `edge`.
 | `container` | `color.foreground.success-subtle` | `color.border.success` | — | — |
 | `container/iconCell/iconLine` | — | — | `color.text.primary` | — |
 | `container/iconCell/toneGlyph` | — | — | — | `color.icon.success` |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -252,6 +256,7 @@ Keyed by `tone`, `edge`.
 | `container` | `color.foreground.success-subtle` | `color.border.success` | — | — |
 | `container/iconCell/iconLine` | — | — | `color.text.primary` | — |
 | `container/iconCell/toneGlyph` | — | — | — | `color.icon.success` |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -263,6 +268,7 @@ Keyed by `tone`, `edge`.
 | `container` | `color.foreground.warning-subtle` | `color.border.warning` | — | — |
 | `container/iconCell/iconLine` | — | — | `color.text.primary` | — |
 | `container/iconCell/toneGlyph` | — | — | — | `color.icon.warning` |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -274,6 +280,7 @@ Keyed by `tone`, `edge`.
 | `container` | `color.foreground.warning-subtle` | `color.border.warning` | — | — |
 | `container/iconCell/iconLine` | — | — | `color.text.primary` | — |
 | `container/iconCell/toneGlyph` | — | — | — | `color.icon.warning` |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -285,6 +292,7 @@ Keyed by `tone`, `edge`.
 | `container` | `color.foreground.danger-subtle` | `color.border.danger` | — | — |
 | `container/iconCell/iconLine` | — | — | `color.text.primary` | — |
 | `container/iconCell/toneGlyph` | — | — | — | `color.icon.danger` |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -296,6 +304,7 @@ Keyed by `tone`, `edge`.
 | `container` | `color.foreground.danger-subtle` | `color.border.danger` | — | — |
 | `container/iconCell/iconLine` | — | — | `color.text.primary` | — |
 | `container/iconCell/toneGlyph` | — | — | — | `color.icon.danger` |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -305,6 +314,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.primary` | `color.border.tertiary` | — | — |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -314,6 +324,7 @@ Keyed by `tone`, `edge`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.foreground.primary` | `color.border.tertiary` | — | — |
+| `container/content/textColumn/titleBox/title` | — | — | `color.text.primary` | — |
 | `container/content/textColumn/bodyRow/bodyText` | — | — | `color.text.primary` | — |
 | `container/content/actions/action` | — | — | `color.text.primary` | — |
 | `container/closeCell/closeLine` | — | — | `color.text.primary` | — |
@@ -321,7 +332,6 @@ Keyed by `tone`, `edge`.
 ### Nesting and properties
 
 - `container/iconCell/toneGlyph` holds `icon/status-info-solid`, `icon/status-success-solid`, `icon/status-warning-solid`, `icon/status-danger-solid`, by member; it is not a swap
-- `container/content/textColumn/titleBox/title` nests `title` at `ramp=body, size=medium, weight=bold, surface=default`
 - `container/content/textColumn/bodyRow/link` nests `link` at `style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest`
 - `container/content/textColumn/body content` is a slot
 - `container/content/actions/action` nests `button` at `appearance=text, size=small, surface=default, inset=flush, state=rest, leading icon=false, trailing icon=false`
@@ -331,6 +341,7 @@ Keyed by `tone`, `edge`.
 | --- | --- | --- |
 | `icon` | boolean | `true` |
 | `title` | boolean | `true` |
+| `↳ title text` | text | `Title` |
 | `body` | boolean | `true` |
 | `↳ body text` | text | `Body text. Say what happened and what to do next.` |
 | `↳ link` | boolean | `false` |

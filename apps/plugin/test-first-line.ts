@@ -19,7 +19,7 @@
  * `first line through a nest (<executor>)`; its column lookup dropped → the same; the pad put on the column →
  * `title off (<executor>)`; the kept-ids check dropped → `update/hand edit kept`; the snapshot's TEXT layers dropped →
  * `snapshot reads as live` and `update/file built before`; Toast's message back to a text of its own → `toast/drawn`;
- * the nested Title not following List item's size, or nested bold → `list item/drawn`; `editsHeld` answering none →
+ * the nested Title not following List item's size, or nested bold → `list item/drawn`; `itemEditsHeld` answering none →
  * `list item/edited in List`.
  *
  * Run: `npx tsx apps/plugin/test-first-line.ts`
@@ -38,7 +38,6 @@ import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
 import { toastOwnText } from './toast-own-text';
 import { listItemOwnText } from './list-item-own-text';
-import { bannerOwnText } from './banner-own-text';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -128,8 +127,8 @@ const file = (defs: ComponentDef[], holds: string[] = [], more: { metrics?: type
     comps: [...new Set([SWAP_TARGET, ...plans.flatMap((p) => targets(p.root))])].filter((c) => c !== 'fixture-title' && c !== 'title' && !defs.some((d) => d.id === c)).concat(holds),
     page, liveRoot: true, identities: true, scaleConstrained: true, layoutModel: true, ...(more.live ? { wrapNode: figmaInstances(page) } : {}),
     styleMetrics: { ...METRICS, ...more.metrics }, textLineBox: { [STYLE.small]: LINE.small, [STYLE.large]: LINE.large, [BODY_STYLE]: BODY_LINE, [MESSAGE_STYLE]: MESSAGE_LINE, ...more.box },
-    // What Toast's and Banner's nested buttons, and Banner's link, let them set.
-    compTexts: { button: { label: 'Button' }, link: { label: 'Label' } }, componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: '73:1' } } },
+    // What Toast's two nested buttons let it set.
+    compTexts: { button: { label: 'Button' } }, componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: '73:1' } } },
     varOverrides: { 'icon/size/sm': GLYPH, ...more.px }, varPx: { 'icon/size/sm': GLYPH, 'space/050': 4, ...more.px },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   }) as any;
@@ -426,7 +425,7 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
   }
   // EDITED BY HAND ON AN ITEM INSIDE THE LIST SET. The text layer the item inherits is the one List item's update takes away, so
   // List item waits, the run names the List variant, and the words stay. Expected: nothing in List item is written, however
-  // often it runs, until the text is reset. Mutation: `editsHeld` not asked in the check and the apply → `edited in List`.
+  // often it runs, until the text is reset. Mutation: `itemEditsHeld` not asked in the check and the apply → `edited in List`.
   const textOf = (f: File, n = 0): Node => ((at((f.set('list').children as Node[])[n], 'items', 'item1')!.findAll as (p: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT' && x.name === 'label'))[0];
   const titledIn = (f: File): number => (f.set('list-item').children as Node[]).filter((m) => at(m, 'textCell', 'title')).length;
   for (const [what, write, reads, undo] of [
@@ -464,101 +463,6 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
     const u = await both(f, { progress: () => undefined, stop: () => { if (!edited) { edited = true; textOf(f).fills = RED; } return false; } });
     ok(edited && u.pre.sets[0].blockers.length === 0 && !!u.res.outcomes.find((o) => o.def === 'list-item')?.refused && titledIn(f) === 0 && JSON.stringify(textOf(f).fills) === JSON.stringify(RED),
       `#2456 list item/edited in List while the update starts: List item is left as it was, and the edit stays (${u.res.outcomes.find((o) => o.def === 'list-item')?.refused?.slice(0, 80) ?? 'not held'})`);
-  }
-}
-// BANNER, THE THIRD SHIPPED HOST. It keeps its own cells: the row lines its three parts up on their first baseline (#5047), so
-// EXPECTED, typed here, is a Title at body, medium, bold in the title's own box on all 10 members, one 24px line tall as the text
-// was, stretched across the column over the body, in a row that aligns by baseline.
-{
-  const shipped = componentDefs.find((d) => d.id === 'title')!, banner = componentDefs.find((d) => d.id === 'banner')!;
-  const STRONG = 'body/md/strong', TITLE = 'ramp=body, weight=bold, surface=default, size=medium';
-  const lines = { metrics: { [STRONG]: { fontSize: 16, lineHeight: { unit: 'PIXELS' as const, value: BODY_LINE } } }, box: { [STRONG]: BODY_LINE }, px: { 'icon/size/md': 24, 'icon/size/sm': 20, 'space/0': 0, 'space/050': 4, 'space/150': 12, 'space/200': 16 }, live: true };
-  const fresh = (): File => file([shipped, bannerOwnText, banner], ['icon/close'], lines);
-  const prop = (n: Node | undefined, name: string): string => Object.entries((n?.componentProperties ?? {}) as Record<string, { value: unknown }>).filter(([k]) => k.startsWith(name)).map(([, v]) => String(v.value)).join();
-  const BOX = ['content', 'textColumn', 'titleBox'], titleOf = (m: Node): Node | undefined => at(m, ...BOX, 'title');
-  const offBanner = (m: Node): string[] => {
-    const t = titleOf(m), box = at(m, ...BOX);
-    if (t?.type !== 'INSTANCE' || prop(t, 'title text') !== 'Title' || (t.mainComponent as Node | undefined)?.name !== TITLE) return [`${String(m.name)}: the title is ${String(t?.type)} ${String((t?.mainComponent as Node | undefined)?.name)} "${prop(t, 'title text')}"`];
-    return [
-      ...(m.counterAxisAlignItems === 'BASELINE' ? [] : [`${String(m.name)}: the row aligns ${String(m.counterAxisAlignItems)}`]),
-      ...(near(t.height, BODY_LINE) && near(box?.height, BODY_LINE) && !box?.paddingTop ? [] : [`${String(m.name)}: the title is ${String(t.height)}px in a ${String(box?.height)}px box`]),
-      ...(t.layoutAlign === 'STRETCH' ? [] : [`${String(m.name)}: the title does not fill its column (${String(t.layoutAlign)})`]),
-      ...(t.isExposedInstance === true ? [`${String(m.name)}: the Title is exposed`] : []),
-    ];
-  };
-  const members = (f: File): Node[] => (f.set('banner')?.children as Node[] | undefined) ?? [];
-  for (const [name, build] of EXECUTORS) {
-    const f = fresh(), misses = [...await build(f, shipped), ...await build(f, banner)], off = members(f).flatMap(offBanner);
-    ok(members(f).length === 10 && misses.length === 0 && off.length === 0, `#2456 banner/drawn (${name}): all 10 variants hold the shared Title reading "Title", bold body, one ${BODY_LINE}px line, in a row aligned by baseline, and not exposed (${members(f).length} members${list([...misses, ...off])})`);
-  }
-  // A file that holds the Banner built before, whose title was its own text ON A LAYER OF THE SAME NAME.
-  const targetsNow = [{ def: 'banner', plans: plansOf(banner) }] as UpdateTarget[];
-  const old = async (holdsTitle = true): Promise<File> => {
-    const f = fresh();
-    for (const d of [...(holdsTitle ? [shipped] : []), bannerOwnText]) { const r = await applyComponentPlan(plansOf(d), f.api); if (r.misses.length) throw new Error(`premise: ${r.misses[0]}`); }
-    return f;
-  };
-  const run = async (f: File, more: object = {}) => {
-    const pre = await previewUpdate(f.host as unknown as UpdateHost, targetsNow);
-    const res = await applyUpdate(f.host, f.api, targetsNow, previewHashOf(pre), more as never);
-    return { pre: pre.sets[0], check: pre, res, said: applyVerdict(res).lines, post: (await previewUpdate(f.host as unknown as UpdateHost, targetsNow)).sets[0] };
-  };
-  const walk = (n: Node, path = ''): string[] => (n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? [])).filter((c) => c.name !== 'title').flatMap((c) => [`${path}/${String(c.name)}:${String(c.id)}`, ...walk(c, `${path}/${String(c.name)}`)]);
-  const ids = (f: File): string => members(f).map((m) => `${String(m.id)} ${walk(m).join()}`).join('\n');
-  const titled = (f: File): number => members(f).filter((m) => titleOf(m)?.type === 'INSTANCE').length;
-  {
-    const f = await old(), before = ids(f), u = await run(f), off = members(f).flatMap(offBanner);
-    ok(u.pre.counts.update === 10 && applyVerdict(u.res).ok && !u.res.outcomes.some((o) => o.skipped.length || o.kept.length || o.turnedOff || o.misses.length) && off.length === 0 && ids(f) === before && before.length > 1000,
-      `#2456 banner/older file: one Update gives all 10 variants the Title, and every other layer keeps its id (${applyVerdict(u.res).headline}; ${JSON.stringify(u.pre.counts)}${list(off)})`);
-    ok(u.post.counts.current === 10 && !u.post.handEdits.length && !u.post.updatesOff, `#2456 banner/older file, next check: all 10 read current, no edit is listed and updates stay on (${JSON.stringify([u.post.counts, u.post.handEdits.slice(0, 1), u.post.updatesOff ?? null])})`);
-    ok(u.said.some((l) => l.includes('"↳ title text"')) && u.said.some((l) => l.startsWith('Saved a version first')), `#2456 banner/older file: the result names the title text property that goes, and a version was saved first (${u.said.join(' | ').slice(0, 260)})`);
-  }
-  {
-    const f = await old(false), own = (): string => members(f).map((m) => `${String(titleOf(m)?.type)} ${String(titleOf(m)?.id)}`).join(), was = own();
-    const pre = (await previewUpdate(f.host as unknown as UpdateHost, targetsNow)).sets[0];
-    await run(f).catch(() => undefined);
-    ok(pre.blockers.join() === 'Not in this file: title. Build title first, then run Update file again' && own() === was && was.startsWith('TEXT '), `#2456 banner/no Title in the file: Update names Title as what to build first and leaves every title as it was (${pre.blockers.join('; ')})`);
-  }
-  {
-    const f = await old(), set = f.set('banner'), key = Object.keys(set.componentPropertyDefinitions as object).find((k) => k.startsWith('↳ title text#'))!;
-    (set.editComponentProperty as (k: string, v: { defaultValue: string }) => string)(key, { defaultValue: 'Our own title' });
-    const u = await run(f);
-    ok(u.said.some((l) => l.includes('1 property removed, with its value on every instance: "↳ title text"')) && u.said.some((l) => l.startsWith('Saved a version first')), `#2456 banner/default words changed on the set: the result names the property that went with its value, and a version was saved first (${u.said.join(' | ').slice(0, 300)})`);
-  }
-  // EDITED BY HAND ON THE SET: the edit is still on its node, that variant is left whole and named, and the other 9 get the Title.
-  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
-  for (const [what, path, write] of [
-    ['a recolored title', [...BOX, 'title'], (n: Node) => { n.fills = RED; }],
-    ['a hidden title', [...BOX, 'title'], (n: Node) => { n.visible = false; }],
-    ['a restyled title', [...BOX, 'title'], (n: Node) => { n.textStyleId = 'S:body/md/default'; }],
-    ['a title with words of its own, unlinked', [...BOX, 'title'], (n: Node) => { n.componentPropertyReferences = {}; n.characters = 'Our own title'; }],
-    ['a recolored body', ['content', 'textColumn', 'bodyRow', 'bodyText'], (n: Node) => { n.fills = RED; }],
-    ['a recolored banner', [], (n: Node) => { n.fills = RED; }],
-  ] as [string, string[], (n: Node) => void][]) {
-    const f = await old(), m = members(f)[0], node = at(m, ...path)!, id = String(node.id), read = (n?: Node): string => JSON.stringify([n?.fills, n?.visible, n?.textStyleId, n?.characters]);
-    write(node);
-    const look = read(node), runs = [await run(f), await run(f)], o = runs[0].res.outcomes[0], now = at(m, ...path);
-    ok(runs[0].pre.handEdits.some((h) => h.member === m.name) && String(now?.id) === id && read(now) === look && titleOf(m)?.type === 'TEXT' && o.updated.length === 9 && titled(f) === 9 && o.skipped.map((k) => k.member).join() === m.name && !!o.turnedOff
-      && runs[0].said.some((l) => l.startsWith(`banner: ${String(m.name)} kept as you edited it`)) && runs[0].said.some((l) => l.startsWith('Saved a version first')),
-      `#2456 banner/hand edit, ${what}: the check lists it, the other 9 variants get the Title, and that one is left whole and named through two runs, with the set's updates turned off (${o.updated.length} updated, ${titled(f)} titled, now ${String(now?.type)} ${read(now) === look}; ${runs[0].said.find((l) => l.includes('kept as you edited it')) ?? 'not said'})`);
-  }
-  {
-    // STOPPED AT EACH PAUSE, with one variant edited by hand, then run again: the edit stays each time and the others finish.
-    const bad: string[] = [], parts = new Set<number>();
-    let stops = 0;
-    for (let stop = 1; stop <= 80; stop++) {
-      const f = await old(), hand = members(f)[4];
-      titleOf(hand)!.fills = RED;
-      let n = 0;
-      await run(f, { chunk: 1, yieldTo: async () => { if (++n >= stop) throw new Error('stopped'); } }).catch(() => undefined);
-      if (n < stop) break;
-      stops++; parts.add(titled(f));
-      const mid = JSON.stringify(titleOf(hand)?.fills) === JSON.stringify(RED);
-      await run(f).catch((e: Error) => { bad.push(`stop ${stop}: ${e.message}`); });
-      const left = members(f).filter((m) => m !== hand).flatMap(offBanner);
-      if (!mid || JSON.stringify(titleOf(hand)?.fills) !== JSON.stringify(RED) || left.length) bad.push(`stop ${stop}: edit ${mid}, ${left.slice(0, 1).join()}`);
-    }
-    ok(stops >= 5 && parts.size >= 3 && !bad.length, `#2456 banner/stopped: stopped at each of its ${stops} pauses (${[...parts].sort((a, b) => a - b).join(', ')} of 10 done by then) and run again, the edited variant keeps its edit and the other 9 finish${list(bad)}`);
   }
 }
 // THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due.

@@ -1054,7 +1054,7 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-btn.p3-next:where(:not(:disabled, [aria-disabled="true"])):hover { background-color: var(--p3-inv-bg-2); border-color: var(--p3-inv-bg-2); }
 .p3-btn.p3-next .p3-ico { color: var(--p3-inv-text); }
 
-/* ── Brand (S3): Identity, Modes ──────────────────────────────────────────────── */
+/* ── Brand (S3): Identity, Personality, Modes ──────────────────────────────────────────────── */
 /* v5 answer 4: Brand name and Token namespace side by side at every width, 380 included; the notes span both. */
 .p3-idrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--p3-space-200); align-items: end; }
 .p3-idnotes { display: grid; gap: var(--p3-space-100); }
@@ -1078,8 +1078,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-text-input:disabled {
   background: var(--p3-disabled-fill); border-color: var(--p3-disabled-edge); color: var(--p3-disabled-ink); cursor: not-allowed;
 }
-/* A single-select `chipChoice`: the chosen chip takes the selected edge and draws no check (#3117, Q3117.1 B), so a press
-   keeps the chip's width and the row's wrap. */
+/* Personality: the engine's words as chips; a chosen one takes the selected edge. No chip draws a check, single-select
+   `chipChoice` (#3117, Q3117.1 B) or Personality's `toggleChip` (#3263): the edge shows it is pressed, so a press keeps
+   the chip's width and the row's wrap. */
 .p3-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 /* #3553 Q-UI2 A: a single choice whose options do not fit one row is a list, one option to a row, the width of the
    column (`stackWhenWrapped` in `lever-kit.ts` sets `data-stack`), never a wrap with an orphan on its last row. */

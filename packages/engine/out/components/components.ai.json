@@ -16132,6 +16132,7 @@
         "title": {
           "kind": "text",
           "required": false,
+          "part": "title",
           "overflow": "wrap"
         },
         "children": {
@@ -16202,8 +16203,7 @@
         "composesWith": [
           "button",
           "flush-icon-button",
-          "link",
-          "title"
+          "link"
         ],
         "alternativeTo": [
           "dialog",
@@ -19562,12 +19562,11 @@
       "ai": {
         "primaryPurpose": "Set the title or lead text of a composed component in one shared text part.",
         "whenToUse": "As the title or lead text of a component you compose, when no component already draws that text.",
-        "avoidWhen": "As the name of a form field (use FieldLabel), or for text a component already draws, such as the label of a Button. Not for paragraphs of body copy.",
+        "avoidWhen": "As the name of a form field (use FieldLabel), or for text a component already draws, such as the title of a Banner. Not for paragraphs of body copy.",
         "commonPartners": [
           "icon",
           "toast",
-          "list-item",
-          "banner"
+          "list-item"
         ],
         "triggerKeywords": [
           "title",

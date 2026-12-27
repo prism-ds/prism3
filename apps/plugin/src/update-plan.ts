@@ -62,7 +62,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
-import { editsHeld, waitsOnEdits } from './item-edits';
+import { itemEditsHeld } from './item-edits';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
@@ -2268,8 +2268,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const had = preview.blockers.length;
     const lacks = await fileBlockers(host, t, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
     preview.blockers.push(...lacks.lines);
-    // #2456: List item and Banner wait while their update would lose a hand edit on something else Prism3 draws.
-    if (waitsOnEdits(t.def)) preview.blockers.push(...await editsHeld(host as unknown as Pick<PanelApi, 'root'>, t.def, v.set, breathe));
+    // #2456: List item waits while its update would lose a hand edit on something else Prism3 draws.
+    if (t.def === 'list-item') preview.blockers.push(...await itemEditsHeld(host as unknown as Pick<PanelApi, 'root'>, v.set, breathe));
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
     if (!had && lacks.lines.length && lacks.theme === lacks.lines.length) preview.themeBlocked = true;

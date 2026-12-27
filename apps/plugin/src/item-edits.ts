@@ -1,13 +1,11 @@
 /**
- * WHAT LIST ITEM'S AND BANNER'S UPDATE WOULD LOSE (#2456). Their text layer goes, and a nested Title takes its place. What
- * somebody typed or restyled on that layer goes with it wherever one is placed, and no update of the set or panel around it can
- * keep it.
+ * WHAT LIST ITEM'S UPDATE WOULD LOSE (#2456). Its text layer goes, and a nested Title takes its place. What somebody typed or
+ * restyled on that layer goes with it wherever an item is placed, and no update of the set or panel around it can keep it.
  *
- * Nobody has placed either yet, so placed copies are left out (owner decision, 2026-12-26). What Prism3 draws itself is not: an
- * item inside the List set, the usage panels' template, a spec panel or a usage panel; and the banners a spec or usage panel
- * shows, the one place Prism3 puts a Banner. While one of those holds an edit that would go, the component waits as it is, and
- * the check and the result name what it waits for. It is held rather than carried over because an edit can be any mix of words,
- * color, style and part of a line, and a Title may not take all of it back.
+ * Nobody has placed a list yet, so placed copies are left out (owner decision, 2026-12-26). What Prism3 draws itself is not: an
+ * item inside the List set, the usage panels' template, a spec panel or a usage panel. While one of those holds an edit that
+ * would go, List item waits as it is, and the check and the result name what it waits for. It is held rather than carried over
+ * because an edit can be any mix of words, color, style and part of a line, and a Title may not take all of it back.
  *
  * A DUPLICATE OF A PANEL COUNTS TOO, the one copy that does: the line says to copy what is needed, and duplicating the sheet is
  * how most people would. Everywhere else a duplicate is the designer's and its tag reads as none (`tagIsOwn`).
@@ -17,15 +15,11 @@ import { SPEC_PANEL_KEY, SPEC_PANEL_NS, tagIsOwn } from './spec-tag';
 
 type Root = Pick<PanelApi, 'root'>;
 
-/** The components that wait, each with the text layer that goes. */
-const GOES: Readonly<Record<string, string>> = { 'list-item': 'label', banner: 'title' };
-export const waitsOnEdits = (def: string): boolean => def in GOES;
-
-/** The text layer that goes under `n`: never one inside a component it nests, so none once it holds a Title. */
-const ownText = (n: PNode | null | undefined, name = 'label'): PNode | undefined => {
+/** List item's own text layer under `n`: never one inside a component it nests, so none once it holds a Title. */
+const ownText = (n: PNode | null | undefined): PNode | undefined => {
   for (const c of n?.children ?? []) {
-    if (c.type === 'TEXT' && c.name === name) return c;
-    const d = c.type === 'INSTANCE' ? undefined : ownText(c, name);
+    if (c.type === 'TEXT' && c.name === 'label') return c;
+    const d = c.type === 'INSTANCE' ? undefined : ownText(c);
     if (d) return d;
   }
   return undefined;
@@ -36,7 +30,7 @@ type Item = { getMainComponentAsync?(): Promise<{ id?: string } | null>; findAll
 /** The layers under `n` whose instance lists something set on them. Each instance lists its own, and an outer one those inside it. */
 const setOn = (n: PNode): Set<string> => new Set(instances(n).flatMap((i) => (Array.isArray(i.overrides) ? i.overrides as { id: string; overriddenFields: string[] }[] : []))
   .flatMap((o) => (o.overriddenFields.some((f) => !UNPRINTED.has(f)) ? [String(o.id)] : [])));
-/** Whether an item, or a banner, under `n` has words of its own, or a text something was set on. `own` holds each variant's text by the variant's id. */
+/** Whether an item under `n` has words of its own, or a text something was set on. `own` holds each variant's text by the variant's id. */
 const itemEdited = async (n: PNode, own: ReadonlyMap<string, PNode>): Promise<boolean> => {
   const changed = setOn(n);
   for (const i of instances(n) as (PNode & Item)[]) {
@@ -60,22 +54,13 @@ const named = (n: PNode, tag: { id?: string }): string => {
   return `"${n.name}"${tagIsOwn(n, tag) ? '' : ` (a copy${p?.name ? `, on the page ${p.name}` : ''})`}`;
 };
 
-/** Why the List item or Banner set `set` waits: one line for the sets whose items were edited, one for the panels. Empty when
- *  nothing would be lost. A usage panel's lines are typed by Prism3 on List item's layer, and its record can't say which layer
- *  was edited, so any edited one that still has them holds List item, one kept aside or duplicated too. A banner on a panel is
- *  read itself, since Prism3 types nothing on it. DRAFT wording. */
-export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: () => Promise<void>): Promise<string[]> => {
-  const own = new Map(((set as PNode).children ?? []).flatMap((m) => { const t = ownText(m, GOES[def]); return t ? [[String(m.id), t] as const] : []; }));
+/** Why the List item set `items` waits: one line for the sets whose items were edited, one for the panels. Empty when nothing would be lost.
+ *  A usage panel's lines are typed by Prism3 on the same layer, and its record can't say which layer was edited, so any edited
+ *  one that still has them holds the update, one kept aside or duplicated too. DRAFT wording. */
+export const itemEditsHeld = async (api: Root, items: unknown, breathe?: () => Promise<void>): Promise<string[]> => {
+  const own = new Map(((items as PNode).children ?? []).flatMap((m) => { const t = ownText(m); return t ? [[String(m.id), t] as const] : []; }));
   if (!own.size) return [];
   const sets: string[] = [], panels: string[] = [];
-  if (def === 'banner') {
-    for (const [ns, key] of [[SPEC_PANEL_NS, SPEC_PANEL_KEY], [DOC_PANEL_NS, DOC_PANEL_KEY]]) for (const n of framesOf(api, ns, key)) {
-      const tag = tagOn(n, ns, key);
-      if (tag && await itemEdited(n, own)) panels.push(named(n, tag));
-      await breathe?.();
-    }
-    return panels.length ? [`It waits, because it would lose text edited by hand on the banners in ${some(panels)}. Reset that text, then run Update file again`] : [];
-  }
   const list = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((s) => s.name === 'list');
   for (const s of [...list, findDocBlock(api)]) for (const m of s?.children ?? []) if (await itemEdited(m, own)) sets.push(`${s!.name}: ${m.name}`);
   await breathe?.();

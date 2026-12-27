@@ -32,7 +32,7 @@ A lever is one brand setting, such as the primary color, the type scale or the c
 
 | Tab | What it holds |
 |---|---|
-| **Brand** | The brand's name and namespace (**Identity**), **Modes** and **Languages**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'brand', label: ".."{ title: LANGUAGES_TITLE" --> |
+| **Brand** | The brand's name and namespace (**Identity**), **Personality**, **Modes** and **Languages**. <!-- src: apps/studio/src/shell/pages.ts@"id: 'brand', label: ".."{ title: LANGUAGES_TITLE" --> |
 | **Color** › **Palettes** | **Primary**, **Brand colors**, **Neutrals** and **Status colors**: the ramps every color role draws from. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label".."title: 'Status colors" --> |
 | **Color** › **Surfaces & fills** | Background and foreground fills, scrim, glass, text, borders, icons, fields and gradients. <!-- src: apps/studio/src/shell/pages.ts@"id: 'fills', label: " --> |
 | **Color** › **Interactive** | How actions and links draw from the palettes. <!-- src: apps/studio/src/shell/pages.ts@"id: 'interactive', label" --> |
@@ -46,7 +46,8 @@ Component settings, such as how buttons place their icons, are in the **Componen
 
 Some sections start folded. Open them with the "Show N advanced settings" button under the section list. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const advancedLabel" -->
 
-A brand file, from an agent or an earlier version, may carry personality words, which fill settings the file leaves unset. A control they fill says so; pick another value on it to change it. <!-- src: apps/studio/src/ui/lever-kit.ts@"export const PERSONALITY_SOURCE"#29442b09 -->
+**Personality** words fill the settings you have not set yet. Settings you set win. <!-- src: apps/studio/src/shell/pages.ts@"{ title: 'Personality" -->
+Picking a word turns its opposite off: soft and sharp, dense and generous, calm and energetic, bold and restrained. Where two words fill the same setting, the first one picked wins. <!-- src: packages/engine/vocabulary.ts@"export const TRAIT_OPPOSITES".."];"#26cbcd4d --> <!-- src: apps/studio/src/state/brand-input.ts@"export const oppositeOf".."else delete authored().personality;\n};"#5e35eb13 -->
 On **Palettes**, your colors are pinned as anchors on their ramps and never shifted. <!-- src: apps/studio/src/shell/pages.ts@"id: 'palettes', label" -->
 
 ## Add Arabic type

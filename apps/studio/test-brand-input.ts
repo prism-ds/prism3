@@ -221,7 +221,7 @@ const before3d = JSON.stringify(store.brandState);
 ok(B.addCustomMode('dark') === null && JSON.stringify(store.brandState) === before3d, '#1946 O1 B: with dark off, a custom mode cannot be created from dark, and nothing is written');
 ok(B.addCustomMode() === 'custom-2' && store.brandState.customModes?.at(-1)?.base === 'light', '#1946 O1 B: Light stays the default source');
 
-console.log('\n4. Custom modes');
+console.log('\n4. Custom modes and personality');
 reset();
 const name = B.addCustomMode();
 ok(name === 'custom-1' && takes(), `a custom mode is added as custom-1, and the engine takes it (${name})`);
@@ -252,7 +252,44 @@ ok(pm.overrides === undefined && pm.modeAnchors === undefined
   `D4: a key custom-1 emptied is gone, and the other modes' own entries stay (${JSON.stringify({ overrides: pm.overrides, modeLevers: pm.modeLevers, modeAnchors: pm.modeAnchors, surfaces: pm.surfaces })})`);
 store.rebuild();
 ok(store.lastError === null && takes(), `D4: after the removal the engine still builds the brand (${store.lastError ?? 'no error'})`);
-console.log('\n5. Brand B, the default theme\'s second brand (#1729, a brand since #4472)');
+B.setPersonality('soft', true);
+ok(JSON.stringify(B.personality()) === '["soft"]' && takes(), 'a personality word is set, and the engine takes it');
+B.setPersonality('soft', false);
+ok(B.personality().length === 0 && !('personality' in store.brandState), 'unsetting the last word clears the field');
+
+// #3976 (owner decision Q-PW1 A): the stored order is the pick order, and a word turns its opposite off. The engine
+// reads the list first-listed-wins, so the order is what decides a setting two words share; the evidence of that is the
+// engine's own note (`brandTheme`'s `notes`), not this module's. premium and bold are NOT opposites and both set the
+// neutral fill (bold → strong, premium → subtle), which the prism3 example leaves unset. Bold is picked first, against
+// the engine's own word order (premium before bold), so a list stored in that order fails here: bold's fill must stay.
+console.log('\n5. Personality: pick order and opposites (#3976)');
+const authoredOrder = (): string => JSON.stringify((store.brandState as unknown as { personality?: string[] }).personality ?? null);
+reset();
+B.setPersonality('bold', true);
+B.setPersonality('premium', true);
+ok(authoredOrder() === '["bold","premium"]', `#3976 the stored personality is the pick order: bold, then premium (stored ${authoredOrder()})`);
+ok(JSON.stringify(B.personality()) === '["bold","premium"]', `#3976 the words on read back in the pick order (${JSON.stringify(B.personality())})`);
+const notes = takes() ? brandTheme(structuredClone(store.brandState)).notes : [];
+ok(notes.some((n) => n.startsWith("personality 'premium'") && n.includes("neutralEmphasis (already set by 'bold')")),
+  `#3976 the engine gives the shared setting to the first word picked: premium keeps bold's neutral fill (${notes.filter((n) => n.startsWith('personality')).join(' | ')})`);
+B.setPersonality('calm', true);
+B.setPersonality('premium', false);
+ok(authoredOrder() === '["bold","calm"]', `#3976 turning a word off keeps the others in their pick order (stored ${authoredOrder()})`);
+// The owner's four pairs, typed here, never read from the engine's TRAIT_OPPOSITES: each way round, the second pick
+// turns the first off, and a word outside the pair stays on.
+for (const [a, b] of [['soft', 'sharp'], ['dense', 'generous'], ['calm', 'energetic'], ['bold', 'restrained']]) {
+  for (const [first, second] of [[a, b], [b, a]]) {
+    reset();
+    B.setPersonality('premium', true);
+    B.setPersonality(first, true);
+    B.setPersonality(second, true);
+    ok(authoredOrder() === JSON.stringify(['premium', second]) && takes(),
+      `#3976 picking ${second} turns its opposite ${first} off, and premium stays on (stored ${authoredOrder()})`);
+  }
+}
+ok(B.PERSONALITY_ORDER_LINE.length > 0 && B.PERSONALITY_ORDER_LINE.length <= 90, `#3976 the order line is one line of at most 90 characters (${B.PERSONALITY_ORDER_LINE.length})`);
+
+console.log('\n6. Brand B, the default theme\'s second brand (#1729, a brand since #4472)');
 // The default theme ships Brand B as two custom modes with a brand record, light and dark, each with a palette swap and
 // a per-mode font. Renaming one carries its per-mode keys to the new name; removing one takes its keys out, and the
 // engine still builds. Names and keys typed here.

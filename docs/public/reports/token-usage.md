@@ -2269,6 +2269,7 @@ Type: color. Bound by 26 component(s).
 |  |  | bodyText | every member (10 of 10) |
 |  |  | closeLine | every member (10 of 10) |
 |  |  | iconLine | tone: danger, info, success, warning (8 of 10) |
+|  |  | title | every member (10 of 10) |
 | breadcrumb-item | `label` | label | kind: current · separator: chevron (2 of 10) |
 | card-number-field | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
 | checkbox-row | `label` | label | every member (6 of 6) |
@@ -4035,10 +4036,11 @@ Type: dimension. Bound by 4 component(s).
 
 ### `type.body.md.strong`
 
-Type: typography. Bound by 3 component(s).
+Type: typography. Bound by 4 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| banner | `title-type` | title | every member (10 of 10) |
 | field-label | `size.large.bold.text` | indicator | size: large · weight: bold (4 of 24) |
 |  |  | label | size: large · weight: bold (4 of 24) |
 | link | `size.medium.type.emphasis.standalone.rest` | label | size: medium · state: rest · style: standalone · weight: emphasis (4 of 256) |
@@ -4475,9 +4477,9 @@ Drawn, not declared: `color.border.transparent`
 
 ### banner
 
-28 token(s); 10 design-file member(s).
+29 token(s); 10 design-file member(s).
 
-`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `icon.size.sm`, `radius.md`, `radius.none`, `space.0`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`
+`border-width.hairline`, `border-width.none`, `color.border.danger`, `color.border.info`, `color.border.success`, `color.border.tertiary`, `color.border.warning`, `color.foreground.danger-subtle`, `color.foreground.info-subtle`, `color.foreground.primary`, `color.foreground.success-subtle`, `color.foreground.warning-subtle`, `color.icon.danger`, `color.icon.info`, `color.icon.success`, `color.icon.warning`, `color.text.primary`, `container.min`, `icon.size.md`, `icon.size.sm`, `radius.md`, `radius.none`, `space.0`, `space.050`, `space.150`, `space.200`, `space.550`, `type.body.md.default`, `type.body.md.strong`
 
 Declared, not drawn: `space.550`
 

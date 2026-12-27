@@ -138,19 +138,6 @@
       }
     },
     {
-      "from": "banner",
-      "to": "title",
-      "part": "title",
-      "partKind": "nest",
-      "relation": "nest-fixed",
-      "variant": {
-        "ramp": "body",
-        "size": "medium",
-        "weight": "bold",
-        "surface": "default"
-      }
-    },
-    {
       "from": "breadcrumb-item",
       "to": "link",
       "part": "crumb",
@@ -2584,16 +2571,14 @@
       "nests": [
         "button",
         "flush-icon-button",
-        "link",
-        "title"
+        "link"
       ],
       "nestsTransitively": [
         "button",
         "flush-icon-button",
         "focus-ring",
         "link",
-        "spinner",
-        "title"
+        "spinner"
       ],
       "nestedBy": [],
       "affectedByChange": [],
@@ -3698,12 +3683,10 @@
       "nests": [],
       "nestsTransitively": [],
       "nestedBy": [
-        "banner",
         "list-item",
         "toast"
       ],
       "affectedByChange": [
-        "banner",
         "list",
         "list-item",
         "toast"

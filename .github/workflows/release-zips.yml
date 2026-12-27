@@ -1,0 +1,44 @@
+name: release zips
+
+# #5982 (owner decision 2026-12-27): EACH GITHUB RELEASE HAS THE TWO PLUGIN ZIPS ATTACHED. This checks that it does, when
+# the release is published, and goes red naming what is missing or wrong. `tools/release/zips.mjs` lists what it checks.
+#
+# IT ATTACHES NOTHING. The person making the release does, with the command `tools/release/prepare.ts` prints. Attaching from
+# here would need `contents: write`, which also lets a job push to the repository, and no workflow here has it.
+#
+# WHICH RELEASES. GitHub runs the copy of this file in the release's own tag, so a tag from before this file starts no run.
+# Check one of those by hand: Actions → release zips → Run workflow, with its tag. A draft starts no run until it is published.
+#
+# `apps/plugin/test-release-zips.ts` holds this file's shape and runs the script against a stand-in GitHub.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  zips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # The tag goes in as a variable, never into the command, so its text can't run as one.
+      - name: Both plugin ZIPs are attached, from this release's commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: node tools/release/zips.mjs

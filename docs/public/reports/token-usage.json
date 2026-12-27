@@ -18651,6 +18651,10 @@
                   "warning"
                 ]
               }
+            },
+            "title": {
+              "members": 10,
+              "where": {}
             }
           }
         },
@@ -33878,6 +33882,17 @@
     "type.body.md.strong": {
       "type": "typography",
       "components": {
+        "banner": {
+          "keys": [
+            "title-type"
+          ],
+          "parts": {
+            "title": {
+              "members": 10,
+              "where": {}
+            }
+          }
+        },
         "field-label": {
           "keys": [
             "size.large.bold.text"
@@ -37727,7 +37742,8 @@
         "space.150",
         "space.200",
         "space.550",
-        "type.body.md.default"
+        "type.body.md.default",
+        "type.body.md.strong"
       ],
       "declaredNotDrawn": [
         "space.550"
