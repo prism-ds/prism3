@@ -816,6 +816,22 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
       ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str), targets: targetsOf(m.targets) } : null;
   } : null,
   'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
+  'layer-scan-changed': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? () => ({ kind: 'layer-scan-changed' }) : null,
+  'remap-left': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => (str(m.session) && Array.isArray(m.sets) ? { kind: 'remap-left', file: str(m.file) ? m.file : '', session: m.session, sets: m.sets as unknown[] } : null) : null,
+  'remap-progress': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const [done, total] = [count(m.done), count(m.total)];
+    return done !== null && total !== null ? { kind: 'remap-progress', done, total, version: str(m.version) ? m.version : '' } : null;
+  } : null,
+  'remap-saved': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const s = m.saved as Partial<RemapSaved> | null | undefined;
+    return s && Array.isArray(s.matches) && Array.isArray(s.runs) && count(s.count) !== null ? { kind: 'remap-saved', saved: s as RemapSaved } : null;
+  } : null,
+  // A result with a count missing is shown as one that said nothing, never as zeros.
+  'remap-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const r = m.result as Partial<RemapShown> | null | undefined;
+    const whole = r && [r.changed, r.left, r.unchanged, r.partly, r.notReached, r.kept].every((x) => count(x) !== null) && Array.isArray(r.misses);
+    return { ...verdict('remap-result', m, '✓ remapped', '✗ nothing was remapped'), causes: causesOf(m.causes), result: whole ? r as RemapShown : null };
+  } : null,
   // #4882: what each Docs output is in this file. An answer with a row that isn't one reads as no state, with no error.
   'docs-state': (m) => {
     const seq = count(m.seq);
