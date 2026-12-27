@@ -48,11 +48,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.949,
-                0.8353,
-                0.8275
+                0.9608,
+                0.8706,
+                0.8627
               ],
-              "hex": "#f2d5d3"
+              "hex": "#f5dedc"
             },
             "$description": "brand (red) 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -61,11 +61,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9373,
-                0.7725,
-                0.7608
+                0.9412,
+                0.8,
+                0.7922
               ],
-              "hex": "#efc5c2"
+              "hex": "#f0ccca"
             },
             "$description": "brand (red) 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -74,11 +74,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9216,
-                0.7059,
-                0.6941
+                0.9294,
+                0.7333,
+                0.7176
               ],
-              "hex": "#ebb4b1"
+              "hex": "#edbbb7"
             },
             "$description": "brand (red) 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -87,11 +87,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9098,
-                0.6392,
-                0.6235
+                0.9137,
+                0.6627,
+                0.6471
               ],
-              "hex": "#e8a39f"
+              "hex": "#e9a9a5"
             },
             "$description": "brand (red) 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -100,11 +100,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.898,
-                0.5686,
-                0.5529
+                0.902,
+                0.5882,
+                0.5725
               ],
-              "hex": "#e5918d"
+              "hex": "#e69692"
             },
             "$description": "brand (red) 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -113,11 +113,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8824,
-                0.498,
-                0.4824
+                0.8863,
+                0.5137,
+                0.498
               ],
-              "hex": "#e17f7b"
+              "hex": "#e2837f"
             },
             "$description": "brand (red) 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -127,10 +127,10 @@
               "colorSpace": "srgb",
               "components": [
                 0.8706,
-                0.4235,
-                0.4118
+                0.4314,
+                0.4196
               ],
-              "hex": "#de6c69"
+              "hex": "#de6e6b"
             },
             "$description": "brand (red) 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -140,10 +140,10 @@
               "colorSpace": "srgb",
               "components": [
                 0.8549,
-                0.3373,
-                0.3412
+                0.3451,
+                0.3451
               ],
-              "hex": "#da5657"
+              "hex": "#da5858"
             },
             "$description": "brand (red) 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -295,11 +295,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9686,
-                0.898,
-                0.8941
+                0.9843,
+                0.9333,
+                0.9294
               ],
-              "hex": "#f7e5e4"
+              "hex": "#fbeeed"
             },
             "$description": "brand (red) 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -310,11 +310,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8118,
-                0.8706,
-                0.8235
+                0.851,
+                0.898,
+                0.8588
               ],
-              "hex": "#cfded2"
+              "hex": "#d9e5db"
             },
             "$description": "success (green) 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -323,11 +323,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7373,
-                0.8235,
-                0.7569
+                0.7725,
+                0.8471,
+                0.7882
               ],
-              "hex": "#bcd2c1"
+              "hex": "#c5d8c9"
             },
             "$description": "success (green) 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -336,11 +336,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6588,
-                0.7765,
-                0.6863
+                0.6902,
+                0.7961,
+                0.7137
               ],
-              "hex": "#a8c6af"
+              "hex": "#b0cbb6"
             },
             "$description": "success (green) 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -349,11 +349,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5804,
-                0.7333,
-                0.6157
+                0.6039,
+                0.7451,
+                0.6392
               ],
-              "hex": "#94bb9d"
+              "hex": "#9abea3"
             },
             "$description": "success (green) 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -362,11 +362,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.498,
-                0.6863,
-                0.5451
+                0.5176,
+                0.698,
+                0.5647
               ],
-              "hex": "#7faf8b"
+              "hex": "#84b290"
             },
             "$description": "success (green) 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -375,11 +375,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4118,
-                0.6431,
-                0.4745
+                0.4314,
+                0.651,
+                0.4902
               ],
-              "hex": "#69a479"
+              "hex": "#6ea67d"
             },
             "$description": "success (green) 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -388,11 +388,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3216,
-                0.5961,
-                0.4039
+                0.3333,
+                0.6039,
+                0.4118
               ],
-              "hex": "#529867"
+              "hex": "#559a69"
             },
             "$description": "success (green) 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -401,11 +401,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2196,
-                0.5529,
-                0.3333
+                0.2275,
+                0.5569,
+                0.3373
               ],
-              "hex": "#388d55"
+              "hex": "#3a8e56"
             },
             "$description": "success (green) 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -557,11 +557,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8863,
-                0.9216,
-                0.8941
+                0.9255,
+                0.949,
+                0.9333
               ],
-              "hex": "#e2ebe4"
+              "hex": "#ecf2ee"
             },
             "$description": "success (green) 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -572,11 +572,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9137,
-                0.851,
-                0.8078
+                0.9255,
+                0.8784,
+                0.8471
               ],
-              "hex": "#e9d9ce"
+              "hex": "#ece0d8"
             },
             "$description": "warning (amber) 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -585,11 +585,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8824,
-                0.7961,
-                0.7294
+                0.8941,
+                0.8196,
+                0.7647
               ],
-              "hex": "#e1cbba"
+              "hex": "#e4d1c3"
             },
             "$description": "warning (amber) 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -598,11 +598,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8549,
-                0.7373,
-                0.651
+                0.8667,
+                0.7608,
+                0.6784
               ],
-              "hex": "#dabca6"
+              "hex": "#ddc2ad"
             },
             "$description": "warning (amber) 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -611,11 +611,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8314,
-                0.6824,
-                0.5686
+                0.8392,
+                0.698,
+                0.5922
               ],
-              "hex": "#d4ae91"
+              "hex": "#d6b297"
             },
             "$description": "warning (amber) 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -624,11 +624,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8039,
-                0.6235,
-                0.4824
+                0.8118,
+                0.6392,
+                0.5059
               ],
-              "hex": "#cd9f7b"
+              "hex": "#cfa381"
             },
             "$description": "warning (amber) 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -637,11 +637,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7804,
-                0.5647,
-                0.3961
+                0.7843,
+                0.5765,
+                0.4118
               ],
-              "hex": "#c79065"
+              "hex": "#c89369"
             },
             "$description": "warning (amber) 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -650,11 +650,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7529,
-                0.5059,
-                0.302
+                0.7569,
+                0.5137,
+                0.3137
               ],
-              "hex": "#c0814d"
+              "hex": "#c18350"
             },
             "$description": "warning (amber) 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -664,10 +664,10 @@
               "colorSpace": "srgb",
               "components": [
                 0.7294,
-                0.4471,
-                0.1961
+                0.451,
+                0.2039
               ],
-              "hex": "#ba7232"
+              "hex": "#ba7334"
             },
             "$description": "warning (amber) 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -819,11 +819,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9451,
-                0.9098,
-                0.8824
+                0.9647,
+                0.9412,
+                0.9216
               ],
-              "hex": "#f1e8e1"
+              "hex": "#f6f0eb"
             },
             "$description": "warning (amber) 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -834,11 +834,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8549,
-                0.8627,
-                0.8667
+                0.8824,
+                0.8863,
+                0.8902
               ],
-              "hex": "#dadcdd"
+              "hex": "#e1e2e3"
             },
             "$description": "neutral 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -847,11 +847,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8,
-                0.8078,
-                0.8196
+                0.8235,
+                0.8314,
+                0.8392
               ],
-              "hex": "#ccced1"
+              "hex": "#d2d4d6"
             },
             "$description": "neutral 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -860,11 +860,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7451,
-                0.7569,
-                0.7686
+                0.7647,
+                0.7765,
+                0.7843
               ],
-              "hex": "#bec1c4"
+              "hex": "#c3c6c8"
             },
             "$description": "neutral 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -873,11 +873,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6941,
-                0.7059,
-                0.7216
+                0.7098,
+                0.7216,
+                0.7333
               ],
-              "hex": "#b1b4b8"
+              "hex": "#b5b8bb"
             },
             "$description": "neutral 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -886,11 +886,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6392,
-                0.6588,
-                0.6706
+                0.6549,
+                0.6706,
+                0.6824
               ],
-              "hex": "#a3a8ab"
+              "hex": "#a7abae"
             },
             "$description": "neutral 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -899,11 +899,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5882,
-                0.6078,
-                0.6235
+                0.6,
+                0.6157,
+                0.6314
               ],
-              "hex": "#969b9f"
+              "hex": "#999da1"
             },
             "$description": "neutral 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -912,11 +912,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5373,
-                0.5608,
-                0.5765
+                0.5451,
+                0.5647,
+                0.5843
               ],
-              "hex": "#898f93"
+              "hex": "#8b9095"
             },
             "$description": "neutral 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -927,9 +927,9 @@
               "components": [
                 0.4902,
                 0.5137,
-                0.5294
+                0.5333
               ],
-              "hex": "#7d8387"
+              "hex": "#7d8388"
             },
             "$description": "neutral 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1081,11 +1081,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9098,
-                0.9137,
-                0.9176
+                0.9412,
+                0.9412,
+                0.9451
               ],
-              "hex": "#e8e9ea"
+              "hex": "#f0f0f1"
             },
             "$description": "neutral 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -1096,11 +1096,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7961,
-                0.8706,
-                0.9373
+                0.8392,
+                0.8941,
+                0.9451
               ],
-              "hex": "#cbdeef"
+              "hex": "#d6e4f1"
             },
             "$description": "info status 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1109,11 +1109,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7098,
-                0.8235,
-                0.9255
+                0.7451,
+                0.8431,
+                0.9294
               ],
-              "hex": "#b5d2ec"
+              "hex": "#bed7ed"
             },
             "$description": "info status 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1122,11 +1122,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6157,
-                0.7765,
-                0.9176
+                0.651,
+                0.7961,
+                0.9216
               ],
-              "hex": "#9dc6ea"
+              "hex": "#a6cbeb"
             },
             "$description": "info status 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1135,11 +1135,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5176,
-                0.7294,
-                0.9098
+                0.5451,
+                0.7451,
+                0.9137
               ],
-              "hex": "#84bae8"
+              "hex": "#8bbee9"
             },
             "$description": "info status 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1148,11 +1148,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4078,
-                0.6824,
+                0.4353,
+                0.6941,
                 0.9059
               ],
-              "hex": "#68aee7"
+              "hex": "#6fb1e7"
             },
             "$description": "info status 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1161,11 +1161,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2941,
-                0.6314,
-                0.8941
+                0.3098,
+                0.6392,
+                0.902
               ],
-              "hex": "#4ba1e4"
+              "hex": "#4fa3e6"
             },
             "$description": "info status 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -1174,11 +1174,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2588,
-                0.5804,
-                0.8275
+                0.2667,
+                0.5882,
+                0.8353
               ],
-              "hex": "#4294d3"
+              "hex": "#4496d5"
             },
             "$description": "info status 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1188,10 +1188,10 @@
               "colorSpace": "srgb",
               "components": [
                 0.2275,
-                0.5294,
-                0.7647
+                0.5333,
+                0.7686
               ],
-              "hex": "#3a87c3"
+              "hex": "#3a88c4"
             },
             "$description": "info status 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -1343,11 +1343,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8784,
                 0.9216,
-                0.9569
+                0.9451,
+                0.9686
               ],
-              "hex": "#e0ebf4"
+              "hex": "#ebf1f7"
             },
             "$description": "info status 050 — Highlight band (near-white tints, steps 025–050)"
           }
@@ -2606,7 +2606,7 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{refds.core.palette.amber.600}",
+          "$value": "{refds.core.palette.amber.550}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
@@ -2700,7 +2700,7 @@
       "border": {
         "primary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.100}",
+          "$value": "{refds.core.palette.neutral.150}",
           "$description": "Default border — decorative, ~1.4:1"
         },
         "secondary": {
@@ -2710,8 +2710,8 @@
         },
         "tertiary": {
           "$type": "color",
-          "$value": "{refds.core.palette.neutral.500}",
-          "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on every page and surface tier"
+          "$value": "{refds.core.palette.neutral.450}",
+          "$description": "Accessible border — the first edge that clears 3:1 (SC 1.4.11) on the surfaces a form field's border does"
         },
         "brand": {
           "$type": "color",
@@ -2777,7 +2777,7 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{refds.core.palette.amber.600}",
+          "$value": "{refds.core.palette.amber.550}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {

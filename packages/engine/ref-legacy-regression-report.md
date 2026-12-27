@@ -9,15 +9,15 @@ Anchor pinned at `550` (exact). An even-L engine would auto-place this lightness
 | step | band | gen hex | Ref Legacy hex | ΔE00 |
 |---|---|---|---|---|
 | 025 | Highlight | `#fef4f3` | `#fff6f5` | 0.56 |
-| 050 | Highlight | `#f7e5e4` | `#fdf3f4` | 4.09 ⚠️ |
-| 100 | ¼ | `#f2d5d3` | `#fae6e9` | 4.90 ⚠️ |
-| 150 | ¼ | `#efc5c2` | `#fbc8c5` | 2.57 |
-| 200 | ¼ | `#ebb4b1` | `#f9b6b2` | 2.81 |
-| 250 | ¼ | `#e8a39f` | `#f4a49f` | 2.30 |
-| 300 | ¼ | `#e5918d` | `#e78495` | 7.05 ⚠️ |
-| 350 | ¼ | `#e17f7b` | `#eb7e7a` | 1.83 |
-| 400 | Mid | `#de6c69` | `#e56b69` | 1.24 |
-| 450 | Mid | `#da5657` | `#de5657` | 0.78 |
+| 050 | Highlight | `#fbeeed` | `#fdf3f4` | 1.69 |
+| 100 | ¼ | `#f5dedc` | `#fae6e9` | 2.88 |
+| 150 | ¼ | `#f0ccca` | `#fbc8c5` | 3.95 ⚠️ |
+| 200 | ¼ | `#edbbb7` | `#f9b6b2` | 3.70 ⚠️ |
+| 250 | ¼ | `#e9a9a5` | `#f4a49f` | 3.04 ⚠️ |
+| 300 | ¼ | `#e69692` | `#e78495` | 7.52 ⚠️ |
+| 350 | ¼ | `#e2837f` | `#eb7e7a` | 2.12 |
+| 400 | Mid | `#de6e6b` | `#e56b69` | 1.35 |
+| 450 | Mid | `#da5858` | `#de5657` | 0.73 |
 | 500 | Mid | `#d53d44` | `#d83c43` | 0.63 |
 | 550 | Mid | `#cf0b2c` | `#cf0a2c` | 0.05 |
 | 600 | Mid | `#b80024` | `#bd0b28` | 1.35 |
@@ -29,7 +29,7 @@ Anchor pinned at `550` (exact). An even-L engine would auto-place this lightness
 | 900 | ¾ | `#350004` | `#410004` | 3.69 ⚠️ |
 | 950 | Shadow | `#230002` | `#2c0003` | 4.45 ⚠️ |
 
-**ΔE00 mean 2.39, max 7.05 at 300** over 20 steps.
+**ΔE00 mean 2.36, max 7.52 at 300** over 20 steps.
 
 ## success (green)
 Anchor pinned at `500` (exact). An even-L engine would auto-place this lightness at `500` — same step.
@@ -37,15 +37,15 @@ Anchor pinned at `500` (exact). An even-L engine would auto-place this lightness
 | step | band | gen hex | Ref Legacy hex | ΔE00 |
 |---|---|---|---|---|
 | 025 | Highlight | `#f4f8f4` | `#f4f9f5` | 0.48 |
-| 050 | Highlight | `#e2ebe4` | `#ebf3ed` | 1.89 |
-| 100 | ¼ | `#cfded2` | `#d5e7d8` | 2.42 |
-| 150 | ¼ | `#bcd2c1` | `#c1dbc7` | 2.47 |
-| 200 | ¼ | `#a8c6af` | `#aecfb5` | 2.38 |
-| 250 | ¼ | `#94bb9d` | `#98c3a2` | 2.21 |
-| 300 | ¼ | `#7faf8b` | `#84b790` | 2.29 |
-| 350 | ¼ | `#69a479` | `#70ab7f` | 2.17 |
-| 400 | Mid | `#529867` | `#599f6d` | 2.35 |
-| 450 | Mid | `#388d55` | `#42935b` | 2.35 |
+| 050 | Highlight | `#ecf2ee` | `#ebf3ed` | 1.38 |
+| 100 | ¼ | `#d9e5db` | `#d5e7d8` | 3.06 ⚠️ |
+| 150 | ¼ | `#c5d8c9` | `#c1dbc7` | 2.87 |
+| 200 | ¼ | `#b0cbb6` | `#aecfb5` | 2.32 |
+| 250 | ¼ | `#9abea3` | `#98c3a2` | 2.39 |
+| 300 | ¼ | `#84b290` | `#84b790` | 1.87 |
+| 350 | ¼ | `#6ea67d` | `#70ab7f` | 1.57 |
+| 400 | Mid | `#559a69` | `#599f6d` | 1.63 |
+| 450 | Mid | `#3a8e56` | `#42935b` | 1.94 |
 | 500 | Mid | `#0e8243` | `#128242` | 0.30 |
 | 550 | Mid | `#05743a` | `#0d7b3e` | 2.45 |
 | 600 | Mid | `#006732` | `#0e6d37` | 2.06 |
@@ -57,7 +57,7 @@ Anchor pinned at `500` (exact). An even-L engine would auto-place this lightness
 | 900 | ¾ | `#001d09` | `#01210c` | 2.08 |
 | 950 | Shadow | `#001205` | `#021506` | 1.56 |
 
-**ΔE00 mean 1.88, max 2.47 at 150** over 20 steps.
+**ΔE00 mean 1.80, max 3.06 at 100** over 20 steps.
 
 ## warning (amber)
 Anchor pinned at `500` (exact). An even-L engine would auto-place this lightness at `450` — a 50-unit placement gap, a Ref Legacy ramp-evenness tell.
@@ -65,15 +65,15 @@ Anchor pinned at `500` (exact). An even-L engine would auto-place this lightness
 | step | band | gen hex | Ref Legacy hex | ΔE00 |
 |---|---|---|---|---|
 | 025 | Highlight | `#faf6f2` | `#fcf7f3` | 0.55 |
-| 050 | Highlight | `#f1e8e1` | `#f7efea` | 1.75 |
-| 100 | ¼ | `#e9d9ce` | `#f2dfd2` | 1.88 |
-| 150 | ¼ | `#e1cbba` | `#eccfba` | 2.74 |
-| 200 | ¼ | `#dabca6` | `#e3c0a5` | 2.26 |
-| 250 | ¼ | `#d4ae91` | `#ddb08e` | 2.25 |
-| 300 | ¼ | `#cd9f7b` | `#d4a179` | 1.65 |
-| 350 | ¼ | `#c79065` | `#cb9165` | 0.88 |
-| 400 | Mid | `#c0814d` | `#c4824b` | 0.97 |
-| 450 | Mid | `#ba7232` | `#bb7233` | 0.40 |
+| 050 | Highlight | `#f6f0eb` | `#f7efea` | 0.95 |
+| 100 | ¼ | `#ece0d8` | `#f2dfd2` | 2.97 |
+| 150 | ¼ | `#e4d1c3` | `#eccfba` | 3.74 ⚠️ |
+| 200 | ¼ | `#ddc2ad` | `#e3c0a5` | 2.77 |
+| 250 | ¼ | `#d6b297` | `#ddb08e` | 2.80 |
+| 300 | ¼ | `#cfa381` | `#d4a179` | 2.10 |
+| 350 | ¼ | `#c89369` | `#cb9165` | 1.23 |
+| 400 | Mid | `#c18350` | `#c4824b` | 1.07 |
+| 450 | Mid | `#ba7334` | `#bb7233` | 0.51 |
 | 500 | Mid | `#b36203` | `#b36205` | 0.17 |
 | 550 | Mid | `#a05700` | `#a25702` | 0.65 |
 | 600 | Mid | `#8d4c00` | `#9a3902` | 9.15 ⚠️ |
@@ -85,22 +85,22 @@ Anchor pinned at `500` (exact). An even-L engine would auto-place this lightness
 | 900 | ¾ | `#281100` | `#2f1402` | 2.34 |
 | 950 | Shadow | `#190800` | `#1f0c00` | 2.57 |
 
-**ΔE00 mean 1.83, max 9.15 at 600** over 20 steps.
+**ΔE00 mean 2.00, max 9.15 at 600** over 20 steps.
 
 ## neutral
 
 | step | band | gen hex | Ref Legacy hex | ΔE00 |
 |---|---|---|---|---|
 | 025 | Highlight | `#f6f7f7` | `#f7f8f8` | 0.20 |
-| 050 | Highlight | `#e8e9ea` | `#f5f6f6` | 2.76 |
-| 100 | ¼ | `#dadcdd` | `#e5e7e8` | 2.44 |
-| 150 | ¼ | `#ccced1` | `#d2d5d7` | 1.81 |
-| 200 | ¼ | `#bec1c4` | `#c4c7ca` | 1.52 |
-| 250 | ¼ | `#b1b4b8` | `#b5b9bd` | 1.39 |
-| 300 | ¼ | `#a3a8ab` | `#abb1b5` | 2.61 |
-| 350 | ¼ | `#969b9f` | `#999fa4` | 1.34 |
-| 400 | Mid | `#898f93` | `#8b9197` | 1.32 |
-| 450 | Mid | `#7d8387` | `#7d858b` | 1.33 |
+| 050 | Highlight | `#f0f0f1` | `#f5f6f6` | 1.45 |
+| 100 | ¼ | `#e1e2e3` | `#e5e7e8` | 1.16 |
+| 150 | ¼ | `#d2d4d6` | `#d2d5d7` | 0.53 |
+| 200 | ¼ | `#c3c6c8` | `#c4c7ca` | 0.61 |
+| 250 | ¼ | `#b5b8bb` | `#b5b9bd` | 0.64 |
+| 300 | ¼ | `#a7abae` | `#abb1b5` | 1.86 |
+| 350 | ¼ | `#999da1` | `#999fa4` | 1.07 |
+| 400 | Mid | `#8b9095` | `#8b9197` | 0.65 |
+| 450 | Mid | `#7d8388` | `#7d858b` | 1.10 |
 | 500 | Mid | `#70767c` | `#737b82` | 2.06 |
 | 550 | Mid | `#636a6f` | `#646b71` | 0.71 |
 | 600 | Mid | `#565d62` | `#585f64` | 0.72 |
@@ -112,7 +112,7 @@ Anchor pinned at `500` (exact). An even-L engine would auto-place this lightness
 | 900 | ¾ | `#151719` | `#1a1c1e` | 1.57 |
 | 950 | Shadow | `#0c0d0f` | `#151415` | 2.01 |
 
-**ΔE00 mean 1.70, max 3.33 at 800** over 20 steps.
+**ΔE00 mean 1.33, max 3.33 at 800** over 20 steps.
 
 ## Tonal-band contrast contracts (generated ramps)
 
@@ -121,11 +121,11 @@ Anchor pinned at `500` (exact). An even-L engine would auto-place this lightness
 | red.500 vs white | 4.58 | ≥4.5 (Mid-Tone floor) | ✅ |
 | red.500 vs black | 4.58 | ≥4.5 (Mid-Tone floor) | ✅ |
 | red.550 vs neutral.025 | 5.23 | ≥4.5 (550 on Highlights) | ✅ |
-| red.550 vs neutral.050 | 4.62 | ≥4.5 (550 on Highlights) | ✅ |
+| red.550 vs neutral.050 | 4.93 | ≥4.5 (550 on Highlights) | ✅ |
 | red.550 vs white | 5.61 | ≥4.5 (Ref Legacy promo text canary) | ✅ |
-| neutral.100 vs white | 1.37 | <4.5 (¼-Tone = borders, not text) | ✅ |
-| neutral.250 vs white | 2.08 | <4.5 (¼-Tone = borders, not text) | ✅ |
-| neutral.350 vs white | 2.80 | <4.5 (¼-Tone = borders, not text) | ✅ |
+| neutral.100 vs white | 1.29 | <4.5 (¼-Tone = borders, not text) | ✅ |
+| neutral.250 vs white | 1.99 | <4.5 (¼-Tone = borders, not text) | ✅ |
+| neutral.350 vs white | 2.73 | <4.5 (¼-Tone = borders, not text) | ✅ |
 | neutral.650 vs white | 8.14 | ≥4.5 (text on light) | ✅ |
 | neutral.800 vs white | 13.88 | ≥4.5 (text on light) | ✅ |
 | neutral.950 vs white | 19.44 | ≥4.5 (text on light) | ✅ |
@@ -167,16 +167,19 @@ Integer px, so the bar is **exact equality**, not ΔE. Space follows Prism2's nu
 
 ## Verdict
 
-- **brand (red)** — ΔE00 mean 2.39, max 7.05 (300), within-tolerance 15/20.
-- **success (green)** — ΔE00 mean 1.88, max 2.47 (150), within-tolerance 20/20.
-- **warning (amber)** — ΔE00 mean 1.83, max 9.15 (600), within-tolerance 19/20.
-- **neutral** — ΔE00 mean 1.70, max 3.33 (800), within-tolerance 19/20.
+- **brand (red)** — ΔE00 mean 2.36, max 7.52 (300), within-tolerance 14/20.
+- **success (green)** — ΔE00 mean 1.80, max 3.06 (100), within-tolerance 19/20.
+- **warning (amber)** — ΔE00 mean 2.00, max 9.15 (600), within-tolerance 18/20.
+- **neutral** — ΔE00 mean 1.33, max 3.33 (800), within-tolerance 19/20.
 
-- Aggregate ΔE00 mean across ramps: **1.95**.
+- Aggregate ΔE00 mean across ramps: **1.87**.
 - Worst step overall: **warning (amber) 600** at ΔE00 9.15 (a Ref Legacy hand-applied hue kink — see docs/02 §4; enumerated in KNOWN_OUTLIERS with its own ceiling).
 - Contrast contracts: **11/11 pass**.
 - Dimension axis (Prism2 space + Ref Legacy radius): **23/23 exact matches**.
 
-> ✅ **Ref Legacy regression PASS.** Every step within its ΔE00 ceiling (3.5 bar; 6 enumerated Ref Legacy hand-nudges within their allowances), all 4×20 steps compared, 11/11 contrast contracts, 23/23 dimensions. Aggregate mean ΔE00 1.95. The engine reproduces Ref Legacy perceptually from the schema alone; the enumerated outliers are Ref Legacy hand-authoring the schema intentionally resists, not engine error.
+> ❌ **Ref Legacy regression FAIL** — 3 issue(s) (exit 1). A per-step ceiling / covered-count / contract / dimension check tripped — this is a real fidelity regression, not a report note:
+>   - ΔE00 red.150 = 3.95 exceeds ceiling 3.5 (per-step bar)
+>   - ΔE00 red.200 = 3.70 exceeds ceiling 3.5 (per-step bar)
+>   - ΔE00 amber.150 = 3.74 exceeds ceiling 3.5 (per-step bar)
 
 **Engine status:** contrast-role-targeted L placement is implemented — the Mid-Tone 500 is placed at the dual-side AA luminance pivot, so all band contrast contracts pass. Ref Legacy hand-authoring divergences are enumerated in `KNOWN_OUTLIERS` (each with a ceiling), so a NEW regression at those steps still fails the gate rather than being waved through as a "known kink". Modes (light/dark/HC) and DTCG emit are also implemented.
