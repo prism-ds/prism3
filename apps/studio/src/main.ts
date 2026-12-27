@@ -38,7 +38,6 @@ import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, 
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
-import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
@@ -2235,27 +2234,15 @@ const cleanUpGuides = (ids: readonly string[]): void => {
   hostChanged();
   commit.cleanUpStyleGuide(ids);
 };
-/** Documentation › Style guides' reads and writes, lent to the shell (`shell/style-guides.ts`). */
-const styleGuidesLend: StyleGuidesLend = {
-  read: () => ({
-    catalog: host.styleGuideCatalog,
-    run: host.styleGuideRun,
-    state: host.styleGuideState,
-    busy: host.styleGuideState === 'pending' || agentRunning('styleguide'),
-    progress: host.styleGuideState === 'pending' ? host.styleGuideProgress : null,
-    writes: [host.applyState, host.fileSetupState],
-    off: writeOff(),
-  }),
-  request: () => commit.requestStyleGuideCatalog(),
-  showResult: () => { setHost({ openDetail: 'styleguide' }); hostChanged(); },
-};
 
 /** #2909: Documentation's reads and writes, plugin only: the file's settings, kept in the file through the host. */
 const documentationLend: DocumentationLend = {
   read: () => host.docSettings,
+  state: { read: () => host.docsState, open: (on) => { docsOpen = on; if (on) askDocsState(); } },
   off: () => writeOff(),
   save: (next, add) => commit.saveDocSettings(next, add),
-  styleGuides: styleGuidesLend,
+  // The style guides' tables, which their sheets, choice and options are read from.
+  guides: { read: () => host.styleGuideCatalog, ask: () => commit.requestStyleGuideCatalog() },
   leads: () => host.specLeads.map((id) => ({ id, name: setName(id) })),
   // #2830 Q2830.3 A: Draw specs, for the current page, under the build's guard: never beside another components write.
   specs: {
@@ -2274,20 +2261,7 @@ const documentationLend: DocumentationLend = {
     read: () => host.manifestExport,
     export: () => { setHost({ manifestExport: 'pending' }); hostChanged(); commit.requestManifest(); },
   },
-  // #3137 Q3137.6 A, Q3137.7 A: the sets with no usage panel (the live recount's, else the read's), and the panels drawn.
-  // #4809: and, while panels are not added, how many sets the add would give a panel.
-  panels: {
-    missing: () => {
-      const f = panelsRead();
-      return f?.unpaneled ? { n: f.unpaneled.length, all: f.unpaneled.length > 0 && f.unpaneled.length >= (f.panelLeads ?? Infinity) } : null;
-    },
-    addable: () => panelsRead()?.addablePanels ?? null,
-    drawn: () => host.panelsClean.count?.drawn ?? null,
-    count: () => panelsClean(false),
-  },
 };
-/** #3137: the file's last panels read: the live recount's, else the full read's. */
-const panelsRead = () => (liveShown() && host.liveDue && !host.liveDue.error ? host.liveDue : null) ?? (host.fileSets && !host.fileSets.error ? host.fileSets : null);
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
 const panelsClean = (confirm: boolean, hold?: readonly string[], specs = false): void => {
@@ -2490,6 +2464,9 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
  *  chosen (the boot placeholder before the host's restore answers, or the start moment), or after a failed restore, when
  *  the brand on screen is the demo's: the badge then keeps the read at load (`liveShown`). */
 let dueSeq = 0;
+/** #4882: whether Docs is on screen, which asks what each output is in the file as it opens and with each recount. */
+let docsOpen = false, docsSeq = 0;
+const askDocsState = (): void => { if (commit.isFigma) commit.requestDocsState(panelBrand(liveShown()), ++docsSeq); };
 let dueTimer: ReturnType<typeof setTimeout> | null = null;
 // #3137: and Documentation's answer (the panels switch moves the Usage panels item) and Clean up's panels removal.
 const DUE_AFTER: ReadonlySet<string> = new Set(['file-sets', 'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'agent-finished', 'doc-settings', 'panels-clean-result', 'updates-off']);
@@ -2502,6 +2479,7 @@ const recountDue = (): void => {
     dueTimer = null;
     if (!liveShown()) return;
     commit.requestDue(posted(), ++dueSeq, earlierModeNames());
+    if (docsOpen) askDocsState();
   }, DUE_DEBOUNCE_MS);
 };
 /** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before

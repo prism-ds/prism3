@@ -86,6 +86,7 @@
     "104": ["steps"],
     "105": ["sign-in-button"],
     "106": ["banner"],
-    "107": ["skeleton"]
+    "107": ["skeleton"],
+    "108": ["choice-tile-group"]
   }
 }

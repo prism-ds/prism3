@@ -124,6 +124,8 @@ const step = async (): Promise<void> => { for (const fn of held.splice(0)) fn();
 const release = async (): Promise<void> => {
   for (let i = 0; i < 60; i++) { for (let j = 0; j < 40; j++) await settle(); if (!held.length) return; for (const fn of held.splice(0)) fn(); }
 };
+/** Step until `reached`: a run reads the file's variables across turns too (#4882), so how many it takes is not fixed. */
+const stepTo = async (reached: () => boolean): Promise<void> => { for (let i = 0; i < 400 && !reached(); i++) await step(); };
 const ofType = (t: string): any[] => posted.filter((m) => m.type === t);
 
 /* ── catalog ────────────────────────────────────────────────────────────────────────────────────────── */
@@ -229,8 +231,8 @@ section('cancel — stop after the table being drawn (owner decision P7)');
   let t = realNow();
   Date.now = () => (t += 60);
   await toMain({ type: 'style-guide', options: {} });
-  // The run holds at the yield after each table: once after the first, and after one step, after the second.
-  await step();
+  // The run holds at the yield after each table: stepped to the one after the second.
+  await stepTo(() => ofType('style-guide-table').filter((m) => m.status === 'done').length === 2);
   const before = ofType('style-guide-table').map((m) => `${m.index}:${m.status}`);
   await toMain({ type: 'style-guide-cancel' });
   await release();
@@ -281,7 +283,7 @@ section('agent stop — a person stops an agent\'s style guide from the Updates 
     try {
       const run = main.agentLink.poll();
       for (let j = 0; j < 40; j++) await settle();
-      await step();
+      await stepTo(() => ofType('agent-progress').some((m) => m.id === id && m.progress?.done === 2));
       if (stopFor) await toMain({ type: 'agent-stop', id: stopFor });
       await release();
       return await run;
