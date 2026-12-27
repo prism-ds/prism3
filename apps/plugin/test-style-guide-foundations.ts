@@ -6,7 +6,7 @@
  *   npx tsx apps/plugin/test-style-guide-foundations.ts
  *
  *   1. WHAT IS DRAWN: the sheets each page holds and their sections; a row of each kind, its words, and what it is bound to.
- *   2. ARABIC: one row a style, the Arabic sample in the script's mode and font, and the narrow column's texts, which go when
+ *   2. ARABIC: one row a style, the Arabic sample in the script's mode and font, and the note on it, which goes when
  *      Arabic is turned off.
  *   3. WHAT IT COSTS: the host writes a row of each kind takes, and the layers a whole run makes.
  *   4. A FILE WITH TODAY'S TABLES of every kind: each is due; a run replaces what nobody changed, keeps what someone did in
@@ -67,15 +67,15 @@ const due = async (f: File): Promise<string[]> => (await tablesIn(f)).filter((t)
 const across = (p: Any): string[] => [...p.children].sort((a: Any, b: Any) => a.x - b.x).map((n: Any) => n.name.replace('Style guide — ', ''));
 const sectionsOf = (p: Any, sheet: string): string[] => named(section(p, sheet), 'Sections').children.map((n: Any) => n.name.replace('Style guide — ', ''));
 const headings = (s: Any): string[][] => s.children.map((b: Any) => words(b.children[0]));
-const columnOf = (p: Any, sheet: string): string[][] => named(section(p, sheet), 'Text').children.map(words);
+const columnOf = (p: Any, sheet: string): string[][] => named(section(p, sheet), 'Notes').children.map(words);
 const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.characters, n.x, n.y, n.fills, n.strokes, (n.children ?? []).map(print)]);
 
 // -- 1. what is drawn -----------------------------------------------------------------------------------------------------
 {
   const f = file('aurora'), r = await run(f);
   eq([r.misses, r.unbound, r.tables.filter((t) => t.status !== 'created').length], [[], 0, 0], '1: every table is drawn, every specimen bound, nothing missed');
-  eq([across(f.prim), across(f.sem), across(f.grids)], [['Palettes', 'Dimensions', 'Fonts'], ['Color', 'Interactive color', 'Inverse color', 'Overlays', 'Modes', 'Type', 'Space and size', 'Shape and depth', 'Motion'], ['Grids and layouts']], '1: the sheets of each page, in order');
-  ok([f.prim, f.sem, f.grids].every((p) => p.children.every((n: Any) => n.type === 'FRAME' && n.width === 2200 && n.y === 0 && n.x % 2400 === 0)), '1: each 2200 wide, side by side, 200 apart');
+  eq([across(f.prim), across(f.sem), across(f.grids)], [['Palettes', 'Dimensions', 'Fonts'], ['How to read these', 'Color', 'Interactive color', 'Inverse color', 'Overlays', 'Modes', 'Type', 'Space and size', 'Shape and depth', 'Motion'], ['Grids and layouts']], '1: the sheets of each page, in order');
+  ok([f.prim, f.sem, f.grids].every((p) => p.children.every((n: Any) => n.type === 'FRAME' && n.y === 0 && (n.name === 'How to read these' ? n.x === 0 && n.width === 560 : n.width === 1720 && (n.x - (p === f.sem ? 760 : 0)) % 1920 === 0))), '1: each 1720 wide, side by side, 200 apart');
   ok([f.prim, f.sem, f.grids].every((p) => p.findAll((n: Any) => n.layoutMode === 'GRID').length === 0), '1: no sheet holds a grid');
   eq(['Type', 'Space and size', 'Shape and depth', 'Motion'].map((s) => sectionsOf(f.sem, s)), [['Text styles', 'Font weight roles', 'Line height roles', 'Letter spacing roles'], ['Space', 'Control height', 'Icon size', 'Control'], ['Radius', 'Border width', 'Effect styles'], ['Animation styles']], '1: the semantic page\'s sections');
   eq([sectionsOf(f.sem, 'Color').slice(-1), sectionsOf(f.prim, 'Dimensions'), sectionsOf(f.prim, 'Fonts'), sectionsOf(f.grids, 'Grids and layouts')], [['Gradient styles'], ['Dimension', 'Opacity'], ['Font family', 'Font size', 'Font weight', 'Line height', 'Letter spacing'], ['Grid styles', 'Container']], '1: gradients close Color; the primitives; the grids over the container widths');
@@ -86,13 +86,13 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   const big = row(type, 'display/xl/strong');
   eq([words(big), marks(big)[0].characters, f.host.styles.find((s) => s.id === marks(big)[0].textStyleId)?.name], [['xl/strong', '112px / 105%, 48px on mobile', 'Clash Display Bold'], 'Harbor lights', 'display/xl/strong'], '1: a style\'s row: its name, a sample in the style itself, its size on desktop and on mobile, and its font');
   eq(words(row(type, 'body/md/default')), ['md/default', '16px / 150%', 'Inter Regular'], '1: a style of one size says it once');
-  eq(columnOf(f.sem, 'Type'), [['Fonts', 'Clash Display for display, title and eyebrow. Inter for body, label and caption. JetBrains Mono for code.'], ['Sizes', 'Some sizes change on mobile. That size is beside the desktop one.']], '1: the narrow column says which font is for what');
+  eq(columnOf(f.sem, 'Type'), [['How to choose', 'Pick by job, then by size. Display and title are for headings, body is for reading, label is for controls, caption is for small supporting text, eyebrow is the short line above a heading and code is for code.'], ['Watch for', 'Use a style whole. A size or weight set by hand stops following the brand.']], '1: the note says what each family this brand has is for');
   eq([words(row(section(f.sem, 'Font weight roles'), 'strong')), boundTo(f, marks(row(section(f.sem, 'Font weight roles'), 'strong'))[0], 'fontWeight')], [['strong', '700 · Bold', 'weight/700'], 'core/font/weight-role/strong'], '1: a weight role\'s sample is bound to it');
   eq([words(row(section(f.sem, 'Line height roles'), 'tight')), words(row(section(f.sem, 'Letter spacing roles'), 'tight')), words(row(section(f.prim, 'Line height'), '150'))], [['tight', '105%'], ['tight', '-2%'], ['150', '150%']], '1: a line height and a letter spacing kept as a share of the size read as one, not as px');
 
   // Space: a bar at four times its size, of two halves each padded by the variable on both sides.
   const space = section(f.sem, 'Space'), s200 = row(space, '200');
-  eq([headings(space), words(s200), marks(s200).map((m) => [boundTo(f, m, 'paddingLeft'), boundTo(f, m, 'paddingRight'), painted(f, m.fills), m.visible])], [[['Space', 'space/… · 19 steps']], ['200', '16px', '1rem'], Array(2).fill(['space/200', 'space/200', 'color/foreground/brand', true])], '1: a space is a bar bound to it four times, in the brand\'s color, beside its value');
+  eq([headings(space), words(s200), marks(s200).map((m) => [boundTo(f, m, 'paddingLeft'), boundTo(f, m, 'paddingRight'), painted(f, m.fills), m.visible])], [[['Space', 'space/… · 19 steps · bars at four times their size']], ['200', '16px', '1rem'], Array(2).fill(['space/200', 'space/200', 'color/foreground/brand', true])], '1: a space is a bar bound to it four times, in the brand\'s color, beside its value');
   ok(marks(row(space, '0')).every((m) => m.visible === false), '1: a 0 draws no bar');
   eq(shapes(section(f.sem, 'Control height')).map(([c, n]) => [c, n.width, boundTo(f, n, 'height')]).slice(0, 2), [['xs · 28', 120, 'size/xs/height'], ['sm · 36', 120, 'size/sm/height']], '1: a control height is a block bound to it');
   eq(headings(section(f.sem, 'Control height')), [['Control height', 'size/… · the height of buttons and fields']], '1: said as the drawing says it');
@@ -149,19 +149,19 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   ok(latin.textStyleId === arabic.textStyleId && latin.characters === 'Harbor lights' && /^[\u0600-\u06FF ]+$/.test(arabic.characters), '2: both samples are in the one style');
   eq([Object.entries(arabic.explicitVariableModes).filter(([k]) => /script/.test(k)), Object.keys(latin.explicitVariableModes).filter((k) => /script/.test(k))], [[['VariableCollectionId:script', 'script:1']], []], '2: the Arabic one alone in the script\'s mode');
   ok(f.host.loaded.has('Noto Sans Arabic|Bold') && f.host.loaded.has('Noto Sans Arabic|Regular'), '2: whose fonts are loaded first');
-  eq(columnOf(f.sem, 'Type').map(([t]) => t), ['Fonts', 'Sizes', 'What changes'], '2: the narrow column says what Arabic changes');
-  ok(columnOf(f.sem, 'Type')[0][1].endsWith('JetBrains Mono for code. Noto Sans Arabic for Arabic.'), '2: and names its font');
+  ok(columnOf(f.sem, 'Type')[1][1].endsWith('Arabic is set in Noto Sans Arabic, with no letter spacing, which would break the joins between letters.'), '2: the note names the Arabic font and says what changes in it');
+  ok(!columnOf(f.sem, 'Type')[1][1].includes('JetBrains Mono'), '2: and not the code font, which is the same in both scripts');
   ok(!(await tablesIn(f)).some((t) => /script/i.test(t.title)), '2: the hidden script variables draw no table');
   // Another Arabic size alone makes the table due: it is read for a change as Latin is.
   eq(await due(f), [], '2: drawn, nothing is due');
   const v = f.host.vars.find((x) => /script-fluid\/arabic\/size\/title\/lg$/.test(x.name))!;
   v.valuesByMode['type-sets:0'] = 38;
   eq(await due(f), ['Text styles'], '2: an Arabic size that changes makes it due');
-  // Turned off again: the row is Latin alone, and the text on Arabic goes with it.
+  // Turned off again: the row is Latin alone, and the words on Arabic go with it.
   const off = file('aurora'), was = f.host;
   was.vars.splice(0, was.vars.length, ...off.host.vars); was.cols.splice(0, was.cols.length, ...off.host.cols); was.styles.splice(0, was.styles.length, ...off.host.styles);
   await run(f, { types: ['typography'] });
-  eq([columnOf(f.sem, 'Type').map(([t]) => t), marks(row(section(f.sem, 'Text styles'), 'title/lg/strong')).length], [['Fonts', 'Sizes'], 1], '2: with Arabic off again, its sample and its text go');
+  eq([columnOf(f.sem, 'Type')[1][1].includes('Arabic'), marks(row(section(f.sem, 'Text styles'), 'title/lg/strong')).length], [false, 1], '2: with Arabic off again, its sample and its text go');
 }
 
 // -- 3. what it costs -----------------------------------------------------------------------------------------------------
@@ -173,7 +173,7 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   // The old rows' removal and the section's own marks are in these.
   ok(each.style <= 12 && each.bar <= 26 && each.step <= 4 && each.shape <= 32, `3: writes a row, a rerun's: a text style 12, a bar 26, a palette step 4, one on a stage 32 at most (${Object.entries(each).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(', ')})`);
   const layers = [f.prim, f.sem, f.grids].flatMap((p) => p.findAll((n: Any) => n.type === 'INSTANCE'));
-  ok(layers.length < 1000, `3: every sheet together is under 1,000 instances, where the tables were 6,826 cells (${layers.length})`);
+  ok(layers.length <= 1010, `3: every sheet and the card together are about 1,000 instances, where the tables were 6,826 cells (${layers.length})`);
   let yields = 0;
   await run(f, { tables: ['Radius'] }, { yieldTo: async () => { yields++; } });
   ok(yields >= 3, `3: a stage of ten hands back to Figma as it goes (${yields} times)`);
@@ -328,7 +328,7 @@ const oldTable = async (f: File, p: Any, key: string, title: string, g: { frame:
   await run(f, { tables: ['Space', 'Radius', 'Text styles'] });
   const box = f.sem.children.map((n: Any) => [n.x, n.y, n.x + n.width, n.y + n.height]);
   const hit = box.some((a: number[], i: number) => box.some((b: number[], j: number) => j > i && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]));
-  ok(box.length === 4 && !hit, `8: #2269: three sheets started by one filtered run overlap nothing (${JSON.stringify(box)})`);
+  ok(box.length === 5 && !hit, `8: #2269: three sheets and the card started by one filtered run overlap nothing (${JSON.stringify(box)})`);
 }
 
 if (failed) { console.error(`${failed} of ${ran} FAILED`); process.exit(1); }
