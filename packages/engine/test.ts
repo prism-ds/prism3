@@ -10685,7 +10685,7 @@ arm: {
     const members = figmaAnatomySet(tileDef, { swapTarget: 'placeholder' }).map((p) => ({ name: planComponentName(p), nodes: walk(p.root), at: Object.fromEntries(planComponentName(p).split(', ').map((kv) => kv.split('=') as [string, string])) }));
     ok(members.length === 120, `#3102 choice-tile: 120 members, 2 selections × 2 modes × 3 sizes × 2 statuses × 5 states; the icon and description are switches and add none (got ${members.length})`);
 
-    // The description's contrast (the page's 4.44:1 on hover), and the label's, on every ground a tile paints.
+    // The helper text's contrast (the page's 4.44:1 on hover), and the label's, on every ground a tile paints.
     for (const lever of ['overlay-neutral', 'solid-tint'] as const) {
       const t = applyOutlineInteraction(tileDef, lever).tokens;
       const role = (k: string) => t[k]?.replace(/^color\./, '');
@@ -10760,10 +10760,10 @@ arm: {
       ok(cells === TAG_CELLS * 4 && low.length === 0, `#3102 choice-tile pressed control contrast [${lever}]: the radio or checkbox is at least 3:1 on the pressed tile, or 2:1 for a checked checkbox in dark, in ${cells} of ${TAG_CELLS * 4} cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
     }
 
-    // The icon and the description are in the first version, each a switch that starts off.
+    // The icon and the helper text are in the first version, each a switch that starts off.
     const icons = members.map(({ nodes, at }) => [at.size, JSON.stringify(nodes.find((n) => n.name === 'visual')?.bound)] as const);
     const ICON: Record<string, string> = { small: 'icon/size/sm', medium: 'icon/size/md', large: 'icon/size/lg' };
-    ok(JSON.stringify(tileDef.figmaProperties?.booleans) === JSON.stringify({ icon: { part: 'visual', default: false }, description: { part: 'description', default: false } })
+    ok(JSON.stringify(tileDef.figmaProperties?.booleans) === JSON.stringify({ icon: { part: 'visual', default: false }, helpText: { part: 'description', default: false, figmaName: 'help' } })
       && icons.length === 120 && icons.every(([s, b]) => !!b && b.includes(ICON[s!]!)) && members.every((m) => m.nodes.some((n) => n.name === 'description')),
     '#3102 choice-tile icon and description: both on every member, off by default, the icon 20 / 24 / 32 by size');
 
@@ -10791,7 +10791,7 @@ arm: {
 
     // The contract the two existing groups share, by name; the mode is on the group alone (Q3102.3 A).
     const names = (id: string) => componentDefs.find((d) => d.id === id)!.props.map((p) => p.name);
-    const SHARED = ['label', 'description', 'items', 'value', 'defaultValue', 'onChange', 'name', 'required', 'size', 'validation', 'validationMessage', 'disabled'];
+    const SHARED = ['label', 'helpText', 'items', 'value', 'defaultValue', 'onChange', 'name', 'required', 'size', 'validation', 'validationMessage', 'disabled'];
     const missing = ['choice-tile-group', 'radio-group', 'checkbox-group'].flatMap((id) => SHARED.filter((n) => !names(id).includes(n)).map((n) => `${id}.${n}`));
     ok(missing.length === 0 && JSON.stringify(names('choice-tile-group').filter((n) => !SHARED.includes(n))) === JSON.stringify(['selectionMode', 'columns']),
       `#3102 choice-tile-group props: Radio.Group's and Checkbox.Group's, plus selectionMode and columns${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`);
@@ -25399,7 +25399,7 @@ arm: {
           const kids = m.root.children.map((k) => k.name);
           const bad: string[] = [];
           // #2751 (owner Q354): an errored group adds its message under the items; a valid one does not.
-          const want = /status=error/.test(planComponentName(m)) ? ['label', 'descriptionCell', 'items', 'message'] : ['label', 'descriptionCell', 'items']; // the hidden description: #5843
+          const want = /status=error/.test(planComponentName(m)) ? ['label', 'descriptionCell', 'items', 'message'] : ['label', 'descriptionCell', 'items']; // the hidden helper text: #5843
           if (JSON.stringify(kids) !== JSON.stringify(want)) bad.push(`children ${kids.join(',')}`);
           const items = findIn(m.root, 'items');
           if (items?.type !== 'CONTENT_SLOT' || items.layoutAlign !== 'STRETCH') bad.push(`items ${String(items?.type)} ${String(items?.layoutAlign)}`);
@@ -25412,10 +25412,10 @@ arm: {
           return bad.length ? [`${planComponentName(m)}: ${bad.join('; ')}`] : [];
         });
         ok(members.length === 6 && off.length === 0,
-          `#2649 ${def.id}: every member holds a label, its hidden description and an "items" slot of three ${row} rows following its size, stretched, none hidden (the message under it at status=error only) (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
+          `#2649 ${def.id}: every member holds a label, its hidden helper text and an "items" slot of three ${row} rows following its size, stretched, none hidden (the message under it at status=error only) (${members.length} members, ${off.length} off — ${off[0] ?? 'none'})`);
         const props = planSetProperties(members).map((p) => `${p.name}:${p.type}`);
-        ok(JSON.stringify(props) === JSON.stringify(['description:BOOLEAN', '↳ description text:TEXT', 'items:SLOT']),
-          `#2649 ${def.id}: the set declares the "items" slot, the description and its switch (#5843), and no row boolean (${props.join(', ')})`);
+        ok(JSON.stringify(props) === JSON.stringify(['help:BOOLEAN', '↳ help text:TEXT', 'items:SLOT']),
+          `#2649 ${def.id}: the set declares the "items" slot, the helper text and its switch (#5843), and no row boolean (${props.join(', ')})`);
         ok(!(def.props ?? []).some((p) => /^option\d$/i.test(p.name) || /^showOption/i.test(p.name)),
           `#2344 ${def.id}: no code prop drives a row toggle (owner Q156 A: the toggles are Figma-only; in code the count is children)`);
       }
@@ -30464,11 +30464,11 @@ arm: {
       { def: componentDefs.find((d) => d.id === 'choice-tile')!, part: 'label', axes: { size: 3 } },
       // Two styles over three sizes, as the rows' description: 12, 12 and 14.
       { def: componentDefs.find((d) => d.id === 'choice-tile')!, part: 'description', axes: { size: 2 } },
-      // #3153 (Q853 A, Q3153.1 A): the description is one rung under the label, floored at body.xs, so small and
+      // #3153 (Q853 A, Q3153.1 A): the helper text is one rung under the label, floored at body.xs, so small and
       // medium share it (12) and large steps up (14): two distinct styles across the three sizes.
       { def: checkboxRow, part: 'description', axes: { size: 2 } },
       { def: radioRow, part: 'description', axes: { size: 2 } },
-      // #5843: the groups' own description, the same 12/12/14 steps.
+      // #5843: the groups' own helper text, the same 12/12/14 steps.
       { def: checkboxGroup, part: 'description', axes: { size: 2 } },
       { def: radioGroup, part: 'description', axes: { size: 2 } },
       { def: componentDefs.find((d) => d.id === 'choice-tile-group')!, part: 'description', axes: { size: 2 } }, // #6509
@@ -30477,7 +30477,7 @@ arm: {
       // a shorter ladder, which is why the authored number is the right oracle and "one per declared
       // value" would have read this as a pass and button's real gap as one too.
       { def: switchRow, part: 'label', axes: { size: 2 } },
-      // #5435: the description is `body.xs` under both labels (12 under 12, floored; 12 under 14), so one style.
+      // #5435: the helper text is `body.xs` under both labels (12 under 12, floored; 12 under 14), so one style.
       { def: switchRow, part: 'description', axes: { size: 1 } },
       // `tag` (2026-09-27) binds Button's three label rungs, so three sizes discriminate into three styles.
       { def: tag, part: 'label', axes: { size: 3 } },
@@ -44163,8 +44163,8 @@ const bannerWithHuggingBody = (): ComponentDef => {
           if (box > line) grew++;
           if (!(box > 0 && cell?.bound?.height === undefined && Math.abs(cellH - wantCell) < 0.01 && Math.abs(v(cell?.bound?.minHeight) - line) < 0.01 && Math.abs(inset - wantInset) < 0.01))
             offCell.push(`${where}: cell floor ${v(cell?.bound?.minHeight)} (${cell?.bound?.minHeight}), cell ${cellH}, inset ${inset} — want floor ${line} (one line of the ${labelPx}px label), cell ${wantCell}, inset ${wantInset}`);
-          // THE DESCRIPTION: its size, its ink, hidden by default.
-          const dt = at(w.root, m.tokens[`description.${size}.text`])?.$value;
+          // THE HELPER TEXT: its size, its ink, hidden by default.
+          const dt = at(w.root, m.tokens[`help-text.${size}.text`])?.$value;
           const dPx = num(w.root, dt?.fontSize);
           const ink = (desc as { paints?: { fills?: string } } | undefined)?.paints?.fills;
           const dGap = desc ? v(pathTo(row, 'description')!.slice(-2)[0].bound?.itemSpacing) : NaN;
@@ -44200,7 +44200,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
   ok(offSize.length === 0, `#3153 label size: the option rows' labels are 12/14/16 and Switch.Row's 12/14, in px, in every world${offSize.length ? ` — OFF: ${offSize.slice(0, 4).join('; ')}` : ''}`);
   ok(offCell.length === 0, `#3153 cell: the control cell's floor is one line of the label's own type and the cell is max(control, line), with the label set down by max(0, control − line) ÷ 2, in px, in every world${offCell.length ? ` — OFF: ${offCell.slice(0, 4).join('; ')}` : ''}`);
   ok(offDesc.length === 0, `#3153 description: one step under the label floored at 12 (12/12/14), 4px under it, muted ink, hidden by default${offDesc.length ? ` — OFF: ${offDesc.slice(0, 4).join('; ')}` : ''}`);
-  ok(offStart.length === 0, `#3153 description start: the description starts at the label's start edge, past the control, in px${offStart.length ? ` — OFF: ${offStart.slice(0, 4).join('; ')}` : ''}`);
+  ok(offStart.length === 0, `#3153 description start: the helper text starts at the label's start edge, past the control, in px${offStart.length ? ` — OFF: ${offStart.slice(0, 4).join('; ')}` : ''}`);
 }
 
 // ---- #5843: THE GROUPS' DESCRIPTION (owner decision A on both questions, 2026-12-22) ---------------------------
@@ -44208,8 +44208,8 @@ const bannerWithHuggingBody = (): ComponentDef => {
 // Under the label on Checkbox.Group and Radio.Group only: 12/12/14px, 4px above it, 8px added below it, secondary ink,
 // off by default. EXPECTED is typed here in px from the decision; ACTUAL is the projected plan resolved against each
 // corpus brand's emitted tree, never the def's own keys (docs/34). The spaces are read at every density, which must not
-// move them. Mutations: the switch on by default → `#5843 hidden`; `description-end` on `space.0` → `#5843 spacing`;
-// `description.medium.text` on `type.body.sm.default` → `#5843 size`; the description after `items` → `#5843 order`.
+// move them. Mutations: the switch on by default → `#5843 hidden`; `help-text-end` on `space.0` → `#5843 spacing`;
+// `help-text.medium.text` on `type.body.sm.default` → `#5843 size`; the helper text after `items` → `#5843 order`.
 //
 // #6509 (owner decision 12 A on #5905): the choice tile group takes the same one, at 48 members. The same mutations fail
 // there as `#6509 …`. Its own 8px gap sits between its parts, where the row groups' is 0, and may not move: every placed
@@ -44244,7 +44244,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
         const order = root.children.map((c) => c.name).join(' ');
         const want = `label descriptionCell items${status === 'error' ? ' message' : ''}`;
         if (order !== want) offOrder.push(`${where}: [${order}], want [${want}]`);
-        if (cell?.visible !== false || cell?.visibleProp !== 'description') offHidden.push(`${where}: box visible ${cell?.visible}, switch '${cell?.visibleProp}'`);
+        if (cell?.visible !== false || cell?.visibleProp !== 'help') offHidden.push(`${where}: box visible ${cell?.visible}, switch '${cell?.visibleProp}'`);
         if (text?.paints?.fills !== 'color/text/secondary') offInk.push(`${where}: ${text?.paints?.fills}`);
         for (const [brand, tree] of trees) {
           measured++;
@@ -44257,7 +44257,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
           if (starts !== PAD_PX || v(cell, 'paddingBottom') !== BELOW_PX || v(cell, 'paddingLeft') !== 0 || v(root, 'itemSpacing') !== GAP_PX)
             offSpace.push(`${brand} ${where}: the text starts ${starts}px into its box, ${v(cell, 'paddingBottom')}px below, ${v(cell, 'paddingLeft')}px in, group gap ${v(root, 'itemSpacing')}; want ${PAD_PX} / ${BELOW_PX} / 0 / ${GAP_PX}`);
         }
-        if (text?.textAutoResize !== 'HEIGHT' || text?.layoutAlign !== 'STRETCH' || cell?.layoutAlign !== 'STRETCH') offOrder.push(`${where}: the description does not fill the group and wrap (${text?.textAutoResize}, ${text?.layoutAlign}, ${cell?.layoutAlign})`);
+        if (text?.textAutoResize !== 'HEIGHT' || text?.layoutAlign !== 'STRETCH' || cell?.layoutAlign !== 'STRETCH') offOrder.push(`${where}: the helper text does not fill the group and wrap (${text?.textAutoResize}, ${text?.layoutAlign}, ${cell?.layoutAlign})`);
       }
     }
     const say = (off: string[]): string => (off.length ? ` — OFF: ${off.slice(0, 3).join('; ')}` : '');
@@ -44266,27 +44266,27 @@ const bannerWithHuggingBody = (): ComponentDef => {
     ok(offSpace.length === 0, `${ISSUE} spacing: ${id}'s description has ${PAD_PX + GAP_PX}px above it and adds 8px below, at every density${say(offSpace)}`);
     ok(offInk.length === 0, `${ISSUE} ink: ${id}'s description is in the secondary text color${say(offInk)}`);
     ok(offHidden.length === 0, `${ISSUE} hidden: ${id}'s description is off by default, its space with it${say(offHidden)}`);
-    ok(offOrder.length === 0, `${ISSUE} order: ${id} holds the label, the description, the options, then the message, and the description wraps${say(offOrder)}`);
-    ok(/lists the description first, then the message/.test(def.accessibility.aria ?? ''), `${ISSUE} aria: ${id} says the description comes before the error in aria-describedby`);
+    ok(offOrder.length === 0, `${ISSUE} order: ${id} holds the label, the helper text, the options, then the message, and the helper text wraps${say(offOrder)}`);
+    ok(/lists the helper text first, then the message/.test(def.accessibility.aria ?? ''), `${ISSUE} aria: ${id} says the helper text comes before the error in aria-describedby`);
   }
   // AN OVERLAP THAT CANNOT MEAN ANYTHING IS REFUSED (#6509): beside a gap, with no layout, or with one child.
   const tiles = componentDefs.find((d) => d.id === 'choice-tile-group')!;
   const refusals = (patch: object): string[] => validateComponentDef({ ...tiles, anatomy: { ...tiles.anatomy!, parts: { ...tiles.anatomy!.parts, descriptionCell: { ...tiles.anatomy!.parts.descriptionCell, ...patch } } } } as unknown as ComponentDef).errors.filter((m) => /binds 'overlap'/.test(m));
   ok(refusals({}).length === 0, `#6509 overlap: the group's own definition is admitted (${refusals({}).join('; ') || 'no refusal'})`);
-  for (const [what, patch] of [['beside a gap', { gap: 'description-overlap' }], ['with no layout', { layout: undefined }], ['on one child', { children: ['description'] }]] as const)
+  for (const [what, patch] of [['beside a gap', { gap: 'help-text-overlap' }], ['with no layout', { layout: undefined }], ['on one child', { children: ['description'] }]] as const)
     ok(refusals(patch).length === 1, `#6509 overlap: ${what} is refused by name (${refusals(patch).join('; ') || 'no refusal'})`);
 
-  // ONLY THE GROUPS: the label every field nests offers no description, so none of its hosts can show one.
+  // ONLY THE GROUPS: the label every field nests offers no helper text, so none of its hosts can show one.
   const label = componentDefs.find((d) => d.id === 'field-label')!;
   const labelProps = planSetProperties(figmaAnatomySet(label, { swapTarget: 'FPO' })).map((p) => p.name);
-  ok(!labelProps.some((n) => /description/i.test(n)) && !label.props.some((p) => p.name === 'description'), `#5843 groups only: field-label has no description (${labelProps.join(', ')})`);
+  ok(!labelProps.some((n) => /help|description/i.test(n)) && !label.props.some((p) => p.name === 'helpText'), `#5843 groups only: field-label has no helper text (${labelProps.join(', ')})`);
 }
 
 // ---- #3173: THE OPTION ROWS' CONTROL-TO-LABEL GAP IS 8 / 12 / 12 (owner decision Q3173 A) ---------------------
 //
 // Q3173 A: the gap between the control and the label on Checkbox.Row, Radio.Row and Switch.Row is 8 / 12 / 12px
 // (small / medium / large) at comfortable density; medium was 8. Density still moves it one step along the space
-// ladder, so compact is 6 / 8 / 8 and spacious 12 / 16 / 16. The description (#3153) sits in the label's text column,
+// ladder, so compact is 6 / 8 / 8 and spacious 12 / 16 / 16. The helper text (#3153) sits in the label's text column,
 // so its start edge moves with the gap: it starts one gap past the control cell.
 //
 // INDEPENDENCE (docs/34). EXPECTED is typed here as px literals from the decision, never read from the defs' `space.*`
@@ -44328,7 +44328,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
           const gap = v(holder?.bound?.itemSpacing);
           if (!(holder?.layoutMode === 'HORIZONTAL' && gap === GAP_PX[density][size]))
             offGap.push(`${where}: gap ${gap}px (${holder?.bound?.itemSpacing}) — want ${GAP_PX[density][size]}`);
-          // THE DESCRIPTION'S START: one gap past the control cell, which hugs the control (comfortable; the option rows).
+          // THE HELPER TEXT'S START: one gap past the control cell, which hugs the control (comfortable; the option rows).
           if (density !== 'comfortable' || !find(row, 'description')) continue;
           starts++;
           const xOf = (name: string): number => {
@@ -44353,7 +44353,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
     }
   }
   ok(measured >= 8 * 3 * worlds.length && worlds.length >= 4, `#3173: every row, size and density measured in every corpus brand (${measured}, ${worlds.length} brands)`);
-  ok(starts >= 6 * worlds.length, `#3173: the description start is measured on both option rows at every size (${starts})`);
+  ok(starts >= 6 * worlds.length, `#3173: the helper text start is measured on both option rows at every size (${starts})`);
   ok(offGap.length === 0, `#3173 gap: the control-to-label gap is 8/12/12 at comfortable, 6/8/8 compact, 12/16/16 spacious, in px, on all three rows in every corpus brand${offGap.length ? ` — OFF: ${offGap.slice(0, 4).join('; ')}` : ''}`);
   ok(offStart.length === 0, `#3173 description start: the label and the description start together, one gap past a leading control (at the row's start on Switch.Row, #5435)${offStart.length ? ` — OFF: ${offStart.slice(0, 4).join('; ')}` : ''}`);
 }
@@ -44544,7 +44544,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
     const root = m.root as PN;
     const bad: string[] = [];
     // #2751 (owner Q354): an errored group adds its message under the items (its nest pinned by the `#2751 radio-group` arm).
-    // #5843: the hidden description sits between the label and the items.
+    // #5843: the hidden helper text sits between the label and the items.
     const want = status === 'error' ? ['label', 'descriptionCell', 'items', 'message'] : ['label', 'descriptionCell', 'items'];
     if (JSON.stringify(root.children.map((c) => c.name)) !== JSON.stringify(want)) bad.push(`children ${root.children.map((c) => c.name).join(',')}`);
     const label = root.children.find((c) => c.name === 'label');
@@ -44563,7 +44563,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
     return bad.length ? [`${planComponentName(m)}: ${bad.join('; ')}`] : [];
   });
   ok(off.length === 0,
-    `#2715 radio-group nesting: on every member, one FieldLabel (primary, bold, rest), the description's box, then an items slot (at least one, preferred-only Radio.Row, stretched) holding three Radio.Rows, each following the group's size and status, none behind a boolean (${off.length} off — ${off[0] ?? 'none'})`);
+    `#2715 radio-group nesting: on every member, one FieldLabel (primary, bold, rest), the helper text's box, then an items slot (at least one, preferred-only Radio.Row, stretched) holding three Radio.Rows, each following the group's size and status, none behind a boolean (${off.length} off — ${off[0] ?? 'none'})`);
   const parts = Object.values(g!.anatomy!.parts);
   ok(parts.filter((p) => p.kind === 'nest' && p.nests === 'radio-row').every((p) => p.nesting?.kind === 'nest-fixed')
     && !parts.some((p) => p.nests === 'radio-control'),
@@ -58523,17 +58523,23 @@ import { resolveHexAnchors } from './hex-anchors';
     '#4144 the base + overlay files are the projection of the tree written beside them, as the CLI writes it');
 }
 
-// #4204 (owner decision 1 b, 2026-11-19) — the helper line under a label is one thing under two prop names, `description` on
-// the selection rows and `helpText` on the fields, until the next contract bump unifies them. Both are described by the same
-// lead sentence, typed here, and each def keeps its own guidance after it. The props are found by name across the registry
-// and asserted represented, so a def that adds one joins the arm. Mutation: one prop's lead reworded → this arm, by name.
+// #4204 (owner decision, 2026-12-27) — the helper line under a label has one name, `helpText`, on the fields and on the choice
+// rows, groups and tiles. The rows and fields open with one lead sentence, typed here, and each def keeps its own guidance
+// after it. The props are found by name across the registry, so a def that adds one joins the arm. `description` means
+// something else on the two defs that keep it: Dialog's is the dialog's own, and Menu.Item's a second line of the command.
+// Mutations: one prop's lead reworded → `lead`; a choice component's prop back to `description` → `one name`.
 {
   const LEAD = 'Helper text, read by assistive tech through aria-describedby.';
-  const ROWS = ['checkbox-row', 'radio-row', 'switch-row'];
-  const helpers = componentDefs.flatMap((d) => (d.props ?? []).filter((p) => p.name === 'helpText' || (p.name === 'description' && ROWS.includes(d.id))).map((p) => ({ def: d.id, prop: p.name, text: p.description ?? '' })));
+  const CHOICES = ['checkbox-row', 'radio-row', 'switch-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'];
+  const OWN_LEAD = ['checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'];
+  const named = (name: string) => componentDefs.filter((d) => (d.props ?? []).some((p) => p.name === name)).map((d) => d.id).sort();
+  const noHelp = CHOICES.filter((id) => !named('helpText').includes(id)), other = named('description').join(', ');
+  ok(noHelp.length === 0 && other === 'dialog, menu-item',
+    `#4204 one name: helper text is \`helpText\` on all ${CHOICES.length} choice components, and only Dialog and Menu.Item have a \`description\` (without helpText: ${noHelp.join(', ') || 'none'}; with description: ${other})`);
+  const helpers = componentDefs.flatMap((d) => (d.props ?? []).filter((p) => p.name === 'helpText' && !OWN_LEAD.includes(d.id)).map((p) => ({ def: d.id, prop: p.name, text: p.description ?? '' })));
   const off = helpers.filter((h) => !h.text.startsWith(LEAD + ' '));
-  ok(helpers.length >= 12 && ROWS.every((r) => helpers.some((h) => h.def === r && h.prop === 'description')) && off.length === 0,
-    `#4204 the helper-text props open with one sentence: ${helpers.length} of them (${off.map((h) => `${h.def}.${h.prop}: "${h.text.slice(0, 50)}"`).join(' | ') || 'all hold'})`);
+  ok(helpers.length >= 12 && off.length === 0,
+    `#4204 lead: the helper-text props open with one sentence: ${helpers.length} of them (${off.map((h) => `${h.def}.${h.prop}: "${h.text.slice(0, 50)}"`).join(' | ') || 'all hold'})`);
   // Decision 2 a: two words, "inactive" (focusable, aria-disabled) and "disabled", defined once in Button's guidance and
   // reused. Counter and Pagination.Item said "unavailable" for the same state. Every string the three defs ship is read.
   const strings = (x: unknown): string[] => typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(strings) : x && typeof x === 'object' ? Object.values(x).flatMap(strings) : [];
@@ -59768,11 +59774,11 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'button-neutral.label': 'as button.label',
     'breadcrumb-item.label': 'the current page wraps in code (#1758, B1); the item hugs one line in the design file, since a build width on its root would widen the ancestor members too (codeOnly: the current page in code)',
     'checkbox-row.label': 'the label wraps at its container\'s width in code; the row hugs it on one line in the design file (#4473; codeOnly: text expansion)',
-    'checkbox-row.description': 'as checkbox-row.label: the description sits in the same text column',
+    'checkbox-row.helpText': 'as checkbox-row.label: the helper text sits in the same text column',
     'radio-row.label': 'as checkbox-row.label',
-    'radio-row.description': 'as checkbox-row.description',
+    'radio-row.helpText': 'as checkbox-row.helpText',
     'switch-row.label': 'as checkbox-row.label',
-    'switch-row.description': 'as checkbox-row.description',
+    'switch-row.helpText': 'as checkbox-row.helpText',
     'toggle-button.label': 'as button.label (codeOnly: label overflow)',
     'badge.label': 'an inline label wraps in code and the dot stays on its first line; the design file holds one line of placeholder text',
     'tag.label': 'the label wraps and the tag grows taller in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
@@ -59928,13 +59934,13 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // read from the models: every text wraps (#1758), a label that can hold a link is richText, only the menu scrolls.
   // Mutation: any one of these nine entries changed -> its own `def.prop` is named.
   const BATCH2: Record<string, Record<string, unknown>> = {
-    'checkbox-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
-    'radio-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
-    'switch-row': { label: { kind: 'richText', overflow: 'wrap' }, description: { kind: 'text', overflow: 'wrap' } },
+    'checkbox-row': { label: { kind: 'richText', overflow: 'wrap' }, helpText: { kind: 'text', overflow: 'wrap' } },
+    'radio-row': { label: { kind: 'richText', overflow: 'wrap' }, helpText: { kind: 'text', overflow: 'wrap' } },
+    'switch-row': { label: { kind: 'richText', overflow: 'wrap' }, helpText: { kind: 'text', overflow: 'wrap' } },
     'list-item': { children: { kind: 'richText', budget: { unit: 'sentences', target: 1 }, overflow: 'wrap' }, value: { kind: 'number' } },
     'menu-group': { heading: { kind: 'text', budget: { unit: 'words', target: 2 }, overflow: 'wrap' }, items: { kind: 'items' } },
-    'checkbox-group': { description: { kind: 'text', overflow: 'wrap' }, items: { kind: 'items' } },
-    'radio-group': { description: { kind: 'text', overflow: 'wrap' }, items: { kind: 'items' } },
+    'checkbox-group': { helpText: { kind: 'text', overflow: 'wrap' }, items: { kind: 'items' } },
+    'radio-group': { helpText: { kind: 'text', overflow: 'wrap' }, items: { kind: 'items' } },
     list: { items: { kind: 'items' } },
     menu: { items: { kind: 'items', overflow: 'scroll' } },
   };

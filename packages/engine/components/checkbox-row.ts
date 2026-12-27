@@ -33,7 +33,7 @@
  * `paintKeys` are authored locally in full, because all four have machinery behind them and a def that
  * omitted them would project unpainted rather than inherit anything.
  *
- * The substrate inherited is `text-field`'s form-field contract — `description`/helper, `error`, the
+ * The substrate inherited is `text-field`'s form-field contract — `helpText`/helper, `error`, the
  * `aria-describedby` wiring, `name`/`id`/`required`/`disabled`/`readOnly`. What does NOT inherit is the
  * LABEL MODEL, and the brief is explicit about why: a field's label sits above and is a string; a
  * checkbox's label sits inline-end, accepts rich content, and IS the hit target. That is three
@@ -107,18 +107,18 @@
  *
  * `test.ts` #2894 measures the result in every corpus brand.
  *
- * ── THE 14px LABEL, THE LINE-BOX CELL AND THE DESCRIPTION (#3153, owner Q852 and Q853 A) ────────────────────
+ * ── THE 14px LABEL, THE LINE-BOX CELL AND THE HELPER TEXT (#3153, owner Q852 and Q853 A) ────────────────────
  *
  *   · **Q852** — the label sits one body rung below the row's size, for every brand, with no lever: a medium row is a
  *     20px control beside a 14/21 `body.sm` label (Fluent 2's pairing); small and large keep it at 12 and 16
  *     (Q3153.1 A). The control cell follows the LABEL's own line box (`type.body.*.line-box`): it is the cell's floor,
  *     the cell hugs the control, and where the control outgrows the line the label is set down by half the difference
  *     (`control.size.*.label-inset`), so the control stays centered on the label's first line.
- *   · **Q853 A** — the description is projected: one type step under the label (floored at 12), muted ink, in the
- *     label's text column so it starts at the label's edge, 4px under it, behind a `description` boolean, off by
+ *   · **Q853 A** — the helper text is projected: one type step under the label (floored at 12), muted ink, in the
+ *     label's text column so it starts at the label's edge, 4px under it, behind a `helpText` boolean, off by
  *     default. In existing files an Update inserts the text column and MOVES the label into it, keeping its id.
  *
- *   `test.ts` #3153 measures the cell, the inset and the description's start edge in px in every corpus brand.
+ *   `test.ts` #3153 measures the cell, the inset and the helper text's start edge in px in every corpus brand.
  *
  * ── THE RUNG OFFSET, WHERE I MET IT (#756, `docs/28` §5.2, `docs/40` §7 step 2) ─────────────────
  *
@@ -147,7 +147,7 @@ export const checkboxRow: ComponentDef = {
   status: 'draft',
   tileGlyph: TILE_GLYPHS['checkbox-row'],
   // KEPT, WITH ITS REASON (#1700): brief §15 states `inherits: text-field` for the api and the
-  // accessibility blocks — the error / description / aria-describedby substrate and the native form
+  // accessibility blocks — the error / helpText / aria-describedby substrate and the native form
   // attributes. The label model does NOT inherit (see the header's `inherits` section), which is why `label`
   // is restated below. `radio-row` and `switch-row` inherit this def, and through it this substrate.
   inherits: 'text-field',
@@ -155,12 +155,12 @@ export const checkboxRow: ComponentDef = {
   description:
     'A control for an independent binary choice that is staged into a form and submitted — on/off, included/excluded, agreed/not — optionally one of many in a set. The labeled row: control and rich-content label, with the whole row as the hit target. Carries the indeterminate (mixed) visual state for select-all hierarchy, which no sibling control has. Not an immediate-effect toggle (Switch.Row), not a mutually-exclusive one-of-many (Radio.Group), not an action with a pressed state (ToggleButton).',
 
-  // THE DELTA ONLY (brief §3, §15). The form-field substrate — `description`/helper, `error`, the
+  // THE DELTA ONLY (brief §3, §15). The form-field substrate — `helpText`/helper, `error`, the
   // aria-describedby wiring, `disabled`, `readOnly`, `onFocus`/`onBlur` — is `text-field`'s and is not restated,
   // except `name`, `id` and `required`, which a standalone consent line needs and which `inherits` does not resolve
   // (#2708: a prop left to it is a prop the catalog and the docs page do not have). Owner decision Q-CR1 A on #4016
   // restated them in Text field's shapes, code only: no Figma property, no member change. Six more exceptions, each because the substrate's version is
-  // genuinely a different prop here: `label` (three differences, see the header), `description` (the
+  // genuinely a different prop here: `label` (three differences, see the header), `helpText` (the
   // brief restates it for the row, and `radio-row` carries it — #1698 made the family agree), `onChange`
   // (yields a boolean, not a string), `size` (the gate reads the ladder — see below), and `readOnly`,
   // restated only to carry the caveat that it has no native support on this element. And `disabled`
@@ -171,7 +171,7 @@ export const checkboxRow: ComponentDef = {
     { name: 'defaultChecked', type: 'boolean', default: false, required: false, description: 'Uncontrolled initial value. Never true for a consent checkbox — consent has to be the user\'s own action.' },
     { name: 'indeterminate', type: 'boolean', default: false, required: false, description: 'The mixed visual state — dash glyph, exposed as mixed through the input\'s indeterminate property. Presentational: the underlying value is still true/false, and this is for parent/child select-all hierarchy only, never a third state a user can click to. There is no indeterminate HTML attribute — it is a DOM property (node.indeterminate = true), so setting it as an attribute does nothing; in React apply it through a synchronous ref callback rather than a JSX prop.' },
     { name: 'label', type: 'node', required: false, description: 'Rich content: a node, not a string. The substrate\'s label is a string above the field; this one sits inline-end, doubles as the hit target, and must be able to hold a link, because a consent line holds one ("I agree to the Terms of Service"). A standalone control with no label is checkbox-control, which then requires an external aria-label/aria-labelledby.' },
-    { name: 'description', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that qualifies the choice without lengthening the label.' },
+    { name: 'helpText', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that qualifies the choice without lengthening the label.' },
     { name: 'onChange', type: '(checked: boolean, event) => void', required: false, description: 'Restated rather than inherited: the substrate\'s change yields a string, this one yields the resulting boolean alongside the event.' },
     { name: 'value', type: 'string', required: false, description: 'The string submitted when checked (the platform default is "on"), and the element this row contributes to a Checkbox.Group\'s array. An unchecked box submits nothing at all rather than a false value — the missing-key trap.' },
     // RESTATED from the substrate (owner decision Q-CR1 A, #4016), in Text field's shapes: code only, so a standalone
@@ -244,7 +244,7 @@ export const checkboxRow: ComponentDef = {
     // (field-label's pairing) and not `disabled.on-fill` (text-field's).
     'label': 'color.text.primary',
     'disabled.label': 'color.disabled.text',
-    // THE DESCRIPTION (#3153, owner Q853 A): helper text under the label in the muted ink, dimming with the label. It
+    // THE HELPER TEXT (#3153, owner Q853 A): helper text under the label in the muted ink, dimming with the label. It
     // paints through the `indicator` slot, Dialog's slot for its own muted description: the projector's slots are a
     // closed list, and `indicator` is the one that means secondary text beside the main one.
     'indicator': 'color.text.secondary',
@@ -317,15 +317,15 @@ export const checkboxRow: ComponentDef = {
     'size.small.text': 'type.body.xs.default',
     'size.medium.text': 'type.body.sm.default',
     'size.large.text': 'type.body.md.default',
-    // THE DESCRIPTION'S TYPE (#3153, owner Q853 A): one step below the label, floored at `body.xs` (Q3153.1 A): the
+    // THE HELPER TEXT'S TYPE (#3153, owner Q853 A): one step below the label, floored at `body.xs` (Q3153.1 A): the
     // body ladder has no rung under 12, and 10px helper text is too small to read. So 12 under 12, 12 under 14, 14
-    // under 16. The gap above it is a small FIXED step, not moved by density. Keyed `description.{size}.*`, not
+    // under 16. The gap above it is a small FIXED step, not moved by density. Keyed `help-text.{size}.*`, not
     // `size.{size}.*`: `lint-rung-names` reads every `size.*` key as the size's own rung, one ladder per token family,
     // and this is a second ladder in the label's family, deliberately one step down. `test.ts` #3153 holds it in px.
-    'description.small.text': 'type.body.xs.default',
-    'description.medium.text': 'type.body.xs.default',
-    'description.large.text': 'type.body.sm.default',
-    'description-gap': 'space.050',
+    'help-text.small.text': 'type.body.xs.default',
+    'help-text.medium.text': 'type.body.xs.default',
+    'help-text.large.text': 'type.body.sm.default',
+    'help-text-gap': 'space.050',
   },
 
   // ── ANATOMY — THE LABELED ROW THAT NESTS THE CONTROL (#910, #1226 step 2) ──────────────────────
@@ -431,7 +431,7 @@ export const checkboxRow: ComponentDef = {
         // the taller wrapper rather than stretched to fill it.
         note: 'The checkbox, centered on the label\'s first line; it follows the row\'s size, status and selection.',
       },
-      // THE TEXT COLUMN (#3153, owner Q853 A and Q852). The label and, under it, the description, so the description
+      // THE TEXT COLUMN (#3153, owner Q853 A and Q852). The label and, under it, the helper text, so the helper text
       // starts at the label's start edge and never under the control. Its top inset is `label-inset`, half of the box
       // less the line where the box is the taller, so the label's first line stays centered on the control when the
       // cell grows to it. FILLS the row's width beside the hugging cell, so both texts have a bounded width to wrap
@@ -441,9 +441,9 @@ export const checkboxRow: ComponentDef = {
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         paddingTop: 'size.{size}.label-inset',
-        gap: 'description-gap',
+        gap: 'help-text-gap',
         children: ['label', 'description'],
-        note: 'The label and the description under it, starting at the label\'s edge. Its top inset keeps the label\'s first line centered on the control.',
+        note: 'The label and the helper text under it, starting at the label\'s edge. Its top inset keeps the label\'s first line centered on the control.',
       },
       // No `paintSlot` — the default is `label`, and at `disabled` the projector reaches `disabled.label`
       // (page ink) rather than `disabled.label.on-fill`, because this text sits beside the fill and not
@@ -460,15 +460,15 @@ export const checkboxRow: ComponentDef = {
         // container's width.
         note: 'The accessible name, and part of what a person clicks; the row is as wide as its label.',
       },
-      // THE DESCRIPTION (#3153, owner Q853 A). Helper text under the label: one type step below it, in the muted
+      // THE HELPER TEXT (#3153, owner Q853 A). Helper text under the label: one type step below it, in the muted
       // ink, starting at the label's edge (it is the text column's second child), a small fixed gap above it. Hidden
-      // by default behind the `description` boolean, so a row without one is unchanged.
+      // by default behind the `helpText` boolean, so a row without one is unchanged.
       description: {
         kind: 'text',
-        type: 'description.{size}.text',
+        type: 'help-text.{size}.text',
         paintSlot: 'indicator',
         optional: true,
-        note: 'The optional description under the label, in the muted text color, one type step smaller and starting at the label\'s edge. Hidden by default.',
+        note: 'The optional helper text under the label, in the muted text color, one type step smaller and starting at the label\'s edge. Hidden by default.',
       },
     },
     codeOnly: [
@@ -546,15 +546,15 @@ export const checkboxRow: ComponentDef = {
       // building (voice-standard §1 recessive). The `label` prop stays a node so a real consumer can still put
       // a link in a consent line — that capability is described on the prop, separate from this scaffold.
       label: { part: 'label', default: 'Checkbox label' },
-      // DRAFT copy (#3153): the description's placeholder, Dialog's.
-      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
+      // DRAFT copy (#3153): the helper text's placeholder, Dialog's.
+      helpText: { part: 'description', default: 'Supporting text', figmaName: '↳ help text' },
     },
     // No `swaps` — the Row nests `checkbox-control` and exposes its selection/state (the def picks the
     // control, the consumer drives its properties), and the two glyphs that were gated by `presentWhen`
     // live in that atom now. No `slotAxes`.
-    // #3153 (owner Q853 A): the description is off by default.
+    // #3153 (owner Q853 A): the helper text is off by default.
     booleans: {
-      description: { part: 'description', default: false },
+      helpText: { part: 'description', default: false, figmaName: 'help' },
     },
   },
 
@@ -583,7 +583,7 @@ export const checkboxRow: ComponentDef = {
   // hug one line in the design file (#4473), admitted in the overflow arm. No length is stated, so no budget.
   contentModel: {
     label: { kind: 'richText', overflow: 'wrap' },
-    description: { kind: 'text', overflow: 'wrap' },
+    helpText: { kind: 'text', overflow: 'wrap' },
   },
 
   docs: {

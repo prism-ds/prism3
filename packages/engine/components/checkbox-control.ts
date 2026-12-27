@@ -89,9 +89,9 @@ export const checkboxControl: ComponentDef = {
   tileGlyph: TILE_GLYPHS['checkbox-control'],
   summary: 'Checkbox box with check/dash glyph and focus ring. Nested by a checkbox row; no label.',
   description:
-    'The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.',
+    'The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.',
 
-  // The atom's surface, not the field's. It has no `label`, no `description`, no form wiring — those
+  // The atom's surface, not the field's. It has no `label`, no `helpText`, no form wiring — those
   // are the Row's and the Group's. What it exposes is the visual state a host drives through the nest.
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The filled/checked appearance. Driven by the host row from the group\'s value array — a bare Checkbox.Control is styled by the coordinate, not wired to state here.' },
@@ -374,7 +374,7 @@ export const checkboxControl: ComponentDef = {
       'Nest a Checkbox.Group inside a selectable list — the collection is the group',
       'Put the control inside a row that is itself a button or link with no clear model of which one a click hits',
     ],
-    contentGuidelines: 'The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it.',
+    contentGuidelines: 'The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it.',
   },
 
   ai: {

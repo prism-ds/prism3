@@ -73,13 +73,13 @@
  *
  * `test.ts` #2894 measures the result in every corpus brand.
  *
- * ── THE DESCRIPTION AND THE TRAILING SWITCH (#5435, owner decision 2026-12-16, and A on the pin) ───────────────────
+ * ── THE HELPER TEXT AND THE TRAILING SWITCH (#5435, owner decision 2026-12-16, and A on the pin) ───────────────────
  *
- * Switch.Row's Figma set gets Checkbox.Row's description (Q853 A): one type step under the label (floored at 12),
- * muted ink, 4px under the label in its text column, behind a `description` boolean, off by default. And at fill width
+ * Switch.Row's Figma set gets Checkbox.Row's helper text (Q853 A): one type step under the label (floored at 12),
+ * muted ink, 4px under the label in its text column, behind a `helpText` boolean, off by default. And at fill width
  * the switch trails: the ROOT pairs the text column with the control cell and justifies `space-between`, so a stretched
  * row carries the switch to its trailing edge. That RELAXES Q?3 A for this row only (owner decision A): the root
- * centers both children, so with the description on, the switch centers on the label and description together, the
+ * centers both children, so with the helper text on, the switch centers on the label and helper text together, the
  * settings-row convention. On a single line nothing moves. `content` is gone; an Update reflows placed rows, which the
  * owner accepted (no placed consumers yet). Checkbox.Row and Radio.Row keep first-line alignment.
  *
@@ -127,7 +127,7 @@ export const switchRow: ComponentDef = {
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The binary, with defaultChecked for the uncontrolled form — native naming. onChange is expected to apply the effect immediately: that expectation is the component\'s contract, and a switch whose change is committed by a later Save button is a Checkbox.Row. For an async effect the controlled value is the server-confirmed source of truth with optimistic local state layered over it.' },
     { name: 'label', type: 'node', required: false, description: 'Rich content, and part of the hit target — the Checkbox.Row label model, inherited. Names the setting as a stable noun or adjective phrase in sentence case ("Airplane mode"), never the state ("Airplane mode is on") and never an action ("Turn on airplane mode"). It does not change on toggle: a label that flips Enable/Disable is disorienting and is a common bug.' },
-    { name: 'description', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the consequence of the setting, what turning it on does.' },
+    { name: 'helpText', type: 'node', required: false, description: 'Helper text, read by assistive tech through aria-describedby. Shown under the label: the consequence of the setting, what turning it on does.' },
     { name: 'labelPosition', type: "enum: 'leading' | 'trailing'", values: ['leading', 'trailing'], default: 'leading', required: false, description: 'Where Switch.Row differs structurally from Checkbox.Row and Radio.Row, whose control always leads. Defaults to label-leading because a switch usually sits in a settings row, with the toggle at the row\'s trailing edge where the eye expects it; flip to control-leading when a switch sits inline among other form controls. A prop and not a variants axis: it changes a row\'s direction and no color in any variant, so it is an anatomy concern (see the header).' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested switch takes its disabled skin and the label dims. Reserve for a setting that does not apply in the current state.' },
     { name: 'isPending', type: 'boolean', required: false, default: false, description: 'A first-class state here, because an immediate change can still wait on the network. Locks input (set aria-disabled="true" and cancel the click with event.preventDefault(), or the native checkbox still flips), swaps the thumb for a spinner and announces aria-busy. The practice ships optimistic-by-default — flip instantly, revert and message on failure — with this as the alternative for high-latency or critical toggles where an inconsistent intermediate is genuinely harmful.' },
@@ -171,7 +171,7 @@ export const switchRow: ComponentDef = {
     // (field-label's pairing) and not `disabled.on-fill`.
     'label': 'color.text.primary',
     'disabled.label': 'color.disabled.text',
-    // THE DESCRIPTION (#5435, owner decision on the issue, Checkbox.Row's Q853 A): helper text under the label in the
+    // THE HELPER TEXT (#5435, owner decision on the issue, Checkbox.Row's Q853 A): helper text under the label in the
     // muted ink, dimming with the label, through the `indicator` slot as Checkbox.Row and Dialog paint theirs.
     'indicator': 'color.text.secondary',
     'disabled.indicator': 'color.disabled.text',
@@ -198,7 +198,7 @@ export const switchRow: ComponentDef = {
     // ── THE CONTROL CELL (#1201). One line of the LABEL tall, per rung — the baked `body.{rung}` line-box. Since
     // #5435 (owner decision A) the ROW centers the cell and the text column on each other, so the cell no longer
     // holds the control on a first line: on a single line it is the label's own height, and the row's numbers are
-    // unchanged; with the description showing, the control centers on the label and description together.
+    // unchanged; with the helper text showing, the control centers on the label and helper text together.
     //
     // #3153 (owner Q852, Q3153.2 A): the box is the label's OWN line box, `type.body.{label rung}.line-box` (18/21), as
     // on the two option rows. It stays the cell's fixed HEIGHT here, not a floor: the track is taller than the line
@@ -227,17 +227,17 @@ export const switchRow: ComponentDef = {
     // #3153 (owner Q852, Q3153.1 A and Q3153.2 A): one step below the row's size, as on the two option rows: 12 and 14.
     'size.small.text': 'type.body.xs.default',
     'size.medium.text': 'type.body.sm.default',
-    // THE DESCRIPTION'S TYPE (#5435, Checkbox.Row's Q853 A): one step below the label, floored at `body.xs`: 12 under
-    // 12, 12 under 14. The gap above it is a small FIXED step, not moved by density. Keyed `description.{size}.*`, not
+    // THE HELPER TEXT'S TYPE (#5435, Checkbox.Row's Q853 A): one step below the label, floored at `body.xs`: 12 under
+    // 12, 12 under 14. The gap above it is a small FIXED step, not moved by density. Keyed `help-text.{size}.*`, not
     // `size.{size}.*`, for the reason Checkbox.Row gives: `lint-rung-names` reads every `size.*` key as the size's rung.
-    'description.small.text': 'type.body.xs.default',
-    'description.medium.text': 'type.body.xs.default',
-    'description-gap': 'space.050',
+    'help-text.small.text': 'type.body.xs.default',
+    'help-text.medium.text': 'type.body.xs.default',
+    'help-text-gap': 'space.050',
   },
 
   // ── ANATOMY — THE LABELED ROW THAT NESTS THE CONTROL (#1354) ───────────────────────────────────
   //
-  // The whole ROW is the hit target, `textStack` holds the label and the optional description, `controlCell` is the
+  // The whole ROW is the hit target, `textStack` holds the label and the optional helper text, `controlCell` is the
   // #1201 line-box wrapper, and its CHILD is a `nest` of `switch-control` where the track, thumb and focus
   // ring used to be authored in place. The atom paints itself and moves its own thumb; the Row paints the text. The
   // Row is LABEL-FIRST — the family's one structural divergence — because a switch's habitat is the settings row with
@@ -247,8 +247,8 @@ export const switchRow: ComponentDef = {
   // `space-between` over its two children, so when a settings panel stretches the row (a designer's FILL) the switch
   // pins to the trailing edge. That has to be the root's own justification: growing an inner box across a row whose
   // width hugs freezes the row's width on the host (`lint-fill-under-hug.ts`). The row CENTERS both children, which
-  // RELAXES Q?3 A (#2894) for this row only: with the description showing, the switch centers on the label and the
-  // description together, the settings-row convention, not on the label's first line. Checkbox.Row and Radio.Row keep
+  // RELAXES Q?3 A (#2894) for this row only: with the helper text showing, the switch centers on the label and the
+  // helper text together, the settings-row convention, not on the label's first line. Checkbox.Row and Radio.Row keep
   // first-line alignment (their control leads the text). `test.ts` #1009 half-1 and #2894 name this exception.
   anatomy: {
     root: 'row',
@@ -268,15 +268,15 @@ export const switchRow: ComponentDef = {
         children: ['textStack', 'controlCell'],
         note: 'The setting\'s text and the switch, centered on each other. Stretched to a panel\'s width, the switch sits at the trailing edge.',
       },
-      // THE TEXT COLUMN (#5435, Checkbox.Row's Q853 A). The label and, under it, the optional description, which
+      // THE TEXT COLUMN (#5435, Checkbox.Row's Q853 A). The label and, under it, the optional helper text, which
       // starts at the label's edge. Draws nothing; hugs.
       textStack: {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
-        gap: 'description-gap',
+        gap: 'help-text-gap',
         children: ['label', 'description'],
-        note: 'The label and the description under it, starting at the label\'s edge.',
+        note: 'The label and the helper text under it, starting at the label\'s edge.',
       },
       // No `paintSlot` — the default is `label`, and at `disabled` the projector reaches `disabled.label`
       // (page ink) rather than `disabled.label.on-fill`, because this text sits beside the track's fill
@@ -291,15 +291,15 @@ export const switchRow: ComponentDef = {
         // and does not localize.
         note: 'The setting\'s name, and part of what a person clicks; it stays the same when the switch changes.',
       },
-      // THE DESCRIPTION (#5435, Checkbox.Row's Q853 A). Helper text under the label: one type step below it, in the
-      // muted ink, a small fixed gap above it. Hidden by default behind the `description` boolean, so a row without one
+      // THE HELPER TEXT (#5435, Checkbox.Row's Q853 A). Helper text under the label: one type step below it, in the
+      // muted ink, a small fixed gap above it. Hidden by default behind the `helpText` boolean, so a row without one
       // is unchanged.
       description: {
         kind: 'text',
-        type: 'description.{size}.text',
+        type: 'help-text.{size}.text',
         paintSlot: 'indicator',
         optional: true,
-        note: 'The optional description under the label: what turning the setting on does, in the muted text color, one type step smaller. Hidden by default.',
+        note: 'The optional helper text under the label: what turning the setting on does, in the muted text color, one type step smaller. Hidden by default.',
       },
       // THE ALIGNMENT BOX (#1201). One line of the label tall (`size.{size}.control-box` → the baked
       // `body.{rung}` line-box), centering the control on its cross axis. Draws nothing. The row centers it against
@@ -400,14 +400,14 @@ export const switchRow: ComponentDef = {
       // setting (voice-standard §1 recessive). #1470 (owner-directed) set the wording to "Switch label" —
       // it names the component itself, matching the `Checkbox label` / `Radio option` scaffolding.
       label: { part: 'label', default: 'Switch label' },
-      // DRAFT copy (#5435): the description's placeholder, Checkbox.Row's and Dialog's.
-      description: { part: 'description', default: 'Supporting text', figmaName: '↳ description text' },
+      // DRAFT copy (#5435): the helper text's placeholder, Checkbox.Row's and Dialog's.
+      helpText: { part: 'description', default: 'Supporting text', figmaName: '↳ help text' },
     },
     // No `swaps` — the Row nests `switch-control` and exposes its properties (the def picks the control,
     // the consumer drives it). No `slotAxes`.
-    // #5435 (owner decision, Checkbox.Row's Q853 A): the description is off by default.
+    // #5435 (owner decision, Checkbox.Row's Q853 A): the helper text is off by default.
     booleans: {
-      description: { part: 'description', default: false },
+      helpText: { part: 'description', default: false, figmaName: 'help' },
     },
   },
 
@@ -434,7 +434,7 @@ export const switchRow: ComponentDef = {
   // for the design file). No length is stated, so no budget.
   contentModel: {
     label: { kind: 'richText', overflow: 'wrap' },
-    description: { kind: 'text', overflow: 'wrap' },
+    helpText: { kind: 'text', overflow: 'wrap' },
   },
 
   docs: {
@@ -448,7 +448,7 @@ export const switchRow: ComponentDef = {
     ],
     implementation: [
       SHARED_STATUS_REGION,
-      'In a row with a description, point the input\'s `aria-labelledby` at the label text only, so the description is not read as part of the name',
+      'In a row with helper text, point the input\'s `aria-labelledby` at the label text only, so the helper text is not read as part of the name',
       'Default to optimistic: flip immediately, then revert and say what failed if the effect did not take',
       'Guard the re-toggle race: until the effect resolves, set `aria-disabled="true"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don\'t use the native disabled attribute, which drops keyboard focus',
     ],
@@ -463,7 +463,7 @@ export const switchRow: ComponentDef = {
       'Use a switch for a consequential or destructive change — its immediacy is wrong for a costly or hard-to-reverse effect; pair it with a confirmation, or use a Checkbox.Row with an explicit Save',
       'Use a switch where the user cannot observe the result — immediacy is the contract, so an effect nobody can perceive is a reason to reconsider the control',
     ],
-    contentGuidelines: 'The label names the setting and never changes. The description says what turning it on will do. Async failures say what did not happen and that it reverted.',
+    contentGuidelines: 'The label names the setting and never changes. The helper text says what turning it on will do. Async failures say what did not happen and that it reverted.',
   },
 
   ai: {

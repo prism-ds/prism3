@@ -45,15 +45,15 @@ const plansOf = (d: ComponentDef): AnatomyPlan[] => figmaAnatomySet(d, { swapTar
 const { descriptionCell: cell, description: text, descriptionLift: _lift, ...rest } = def.anatomy!.parts as Record<string, any>;
 const { booleans: _b, texts: _t, ...figma } = def.figmaProperties!;
 const { padding: _p, ...slot } = rest.items;
-const without = Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k)));
+const without = Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/help-text|indicator/.test(k)));
 const plain = ({
   ...def, paintKeys: undefined, tokens: { ...without, gap: 'space.100' }, figmaProperties: figma,
   anatomy: { ...def.anatomy!, parts: { ...rest, items: slot, container: { ...rest.container, children: ['label', 'items', 'message'] } } },
 }) as unknown as ComponentDef;
 const { overlap: _o, ...cellWas } = cell;
 const eight = ({
-  ...def, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/^description-/.test(k))), gap: 'space.100', 'description-end': 'space.100' },
-  anatomy: { ...def.anatomy!, parts: { ...rest, items: slot, description: text, descriptionCell: { ...cellWas, padding: { block: 'pad-y', blockEnd: 'description-end', inlineLabel: 'pad-x' }, children: ['description'] }, container: { ...rest.container, children: ['label', 'descriptionCell', 'items', 'message'] } } },
+  ...def, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/^help-text-/.test(k))), gap: 'space.100', 'help-text-end': 'space.100' },
+  anatomy: { ...def.anatomy!, parts: { ...rest, items: slot, description: text, descriptionCell: { ...cellWas, padding: { block: 'pad-y', blockEnd: 'help-text-end', inlineLabel: 'pad-x' }, children: ['description'] }, container: { ...rest.container, children: ['label', 'descriptionCell', 'items', 'message'] } } },
 }) as unknown as ComponentDef;
 /** The same group in a brand's right-to-left list (#6658), first built with the description 8px down. */
 const rtl = (d: ComponentDef): AnatomyPlan[] => rtlSets([ID], componentDefs.map((x) => (x.id === ID ? d : x)), { swapTarget: SWAP_TARGET }).find((x) => x.name === `rtl/${ID}`)!.plans as AnatomyPlan[];

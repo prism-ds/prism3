@@ -22,9 +22,9 @@ Shown on the default member: size `medium`, status `default`.
 
 1. **Content** — The control and the label, side by side and top-aligned. The row centers this box in its minimum height, and the control stays beside the label's first line.
 2. **Control** — The checkbox, centered on the label's first line; it follows the row's size, status and selection.
-3. **Text stack** — The label and the description under it, starting at the label's edge. Its top inset keeps the label's first line centered on the control.
+3. **Text stack** — The label and the helper text under it, starting at the label's edge. Its top inset keeps the label's first line centered on the control.
 4. **Label** — The accessible name, and part of what a person clicks; the row is as wide as its label.
-5. **Description** (optional) — The optional description under the label, in the muted text color, one type step smaller and starting at the label's edge. Hidden by default.
+5. **Description** (optional) — The optional helper text under the label, in the muted text color, one type step smaller and starting at the label's edge. Hidden by default.
 
 ## Styles
 
@@ -96,7 +96,7 @@ Write to the length given; past it, the last column says what the component does
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
 | `label` | `richText` | — | `wrap`: wraps onto more lines |
-| `description` | `text` | — | `wrap`: wraps onto more lines |
+| `helpText` | `text` | — | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -122,7 +122,7 @@ Write to the length given; past it, the last column says what the component does
 | `defaultChecked` | boolean | `false` | no | Uncontrolled initial value. Never true for a consent checkbox — consent has to be the user's own action. |
 | `indeterminate` | boolean | `false` | no | The mixed visual state — dash glyph, exposed as mixed through the input's indeterminate property. Presentational: the underlying value is still true/false, and this is for parent/child select-all hierarchy only, never a third state a user can click to. There is no indeterminate HTML attribute — it is a DOM property (node.indeterminate = true), so setting it as an attribute does nothing; in React apply it through a synchronous ref callback rather than a JSX prop. |
 | `label` | node | — | no | Rich content: a node, not a string. The substrate's label is a string above the field; this one sits inline-end, doubles as the hit target, and must be able to hold a link, because a consent line holds one ("I agree to the Terms of Service"). A standalone control with no label is checkbox-control, which then requires an external aria-label/aria-labelledby. |
-| `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that qualifies the choice without lengthening the label. |
+| `helpText` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that qualifies the choice without lengthening the label. |
 | `onChange` | (checked: boolean, event) => void | — | no | Restated rather than inherited: the substrate's change yields a string, this one yields the resulting boolean alongside the event. |
 | `value` | string | — | no | The string submitted when checked (the platform default is "on"), and the element this row contributes to a Checkbox.Group's array. An unchecked box submits nothing at all rather than a false value — the missing-key trap. |
 | `name` | string | — | no | A real \<input name>, so a standalone checkbox submits its value in a native form. Inside a Checkbox.Group, the group's name applies; do not set it on a row. |
@@ -225,8 +225,8 @@ Keyed by `status`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Checkbox label` |
-| `description` | boolean | `false` |
-| `↳ description text` | text | `Supporting text` |
+| `help` | boolean | `false` |
+| `↳ help text` | text | `Supporting text` |
 
 ---
 
