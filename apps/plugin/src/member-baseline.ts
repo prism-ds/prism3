@@ -908,6 +908,29 @@ export const asEdited = (now: Baseline, was: Baseline | null, e: Edits): Baselin
   return out;
 };
 
+/**
+ * #6660: A VARIANT THE UPDATE DOESN'T WRITE STILL LOSES A PROPERTY THE SET LOSES, and a text gets its own words back with it. Neither
+ * is a hand edit, so its records say what Prism3 did. `snap` is the variant before the set's writes, and `to` what each link reads
+ * after them, or `undefined` where it went. Each layer those links change takes the hashes `snap` has with them changed, where the
+ * record agreed with `snap` before. They come from `snap`, never from the layer now, so an edit made since still reads as one.
+ */
+export const recordLinks = (node: unknown, snap: SnapNode, to: (link: string) => string | undefined): void => {
+  const n = node as DataNode, was = baselineOf(snap);
+  for (const x of nodesByPath(snap).values()) {
+    const refs = x.componentPropertyReferences as Record<string, string> | null | undefined;
+    if (refs) x.componentPropertyReferences = Object.fromEntries(Object.entries(refs).flatMap(([f, k]) => { const now = to(k); return now === undefined ? [] : [[f, now]]; }));
+  }
+  const now = baselineOf(snap), moved = Object.keys(now.nodes).filter((p) => now.nodes[p] !== was.nodes[p]);
+  for (const [key, stored] of [[BASELINE_KEY, readBaseline(node)], [LEFT_KEY, leftRecord(n)]] as const) {
+    const paths = stored ? moved.filter((p) => stored.nodes[p] !== undefined && !hashDiffers(stored, was, p)) : [];
+    if (!stored || !paths.length) continue;
+    const next = { ...stored } as Record<string, unknown>;
+    for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
+      for (const p of paths) if (stored[k]?.[p] !== undefined && now[k]?.[p] !== undefined) next[k] = { ...(next[k] as Record<string, string>), [p]: now[k]![p] };
+    n.setSharedPluginData?.(NS, key, JSON.stringify(next));
+  }
+};
+
 /** #5890: write `snap` as how an update left a member, with a person's edits left as edits (`asEdited`) against `was`. */
 export const recordLeft = (node: unknown, snap: SnapNode, was: Baseline | null, e: Edits | null): void => {
   const n = node as DataNode, now = baselineOf(snap), record = e ? asEdited(now, was, e) : now;
