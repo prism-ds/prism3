@@ -23,6 +23,7 @@
  *   · the record read without the links Prism3 added since (`linkedLate`) → `late links/merged`.
  */
 import { ok, SMALL, below, page, shim, during, send, RED, setOf, fresh, run, wrote, red, clean, state, WAITS, row, waited, merges, chain, CHAIN, runOf, note, redText, done, SMALL_CUR, MED } from './merged-edits-world';
+import { textStyleOverrides } from './text-override-shape';
 import type { Node } from './component-shim';
 import { faceOf, leaveMember, markUnproven, writeBaseline } from './src/member-baseline';
 
@@ -60,12 +61,12 @@ console.log('what a record can not show');
   const SET: [string, 'root' | 'text' | 'both', (n: any) => unknown][] = [
     ['an annotation', 'both', (n) => { n.annotations = [{ label: 'Ask first' }]; }], ['an export setting', 'both', (n) => { n.exportSettings = [{ format: 'PNG' }]; }],
     ['a layout guide', 'root', (n) => { n.layoutGrids = [{ pattern: 'GRID', sectionSize: 8 }]; }], ['a link', 'text', (n) => { n.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
-    ['an underline', 'text', (n) => { n.textDecoration = 'UNDERLINE'; n.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'TEXT_DECORATION' }] }]; }], ['a dev status', 'root', (n) => { n.devStatus = { type: 'READY_FOR_DEV' }; }], ['a mask', 'text', (n) => { n.isMask = true; }],
+    ['an underline', 'text', (n) => { n.textDecoration = 'UNDERLINE'; n.getStyledTextSegments = () => [{ textStyleOverrides: textStyleOverrides('TEXT_DECORATION') }]; }], ['a dev status', 'root', (n) => { n.devStatus = { type: 'READY_FOR_DEV' }; }], ['a mask', 'text', (n) => { n.isMask = true; }],
     ['a rotation', 'both', (n) => { n.rotation = 5; }], ['a blend mode', 'both', (n) => { n.blendMode = 'MULTIPLY'; }], ['a prototype link inside', 'text', (n) => n.setReactionsAsync(LINK)],
     ['a lock', 'both', (n) => { n.locked = true; }], ['dashes', 'root', (n) => { n.dashPattern = [4, 4]; }], ['corner smoothing', 'root', (n) => { n.cornerSmoothing = 0.6; }],
     ['a pinned mode', 'root', (n) => { n.explicitVariableModes = { 'C:1': '1:0' }; }], ['motion', 'root', (n) => { n.animationStyles = [{ id: 'A:1' }]; }], ['a color style', 'root', (n) => { n.fillStyleId = 'S:1'; }],
     ['a stroke cap', 'root', (n) => { n.strokeCap = 'ROUND'; }], ['which layer is in front', 'root', (n) => { n.itemReverseZIndex = true; }],
-    ['truncation', 'text', (n) => { n.textTruncation = 'ENDING'; }], ['bold over the style', 'text', (n) => { n.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }], ['a description', 'root', (n) => { n.description = 'Use on dense pages'; }],
+    ['truncation', 'text', (n) => { n.textTruncation = 'ENDING'; }], ['bold over the style', 'text', (n) => { n.getStyledTextSegments = () => [{ textStyleOverrides: textStyleOverrides('SEMANTIC_WEIGHT') }]; }], ['a description', 'root', (n) => { n.description = 'Use on dense pages'; }],
   ];
   const lost: string[] = [];
   let runs = 0;

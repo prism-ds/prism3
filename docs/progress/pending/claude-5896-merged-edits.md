@@ -49,6 +49,9 @@ Q-HE5 A).
   itself was never written. The first version asked which sets hold Link, and let through each reason nobody had thought of: a refused
   set, one renamed by hand, a variant kept as edited. There a switch somebody made was undone, and nothing said so. Now it starts from
   the instances and needs a reason to go on. `left out/each` lists 13 of them. Two are let go, and said: a set somebody turned off, and a deprecated variant.
+- **A variant moved out of its set is named, not held** (`loose`). Moving it out is what the row advises, and what lets the sets go on, so
+  holding Link for it would never end. But what it nests is still merged away, so the check and the result name it, and say to
+  detach that instance to keep it. One moved out once the run began holds Link until the next check, since nobody was shown it.
 - **The rule for a recorded name works forward, from Prism3's side only.** Two versions of it read the recorded name back and then tried to prove
   nobody had switched the instance. Each used something from the file (its defaults, its option names), and each merged away a switch
   by hand: once to the plain Link, once in a Link whose option somebody had renamed. Now `landsOn` works out where Prism3 puts a

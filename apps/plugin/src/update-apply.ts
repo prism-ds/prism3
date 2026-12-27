@@ -69,7 +69,7 @@ import { editsHeld, waitsOnEdits } from './item-edits';
 import { docPanelReaches, isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, freesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -227,8 +227,8 @@ export type SetOutcome = {
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
    *  surviving member, then the member removed. Each with how many instances moved. Absent when none. */
   merged?: { member: string; into: string; instances: number }[];
-  /** #5896 — the sets nobody updates any more that those merges changed (`freesLine`). */
-  frees?: string[];
+  /** #5896 — what those merges changed beside the set: sets nobody updates any more, and variants moved out of theirs (`changesLine`). */
+  frees?: string[]; loose?: string[];
   /** #5629 — the old sets this one took over from, as `SetPreview.combine` lists them, with what was moved. */
   combined?: NonNullable<SetPreview['combine']>;
   /** #5629 — the placed instances still on the old set that stepped aside, each named, so the designer can find it. */
@@ -1026,12 +1026,15 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     x.placed = (await gone.getInstancesAsync?.()) ?? [];
   }
   // And the sets that nest this one, as they stand now.
-  const { by, frees } = merging.length ? await opts.around(preview) : { by: [], frees: [] };
+  const { by, frees, loose } = merging.length ? await opts.around(preview) : { by: [], frees: [], loose: [] };
+  // One moved out, or turned off, once the run began: nobody was shown that it changes.
+  for (const x of [...frees.filter((f) => !preview.frees?.includes(f)), ...loose.filter((l) => !preview.loose?.includes(l))]) by.push({ set: x, why: 'since' });
   // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
   try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
   const why = waitsWith(by) || waitsFor(merging.flatMap((x) => (x.own || faceOf(x.gone, NONE) !== x.was ? [{ ...x.mg, own: true as const }] : [])));
   if (why) { out.refused = why; return out; }
   if (frees.length) out.frees = frees;
+  if (loose.length) out.loose = loose;
   for (const { mg, gone, into, placed } of merging) {
     for (const i of placed) {
       const w = Number(i.width), h = Number(i.height);
@@ -1726,12 +1729,12 @@ export const applyUpdate = async (
   const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];
   const furnishing: (SetPreview & { def: string })[] = [];
   // #5896: every set of the run with the choice made for it, so a set waits for one it is used in only where that one is left.
-  const goers: Goer[] = [];
+  const goers: Goer[] = [], refusedDefs = new Set(preview.refused.map((x) => x.def));
   for (const t of ordered) {
     const p = t.single ? undefined : preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), set = p && await liveFor(host, t, p.set, opts.ledger);
     if (p && set) goers.push({ p, set, overwrite: choiceFor(opts.choices, p.set) === 'overwrite' });
   }
-  const heldNow = holders(goers, opts.ledger);
+  const heldNow = holders(goers, refusedDefs, opts.ledger);
   for (const t of ordered) {
     const p = preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def));
     const live = p ? await liveFor(host, t, p.set, opts.ledger) : undefined;
@@ -1796,7 +1799,7 @@ export const applyUpdate = async (
     });
     // A component with no set (Spinner) merges only onto the same drawing at the same size, so nothing that uses one changes.
     const row = now.find((g) => g.p === p);
-    return row ? holders(now, opts.ledger)(row) : { by: [], frees: [] };
+    return row ? holders(now, refusedDefs, opts.ledger)(row) : { by: [], frees: [], loose: [] };
   };
   // #3803: A KEPT CARRY THIS VERSION CAN'T READ, on a set with no write to clear it. A set the build writes clears it
   // there (#3796 review B2); a set with nothing else to do kept it, so the dry run named it on every check. It is cleared
@@ -2401,7 +2404,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     }
     if (o.sizesLeft) lines.push(o.sizesStopped ? SIZES_COPY.stopped : SIZES_COPY.how);
     // #2956: this run turned the set's updates off by itself, with the approved reason.
-    if (o.frees) lines.push(`${o.set}: ${freesLine(o.frees)}.`);
+    if (changesLine(o, true)) lines.push(`${o.set}: ${changesLine(o, true)}.`);
     if (o.turnedOff) lines.push(UPDATES_OFF_COPY.turnedOff(o.set));
     // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
     // the set reads "updated with problems", its reason the line's own to-draw clause. No copy of its own.

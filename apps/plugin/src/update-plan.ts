@@ -333,8 +333,8 @@ export type SetPreview = {
    *  parts edited on the variant that stays. */
   merges?: { member: string; into: string; own?: true; face?: string; linked?: string; other?: string[] }[];
   /** #5896 — the sets that use a variant this one merges away, and that the update leaves as they are, so this set waits (`holders`), and
-   *  the ones that lose it because nobody updates them any more. Absent when none. */
-  heldBy?: HeldBy[]; frees?: string[];
+   *  the ones that lose it because nobody updates them any more; `loose`: the variants moved out of their set that do. Absent when none. */
+  heldBy?: HeldBy[]; frees?: string[]; loose?: string[];
   /** Every coordinate member with no stamp, by name: skipped by the update, never a drop (#2283). */
   unstamped: string[];
   /** The unstamped members Adopt may claim: each is the match for a planned coordinate (renames and axis changes
@@ -949,10 +949,14 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
 };
 
 /** Why a set keeps another from merging: a variant of it was edited, or can't be checked; it isn't updated either, as its own line says;
- *  Prism3 turned its updates off; it isn't in the run; or Prism3 can't find it under its own name. */
-export type HeldBy = { set: string; why: 'edited' | 'line' | 'off' | 'out' | 'name' };
+ *  Prism3 turned its updates off; it isn't in the run; Prism3 can't find it under its own name; a layer was added or removed, which
+ *  Overwrite keeps too; or nobody was shown that it changes. */
+export type HeldBy = { set: string; why: 'edited' | 'line' | 'off' | 'out' | 'name' | 'layer' | 'since' };
+type Held = { by: HeldBy[]; frees: string[]; loose: string[] };
 /** A set of the run, for `holders`. `overwrite`: the choice made for it. `changed`: was this variant edited since the check? */
 export type Goer = { p: SetPreview; set: LiveSet; overwrite?: boolean; changed?: (variant: unknown) => Promise<boolean> };
+/** DRAFT: what a set that can't be read is called. */
+const UNREAD_SET = 'a set Prism3 couldn\'t read';
 type UseNode = { id?: unknown; name?: unknown; type?: unknown; description?: unknown; parent?: UseNode | null; children?: readonly UseNode[]; getInstancesAsync?(): Promise<readonly unknown[]> };
 /**
  * #5896: WHICH SETS KEEP `row` FROM MERGING ITS VARIANTS AWAY. A merge moves every instance of the variant that goes, those inside other sets
@@ -963,12 +967,16 @@ type UseNode = { id?: unknown; name?: unknown; type?: unknown; description?: unk
  * whole file, so no reason a set has for being left out needs naming here to count: refused, waiting itself, not ticked, unreadable,
  * renamed by hand, turned off by Prism3, or updated around an edit. Two are let go, and said (`frees`), since nothing would ever end
  * the wait: a set somebody turned off, and a variant marked deprecated. A designer's own components follow a merge, as placed copies do.
+ * A VARIANT MOVED OUT OF ITS SET IS ONE OF THOSE, BUT IT IS NAMED (`loose`): moving it out is how a person keeps it, and is what lets the sets
+ * go on, so it can't hold them, and what it nests still follows.
  *
  * A run stopped after this set leaves only variants it was about to rewrite, so nobody's work, and the next run rewrites them.
+ *
+ * `refused`: the defs this update read and refused, which are no row of it. What can't be read holds it too.
  */
-export const holders = (rows: readonly Goer[], ledger: readonly ComponentRename[] = COMPONENT_RENAMES): ((row: Goer) => Promise<{ by: HeldBy[]; frees: string[] }>) => {
+export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): ((row: Goer) => Promise<Held>) => {
   const byId = new Map(rows.map((r) => [String((r.set as UseNode).id), r] as const));
-  const known = new Map<Goer, { by: HeldBy[]; frees: string[] }>(), busy = new Set<Goer>();
+  const known = new Map<Goer, Held>(), busy = new Set<Goer>();
   const member = (r: Goer, name: string): UseNode | undefined => ((r.set.children ?? []) as UseNode[]).find((c) => c.name === name);
   /** Why nothing in this set is written, or null where its update goes on. */
   const stays = async (r: Goer): Promise<HeldBy['why'] | null> => {
@@ -984,26 +992,34 @@ export const holders = (rows: readonly Goer[], ledger: readonly ComponentRename[
     return r.p.states.some((x) => x.member === name && (x.state === 'update' || x.state === 'handEdited')) && !r.p.replacements.some((x) => x.path === '.' && x.member === name)
       && (r.overwrite ? !edits.some((e) => e.structural) : !edits.length);
   };
-  const of = async (r: Goer): Promise<{ by: HeldBy[]; frees: string[] }> => {
+  const of = async (r: Goer): Promise<Held> => {
     if (known.has(r)) return known.get(r)!;
-    const by = new Map<string, HeldBy['why']>(), frees = new Set<string>(), met = new Set<unknown>();
-    if (busy.has(r)) return { by: [], frees: [] };
+    const by = new Map<string, HeldBy['why']>(), frees = new Set<string>(), loose = new Set<string>(), met = new Set<unknown>();
+    if (busy.has(r)) return { by: [], frees: [], loose: [] };
     busy.add(r);
-    for (const mg of r.p.merges ?? []) for (const i of (await member(r, mg.member)?.getInstancesAsync?.()) ?? []) {
+    const read = async (i: unknown): Promise<void> => {
       let c = (i as UseNode).parent;
       while (c && c.type !== 'COMPONENT' && c.type !== 'INSTANCE') c = c.parent;
       const set = c?.type === 'COMPONENT' ? c.parent : null;   // inside another instance, it is that one's component that uses it
-      if (!c || set?.type !== 'COMPONENT_SET' || met.has(c.id) || !setBuiltByPrism3(set)) continue;
+      if (c?.type === 'COMPONENT' && set?.type !== 'COMPONENT_SET' && (c as { getSharedPluginData?(ns: string, k: string): string }).getSharedPluginData?.(NS, STAMP_KEY)) loose.add(String(c.name));
+      if (!c || set?.type !== 'COMPONENT_SET' || met.has(c.id) || !setBuiltByPrism3(set)) return;
       met.add(c.id);
       const def = currentDefId(String(set.name), ledger), row = byId.get(String(set.id));
       // One the plan has again isn't deprecated any more: the update takes the mark off.
       const marked = (retainedOf(set).has(coordKey(String(c.name)) ?? '') || String(c.description ?? '').startsWith(DEPRECATED_MARK)) && !row?.p.states.some((x) => x.member === c!.name);
-      if (readUpdatesOff(set) === 'designer' || marked) { frees.add(def); continue; }
-      const why = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? 'out' : 'name') : await stays(row) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
-      if (why && !by.has(def)) by.set(def, why);
+      if (readUpdatesOff(set) === 'designer' || marked) { frees.add(def); return; }
+      const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : 'out' : 'name') : await stays(row) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
+      const layered = row?.p.handEdits.some((e) => e.member === c!.name && e.structural) && !row.p.merges?.some((mg) => mg.member === c!.name);
+      const why = layered && (why0 === 'edited' || why0 === 'off') ? 'layer' : why0;
+      if (why && (!by.has(def) || why === 'layer')) by.set(def, why);
+    };
+    for (const mg of r.p.merges ?? []) {
+      let all: readonly unknown[] = [];
+      try { all = (await member(r, mg.member)?.getInstancesAsync?.()) ?? []; } catch { by.set(UNREAD_SET, 'line'); }
+      for (const i of all) try { await read(i); } catch { by.set(UNREAD_SET, 'line'); }
     }
     busy.delete(r);
-    const out = { by: [...by].map(([set, why]) => ({ set, why })), frees: [...frees] };
+    const out = { by: [...by].map(([set, why]) => ({ set, why })), frees: [...frees], loose: [...loose] };
     known.set(r, out);
     return out;
   };
@@ -2558,12 +2574,13 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (done.length) p.counts.retained = (p.counts.retained ?? 0) + done.length;
   }
   // #5896: a set that merges variants away waits for each set left as it is that uses one, whichever sets the run names.
-  const goers: Goer[] = found.map(({ preview: p, set }) => ({ p, set })), heldOf = holders(goers, ledger);
+  const goers: Goer[] = found.map(({ preview: p, set }) => ({ p, set })), heldOf = holders(goers, new Set(out.refused.map((x) => x.def)), ledger);
   for (const row of goers) if (row.p.merges?.length && !row.p.updatesOff) {
-    const { p } = row, { by, frees } = await heldOf(row);
+    const { p } = row, { by, frees, loose } = await heldOf(row);
     if (by.length) p.heldBy = by;
     if (frees.length) p.frees = frees;
-    if (by.length + frees.length) p.previewHash = fnv(JSON.stringify([p.previewHash, by, frees]));
+    if (loose.length) p.loose = loose;
+    if (by.length + frees.length + loose.length) p.previewHash = fnv(JSON.stringify([p.previewHash, by, frees, loose]));
   }
   // #2831: what each published set's update breaks for library consumers, once everything above has named its changes.
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }
@@ -3037,7 +3054,7 @@ const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDat
   ...(p.mergedSlots ? [mergedSlotsLine(p.mergedSlots)] : []),
 ]);
 /** The notes on a set's row in Update file: the layers rebuilt, the variants an unfinished update left, then its properties. */
-const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), waitsLine(p), p.blockers.length || waitsLine(p) || !p.frees ? '' : `${freesLine(p.frees)}.`, ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
+const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), waitsLine(p), p.blockers.length || waitsLine(p) || !changesLine(p) ? '' : `${changesLine(p)}.`, ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
 /** #5928, DRAFT: why a set is refused over a variant property Prism3 didn't make. */
 const ownAxisBlocker = (name: string): string => `the set has a variant property named "${name}" that Prism3 didn't make, and an update would remove it. Remove it yourself to update this set, or turn the set's updates off`;
 /** #5928, DRAFT: the same, where it reads as one of Prism3's own that somebody renamed. */
@@ -3056,7 +3073,7 @@ export const waitsFor = (merges: SetPreview['merges']): string => {
   const l = (merges ?? []).filter((x) => x.own);
   if (!l.length) return '';
   const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
-  return `It merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Overwrite for this set. To keep one, move it out of the set first, then check again`;
+  return `It merges away ${n(l.length, 'variant')} that ${one ? 'was' : 'were'} edited by hand, or that Prism3 can't check for hand edits (${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}). To let ${one ? 'it' : 'them'} merge, choose Overwrite for this set. To keep one, move it out of the set first, then check again: the check says if something nested in it would still change`;
 };
 /** #5896, DRAFT: why a set waits for the ones that use it, or ''. */
 const HELD: Record<HeldBy['why'], (set: string) => string> = {
@@ -3064,11 +3081,23 @@ const HELD: Record<HeldBy['why'], (set: string) => string> = {
   line: (x) => `It merges away variants that ${x} still uses, and ${x} can't be updated as it is. Its own line says why`,
   off: (x) => `It merges away variants that ${x} still uses, and Prism3 turned ${x}'s updates off around edits made by hand. Turn them back on and choose Overwrite for ${x}. To let this set go on without it, turn ${x}'s updates on, then off again`,
   out: (x) => `It merges away variants that ${x} still uses, and ${x} isn't part of this update. Update both together`,
-  name: (x) => `It merges away variants that "${x}" still uses, a set Prism3 built and can't find under that name. Give it back its own name`,
+  name: (x) => `It merges away variants that "${x}" still uses, a set that holds variants Prism3 built and isn't one it knows. If you renamed Prism3's set, give it back its own name. If you made this one, detach what those variants nest first`,
+  layer: (x) => `It merges away variants that ${x} still uses, in a variant with a layer added or removed by hand, which Overwrite keeps too. Undo that, turn ${x}'s updates back on if they're off, and update both together`,
+  since: (x) => `It merges away a variant that "${x}" uses, and this update's check didn't show that. Check again`,
 };
 export const waitsWith = (by: readonly HeldBy[] | undefined): string => (by ?? []).map((x) => HELD[x.why](x.set)).join('. ');
 /** #5896, DRAFT: the sets nobody updates any more that a merge changes, or ''. */
 export const freesLine = (sets: readonly string[] | undefined): string => (sets?.length ? `Where ${sets.join(' or ')} used a variant this merges away, it shows the one that stays, since its updates are off or that variant is deprecated` : '');
+/** #5896, DRAFT: the variants moved out of their set that a merge changes, or ''. Said before anyone confirms, and after. */
+export const looseLine = (names: readonly string[] | undefined, done = false): string => {
+  const l = names ?? [], more = l.length - DIFFERENCE_LINES, one = l.length === 1;
+  if (!l.length) return '';
+  const who = `${n(l.length, 'component')} moved out of a set (${l.slice(0, DIFFERENCE_LINES).map((x) => `"${x}"`).join(', ')}${more > 0 ? ` and ${more} more` : ''})`;
+  return done ? `It changed ${who}: a variant ${one ? 'it nests' : 'they nest'} was merged away, so ${one ? 'it shows' : 'they show'} the one that stays`
+    : `It changes ${who}: a variant ${one ? 'it nests' : 'they nest'} is merged away, so ${one ? 'it' : 'they'} will show the one that stays. To keep ${one ? 'it as it is' : 'them as they are'}, detach that instance first`;
+};
+/** What a merge changes beside its own set, as sentences. */
+export const changesLine = (x: { frees?: readonly string[]; loose?: readonly string[] }, done = false): string => [freesLine(x.frees), looseLine(x.loose, done)].filter(Boolean).join('. ');
 /** The same on the set's row and in the check, before anyone confirms. */
 const waitsLine = (p: Pick<SetPreview, 'merges' | 'blockers' | 'updatesOff' | 'heldBy'>): string => {
   const why = p.blockers.length || p.updatesOff ? '' : [waitsFor(p.merges), waitsWith(p.heldBy)].filter(Boolean).join('. ');
@@ -3332,7 +3361,7 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
       ...propertyNotes(p).map((l) => `${p.set} · ${l}.`),
       // #5891: the members an unfinished update was part-way through.
       ...(partWayLine(p) ? [`${p.set} · ${partWayLine(p)}`] : []),
-      ...(waitsLine(p) ? [`${p.set} · ${waitsLine(p)}`] : p.frees && !p.blockers.length ? [`${p.set} · ${freesLine(p.frees)}.`] : []),
+      ...(waitsLine(p) ? [`${p.set} · ${waitsLine(p)}`] : changesLine(p) && !p.blockers.length ? [`${p.set} · ${changesLine(p)}.`] : []),
       // #2649: the rows moving into the slot, every placed instance named with what moves and what can't carry over.
       ...(p.slotMigration && !p.blockers.length ? migrationLines(p.set, p.slotMigration) : []),
       // #3225: the slot text moving into its property, every carried instance named.

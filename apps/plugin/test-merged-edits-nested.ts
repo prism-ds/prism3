@@ -13,6 +13,7 @@
  *   · `withRenamedMains` answering the record → `older build/untouched`, `rename/…`, `class/Prism3's`; a merged option's other values left out (`gone`) → `older build/untouched`;
  *   · where Prism3 would have put a name not asked (`landsOn`), or the older name still in the file no bar (`stillThere`) → `class/a person's`;
  *   · no set held by another (`holders` empty) → `waits/…`, `left out/each`; any one of its reasons dropped → `left out/each`; not asked again at the merge → `during/…`;
+ *   · a variant moved out not named, or not held once the run began (`loose`) → `moved out/…`; a layer added by hand given the wrong advice → `layer/advice`;
  *   · a set let go with nothing said (`freesLine`) → `left out/each`; a designer's own set asked too (`setBuiltByPrism3`) → `left out/a designer's own`;
  *   · Overwrite not counted → `overwrite/both`; a listed variant not compared whole (`changedSince` in `ownSince`) → `switched while saving/each`;
  *   · an earlier name taken for a person's edit (`recordLeft`) → `left/kept`; `turned` dropped → `turned/kept`.
@@ -165,11 +166,12 @@ console.log('three deep, and a set whose updates are off');
     ['refused, over an option somebody renamed', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, { row: 'Its own line says why' }],
     ['refused, a variant there twice', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, { row: 'Its own line says why' }],
     ["unreadable, the set's properties", () => { Object.defineProperty(setOf(), 'componentPropertyDefinitions', { configurable: true, get: () => { throw new Error('Component set has existing errors'); } }); }, {}],
+    ...['description', 'id'].map((k): Reason => [`refused, its ${k} can't be read`, () => { Object.defineProperty(setOf(), k, { configurable: true, get: () => { throw new Error(`in get_${k}: not now`); } }); }, { row: 'Its own line says why' }]),
     ['waiting, over an edit of its own', (nav) => red(nav(SMALL)), { row: 'edited by hand' }],
     ['updated, with that variant kept', () => undefined, { row: 'edited by hand' }],
     ['updated, accepting its edits', () => undefined, { how: 'accept', row: 'edited by hand' }],
     ['not ticked', () => undefined, { defs: ['icon', 'focus-ring', 'link'], row: "isn't part of this update" }],
-    ['renamed by hand', () => { setOf().name = 'my nav'; }, { row: "can't find under that name" }],
+    ['renamed by hand', () => { setOf().name = 'my nav'; }, { row: "isn't one it knows" }],
     ['updates off, by Prism3', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), { row: 'Turn them back on' }],
     ['updates off, by somebody', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'designer'), { free: 'shows the one that stays' }],
     ['deprecated, that variant', (nav) => { const m = nav(MED); m.description = `${DEPRECATED_MARK} Prism3 no longer builds this variant.`; m.name = 'selection=mixed, size=medium'; }, { free: 'shows the one that stays' }],
@@ -186,7 +188,7 @@ console.log('three deep, and a set whose updates are off');
     if (free === undefined ? gone || !kept || !at.includes("won't update as it is") || !line.includes('not updated') || !at.includes(says ?? '') || !line.includes(says ?? '') || (!set.children.some((m: any) => m.name.includes('orientation')) && was !== set.children.map((m: any) => linkIn(m)?.mainComponent?.name).join())
       : !gone || !at.includes(free) || !r.lines.some((x) => x.includes(free)) || line.includes('not updated')) wrong.push(`${why}: ${gone ? 'merged' : 'held'}, ${kept ? 'kept' : 'undone'} [${at}] [${line}]`);
   }
-  ok(REASONS.length === 13 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn't rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
+  ok(REASONS.length === 15 && !wrong.length, `left out/each: for each of ${REASONS.length} reasons a set or a variant isn't rewritten, Link waits and the switch survives, or both the check and the result say what changes (${wrong.join('; ') || 'all'})`);
 }
 {
   // Stopped once Link is written: what is left was about to be rewritten, so it is nobody's work, and the next run does it.
@@ -198,12 +200,42 @@ console.log('three deep, and a set whose updates are off');
   ok(left && rowOf(check, 'nav-item').handEdited === 0 && clean(), `left out/stopped: stopped right after Link, the nav items hold nobody's edit, and the next run finishes them (${left}, ${r.res?.headline})`);
 }
 {
+  // A switched variant, moved out as the row says to: the check names it before anyone confirms, and the result after.
+  const says: string[] = [], toCurrent = (m: any): any => { const l = linkIn(m); l.swapComponent(linkSet().children.find((x: any) => x.name === String(l.mainComponent.name).replace('selection=unselected', 'selection=selected'))); return l; };
+  for (const [what, on, detached] of [['switched', SMALL, false], ['current, not switched', SMALL_CUR, false], ['switched, its Link detached', SMALL, true]] as const) {
+    const { nav, links } = await chain();
+    const m = nav(on); if (on === SMALL) toCurrent(m); else red(m);
+    const first = await runOf(CHAIN), told = row(first).includes('move it out of the set first, then check again: the check says if something nested in it would still change');
+    page.appendChild(m); m.name = 'my nav item';
+    if (detached) { const l = linkIn(m); m.children.splice(m.children.indexOf(l), 1); note(m); }
+    const r = await runOf(CHAIN), at = rowOf(r.check, 'link').rebuilds ?? '', line = r.lines.filter((x) => x.includes('my nav item')).join();
+    const named = at.includes('It changes 1 component moved out of a set ("my nav item")') && at.includes('detach that instance first') && line.startsWith('link: It changed 1 component moved out of a set ("my nav item")');
+    if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named)) says.push(`${what}: ${told} [${at}] [${line}]`);
+  }
+  ok(!says.length, `moved out/named: a variant moved out whose Link still changes is named in the check and in the result, and one whose Link was detached isn't touched (${says.join('; ') || 'all 3'})`);
+  // Moved out while the version saves: nobody was shown it.
+  const { nav, links } = await chain(), m = nav(MED_CUR);
+  during.onSave = () => { page.appendChild(m); m.name = 'my nav item'; };
+  const r = await runOf(CHAIN);
+  ok(links.every((x) => !x.removed) && lineOf(r, 'link').includes(`"my nav item" uses, and this update's check didn't show that`), `moved out/meanwhile: moved out once the run began, it holds Link until the next check (${lineOf(r, 'link')})`);
+}
+{
+  // A layer added by hand, which Overwrite keeps: the row says what does work, and it does.
+  const { nav, links } = await chain(), m = nav(MED_CUR); note(m);
+  const r = await runOf(CHAIN, 'overwrite'), again = await runOf(CHAIN, 'overwrite'), held = [r, again].map((x) => rowOf(x.check, 'link').rebuilds ?? '');
+  const stayed = links.every((x) => !x.removed);
+  m.children.splice(m.children.findIndex((c: any) => c.name === 'my note'), 1);
+  setOf().setSharedPluginData('prism3', 'updatesOff', '');
+  await runOf(CHAIN);
+  ok(stayed && held.every((x) => x.includes('a layer added or removed by hand, which Overwrite keeps too. Undo that')) && links.every((x) => x.removed) && clean(), `layer/advice: Link's row names the layer, not Overwrite, and with the layer gone and updates on both update (${held.join(' | ')})`);
+}
+{
   // A designer's own component follows a merge, as a placed copy does: one moved out of its set, and one never Prism3's.
   const { nav, links } = await chain();
   const out = nav(SMALL_CUR), mine = shim.createComponentFromNode(shim.createFrame()); page.appendChild(out); out.name = 'my nav item'; page.appendChild(mine); mine.name = 'my card';
   const sets = shim.createFrame(), one = shim.createComponentFromNode(shim.createFrame()); Object.assign(sets, { type: 'COMPONENT_SET', name: 'my set' }); one.name = 'kind=a'; sets.appendChild(one); page.appendChild(sets); one.appendChild((links[0] as any).createInstance());
-  await runOf(CHAIN);
-  ok(links.every((m) => m.removed) && !out.removed, "left out/a designer's own: a component moved out of its set doesn't hold Link, and nor does a set of their own that uses it");
+  const r = await runOf(CHAIN);
+  ok(links.every((m) => m.removed) && !out.removed && !lineOf(r, 'link').includes('my card') && !r.lines.some((x) => x.includes('my set')), "left out/a designer's own: a component moved out of its set doesn't hold Link, and nor does a set of their own that uses it");
 }
 {
   // The check found one edit, or none, and another is made while the version saves. No hash holds the second kind.
