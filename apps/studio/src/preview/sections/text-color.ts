@@ -24,7 +24,7 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     ['Neutral', [['Primary', 'text.primary'], ['Secondary', 'text.secondary']], false],
     ['Semantic', SEM.map(([n, s]) => [n, `text.${s}`] as [string, string]), false],
     ['Semantic — subtle', SEM.map(([n, s]) => [n, `text.${s}-subtle`] as [string, string]), false],
-    ['Links', [['Link', 'text.link.default'], ['Hover', 'text.link.hover'], ['Pressed', 'text.link.pressed'], ['Visited', 'text.link.visited'], ['Focused', 'text.link.focused']], true],
+    ['Links', [['Link', 'text.link.rest'], ['Hover', 'text.link.hover'], ['Pressed', 'text.link.pressed'], ['Visited', 'text.link.visited'], ['Focused', 'text.link.focused']], true],
   ];
   for (const [glab, all, ul] of tcGroups) {
     // A role the brand does not emit is not drawn: the subtle inks are opt-in (#5185 slice B, `statusSubtleInks`), so a brand
@@ -41,9 +41,9 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     secText.append(g);
   }
   const callout = el('div', 'sg-callout');
-  // `LINK_STATES` has five (#1486 added `pressed`). Focused resolves to the same color as default BY DESIGN
+  // `LINK_STATES` has five (#1486 added `pressed`). Focused resolves to the same color as rest BY DESIGN
   // (the focus ring carries the state), which is why the row reads as a duplicate and why it is said.
-  callout.append(document.createTextNode('Links use the action ramp only. Hover, pressed, and visited step by a perceptual interval so they stay distinct. Focus keeps the default color; the ring shows it.'));
+  callout.append(document.createTextNode('Links use the action ramp only. Hover, pressed, and visited step by a perceptual interval so they stay distinct. Focus keeps the resting color; the ring shows it.'));
   secText.append(callout);
   return secText;
 };

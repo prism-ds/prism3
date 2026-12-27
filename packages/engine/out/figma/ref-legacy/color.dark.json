@@ -776,12 +776,12 @@
       }
     },
     {
-      "name": "refds/color/text/link/default",
+      "name": "refds/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.8823529481887817,
         "g": 0.49803921580314636,
@@ -793,7 +793,7 @@
         "name": "refds/core/palette/red/350"
       },
       "codeSyntax": {
-        "WEB": "var(--refds-color-text-link-default)"
+        "WEB": "var(--refds-color-text-link-rest)"
       }
     },
     {
@@ -1487,13 +1487,13 @@
       }
     },
     {
-      "name": "refds/color/icon/link/default",
+      "name": "refds/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.8823529481887817,
         "g": 0.49803921580314636,
@@ -1505,7 +1505,7 @@
         "name": "refds/core/palette/red/350"
       },
       "codeSyntax": {
-        "WEB": "var(--refds-color-icon-link-default)"
+        "WEB": "var(--refds-color-icon-link-rest)"
       }
     },
     {
@@ -4273,12 +4273,12 @@
       }
     },
     {
-      "name": "refds/color/inverse/text/link/default",
+      "name": "refds/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.8117647171020508,
         "g": 0.04313725605607033,
@@ -4290,7 +4290,7 @@
         "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
-        "WEB": "var(--refds-color-inverse-text-link-default)"
+        "WEB": "var(--refds-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4853,13 +4853,13 @@
       }
     },
     {
-      "name": "refds/color/inverse/icon/link/default",
+      "name": "refds/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.8117647171020508,
         "g": 0.04313725605607033,
@@ -4871,7 +4871,7 @@
         "name": "refds/core/palette/red/550"
       },
       "codeSyntax": {
-        "WEB": "var(--refds-color-inverse-icon-link-default)"
+        "WEB": "var(--refds-color-inverse-icon-link-rest)"
       }
     },
     {

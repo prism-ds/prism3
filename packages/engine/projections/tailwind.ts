@@ -59,7 +59,7 @@ export const shadowModeVar = (key: string): string => `${key}-value`;
  * rows, each reading a per-mode variable, as a shadow row does.
  */
 export const TAILWIND_TEXT_COLORS: Readonly<Record<string, string>> = {
-  'text-color-primary': 'color.text.link.default',
+  'text-color-primary': 'color.text.link.rest',
   'text-color-destructive': 'color.text.danger',
 };
 
