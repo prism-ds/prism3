@@ -11,10 +11,12 @@ Figma drop the sample's text style and write that style's bindings back, over th
 are the other half: the style's font style stayed bound, and it holds the face. `docs-shim.ts` now does both, and `main`'s order
 fails on it as Figma did.
 
-**#6685 is not confirmed.** The issue's guess, a pin made after the paint, is true of the palette strips and the dark stages, but
+**#6685 is confirmed as a stale window, and this fix for it is not.** The file showed the right colors once it was closed and
+opened again. The issue's guess at why, a pin made after the paint, is true of the palette strips and the dark stages, but
 not of the rows it was seen on: their swatches were pinned in the component before any row was made. What was left is that a mark
 had no mode of its own, only its parent's. The swatch behind it, which does hold its own pin, looked right. So each mark now
-holds one. If a new build still shows a dark mark on a dark swatch, this was not the cause.
+holds one. If a new build still shows a dark mark on a dark swatch before the file is reopened, a pin of its own is not enough, and the
+marks have to be painted again once their rows are showing.
 
 **The pins are on the rows, not in the component,** though that costs a color row two more writes and a Modes row one for each
 swatch and collection. A section's print reads every pin inside its rows. Pins added to the component would reach the old

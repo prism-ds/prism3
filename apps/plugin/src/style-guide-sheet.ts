@@ -339,7 +339,8 @@ export interface SheetHost {
   /** Set a sample in the row's text style, or in the one property its variable is for, as it is in this cell. */
   type(n: SgNode | undefined, row: SgRow, cell: SgCell): Promise<void>;
   /** Pin marks to a mode of a collection, before they are painted (#6685): the open file can go on showing a mark in the mode it
-   *  was painted in, where the mode is only its parent's. Not confirmed in Figma; the file itself holds the right color. */
+   *  was painted in, where the mode is only its parent's. The file holds the right
+   *  color, and closing and opening it shows it; that a pin of its own is enough has not been seen in Figma. */
   pin(marks: readonly (SgNode | undefined)[], collectionId: string, modeId: string): void;
   /** Play the row's animation style on a card. */
   play(n: SgNode, row: SgRow): void;
