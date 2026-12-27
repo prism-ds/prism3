@@ -59,7 +59,7 @@
  */
 import type { BrandSize } from './brand-size';
 import { type WritePlan, type FloatCollectionPlan, type VarCollectionPlan, type StylesPlan, type GridStylePlan, type TextStylePlan, renameMap, validateRenameMap, planCollectionRenames, isRefusal, type RenameMap, CORE_COLLECTION, BRAND_COLLECTION } from '@prism3/engine/figma';
-import { claimModes, ownedModeIds, replacesOnRetype, type VarCollection } from './write-figma';
+import { claimModes, modesAsideOf, ownedModeIds, replacesOnRetype, type VarCollection } from './write-figma';
 import { isEngineDescription, type StyleKind } from './prune-figma';
 import { isMarkedOwned, type Markable } from './provenance';
 
@@ -261,6 +261,7 @@ export const modesNeededBy = (plan: PreflightPlan, collections: readonly VarColl
     const col = collections.find((c) => c.name === (moves.get(name) ?? name));
     if (!col) { if (names.length > 1) out.push({ collection: name, needed: names.length }); continue; }
     const claimed = claimModes(col.modes, names);
+    for (const m of modesAsideOf(col, names)) claimed.delete(m.from);   // #5279: a person's mode keeps its place, and Prism3's is new
     let missing = names.filter((n) => !claimed.has(n)).length;
     if (missing && col.modes.length === 1 && !names.includes(col.modes[0].name)) missing--;
     if (missing) out.push({ collection: name, needed: col.modes.length + missing });

@@ -98,7 +98,7 @@ import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './b
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
 import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
-import { contractAsHeld, modeKeysOf, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
+import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { facade } from './host-facade';
@@ -546,7 +546,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, styleRenames, modeMoves } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -655,6 +655,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // #1040 (owner decision A): a style the engine renamed, moved in place by `rename-styles.ts`. Copy DRAFT.
       styleRenamedNote(styleRenames),
       modesAsideNote(modeMoves),   // #5828
+      handModesNote(handModes),   // #5279
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
     // rather than silently succeeding — it is the difference between "the guess was right" and "the
@@ -695,6 +696,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // #5642 (owner decision Q4 A): and every other leftover `core` mode, kept and named. Copy DRAFT.
       leftoverCoreModesItem(names.core ?? 'core', lm),
       leftoverCoreModesItem(exec.brand[0]?.name ?? 'brand', lb),
+      // #5279: one line where `size` and `control` hold the same ones, as they do unless a person removed one.
+      ...(ld.length === 2 && ld[0]!.modes.join() === ld[1]!.modes.join() ? [leftoverCoreModesItem('size and control', ld[0]!.modes)] : ld.map((x) => leftoverCoreModesItem(x.collection, x.modes))),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy

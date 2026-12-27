@@ -619,6 +619,17 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const both = await said(with_({ typeSizes: { display: { sm: 40 } }, lineHeights: { normal: 'relaxed' } })), none = await said(with_({ density: 'compact' }));
   ok(both === JSON.stringify([true, ["Dark uses Light's heading sizes and text spacing in Figma. Code keeps Dark's own."]]), `#5279 main/apply says so: one line in the run log (${both})`);
   ok(none === '[true,[]]', `#5279 main/apply is silent for a Dark with only its own density, which Figma carries (${none})`);
+  // Dark's density taken off again: its mode stays at 36px, and the run log names it. And a person's own dark, kept.
+  const lines = async (b: BrandInput): Promise<string[]> => ((await send({ type: 'apply-theme', input: b }, ['apply-result']))?.lines ?? []) as string[];
+  const sizeOf = (): any => file.collections.find((c: any) => c.name === 'size'), control = (): any => file.collections.find((c: any) => c.name === 'control');
+  const LEFT = "Leftover mode on size and control: dark. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it";
+  const off = await lines(PLAIN);
+  ok(off.includes(LEFT) && sizeOf().modes.some((m: any) => m.name === 'dark'), `#5279 main/apply names the leftover: Dark's density comes off, and its mode on size and control is named and kept (${JSON.stringify(off.filter((l) => /Leftover/.test(l)))})`);
+  for (const c of [sizeOf(), control()]) { c.removeMode(c.modes.find((m: any) => m.name === 'dark').modeId); c.addMode('dark'); }
+  const again = await lines(with_({ density: 'compact' }));
+  const KEPT = 'Kept modes you made, under new names, since Prism3 writes one with that name (dark→dark-2 on size and control). Layers set to them stay on them';
+  ok(again.includes(KEPT) && !again.some((l) => /Leftover mode/.test(l) && /size/.test(l)), `#5279 main/apply says a person's dark was kept: one line (${JSON.stringify(again.filter((l) => /Kept modes/.test(l)))})`);
+  for (const c of [sizeOf(), control()]) for (const m of c.modes.slice(1)) c.removeMode(m.modeId);   // the next section reads the leftover lines
 }
 
 // #5642 (owner decision Q4 A, 2026-12-21) — EVERY LEFTOVER MODE ON `core` IS NAMED IN THE RUN LOG, NOT ONLY A BRAND'S. Three

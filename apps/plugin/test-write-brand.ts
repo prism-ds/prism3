@@ -67,8 +67,9 @@
  *      and taken back by name; and Clean up keeps a pinned mode's colors. Mutation: `keepUsedByKeptModes` returning the plan
  *      → `#4472 R: while a layer pins …`.
  *   S  A MODE'S OWN DENSITY (#5279) — over a file that exists, Dark's heights land in a new `dark` mode and Brand B's in its
- *      twins; every id holds, and so do a mode and a variable a person added. Mutation: `size` left out of
- *      `figmaLayered` → `#5279 S: … Brand B's spacious`.
+ *      twins; every id holds, and so do a mode and a variable a person added. A `dark` mode a person made steps aside. Mutations: `size` left
+ *      out of `figmaLayered` → `#5279 S: … Brand B's spacious`; the step aside dropped from `reconcileModes` → `#5279 S: … keeps
+ *      its id and values`; `runStepAside` not run, or `baked` not set → the same, with a ledger.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -1093,6 +1094,46 @@ const main = async () => {
       `#5279 S: ${path}: Brand B's spacious 56px comes through brand, prism3's stays 44px, and every id holds (${J(at(f, 'pds3/brand/size/md/height', 'brand-b'))})`);
     await run(f, prism3);
     ok(!v(f, 'pds3/brand/size/md/height') && px(H, 'Default') === 44 && kept(), `#5279 S: ${path}: with Brand B back on the file's density its twin goes and the height stays 44px`);
+  }
+
+  // A PERSON'S OWN `dark` MODE on `size`, `control` and `radius`, made by hand before Dark had these in Figma: it steps aside with
+  // its id and values, by Update file, by the agent paste, and by the paste on a host that refuses shared data (a ledger).
+  {
+    const { mergeLedgers } = await import('./mcp-paste');
+    const DARK = { ...prism3Alone(), modeLevers: { dark: { density: 'compact', radius: 0 } } } as BrandInput;
+    const HAND = [['size', 'pds3/size/md/height', 40, 36], ['control', 'pds3/control/size/md/track', 26, 24], ['radius', 'pds3/radius/md', 77, 0]] as const;
+    const pasteWith = async (input: BrandInput, f: FileShim, ledger?: any): Promise<any> => { const out: any[] = []; for (const st of number(themeScripts(input, ledger ? { ledger } : {}))) out.push(await new AsyncFunction('figma', st.js)(f)); return { reports: out, ledger: mergeLedgers(out) }; };
+    for (const path of ['Update file', 'the agent paste', 'the paste with a ledger'] as const) {
+      const f = path === 'the paste with a ledger' ? new FileShim({ refuseSharedData: true } as any) : fileFor([prism3Alone()]);
+      f.faces = facesFor([prism3Alone()]);
+      const run = async (i: BrandInput, ledger?: any): Promise<any> => path === 'Update file' ? (await apply(i, f)).guarded : pasteWith(i, f, ledger);
+      const first = await run(prism3Alone());
+      const ids = HAND.map(([c, n, px]) => { const id = col(f, c).addMode('dark'); v(f, n).setValueForMode(id, px); return id; });
+      const r = await run(DARK, first.ledger);
+      const held = HAND.map(([c, n], i) => [col(f, c).modes.find((m: any) => m.modeId === ids[i])?.name, v(f, n).valuesByMode[ids[i]!]]);
+      const now = HAND.map(([, n]) => { const t = at(f, n, 'dark'); return typeof t === 'string' ? at(f, t, 'Default') : t; });
+      const modes = HAND.map(([c]) => col(f, c).modes.map((m: any) => m.name).join('+')).join();
+      ok(J(held) === '[["dark-2",40],["dark-2",26],["dark-2",77]]', `#5279 S: ${path}: a person's own dark mode keeps its id and values, as dark-2, on size, control and radius (${J(held)})`);
+      ok(J(now) === '[36,24,0]' && modes === Array(3).fill('Default+dark-2+dark').join(), `#5279 S: ${path}: and Prism3's dark is a mode of its own beside it, once (${J([now, modes])})`);
+      const said = path === 'Update file' ? r.result?.handModes : r.reports.flatMap((x: any) => x.handModes ?? []);
+      ok(J(said?.map((m: any) => `${m.collection}:${m.from}→${m.to}`).sort()) === '["control:dark→dark-2","radius:dark→dark-2","size:dark→dark-2"]', `#5279 S: ${path}: the run names each one (${J(said)})`);
+      await run(DARK, r.ledger);
+      ok(HAND.every(([c]) => col(f, c).modes.length === 3), `#5279 S: ${path}: a second run renames nothing more`);
+    }
+    // At the plan's mode limit: the mode Prism3 needs beside the person's is counted first, so nothing is written.
+    const f = fileFor([prism3Alone()]);
+    await apply(prism3Alone(), f);
+    const id = col(f, 'size').addMode('dark');
+    v(f, 'pds3/size/md/height').setValueForMode(id, 40);
+    for (const n of ['a', 'b']) col(f, 'size').addMode(n);
+    const make = f.createVariableCollection.bind(f);   // a plan that allows four, as section E models one
+    (f as any).createVariableCollection = (name: string) => {
+      const c = make(name), add = c.addMode.bind(c);
+      c.addMode = (n: string) => { if (c.modes.length >= 4) throw new Error('in addMode: Limited to 4 modes only'); return add(n); };
+      return c;
+    };
+    const g = await tryApply(DARK, f);
+    ok(!g.ok && J((g as any).limit) === '{"allowed":4,"needed":5}' && at(f, 'pds3/size/md/height', 'dark') === 40, `#5279 S: with no room for a second dark, the run is refused before any write, and theirs stays (${J(g)})`);
   }
 
   // SEVERAL BRANDS, each with its own density, and the file's Dark with one too: the brand mode picks the height, a brand on the

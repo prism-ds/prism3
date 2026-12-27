@@ -529,6 +529,9 @@ percent on each text style, which has no modes.
   move, since it is worked out from the control's height.
 - **High contrast** adds no mode: it has no density of its own.
 - **A mode with no density of its own** changes no file. Its other settings add nothing to `size` or `control`.
+- **A mode a person made by hand** under a name Prism3 now writes, such as `dark` on `size`, steps aside as `dark-2` under its own
+  id, in every collection Theme writes, `radius` included. The mode stamp tells the two apart. The run log names it.
+- **Density taken off again** leaves the mode, at the heights it had, and the run log names it (§4.9's rule).
 - **What stays behind is said** in three places: under the settings on Type, in Update file's run log, and in the guides. The
   words are DRAFT.
 
