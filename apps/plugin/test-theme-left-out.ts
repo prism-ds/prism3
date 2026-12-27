@@ -209,11 +209,14 @@ console.log('\n#5828: a custom mode renamed in the panel, through main.ts');
   const none = await send({ type: 'apply-theme', input: { ...withMode('sale'), icons: { glyphs: { big: { path: 'M2 2h20v20H2z'.repeat(12_000) } } } } }, 'apply-result');
   const vars = file.getLocalVariablesAsync.bind(file);
   let calls = 0;
-  file.getLocalVariablesAsync = async (...a: any[]) => { if (++calls > 3) throw new Error('the host stopped'); return (vars as any)(...a); };
+  file.getLocalVariablesAsync = async (...a: any[]) => { if (++calls > 5) throw new Error('the host stopped'); return (vars as any)(...a); };
   const part = await send({ type: 'apply-theme', input: withMode('deal'), modesWere: { deal: ['sale'] } }, 'apply-result');
   file.getLocalVariablesAsync = vars;
   ok(r?.modes === 'written' && none?.ok === false && !('modes' in none) && part?.ok === false && part.modes === 'part', `#5828 main: said: written, nothing for a refusal, and part-way for a run that stopped (${J([r?.modes, none?.headline, none?.modes, part?.headline, part?.modes])})`);
-  await send({ type: 'apply-theme', input: withMode('sale'), modesWere: { sale: ['deal', 'sale'] } }, 'apply-result');
+  // #6009: the stopped run's own values couldn't be read either, so the plugin can't tell, and asks; Replace goes on.
+  const asked = await send({ type: 'apply-theme', input: withMode('sale'), modesWere: { sale: ['deal', 'sale'] } }, 'apply-result');
+  if (asked?.brandMoved?.variables !== true) throw new Error(`premise: after a host that stopped answering, the next write asks (${asked?.headline})`);
+  await send({ type: 'apply-theme', input: withMode('sale'), modesWere: { sale: ['deal', 'sale'] }, replace: true }, 'apply-result');
   // Asked for while Theme runs, a build is refused with the words for it: the guard finds where to answer by its shape, since
   // the build's options come last. Mutation: the guard's sink read as the last argument again → `#5828 main: refused`.
   const onmessage = (file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage;
