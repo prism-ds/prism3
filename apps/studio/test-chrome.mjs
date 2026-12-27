@@ -38809,6 +38809,53 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// Review of #6655, findings 1 and 3: the two ways a failed restore was let through. One size: neither is a matter of layout.
+for (const what of ['a choice after a collision', 'a refused brand beside the open Queue']) {
+  const where = `6646 figma light 1280, ${what}`;
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light' });
+  let step = 'boot';
+  try {
+    const page = await ctx.newPage();
+    await hooks.watch(page);
+    // The host answers each read of the file, and says nothing else by itself.
+    await page.addInitScript(() => { window.__sent = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; window.__sent.push(m);
+      if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { type: 'file-sets', present: ['button'], setUp: true, due: { button: { state: 'due', reason: 'definition' } }, seq: m.seq } }, '*'); }); });
+    await page.goto(`${ORIGIN}/plugin?figma=light`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await hooks.need(page, '[data-p3="update-file"]', WAIT);
+    // A brand the engine refuses in validation, as `6258` posts it.
+    const refused = { type: 'restore-input', input: { id: 'acme' } };
+    if (what === 'a choice after a collision') {
+      // The refusal lists what is in the way, and the choice runs Apply Theme again: `runApply`'s own check, with no other in
+      // front of it. MUTATION: `restoreFailure` off `runApply`'s refusal (main.ts) → this arm, by name.
+      step = 'the failed restore';
+      await postMsg(page, { type: 'restore-input-error', message: 'saved by a newer Prism3' });
+      step = 'the list';
+      await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ 1 conflict', summary: 's', lines: ['one'],
+        collisions: [{ key: 'collection:color', kind: 'collection', name: 'color', detail: 'already in this file' }], chosen: {} });
+      await hooks.need(page, '[data-p3="collisions-dialog"]', WAIT);
+      await hooks.selectOption(page.locator('[data-p3="collisions-choice"]').nth(0), 'skip');
+      step = 'Apply';
+      await hooks.click(page.locator('[data-p3="collisions-go"]'), WAIT);
+      await settle(page);
+      const posted = await page.evaluate(() => window.__sent.filter((m) => m.type === 'apply-theme').length);
+      ok(posted === 0, `${where}: after a failed restore, the choice posts no apply-theme (${posted} posted)`);
+    } else {
+      // Nothing else arrives after the brand but the answer to a read the panel asks for. MUTATION: `updateChanged()` off the `rejected` failure (main.ts) → this arm, by name.
+      step = 'the Queue before the host says';
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-checking"]', WAIT);
+      step = 'the refused brand';
+      await postMsg(page, refused);
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"]'), null, { timeout: 3000 }).catch(() => {});
+      const q = await page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'); const go = d?.querySelector('[data-p3="update-go"]');
+        return { open: !!d, checking: !!d?.querySelector('[data-p3="update-checking"]'), go: go ? (go.disabled ? 'off' : 'on') : 'none' }; });
+      ok(q.open && !q.checking && q.go !== 'on', `${where}: the open Queue stops saying it is checking, and nothing in it runs (${JSON.stringify(q)})`);
+    }
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 6646
 
 // =============================================================================================

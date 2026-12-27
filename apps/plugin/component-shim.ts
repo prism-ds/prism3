@@ -1806,6 +1806,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
   // VIEW ONTO THE SET-LEVEL PROPERTY'S ONE `defaultValue` (see the accessor below). It is threaded from every
   // call site because `defs` lives inside `combineAsVariants`, below this helper; omitting it (a plain node
   // guard) keeps the pre-#1513 behavior.
+  /** #6660: how a text held its words before a property drove them. */
+  const ownWords = new WeakMap<Node, PropertyDescriptor>();
   const guardRefs = (set: Node, propLookup?: (id: string) => { type: string; defaultValue?: unknown } | undefined): void => {
     for (const n of [set, ...(set.findAll as () => Node[])()]) {
       // #1428 — a node INSIDE a nested instance is a sublayer of ANOTHER component, so it cannot hold one
@@ -1880,6 +1882,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
           const charId = (v ?? {}).characters;
           const pd = charId ? propLookup?.(charId) : undefined;
           if (pd?.type === 'TEXT') {
+            if (!ownWords.has(n)) ownWords.set(n, Object.getOwnPropertyDescriptor(n, 'characters')!);
             Object.defineProperty(n, 'characters', {
               configurable: true, enumerable: true,
               get: () => pd.defaultValue,
@@ -2653,7 +2656,17 @@ export const makeShim = (opts: ShimOpts = {}) => {
         delete defs[key];
         for (const n of (set.findAll as () => Node[])()) {
           const refs = n.componentPropertyReferences as Record<string, string> | null;
-          if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) delete refs[f];
+          if (refs) for (const [f, id] of Object.entries(refs)) if (id === key) {
+            delete refs[f];
+            // #6660: a text it drove keeps the words it showed, as its own. Left as the view above, a write to one would reach
+            // every text the property had driven.
+            const own = f === 'characters' ? ownWords.get(n) : undefined;
+            if (own) {
+              let words = n.characters;
+              ownWords.delete(n);
+              Object.defineProperty(n, 'characters', { configurable: true, enumerable: true, get: () => words, set: (v: unknown) => { if (own.set) { own.set.call(n, v); words = own.get!.call(n); } else words = v; } });
+            }
+          }
         }
       };
       set.declaredIds = () => Object.keys(defs);
