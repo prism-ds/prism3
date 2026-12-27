@@ -122,13 +122,13 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   eq(sections.map((s: Any) => s.name.replace('Style guide — ', '')), ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Disabled', 'Glass', 'Field', 'Track'], '1: a section per family, in the file\'s order');
   eq(named(named(f.sem, 'Style guide — Overlays'), 'Sections').children.map((s: Any) => s.name), ['Style guide — Scrim', 'Style guide — Veil'], '1: Scrim and Veil are a sheet of their own (#2964)');
   const [heading, head, ...rows] = sections[2].children[0].children;
-  eq(words(heading), ['Text', 'color/text/… · 18 roles'], '1: a section says its path once');
+  eq(words(heading), ['Text', 'color/text/… · 17 roles'], '1: a section says its path once');
   eq(words(head), ['', 'Light', 'Dark'], '1: over Light and Dark');
-  eq(rows.slice(0, 2).concat(rows[8]).map(words), [['primary', '#0E0D0C', 'neutral/950', '18.22:1, needs 7', '#E9E9E8', 'neutral/050', '14.73:1, needs 7'],
+  eq(rows.slice(0, 2).concat(rows[7]).map(words), [['primary', '#0E0D0C', 'neutral/950', '18.22:1, needs 7', '#E9E9E8', 'neutral/050', '14.73:1, needs 7'],
     ['secondary', '#6B6865', 'neutral/550', '4.87:1, needs 4.5', '#A8A6A5', 'neutral/300', '6.61:1, needs 4.5'],
     ['on-brand', '#FFFFFF', 'white', '6.79:1, needs 4.5', '#FFFFFF', 'white', '4.58:1, needs 4.5']], '1: a row: its short name, and each value with its step and contrast');
-  const marks = rows[8].findAll((n: Any) => n.name === 'Mark');
-  eq([rows[8].name, marks.map((m: Any) => painted(f, m.fills)), marks.map((m: Any) => painted(f, m.parent.fills)), marks.map((m: Any) => Object.values(m.parent.explicitVariableModes))],
+  const marks = rows[7].findAll((n: Any) => n.name === 'Mark');
+  eq([rows[7].name, marks.map((m: Any) => painted(f, m.fills)), marks.map((m: Any) => painted(f, m.parent.fills)), marks.map((m: Any) => Object.values(m.parent.explicitVariableModes))],
     ['hds/color/text/on-brand', ['hds/color/text/on-brand', 'hds/color/text/on-brand'], ['hds/color/foreground/brand', 'hds/color/foreground/brand'], [['color:0'], ['color:1']]], '1: on-brand is drawn on the brand fill it is measured on, in Light and in Dark');
   const border = sections[3].children[0].children[2], m0 = named(border, 'Mark');
   ok(painted(f, m0.strokes) === 'hds/color/border/primary', '1: a border role paints an outline');
@@ -195,7 +195,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   f.host.vars.splice(f.host.vars.findIndex((v) => v.name === 'hds/color/text/link/visited'), 1);
   eq(await due(f), ['Text'], '3: a role removed from the file makes its table due');
   await run(f);
-  eq(words(heading()), ['Ink', 'color/text/… · 17 roles'], '3: a title a designer typed stays, and Prism3\'s count beside it is refreshed');
+  eq(words(heading()), ['Ink', 'color/text/… · 16 roles'], '3: a title a designer typed stays, and Prism3\'s count beside it is refreshed');
   ok(words(column)[1] === 'Ask the brand team.', '3: and so does a text in the narrow column');
 
   // A heading someone retitled stays with its own rows when a group before it goes, and when a group comes back before it.
