@@ -10051,6 +10051,30 @@ for (const host of ['web', 'figma']) {
     await page.waitForFunction(() => document.querySelector('[data-p3="family-select"][data-group="body"]')?.value === '');
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(p0), 'type: Return to Auto prunes modeLevers: the persisted brand is the one loaded');
     await chooseMode(page, 'light');
+    // #5997 (owner decision 2026-12-27, A): a caption with no font of its own follows body, and its Auto says so, with the font,
+    // in Light and in a mode with its own body font. BY-NAME MUTATION: the `follows` option dropped in domains/type.ts → here.
+    {
+      const pick = (g, v) => hooks.selectOption(page.locator(`[data-p3="family-select"][data-group="${g}"]`), v);
+      const reads = async (g, t) => {
+        await page.waitForFunction(([g, t]) => document.querySelector(`[data-p3="family-select"][data-group="${g}"]`)?.selectedOptions[0]?.textContent === t, [g, t], { timeout: 5000 }).catch(() => {});
+        return page.evaluate((g) => document.querySelector(`[data-p3="family-select"][data-group="${g}"]`)?.selectedOptions[0]?.textContent, g);
+      };
+      const named = await reads('caption', 'Inter');
+      await pick('caption', '');
+      const auto1 = await reads('caption', 'Auto · follows Body (Inter)');
+      const cleared = !('caption' in ((await persisted(page))?.typography?.families ?? {}));
+      await pick('eyebrow', '');
+      const brow = await reads('eyebrow', 'Auto · follows Label (Inter)');
+      await chooseMode(page, 'dark');
+      await pick('body', 'JetBrains Mono');
+      const inDark = await reads('caption', 'Auto · follows Body (JetBrains Mono)');
+      await pick('body', '');
+      await chooseMode(page, 'light');
+      await pick('caption', 'Inter');
+      await pick('eyebrow', 'Inter');
+      ok(named === 'Inter' && auto1 === 'Auto · follows Body (Inter)' && cleared && brow === 'Auto · follows Label (Inter)' && inDark === 'Auto · follows Body (JetBrains Mono)',
+        `#5997: type: a caption on Auto says it follows Body and an eyebrow Label, with the font, and in Dark the caption follows Dark's body (${JSON.stringify({ named, auto1, cleared, brow, inDark })})`);
+    }
     // The library: add a face, refuse a duplicate by slug, then remove it under Show advanced.
     await hooks.fill(page.locator('[data-p3="face-add-input"]'), 'Roboto');
     await hooks.click(page.locator('[data-p3="face-add"]'));

@@ -11975,6 +11975,53 @@ arm: {
 // a group, monotonic per group, count inside the KB's 15–25 (12 floor when a brand
 // caps display), and the floor/ceiling levers behave.
 const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: ty });
+// #5997 (owner decision 2026-12-27, A): CAPTIONS FOLLOW THE BODY FONT AND EYEBROWS THE LABEL FONT, when the brand names those
+// and not these. Every expectation is a literal typed from the decision and the inputs, never read from `followedGroup`.
+// BY-NAME MUTATIONS: `caption` dropped from `FOLLOWS` (theme-type.ts) → (a); its `fam?.[group] !== undefined` guard → (b);
+// its `fam?.[to] == null` guard → (i); the mode's families left out of `follows` or `baseFam` for the merge → (d); the
+// pin check → (f); the `skip` passed to `faceLacks` (theme-brand.ts) → (e); `drawsIn` back to the default (brand-mode.ts) → (g).
+{
+  const { buildBrandCss } = await import('./brand-css');
+  const NAMED = { display: 'Source Serif 4', title: 'Source Serif 4', body: 'Source Sans 3', label: 'Lora' };
+  const facesOf = (t: Theme, mode?: string): string => (['body', 'label', 'caption', 'eyebrow'] as const)
+    .map((g) => (mode ? t.typography.familiesByMode?.[mode] ?? t.typography.families : t.typography.families).find((f) => f.group === g)?.stack[0]).join(' / ');
+  const got = (ty: any): string => { try { return facesOf(tBrand('follow', ty)); } catch (e) { return `refused: ${(e as Error).message}`; } };
+  const css = buildBrandCss(buildTree(tBrand('follow', { families: NAMED })).tree);
+  ok(got({ families: NAMED }) === 'Source Sans 3 / Lora / Source Sans 3 / Lora'
+    && /-core-font-family-caption: var\(--[\w-]+-typeface-source-sans-3\)/.test(css) && /-core-font-family-eyebrow: var\(--[\w-]+-typeface-lora\)/.test(css) && !/typeface-inter\b/.test(css),
+    `#5997 (a): a brand that names body and label sets captions in the body font and eyebrows in the label font, and its token CSS loads no Inter (${got({ families: NAMED })})`);
+  ok(got({ families: { ...NAMED, caption: 'Inter', eyebrow: 'Roboto' } }) === 'Source Sans 3 / Lora / Inter / Roboto',
+    `#5997 (b): a brand that names caption and eyebrow keeps them (${got({ families: { ...NAMED, caption: 'Inter', eyebrow: 'Roboto' } })})`);
+  ok(got({}) === 'Inter / Inter / Inter / Inter' && got({ families: { display: 'Lora', title: 'Lora' } }) === 'Inter / Inter / Inter / Inter' && got({ families: { body: 'Lora' } }) === 'Lora / Inter / Lora / Inter',
+    `#5997 (c): a brand that names no font, or neither of these two, keeps Inter, and each follows on its own (${got({ families: { body: 'Lora' } })})`);
+  // (d) A second look in the file: a mode that changes the body font moves its captions, unless the brand names a caption font.
+  const inMode = (families: any, lever: any): string => facesOf(brandTheme({ id: 'follow', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: { families }, modeLevers: { dark: { families: lever } } } as BrandInput), 'dark');
+  ok(inMode(NAMED, { body: 'Roboto' }) === 'Roboto / Lora / Roboto / Lora' && inMode(undefined, { label: 'Roboto' }) === 'Inter / Roboto / Inter / Roboto' && inMode({ ...NAMED, caption: 'Inter' }, { body: 'Roboto' }) === 'Roboto / Lora / Inter / Lora',
+    `#5997 (d): in a mode with its own body or label font, captions and eyebrows follow that one, and a caption font the brand names stays (${inMode(NAMED, { body: 'Roboto' })}; ${inMode({ ...NAMED, caption: 'Inter' }, { body: 'Roboto' })})`);
+  // (e) Lato has 100, 300, 400, 700 and 900. A followed font moves a weight to the nearest and says so, a listed weight included.
+  const lato = (ty: any): { to: unknown; notes: string[]; refused?: string } => { let t: Theme; try { t = tBrand('follow', ty); } catch (e) { return { to: null, notes: [], refused: (e as Error).message }; } return { to: (t.typography.composites.find((c: any) => c.group === 'caption' && c.weightRole === 'emphasis') as any)?.weightTarget, notes: t.notes.filter((n) => n.includes("so caption 'emphasis' uses 700")) }; };
+  const listed = { weights: { caption: ['default', 'emphasis'] } }, moved = lato({ families: { body: 'Lato', label: 'Lato' }, ...listed });
+  const refused = lato({ families: { body: 'Lato', label: 'Lato', caption: 'Lato' }, ...listed }).refused ?? '';
+  ok(JSON.stringify(moved.to) === '{"role":"strong"}' && moved.notes.length === 1 && /^typography\.weights\.caption: 'emphasis' is 600, and Lato has no 600 weight/.test(refused),
+    `#5997 (e): a caption weight the followed font lacks moves to the nearest and is noted, so a saved brand still opens; with the caption font named it is refused as before (${JSON.stringify(moved)}; ${refused.slice(0, 60)})`);
+  // (f) A style pinned in Inter names the caption's font, so it stays; a variable font stays variable; a stack comes whole.
+  const pinned = got({ families: NAMED, faces: { caption: { default: { family: 'Inter', style: 'Regular' } } } });
+  const more = tBrand('follow', { families: { body: ['Foo', 'Bar', 'serif'], label: 'Lora', variable: { body: true } } }).typography.families.filter((f) => f.group === 'caption' || f.group === 'eyebrow');
+  ok(pinned === 'Source Sans 3 / Lora / Inter / Lora' && more[0]!.stack.join() === 'Foo,Bar,serif' && more[0]!.variable && !more[1]!.variable,
+    `#5997 (f): a caption style pinned in Inter keeps Inter, and a followed font brings its fallback list and its variable flag (${pinned}; ${JSON.stringify(more)})`);
+  // (g) A brand added to another as its modes draws the fonts it draws alone, and writes no lever its own rule already gives.
+  const file = (typography?: object): BrandInput => ({ id: 'one', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, ...(typography ? { typography } : {}) }) as BrandInput;
+  const added = (host?: object, own?: object): [string, string] => { const { input } = addBrandAsModes(file(host), { ...file(own), id: 'two', primary: { l: 0.55, c: 0.18, h: 20 } }); return [facesOf(brandTheme(input), 'two-light'), Object.keys(input.modeLevers?.['two-light']?.families ?? {}).join()]; };
+  const both = added({ families: NAMED }, { families: { body: 'Roboto', label: 'Roboto' } }), plain = added({ families: NAMED }), over = added({ families: { ...NAMED, caption: 'Inter' } }, { families: { body: 'Roboto' } });
+  ok(both.join(' | ') === 'Roboto / Roboto / Roboto / Roboto | display,title,body,label' && plain[0] === 'Inter / Inter / Inter / Inter' && over[0] === 'Roboto / Inter / Roboto / Inter',
+    `#5997 (g): a second brand's captions and eyebrows draw in the fonts they have in its own file (${both.join(' | ')}; ${plain[0]}; ${over[0]})`);
+  // (h) Arabic has its own font for every text type, so the followed fonts change Latin alone.
+  const arabic = (caption?: string): string => buildBrandCss(buildTree(tBrand('follow', { families: { ...NAMED, ...(caption ? { caption } : {}) }, scripts: { arabic: { font: 'Noto Sans Arabic' } } })).tree).split('}').filter((r) => r.includes(':lang(ar)')).join('\n');
+  ok(arabic().includes('type-caption') && arabic() === arabic('Inter'), `#5997 (h): Arabic text is the same whether captions follow the body font or not (${arabic().length} characters of Arabic rules)`);
+  // The command line's note says where a followed font comes from.
+  ok(tBrand('follow', { families: NAMED }).notes.some((n) => n.includes('label Lora, caption Source Sans 3 (follows body), eyebrow Lora (follows label)')) && !tBrand('follow', {}).notes.some((n) => n.includes('(follows')),
+    '#5997 (i): the note that lists the fonts says which one a caption and an eyebrow follow');
+}
 // #5224 (owner decision 2026-12-10, option 1, A): A WEIGHT A KNOWN FACE LACKS. `face-weights.ts` holds the one list
 // (Instrument Serif [400], Lato [100, 300, 400, 700, 900], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
 // name; a DERIVED one (the default set, or a lock) moves to the nearest weight the face has, a tie to the heavier, by
@@ -13343,10 +13390,10 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(fam.body.$value === `{${root}.core.font.typeface.inter}`, 'a category semantic aliases its typeface primitive');
   ok(fam.display.$value === `{${root}.core.font.typeface.poppins}`, 'each category aliases the face it binds');
   ok(fam.body.$extensions.prism3.aliasOf === `${root}.core.font.typeface.inter`, 'the semantic records aliasOf, like every other semantic');
-  // Unset categories take the default face rather than disappearing — the tier is complete by
+  // Unset categories take a face rather than disappearing (caption follows body's here, #5997) — the tier is complete by
   // construction, so every composite has a `font.family.<its group>` to point at.
   ok(Object.keys(fam).length === 7 && fam.caption.$value === `{${root}.core.font.typeface.inter}`,
-    `[#415] every category gets a semantic; an unset one (caption) takes the default face (${Object.keys(fam).join('/')})`);
+    `[#415] every category gets a semantic; an unset one (caption) takes the body's face (${Object.keys(fam).join('/')})`);
 
   // the invariant that matters downstream: resolution is unchanged.
   const full = familyOf(tree, fam.body);

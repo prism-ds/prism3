@@ -36,7 +36,7 @@ export {
   LETTER_SPACING_KEYS, LETTER_SPACING_LADDER, LINE_HEIGHT_KEYS, LINE_HEIGHT_LADDER, LOOP_ROLES,
   OUTLINE_WASH_DEFAULTS, OUTLINE_WASH_STEPS, PAGE_MIN_L, PER_MODE_SIZE_GROUPS, REQUIRED_WEIGHT_ROLES, SHIPPED_GLASS_ROLE,
   SPIN_ROLE, SWEEP_ROLE, TRACKING_SHIFT_KEYS, TYPE_LINK_ALWAYS, TYPE_LINK_DEFAULT, TYPE_LINK_REQUIRED, UNDERLINE_BOUNDS, UNDERLINE_ON_DEFAULT,
-  brandTheme, defaultTypeMode, derivedRungFor, isReservedPalette, refLegacyThemeFrom, normalizeDisabledStrategy, shiftRung, typefaceSlug,
+  brandTheme, defaultTypeMode, derivedRungFor, isReservedPalette, refLegacyThemeFrom, normalizeDisabledStrategy, shiftRung, typefaceSlug, followedGroup,
   weightAvailability,
 } from './theme';
 export type {
