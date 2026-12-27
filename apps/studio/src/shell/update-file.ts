@@ -1656,7 +1656,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const updatable = answered ? updateDefsOf(t2, answered, panelSets, keptSets) : [];
     // #4809: while the update draws the Usage panels group in a file with no `_Doc-block`, the sets step builds the
     // template's sets first (`panelsFirstOf`), and the update checks its sets again after it, since that build moved the file.
-    const first = panelsFirstOf(r.catalog, f, runQueue, r.panels, updatable.filter((id) => panelSets.includes(id)));
+    // #6631: not with Usage panels unticked, though a ticked set the check found stays on its list.
+    const first = panelsFirstOf(r.catalog, f, runQueue, r.panels && t2.panels, updatable.filter((id) => panelSets.includes(id)));
     const runSets = first ?? (runQueue.length ? runOrderOf(f, runQueue, r.panels) : []);
     const steps = stepsOf({ ...t2, update: new Set(updatable) }, f, runSets, first !== null, retireOn, specRun.length > 0);
     const asks = t2.update.size > 0 || (t2.panels && panelRun.length > 0) || keptSets.some((id) => (t2.kept.get(id) ?? 'keep') !== 'keep');
