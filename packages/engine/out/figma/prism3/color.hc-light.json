@@ -441,27 +441,6 @@
       }
     },
     {
-      "name": "pds3/color/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.40392157435417175,
-        "g": 0.4117647111415863,
-        "b": 0.41960784792900085,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/hc-light/color/text/tertiary"
-      },
-      "codeSyntax": {
-        "WEB": "var(--pds3-color-text-tertiary)"
-      }
-    },
-    {
       "name": "pds3/color/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -3768,27 +3747,6 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-text-secondary)"
-      }
-    },
-    {
-      "name": "pds3/color/inverse/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.45490196347236633,
-        "g": 0.4627451002597809,
-        "b": 0.47058823704719543,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/hc-light/color/inverse/text/tertiary"
-      },
-      "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-text-tertiary)"
       }
     },
     {

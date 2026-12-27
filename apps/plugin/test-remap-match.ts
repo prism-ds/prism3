@@ -231,7 +231,7 @@ section('text and shadows — whole styles');
 
 /** What a product screen uses, how much, and the name an older library might have had for it. */
 const SCREEN: readonly [FoundValue['category'], FoundValue['use'], string, number, string][] = [
-  ['color', 'text', 'color/text/primary', 12, 'Text/Default'], ['color', 'text', 'color/text/secondary', 7, 'Text/Muted'], ['color', 'text', 'color/text/tertiary', 2, 'Text/Tertiary'],
+  ['color', 'text', 'color/text/primary', 12, 'Text/Default'], ['color', 'text', 'color/text/secondary', 7, 'Text/Muted'],
   ['color', 'text', 'color/text/danger', 1, 'Text/Error'], ['color', 'text', 'color/text/success', 1, 'Text/Success'], ['color', 'text', 'color/text/link/default', 2, 'Link/Text'],
   ['color', 'text', 'color/interactive/primary/on-fill', 3, 'Button/Primary on fill'],
   ['color', 'icon', 'color/icon/primary', 4, 'Icon/Default'], ['color', 'icon', 'color/icon/secondary', 3, 'Icon/Muted'], ['color', 'icon', 'color/icon/danger', 1, 'Icon/Error'],
@@ -292,7 +292,7 @@ if (process.env.MISSES) for (const [label, f, modes] of places) SCREEN.forEach((
 /** Values older products carry on a light screen, and the roles a person would accept for each. */
 const LEGACY: readonly [string, FoundValue['use'], RegExp][] = [
   ['#111827', 'text', /text\/primary/], ['#1f2937', 'text', /text\/primary/], ['#333333', 'text', /text\/(primary|secondary)/], ['#212529', 'text', /text\/primary/], ['#000000de', 'text', /text\/primary/],
-  ['#4b5563', 'text', /text\/secondary/], ['#666666', 'text', /text\/(secondary|tertiary)/], ['#6b7280', 'text', /text\/(secondary|tertiary)/], ['#6c757d', 'text', /text\/(secondary|tertiary)/], ['#757575', 'text', /text\/tertiary|placeholder/], ['#9ca3af', 'text', /text\/tertiary|placeholder|disabled/],
+  ['#4b5563', 'text', /text\/secondary/], ['#666666', 'text', /text\/secondary/], ['#6b7280', 'text', /text\/secondary/], ['#6c757d', 'text', /text\/secondary/], ['#757575', 'text', /text\/secondary|placeholder/], ['#9ca3af', 'text', /text\/secondary|placeholder|disabled/],
   ['#dc2626', 'text', /danger|destructive/], ['#b91c1c', 'text', /danger|destructive/], ['#d32f2f', 'text', /danger|destructive/], ['#15803d', 'text', /success/], ['#2e7d32', 'text', /success/],
   ['#ffffff', 'frame', /(background|foreground)\//], ['#f9fafb', 'frame', /(background|foreground)\//], ['#f3f4f6', 'frame', /(background|foreground)\//], ['#f5f5f5', 'frame', /(background|foreground)\//], ['#fafafa', 'frame', /(background|foreground)\//], ['#fef2f2', 'frame', /danger-subtle/],
   ['#e5e7eb', 'stroke', /border\/(primary|secondary|tertiary)/], ['#d1d5db', 'stroke', /border\//], ['#cccccc', 'stroke', /border\//], ['#e0e0e0', 'stroke', /border\//], ['#dee2e6', 'stroke', /border\//],

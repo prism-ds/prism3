@@ -3170,7 +3170,7 @@ const stopped = (e) => {
 // =============================================================================================
 if (runs('8')) console.log(`\n#5095 S2 — the verdict opens Color › Contrast; Tokens is a rail area; no Inspect\n${'='.repeat(78)}`);
 /** The verdict, as the owner decided it (v4 review Q2, v5 Q2) and concept v6 words it: literals. */
-const VERDICT_LINE = 'All 1992 pairs at or above floor';   // 1992 since #5483: Neutral's six washes, 249 a mode; 1944 since #5792: a button's hover and pressed labels are gated, 243 a mode; 1896 since #6057: each other ground a role is held on is a pair, 237 a mode; 1696 since #4472 phase 3: Brand B's generated HC light and HC dark, eight modes of 212; 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
+const VERDICT_LINE = 'All 1976 pairs at or above floor';   // 1976 since #6693: two text roles left each of the 8 modes, 247 a mode; 1992 since #5483: Neutral's six washes, 249 a mode; 1944 since #5792: a button's hover and pressed labels are gated, 243 a mode; 1896 since #6057: each other ground a role is held on is a pair, 237 a mode; 1696 since #4472 phase 3: Brand B's generated HC light and HC dark, eight modes of 212; 1272 since #5564: the caret and its inverse twin, six modes of 212; 1260 since #5196: the control track, six modes of 210; 1254 since #4472: Brand B is a brand, light and dark, six modes of 209;   // 1145 until #5185 slice B made the 20 subtle inks opt-in (off in the default theme); 1115 until #5185 slice E (the solid-tint wash's 6 gated hover fills per mode); 1205 until #4604 (Hover fill None) dropped the 18 gated wash roles per mode; 964 until #1729 added Brand B, a fifth mode of 241; 956 until #2750 rated disabled.border and its inverse; 884 until #3346 added the 18 selection-mark roles per mode
 /** #5095 S2: the verdict's name, approved by the owner, 2026-12-08 (it read "Verdict: <line>. Open Inspect, Contrast"). */
 const VERDICT_NAME = `Verdict: ${VERDICT_LINE}. Open Contrast`;
 if (runs('8')) {
@@ -5788,7 +5788,7 @@ const DARK_OFF_TITLE = 'Turn off Dark and high contrast dark';
 // 1272 since #5564: the caret and its inverse twin, 212 per mode: 424 leave, 848 stay.
 // 1696 since #4472 phase 3: Brand B's HC dark goes with the file's, so dark, HC dark and it leave, 636, and 1060 stay.
 // 1944 since #6057 and #5792, 243 a mode: 729 leave and 1215 stay.
-const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 747 pairs leave the contrast check (1992 becomes 1245).';
+const DARK_OFF_LINE = 'High contrast dark follows dark, so it turns off too. The two modes’ 741 pairs leave the contrast check (1976 becomes 1235).';
 const persisted = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('prism3:brandInput'))?.input ?? null; } catch { return null; } });
 const modeRadios = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]')].map((b) => b.dataset.mode));
 /** The default theme without Brand B (#1729): its two modes (#4472) removed on Brand, each through its confirm, so a case
@@ -5920,7 +5920,7 @@ for (const host of ['web', 'figma']) {
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="mode-control"] [data-p3="mode-option"]').length === 2);
   const hcd = await checkState(page, '[data-p3="mode-on-hc-dark"]');
   const verdictNow = await page.evaluate(() => document.querySelector('[data-p3="verdict-tip"]')?.textContent);
-  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 1245 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
+  ok(JSON.stringify(await modeRadios(page)) === '["light","hc-light"]' && verdictNow === 'All 1235 pairs at or above floor', `Q3: confirming turns off dark and high contrast dark, so the file's own brand has two segments (modes ${await modeRadios(page)}, verdict "${verdictNow}")`);
   ok(hcd?.checked === 'false' && hcd.locked && hcd.note === 'Off while dark is off: it follows dark.', `Q3: high contrast dark stays off and locked while dark is off, and says why (${JSON.stringify(hcd)})`);
   // A locked check keeps its focus stop (aria-disabled), so it is activated the way a keyboard user would:
   // Playwright refuses a click on an aria-disabled element, which is itself the pointer half of the claim.
@@ -6452,7 +6452,8 @@ const FILL_ROW_ROLES = [...SEM_FILL.map((s) => `foreground.${s}`), ...SEM_FILL.m
 // are not drawn. They are `SUBTLE_INK_ROW_ROLES`, which 18-readonly holds at zero rows and 18-s4d draws by switching them on.
 const inks = (p) => [...TIERS3.map((t) => `${p}.${t}`), ...SEM_INK.map((s) => `${p}.${s}`)];
 const SUBTLE_INK_ROW_ROLES = ['text', 'inverse.text', 'icon', 'inverse.icon'].flatMap((p) => SEM_INK.map((s) => `${p}.${s}-subtle`));
-const TEXT_ROW_ROLES = [...inks('text'), ...inks('inverse.text')];
+// Text has no third tier since #6693.
+const TEXT_ROW_ROLES = [...inks('text'), ...inks('inverse.text')].filter((r) => !r.endsWith('text.tertiary'));
 // =============================================================================================
 // WHAT COUNTS AS A CONTROL in a read-only check (#1991): a derived mode's, or a read-only row's. `button, select, input` alone missed any
 // non-native control: a `[role=switch]`, a `[contenteditable]`, any `[tabindex]` element with a click handler
@@ -6665,9 +6666,12 @@ for (const host of ['web', 'figma']) {
   // follows, the twin named by the engine's rule (\`text\` for \`icon\`), restated here; the note and the button, APPROVED copy.
   // By its plain name since #5484: "primary text", "text on brand". `test-fills-input.ts` holds the role itself.
   const twin = (r) => { const k = r.split('.').pop(), side = r.startsWith('inverse.') ? ', inverse' : ''; return (k.startsWith('on-') ? `text on ${k.slice(3)}` : k.endsWith('-subtle') ? `${k.slice(0, -'-subtle'.length)} text, subtle` : `${k} text`) + side; };
-  const badLock = ICON_ROW_ROLES.filter((r) => { const b = c.icons.find((x) => x.role === r); return !b || !b.disabled || b.text !== `Follows ${twin(r)}`; });
-  ok(c.icons.length === ICON_ROW_ROLES.length && badLock.length === 0, `${host}: paired, each of the ${ICON_ROW_ROLES.length} icon rows is locked and names its text color${badLock.length ? ` — not: ${badLock.slice(0, 4).map((r) => `${r} ${JSON.stringify(c.icons.find((x) => x.role === r))}`).join(', ')}` : ''}`);
-  ok(c.pairNote === 'Icons follow their text color. Unpair them to set icons on their own.' && c.unpair === 'Unpair icons from text', `${host}: the Icon section's note and button are the approved copy — read ${JSON.stringify([c.pairNote, c.unpair])}`);
+  // #6693: `icon.tertiary` has no text role to follow, so its two rows edit while the rest are locked. DRAFT words in the note.
+  const free = c.icons.filter((x) => !x.disabled).map((x) => x.role);
+  ok(JSON.stringify(free) === '["icon.tertiary","inverse.icon.tertiary"]', `${host}: paired, only the tertiary icon rows edit — read ${JSON.stringify(free)}`);
+  const badLock = ICON_ROW_ROLES.filter((r) => !free.includes(r)).filter((r) => { const b = c.icons.find((x) => x.role === r); return !b || !b.disabled || b.text !== `Follows ${twin(r)}`; });
+  ok(c.icons.length === ICON_ROW_ROLES.length && badLock.length === 0, `${host}: paired, each of the other ${ICON_ROW_ROLES.length - 2} icon rows is locked and names its text color${badLock.length ? ` — not: ${badLock.slice(0, 4).map((r) => `${r} ${JSON.stringify(c.icons.find((x) => x.role === r))}`).join(', ')}` : ''}`);
+  ok(c.pairNote === 'Icons follow their text color, except tertiary. Unpair them to set icons on their own.' && c.unpair === 'Unpair icons from text', `${host}: the Icon section's note and button are the approved copy — read ${JSON.stringify([c.pairNote, c.unpair])}`);
   // Jump links (Q49): one per section, each to its own section, in order.
   ok(JSON.stringify(c.jumps.map((j) => j.text)) === JSON.stringify(c.jumps.map((j) => j.to)) && c.jumps.length === 10, `${host}: a jump link to each of the 10 sections, each naming its target — read ${JSON.stringify(c.jumps)}`);
   ok(JSON.stringify([...c.fieldRows].sort()) === JSON.stringify([...FIELD_ROW_ROLES].sort()), `${host}: the Fields section holds exactly the emitted field roles' rows — holds ${JSON.stringify(c.fieldRows)}`);
@@ -6750,8 +6754,8 @@ for (const host of ['web', 'figma']) {
   const WANT_FLOOR = {
     head: 'Contrast background', label: 'Measured on', sub: 'A setting, not a token', info: false,
     // #5185: DRAFT for the owner, both lines (the old ones counted the colors as every text color, and named too few of the rest).
-    line: 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.',
-    groups: [['links', 'Links (10)', true], ['status', 'Brand and status text, icons (10)', true], ['secondary', 'Secondary and tertiary text, placeholder (5)', true],
+    line: 'The background the 47 colors below are checked against. A step further from the page moves them too. Auto is the second page background.',
+    groups: [['links', 'Links (10)', true], ['status', 'Brand and status text, icons (10)', true], ['secondary', 'Secondary text, placeholder (4)', true],
       ['disabled', 'Disabled text, icon and border (3)', true], ['bold', 'Bold fills (5)', true], ['buttons', 'Button fills (15)', true]],
     // #5185 slice B: the default brand has no subtle inks (opt-in), so the line names none; the "and subtle" variant is
     // held in the #5185 section, with the switch on.
@@ -7170,7 +7174,7 @@ const fillsControls = (page) => page.evaluate(DERIVED_CONTROLS, [FILLS_SCOPE, DE
 const DERIVED_CONTROLS_FLOOR = 140;
 /** RX1 A's "way to" link on this page (#3093): it edits nothing, so a derived mode leaves it live. */
 const FILLS_STAYS_LIVE = ['raised-surface-link'];
-/** At least this many of them enabled in Light: all but the 31 icon rows locked while paired. 114 measured. */
+/** At least this many of them enabled in Light: all but the 29 icon rows locked while paired. 114 measured. */
 if (runs('18-s4d')) {
 const LIGHT_ENABLED_FLOOR = 110;
 for (const host of ['web', 'figma']) {
@@ -7399,7 +7403,7 @@ const ICON_SECTION = () => {
     pairDisabled: q('[data-p3="icons-pair"]')?.matches(':disabled') ?? null, dialogs: document.querySelectorAll('[data-p3="icons-pair-confirm"]').length,
   };
 };
-const PAIRED_NOTE = 'Icons follow their text color. Unpair them to set icons on their own.';
+const PAIRED_NOTE = 'Icons follow their text color, except tertiary. Unpair them to set icons on their own.';
 const UNPAIRED_NOTE = 'Icons are set on their own. Pair them to follow their text color again.';
 for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900, query: host === 'web' ? '?p3-test-hooks' : '' });
@@ -16118,7 +16122,7 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="verdict"]')?.dataset.state === 'fail', null, { timeout: 5000 }).catch(() => {});
         const c1 = await page.evaluate(CONTRAST_PROBE);
         const lead = /^(\d+) of \d+ below floor, \d+ modes?$/.exec(c1.tip ?? '');
-        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1992 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
+        ok(c1.state === 'fail' && c1.warn && !c1.check && (host === 'web' ? c1.tip === '2 of 1976 below floor, 2 modes' && c1.count === '2' : !!lead && c1.count === lead[1]),
           `${where}: Contrast: pairs below floor, so its mark is the warning glyph and the count below floor (${JSON.stringify(c1)})`);
         ok(c1.name === `Verdict: ${c1.tip}. Open Contrast`, `${where}: Contrast keeps its name, the full line ("${c1.name}")`);
 
@@ -34698,7 +34702,7 @@ console.log(`\n#5185 slice D — studio copy and preview: no mode line, Page bac
 // two lines as drafted, the underline at a literal 5% thickness and 25% offset of the specimen button's 13px, the Type
 // sections' titles. ACTUAL is the DOM, and border.tertiary's worst ratio is measured from the committed emission's hexes.
 const MODE_LINE_5185 = /the mode the preview shows/;
-const FLOOR_LINE_5185 = 'The background the 48 colors below are checked against. A step further from the page moves them too. Auto is the second page background.';
+const FLOOR_LINE_5185 = 'The background the 47 colors below are checked against. A step further from the page moves them too. Auto is the second page background.';
 // Both variants of the "not checked" line (owner-approved 2026-12-09): subtle inks are opt-in (#5185 slice B), so the
 // default brand reads the first, and the second only with the Subtle text and icons switch on.
 const FLOOR_NOT_5185 = 'Primary text and icons, button text and every other border are measured on a page background instead. Text and icons on a fill are measured on that fill.';
@@ -37241,7 +37245,7 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
       if (before) ok(differs(before, picked).every((k) => k.startsWith(`overrides.${mode}.text.secondary.`)), `${where}: #5484 ${kind}: the pick writes that row in that mode (${differs(before, picked)})`);
       // A second pick, so Reset has another to leave alone.
       await hooks.click(page.locator('[data-p3="step-picker-close"]'));
-      const other = page.locator('[data-p3="levers-pane"] .p3-pick[data-role="text.tertiary"]');
+      const other = page.locator('[data-p3="levers-pane"] .p3-pick[data-role="text.brand"]');
       await hooks.click(other);
       await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="400"]'));
       await hooks.click(page.locator('[data-p3="step-picker-close"]'));
@@ -39229,7 +39233,7 @@ console.log(`\n#6057, #6062, #6041 — the verdict, the levers and the file name
 //   · `brandDensity` reading the brand's field → `#6062 web … Density shows Spacious …`;
 //   · `choice` ignoring a press on the option shown → `#6062 web … pressing Spacious stores it …`;
 //   · `takeIdFromName` never moving the id → `#6041 … every file is named acme …`.
-const SLIDER_LINE = '1 of 1992 below floor, 1 mode';
+const SLIDER_LINE = '1 of 1976 below floor, 1 mode';
 const FROM_GENEROUS = 'Auto · set by the personality word “generous”', FROM_BOLD = 'Auto · set by the personality word “bold”';
 for (const host of ['web', 'figma']) {
   const where = `${host} light 1280`;
@@ -39248,7 +39252,7 @@ for (const host of ['web', 'figma']) {
     await hooks.click(page.locator('[data-p3="contrast-filter-below"]'));
     const tiles = await page.locator('[data-p3="contrast-tile"]').evaluateAll((ns) => ns.map((n) => n.getAttribute('aria-label')));
     ok(JSON.stringify(tiles) === JSON.stringify(['track.fill on interactive.neutral.indicator.rest, 1.00 of 3.00, Below floor']), `#6057 ${where}: By ground, Below floor lists the slider's track under its bar, 1.00 of 3 (${JSON.stringify(tiles)})`);
-    ok(await page.locator('[data-p3="contrast-mode-chip-light"]').textContent() === 'Light 248/249', `#6057 ${where}: Light's chip counts it`);
+    ok(await page.locator('[data-p3="contrast-mode-chip-light"]').textContent() === 'Light 246/247', `#6057 ${where}: Light's chip counts it`);
     await hooks.click(page.locator('[data-p3="contrast-tile"]'));
     await hooks.click(page.locator('[data-p3="contrast-filter-all"]'));
     await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
