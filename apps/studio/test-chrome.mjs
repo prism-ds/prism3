@@ -16416,6 +16416,9 @@ const DISABLED_READ = (sel) => {
   return {
     tag: n.tagName.toLowerCase(), cls: n.getAttribute('class') ?? '', hook: n.getAttribute('data-p3'), checked: n.getAttribute('aria-checked'),
     off: n.matches(':disabled') || n.getAttribute('aria-disabled') === 'true',
+    // The outline is a second line a picked chip draws (#5484): the style, or null when none draws.
+    outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && !n.matches(':focus-visible') ? `${cs.outlineStyle} ${cs.outlineColor}` : null,
+    pickedChip: n.matches('.p3-chip-one[aria-pressed="true"]'),
     fill: cs.backgroundColor, ink: cs.color, edges: side.map((x) => [cs[`border${x}Color`], cs[`border${x}Style`], parseFloat(cs[`border${x}Width`])]),
     labels: inside.filter((e) => drawn(e) && !e.closest('svg') && [...e.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())).map((e) => getComputedStyle(e).color),
     glyphs: [...n.querySelectorAll('svg.p3-ico')].filter(drawn).map((g) => getComputedStyle(g).color),
@@ -16616,6 +16619,9 @@ for (const host of ['web', 'figma']) {
       const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
       let buttons = 0, controls = 0;
       const bad = [], dashed = [];
+      // #5484: a disabled picked chip draws no outline either; counted, so a sweep that met no such chip fails.
+      let heldChips = 0;
+      const outlinedChips = [];
       // #2366: the held segmented choices, each by its hook, against the .p3-mode mapping (checked: outline; others: text).
       const choices = [], badChoices = [];
       for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components']) {   // #4812; #4804: Contrast
@@ -16640,6 +16646,7 @@ for (const host of ['web', 'figma']) {
           }
           if (!/\bp3-(btn|vpick)\b/.test(r.cls)) continue;
           buttons++;
+          if (r.pickedChip) { heldChips++; if (r.outline) outlinedChips.push(`${place} ${r.hook ?? r.cls}: ${r.outline}`); }
           const v = skinVerdict(r, scheme);
           if (!v.pass) bad.push(`${place} ${r.hook ?? r.cls} (${v.appearance}): ${JSON.stringify(v.drew)}`);
         }
@@ -16654,6 +16661,8 @@ for (const host of ['web', 'figma']) {
       console.log(`  ${where}: ${controls} disabled controls read, ${buttons} of them buttons`);
       ok(buttons >= DERIVED_OFF_FLOOR, `${where}: HC light switched off ${buttons} chrome buttons across the places (floor ${DERIVED_OFF_FLOOR})`);
       ok(bad.length === 0, `${where}: every disabled chrome button draws its appearance's Prism3 disabled roles (${buttons} read)${bad.length ? ` — ${bad.slice(0, 4).join(' | ')}` : ''}`);
+      ok(heldChips > 0 && outlinedChips.length === 0,
+        `#5484 ${where}: a disabled picked chip draws no outline (${heldChips} read)${outlinedChips.length ? ` — ${outlinedChips.slice(0, 4).join(' | ')}` : ''}`);
       // #2366 (owner decision A): the levers' segmented choices a derived mode holds draw the .p3-mode mapping (#2321): the
       // checked one the held-selected skin (#4803: a gray fill, the hairline edge, the live ink), the others its text skin. Named, so Type's scale, Shape's density and
       // Depth & motion's tempo are each read.
