@@ -24,7 +24,8 @@ import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { AGENT_PROTOCOL_VERSION } from './src/agent-protocol';
-import { SCRIM_BACKDROPS } from './src/scrim-backdrops';
+import { EARLIER_SCRIM, SCRIM_BACKDROPS, SCRIM_DEF } from './src/scrim-backdrops';
+import { earlierLoneName } from './src/member-baseline';
 import { materializeForBrand } from './src/brand-def';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
 import { startRun, record, currentOf } from '../studio/src/state/build-queue';
@@ -199,6 +200,7 @@ await whole('has Scrim', held.results);
 await setUp('earlier name');
 await runOf(['scrim']);
 comps('scrim')[0].name = 'scrim/Component';
+ok(EARLIER_SCRIM === 'scrim/Component' && earlierLoneName(SCRIM_DEF) === EARLIER_SCRIM, `#6744 earlier name/same: the build's walk and the draw look for one name (${EARLIER_SCRIM}, ${earlierLoneName(SCRIM_DEF)})`);
 const earlier = await runOf(['dialog']);
 ok(!earlier.results[0]?.alsoBuilt?.includes('scrim') && comps('scrim').length === 0 && comps('scrim/Component').length === 1 && scrimsDrawn() === 48, `#6744 earlier name: no second Scrim beside one an earlier build named, and Dialog has its scrims (${scrimsDrawn()}; ${JSON.stringify(earlier.results[0]?.alsoBuilt)})`);
 

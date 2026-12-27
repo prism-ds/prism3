@@ -33,5 +33,9 @@ export const SCRIM_BACKDROPS: Readonly<Record<string, { axis: string; reach: Rea
   dialog: { axis: 'placement', reach: { center: [BACKDROP_PAD, BACKDROP_PAD, BACKDROP_PAD, BACKDROP_PAD], bottom: [BACKDROP_PAD, 0, 0, 0], end: [0, 0, 0, BACKDROP_PAD] } },
 };
 
+/** Scrim's name in a file built before #6201: `earlierLoneName(SCRIM_DEF)`, written out so the panel doesn't carry the module
+ *  that makes it (`member-baseline.ts`). `test-scrim-order.ts` holds the two equal. */
+export const EARLIER_SCRIM = 'scrim/Component';
+
 /** The sets a build of `id` adds first because the canvas draws them behind it: Scrim, for each set named above. */
 export const drawnOver = (id: string): readonly string[] => (SCRIM_BACKDROPS[id] ? [SCRIM_DEF] : []);

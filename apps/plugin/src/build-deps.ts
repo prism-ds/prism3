@@ -36,7 +36,7 @@
  */
 import { formerDefIds, sourceIdOf } from '@prism3/engine';
 import type { AnatomyPlan, ComponentDef } from '@prism3/engine/components';
-import { drawnOver } from './scrim-backdrops';
+import { drawnOver, EARLIER_SCRIM } from './scrim-backdrops';
 
 /** The one host call this module makes — the executor's own criteria search. */
 export type DepHost = { root: { findAllWithCriteria(criteria: { types: string[] }): readonly { name?: string }[] } };
@@ -70,13 +70,6 @@ export const setNameOf = (name: string): string => /^(?:_?rtl\/)?[^/]*/.exec(nam
  *  rename ledger holds the one copy, since it reads a set's entries by it (#6529). */
 export { sourceIdOf };
 
-/**
- * THE NAME AN EARLIER BUILD LEFT A DEF WITH NO AXES UNDER (#6201). Such a def (Scrim) builds one component named by its id
- * alone, but the executor formed that name by reading back the empty one it had written, and Figma answers an empty name
- * with the type's own, `Component`. So a file built before the fix holds `scrim/Component`.
- */
-export const earlierLoneName = (id: string): string => `${id}/Component`;
-
 /** A snapshot of every COMPONENT and COMPONENT_SET name in the file — one document-wide search. */
 export const presentNames = (host: DepHost): Set<string> =>
   new Set(host.root.findAllWithCriteria({ types: ['COMPONENT', 'COMPONENT_SET'] }).map((n) => n.name ?? ''));
@@ -95,7 +88,7 @@ export const missingDependencies = (
   const order: Dependency[] = [];
   const visit = (def: ComponentDef, path: string[]): void => {
     // #6744: a Scrim an earlier build left as `scrim/Component` (#6201) is there too: the canvas draws from it.
-    const behind = drawnOver(def.id).filter((t) => !ctx.present(earlierLoneName(t)));
+    const behind = drawnOver(def.id).filter(() => !ctx.present(EARLIER_SCRIM));
     for (const target of [...behind, ...planTargets(ctx.project(def))]) {
       const dep = defForTarget(target, ctx.defs);
       if (!dep || dep.id === def.id || ctx.present(target)) continue;
