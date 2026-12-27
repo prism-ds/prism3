@@ -12,11 +12,14 @@
  * BOUND, SO A THEME MOVES IT LIVE (Q?3 A). The frame's fill binds `<root>/color/background/primary`; the name's ink
  * `<root>/color/text/brand`, the subtitle's and the version's `<root>/color/text/secondary`. Every one holds 4.5:1 on
  * that ground in every example brand and mode (`test-cover-frame.ts` measures it), though the name, at 120 px, would
- * need only 3:1. The name's family and style bind
- * `<root>/core/font/family/display` and `…/style/display/strong`, the other two texts' the body pair. No text style:
- * the largest is 120 px, 20 px on a 320 px card. A file with no such variable yet gets placeholders, bound by the
- * first Update that finds the variable, and only while the placeholder is still there (`furniture-templates.ts`'s
- * `bindBackdrop` rule): a fill or font a designer changed is theirs.
+ * need only 3:1. A file with no such variable yet gets placeholders,
+ * bound by the first Update that finds the variable, and only while the placeholder is still there
+ * (`furniture-templates.ts`'s `bindBackdrop` rule): a fill or font a designer changed is theirs.
+ *
+ * THE TYPE IS THE BRAND'S TEXT STYLES (#6684, owner decision 2026-12-26): the name in the display style nearest 128 px, the
+ * subtitle in the title style nearest 40 px, the version in the body style nearest 28 px. A file without one takes the
+ * group's font by its variables, then Inter (`brand-type.ts`), and the next Update gives it the style once there is one. A
+ * name too long for the cover takes the next smaller display size, until it fits (`dress`).
  *
  * THE LOGO SLOT (Q4 A, #2891). An empty frame named "Logo", top-right, tagged `cover-part` = `logo`. Update never reads
  * or writes inside it, and `coverPrint` leaves it out, so a logo pasted into it is not a hand edit: the name and the
@@ -34,21 +37,25 @@
  *
  * WHY ITS OWN FINGERPRINT, not the style guide's `fingerprintOf`: that one reads each text's font and size, and a bound
  * display face moves both whenever Apply Theme changes the family, so every theme change would read as a hand edit.
- * `coverPrint` reads a bound font by its variable and leaves text geometry out; the version's characters are left out
+ * `coverPrint` reads a text in a style by the style, a bound font by its variable, and leaves text geometry out; the version's characters are left out
  * too, since the Update writes them, and so is the logo slot, whatever it holds.
  *
  * A COVER IS DRAWN WHOLE OR NOT AT ALL (#5815). Every font it takes is loaded before the first layer is made (`loadFaces`),
  * so the draw never waits, and closing the plugin can't leave half of one. A write Figma refuses takes back every layer
- * the draw made, and a first-design cover being redrawn stays as it was.
+ * the draw made, and a first-design cover being redrawn stays as it was. A text style can be given only with a wait, so the
+ * texts are drawn in their styles' values, recorded by those (`byFace`), and given the styles after: closed in between, the
+ * cover is whole, reads as unedited, and the next run finishes it.
  *
  * THE THUMBNAIL. Set only while `getFileThumbnailNodeAsync()` is Figma's default (`null`). A frame the designer chose
  * is never replaced, and the result names it.
  *
- * HELD FOR THE OWNER: every number here is the approved wireframe's (#2915, direction A): the name at 120 px, 110 %
- * leading, −1 % tracking, wrapping inside a 240 px inset; the subtitle 28 px under it at 36 px; the pair centered on
- * the frame; the version at 28 px and the 200 × 72 logo slot, each 96 px in from its corner.
+ * HELD FOR THE OWNER: every number here is the approved wireframe's (#2915, direction A), but for the two sizes #6684 set:
+ * the name at 128 px, wrapping inside a 240 px inset; the subtitle 28 px under it at 40 px; the pair centered on the frame;
+ * the version at 28 px and the 200 × 72 logo slot, each 96 px in from its corner. The leading and tracking below are for a
+ * text in no style.
  */
 import { ENGINE_VERSION } from '@prism3/engine';
+import { attach, brandType, byTail, layerKey, loadLooks, looksFor, stylesOf, wear, type BrandType, type Face, type Look, type Styles, type TypeApi, type Want } from './brand-type';
 import { REGULAR, SEMIBOLD, fontKey, solid, type FNode, type FileComponentsApi } from './file-components';
 import { fnv } from './style-guide';
 import { ABOUT_NAME, ABOUT_ONLY_CHECK, ABOUT_ONLY_DONE, coverPage as aboutCoverPage } from './about-frame';
@@ -68,14 +75,18 @@ export const COVER_HEIGHT = 1080;
 export const TEXT_INSET = 240;
 /** The version and the logo slot sit this far in from their corners. */
 export const EDGE_INSET = 96;
-export const NAME_SIZE = 120;
+export const NAME_SIZE = 128;
 /** Space between the name and the subtitle, in px. */
 export const NAME_GAP = 28;
-export const SUBTITLE_SIZE = 36;
+export const SUBTITLE_SIZE = 40;
 export const VERSION_SIZE = 28;
 export const LOGO_WIDTH = 200;
 export const LOGO_HEIGHT = 72;
 export const LOGO_NAME = 'Logo';
+/** The name's smaller sizes where the file has no display style to step down to. */
+const NAME_STEPS = [96, 72, 56, 40] as const;
+/** The tallest the name stands: clear of the logo slot's band and the same below, its subtitle under it. */
+const NAME_TALLEST = COVER_HEIGHT - 2 * (EDGE_INSET + LOGO_HEIGHT) - NAME_GAP - 1.3 * SUBTITLE_SIZE;
 /** What the subtitle reads when drawn (Q2 A). DRAFT wording: it joins the wording pass. */
 export const COVER_SUBTITLE = 'Design system';
 /** Space between the cover and what a non-empty Cover page already holds, in px (the About frame's gap). */
@@ -85,8 +96,6 @@ export const COVER_GAP = 40;
 export const GROUND_VARIABLE = 'color/background/primary';
 export const NAME_INK_VARIABLE = 'color/text/brand';
 export const TEXT_INK_VARIABLE = 'color/text/secondary';
-export const WORDMARK_FONT_VARIABLES = { family: 'core/font/family/display', style: 'core/font/style/display/strong' } as const;
-export const BODY_FONT_VARIABLES = { family: 'core/font/family/body', style: 'core/font/style/body/default' } as const;
 /** The placeholders until the theme's variables exist. */
 export const GROUND_PLACEHOLDER = '#FFFFFF';
 export const NAME_INK_PLACEHOLDER = '#3D3A4D';
@@ -138,7 +147,9 @@ export type CNode = FNode & {
   textAlignHorizontal?: unknown;
   getSharedPluginData?(ns: string, key: string): string;
   setSharedPluginData?(ns: string, key: string, value: string): void;
+  readonly textStyleId?: unknown;
   setBoundVariable?(field: string, variable: unknown): void;
+  setTextStyleIdAsync?(id: string): Promise<void>;
   remove?(): void;
 };
 export type CoverPage = { readonly name?: string; readonly children: readonly CNode[]; appendChild(child: unknown): void };
@@ -150,18 +161,16 @@ export interface CoverVariables {
 }
 export type CoverApi = Pick<FileComponentsApi, 'createFrame' | 'createText' | 'loadFontAsync'> & {
   variables?: CoverVariables;
+  getLocalTextStylesAsync?(): Promise<readonly unknown[]>;
   getFileThumbnailNodeAsync?(): Promise<unknown>;
   setFileThumbnailNodeAsync?(node: unknown): Promise<void>;
 };
 
-/** Each text part's look: its layer name, ink, face and fallback face, and its size, leading and tracking (in %). */
-const TEXT_PARTS: Record<CoverPart, {
-  layer: string; ink: string; placeholder: string; font: { family: string; style: string }; fallback: { family: string; style: string };
-  size: number; leading: number; tracking: number;
-}> = {
-  brand: { layer: 'Name', ink: NAME_INK_VARIABLE, placeholder: NAME_INK_PLACEHOLDER, font: WORDMARK_FONT_VARIABLES, fallback: SEMIBOLD, size: NAME_SIZE, leading: 110, tracking: -1 },
-  subtitle: { layer: 'Subtitle', ink: TEXT_INK_VARIABLE, placeholder: TEXT_INK_PLACEHOLDER, font: BODY_FONT_VARIABLES, fallback: REGULAR, size: SUBTITLE_SIZE, leading: 130, tracking: 2 },
-  version: { layer: 'Version', ink: TEXT_INK_VARIABLE, placeholder: TEXT_INK_PLACEHOLDER, font: BODY_FONT_VARIABLES, fallback: REGULAR, size: VERSION_SIZE, leading: 120, tracking: 2 },
+/** Each text part's look: its layer name, ink, the brand type it wants, and its face, leading and tracking (in %) in no style. */
+const TEXT_PARTS: Record<CoverPart, { layer: string; ink: string; placeholder: string; want: Want; fallback: Face; leading: number; tracking: number }> = {
+  brand: { layer: 'Name', ink: NAME_INK_VARIABLE, placeholder: NAME_INK_PLACEHOLDER, want: { group: 'display', px: NAME_SIZE, weight: 'bold' }, fallback: SEMIBOLD, leading: 110, tracking: -1 },
+  subtitle: { layer: 'Subtitle', ink: TEXT_INK_VARIABLE, placeholder: TEXT_INK_PLACEHOLDER, want: { group: 'title', px: SUBTITLE_SIZE, weight: 'bold' }, fallback: REGULAR, leading: 130, tracking: 2 },
+  version: { layer: 'Version', ink: TEXT_INK_VARIABLE, placeholder: TEXT_INK_PLACEHOLDER, want: { group: 'body', px: VERSION_SIZE, weight: 'regular' }, fallback: REGULAR, leading: 120, tracking: 2 },
 };
 const PART_ORDER: readonly CoverPart[] = ['brand', 'subtitle', 'version'];
 
@@ -216,6 +225,8 @@ const boundId = (n: CNode, field: string): string => {
   const b = n.boundVariables?.[field];
   return (Array.isArray(b) ? b : [b]).map((a) => (a as { id?: unknown } | undefined)?.id).filter((id) => typeof id === 'string').join();
 };
+/** The text style a text is in, or ''. */
+const styleId = (n: CNode): string => (typeof n.textStyleId === 'string' && typeof n.fontName !== 'symbol' ? n.textStyleId : '');
 const font = (n: CNode): string => {
   const f = n.fontName as { family?: unknown; style?: unknown } | symbol | undefined;
   return f && typeof f === 'object' ? `${String(f.family)} ${String(f.style)}` : typeof f === 'symbol' ? 'mixed' : '';
@@ -223,13 +234,13 @@ const font = (n: CNode): string => {
 
 /**
  * THE COVER'S FINGERPRINT: what a designer would change, read off the frame. Every node in order, with its type, name,
- * visibility, tag, place, fills and strokes (a bound paint by its variable's id), and for a text its characters, size,
- * and font (a bound family or style by its variable's id). Not in it: the frame's own place (a designer may move it),
+ * visibility, tag, place, fills and strokes (a bound paint by its variable's id), and for a text its characters and its
+ * text style, or in none its size and font (a bound family or style by its variable's id). Not in it: the frame's own place (a designer may move it),
  * a text's size on the canvas (a new display face moves it), the version's characters (the Update writes them), and
  * the logo slot, itself or anything in it (Q4 A: a logo pasted there is not an edit). `byFace` reads every font by its
- * face, as each cover drawn before #6185 was recorded. `going` are layers about to be removed, left out. A text of mixed fonts reads as mixed, whatever its runs still bind.
+ * face, as each cover drawn before #6185 was recorded, and one whose styles aren't on yet. `going` are layers about to be removed, left out. `as`: texts read as in these styles. A text of mixed fonts reads as mixed, whatever its runs still bind.
  */
-export const coverPrint = (frame: CNode, byFace = false, going: readonly CNode[] = []): string => {
+export const coverPrint = (frame: CNode, byFace = false, going: readonly CNode[] = [], as?: Styles): string => {
   const parts: string[] = [];
   const walk = (n: CNode, depth: number): void => {
     if (depth > 0 && isSlot(n)) return;
@@ -237,7 +248,7 @@ export const coverPrint = (frame: CNode, byFace = false, going: readonly CNode[]
     const at = depth === 0 ? `${Math.round(n.width ?? 0)}x${Math.round(n.height ?? 0)}`
       : text ? `${Math.round(n.x ?? 0)},${Math.round(n.y ?? 0)}` : `${Math.round(n.x ?? 0)},${Math.round(n.y ?? 0)},${Math.round(n.width ?? 0)}x${Math.round(n.height ?? 0)}`;
     const by = (field: string, face: string): string => { const id = byFace || typeof n.fontName === 'symbol' ? '' : boundId(n, field); return id ? `@${id}` : face; };
-    const typeface = text ? [by('fontFamily', font(n).split(' ')[0]), by('fontStyle', font(n)), String(n.fontSize ?? '')].join('/') : '';
+    const style = as?.get(layerKey(n)) ?? styleId(n), typeface = !text ? '' : style && !byFace ? `style:${style}` : [by('fontFamily', font(n).split(' ')[0]), by('fontStyle', font(n)), String(n.fontSize ?? '')].join('/');
     const chars = text && partOf(n) !== 'version' ? String(n.characters ?? '') : '';
     parts.push(JSON.stringify([depth, n.type, n.name, n.visible === false ? 'hidden' : '', partOf(n), at, chars, typeface, paintKey(n.fills), paintKey(n.strokes)]));
     for (const c of n.children ?? []) if (!going.includes(c)) walk(c, depth + 1);
@@ -247,37 +258,26 @@ export const coverPrint = (frame: CNode, byFace = false, going: readonly CNode[]
   return `${fnv(s, false)}${fnv(s, true)}`;
 };
 
-/** Whether a cover was edited by hand: it matches its record neither as read now nor as covers were recorded before #6185. */
+/** Whether a cover was edited by hand: it matches its record neither as read now nor by its texts' faces (`byFace`). */
 const isEdited = (frame: CNode, record: CoverRecord): boolean => coverPrint(frame) !== record.print && coverPrint(frame, true) !== record.print;
 
-/** The variable a tail names, as `furniture-templates.ts` finds the backdrop's. */
-const byTail = (all: readonly CoverVariable[], tail: string): CoverVariable | null =>
-  all.find((v) => v.name === tail || v.name.endsWith(`/${tail}`)) ?? null;
-const localVariables = async (api: { variables?: Pick<CoverVariables, 'getLocalVariablesAsync'> }): Promise<readonly CoverVariable[]> => {
-  try { return (await api.variables?.getLocalVariablesAsync()) ?? []; } catch { return []; }
-};
-
 const isPlaceholder = (fills: unknown, hex: string): boolean => paintKey(fills) === paintKey(solid(hex));
-type Face = { family: string; style: string };
-/** The brand's family and style variables and the face they resolve to on this text, or null: what a font bind needs. */
-const faceOf = (vars: readonly CoverVariable[], t: CNode, fv: Face): { fam: CoverVariable; sty: CoverVariable; face: Face } | null => {
-  const fam = byTail(vars, fv.family);
-  const sty = byTail(vars, fv.style);
-  const family = fam?.resolveForConsumer?.(t)?.value;
-  const style = sty?.resolveForConsumer?.(t)?.value;
-  return fam && sty && typeof family === 'string' && typeof style === 'string' ? { fam, sty, face: { family, style } } : null;
-};
-/** Placeholder fills and fonts that a theme variable can now bind. A font counts only when its face loads, since the
- *  write keeps the placeholder otherwise and the cover would be due on every check. */
-const bindable = async (api: DueApi, frame: CNode, vars: readonly CoverVariable[]): Promise<boolean> => {
-  if (isPlaceholder(frame.fills, GROUND_PLACEHOLDER) && byTail(vars, GROUND_VARIABLE)) return true;
+const percent = (value: number): { value: number; unit: 'PERCENT' } => ({ value, unit: 'PERCENT' });
+/** What the brand gives a part, best first, resolved on `at`. */
+const looksOf = (type: BrandType, at: CNode, part: CoverPart): Look[] => looksFor(type, at, TEXT_PARTS[part].want)
+  .map((l) => (l.style ? l : { ...l, lineHeight: percent(TEXT_PARTS[part].leading), letterSpacing: percent(TEXT_PARTS[part].tracking) }));
+/** Whether `look` is better than what the text has: a style where it's in none, or variables where nothing is bound. */
+const betters = (t: CNode, look: Look | undefined): boolean => !!look && !styleId(t) && (!!look.style || (!!look.bind && !boundId(t, 'fontFamily')));
+/** Placeholder fills, and texts in no style, that the theme can now set. A font counts only when its face loads, since the
+ *  write keeps what's there otherwise and the cover would be due on every check. */
+const bindable = async (api: DueApi, frame: CNode, type: BrandType, typed: boolean): Promise<boolean> => {
+  if (isPlaceholder(frame.fills, GROUND_PLACEHOLDER) && byTail(type.vars, GROUND_VARIABLE)) return true;
   for (const part of PART_ORDER) {
     const t = findPart(frame, part);
-    const spec = TEXT_PARTS[part];
     if (!t) continue;
-    if (isPlaceholder(t.fills, spec.placeholder) && byTail(vars, spec.ink)) return true;
-    const to = boundId(t, 'fontFamily') ? null : faceOf(vars, t, spec.font);
-    if (to) try { await api.loadFontAsync?.(to.face); return true; } catch { /* not installed: nothing to bind yet */ }
+    if (isPlaceholder(t.fills, TEXT_PARTS[part].placeholder) && byTail(type.vars, TEXT_PARTS[part].ink)) return true;
+    const looks = typed ? looksOf(type, frame, part).filter((l) => betters(t, l)) : [];
+    if (looks.length && (await loadLooks(api, looks.map((l) => l.font))).size) return true;
   }
   return false;
 };
@@ -302,7 +302,7 @@ export type CoverDue =
   | { state: 'current'; edited?: true };
 
 /** What the read uses: the file's variables, and whether a face loads. */
-type DueApi = { variables?: Pick<CoverVariables, 'getLocalVariablesAsync'>; loadFontAsync?(font: Face): Promise<unknown> };
+type DueApi = TypeApi & { loadFontAsync?(font: Face): Promise<unknown> };
 
 /** The engine a version text shows: the number after "v" or the first design's "Prism3 ", else the text as it is. */
 const shownVersion = (s: string): string => s.replace(/^(?:Prism3\s+|v(?=\d))/, '');
@@ -329,7 +329,7 @@ export const coverDue = async (
   if (!edited) {
     const wordmark = findPart(own.frame, 'brand');
     if (brand !== null && wordmark && wordmark.characters !== brand) out.name = { from: String(wordmark.characters ?? ''), to: brand };
-    if (await bindable(o.api ?? {}, own.frame, await localVariables(o.api ?? {}))) out.bind = true;
+    if (await bindable(o.api ?? {}, own.frame, await brandType(o.api ?? {}), own.record.design === COVER_DESIGN)) out.bind = true;
   }
   const flag = edited ? { edited: true as const } : {};
   if (!Object.keys(out).length) return { state: 'current', ...flag };
@@ -415,8 +415,6 @@ export const coverLine = (o: CoverOutcome | undefined): string => {
   return `${COVER_NAME}: ${what.length ? `${what.join(', ')}.` : 'not changed.'}${set}${thumb}${unnamed}${fonts}`;
 };
 
-const percent = (value: number): { value: number; unit: 'PERCENT' } => ({ value, unit: 'PERCENT' });
-
 /** Paint a node's fill from a variable, or the placeholder while there is none. */
 const paint = (api: CoverApi, vars: readonly CoverVariable[], tail: string, placeholder: string): unknown[] => {
   const v = byTail(vars, tail);
@@ -427,30 +425,36 @@ const paint = (api: CoverApi, vars: readonly CoverVariable[], tail: string, plac
 
 /** The fonts a cover's texts can take, each loaded: the two fallbacks and the brand's own, read on `at`, a layer of the
  *  cover's page. One that isn't installed is left out, and the text that wanted it names it. */
-const loadFaces = async (api: CoverApi, vars: readonly CoverVariable[], at: CNode): Promise<Set<string>> => {
-  const loaded = new Set<string>();
-  for (const f of [REGULAR, SEMIBOLD, ...PART_ORDER.map((p) => faceOf(vars, at, TEXT_PARTS[p].font)?.face)]) {
-    if (f && !loaded.has(fontKey(f))) try { await api.loadFontAsync(f); loaded.add(fontKey(f)); } catch { /* named per text */ }
-  }
-  return loaded;
-};
+const loadFaces = (api: CoverApi, type: BrandType, at: CNode): Promise<Set<string>> =>
+  loadLooks(api, [REGULAR, SEMIBOLD, ...PART_ORDER.flatMap((p) => looksOf(type, at, p).map((l) => l.font))]);
 
+/** Whether the name fits as it's set: no word wider than the inset, and the lines no taller than `NAME_TALLEST`. */
+const fits = (t: CNode, width: number): boolean => {
+  const name = String(t.characters);
+  t.textAutoResize = 'WIDTH_AND_HEIGHT';
+  t.characters = name.split(/\s+/).join('\n');
+  const widest = t.width ?? 0;
+  t.characters = name;
+  t.resize?.(width, t.height ?? NAME_SIZE);
+  t.textAutoResize = 'HEIGHT';
+  return widest <= width && (t.height ?? 0) <= NAME_TALLEST;
+};
 /**
- * BIND A TEXT'S FAMILY AND STYLE to the brand's variables: resolve both for this node, set that font, already loaded
- * (`loadFaces`), then bind, so the node never passes through a font that is not loaded. False when either variable is
- * missing, does not resolve, or the host refuses; the text keeps its literal font.
+ * SET A TEXT IN THE BEST LOOK WHOSE FACE LOADED, else its fallback, with `chars` in it. The name takes the first look it
+ * fits in, else the smallest. Null with no face loaded: Figma refuses characters on an unloaded font, so it stays as it was.
  */
-const bindFont = (vars: readonly CoverVariable[], t: CNode, fv: { family: string; style: string }, loaded: Set<string>, misses: string[]): boolean => {
-  const to = faceOf(vars, t, fv);
-  if (!to || !t.setBoundVariable) return false;
-  const { fam, sty, face } = to;
-  if (!loaded.has(fontKey(face))) { misses.push(`${fontKey(face)} unavailable — kept ${font(t)}`); return false; }
-  try {
-    t.fontName = face;
-    t.setBoundVariable('fontFamily', fam);
-    t.setBoundVariable('fontStyle', sty);
-    return true;
-  } catch { return false; }
+const dress = (type: BrandType, at: CNode, t: CNode, part: CoverPart, chars: string, loaded: Set<string>, misses: string[]): Look | null => {
+  const spec = TEXT_PARTS[part], brand = looksOf(type, at, part), has = (l: Look): boolean => loaded.has(fontKey(l.font));
+  const own = brand.filter(has), inter = { font: spec.fallback, size: spec.want.px, lineHeight: percent(spec.leading), letterSpacing: percent(spec.tracking) };
+  const styled = own.filter((l) => l.style), rest = styled.length ? styled : [...own, inter].filter(has).slice(0, 1);
+  if (brand.length && !has(brand[0])) misses.push(`${fontKey(brand[0].font)} unavailable${rest.length ? ` — kept ${fontKey(rest[0].font)}` : ''}`);
+  const looks = part !== 'brand' ? rest.slice(0, 1) : styled.length ? rest : rest.flatMap((l) => [l, ...NAME_STEPS.map((size) => ({ ...l, size }))]);
+  for (const look of looks) {
+    wear(t, look);
+    t.characters = chars;
+    if (look === looks[looks.length - 1] || fits(t, COVER_WIDTH - 2 * TEXT_INSET)) return look;
+  }
+  return null;
 };
 
 /**
@@ -464,7 +468,7 @@ const place = (at: (part: CoverPart) => CNode | null, ready: (t: CNode) => boole
   const block = (['brand', 'subtitle'] as const).map(at).filter((t): t is CNode => !!t);
   for (const t of block) {
     if (ready(t)) {
-      t.resize?.(width, t.height ?? TEXT_PARTS[partOf(t) as CoverPart].size);
+      t.resize?.(width, t.height ?? TEXT_PARTS[partOf(t) as CoverPart].want.px);
       t.textAutoResize = 'HEIGHT';
     }
     t.x = TEXT_INSET;
@@ -498,42 +502,45 @@ const settleThumbnail = async (api: CoverApi, frame: CNode): Promise<CoverOutcom
 };
 
 /**
- * ONE TAGGED TEXT, appended to the frame: on the brand's bound face, else its fallback, styled and given its
- * characters. With neither face loaded it stays empty and unstyled (Figma refuses both on an unloaded font), the miss
- * is named, as `file-components.ts`'s `makeText` does, and it returns null.
+ * ONE TAGGED TEXT, appended to the frame: dressed, inked and aligned. With no face loaded it stays empty and unstyled, the
+ * miss is named, as `file-components.ts`'s `makeText` does, and it returns null.
  */
-const addText = (api: CoverApi, frame: CNode, vars: readonly CoverVariable[], loaded: Set<string>, part: CoverPart, chars: string, misses: string[]): CNode | null => {
+const addText = (api: CoverApi, frame: CNode, type: BrandType, loaded: Set<string>, part: CoverPart, chars: string, misses: string[]): [CNode, Look] | null => {
   const spec = TEXT_PARTS[part];
   const t = api.createText() as CNode;
   t.name = spec.layer;
   t.setSharedPluginData?.(COVER_NS, COVER_PART_KEY, part);
   frame.appendChild?.(t);
-  const fallback = loaded.has(fontKey(spec.fallback));
-  if (fallback) t.fontName = { ...spec.fallback };
-  const bound = bindFont(vars, t, spec.font, loaded, misses);
-  t.fills = paint(api, vars, spec.ink, spec.placeholder);
-  if (!fallback && !bound) { misses.push(`${fontKey(spec.fallback)} unavailable, so the ${spec.layer.toLowerCase()} is empty`); return null; }
-  t.fontSize = spec.size;
-  t.lineHeight = percent(spec.leading);
-  t.letterSpacing = percent(spec.tracking);
+  t.fills = paint(api, type.vars as readonly CoverVariable[], spec.ink, spec.placeholder);
+  const look = dress(type, frame, t, part, chars, loaded, misses);
+  if (!look) { misses.push(`${fontKey(spec.fallback)} unavailable, so the ${spec.layer.toLowerCase()} is empty`); return null; }
   t.textAlignHorizontal = part === 'version' ? 'LEFT' : 'CENTER';
-  t.textAutoResize = 'WIDTH_AND_HEIGHT';
-  t.characters = chars;
-  return t;
+  if (part !== 'brand') t.textAutoResize = 'WIDTH_AND_HEIGHT';
+  return [t, look];
+};
+
+/** Record the cover: by its texts' faces while their styles aren't on yet (`byFace`), else as it stands. */
+const keepRecord = (frame: CNode, r: Omit<CoverRecord, 'print'>, byFace = false, going: readonly CNode[] = []): void =>
+  frame.setSharedPluginData?.(COVER_NS, COVER_KEY, JSON.stringify({ ...r, print: coverPrint(frame, byFace, going) } satisfies CoverRecord));
+/** Give the texts their styles, then record the cover with them on, only if it reads as it did before the waits: a change
+ *  made meanwhile is somebody's. Then, or where Figma refuses the record, the one by faces stays. */
+const finish = async (frame: CNode, r: Omit<CoverRecord, 'print'>, worn: ReadonlyMap<CNode, Look>): Promise<void> => {
+  const whole = coverPrint(frame, false, [], stylesOf(worn)), refused = await attach(worn);
+  try { if (coverPrint(frame, false, [], refused) === whole) keepRecord(frame, r); } catch { /* the next run finds the texts in their styles and records them */ }
 };
 
 /**
  * FURNISH A FRAME IN THIS DESIGN: its ground, the name, the subtitle, the version and the logo slot, placed, and the
- * record written, all in one go: nothing here waits. The frame is new (`drawNew`) or a first-design cover (`drawCover`),
+ * record written, all in one go: nothing here waits. The texts' looks are returned, for `finish`. The frame is new (`drawNew`) or a first-design cover (`drawCover`),
  * whose own unedited parts go last, once the new ones and the record are there.
  */
-const furnish = (api: CoverApi, frame: CNode, vars: readonly CoverVariable[], loaded: Set<string>, name: string, engine: string, misses: string[]): void => {
+const furnish = (api: CoverApi, frame: CNode, type: BrandType, loaded: Set<string>, name: string, engine: string, misses: string[]): Map<CNode, Look> => {
   const old = [...(frame.children ?? [])];
-  frame.fills = paint(api, vars, GROUND_VARIABLE, GROUND_PLACEHOLDER);
-  const ready = new Set<CNode>();
+  frame.fills = paint(api, type.vars as readonly CoverVariable[], GROUND_VARIABLE, GROUND_PLACEHOLDER);
+  const ready = new Map<CNode, Look>();
   for (const [part, chars] of [['brand', name], ['subtitle', COVER_SUBTITLE], ['version', coverVersion(engine)]] as const) {
-    const t = addText(api, frame, vars, loaded, part, chars, misses);
-    if (t) ready.add(t);
+    const t = addText(api, frame, type, loaded, part, chars, misses);
+    if (t) ready.set(...t);
   }
   const slot = api.createFrame() as CNode;
   slot.name = LOGO_NAME;
@@ -546,9 +553,10 @@ const furnish = (api: CoverApi, frame: CNode, vars: readonly CoverVariable[], lo
   slot.y = EDGE_INSET;
   const drawn = (frame.children ?? []).filter((c) => !old.includes(c));
   place((p) => drawn.find((c) => partOf(c) === p) ?? null, (t) => ready.has(t));
-  frame.setSharedPluginData?.(COVER_NS, COVER_KEY, JSON.stringify({ engine, name, print: coverPrint(frame, false, old), design: COVER_DESIGN } satisfies CoverRecord));
+  keepRecord(frame, { engine, name, design: COVER_DESIGN }, true, old);
   // The first can still be refused with nothing lost. After it, a layer that won't go stays, and the cover reads as edited.
   old.forEach((c, i) => { try { c.remove?.(); } catch (e) { if (!i) throw e; } });
+  return ready;
 };
 
 const contentRight = (page: CoverPage): { right: number; top: number } | null => {
@@ -560,16 +568,16 @@ const contentRight = (page: CoverPage): { right: number; top: number } | null =>
 /** Draw a new cover on the page: at the origin of an empty page, else `COVER_GAP` right of what it holds. */
 const drawNew = async (api: CoverApi, page: CoverPage, name: string, engine: string): Promise<CoverOutcome> => {
   const misses: string[] = [];
-  const vars = await localVariables(api);
+  const type = await brandType(api);
   // The brand's fonts are read on a layer of this page, made and removed before anything waits.
   const loaded = await wholeDraw(api as never, async (a: CoverApi) => {
     const probe = a.createText() as CNode;
     page.appendChild(probe);
-    const loading = loadFaces(api, vars, probe);
+    const loading = loadFaces(api, type, probe);
     probe.remove?.();
     return loading;
   });
-  const frame = await wholeDraw(api as never, async (a: CoverApi) => {
+  const [frame, worn] = await wholeDraw(api as never, async (a: CoverApi) => {
     const box = contentRight(page);
     const f = a.createFrame() as CNode;
     f.name = COVER_NAME;
@@ -577,9 +585,9 @@ const drawNew = async (api: CoverApi, page: CoverPage, name: string, engine: str
     f.clipsContent = true;
     page.appendChild(f);
     if (box) { f.x = box.right + COVER_GAP; f.y = box.top; } else { f.x = 0; f.y = 0; }
-    furnish(a, f, vars, loaded, name, engine, misses);
-    return f;
+    return [f, furnish(a, f, type, loaded, name, engine, misses)] as const;
   });
+  await finish(frame, { engine, name, design: COVER_DESIGN }, worn);
   return { did: 'drawn', engine, name, thumbnail: await settleThumbnail(api, frame), fontMisses: [...new Set(misses)] };
 };
 
@@ -610,20 +618,27 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
   // this design is drawn in the same frame and they go, which keeps its place and the thumbnail pointer.
   if (!edited && record.design !== COVER_DESIGN && brand !== null) {
     const misses: string[] = [];
-    const vars = await localVariables(api);
-    const loaded = await loadFaces(api, vars, frame);
+    const type = await brandType(api);
+    const loaded = await loadFaces(api, type, frame);
     // Someone edited it while the fonts loaded: it's theirs now, and only its version text is set.
     if (isEdited(frame, record)) return drawCover(api, root, o);
     const was = { fills: frame.fills, record: frame.getSharedPluginData?.(COVER_NS, COVER_KEY) ?? '' };
-    try { await wholeDraw(api as never, async (a: CoverApi) => furnish(a, frame, vars, loaded, brand, engine, misses)); }
+    let worn: Map<CNode, Look>;
+    try { worn = await wholeDraw(api as never, async (a: CoverApi) => furnish(a, frame, type, loaded, brand, engine, misses)); }
     catch (e) { frame.fills = was.fills; frame.setSharedPluginData?.(COVER_NS, COVER_KEY, was.record); throw e; }
+    await finish(frame, { engine, name: brand, design: COVER_DESIGN }, worn);
     const thumb = await settleThumbnail(api, frame);
     return { did: 'redrawn', engine, name: brand, ...named, ...(thumb === 'set' || typeof thumb === 'object' ? { thumbnail: thumb } : {}), fontMisses: [...new Set(misses)] };
   }
   const misses: string[] = [];
   const out: CoverOutcome = { did: edited ? 'version' : 'refreshed', fontMisses: misses };
+  const type = await brandType(api), vars = type.vars as readonly CoverVariable[];
+  const loaded = edited ? new Set<string>() : await loadFaces(api, type, frame), ready = new Set<CNode>();
+  for (const part of PART_ORDER) { const t = findPart(frame, part); if (t && (!edited || t === version) && await loadOwn(api, t)) ready.add(t); }
+  // Someone edited it while the fonts loaded: it's theirs now. From here to its record, an unedited cover's refresh never waits.
+  if (!edited && isEdited(frame, record)) return drawCover(api, root, o);
   if (version.characters !== coverVersion(engine)) {
-    if (await loadOwn(api, version)) { version.characters = coverVersion(engine); out.engine = engine; }
+    if (ready.has(version)) { version.characters = coverVersion(engine); out.engine = engine; }
     else misses.push(`the version text's font ${font(version) || '(mixed)'} would not load, so it still shows ${String(version.characters ?? '')}`);
   }
   if (edited) {
@@ -633,11 +648,17 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
     if (typeof thumb === 'object') out.thumbnail = thumb;
     return out;
   }
-  const vars = await localVariables(api);
-  const loaded = await loadFaces(api, vars, frame);
+  const wordmark = findPart(frame, 'brand');
+  // A name whose own font isn't here is left whole: set again, it would lose the brand's face.
+  let rename = !!wordmark && brand !== null && wordmark.characters !== brand;
+  if (rename && !ready.has(wordmark!)) {
+    rename = false;
+    misses.push(`the brand text's font ${font(wordmark!) || '(mixed)'} would not load, so it still shows ${String(wordmark!.characters ?? '')}`);
+  }
   const before = paintKey(frame.fills);
   if (isPlaceholder(frame.fills, GROUND_PLACEHOLDER)) frame.fills = paint(api, vars, GROUND_VARIABLE, GROUND_PLACEHOLDER);
   let bound = paintKey(frame.fills) !== before;
+  const worn = new Map<CNode, Look>();
   for (const part of PART_ORDER) {
     const t = findPart(frame, part);
     const spec = TEXT_PARTS[part];
@@ -645,22 +666,25 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
     const was = paintKey(t.fills);
     if (isPlaceholder(t.fills, spec.placeholder)) t.fills = paint(api, vars, spec.ink, spec.placeholder);
     if (paintKey(t.fills) !== was) bound = true;
-    if (!boundId(t, 'fontFamily') && bindFont(vars, t, spec.font, loaded, misses)) bound = true;
-  }
-  const wordmark = findPart(frame, 'brand');
-  if (wordmark && brand !== null && wordmark.characters !== brand) {
-    if (await loadOwn(api, wordmark)) { wordmark.characters = brand; out.name = brand; Object.assign(out, named); }
-    else misses.push(`the brand text's font ${font(wordmark) || '(mixed)'} would not load, so it still shows ${String(wordmark.characters ?? '')}`);
+    const renamed = rename && t === wordmark, chars = renamed ? brand! : String(t.characters ?? '');
+    if (record.design === COVER_DESIGN) {
+      const wanted = looksOf(type, frame, part).filter((l) => betters(t, l)), better = wanted.some((l) => loaded.has(fontKey(l.font)));
+      if (better || renamed) {
+        const look = dress(type, frame, t, part, chars, loaded, misses);
+        if (look) { worn.set(t, look); ready.add(t); }
+        if (better) bound = true;
+      } else if (wanted.length) misses.push(`${fontKey(wanted[0].font)} unavailable — kept ${font(t)}`);
+    }
+    if (renamed) { t.characters = chars; out.name = chars; Object.assign(out, named); }
   }
   // A new name or face can change the block's height: centered again, as drawn, each text resized only on a face
   // that loads.
   if ((out.name || bound) && record.design === COVER_DESIGN) {
-    const ready = new Set<CNode>();
-    for (const part of PART_ORDER) { const t = findPart(frame, part); if (t && await loadOwn(api, t)) ready.add(t); }
     place((p) => findPart(frame, p), (t) => ready.has(t));
   }
   // The design stays what it was: a first-design cover reaches here only while the file holds no brand to redraw it for.
-  frame.setSharedPluginData?.(COVER_NS, COVER_KEY, JSON.stringify({ ...record, engine, name: out.name ?? record.name, print: coverPrint(frame) } satisfies CoverRecord));
+  const { print: _print, ...kept } = { ...record, engine, name: out.name ?? record.name };
+  if (worn.size) { keepRecord(frame, kept, true); await finish(frame, kept, worn); } else keepRecord(frame, kept);
   out.thumbnail = await settleThumbnail(api, frame);
   // Nothing moved and the thumbnail was already settled: no line.
   if (!out.engine && !out.name && !bound && out.thumbnail !== 'set' && !misses.length) return { did: 'none', fontMisses: [] };
