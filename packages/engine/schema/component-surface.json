@@ -738,7 +738,7 @@
     },
     "link": {
       "members": 256,
-      "sha256": "4d7d5b3b68608cadbe1b9a9200e5cf0b27d900af933a52c15379a2ae7deac3ee",
+      "sha256": "d8ae865ec41040d2f2844c8de7c9d03703565ce2a95e4b99aa5d798c1565367b",
       "properties": [
         "label:TEXT",
         "trailing icon:BOOLEAN"
@@ -746,7 +746,7 @@
     },
     "link@body-emphasis": {
       "members": 256,
-      "sha256": "6ae6cb1a6314bc27758a79c8a5e1725693042ef61d39aa09980708a00323db48",
+      "sha256": "f1dcd5ebf2e62edbc7b13d631ff0181d6c18fb6fadbbdbea3af04364bc0ebae4",
       "properties": [
         "label:TEXT",
         "trailing icon:BOOLEAN"
@@ -754,7 +754,7 @@
     },
     "link@body-single": {
       "members": 128,
-      "sha256": "5fc57d8040307b33150e8440d18952c836c2669ab5d6a13723950b755514e54a",
+      "sha256": "56899c90adc6a05133578b8a92635820a86eea5193bfa5b8b29f2167954d217a",
       "properties": [
         "label:TEXT",
         "trailing icon:BOOLEAN"
@@ -811,7 +811,7 @@
     },
     "breadcrumbs": {
       "members": 6,
-      "sha256": "de56daeec94340e54182db9b55ec76099df7fbc55ccb5747e3ac36f695f28c8f",
+      "sha256": "d25cb41151f46f5298a5d400feb33d6aee0cf61dfb7bf93b2656788ca406a658",
       "properties": [
         "items:SLOT"
       ]

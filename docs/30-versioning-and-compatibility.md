@@ -621,6 +621,20 @@ number.
   the two, unticked, and removes them only if a person ticks them and confirms; a layer still
   using one is unbound then, which Clean up's line says beforehand.
 
+### Decided (2026-12-27, #4165): a link's resting state is `rest`, as every other state family names it
+
+**Breaking**, declared in the PR's change note, so the next fold assigns the number.
+
+- `color.text.link.default`, `color.icon.link.default` and their two `color.inverse.*` twins are renamed `….link.rest`, the
+  name every other state family gives its resting state. Four names go and four arrive (713 either way). No color changes.
+- **No alias.** The old names leave every output. The four `DEPRECATIONS` entries are a record, and what `rename-map.ts` reads.
+  The eight older entries that pointed at a `….link.default` point at its `….link.rest`.
+- **In a Figma file, an update renames the variables in place**, with their ids, so a layer bound to one stays bound. The hidden
+  per-brand variables of a two-brand file are no contract path, so `link-rest-brand-twins-4165` in
+  `materialization-renames.ts` renames those.
+- **A saved brand with its own resting link color** is repaired as it opens (`stored-brand.ts`): left alone, the color would
+  draw nothing and the next update would change it. A brand someone brings in is refused on the old name.
+
 ## Deprecations
 
 `DEPRECATIONS` in `version.ts` maps a retired path to its replacement and the `CONTRACT_VERSION`

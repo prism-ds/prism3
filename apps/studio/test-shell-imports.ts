@@ -1099,7 +1099,7 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
 // interval so they stay distinct; focus keeps the default color and the ring shows it. The old verbose sentence fails.
 {
   const src = readFileSync(join(SRC, 'preview/sections/text-color.ts'), 'utf8');
-  const EXPECT = 'Links use the action ramp only. Hover, pressed, and visited step by a perceptual interval so they stay distinct. Focus keeps the default color; the ring shows it.';
+  const EXPECT = 'Links use the action ramp only. Hover, pressed, and visited step by a perceptual interval so they stay distinct. Focus keeps the resting color; the ring shows it.';
   ok(src.includes(`'${EXPECT}'`), 'Text color › Links callout reads the short three-fact text');
   ok(!/the engine defines|no neutral or accent link roles|does not shift/.test(src), 'Text color › Links callout drops the old verbose explanation');
 }

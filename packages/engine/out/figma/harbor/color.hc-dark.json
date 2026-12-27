@@ -651,12 +651,12 @@
       }
     },
     {
-      "name": "hds/color/text/link/default",
+      "name": "hds/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.5058823823928833,
         "g": 0.7490196228027344,
@@ -668,7 +668,7 @@
         "name": "hds/core/palette/primary/250"
       },
       "codeSyntax": {
-        "WEB": "var(--hds-color-text-link-default)"
+        "WEB": "var(--hds-color-text-link-rest)"
       }
     },
     {
@@ -1252,13 +1252,13 @@
       }
     },
     {
-      "name": "hds/color/icon/link/default",
+      "name": "hds/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.5058823823928833,
         "g": 0.7490196228027344,
@@ -1270,7 +1270,7 @@
         "name": "hds/core/palette/primary/250"
       },
       "codeSyntax": {
-        "WEB": "var(--hds-color-icon-link-default)"
+        "WEB": "var(--hds-color-icon-link-rest)"
       }
     },
     {
@@ -3779,12 +3779,12 @@
       }
     },
     {
-      "name": "hds/color/inverse/text/link/default",
+      "name": "hds/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0,
         "g": 0.3490196168422699,
@@ -3796,7 +3796,7 @@
         "name": "hds/core/palette/primary/650"
       },
       "codeSyntax": {
-        "WEB": "var(--hds-color-inverse-text-link-default)"
+        "WEB": "var(--hds-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4249,13 +4249,13 @@
       }
     },
     {
-      "name": "hds/color/inverse/icon/link/default",
+      "name": "hds/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0,
         "g": 0.3490196168422699,
@@ -4267,7 +4267,7 @@
         "name": "hds/core/palette/primary/650"
       },
       "codeSyntax": {
-        "WEB": "var(--hds-color-inverse-icon-link-default)"
+        "WEB": "var(--hds-color-inverse-icon-link-rest)"
       }
     },
     {

@@ -314,7 +314,7 @@ const TWINS: Array<[cls: string, prop: string, token: string, or?: string]> = [
   ['bg-primary', 'backgroundColor', 'background-color:var(--R-color-interactive-primary-fill-rest)'],
   ['text-foreground', 'color', 'color:var(--R-color-text-primary)'],
   // #5876 and #5990: text in a fill's color, which has a readable color of its own, and shadcn's name for the heading face.
-  ['text-primary', 'color', 'color:var(--R-color-text-link-default)'],
+  ['text-primary', 'color', 'color:var(--R-color-text-link-rest)'],
   ['text-destructive', 'color', 'color:var(--R-color-text-danger)'],
   ['font-heading', 'fontFamily', 'font-family:var(--R-core-font-family-title)'],
   // The registry item's delete button, hovered: the role's hover fill, or its rest fill where the label would not read on it.
