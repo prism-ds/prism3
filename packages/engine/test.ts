@@ -51409,6 +51409,58 @@ arm: {
       '#4974 dialog header: the docs say to turn the header off for a menu or drawer panel, and that the title and close switches alone leave its space');
   }
 
+  // ── #6676 THE CLOSE BUTTON SITS AT THE END EDGE, AT EVERY `title` VALUE. `none` builds no title box, so nothing pushes the
+  // button across, and a row packed at its start drew it on the left. EXPECTED is typed here: each placement's width and
+  // side padding, and a 20px button. ACTUAL is the header row laid out below from the plan's own packing and children, left
+  // to right and as `mirrorPlan` turns it. Pack the header at the start again and `title=none` fails by name, both ways.
+  {
+    const PANEL: Record<string, [width: number, pad: number]> = { center: [560, 24], bottom: [360, 16], full: [360, 16], end: [480, 24] };
+    const PAD_PX: Record<string, number> = { 'space/200': 16, 'space/300': 24 };
+    const CLOSE = 20, GAP = 16;
+    /** Where the close button's left and right edges fall in the panel, by the packing Figma does. */
+    const edges = (p: RtlPlan, width: number): [number, number] => {
+      const h = find(p.root as DN, 'header') as unknown as RtlNodePlan;
+      const from = PAD_PX[h.bound.paddingLeft!]!, to = width - PAD_PX[h.bound.paddingRight!]!;
+      const grows = h.children.some((c) => c.layoutGrow), spare = grows ? 0 : to - from - CLOSE;
+      let x = from + (h.primaryAxisAlignItems === 'MAX' ? spare : h.primaryAxisAlignItems === 'CENTER' ? spare / 2 : 0);
+      for (const c of h.children) {
+        if (c.name === 'close') return [x, x + CLOSE];
+        x += (c.layoutGrow ? to - from - CLOSE - GAP : NaN) + GAP;
+      }
+      return [NaN, NaN];
+    };
+    for (const title of ['title', 'both', 'description', 'none'] as const) for (const rtl of [false, true]) {
+      const at = plans.filter((p) => coord(p).title === title);
+      const bad = at.flatMap((p) => {
+        const [width, pad] = PANEL[coord(p).placement!]!;
+        const [l, r] = edges(rtl ? mirrorPlan(dg, p as RtlPlan) : p as RtlPlan, width);
+        const want = rtl ? [pad, pad + CLOSE] : [width - pad - CLOSE, width - pad];
+        return l === want[0] && r === want[1] ? [] : [`${coord(p).placement}/${coord(p).footer} at ${l}–${r}, not ${want.join('–')}`];
+      });
+      ok(at.length === 16 && bad.length === 0,
+        `#6676 dialog close, title=${title}, ${rtl ? 'right to left: at the left' : 'left to right: at the right'} edge of the header in all 16 placements and footers${bad.length ? ` — ${bad.length} wrong: ${bad.slice(0, 2).join('; ')}` : ''}`);
+    }
+    ok((dg.docs.implementation ?? []).some((e) => /^Keep the close button at the end edge when the header shows no title and no description, with justify-content: flex-end/.test(e)),
+      '#6676 dialog docs: the code is told how to hold the close button at the end edge with nothing beside it');
+    // Every other row that can lose its growing child and still show something: it packs at the end, or at both ends, or the
+    // child it keeps is no trailing control. A new one that packs at the start is named here.
+    const lone = componentDefs.filter((d) => d.figmaProperties).flatMap((d) => {
+      const rows = new Map<string, { grown: boolean; bare: boolean }>();
+      const see = (n: DN & { layoutMode?: string; layoutGrow?: number; primaryAxisAlignItems?: string }): void => {
+        const kids = (n.children ?? []) as (DN & { layoutGrow?: number })[];
+        if (n.layoutMode === 'HORIZONTAL' && n.primaryAxisAlignItems === 'MIN' && kids.length) {
+          const r = rows.get(n.name) ?? { grown: false, bare: false };
+          if (kids.some((c) => c.layoutGrow)) r.grown = true; else r.bare = true;
+          rows.set(n.name, r);
+        }
+        kids.forEach((c) => see(c as DN));
+      };
+      figmaAnatomySet(d, { swapTarget: 'placeholder' }).forEach((p) => see(p.root as DN));
+      return [...rows].filter(([, r]) => r.grown && r.bare).map(([n]) => `${d.id}/${n}`);
+    });
+    ok(lone.length === 0, `#6676 no row in the catalog packs at its start and loses the child that pushes its last one to the end${lone.length ? ` — ${lone.join(', ')}` : ''}`);
+  }
+
   // THE ALERTDIALOG HIDES CLOSE, in the docs: the role prop and the code contract both say so (Q303.9 A).
   const role = dg.props.find((x) => x.name === 'role');
   ok(JSON.stringify(role?.values) === JSON.stringify(['dialog', 'alertdialog']) && role?.default === 'dialog' && /hides the close button/.test(role?.description ?? '')
@@ -52739,7 +52791,7 @@ arm: {
   ]);
   expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
     'panel column MIN/MIN pad space/0|space/0',
-    '  header row MAX/MIN pad space/300|space/300',
+    '  header row MIN/MIN pad space/300|space/300',
     '    close -> flush-icon-button',
     '    titleBox column MIN/MIN',
     '      title "Dialog title"',

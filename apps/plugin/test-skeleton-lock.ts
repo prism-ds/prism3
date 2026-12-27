@@ -15,6 +15,8 @@
  *   · every variant locked, or none → `new/built`;
  *   · the size left out of the check (`KEEPS_SIZE` empty) → `resized/kept`; not read on a variant an update left part-way
  *     → `stopped/resized after`;
+ *   · the size left out of what the print holds (`editsPrintOf`) → `choice/resized again`; the print built from `baselineDiff`
+ *     instead of the check's own list → all three `choice/…` arms;
  *   · an accepted size not recorded (`finishUpdated`), or dropped by `upgradeRecord` → `resized later/accepted`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
@@ -22,10 +24,11 @@ import { planSetToPluginJs } from '@prism3/engine/paste';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { STAMP_KEY, applyComponentPlan } from './src/write-components';
-import { previewUpdate } from './src/update-plan';
+import { checkedSetOf, handEditsOf, previewUpdate } from './src/update-plan';
 import { BASELINE_KEY } from './src/member-baseline';
 import { NS } from './src/persist-figma';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost, type HandEditChoice } from './src/update-apply';
+import { choicesHeld } from '../studio/src/state/update-file';
 
 let failed = 0;
 let executed = 0;
@@ -63,7 +66,12 @@ const world = async (plans: AnatomyPlan[], o: { paste?: true; older?: true } = {
     const res = await applyUpdate(host, api, targets, previewHashOf(pre), { choices: { handEdits: u.handEdits ?? 'keep' }, ...(u.yieldTo ? { yieldTo: u.yieldTo, chunk: 1 } : {}) });
     return { pre: pre.sets[0]!, listed: pre.sets[0]!.handEdits.map((h) => h.member.split(',')[0]!.slice(6)).sort().join(), said: applyVerdict(res) };
   };
-  return { misses, members, at, update };
+  /** The set as the panel is sent it, and the print the pass after load gives for the same file. */
+  const check = async () => {
+    const t = { def: 'skeleton', plans: NOW }, sent = checkedSetOf((await previewUpdate(host, [t])).sets[0]!, 'skeleton');
+    return { sent, pass: (await handEditsOf(host, t))?.edits };
+  };
+  return { misses, members, at, update, check };
 };
 const see = (m: Box): string => `${m.width}x${m.height}${m.targetAspectRatio ? ` locked ${m.targetAspectRatio.x}:${m.targetAspectRatio.y}` : ''}`;
 type World = Awaited<ReturnType<typeof world>>;
@@ -132,6 +140,25 @@ for (const [name, e] of Object.entries(EDITS)) {
   await w.update(NOW); await w.update(NOW);
   const color = (m.children[0]!.fills as { color: { r: number } }[])[0]!.color.r;
   ok(color === 0.8 && see(m) === '40x40 locked 1:1', `#4392 recolored/kept: a circle recolored by hand keeps its color through two runs, and takes the lock (${see(m)}; red ${color})`);
+}
+
+/* ── an Overwrite chosen, then a size changed (#6631) ───────────────────────────────────────────────────── */
+// The print the panel holds a choice by, off the real check. The counts are typed: a size is counted, so it has to be printed.
+for (const [name, first, then, counts] of [
+  ['another resized', (w) => w.at('circle').resize(64, 64), (w) => w.at('rect').resize(480, 270), '1, 2'],
+  ['resized after a recolor', (w) => red(w.at('rect')), (w) => w.at('circle').resize(64, 64), '1, 2'],
+  ['resized again', (w) => w.at('circle').resize(64, 64), (w) => w.at('circle').resize(96, 96), '1, 1'],
+] as [string, (w: World) => void, (w: World) => void, string][]) {
+  const w = await world(NOW);
+  first(w);
+  const chosen = await w.check(), same = await w.check();
+  then(w);
+  const after = await w.check();
+  const sent = (now: typeof after): string => choicesHeld({ skeleton: 'overwrite' }, [chosen.sent], [now.sent]).sets.skeleton ?? 'dropped';
+  const n = [chosen, after].map((c) => c.sent.handEdited).join(', ');
+  ok(sent(same) === 'overwrite' && sent(after) === 'dropped' && n === counts && chosen.sent.edits !== '',
+    `#6631 choice/${name}: an Overwrite is held over the same edits and dropped once a size changes (${sent(same)}, then ${sent(after)}; counted ${n})`);
+  ok(chosen.pass === chosen.sent.edits && after.pass === after.sent.edits, `choice/${name}, pass: the pass after load reads the same edits as the check`);
 }
 
 /* ── stopped at each pause, then run again ──────────────────────────────────────────────────────────────── */

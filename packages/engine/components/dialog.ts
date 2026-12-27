@@ -192,8 +192,9 @@ export const dialog: ComponentDef = {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // The accordion's title row (Q262 A, #2456): the title beside the close, top-aligned, so a wrapped title keeps the
-        // close beside its first line.
-        layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
+        // close beside its first line. `end`, as Slider's header (#6676): at `title=none` no title box is built to push the
+        // close button across, so the row holds it at the end edge. At the other values the title box fills the row.
+        layout: { direction: 'row', align: 'start', justify: 'end', sizing: { x: 'fill', y: 'hug' } },
         crossAxisFill: true,
         padding: { block: 'pad-none', inlineLabel: 'placement.{placement}.pad' },
         gap: 'header-gap',
@@ -443,7 +444,7 @@ export const dialog: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'right-to-left — the layout mirrors through logical properties: the close button moves to the start edge and the footer order mirrors. An end panel sits at the left edge and slides in from it (`inset-inline-end: 0`).',
+          'right-to-left — the layout mirrors through logical properties: the close button stays at the end edge, which is the left, and the footer order mirrors. An end panel sits at the left edge and slides in from it (`inset-inline-end: 0`).',
       },
       // #2958 (owner Q588, Q588b A): one title style per brand, from the brand's dialogTitleSize setting.
       {
@@ -533,6 +534,7 @@ export const dialog: ComponentDef = {
       'When the window is 480px tall or less (@media (max-height: 480px)), let the whole panel scroll, header and footer included: put overflow-y: auto on the panel, and let the body take its full height with no scroll of its own. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, and the field with focus can\'t be seen',
       'Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop',
       'Stop the page behind from scrolling while the dialog is open',
+      'Keep the close button at the end edge when the header shows no title and no description, with justify-content: flex-end on the header row: nothing beside the button pushes it there',
       MODAL_LIVE_REGION,
       TOAST_OVER_DIALOG,
       PANEL_EDGE,

@@ -770,7 +770,7 @@
     },
     "dialog": {
       "members": 64,
-      "sha256": "2334f9dfcc1a6f6a2b59f87d38c0b7a437d4cb8595ef4a964afebe246a08a09d",
+      "sha256": "ca5cf625080afccc4bf9e048df3cfe5a26df76a087b8dc538a996089c8824340",
       "properties": [
         "body:SLOT",
         "dividers:BOOLEAN",
