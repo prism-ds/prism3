@@ -5410,6 +5410,7 @@
           "The live-region timing (one frame after the region exists) and NVDA's behavior, against current assistive technology."
         ],
         "evolution": [
+          "The message is the shared Title, nested (#2456, owner decision of 2026-12-26). Before, it was the toast's own text with a `message` property in the panel. Title is not exposed (Q-TR7 A), so the text is edited on its layer.",
           "The success glyph is the solid circled check, Banner's (owner decision 6 A on #5483, 2026-12-23). Toast was built to match Banner, which moved to the solid glyphs later (#2925).",
           "Decided: Q436 (a) (#2668): the close nests FlushIconButton (neutral) (Q386, as Dialog), not the proposal's IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton's) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button's text, as Dialog's footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).",
           "Decided: Q3165.1 A (#3165): with the message at 14px, the card takes a floor at `size.md.height`, so a one-line toast with no action measures 44 at comfortable rather than 37; the alternatives were holding 40 with a 24px floor on the message row, or no floor.",
@@ -8333,7 +8334,7 @@
         "evolution": [
           "THE BRIEF'S `as` IS NOT A PROP HERE. The brief separates the semantic element from the size and ships both. This def keeps the separation and leaves the element to the host (Banner's `headingLevel`), because the approved proposal names four axes and one text (owner decision Q-TR9 A, 2026-12-22).",
           "The brief's `tone` (a semantic ink), `align` and `visuallyHidden` are not built: the proposal gives Title one ink per surface. Nor are its two line-count props, because text always wraps (D3 on #1758).",
-          "Its own page under Subcomponents and FieldLabel's queue drawing are owner decisions (Q-TR10 A, Q-TR11 A, 2026-12-22). Generation priority 3 holds until a host is registered: the scale's 6, a part a host nests, needs one.",
+          "Its own page under Subcomponents and FieldLabel's queue drawing are owner decisions (Q-TR10 A, Q-TR11 A, 2026-12-22). Generation priority is the scale's 6, a part a host nests, since Toast nests it.",
           "THE NAME AND THE AXES (#2456, owner decisions of 2026-12-21): Title; `surface` with default and inverse; text, size and weight exposed by a host that nests it. Banner and Toast do not expose it (Q-TR7 A, 2026-12-22), because the first-line pad is a number written at build and does not follow a size changed on a placed instance.",
           "The field is moving toward one text component whose element is a value of its own, and heading order toward lint rules (brief §13)."
         ],

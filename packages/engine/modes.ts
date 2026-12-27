@@ -272,7 +272,7 @@ export type OverrideWarning = { role: string; ratio: number; min: number; agains
 // A contract a role carries beyond its own `against` (#1773): the page interactive fill's second ground,
 // `background.tertiary`. `tree.ts` counts each into `modeChecks` / `modePass` beside the per-role checks.
 export type TierCheck = { role: string; against: string; ratio: number; min: number };
-export type ModeResult = { mode: ModeName; surface: RGB; roles: Record<string, ResolvedRole>; tierChecks?: TierCheck[]; warnings?: OverrideWarning[]; grayGuard?: { fill: RGB; ground: RGB } };
+export type ModeResult = { mode: ModeName; surface: RGB; roles: Record<string, ResolvedRole>; tierChecks?: TierCheck[]; warnings?: OverrideWarning[] };
 
 /**
  * Which role family carries an outline/text control's hover fill, for the selected method — and
@@ -2624,7 +2624,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     }
   }
 
-  // `solid-tint` (#288, #1614) is NOT emitted here. Its step is chosen ACROSS the brand's modes, so it
+  // `solid-tint` (#288, #1614) is NOT emitted here. It is a role only where every mode carries its fill, so it
   // is settled after every mode has resolved — see `settleSolidTint`, called from `resolveAllModes`.
 
   // ---- disabled — cross-cutting (docs/20 §7): ONE treatment, not per-colour. A disabled
@@ -3596,13 +3596,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     if (!(ratio >= r.min)) warnings.push({ role, ratio, min: r.min, against: 'background.tertiary' });
   }
 
-  // THE GRAY WASH'S STRENGTH DOES NOT MOVE WITH DARK'S GRAY (#5792). The wash is one opacity step for every mode, picked so it
-  // shows in the faintest one, which was dark's 850 on its page. A lighter gray there would lower the step, and light's
-  // wash with it. So where the gray moved, `settleSolidTint` checks what it was picked on: 850, over the page it had.
-  const grayGuard = cfg.family === 'dark' && !neutralStrong && darkGrayButton !== 850
-    ? { fill: pStep(r2p.neutral, 850).rgb, ground: cfg.kind === 'standard' && !cfg.pageDeclared ? pStep(r2p.neutral, 950).rgb : baseRgb } : undefined;
-
-  return { mode, surface: baseRgb, roles, ...(grayGuard ? { grayGuard } : {}), ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}) };
+  return { mode, surface: baseRgb, roles, ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}) };
 };
 
 /** How many genome rungs past `rest` a given interactive state sits: hover/focused 2, pressed/selected 4.
@@ -3658,7 +3652,19 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
   settleExactFill(theme, results);
-  settlePressedLabels(theme, results.filter((m) => { const c = must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`); return c.family === 'dark' || c.kind === 'hc'; }), ramps);
+  const isHc = (m: ModeResult): boolean => must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`).kind === 'hc';
+  const settled = (all: ModeResult[]): ModeResult[] => all.filter((m) => isHc(m) || cfgs[m.mode as ModeName]!.family === 'dark');
+  // Each mode's tinted wash is as strong as its own hover label can take (#6671), so a label moved to more contrast could take
+  // a stronger wash in that mode. A trial on copies finds those washes, mode by mode, and their hover stays where it is (#6264,
+  // whose owner question is open).
+  const held = new Set<string>();
+  if (theme.outlineInteraction === 'solid-tint') {
+    const trial = results.map((m) => ({ ...m, roles: { ...m.roles } }));
+    settlePressedLabels(theme, settled(trial), ramps, isHc, held);
+    settleSolidTint(theme, trial);
+    trial.forEach((m, i) => Object.entries(m.roles).forEach(([k, r]) => { if (k.endsWith('.subtle-fill.hover') && r.alpha !== results[i]!.roles[k]?.alpha) held.add(`${m.mode} ${k}`); }));
+  }
+  settlePressedLabels(theme, settled(results), ramps, isHc, held);
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
   refuseUnreadableWash(theme, results);
@@ -3731,7 +3737,7 @@ export const exactColorSets = (theme: Theme | null | undefined): readonly string
  *
  * Not in light, where the owner kept these labels exempt (#1387, #1281) and no value may move under #5792.
  */
-const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<string, Step[]>): void => {
+const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<string, Step[]>, isHc: (m: ModeResult) => boolean, held: ReadonlySet<string>): void => {
   const ns = theme.namespace;
   for (const m of results) for (const prefix of ['', 'inverse.'] as const) {
     const page = m.roles[`${prefix}background.primary`];
@@ -3760,17 +3766,35 @@ const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<str
         m.warnings = [...(m.warnings ?? []), { role: inkKey, ratio: contrast(hexToRgb(ink.hex), shown), min: ink.min, against: washKey }];
         continue;
       }
-      const was = ink.path, path = `${ns}.${pal}.${to.key}`;
-      const twins = at[3] === 'text' ? ['border', 'indicator'].map((x) => `${column}.${x}.pressed`).filter((k) => m.roles[k]?.path === was) : [];
-      for (const k of [inkKey, ...twins]) {
-        const r = must(m.roles[k], k), under = m.roles[r.against];
-        m.roles[k] = { ...r, path, hex: hex(to.rgb), ratio: under ? contrast(to.rgb, hexToRgb(under.hex)) : r.ratio };
+      const move = (st: 'hover' | 'pressed', step: Step): void => {
+        const key = `${column}.${at[3]}.${st}`, was = must(m.roles[key], key).path;
+        const twins = at[3] === 'text' ? ['border', 'indicator'].map((x) => `${column}.${x}.${st}`).filter((k) => m.roles[k]?.path === was) : [];
+        for (const k of [key, ...twins]) {
+          const r = must(m.roles[k], k), under = m.roles[r.against];
+          m.roles[k] = { ...r, path: `${ns}.${pal}.${step.key}`, hex: hex(step.rgb), ratio: under ? contrast(step.rgb, hexToRgb(under.hex)) : r.ratio };
+        }
+        // The tinted wash publishes this label's ratio on it, pressed and selected both.
+        for (const w of st === 'pressed' ? ['pressed', 'selected'] : ['hover']) {
+          const k = `${column}.subtle-fill.${w}`, r = m.roles[k];
+          if (r?.legibleFor === key) m.roles[k] = { ...r, ratio: contrast(step.rgb, composite(hexToRgb(page.hex), hexToRgb(r.hex), emittedAlpha(must(r.alpha, `${k} alpha`), theme.colorFormat))) };
+        }
+      };
+      // HOVER GOES THE SAME WAY, IN HIGH CONTRAST ONLY (#6264, the rule of Q-R10.11 B): where that step is on the far side of
+      // rest from hover, both take steps past rest on pressed's side, each clearing its own wash. With one such step or none,
+      // contrast wins and the two stay split, as they do where the wash is `held`. Dark and a custom mode keep their hover: the
+      // base modes don't move for high contrast. A brand can't set a color in a high contrast mode, so no pick is overridden.
+      const hoverKey = `${column}.${at[3]}.hover`, hover = m.roles[hoverKey], hoverWash = m.roles[washKey.replace(/pressed$/, 'hover')];
+      const [rest, over] = [m.roles[`${column}.${at[3]}.rest`], hover].map((r) => ramp!.findIndex((x) => `${ns}.${pal}.${x.key}` === r?.path)) as [number, number];
+      const side = Math.sign(ramp!.indexOf(to) - rest);
+      let pressed = to;
+      if (isHc(m) && hover && hoverWash && rest >= 0 && over >= 0 && Math.sign(over - rest) === -side && !held.has(`${m.mode} ${column}.subtle-fill.hover`)) {
+        const past = side > 0 ? ramp!.slice(rest + 1) : ramp!.slice(0, rest).reverse();
+        const hoverShown = composite(hexToRgb(page.hex), hexToRgb(hoverWash.hex), emittedAlpha(must(hoverWash.alpha, `${washKey} hover alpha`), theme.colorFormat));
+        const first = past.findIndex((x) => contrast(x.rgb, hoverShown) >= hover.min && contrast(x.rgb, ground) >= hover.min);
+        const second = first < 0 ? undefined : past.slice(first + 1).find((x) => clearing.includes(x));
+        if (second) { move('hover', must(past[first], `${hoverKey} step`)); pressed = second; }
       }
-      // The tinted wash publishes this label's ratio on it, pressed and selected both.
-      for (const st of ['pressed', 'selected']) {
-        const k = `${column}.subtle-fill.${st}`, r = m.roles[k];
-        if (r?.legibleFor === inkKey) m.roles[k] = { ...r, ratio: contrast(to.rgb, composite(hexToRgb(page.hex), hexToRgb(r.hex), emittedAlpha(must(r.alpha, `${k} alpha`), theme.colorFormat))) };
-      }
+      move('pressed', pressed);
     }
   }
 };
@@ -3882,20 +3906,19 @@ const TINT_VISIBLE_DE = 2.3;
  * composite into generated core primitives (`core.palette.tint.*`); the owner superseded that in favor of
  * this — no new primitives, the existing fill at an existing opacity token.
  *
- * ONE STEP PER ROLE, ACROSS EVERY MODE. The step is chosen once per (ground, category, state) against every
- * mode the brand resolves, and every mode carries that one step. It was forced while the Figma tint was a
- * PAINT opacity, which cannot vary by mode. Since the tint moved into its own Figma variable — the fill's
- * alias at an opacity, per mode (#1646) — a per-mode step is buildable, and the single step stays only
- * because the owner has not chosen per-mode tuning (#1646 holds that decision).
+ * EACH MODE CHOOSES ITS OWN STEP (#6671, owner B, 2026-12-26). The step is chosen per (mode, ground, category, state) from
+ * that mode's colors alone, so a color picked in one mode moves only that mode and the modes generated from it, and a high
+ * contrast mode takes its own strength without moving light's or dark's. It was one step across every mode while the Figma
+ * tint was a PAINT opacity, which cannot vary by mode; since #1646 the tint is a variable with a value per mode.
  *
  * THE TWO GUARDS, both along the scale, never to an in-between value:
- *   · TEXT (hover only): if the hover label fails its bar on the COMPOSITED result in any mode, step DOWN
+ *   · TEXT (hover only): if the hover label fails its bar on the COMPOSITED result, step DOWN
  *     (20 → 10 → 5). ref-legacy-redesign's page primary and ref-legacy-redesign/Aurora's band primary land on `opacity.10`.
  *     At `opacity.5` it stops; a brand that still fails there is left failing, and the contrast sweep below
  *     warns — the rule is not to invent a value.
  *   · VISIBILITY (#1621, "stronger for neutral"): if the composite is not perceptibly different from its
- *     ground in some mode (ΔE00 < 2.3 — a light-gray `neutralEmphasis: subtle` fill at 20% is), step UP to
- *     the minimum step visible in every mode, capped by the hover's text bar. Pressed steps up the same way,
+ *     ground (ΔE00 < 2.3 — a light-gray `neutralEmphasis: subtle` fill at 20% is), step UP to
+ *     the minimum step that is visible, capped by the hover's text bar. Pressed steps up the same way,
  *     and always sits at least one step above hover so it still reads as coming forward. Selected is exempt:
  *     it is a literal `opacity.10` in every column, never stepped up (#5185, owner 2026-12-09). The tint is
  *     never a selected control's only cue (Tag has an outline and a check, Toggle button an outline, Nav item
@@ -3910,7 +3933,6 @@ const TINT_VISIBLE_DE = 2.3;
  */
 const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: string; state: 'selected' }): void => {
   const steps = OPACITY_STEPS.filter((s) => s > 0);
-  const hexRgb = (r: ResolvedRole) => hexToRgb(r.hex);
   // `only` (owner, 2026-09-29): one leaf on the page ground — the overlay-neutral brand's selected tint. The step
   // is still chosen by the rule below (selected is its literal `opacity.10`, #5185 owner 2026-12-09), so the value is
   // the one a solid-tint brand would carry.
@@ -3925,61 +3947,56 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
     for (const color of columns) {
       // A button that keeps the brand color as entered (#5976) leaves the tint where it was: on the step it would have taken, its edge.
       const fillKeyIn = (m: ModeResult): string => `${prefix}interactive.${color}.${prefix === '' && (m.roles[`interactive.${color}.fill-edge`]?.min ?? 0) > 0 ? 'fill-edge' : 'fill.rest'}`;
-      // Every mode must carry the fill and the ground, or there is no single step to choose.
+      // Every mode must carry the fill and the ground, or the role would be emitted in some modes only.
       if (!results.every((m) => m.roles[fillKeyIn(m)] && m.roles[groundKey])) continue;
-      const inkKeyOf = (st: string) => `${prefix}interactive.${color}.text.${st === 'selected' ? 'pressed' : st}`;
-      const cells = (st: string) => results.map((m) => {
-        const ink = m.roles[inkKeyOf(st)];
-        return { m, fill: hexRgb(must(m.roles[fillKeyIn(m)], `${m.mode} fill`)), ground: hexRgb(must(m.roles[groundKey], `${m.mode} ${groundKey}`)), ink: ink ? hexRgb(ink) : undefined, min: ink?.min ?? 0 };
-      });
-      // Every composite here is at the alpha that ships (#3698 finding 7a), so the step the guards pick and the ratio
-      // published below measure the same wash.
-      const shipped = (s: number) => emittedAlpha(s / 100, theme.colorFormat);
-      const legible = (st: string, s: number) => cells(st).every((c) => !c.ink || contrast(c.ink, composite(c.ground, c.fill, shipped(s))) >= c.min);
-      const seen = (c: { m: ModeResult; fill: RGB; ground: RGB }): { fill: RGB; ground: RGB } => (prefix === '' && color === 'neutral' ? c.m.grayGuard : undefined) ?? c;
-      const visible = (st: string, s: number) => cells(st).every((c) => { const { fill, ground } = seen(c); return deltaE2000(composite(ground, fill, shipped(s)), ground) >= TINT_VISIBLE_DE; });
+      for (const m of results) {
+        const fillRole = must(m.roles[fillKeyIn(m)], `${m.mode} fill`), fill = hexToRgb(fillRole.hex);
+        const ground = hexToRgb(must(m.roles[groundKey], `${m.mode} ${groundKey}`).hex);
+        const inkKeyOf = (st: string) => `${prefix}interactive.${color}.text.${st === 'selected' ? 'pressed' : st}`;
+        // The wash at the alpha that ships (#3698 finding 7a), so the step the guards pick and the ratio published below
+        // measure the same wash.
+        const washed = (s: number): RGB => composite(ground, fill, emittedAlpha(s / 100, theme.colorFormat));
+        const read = (st: string, s: number): number | undefined => { const ink = m.roles[inkKeyOf(st)]; return ink && contrast(hexToRgb(ink.hex), washed(s)); };
+        const legible = (st: string, s: number) => (read(st, s) ?? Infinity) >= (m.roles[inkKeyOf(st)]?.min ?? 0);
+        const visible = (s: number) => deltaE2000(washed(s), ground) >= TINT_VISIBLE_DE;
 
-      // hover: the text guard steps down; failing nothing, the visibility guard steps up under the text cap.
-      // Both nominals are opacity steps (`OUTLINE_WASH_STEPS` or `TINT_NOMINAL`), so `indexOf` finds them; `stepAt`
-      // names the miss if one ever is not, rather than measuring an `undefined` alpha.
-      const stepAt = (i: number): number => must(steps[i], `opacity step ${i}`);
-      let h = steps.indexOf(nominalOf('hover'));
-      if (!legible('hover', stepAt(h))) { while (h > 0 && !legible('hover', stepAt(h))) h--; }
-      else while (!visible('hover', stepAt(h)) && h + 1 < steps.length && legible('hover', stepAt(h + 1))) h++;
-      // pressed/selected: ungated for text; at least one step above hover, then up until visible. A hover already on
-      // the top step leaves no step above it, so pressed stays on the top step (#1182: before this it read past the
-      // ladder's end and wrote `alpha: NaN`), the clamp the opaque-fill branch takes for the same case.
-      let p = Math.min(Math.max(steps.indexOf(nominalOf('pressed')), h + 1), steps.length - 1);
-      while (!visible('pressed', stepAt(p)) && p + 1 < steps.length) p++;
-      // selected (#5185): a literal `opacity.10` in every column, with no visibility step-up and no 50% exception
-      // for the neutral page column (owner, 2026-12-09). Not tied to pressed: a selected control rests in that state, and a
-      // resting tint reads quieter than a press (owner, 2026-12-08). The tint is never the only selected cue.
-      const sel = steps.indexOf(nominalOf('selected'));
+        // hover: the text guard steps down; failing nothing, the visibility guard steps up under the text cap.
+        // Both nominals are opacity steps (`OUTLINE_WASH_STEPS` or `TINT_NOMINAL`), so `indexOf` finds them; `stepAt`
+        // names the miss if one ever is not, rather than measuring an `undefined` alpha.
+        const stepAt = (i: number): number => must(steps[i], `opacity step ${i}`);
+        let h = steps.indexOf(nominalOf('hover'));
+        if (!legible('hover', stepAt(h))) { while (h > 0 && !legible('hover', stepAt(h))) h--; }
+        else while (!visible(stepAt(h)) && h + 1 < steps.length && legible('hover', stepAt(h + 1))) h++;
+        // pressed/selected: ungated for text; at least one step above hover, then up until visible. A hover already on
+        // the top step leaves no step above it, so pressed stays on the top step (#1182: before this it read past the
+        // ladder's end and wrote `alpha: NaN`), the clamp the opaque-fill branch takes for the same case.
+        let p = Math.min(Math.max(steps.indexOf(nominalOf('pressed')), h + 1), steps.length - 1);
+        while (!visible(stepAt(p)) && p + 1 < steps.length) p++;
+        // selected (#5185): a literal `opacity.10` in every column, with no visibility step-up and no 50% exception
+        // for the neutral page column (owner, 2026-12-09). Not tied to pressed: a selected control rests in that state, and a
+        // resting tint reads quieter than a press (owner, 2026-12-08). The tint is never the only selected cue.
+        const sel = steps.indexOf(nominalOf('selected'));
 
-      for (const [st, i] of [['hover', h], ['pressed', p], ['selected', sel]] as const) {
-        if (only && st !== only.state) continue;
-        const step = stepAt(i);
-        const nominal = nominalOf(st);
-        const why = step < nominal ? `, stepped down from opacity.${nominal} to keep the ${st} label legible`
-          : step > nominal ? `, stepped up from opacity.${nominal} so the ${st} is visible on the ${groundName}` : '';
-        const gated = st === 'hover';
-        for (const c of cells(st)) {
-          // `continue`d above unless every mode carries the fill.
-          const fill = must(c.m.roles[fillKeyIn(c.m)], `${c.m.mode} fill`);
+        for (const [st, i] of [['hover', h], ['pressed', p], ['selected', sel]] as const) {
+          if (only && st !== only.state) continue;
+          const step = stepAt(i);
+          const nominal = nominalOf(st);
+          const why = step < nominal ? `, stepped down from opacity.${nominal} to keep the ${st} label legible`
+            : step > nominal ? `, stepped up from opacity.${nominal} so the ${st} is visible on the ${groundName}` : '';
           const inkKey = inkKeyOf(st);
-          c.m.roles[`${prefix}interactive.${color}.subtle-fill.${st}`] = {
-            path: fill.path,
+          m.roles[`${prefix}interactive.${color}.subtle-fill.${st}`] = {
+            path: fillRole.path,
             // The SELECTED fill has two users since 2026-09-29 (an outline/text control, and a control the user
             // selects in place, Tag's select type), so its sentence names both rather than one.
             description: `${color} interactive subtle fill${prefix ? ' on a dark / inverse surface' : ''} — ${st} (the ${color} fill at opacity.${step}${why}; translucent, ${st === 'selected' ? 'the selected background of a selectable control or an outline/text control' : `the outline/text control's ${st} background`})`,
             // Measured at the alpha that ships (#3698 finding 7a), as the overlay paths above do (`emittedAlpha`).
-            ratio: c.ink ? contrast(c.ink, composite(c.ground, c.fill, shipped(step))) : 0,
+            ratio: read(st, step) ?? 0,
             // A WASH (#963): `against` is the ground it composites over, `legibleFor` the ink that must survive
             // on the result — which is what `min` bounds. `hex` is the OPAQUE fill; `alpha` is the step.
             against: groundKey, legibleFor: inkKey, model: 'ink-on-composite',
-            min: gated ? c.min : 0,
-            hex: fill.hex, alpha: step / 100,
-            tint: { fill: fillKeyIn(c.m), opacity: step },
+            min: st === 'hover' ? m.roles[inkKey]?.min ?? 0 : 0,
+            hex: fillRole.hex, alpha: step / 100,
+            tint: { fill: fillKeyIn(m), opacity: step },
           };
         }
       }

@@ -221,7 +221,7 @@ executor draws it (§7).
 `radius` and `children` go on a `box` only (a glyph's corners are `tileEdge.radius`), `replaces` and
 `overlaysWhenAbsent` on an `overlay` only, and `when` on an `overlay` or an `absolute` (an in-flow part gates on
 state through `presentWhen`), and `type` on a `text` part only (a text style goes on a text node, #3783). A root's
-`builtSize.grow` names a `box` or `nest` child (#3779). `role`, `optional` and `note` go on any kind.
+`builtSize.grow` names a `box` or `nest` child (#3779), and `builtSize.lock` the members that keep their built proportion (Skeleton's circle). `role`, `optional` and `note` go on any kind.
 
 **The root part is named for its role, never `root` and never the component's own id.** Pick it
 from the role list in the naming table ([`rules-naming.md`](rules-naming.md), §6) (`container` for most controls, `row` for the Rows, `track`

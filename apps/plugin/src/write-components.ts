@@ -64,7 +64,7 @@ import { heldInside, keepShown, notKept, putBack, showingNested, type KeepNode, 
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
 import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
-import { BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
+import { KEEPS_SIZE, BASELINE_KEY, UPDATING_KEY, asEdited, baselineOf, builtByPrism3, earlierLone, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 import { isGone, lookAt, type RunEdits } from './run-edits';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -2713,7 +2713,10 @@ const writeComponentSet = async (
         // IN PLACE, the dimension the bind loop below binds is already bound, and a bound dimension wins over the
         // resize, so the lock would capture the old box. Cleared first; the bind loop binds it again.
         if (ex) { node.setBoundVariable?.('width', null); node.setBoundVariable?.('height', null); }
-        node.resize?.(n.aspectRatio, 1);
+        // A ROOT BUILT AT A SET WIDTH AND HEIGHT (#4392, Skeleton's circle) binds neither, so nothing would grow it back
+        // from the ratio's 1px box. It is locked at its built size. Lockstep with the paste executor.
+        const built = n.placementWidth && n.placementHeight;
+        node.resize?.(built ? n.placementWidth! : n.aspectRatio, built ? n.placementHeight! : 1);
         node.lockAspectRatio?.();
       }
       // A HOSTED INSTANCE'S OWN PROPORTION (#2343 PR 2, `FigmaNodePlan.aspectLock`): the proportion of the component
@@ -3617,8 +3620,10 @@ const writeComponentSet = async (
         else delete now.fields[p];
       }
       // An edit made while the run went on stays an edit, whatever the choice for the ones the check listed.
+      // #4392: the size somebody gave it and accepted, and a size accepted before on a box still kept.
+      const size = !KEEPS_SIZE.has(plans[0]!.component) || !entry.keep.has('.') || (entry.accept && since?.changed.has('.')) ? undefined : entry.accept ? now.size : prior?.size;
       if (since) now = asEdited(now, prior, since);
-      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(m.id ? { id: String(m.id) } : {}) }));
+      m.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...now, ...(size ? { size } : {}), ...(m.id ? { id: String(m.id) } : {}) }));
     } catch (err) { return `${mName}.asBuilt -> NOT RECORDED (${failureDetail(err)})`; }
     // THE STAMP, LAST (§7): only now does the member read current. Then the marker comes off.
     m.setSharedPluginData?.(NS, STAMP_KEY, stampByMember.get(mName) ?? '');

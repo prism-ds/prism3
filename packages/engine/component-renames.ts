@@ -353,6 +353,8 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'flush-icon-button-neutral', kind: 'def', to: 'flush-icon-button', issue: 5629 },
   { def: 'flush-icon-button-destructive', kind: 'drop', issue: 5629 },
   { def: 'flush-icon-button', kind: 'combine', axis: 'tone', own: 'primary', aside: 'flush-icon-button-primary', left: ['flush-icon-button-destructive'], issue: 5629 },
+  // #2456: Toast's message is a nested Title, edited on its layer. Nothing is carried: no toast has been placed (owner decision, 2026-12-26).
+  { def: 'toast', kind: 'property', property: 'message', issue: 2456 },
 ];
 
 /**

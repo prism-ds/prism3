@@ -8,7 +8,7 @@
  * "changed while the update was running". The next run listed the text as edited by hand, and where the plan replaced that layer,
  * turned the set's updates off.
  *
- * Toast is built by the real executor from today's plans, then updated through `previewUpdate` and `applyUpdate` to the same
+ * Toast is built by the real executor from the plans it had before #2456 (`toast-own-text.ts`), then updated through `previewUpdate` and `applyUpdate` to the same
  * plans with nothing driving its message. EXPECTED is typed: which variants are written, what the next check lists, and each
  * edit, still on its node. ACTUAL is the nodes, the result and the check.
  *
@@ -32,6 +32,7 @@ import { causeSink, previewUpdate, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost, type UpdateChoices } from './src/update-apply';
 import { recordMade } from './src/made-properties';
 import { UPDATING_KEY } from './src/member-baseline';
+import { toastOwnText } from './toast-own-text';
 import { makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -62,7 +63,8 @@ const red = (v: unknown): boolean => JSON.stringify(v).includes('"r":0.8,');
 const named = (n: Layer, name: string): Layer => { for (const c of n.children ?? []) { if (c.name === name) return c; const d = c.type === 'INSTANCE' ? undefined : named(c, name); if (d) return d; } return undefined as unknown as Layer; };
 const texts = (n: Layer): Layer[] => (n.children ?? []).flatMap((c) => (c.type === 'TEXT' ? [c] : c.type === 'INSTANCE' ? [] : texts(c)));
 
-const TOAST = plansOf('toast'), BARE = freed(TOAST), SAYS = 'Status message';
+/** Toast while its message was its own text behind a property, and as it ships, with a nested Title there (#2456). */
+const TOAST = figmaAnatomySet(toastOwnText, { swapTarget: SWAP_TARGET }), SHIPPED = plansOf('toast'), TITLE = 'ramp=body, size=small, weight=regular, surface=inverse', BARE = freed(TOAST), SAYS = 'Status message';
 /** The ledger names what Prism3 removed, as a real change of the plans must. */
 const ledgerOf = (def: string, props: readonly string[], more: readonly ComponentRename[] = []): ComponentRename[] => [...COMPONENT_RENAMES, ...props.map((property) => ({ def, kind: 'property' as const, property, issue: 6660 })), ...more];
 
@@ -70,9 +72,9 @@ const world = async (built: AnatomyPlan[], later: readonly AnatomyPlan[] = []) =
   const all = [...built, ...later], page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])], page, liveRoot: true, identities: true, scaleConstrained: true,
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])].filter((c) => c !== 'title'), fileNodes: [{ name: 'title', type: 'COMPONENT_SET', variants: [TITLE] }], page, liveRoot: true, identities: true, scaleConstrained: true,
     // What Toast's two nested buttons let it set.
-    compTexts: { button: { label: 'Button' } }, componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: '73:1' } } },
+    compTexts: { button: { label: 'Button' }, title: { 'title text': 'Title' } }, componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: '73:1' } } },
   }) as any;
   const r = await applyComponentPlan(built, api);
   if (!r.set) throw new Error('premise: the set was not built');
@@ -126,6 +128,25 @@ console.log('A text property removed (#6660)');
   const a = await run(w, t, L);
   const b = await run(w, t, L);
   ok(a.o.updated.length === 2 && w.members.every((m) => named(m, 'message').type === 'FRAME') && !a.o.turnedOff && !b.o?.turnedOff && (await check(w, t, L)).current === 2, `replaced/one run: where the plan replaces that layer as well, one run does it on both, and the set's updates stay on (${a.v.headline}; ${b.v.headline})`);
+}
+
+console.log("Toast's own change (#2456): the property goes, and a nested Title takes the text's place");
+{
+  const t = { def: 'toast', plans: SHIPPED }, real = COMPONENT_RENAMES as ComponentRename[];
+  const titled = (w: World): boolean => w.members.every((m) => { const n = named(m, 'title') as any; return n?.type === 'INSTANCE' && !named(m, 'message') && Object.values(n.componentProperties).some((p: any) => p.value === SAYS); });
+  const w = await world(TOAST, SHIPPED), a = await run(w, t, real), c = await check(w, t, real);
+  ok(!textProps(w).length && titled(w) && a.o.updated.length === 2 && !a.o.skipped.length && !a.o.meanwhile && !a.o.kept.length && !a.o.turnedOff && a.v.ok, `toast/one run: with the shipped ledger, one run gives both variants the Title and names no edit (${a.v.headline}; ${JSON.stringify([a.o.skipped, a.o.misses])})`);
+  ok(c.current === 2 && !c.edits.length && !c.p.updatesOff, `toast/next check: both are current, no edit is listed and updates stay on (${c.current} current; ${c.edits.join('; ')})`);
+  const wrong: string[] = [];
+  for (let at = 1; at <= a.pauses; at++) {
+    const x = await world(TOAST, SHIPPED);
+    await run(x, t, real, { at: (k) => { if (k === at) throw new Error(STOP); } }).catch(() => undefined);
+    const half = await check(x, t, real);
+    await run(x, t, real);
+    const end = await check(x, t, real);
+    if (half.edits.length || !titled(x) || end.current !== 2 || end.edits.length || end.p.updatesOff) wrong.push(`pause ${at}: ${half.edits.join('; ')} | ${end.current} | ${end.edits.join('; ')}`);
+  }
+  ok(a.pauses >= 4 && !wrong.length, `toast/stopped: stopped at any of its ${a.pauses} pauses, the next run finishes both (${wrong.join(' / ')})`);
 }
 
 console.log('Stopped, or closed, at each pause, and run again');

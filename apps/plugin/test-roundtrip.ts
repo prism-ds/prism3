@@ -929,6 +929,19 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   }
 }
 
+// ── SKELETON'S CIRCLE, READ BACK (#4392, OD-S6 A) ─────────────────────────────────────────────────
+// The diff above holds the host to the plan. This holds both to the owner's rule, typed here: the circle's own box is locked 1:1 and
+// is still 40 by 40, since a lock captured on Figma's 1px box reads 1:1 too; text and rect are not locked.
+{
+  const def = componentDefs.find((d) => d.id === 'skeleton');
+  ok(!!def, 'roundtrip/skeleton lock: the skeleton def is registered and projects');
+  if (def) {
+    type Sized = HostNode & { width?: number; height?: number; targetAspectRatio?: { x: number; y: number } | null };
+    const got = ((await roundTrip(def)).hostMembers as Sized[]).map((m) => `${/shape=(\w+)/.exec(String(m.name))?.[1]} ${m.targetAspectRatio ? `${m.targetAspectRatio.x}:${m.targetAspectRatio.y} at ${m.width}x${m.height}` : 'free'}`).sort();
+    ok(JSON.stringify(got) === JSON.stringify(['circle 1:1 at 40x40', 'rect free', 'text free', 'text free']), `#4392 roundtrip/skeleton lock: only the circle is locked, 1:1 at 40 by 40 (${got.join('; ')})`);
+  }
+}
+
 // ── THE DIALOG BODY, READ BACK (G14, #3163; Q3130.8 A) — A PINNED FOOTER NEVER COVERS THE BODY ─────────────
 //
 // The diff above holds the plan's promise for the body: it carries `clipsContent` and `overflowDirection` as the plan

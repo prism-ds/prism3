@@ -245,7 +245,7 @@ export const radioControl: ComponentDef = {
 
     // ── THE INNER DOT'S DIAMETER (#910), half the box edge by default — 8/10/12 at comfortable density, 6/8/10 at
     // compact, so it tracks brand density exactly as the box it sits in does. The brand's radio dot setting (#3086,
-    // `radioDot`) moves the token's value to a larger share (the reference brand's 70%: 12/14/16); this binding is the same. Its own key rather than the
+    // `radioDot`) moves the token's value to a larger share (the reference brand's 70%: 10/14/16); this binding is the same. Its own key rather than the
     // control's, because a filled box has no artboard to carry an optical inset (full-bleed would draw
     // the whole disc).
     'size.small.dot': 'control.size.sm.dot',

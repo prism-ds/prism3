@@ -21,12 +21,13 @@ Shown on the default member: intent `neutral`.
 
 1. **Container** — The toast: the inverse surface, its shadow and its corners. It is never shorter than a medium control, and holds the message on the start side and the action and close button on the end side.
 2. **Content** — The glyph and the message. It takes the width the action and close button do not.
-3. **Glyph cell** — One line of the message tall, centering the glyph on the message's first line.
-4. **Success glyph** — The success glyph, a check in a solid circle, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.
-5. **Message** — The message. It wraps onto a second line rather than truncating.
-6. **Controls** — The action and the close button, at the end edge.
-7. **Action** (optional) — The action: a Button, text, small, on the inverse surface, reading "Action" until a designer names it. Off by default.
-8. **Close** (optional) — The close button: a neutral FlushIconButton, flush, small, showing the close glyph and named "Dismiss". On by default.
+3. **Glyph cell** — Holds the glyph, centered on the message's first line.
+4. **Title cell** — Holds the title, so the space that centers its first line hides with it.
+5. **Title** — The message: a Title, body, small, on the inverse surface. It wraps onto a second line rather than truncating.
+6. **Success glyph** — The success glyph, a check in a solid circle, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.
+7. **Controls** — The action and the close button, at the end edge.
+8. **Action** (optional) — The action: a Button, text, small, on the inverse surface, reading "Action" until a designer names it. Off by default.
+9. **Close** (optional) — The close button: a neutral FlushIconButton, flush, small, showing the close glyph and named "Dismiss". On by default.
 
 ## Styles
 
@@ -99,7 +100,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Related components
 
-- **Built from:** `button`, `flush-icon-button`
+- **Built from:** `button`, `flush-icon-button`, `title`
 - **Instead, consider:** `dialog`, `field-message`, `banner`
 - **Replaces:**
   - an `alert()` after a save
@@ -138,7 +139,8 @@ The token names and px values here are the ones the default brand settings give.
 | --- | --- | --- |
 | `container` | frame | every member |
 | `container/content` | frame | every member |
-| `container/content/message` | text | every member |
+| `container/content/titleCell` | frame | every member |
+| `container/content/titleCell/title` | instance | every member |
 | `container/controls` | frame | every member |
 | `container/controls/action` | instance | every member |
 | `container/controls/close` | instance | every member |
@@ -157,17 +159,10 @@ Keyed by nothing: one row covers every member.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.100` / `space.100` / `space.200` | `space.100` | — | — | — | min height `size.md.height`; build width 360px (literal); radius `radius.xl` |
 | `container/content` | — | `space.150` | — | — | — | — |
+| `container/content/titleCell` | computed: max(0, icon.size.sm − one title line) ÷ 2 / — / — / — | — | — | — | — | — |
 | `container/controls` | — | `space.050` | — | — | — | — |
-| `container/content/glyphCell` | — | — | — | — | — | min height `type.body.sm.line-box` |
+| `container/content/glyphCell` | computed: max(0, one title line − icon.size.sm) ÷ 2 / — / — / — | — | — | — | — | — |
 | `container/content/glyphCell/successGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-
-### Type
-
-Keyed by nothing: one row covers every member.
-
-| Members | Part | Text style |
-| --- | --- | --- |
-| every member | `container/content/message` | `type.body.sm.default` |
 
 ### Color
 
@@ -178,7 +173,6 @@ Keyed by `intent`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `container` | `color.inverse.background.primary` | — | — | — |
-| `container/content/message` | — | — | `color.inverse.text.primary` | — |
 
 **intent=success**
 
@@ -186,17 +180,16 @@ Keyed by `intent`.
 | --- | --- | --- | --- | --- |
 | `container` | `color.inverse.background.primary` | — | — | — |
 | `container/content/glyphCell/successGlyph` | — | — | — | `color.inverse.icon.success` |
-| `container/content/message` | — | — | `color.inverse.text.primary` | — |
 
 ### Nesting and properties
 
+- `container/content/titleCell/title` nests `title` at `ramp=body, size=small, weight=regular, surface=inverse`
 - `container/controls/action` nests `button` at `appearance=text, size=small, surface=inverse, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/controls/close` nests `flush-icon-button` at `shape=flush, size=small, surface=inverse, tone=neutral, state=rest`
 - `container/content/glyphCell/successGlyph` nests `icon/status-success-solid`
 
 | Property | Type | Default |
 | --- | --- | --- |
-| `message` | text | `Status message` |
 | `action` | boolean | `false` |
 | `close` | boolean | `true` |
 
