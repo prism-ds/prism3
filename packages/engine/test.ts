@@ -9589,7 +9589,7 @@ arm: {
         if (find(r, t)?.paints?.fills !== 'color/text/primary') wrong.push(`${name} ${t} ink ${find(r, t)?.paints?.fills}`);
       const row = find(r, 'actions'), a = find(r, 'action'), d = find(r, 'close');
       // Q533.1: ONE action, a text Button, small, the row's only child.
-      if (a?.nestTarget !== 'button' || a?.nestPrefer !== 'button-neutral' || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}`);
+      if (a?.nestTarget !== 'button' || a?.nestPrefer !== undefined || a?.nestTextInk !== 'color/text/primary' || a?.descendantFills !== undefined || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}, prefers ${a?.nestPrefer ?? 'nothing'}, in ${a?.nestTextInk ?? 'its own color'}`);
       if ((row?.children ?? []).length !== 1) wrong.push(`${name} actions row holds ${(row?.children ?? []).map((c: any) => c.name).join('+') || 'nothing'}`);
       // Q386 (#2808): the dismiss is the neutral FlushIconButton, flush, small (owner QA 2026-10-19, as Dialog's close), the close glyph fixed.
       if (d?.nestTarget !== 'flush-icon-button' || d?.nestVariant?.shape !== 'flush' || d?.nestVariant?.size !== 'small' || d?.nestOverrides?.length !== 1 || d?.nestOverrides?.[0]?.value !== 'icon/close') wrong.push(`${name} dismiss ${d?.nestTarget}/${d?.nestVariant?.shape}/${d?.nestVariant?.size}/${d?.nestOverrides?.map((o: any) => o.value).join('+')}`);
@@ -9598,7 +9598,7 @@ arm: {
       if (find(r, 'titleBox')?.visible === false) wrong.push(`${name} title hidden by default`);
     }
     ok(wrong.length === 0 && outlined.length === 10,
-      `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE primary text action (Button.Neutral preferred when built, never required: Q386) and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
+      `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE text action, the standard Button in the banner's text.primary on every tone (#3038, #5047), and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
 
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
@@ -9775,6 +9775,7 @@ arm: {
     // #3225: each pair measures the role the STYLED DEF binds (the subject), held to a literal floor, so a rebinding fails
     // its pair by name; the members arm above holds each binding to the decision's literal.
     const bound = (style: string, key: string): string => String((style === 'outlined' ? applyBannerStyle(bannerDef, 'outlined') : bannerDef).tokens[key] ?? '').replace(/^color\./, '');
+    const actionInk = String(find(set[0]!.root, 'action')?.nestTextInk ?? 'none').replace(/^color\//, '').replace(/\//g, '.');
     const PAIRS: [string, string, number, string][] = (['tinted', 'outlined'] as const).flatMap((style) => TONES.flatMap((t) => {
       const fill = bound(style, `${t}.fill`), edge = bound(style, `${t}.border`);
       return [
@@ -9785,10 +9786,8 @@ arm: {
         t === 'neutral' ? [edge, fill, 3, `${style}: the ${t} edge against its fill`] : [`icon.${t}`, fill, 3, `${style}: the ${t} glyph on its fill`],
         // #3225 (Q-BN4 all A): the inline link's rest ink on the fill, in every tone.
         ['text.link.default', fill, 4.5, `${style}: the inline link on the ${t} fill`],
-        // The nested neutral text action and dismiss paint their rest ink on the banner's fill.
-        ['interactive.neutral.text.rest', fill, 4.5, `${style}: the action label on the ${t} fill`],
-        // The fallback when the file has no Button.Neutral: the primary Button's text label, held to 4.5:1 by #2820's surface contract (Q419 A).
-        ['interactive.primary.text.rest', fill, 4.5, `${style}: the primary-Button action label on the ${t} fill`],
+        // #3038: the action's label, in the ink the banner's plan writes on it. One ink, so one pair, for rest, hover, focus and press.
+        [actionInk, fill, 4.5, `${style}: the action label, in every state, on the ${t} fill`],
         ['interactive.neutral.icon.rest', fill, 3, `${style}: the dismiss glyph on the ${t} fill`],
         // Q533.5: the flush dismiss has no wash, so its hover and pressed states are the glyph ink alone, and its focus is
         // the shared ring, drawn on the banner's fill. Each is held to the non-text 3:1 on every fill.
@@ -9797,7 +9796,8 @@ arm: {
         ['border.focus', fill, 3, `${style}: the dismiss focus ring on the ${t} fill`],
       ] as [string, string, number, string][];
     }));
-    ok(PAIRS.length === 100, `banner contrast covers 100 pairs, 10 per tone in each of the 2 Banner styles (got ${PAIRS.length})`);
+    ok(actionInk === 'text.primary', `#3038 banner action ink: ${actionInk}`);
+    ok(PAIRS.length === 90, `banner contrast covers 90 pairs, 9 per tone in each of the 2 Banner styles (got ${PAIRS.length})`);
     for (const [a, b, floor, what] of PAIRS) {
       const { measured, low, min } = measure(a, b, floor);
       ok(measured === CELLS && low.length === 0,
@@ -27811,7 +27811,7 @@ arm: {
     const noIcon = Object.fromEntries(Object.entries(counter.tokens).filter(([k]) => !/(^|\.)icon(\.|$)/.test(k)));
     const HOST_INK_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
       { why: 'a part that builds no instance', def: { ...counter, anatomy: { ...counter.anatomy!, parts: { ...counter.anatomy!.parts, entry: { ...counter.anatomy!.parts.entry!, hostInk: 'icon' } } } } as unknown as ComponentDef, want: /'entry' declares 'hostInk' but is kind 'box'/ },
-      { why: 'a slot other than icon', def: withStep({ hostInk: 'label' }), want: /declares hostInk 'label' — only 'icon'/ },
+      { why: 'a slot other than icon or label', def: withStep({ hostInk: 'value' }), want: /declares hostInk 'value' — only 'icon' and 'label'/ },
       { why: 'hostInk beside fixedPaint', def: withStep({ fixedPaint: true }), want: /declares both 'hostInk' and 'fixedPaint'/ },
       { why: 'a host that keys no icon ink', def: withStep({}, noIcon), want: /declares hostInk 'icon' but the def binds no 'icon' paint key/ },
     ];
@@ -27819,6 +27819,22 @@ arm: {
       const errs = validateComponentDef(c.def).errors;
       ok(errs.some((e) => c.want.test(e)), `#3554 hostInk refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
     }
+    // #3038 — THE WORDS' INK (`hostInk: 'label'`), and #5577 — THE SWITCH THE PANEL LISTS FIRST: each refusal, by name.
+    const bannerNow = componentDefs.find((d) => d.id === 'banner')!;
+    const withAction = (patch: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ ...bannerNow, ...more, anatomy: { ...bannerNow.anatomy!, parts: { ...bannerNow.anatomy!.parts, action: { ...bannerNow.anatomy!.parts.action!, ...patch } } } }) as unknown as ComponentDef;
+    const { label: _label, ...noLabel } = bannerNow.tokens;
+    const WORDS_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
+      { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'label' with nesting 'nest-exposed'/ },
+      { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk 'label' but the def binds no 'label' paint key/ },
+      { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: 'glyph' } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
+    ];
+    for (const c of WORDS_CASES) {
+      const errs = validateComponentDef(c.def).errors;
+      ok(errs.some((e) => c.want.test(e)), `#3038 #5577 refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
+    }
+    let severalTexts = '';
+    try { figmaAnatomySet(withAction({ nests: 'badge', nesting: { kind: 'nest-fixed', variant: {} }, overrides: undefined })); } catch (e) { severalTexts = (e as Error).message; }
+    ok(/'action' pushes its label ink into 'badge', which draws \d texts .* must draw one/.test(severalTexts), `#3038 refuses a label ink on a nest that does not draw one text (${severalTexts || 'projected'})`);
   }
 
   // ---- #4017: THE CONTROLS WITH A LABEL AND AN ICON DRAW A BUTTON'S ICON — owner decision Q-FG3 A (2026-12-22) ----
@@ -60599,7 +60615,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const nests = sizeNests(componentDefs);
   ok(JSON.stringify(nests['flush-icon-button']?.small) === JSON.stringify(['Banner', 'Breadcrumb.Item', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
     `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
-  // Banner prefers Button neutral small, never needs it (owner, 2026-12-22): off, the action is the default Button.
+  // Banner nests the standard Button whatever the brand keeps of Button neutral (owner, 2026-12-22, #5047).
   const bannerAction = (cs: Record<string, string[]>): string[] => {
     const d = applySizePlan(componentDefs.find((x) => x.id === 'banner')!, resolveComponentSizes(cs, componentDefs));
     type N = { name: string; nestTarget?: string; nestPrefer?: string; nestVariant?: Record<string, string>; children?: N[] };
@@ -60608,7 +60624,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   };
   const neutralOff = bannerAction({ 'button-neutral': ['medium', 'large'] }), neutralOn = bannerAction({ 'button-neutral': ['small', 'medium'] });
   ok(neutralOff.join(' | ') === 'button/small, prefers nothing', `#5556: with Button neutral small off, Banner's action is a default Button small and prefers nothing (got ${neutralOff.join(' | ')})`);
-  ok(neutralOn.join(' | ') === 'button/small, prefers button-neutral', `#5556: with Button neutral small kept, Banner's action still prefers Button neutral (got ${neutralOn.join(' | ')})`);
+  ok(neutralOn.join(' | ') === 'button/small, prefers nothing', `#5047: with Button neutral small kept, Banner's action is still the standard Button small (got ${neutralOn.join(' | ')})`);
   // Refusals, by name.
   const refuse = (v: unknown, re: RegExp, what: string): void => {
     let e: string[] = [], threw = '';

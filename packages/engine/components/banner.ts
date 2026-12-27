@@ -29,9 +29,9 @@
  * body, then the action beside it or under it, #5047 below), and a close button (FlushIconButton (neutral), flush, small, always the `close` glyph with no swap: Q386 on
  * #2808; flush per owner QA 2026-10-19, as Dialog's close). The action is ONE nested text Button, small, off by default
  * (owner QA Q533.1: no second action, no outline button, no Button group; the owner's research found no banner with
- * two actions). It is made from Button.Neutral when the file has it (`prefersWhenBuilt`, never a requirement: Q386 on
- * #2808, Q398 resolved by Q419 A) and from the primary Button otherwise, whose ink clears 4.5:1 on the tinted fills
- * through #2820's surface contract. Mints nothing.
+ * two actions). It is the standard Button with its label in the banner's own text color, on every tone and in every state
+ * (`hostInk: 'label'`; owner decisions 2026-12-22 on #5047 and #3038). Before, it was Button.Neutral when the file had it
+ * (Q386 on #2808) and the brand-colored Button otherwise. Mints nothing.
  *
  * ── #3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3 all A, Q-BN4 all A) ───────────────────────────
  *
@@ -82,7 +82,7 @@ export const banner: ComponentDef = {
     { name: 'children', type: 'node', required: true, description: 'The body: what happened and what to do next, in one or two sentences. Usually plain text; it can hold a short list or other rich content instead. Never repeat the title.' },
     { name: 'headingLevel', type: "enum: 2 | 3 | 4 | 5 | 6", values: ['2', '3', '4', '5', '6'], default: '2', required: false, description: 'The heading level of the title, matched to where the banner sits in the page outline, so the outline stays in order.' },
     { name: 'icon', type: 'node | false', required: false, description: 'Replaces the tone glyph, or false to hide it in a dense layout. The glyph is hidden from assistive technology either way.' },
-    { name: 'actions', type: 'node, never with link', required: false, description: 'One flush text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower, where its label lines up with the text. Name it by what it does ("Retry", "Update billing"). A banner carries one action at most, so a banner with actions takes no link.' },
+    { name: 'actions', type: 'node, never with link', required: false, description: 'One flush text Button that resolves the message, with its label in the banner\'s text color on every tone. The label keeps that color on hover, focus and press. Never show it disabled: leave the action out until it can run. It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower, where its label lines up with the text. Name it by what it does ("Retry", "Update billing"). A banner carries one action at most, so a banner with actions takes no link.' },
     { name: 'link', type: '{ label: string; href: string }, never with actions', required: false, description: 'A link at the end of the body sentence, for a one-line message whose action goes somewhere ("Faster checkout by becoming a member. Join"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps with it. The design file shows it on its own line under the body text; in code it follows the last word. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits ("Become a member").' },
     { name: 'dismissible', type: 'boolean', default: false, required: false, description: 'Whether the banner shows a close button. Set it together with onDismiss. Leave a banner about a condition that still blocks the user not dismissible.' },
     { name: 'onDismiss', type: 'function', required: false, description: 'Called when the close button is pressed. Remove the banner, store the dismissal so it does not return on reload, and move focus to a sensible place.' },
@@ -325,13 +325,13 @@ export const banner: ComponentDef = {
       action: {
         kind: 'nest',
         nests: 'button',
-        prefersWhenBuilt: 'button-neutral',
+        // #3038 (owner decision 2026-12-22): the label takes the title's and body's ink, on every tone, at rest, hover and press.
+        hostInk: 'label',
         // Flush (Q-BN5 A, #5047): no side padding, so the label lines up with the text when the action is under it.
         nesting: { kind: 'nest-fixed', variant: { appearance: 'text', size: 'small', surface: 'default', inset: 'flush', state: 'rest', 'leading icon': 'false', 'trailing icon': 'false' } },
         overrides: { texts: { label: 'Action' } },
-        // Maintainer detail, out of the reader caption (#3610): The one action: a Button, text, small; Button.Neutral
-        // when the file has it (Q386). Q533.1: one text action, never two.
-        note: 'The one action, a small text button with no side padding, so its label lines up with the text above it; a banner holds one action at most.',
+        // Maintainer detail, out of the reader caption (#3610): The one action: a Button, text, small. Q533.1: one text action, never two.
+        note: 'The one action, a small text button in the banner\'s text color, with no side padding, so its label lines up with the text above it; a banner holds one action at most.',
       },
       closeCell: {
         kind: 'box',
@@ -396,6 +396,13 @@ export const banner: ComponentDef = {
         disposition: 'unsupported',
         description:
           'the action\'s hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field\'s Show button is (owner decision C1, #5047). The button is flush, so its box is only as wide as its label, and a short label needs more width as well as more height. The area reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. At the end of the row that neighbor is the close button, and the area stops 6px past the button\'s end edge at comfortable, 4 at compact and 8 at spacious, with the banner\'s padding above and below; the rest of its width goes toward the text. Under the text it is centered on the label, with the gap above it and the banner\'s padding below. So it is 44px tall in both places at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code.',
+      },
+      // #3038 (owner decision 2026-12-22, Q-HI1 to Q-HI3 A).
+      {
+        class: 'visual-treatment',
+        disposition: 'lowered',
+        description:
+          'the action\'s color — the nested Button\'s label is `color.text.primary`, the banner\'s own text color, on every tone and in both Banner styles. It stays that color at rest, hover, focus and press: override the Button\'s label color for all four, not only at rest. The underline stays, and keyboard focus shows the Button\'s own ring. The action is never disabled.',
       },
       // #5047 (owner decisions 2026-12-21 and 2026-12-22).
       {
@@ -486,6 +493,8 @@ export const banner: ComponentDef = {
 
   figmaProperties: {
     variantAxes: ['tone', 'edge'],
+    // #5577 (owner question 3 A, 2026-12-22): the owner's own order, with `↳ link` kept under `body`.
+    panelFirst: 'icon',
     texts: {
       title: { part: 'title', default: 'Title', figmaName: '↳ title text' },
       // #3225 (Q-BN2.1 A, Q-BN2.3 A): keyed by `children`, the code prop it maps to; the default is the old slot
@@ -513,7 +522,7 @@ export const banner: ComponentDef = {
       '4.1.3 Status Messages (a banner inserted after an action is announced without moving focus)',
       '1.3.1 Info and Relationships (the title is a heading at the level the page outline needs, and it labels the region)',
       '1.4.1 Use of Color (each status tone has its own glyph shape, the neutral tone carries no status, the text says what happened, and the inline link is underlined)',
-      '1.4.3 Contrast (the title, the body and the inline link clear 4.5:1 on every tone\'s fill, measured in every mode of the example brands)',
+      '1.4.3 Contrast (the title, the body, the action and the inline link clear 4.5:1 on every tone\'s fill, measured in every mode of the example brands)',
       '1.4.11 Non-text Contrast (the edge clears 3:1 against the page and the glyph 3:1 against the fill, measured in every mode of the example brands)',
       '2.4.3 Focus Order (the action or the link is in the tab order, and a dismiss moves focus to a surviving element)',
       '2.4.4 Link Purpose (In Context) (the inline link sits in the sentence that gives it its purpose)',
@@ -569,7 +578,7 @@ export const banner: ComponentDef = {
     primaryPurpose: 'Show a persistent, in-flow message about an important state, with an optional action to resolve it.',
     whenToUse: 'A page or section error, a service or maintenance notice, or a result that has to stay visible until the user acts on it or dismisses it.',
     avoidWhen: 'The message is a brief confirmation that can go away by itself (a toast), it is about one field (a field message), the user must decide before going on (a dialog), or it is a short status label beside content (a badge).',
-    commonPartners: ['link', 'list', 'button', 'button-neutral'],
+    commonPartners: ['link', 'list', 'button'],
     triggerKeywords: ['banner', 'alert banner', 'callout', 'inline alert', 'message bar', 'notice', 'page error', 'service notice', 'section message'],
     generationPriority: 2,
   },
@@ -610,7 +619,9 @@ export const banner: ComponentDef = {
       '#3554 Q-CC26 A (owner decision 2026-11-11): the close button\'s part and Figma property are `close`, as on Toast and Dialog, renamed in place through `COMPONENT_RENAMES`; the code prop stays `dismissible`. Accessible names stay per component: Banner names the message it dismisses ("Dismiss error message"), because several banners can share a page, while a Toast is one at a time ("Dismiss") and a Dialog closes ("Close").',
       '#3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3.1–.4 A, Q-BN4.1–.3 A), from the reference brand\'s rebuild: a body text property beside the slot, which stays for rich content behind rich body (an Update carries edited bodies across); a neutral tone, last on the axis, background.secondary with border.tertiary and no glyph (8 to 10 members); an inline link after the body\'s last word, in a wrapping, baseline-aligned row, never with the action.',
       '#2924 (owner Q693 A, Q707 A): a brand-wide Banner style, Tinted (the default) or Outlined, which moves the four fill bindings and nothing else. Bold, a solid tone fill, is held on #3038.',
-      'Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton (neutral) with the close glyph fixed and no swap, as Dialog\'s close does (Q385), and the action nests the primary Button, preferring Button.Neutral only when the file has it.',
+      'Q386 (#2808): no component requires the Neutral button families, so the dismiss nests FlushIconButton (neutral) with the close glyph fixed and no swap, as Dialog\'s close does (Q385), and the action nested the primary Button, preferring Button.Neutral only when the file had it, until #3038 below.',
+      '#3038 and #5047 (owner decisions 2026-12-22): the action always nests the standard Button, and its label takes the banner\'s text color on every tone, Tinted and Outlined, with no change on hover or press and never disabled. It drew the brand color in a file with no Button.Neutral, so one banner looked two ways. Declined: hover and pressed colors in code only, which Figma would not show.',
+      '#5577 (owner question 3 A, 2026-12-22): `icon` leads the panel, as in the owner\'s hand-set order, and `↳ link` stays under `body`, which hides it.',
       '#2971 (owner QA 2026-10-23; owner decision 2026-10-23, Q2971.1–3 A): one minimum width for both widths, `container.min` (320, the reflow width), bound as the root\'s `minWidth`; in code clamped to the host.',
       'Owner QA Q533 (2026-10-22): one text action only, with no second action, no outline action and no Button group (Q533.1), which supersedes Q327.6\'s two actions; the full width made visibly different (Q533.4).',
       'Owner decisions: the proposal on #2579 and Q327 (2026-10-16): tones info, success, warning and danger; subtle emphasis only; placement on a width axis, contained or full (renamed to the `edge` axis, contained or full-bleed, by #3392); title and body in text.primary; the body a native content slot; up to two actions, outline then text, off by default; the name Banner with the aliases alert, callout and inline-alert; a full 1px border in the tone color. Q346: the edge binds the border role, never an icon or text role.',

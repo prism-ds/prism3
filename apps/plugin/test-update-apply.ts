@@ -386,6 +386,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     componentProps: o.componentProps,
     looseHost: o.looseHost,
     liveComponents: marks.length > 0,
+    compTexts: { button: { label: 'Label' } },   // Banner colors the one text in it (#3038)
   }) as any;
   // A provider logo the plans nest is a real 32×20 component: its slot locks to that proportion, which a name alone lacks.
   for (const name of marks) {

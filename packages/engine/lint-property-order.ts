@@ -14,6 +14,7 @@
  *     with nothing else between (a group is contiguous).
  *  ── roots ──  the roots run in three bands (Q5476.3 A): a TEXT with no children first, then each switch with
  *     children (its group), then the rest.
+ *     One set leads with a switch the owner put there by hand (`PANEL_FIRST`, question 3 A on #5577).
  *  ── slot switch ──  a switch that shows a native slot is the last property before the slots (#5577), so the slot,
  *     which Figma lists last, sits under it.
  *  ── slot name ──  a slot a switch shows is listed as `↳ <part>`, and any other slot as its part's plain name (#5577).
@@ -86,6 +87,10 @@ const VARIANT_PLAIN: Readonly<Record<string, readonly string[]>> = {
   'pagination-item': ['label'],
   pagination: ['status text'],
 };
+
+/** THE NAMED EXCEPTION TO THE ROOTS' ORDER (owner, question 3 A on #5577, 2026-12-22): the switch each of these sets lists before
+ *  everything else, typed from the decision. Any other property out of its band still fails. */
+const PANEL_FIRST: Readonly<Record<string, string>> = { banner: 'icon' };
 
 const SEVERAL = 'one switch with several texts needs a name for each (owner, question 4 A on #5577, 2026-12-22)';
 /** The texts under a switch NOT named `↳ <switch> text`, each with its reason. */
@@ -166,7 +171,9 @@ export const orderFailures = (id: string, listed: readonly { name: string; type:
       bad.push(`${id}: '${p.name}' and its children are not listed together${missing !== undefined ? ` — '${missing}' is listed apart` : ''}${stray !== undefined ? ` — '${stray}' sits inside the group` : ''}`);
   }
   const band = (p: { name: string; type: string }): number => (kids(p.name).length > 0 ? 1 : p.type === 'TEXT' ? 0 : 2);
-  const roots = props.filter((p) => parentOf(p.name) === undefined);
+  const lead = PANEL_FIRST[id];
+  if (lead !== undefined && props[0]?.name !== lead) bad.push(`${id}: '${props[0]?.name}' is listed first, and the owner's order for this set starts with '${lead}' (#5577)`);
+  const roots = props.filter((p) => parentOf(p.name) === undefined && p.name !== lead);
   for (let i = 1; i < roots.length; i++)
     if (band(roots[i]) < band(roots[i - 1])) bad.push(`${id}: '${roots[i].name}' is listed after '${roots[i - 1].name}' — lone texts come first, then the switches with children, then the rest`);
   const tail = props.slice(props.length - slotGates.length).map((p) => p.name);
@@ -273,7 +280,7 @@ if (isEntry(import.meta.url)) {
   const failures: string[] = selfCheckFailures();
   let sets = 0, children = 0, axes = 0;
   const empty = new Map<string, string[]>();
-  for (const id of new Set([VARIANT_SHOWN, VARIANT_PLAIN, CHILD_TEXT_NAMES].flatMap((l) => Object.keys(l))))
+  for (const id of new Set([VARIANT_SHOWN, VARIANT_PLAIN, CHILD_TEXT_NAMES, PANEL_FIRST].flatMap((l) => Object.keys(l))))
     if (!componentDefs.some((d) => d.id === id)) failures.push(`${id}: is on a list in this gate and is no component — remove its rows`);
   for (const def of componentDefs) {
     if (!def.anatomy || !def.figmaProperties) continue;

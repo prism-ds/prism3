@@ -84,6 +84,7 @@
     "102": ["number-input"],
     "103": [],
     "104": ["steps"],
-    "105": ["sign-in-button"]
+    "105": ["sign-in-button"],
+    "106": ["banner"]
   }
 }

@@ -1963,11 +1963,13 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // `_i` is unused since #2645, kept so every call site reads unchanged: the id is now one per component,
         // stable across searches (`componentIdFor`), where it was the search's own counter and two components could
         // share one — which a swap override, whose value IS an id, cannot survive.
+        // A member's key names its set as well: two sets' `state=rest` are two components (#3038).
+        const keyIn = (name: string, owner: { name: string; type: string }): string => `${opts.keyPrefix ?? 'K'}:${owner.type === 'COMPONENT_SET' ? `${owner.name}/` : ''}${name}`;
         const mkRef = (name: string, _i: number, main?: Node, owner: { name: string; type: string } = PAGE_OWNER) => ({
           name, id: componentIdFor(owner.name, name), type: 'COMPONENT',
           // With `identities` a component carries the key its instances' `mainComponent` reads (#2649: a slot's preferred
           // value names a component by key, so a nested component the slot prefers must have one, as on a real file).
-          ...(opts.identities ? { key: `${opts.keyPrefix ?? 'K'}:${name}` } : {}),
+          ...(opts.identities ? { key: keyIn(name, owner) } : {}),
           createInstance: () => {
             const inst = created(mkNode('INSTANCE')); const vec = mkNode('VECTOR'); inst.findOne = () => null;
             // #2456 — ITS TEXT LAYERS, reached by a search as on the host, never as children (an instance's contents
@@ -1980,10 +1982,21 @@ export const makeShim = (opts: ShimOpts = {}) => {
             }
             const textsOf = (): Node[] => {
               const live = inst._liveMain as Node | undefined;
-              const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown }): Node => ({ name, type: 'TEXT', fontSize: m.fontSize, lineHeight: m.lineHeight }) as unknown as Node;
+              // #3038 — ONE LAYER PER TEXT, KEPT, as the host keeps it: its paint is the main's until one is written here, and then
+              // its own, which `overrides` lists (`figmaInstances`). A swap to another main has other texts, so what was written goes.
+              const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown; fills?: unknown; fontName?: unknown; id?: unknown }, key: unknown = name): Node => {
+                const kept = (inst._innerTexts ??= new Map()) as Map<unknown, Node>;
+                let t = kept.get(key);
+                if (!t) {
+                  t = { name, type: 'TEXT', id: `I${String(inst.id)};${String(m.id ?? name)}`, get fontSize() { return m.fontSize; }, get lineHeight() { return m.lineHeight; }, get fontName() { return m.fontName; },
+                    get fills() { return '_ink' in this ? (this as Node)._ink : m.fills; }, set fills(v: unknown) { Object.defineProperty(this, '_ink', { configurable: true, enumerable: false, writable: true, value: v }); } } as unknown as Node;
+                  kept.set(key, t);
+                }
+                return t;
+              };
               if (!live) return Object.keys(opts.compTexts?.[owner === PAGE_OWNER ? name : owner.name] ?? {}).map((k) => layer(k, DEFAULT_STYLE_METRICS));
               const out: Node[] = [];
-              const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) { if (c.type === 'TEXT') out.push(layer(String(c.name), c as never)); else if (c.type === 'INSTANCE') out.push(...((c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT'))); else take(c); } };
+              const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) { if (c.type === 'TEXT') out.push(layer(String(c.name), c as never, c)); else if (c.type === 'INSTANCE') out.push(...((c.findAll as (f: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT'))); else take(c); } };
               const outer = readFrom;
               readFrom ??= inst;
               try { take(live); } finally { readFrom = outer; }
@@ -2017,10 +2030,15 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // whose size the file cannot read would not.
             // #3148 — a main this run holds is read by its name NOW, as Figma's live node is: an update that renames the
             // component (or its set) in place leaves the instance pointing at it under the new name. A catalog name has none.
-            const mainNow = { type: 'COMPONENT', ...(opts.identities ? { key: `${opts.keyPrefix ?? 'K'}:${name}` } : {}), ...(main ? { width: main.width, height: main.height } : {}) };
+            const mainNow = { type: 'COMPONENT', ...(opts.identities ? { key: keyIn(name, owner) } : {}), ...(main ? { width: main.width, height: main.height } : {}) };
             const ownerNode = main?.parent as Node | null | undefined;
             Object.defineProperty(mainNow, 'name', { enumerable: true, get: () => (main ? String(main.name) : name) });
             if (main) Object.defineProperty(mainNow, 'id', { enumerable: false, get: () => main.id });
+            // #3038 — and its texts, those inside what it nests included, as the host's own `findAll` reaches them.
+            if (main) Object.defineProperty(mainNow, 'findAll', { enumerable: false, value: (f: (x: Node) => boolean): Node[] => {
+              const texts = (n: Node): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => (c.type === 'TEXT' ? [c] : c.type === 'INSTANCE' ? (c.findAll as (g: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT') : texts(c)));
+              return texts(main).filter(f);
+            } });
             // #4070 — and the property definitions Figma's live node holds: a variant's on its set (`parent`), a plain
             // component's on itself. Non-enumerable, so the descriptor still serializes as before.
             const defsOn = (o: object, holder: Node | null | undefined): object => Object.defineProperty(o, 'componentPropertyDefinitions', { enumerable: false, get: () => holder?.componentPropertyDefinitions });
@@ -2784,7 +2802,14 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
   });
   return new Proxy(raw, {
     get(t, k, r) {
-      if (k === 'overrides') return over.size ? [{ id: t.id, overriddenFields: [...over] }] : [];
+      if (k === 'overrides') {
+        // #3038: a text inside whose paint was written here, listed under its own id, as the host lists a sublayer's.
+        const live = t._liveMain as Node | undefined, texts = new Set<unknown>();
+        const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) if (c.type === 'TEXT') texts.add(c); else if (c.type !== 'INSTANCE') take(c); };
+        if (live) take(live);
+        const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => '_ink' in x && (!live || texts.has(m)));
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: ['fills', 'boundVariables'] }))];
+      }
       if (k === 'boundVariables') return bvView;
       // `mainComponent` is the live main on the host, so its own bindings read from it.
       if (k === 'mainComponent') {
