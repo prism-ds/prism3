@@ -41,7 +41,8 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, NO_PICKS, pickedOf, picksAfter, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { readFileSync } from 'node:fs';
+import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, NO_PICKS, pickedOf, picksAfter, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -315,6 +316,22 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     'Couldn’t check the sets: Figma closed the file. Close this and try again.', 'Couldn’t check the sets: no. Left out of this update: Button. Close this and try again.',
     'Couldn’t check the sets: no. Left out of this update: A, B and C. Close this and try again.', 'Couldn’t check the sets: no. Left out of this update: A, B and 2 more. Close this and try again.']),
   '#6758 check failed: the line says why, and what it leaves out');
+  ok(UPDATE_COPY.checkError('no.', ['Button'], true) === 'Couldn’t check the sets: no. Left out of this update: Button', '#6758 check failed, run ended: nothing to close, and no last period of its own');
+  // What a run that ends on its update leaves undone: its sets, then each step after it. Sets added first are done.
+  // (mutation: only `update.defs` named → the first; `r.sets` named whatever ran → the second)
+  {
+    const up = { defs: ['button', 'badge'], previewHash: '', handEdits: 'keep' as const }, N = (id: string): string => id.toUpperCase();
+    const at = (steps: Parameters<typeof startUpdate>[0], done: number) => { let r = startUpdate(steps, ['avatar'], up); for (let i = 0; i < done; i++) r = stepDone(r, true, 'ok'); return leftOutOf(r, N); };
+    const got = [at(['theme', 'update', 'sets', 'guides'], 1), at(['theme', 'sets', 'update', 'guides'], 2)];
+    ok(same(got, [['BUTTON', 'BADGE', 'AVATAR', UPDATE_COPY.guides], ['BUTTON', 'BADGE', UPDATE_COPY.guides]]), `#6758 left out: the sets to add are named, unless they were added first (${JSON.stringify(got)})`);
+  }
+  // A set the second check can't read is no set that changed: the rest are held to what was reviewed, as before.
+  // (mutation: `refused` ignored → this arm)
+  {
+    const was = [{ def: 'button', hash: 'a' }, { def: 'badge', hash: 'b' }] as never;
+    const got = [recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'a' }] as never, ['badge']), recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'z' }] as never, ['badge']), recheckHolds(['button', 'badge'], was, [{ def: 'button', hash: 'a' }] as never)];
+    ok(same(got, [true, false, false]), `#6758 second check, one unread: it doesn't read as changed, and another that did still does (${JSON.stringify(got)})`);
+  }
   ok(same(updateDefsOf(tp, check, ['badge', 'divider']), ['button', 'badge']),
     'Q3137.2 A update: the panel sets join the ticked Due sets in the update step, less one the check blocked');
   ok(same(updateDefsOf({ ...tp, panels: false }, check, ['badge', 'divider']), ['button']), 'Q3137.2 A update: unticked, the panel sets stay out of the update');
@@ -413,6 +430,21 @@ ok(queueItemsOf({ setup: false, theme: true, added: 2, due: 3, kept: 1, panels: 
   // MUTATION: the shape dropped from `blockedWhy` → this arm, by name.
   ok(blockedReason(['2 sets are named Popover']) === '2 sets in this file are named Popover. Rename or remove the extra one in Figma.',
     `#5011 refused: "2 sets are named Popover" reads "2 sets in this file are named Popover. Rename or remove the extra one in Figma." (got "${blockedReason(['2 sets are named Popover'])}")`);
+  // #6758, #6775: List item, Banner, or a set that can't be read, waits: the row says for what, and what clears it. Typed here.
+  // (mutation: the shape dropped from `blockedWhy` → these)
+  for (const [line, said] of [
+    ["It waits, because Prism3 couldn't read it (Error: in get_id: not now)", 'It waits, because Prism3 couldn’t read it (Error: in get_id: not now).'],
+    ['It waits for "Tag usage", because Prism3 couldn\'t read it (TypeError: no)', 'It waits for "Tag usage", because Prism3 couldn’t read it (TypeError: no).'],
+    ['It waits, because it would lose text edited by hand on the items in list: type=ordered. Reset that text, then run Update file again', 'It waits, because it would lose text edited by hand on the items in list: type=ordered. Reset that text, then run Update file again.'],
+    ['It waits, because it would lose lines on a sheet edited by hand: "Tag usage". Copy the words you need, delete that sheet, then run Update file again', 'It waits, because it would lose lines on a sheet edited by hand: "Tag usage". Copy the words you need, delete that sheet, then run Update file again.'],
+  ] as const) ok(blockedReason([line]) === said, `#6758 waits: the row gives the reason (got "${blockedReason([line])}")`);
+  // Each "It waits" line the plugin's source writes, whatever it fills in, is one the row reads. (mutation: a reworded one → this arm)
+  {
+    const src = ['item-edits.ts', 'update-plan.ts'].map((f) => readFileSync(new URL(`../plugin/src/${f}`, import.meta.url), 'utf8')).join('\n');
+    const lines = [...src.matchAll(/`(It waits(?:[^`$]|\$\{(?:[^{}`]|`[^`]*`)*\})*)`/g)].map((m) => m[1].replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, 'x'));
+    const lost = lines.filter((l) => /doesn’t recognize/.test(blockedReason([l])));
+    ok(lines.length >= 3 && !lost.length, `#6758 waits: every such line in the plugin's source is read (${lines.length} lines; not read ${JSON.stringify(lost)})`);
+  }
   ok(!cases.some(([, w]) => /agent’s update check/.test(w)) && !/agent’s update check/.test(B()), '#3713: no line points at the agent\'s update check');
   // Theme ticked: the reasons Theme's run clears no longer lead or count, so the row never asks for Theme again and
   // names what still blocks (the verdict on #3721, should-fix 2). MUTATION: `blockedLine` ignoring `theme` → this arm.

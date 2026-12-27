@@ -38683,6 +38683,56 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) {
     ok(false, `${where}: the case stopped at ${step} — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// The check asked again after Theme, answered with an error, and with one set that can't be read any more. Avatar is queued to add.
+// MUTATIONS, each failing by name: the raw error as the run's end (`main.ts`) → `second check failed`; only the update's sets named
+// (`leftOutOf`) → the same; the unread set taken for a changed one (`recheckHolds` with no `unread`) → `one unread`.
+for (const w of [1280, 380]) for (const way of ['failed', 'one unread']) {
+  const where = `6758 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900 });
+  let step = 'the first check';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets', 'apply-theme'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    const count = (type) => page.evaluate((t) => window.__q.filter((m) => m.type === t).length, type);
+    const until = (type, n = 1) => page.waitForFunction(([t, k]) => window.__q.filter((m) => m.type === t).length >= k, [type, n], { timeout: 5000 }).then(() => true, () => false);
+    const file = { ...DUE_6758, queued: ['avatar'] };
+    const CHECK = (hash, defs, refused = []) => ({ type: 'update-check', previewHash: hash, missing: [], refused, sets: defs.map((def) => ({ def, hash: `h-${def}`, members: 4, update: 4, add: 0, drop: 0, handEdited: 0, edits: '', noBaseline: 0, blocked: false, upToDate: false })) });
+    await postMsg(page, file);
+    await updatesOpen(page);
+    await postMsg(page, file);
+    await until('update-check-request');
+    if ((await itemState(page, 'theme')) !== 'true') { const n = await count('update-check-request'); await hooks.click(itemToggle(page, 'theme'), WAIT); await postMsg(page, file); await until('update-check-request', n + 1); }
+    await postMsg(page, CHECK('H-1', ['button', 'tag', 'badge']));
+    // Fewer sets than were checked, so the run checks again.
+    await hooks.click(page.locator('[data-id="tag"] > [role="checkbox"]'), WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const asked = await count('update-check-request');
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await until('apply-theme');
+    await postMsg(page, { type: 'apply-result', ok: true, headline: 'ok', summary: 'ok', lines: [] });
+    step = 'the second check';
+    const again = await until('update-check-request', asked + 1);
+    if (way === 'failed') {
+      await postMsg(page, { type: 'update-check', previewHash: '', missing: [], refused: [], sets: [], error: 'TypeError: no answer.' });
+      await hooks.need(page, '[data-p3="update-receipt-sub"]', WAIT);
+      await settle(page);
+      await hooks.click(page.locator('[data-p3="update-drawer"] button', { hasText: /^Done$/ }), WAIT);
+      await updatesOpen(page).catch(() => {});
+      await postMsg(page, file);
+      await hooks.need(page, '[data-p3="update-stopped"]', WAIT);
+      const said = await page.evaluate(() => document.querySelector('[data-p3="update-stopped"]').textContent);
+      ok(again && (await count('update-sets')) === 0 && /Couldn’t check the sets: TypeError: no answer\. Left out of this update: Button, Badge and Avatar(?!, )/.test(said) && !/Close this and try again|\.\./.test(said),
+        `${where}: second check failed: the ended run says why, and names the ticked sets and the queued one it never reached ("${said.slice(0, 420)}")`);
+    } else {
+      await postMsg(page, CHECK('H-2', ['button'], [{ def: 'badge', reason: "It waits, because Prism3 couldn't read it (Error: in get_id: not now)" }]));
+      const sent = await until('update-sets');
+      const m = await page.evaluate(() => window.__q.find((x) => x.type === 'update-sets') ?? null);
+      ok(again && sent && m.previewHash === 'H-2' && JSON.stringify([...m.defs].sort()) === JSON.stringify(['badge', 'button']), `${where}: one unread: the update goes on under the second check's hash, for the plugin to leave Badge and name it (${JSON.stringify(m && [m.defs, m.previewHash])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: ${way}: the case stopped at ${step} — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 6758
 
 if (runs('6349')) {

@@ -15,3 +15,12 @@ for the whole file's sake, so there is no one set to name here.
 **The Stop had two ends.** Pressed while the host's own check ran, it already read right, because the host posts a last count. Pressed while
 the panel checked the sets again after Theme, no count comes, and the ended step read as a failure. The headline is the host's own either
 way, so the verdict goes by it, and only when Stop was pressed.
+
+**The run's second check ends a run three ways.** It failed as a whole: the ended run says why and names everything it never reached, the
+sets waiting to be added too, unless they were added first. A set changed since it was reviewed: the run stops, as before. A set can't be
+read any more: that isn't a change, so the update goes on under the second check's hash, and the plugin leaves that set and names it. Such
+a run still ends on the update, as any run with a set left out of it does.
+
+**A set that waits says why on its row.** The panel read every "It waits …" line as "a reason Studio doesn't recognize", the hand-edit
+lines already on `main` among them (#6775). They are written for a person, so they are said as they come. A test reads each one from the
+plugin's source. Holding every other line the plugin can send is left to #6775.
