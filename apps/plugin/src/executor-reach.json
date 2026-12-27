@@ -88,6 +88,7 @@
     "106": ["banner"],
     "107": ["skeleton"],
     "108": ["choice-tile-group"],
-    "109": ["slider"]
+    "109": ["slider"],
+    "110": []
   }
 }

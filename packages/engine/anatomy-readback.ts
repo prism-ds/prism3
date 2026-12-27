@@ -464,7 +464,7 @@ export const FIELDS: Record<string, FieldCheck> = {
   },
 
   // ── right-to-left text (#5510) ─────────────────────────────────────────────────────────────────────
-  // Carried only by a right-to-left set's plan, so no left-to-right node reaches this. The host echoes it verbatim.
+  // Also (#6432) by a left-to-right text whose lines end at the end edge. The host echoes it verbatim.
   textAlignHorizontal: {
     show: (p) => `textAlignHorizontal ${String(p)}`,
     check: (p, n) => (n.textAlignHorizontal === p ? null : str(n.textAlignHorizontal)),
