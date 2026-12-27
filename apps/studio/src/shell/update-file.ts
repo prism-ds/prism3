@@ -103,7 +103,7 @@ import type { HostSession, UpdateProgress } from '../state/host-session';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { PruneGroups, PruneHold, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, holdPressed, hook, keepSpins, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, holdPressed, hook, keepSpins, marked, drawInto, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -2372,7 +2372,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #5198 slice 1 (owner, 2026-12-09): an overlay about 540 wide over a dimmed page, which it no longer pushes. The page
     // under the scrim takes no pointer and no focus, so the drawer is a modal dialog: Tab stays in it, and a press on the
     // scrim closes it, as Escape does.
-    const drawer = hook(h('div', 'p3-upd p3-upd-drawer'), 'update-drawer');
+    let drawer: HTMLElement = hook(h('div', 'p3-upd p3-upd-drawer'), 'update-drawer');
     drawer.id = 'p3-upd-drawer';
     drawer.setAttribute('role', 'dialog');
     drawer.setAttribute('aria-modal', 'true');
@@ -2383,7 +2383,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #5198 slice 4: inside a collection's slide-over in Clean up, the same: back to the list, then closed.
       // #5198 slice 5: inside a run's receipt in History, the same: back to History's list, then closed.
       if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (tab === 'queue' && slide && !lend.read().run && !receipt) slideBack(); else if (tab === 'clean' && cleanSlide !== null) cleanSlideBack(); else if (tab === 'history' && activity?.receiptOpen()) activity.back(); else close(); return; }
-      if (e.key === 'Tab') trapTab(drawer, e);
+      if (e.key === 'Tab') trapTab(e.currentTarget as HTMLElement, e);
     });
     // A press outside an open ⋯ menu closes it.
     drawer.addEventListener('mousedown', (e) => {
@@ -2453,7 +2453,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     if (entering('update-rows')) for (const b of body) b.dataset.land = 'true';
     waited = reading;
-    const bodyEl = hook(h('div', 'p3-bardlg-col p3-upd-body p3-upd-deck'), 'update-body');
+    let bodyEl: HTMLElement = hook(h('div', 'p3-bardlg-col p3-upd-body p3-upd-deck'), 'update-body');
     bodyEl.id = 'p3-upd-panel';
     bodyEl.setAttribute('role', 'tabpanel');
     bodyEl.setAttribute('aria-labelledby', `p3-upd-tab-${tab}`);
@@ -2469,8 +2469,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       drawer.append(footEl);
     }
     // #4992 S2: the polite line stays beside the drawer through each repaint, so a change to it is announced.
-    const prev = layer.querySelector('[data-p3="update-drawer"]');
-    if (prev) prev.replaceWith(drawer); else layer.prepend(drawer);
+    const prev = layer.querySelector<HTMLElement>('[data-p3="update-drawer"]');
+    // #6712: a run's drawer changes in place, so Stop is one button from its start to its end.
+    if (prev && was?.dataset.place === 'run' && place === 'run') { drawInto(prev, drawer); drawer = prev; bodyEl = was; }
+    else if (prev) prev.replaceWith(drawer); else layer.prepend(drawer);
     if (!layer.querySelector('[data-p3="update-scrim"]')) {
       const scrim = hook(h('div', 'p3-upd-scrim'), 'update-scrim');
       scrim.setAttribute('aria-hidden', 'true');
@@ -2525,7 +2527,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const ringOf = rr ? { done: rr.done, total: rr.total } : solo?.progress && solo.progress.total > 0 ? { done: Math.min(solo.progress.done, solo.progress.total), total: solo.progress.total } : rd?.read && rd.read.done > 0 ? rd.read : null;
     const active = document.activeElement instanceof HTMLElement && layer.contains(document.activeElement) ? document.activeElement : null;
     const focused = active?.dataset.key ?? null;
-    const rail = hook(h('section', 'p3-upd-rail'), 'update-rail');
+    let rail: HTMLElement = hook(h('section', 'p3-upd-rail'), 'update-rail');
     rail.setAttribute('aria-label', UPDATE_COPY.title);
     const iconBtn = (role: string, key: string, name: string, g: 'expand' | 'stop', onClick: () => void): HTMLButtonElement => {
       const b = hook(h('button', 'p3-btn p3-btn-ghost p3-btn-icon p3-upd-railbtn'), role);
@@ -2580,8 +2582,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     layer.querySelector('[data-p3="update-drawer"]')?.remove();
     layer.querySelector('[data-p3="update-scrim"]')?.remove();
     live.remove();
-    const prev = layer.querySelector('[data-p3="update-rail"]');
-    if (prev) prev.replaceWith(rail); else layer.prepend(rail);
+    // #6712: in place, as the drawer is, so Stop and Show updates stay the same buttons.
+    const prev = layer.querySelector<HTMLElement>('[data-p3="update-rail"]');
+    if (prev) { drawInto(prev, rail); rail = prev; } else layer.prepend(rail);
     if (!railLive.isConnected) layer.append(railLive);
     if (focused) (rail.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`) ?? ex).focus({ preventScroll: true });
   };
@@ -2609,7 +2612,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // #4762: and `host:docs`, where Docs' add action lands, so the count takes in the queued tables at once.
   for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs', 'origin'] as const) cleanups.push(subscribe(t, paint));
   // #4992 S5 (B8): an agent's run's own readings (a build's variants, a style guide's tables) fill its row's bar.
-  cleanups.push(subscribe('host:progress', () => { const r = lend.read(); if (r.agent || r.own) paint(); }));
+  // #6712: in the open Queue only its card moves, in place, so its Stop stays the same button.
+  cleanups.push(subscribe('host:progress', () => {
+    const r = lend.read(), at = r.agent ?? r.own;
+    if (!at) return;
+    const card = open && !r.run ? layer.querySelector<HTMLElement>('[data-p3="update-agent-row"]') : null;
+    if (card?.dataset.id === at.id) drawInto(card, agentGroup(at)); else paint();
+  }));
   // #4992 S4: History's state moves the button's word and name.
   activity?.watch(paint);
   cleanups.push(() => layer.replaceChildren());
