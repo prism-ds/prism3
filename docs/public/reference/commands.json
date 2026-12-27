@@ -992,7 +992,7 @@
       "tools": [
         {
           "name": "figma_status",
-          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live, except when the bridge's port is held by another process, where it issues none (`portHeld` says so): the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run's causes and Update file's steps, and what is running now. `commands` lists the commands the connected plugin's build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.",
+          "description": "Whether the Prism3 plugin in the owner's Figma is connected to this bridge, which file, window and build it is in (`talkingTo`), the link state it last reported, and any command in flight. Call first. While no plugin is connected, this call issues a pairing code (`pairingCode`) if none is live, except when the bridge's port is held by another process, where it issues none (`portHeld` says so): the owner enters it in the plugin once per machine, within 10 minutes. For the file's own state, run the `status` command with figma_run. After a run the owner started from the panel, or when they mention Activity or a result, run `activity` with figma_run instead of asking them to paste it: it returns what the Activity drawer shows, each run's causes and Update file's steps, and what is running now. `commands` lists the commands the connected plugin's build answers: every build answers scan-facts, and a dev build adds run-code, which a release build refuses. With no plugin connected, it lists the commands every build answers.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -1006,7 +1006,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: every one in agentLink.commands. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Name the file in every command that can write: file, as figma_status gives it in talkingTo. The connection moves when a person closes one file and has Prism3 open in another, so a command that can write and names no file, or names one that isn't connected, is refused and nothing is written. An answer carries fileChanged when the connected window is not the one your last command went to. Commands: every one in agentLink.commands. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -1058,6 +1058,14 @@
               "args": {
                 "type": "object",
                 "description": "The args type of the command, in agentLink.commands below."
+              },
+              "file": {
+                "type": "string",
+                "description": "The name of the Figma file this command is for, exactly as figma_status gives it in talkingTo.file. Needed by every command except status, context, activity, inspect, component-keys, audit-frames, snapshot, size-usage, readback, scan-facts and stop-run. Refused, with nothing written, when another file is connected."
+              },
+              "window": {
+                "type": "string",
+                "description": "The plugin window's id, from talkingTo.window. Needed with file when more than one window with that file's name has connected: they may be different files. A window gets a new id each time Prism3 opens."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1225,6 +1233,11 @@
         "code": "newer-file",
         "meaning": "A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to update. The reads still answer.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.newer-file"
+      },
+      {
+        "code": "wrong-file",
+        "meaning": "A bridge command that is for another Prism3 window, or came from a bridge too old to say which window it is for. Nothing ran.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.wrong-file"
       }
     ],
     "commands": [

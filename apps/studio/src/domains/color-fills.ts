@@ -721,7 +721,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     return f ? [f] : [];
   });
   /** The Icon section (Q50, Q61): while icons match text, one note and the button that unpairs them, above rows
-   *  that each say which text role they follow. Unpaired, the rows edit, and the note and its button say the
+   *  that each say which text role they follow (tertiary follows none, #6693; the note's words for it are DRAFT). Unpaired, the rows edit, and the note and its button say the
    *  other way: "Pair icons with text" re-pairs through `pairIcons`, as every control that sets `iconContrast` to
    *  `'text'` does, writing at once with no icon override to lose and otherwise asking first, in place, in
    *  `PAIR_ICONS_CONFIRM`'s words (Q52, Q60). Cancel writes nothing.
@@ -742,7 +742,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // Read-only in a derived mode with the rest of the panel (Q56, Q59; held by the frame since N-3 A, #1984): HC and
     // wireframe follow Light and Dark, so the pairing is edited there.
     note.append(h('p', 'p3-icon-pair-note', paired
-      ? 'Icons follow their text color. Unpair them to set icons on their own.'
+      ? 'Icons follow their text color, except tertiary. Unpair them to set icons on their own.'
       : 'Icons are set on their own. Pair them to follow their text color again.'), btn);
     if (paired) {
       btn.onclick = () => edit('icons', () => unpairIcons());

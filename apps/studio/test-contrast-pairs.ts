@@ -150,6 +150,7 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // 262 of 1944 since #6057: the 248 pairs on a role's other ground are counted, 40 of them in the band. 48 of the 248 are
   // #5792's button labels on hover and pressed, none in the band.
   // 262 of 1992 since #5483, measured on that tree: the neutral column's six washes join every mode, none near its floor.
+  // 252 of 1976 since #6693, measured on that tree: text.tertiary and its inverse twin left the 8 modes, 10 of those 16 pairs in the band.
   const { all, modes, pairs, theme } = build(base);
   let near = 0;
   const band = (ratio: number, min: number): void => { if (ratio + 1e-9 >= min && ratio - min < 0.25) near++; };
@@ -161,7 +162,7 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
     for (const c of m.tierChecks ?? []) band(c.ratio, c.min);
   }
   const t = tallyOf(pairs, modes);
-  ok(near === 262 && t.near === 262 && t.total === 1992, `#5095 near floor on the default theme is 262 of 1992, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 252 && t.near === 252 && t.total === 1976, `#5095 near floor on the default theme is 252 of 1976, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],

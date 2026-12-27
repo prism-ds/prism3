@@ -1350,6 +1350,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // The real `PageNode` (same #1561 reasoning as `targetPage` above), which satisfies `HeaderPage`.
       // Keyed by the header it labels (#3172): a block with its own header is labeled beside its page's.
       if (page) landed(headerOver(target.id, page.name, componentDefs)?.key ?? page.name, { page: page as unknown as PageNode, defId: target.id });
+      // #2456: Figma lists a property a set just gained on its instances only from its next turn (JOB 128), so the thread goes
+      // back before a set that nests this one writes it: List item sets the text of the Title built just before it.
+      await hand.every();
       return built;
     };
     // NESTED COMPONENTS FIRST (#1633) — every def this one nests or swaps to that the file does not hold yet
@@ -2509,12 +2512,12 @@ const handEditsPass = async (): Promise<void> => {
       if (!t) { await breathe(); continue; }
       await breathe();
       if (stale()) return;
-      let r: { members: number; edited: number } | null = null;
+      let r: Awaited<ReturnType<typeof handEditsOf>> = null;
       // #3313: the set's read kept for the Update check, unless the file changed while it was read.
       const since = viewEpoch();
       try { r = await handEditsOf(host, t, breathe, (view) => keepView(view, since)); } catch { r = null; }
       if (stale()) return;
-      if (r) postToUi({ type: 'hand-edits', def: t.def, members: r.members, edited: r.edited });
+      if (r) postToUi({ type: 'hand-edits', def: t.def, members: r.members, edited: r.edited, edits: r.edits });
       await breathe();
     }
     if (!stale()) postToUi({ type: 'hand-edits', done: true });

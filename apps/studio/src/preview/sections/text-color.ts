@@ -21,7 +21,7 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     return d;
   };
   const tcGroups: Array<[string, Array<[string, string]>, boolean]> = [
-    ['Neutral', [['Primary', 'text.primary'], ['Secondary', 'text.secondary'], ['Tertiary', 'text.tertiary']], false],
+    ['Neutral', [['Primary', 'text.primary'], ['Secondary', 'text.secondary']], false],
     ['Semantic', SEM.map(([n, s]) => [n, `text.${s}`] as [string, string]), false],
     ['Semantic — subtle', SEM.map(([n, s]) => [n, `text.${s}-subtle`] as [string, string]), false],
     ['Links', [['Link', 'text.link.default'], ['Hover', 'text.link.hover'], ['Pressed', 'text.link.pressed'], ['Visited', 'text.link.visited'], ['Focused', 'text.link.focused']], true],
@@ -33,7 +33,7 @@ export const textColorSection = (c: SgCtx): HTMLElement => {
     if (!items.length) continue;
     secText.append(subHead(glab));
     const g = el('div', 'sg-tcg'); g.style.setProperty('--lbg', lbg); g.style.setProperty('--dbg', dbg);
-    g.append(tcHead(`On ${curLabel} surface`, 'sg-l', paint(cur, 'text.tertiary')), tcHead(`On ${oppLabel} surface`, 'sg-r', paint(opp, 'text.tertiary')), tcHead('Token', 'sg-t', 'var(--faint)'));
+    g.append(tcHead(`On ${curLabel} surface`, 'sg-l', paint(cur, 'text.secondary')), tcHead(`On ${oppLabel} surface`, 'sg-r', paint(opp, 'text.secondary')), tcHead('Token', 'sg-t', 'var(--faint)'));
     for (const [nm, k] of items) {
       g.append(tcCell(nm, k, cur, 'sg-l', ul), tcCell(nm, k, opp, 'sg-r', ul));
       const tc = el('div', 'sg-tc sg-t sg-tcrow'); tc.append(c.pill(k)); g.append(tc);

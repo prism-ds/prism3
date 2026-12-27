@@ -377,7 +377,7 @@ ok(bp.add === 3 && queuedOf(catalog, { present: has }, sampleQueue).length === 3
 const dbFile = { present: has, docBlockLacks: ['tag', 'divider', 'list-item', 'spinner'] };
 const dbQueue = ['button-group', 'tag', 'accordion'];
 const allAlso = alsoAddsOf(catalog, dbFile, dbQueue, true);
-ok(JSON.stringify(allAlso) === JSON.stringify(['Button', 'Divider', 'List Item', 'Spinner']) && UPDATE_COPY.alsoAdds(allAlso) === 'Also adds: Button, Divider, List Item, Spinner.'
+ok(JSON.stringify(allAlso) === JSON.stringify(['Button', 'Divider', 'List Item', 'Spinner', 'Title']) && UPDATE_COPY.alsoAdds(allAlso) === 'Also adds: Button, Divider, List Item, Spinner, Title.'
   && neededOf(catalog, new Set(dbQueue), has).has('_accordion-indicator'),
   `Also adds (owner, A and B): one line, the needed sets and the _Doc-block sets together, each once, no private part ("${UPDATE_COPY.alsoAdds(allAlso)}")`);
 ok(JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false)) === JSON.stringify(['Button', 'Divider', 'Spinner']),
@@ -390,7 +390,7 @@ ok(JSON.stringify(alsoAddsOf(catalog, dbFile, dbQueue, false)) === JSON.stringif
 const PF = { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
 const pfFirst = panelsFirstOf(catalog, { docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, [], true, ['link']);
 const pfAlso = panelsAlsoOf(catalog, PF, pfFirst, []);
-ok(UPDATE_COPY.alsoAdds(pfAlso) === 'Also adds: Tag, Badge, Divider, List Item.'
+ok(UPDATE_COPY.alsoAdds(pfAlso) === 'Also adds: Tag, Badge, Divider, List Item, Title.'
   && UPDATE_COPY.alsoAdds(pfAlso) === UPDATE_COPY.alsoAdds(alsoAddsOf(catalog, { present: has, docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] }, ['link'], true)),
   `#4809 A: a panels-only run in a new file names the template's four sets in To add's "Also adds" line ("${UPDATE_COPY.alsoAdds(pfAlso)}")`);
 const pfHeld = panelsFirstOf(catalog, {}, [], true, ['link']);

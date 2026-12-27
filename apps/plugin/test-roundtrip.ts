@@ -1090,9 +1090,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // #3153 (owner Q852, Q3153.1 A): the option rows' label is one body step below the row's size, 12/14/16.
     'checkbox-row':  { parts: ['label'], style: (c) => ({ small: 'body/xs/default', medium: 'body/sm/default', large: 'body/md/default' } as Record<string, string>)[c.size!] },
     'radio-row':     { parts: ['label'], style: (c) => ({ small: 'body/xs/default', medium: 'body/sm/default', large: 'body/md/default' } as Record<string, string>)[c.size!] },
-    // #2715: List.Item's text, and an ordered item's number, read in the body style of the item's size (body small,
-    // medium or large, its brief's size prop; body extra-small at x-small, #3330).
-    'list-item':     { parts: (c) => (c.type === 'ordered' ? ['number', 'label'] : ['label']), style: (c) => ({ 'x-small': 'body/xs/default', small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
+    // #2715: an ordered List.Item's number reads in the body style of the item's size (body small, medium or large, its
+    // brief's size prop; body extra-small at x-small, #3330). Its text is a nested Title (#2456), whose styles `test-first-line.ts` holds.
+    'list-item':     { parts: (c) => (c.type === 'ordered' ? ['number'] : []), style: (c) => ({ 'x-small': 'body/xs/default', small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     'field-label':   { parts: ['label', 'indicator'], style: (c) => (({
       // #2266: re-laddered 12 / 14 / 16.
       'small/regular': 'body/xs/default', 'small/bold': 'body/xs/strong',

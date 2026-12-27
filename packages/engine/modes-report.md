@@ -205,7 +205,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.field.placeholder | neutral.450 | 4.67 | 4.5 | ✅ |
 | text.primary | neutral.950 | 19.44 | 7 | ✅ |
 | text.secondary | neutral.500 | 4.59 | 4.5 | ✅ |
-| text.tertiary | neutral.450 | 3.15 | 3 | ✅ |
 | text.brand | red.550 | 4.62 | 4.5 | ✅ |
 | text.success | green.550 | 4.84 | 4.5 | ✅ |
 | text.warning | amber.600 | 5.45 | 4.5 | ✅ |
@@ -251,7 +250,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.link.pressed | red.750 | 9.93 | 4.5 | ✅ |
 | inverse.text.primary | neutral.025 | 18.11 | 7 | ✅ |
 | inverse.text.secondary | neutral.450 | 4.67 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.550 | 3.27 | 3 | ✅ |
 | inverse.text.brand | red.450 | 4.66 | 4.5 | ✅ |
 | inverse.text.success | green.400 | 5.17 | 4.5 | ✅ |
 | inverse.text.warning | amber.450 | 4.74 | 4.5 | ✅ |
@@ -518,7 +516,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.field.placeholder | neutral.550 | 4.52 | 4.5 | ✅ |
 | text.primary | neutral.050 | 14.78 | 7 | ✅ |
 | text.secondary | neutral.350 | 6.40 | 4.5 | ✅ |
-| text.tertiary | neutral.500 | 3.48 | 3 | ✅ |
 | text.brand | red.300 | 6.67 | 4.5 | ✅ |
 | text.success | green.300 | 6.40 | 4.5 | ✅ |
 | text.warning | amber.300 | 6.73 | 4.5 | ✅ |
@@ -564,7 +561,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.link.pressed | red.150 | 10.23 | 4.5 | ✅ |
 | inverse.text.primary | neutral.950 | 18.11 | 7 | ✅ |
 | inverse.text.secondary | neutral.550 | 4.52 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.450 | 3.15 | 3 | ✅ |
 | inverse.text.brand | red.600 | 5.63 | 4.5 | ✅ |
 | inverse.text.success | green.600 | 5.78 | 4.5 | ✅ |
 | inverse.text.warning | amber.600 | 5.45 | 4.5 | ✅ |
@@ -831,7 +827,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.field.placeholder | neutral.350 | 7.48 | 7 | ✅ |
 | text.primary | black | 21.00 | 15 | ✅ |
 | text.secondary | neutral.700 | 8.09 | 7 | ✅ |
-| text.tertiary | neutral.550 | 4.52 | 4.5 | ✅ |
 | text.brand | red.700 | 8.25 | 7 | ✅ |
 | text.success | green.700 | 8.28 | 7 | ✅ |
 | text.warning | amber.700 | 8.04 | 7 | ✅ |
@@ -877,7 +872,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.link.pressed | red.900 | 14.98 | 7 | ✅ |
 | inverse.text.primary | white | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.350 | 7.48 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.57 | 4.5 | ✅ |
 | inverse.text.brand | red.300 | 8.76 | 7 | ✅ |
 | inverse.text.success | green.300 | 8.40 | 7 | ✅ |
 | inverse.text.warning | amber.300 | 8.84 | 7 | ✅ |
@@ -1144,7 +1138,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.field.placeholder | neutral.650 | 8.14 | 7 | ✅ |
 | text.primary | white | 21.00 | 15 | ✅ |
 | text.secondary | neutral.250 | 7.68 | 7 | ✅ |
-| text.tertiary | neutral.400 | 4.88 | 4.5 | ✅ |
 | text.brand | red.250 | 7.74 | 7 | ✅ |
 | text.success | green.250 | 7.50 | 7 | ✅ |
 | text.warning | amber.250 | 7.81 | 7 | ✅ |
@@ -1190,7 +1183,6 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.link.pressed | red.050 | 13.16 | 7 | ✅ |
 | inverse.text.primary | black | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.650 | 8.14 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.59 | 4.5 | ✅ |
 | inverse.text.brand | red.700 | 10.02 | 7 | ✅ |
 | inverse.text.success | green.700 | 10.06 | 7 | ✅ |
 | inverse.text.warning | amber.700 | 9.78 | 7 | ✅ |
@@ -1530,7 +1522,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.field.placeholder | neutral.450 | 4.64 | 4.5 | ✅ |
 | text.primary | neutral.950 | 19.42 | 7 | ✅ |
 | text.secondary | neutral.550 | 4.54 | 4.5 | ✅ |
-| text.tertiary | neutral.450 | 3.17 | 3 | ✅ |
 | text.brand | primary.550 | 4.58 | 4.5 | ✅ |
 | text.success | success.550 | 4.51 | 4.5 | ✅ |
 | text.warning | warning.550 | 4.56 | 4.5 | ✅ |
@@ -1566,7 +1557,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.link.pressed | primary.750 | 9.81 | 4.5 | ✅ |
 | inverse.text.primary | neutral.025 | 18.13 | 7 | ✅ |
 | inverse.text.secondary | neutral.450 | 4.64 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.550 | 3.25 | 3 | ✅ |
 | inverse.text.brand | primary.400 | 4.81 | 4.5 | ✅ |
 | inverse.text.success | success.450 | 4.67 | 4.5 | ✅ |
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
@@ -1815,7 +1805,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.field.placeholder | neutral.550 | 4.54 | 4.5 | ✅ |
 | text.primary | neutral.050 | 14.75 | 7 | ✅ |
 | text.secondary | neutral.300 | 6.61 | 4.5 | ✅ |
-| text.tertiary | neutral.500 | 3.49 | 3 | ✅ |
 | text.brand | primary.300 | 6.14 | 4.5 | ✅ |
 | text.success | success.300 | 6.81 | 4.5 | ✅ |
 | text.warning | warning.300 | 6.52 | 4.5 | ✅ |
@@ -1851,7 +1840,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.link.pressed | primary.100 | 11.34 | 4.5 | ✅ |
 | inverse.text.primary | neutral.950 | 18.13 | 7 | ✅ |
 | inverse.text.secondary | neutral.550 | 4.54 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.450 | 3.17 | 3 | ✅ |
 | inverse.text.brand | primary.600 | 5.57 | 4.5 | ✅ |
 | inverse.text.success | success.600 | 5.49 | 4.5 | ✅ |
 | inverse.text.warning | warning.600 | 5.53 | 4.5 | ✅ |
@@ -2100,7 +2088,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.field.placeholder | neutral.350 | 7.45 | 7 | ✅ |
 | text.primary | black | 21.00 | 15 | ✅ |
 | text.secondary | neutral.700 | 8.14 | 7 | ✅ |
-| text.tertiary | neutral.550 | 4.54 | 4.5 | ✅ |
 | text.brand | primary.700 | 8.18 | 7 | ✅ |
 | text.success | success.700 | 8.01 | 7 | ✅ |
 | text.warning | warning.700 | 8.10 | 7 | ✅ |
@@ -2136,7 +2123,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.link.pressed | primary.900 | 14.81 | 7 | ✅ |
 | inverse.text.primary | white | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.350 | 7.45 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.60 | 4.5 | ✅ |
 | inverse.text.brand | primary.250 | 9.54 | 7 | ✅ |
 | inverse.text.success | success.300 | 8.97 | 7 | ✅ |
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
@@ -2385,7 +2371,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.field.placeholder | neutral.650 | 8.09 | 7 | ✅ |
 | text.primary | white | 21.00 | 15 | ✅ |
 | text.secondary | neutral.250 | 7.67 | 7 | ✅ |
-| text.tertiary | neutral.400 | 4.86 | 4.5 | ✅ |
 | text.brand | primary.250 | 7.24 | 7 | ✅ |
 | text.success | success.250 | 7.89 | 7 | ✅ |
 | text.warning | warning.250 | 7.61 | 7 | ✅ |
@@ -2421,7 +2406,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.link.pressed | primary.050 | 13.02 | 7 | ✅ |
 | inverse.text.primary | black | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.650 | 8.09 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.56 | 4.5 | ✅ |
 | inverse.text.brand | primary.700 | 9.93 | 7 | ✅ |
 | inverse.text.success | success.700 | 9.73 | 7 | ✅ |
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
@@ -2670,7 +2654,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.field.placeholder | neutral.450 | 4.64 | 4.5 | ✅ |
 | text.primary | neutral.950 | 19.42 | 7 | ✅ |
 | text.secondary | neutral.550 | 4.54 | 4.5 | ✅ |
-| text.tertiary | neutral.450 | 3.17 | 3 | ✅ |
 | text.brand | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
 | text.success | success.550 | 4.51 | 4.5 | ✅ |
 | text.warning | warning.550 | 4.56 | 4.5 | ✅ |
@@ -2706,7 +2689,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.link.pressed | brand-b-primary.750 | 10.54 | 4.5 | ✅ |
 | inverse.text.primary | neutral.025 | 18.13 | 7 | ✅ |
 | inverse.text.secondary | neutral.450 | 4.64 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.550 | 3.25 | 3 | ✅ |
 | inverse.text.brand | brand-b-primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.text.success | success.450 | 4.67 | 4.5 | ✅ |
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
@@ -2955,7 +2937,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.field.placeholder | neutral.550 | 4.54 | 4.5 | ✅ |
 | text.primary | neutral.050 | 14.75 | 7 | ✅ |
 | text.secondary | neutral.300 | 6.61 | 4.5 | ✅ |
-| text.tertiary | neutral.500 | 3.49 | 3 | ✅ |
 | text.brand | brand-b-primary.300 | 6.63 | 4.5 | ✅ |
 | text.success | success.300 | 6.81 | 4.5 | ✅ |
 | text.warning | warning.300 | 6.52 | 4.5 | ✅ |
@@ -2991,7 +2972,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.link.pressed | brand-b-primary.150 | 10.14 | 4.5 | ✅ |
 | inverse.text.primary | neutral.950 | 18.13 | 7 | ✅ |
 | inverse.text.secondary | neutral.550 | 4.54 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.450 | 3.17 | 3 | ✅ |
 | inverse.text.brand | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
 | inverse.text.success | success.600 | 5.49 | 4.5 | ✅ |
 | inverse.text.warning | warning.600 | 5.53 | 4.5 | ✅ |
@@ -3240,7 +3220,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.field.placeholder | neutral.350 | 7.45 | 7 | ✅ |
 | text.primary | black | 21.00 | 15 | ✅ |
 | text.secondary | neutral.700 | 8.14 | 7 | ✅ |
-| text.tertiary | neutral.550 | 4.54 | 4.5 | ✅ |
 | text.brand | brand-b-primary.650 | 7.56 | 7 | ✅ |
 | text.success | success.700 | 8.01 | 7 | ✅ |
 | text.warning | warning.700 | 8.10 | 7 | ✅ |
@@ -3276,7 +3255,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.link.pressed | brand-b-primary.850 | 13.76 | 7 | ✅ |
 | inverse.text.primary | white | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.350 | 7.45 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.60 | 4.5 | ✅ |
 | inverse.text.brand | brand-b-primary.300 | 8.74 | 7 | ✅ |
 | inverse.text.success | success.300 | 8.97 | 7 | ✅ |
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
@@ -3525,7 +3503,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.field.placeholder | neutral.650 | 8.09 | 7 | ✅ |
 | text.primary | white | 21.00 | 15 | ✅ |
 | text.secondary | neutral.250 | 7.67 | 7 | ✅ |
-| text.tertiary | neutral.400 | 4.86 | 4.5 | ✅ |
 | text.brand | brand-b-primary.250 | 7.69 | 7 | ✅ |
 | text.success | success.250 | 7.89 | 7 | ✅ |
 | text.warning | warning.250 | 7.61 | 7 | ✅ |
@@ -3561,7 +3538,6 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.link.pressed | brand-b-primary.100 | 11.56 | 7 | ✅ |
 | inverse.text.primary | black | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.650 | 8.09 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.56 | 4.5 | ✅ |
 | inverse.text.brand | brand-b-primary.700 | 10.93 | 7 | ✅ |
 | inverse.text.success | success.700 | 9.73 | 7 | ✅ |
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
@@ -3901,7 +3877,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.field.placeholder | neutral.450 | 4.66 | 4.5 | ✅ |
 | text.primary | neutral.950 | 19.42 | 7 | ✅ |
 | text.secondary | neutral.550 | 4.56 | 4.5 | ✅ |
-| text.tertiary | neutral.450 | 3.16 | 3 | ✅ |
 | text.brand | primary.550 | 5.29 | 4.5 | ✅ |
 | text.success | success.550 | 4.51 | 4.5 | ✅ |
 | text.warning | warning.550 | 4.57 | 4.5 | ✅ |
@@ -3937,7 +3912,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.link.pressed | accent.700 | 8.02 | 3 | ✅ |
 | inverse.text.primary | neutral.025 | 18.13 | 7 | ✅ |
 | inverse.text.secondary | neutral.450 | 4.66 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.550 | 3.23 | 3 | ✅ |
 | inverse.text.brand | primary.450 | 4.60 | 4.5 | ✅ |
 | inverse.text.success | success.450 | 4.67 | 4.5 | ✅ |
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
@@ -4181,7 +4155,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.field.placeholder | neutral.550 | 4.56 | 4.5 | ✅ |
 | text.primary | neutral.050 | 14.75 | 7 | ✅ |
 | text.secondary | neutral.300 | 6.69 | 4.5 | ✅ |
-| text.tertiary | neutral.500 | 3.53 | 3 | ✅ |
 | text.brand | primary.300 | 6.68 | 4.5 | ✅ |
 | text.success | success.300 | 6.86 | 4.5 | ✅ |
 | text.warning | warning.300 | 6.57 | 4.5 | ✅ |
@@ -4217,7 +4190,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.link.pressed | accent.250 | 7.78 | 3 | ✅ |
 | inverse.text.primary | neutral.950 | 18.13 | 7 | ✅ |
 | inverse.text.secondary | neutral.550 | 4.56 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.450 | 3.16 | 3 | ✅ |
 | inverse.text.brand | primary.550 | 5.29 | 4.5 | ✅ |
 | inverse.text.success | success.600 | 5.49 | 4.5 | ✅ |
 | inverse.text.warning | warning.600 | 5.53 | 4.5 | ✅ |
@@ -4461,7 +4433,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.field.placeholder | neutral.350 | 7.48 | 7 | ✅ |
 | text.primary | black | 21.00 | 15 | ✅ |
 | text.secondary | neutral.700 | 8.11 | 7 | ✅ |
-| text.tertiary | neutral.550 | 4.56 | 4.5 | ✅ |
 | text.brand | primary.650 | 7.56 | 7 | ✅ |
 | text.success | success.700 | 8.02 | 7 | ✅ |
 | text.warning | warning.700 | 8.11 | 7 | ✅ |
@@ -4497,7 +4468,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.link.pressed | accent.750 | 9.70 | 4.5 | ✅ |
 | inverse.text.primary | white | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.350 | 7.48 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.62 | 4.5 | ✅ |
 | inverse.text.brand | primary.300 | 8.74 | 7 | ✅ |
 | inverse.text.success | success.300 | 8.97 | 7 | ✅ |
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
@@ -4741,7 +4711,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.field.placeholder | neutral.650 | 8.14 | 7 | ✅ |
 | text.primary | white | 21.00 | 15 | ✅ |
 | text.secondary | neutral.250 | 7.75 | 7 | ✅ |
-| text.tertiary | neutral.400 | 4.92 | 4.5 | ✅ |
 | text.brand | primary.250 | 7.75 | 7 | ✅ |
 | text.success | success.250 | 7.95 | 7 | ✅ |
 | text.warning | warning.250 | 7.67 | 7 | ✅ |
@@ -4777,7 +4746,6 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.link.pressed | accent.200 | 8.94 | 4.5 | ✅ |
 | inverse.text.primary | black | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.650 | 8.14 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.53 | 4.5 | ✅ |
 | inverse.text.brand | primary.700 | 10.93 | 7 | ✅ |
 | inverse.text.success | success.700 | 9.73 | 7 | ✅ |
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
@@ -5099,7 +5067,6 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.field.placeholder | neutral.450 | 4.60 | 4.5 | ✅ |
 | text.primary | neutral.950 | 18.22 | 7 | ✅ |
 | text.secondary | neutral.550 | 4.87 | 4.5 | ✅ |
-| text.tertiary | neutral.450 | 3.41 | 3 | ✅ |
 | text.brand | primary.600 | 5.97 | 4.5 | ✅ |
 | text.success | success.600 | 5.89 | 4.5 | ✅ |
 | text.warning | warning.600 | 5.91 | 4.5 | ✅ |
@@ -5135,7 +5102,6 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | icon.link.pressed | primary.800 | 12.15 | 4.5 | ✅ |
 | inverse.text.primary | neutral.025 | 18.11 | 7 | ✅ |
 | inverse.text.secondary | neutral.450 | 4.60 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.550 | 3.23 | 3 | ✅ |
 | inverse.text.brand | primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.text.success | success.450 | 4.66 | 4.5 | ✅ |
 | inverse.text.warning | warning.450 | 4.62 | 4.5 | ✅ |
@@ -5379,7 +5345,6 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.field.placeholder | neutral.550 | 4.55 | 4.5 | ✅ |
 | text.primary | neutral.050 | 14.73 | 7 | ✅ |
 | text.secondary | neutral.300 | 6.61 | 4.5 | ✅ |
-| text.tertiary | neutral.500 | 3.49 | 3 | ✅ |
 | text.brand | primary.300 | 6.66 | 4.5 | ✅ |
 | text.success | success.300 | 6.85 | 4.5 | ✅ |
 | text.warning | warning.300 | 6.56 | 4.5 | ✅ |
@@ -5415,7 +5380,6 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | icon.link.pressed | primary.150 | 10.18 | 4.5 | ✅ |
 | inverse.text.primary | neutral.950 | 18.11 | 7 | ✅ |
 | inverse.text.secondary | neutral.550 | 4.55 | 4.5 | ✅ |
-| inverse.text.tertiary | neutral.450 | 3.19 | 3 | ✅ |
 | inverse.text.brand | primary.600 | 5.58 | 4.5 | ✅ |
 | inverse.text.success | success.600 | 5.51 | 4.5 | ✅ |
 | inverse.text.warning | warning.600 | 5.52 | 4.5 | ✅ |
@@ -5659,7 +5623,6 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.field.placeholder | neutral.350 | 7.48 | 7 | ✅ |
 | text.primary | black | 21.00 | 15 | ✅ |
 | text.secondary | neutral.700 | 8.10 | 7 | ✅ |
-| text.tertiary | neutral.550 | 4.55 | 4.5 | ✅ |
 | text.brand | primary.700 | 8.08 | 7 | ✅ |
 | text.success | success.700 | 7.95 | 7 | ✅ |
 | text.warning | warning.700 | 8.10 | 7 | ✅ |
@@ -5695,7 +5658,6 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | icon.link.pressed | primary.900 | 14.61 | 7 | ✅ |
 | inverse.text.primary | white | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.350 | 7.48 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.57 | 4.5 | ✅ |
 | inverse.text.brand | primary.300 | 8.72 | 7 | ✅ |
 | inverse.text.success | success.300 | 8.97 | 7 | ✅ |
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
@@ -5939,7 +5901,6 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.field.placeholder | neutral.650 | 8.16 | 7 | ✅ |
 | text.primary | white | 21.00 | 15 | ✅ |
 | text.secondary | neutral.250 | 7.67 | 7 | ✅ |
-| text.tertiary | neutral.400 | 4.86 | 4.5 | ✅ |
 | text.brand | primary.250 | 7.73 | 7 | ✅ |
 | text.success | success.250 | 7.96 | 7 | ✅ |
 | text.warning | warning.250 | 7.58 | 7 | ✅ |
@@ -5975,7 +5936,6 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | icon.link.pressed | primary.050 | 13.17 | 7 | ✅ |
 | inverse.text.primary | black | 21.00 | 15 | ✅ |
 | inverse.text.secondary | neutral.650 | 8.16 | 7 | ✅ |
-| inverse.text.tertiary | neutral.500 | 4.59 | 4.5 | ✅ |
 | inverse.text.brand | primary.700 | 9.82 | 7 | ✅ |
 | inverse.text.success | success.700 | 9.66 | 7 | ✅ |
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |

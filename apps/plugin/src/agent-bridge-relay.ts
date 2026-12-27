@@ -58,11 +58,16 @@
  * `holdMs`, and the post goes out only if no retry has been welcomed by then. A settled loss — the link switched off,
  * another instance holding the bridge, a pairing refusal — is reported at once. Commands are gated on the live socket.
  *
+ * A COMMAND FOR ANOTHER WINDOW IS NOT RUN (#3299). The bridge puts the window it chose on each command. One for another
+ * window, or a write from a bridge too old to say, is answered `wrong-file` here and never reaches the main thread
+ * (`agent-file.ts`).
+ *
  * CONTEXT-NEUTRAL: the socket is injected (`open`) as a structural type, not the DOM `WebSocket`, so the
  * Node test drives this exact module against the real bridge server. The panel passes the browser's.
  */
 import type { UiToMain, MainToUi } from './messages';
-import type { AgentLinkState } from './agent-protocol';
+import type { AgentLinkState, AgentResult } from './agent-protocol';
+import { notThisWindow } from './agent-file';
 import { CLOSE, helloProof, normalizeCode, pairProof, pairedProof, randomNonce, sameProof, welcomeProof } from './bridge-auth';
 
 /** The bridge's default port. The manifest's `allowedDomains` names exactly this origin (#3147; `devAllowedDomains` before). */
@@ -201,7 +206,7 @@ export const createBridgeRelay = (deps: RelayDeps) => {
     sock.onopen = () => undefined;
     sock.onmessage = (ev) => {
       if (ws !== sock || typeof ev.data !== 'string') return;
-      let m: { type?: string; command?: { id?: unknown }; nonce?: unknown; token?: unknown; proof?: unknown };
+      let m: { type?: string; command?: { id?: unknown; cmd?: unknown; window?: unknown }; nonce?: unknown; token?: unknown; proof?: unknown };
       try { m = JSON.parse(ev.data); } catch { return; }
       if (m.type === 'challenge' && typeof m.nonce === 'string') {
         nonce = m.nonce;
@@ -237,6 +242,13 @@ export const createBridgeRelay = (deps: RelayDeps) => {
       }
       if (!connected) return;
       if (m.type === 'command' && m.command && typeof m.command === 'object') {
+        const why = notThisWindow(m.command, state?.session);
+        if (why !== null) {
+          const at = new Date().toISOString();
+          const result: AgentResult = { v: 1, id: String(m.command.id), cmd: String(m.command.cmd), ok: false, startedAt: at, finishedAt: at, engineVersion: state?.engineVersion ?? '', transport: 'bridge', fileName: state?.fileName ?? null, error: { code: 'wrong-file', message: why } };
+          send({ type: 'result', result });
+          return;
+        }
         if (typeof m.command.id === 'string') mine.add(m.command.id);
         deps.post({ type: 'agent-command', command: m.command });
       }

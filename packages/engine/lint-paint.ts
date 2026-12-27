@@ -325,7 +325,7 @@
  *
  * ── ARM 8: SMALL TEXT NEVER TAKES A LARGE-TEXT INK (a rule, asserted at zero — #2305) ───────────────────────
  *
- * Some text roles clear 3:1 and not 4.5:1 (`text.tertiary`, `text.*-subtle` and their inverse twins). WCAG 1.4.3 allows
+ * Some text roles clear 3:1 and not 4.5:1 (`text.*-subtle` and their inverse twins, in a brand that opts in to them). WCAG 1.4.3 allows
  * that for large text only: 24px and up, or 14pt (18.67px) and up when bold. The role's description says so, and nothing
  * stopped a def from binding one to 12px text: arm 7 sees a text role painting text, and the census only sees a change.
  *
@@ -1745,18 +1745,18 @@ const textInks = (texts: readonly DrawnText[]): { fails: string[]; sized: number
 
   // SELF-CHECK, through the same judge: WCAG's two pivots from both sides, the exemption, and the two unknowns.
   const at = (role: string, style: string | undefined): DrawnText => ({ at: 'planted/text', style, role, coords: 1, first: 'planted' });
-  const plantedLeast = new Map([['text.tertiary', 3], ['text.lost', 0], ['text.secondary', 4.5], ['disabled.text', 3]]);
+  const plantedLeast = new Map([['text.danger-subtle', 3], ['text.lost', 0], ['text.secondary', 4.5], ['disabled.text', 3]]);
   const plantedSizes = new Map<string, StyleSize[]>(([['12', 12, 400], ['23', 23, 400], ['24', 24, 400], ['18b', 18, 700], ['19b', 19, 700], ['19m', 19, 600]] as const).map(([n, p, weight]) => [n, [{ brand: 'planted', px: p, weight }]]));
   plantedSizes.set('one-small', [{ brand: 'large', px: 24, weight: 400 }, { brand: 'small', px: 20, weight: 400 }]);
   for (const [role, style, refused] of [
-    ['text.tertiary', '12', true], ['text.tertiary', '23', true], ['text.tertiary', '24', false], ['text.tertiary', '18b', true], ['text.tertiary', '19b', false], ['text.tertiary', '19m', true],
-    ['text.tertiary', 'one-small', true], ['text.lost', '12', true], ['text.secondary', '12', false], ['disabled.text', '12', false], ['text.tertiary', undefined, true], ['text.tertiary', 'unknown', true], ['text.unknown', '24', true],
+    ['text.danger-subtle', '12', true], ['text.danger-subtle', '23', true], ['text.danger-subtle', '24', false], ['text.danger-subtle', '18b', true], ['text.danger-subtle', '19b', false], ['text.danger-subtle', '19m', true],
+    ['text.danger-subtle', 'one-small', true], ['text.lost', '12', true], ['text.secondary', '12', false], ['disabled.text', '12', false], ['text.danger-subtle', undefined, true], ['text.danger-subtle', 'unknown', true], ['text.unknown', '24', true],
   ] as const)
     if ((judgeTextInk([at(role, style)], plantedLeast, plantedSizes).length > 0) !== refused) fails.push(`text ink self-check: '${role}' on style '${style}' should be ${refused ? 'refused' : 'allowed'} and is not`);
 
   // A pass over nothing is not a pass: text was drawn, its styles are emitted, and the limited inks this arm is for exist.
   const limited = [...least].filter(([role, min]) => /^(inverse\.)?text\./.test(role) && min < BODY_TEXT_RATIO).map(([role]) => role);
-  for (const role of ['text.tertiary', 'inverse.text.tertiary']) if (!limited.includes(role)) fails.push(`text ink: '${role}' no longer reads as a large-text ink — the minimums this arm reads have moved`);
+  for (const role of ['text.danger-subtle', 'inverse.text.danger-subtle']) if (!limited.includes(role)) fails.push(`text ink: '${role}' no longer reads as a large-text ink — the minimums this arm reads have moved`);
   const sized = texts.filter((t) => t.style !== undefined && sizes.has(t.style)).length;
   if (sized === 0) fails.push('text ink: no drawn text part has a text style any brand emits — the arm measured nothing');
   return { fails, sized, brands: brands.length, limited: limited.length };

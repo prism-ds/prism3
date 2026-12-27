@@ -80,7 +80,7 @@ const main = async (): Promise<void> => {
   // Light and Dark of every color role: the sheets show those two (#4488).
   ok(colors.length > 450 && !wrong.length, 'plan/every value is still read through the layer', `${colors.length} colors${wrong.length ? `; ${wrong.slice(0, 3).map((c) => `${c.name} ${c.got} for ${c.want}`).join('; ')}` : ''}`);
   const first = plan.tables.find((t) => t.title === 'Text' && nameOf(t.collectionId) === 'color')!.rows.slice(0, 3).map((r) => (r.cells[0] as Any).from).join();
-  ok(first === 'neutral/950,neutral/550,neutral/450', 'plan/a row names the palette step past the layer, not the layer', first);
+  ok(first === 'neutral/950,neutral/550,primary/550', 'plan/a row names the palette step past the layer, not the layer', first);
   const listed = catalogFor(catalog, null, true).collections.map((c) => c.name);
   ok(listed.includes('core') && listed.includes('color') && !listed.includes('brand'), 'page/Docs lists core and color, and not the brand layer', listed.slice(0, 3).join(', '));
 

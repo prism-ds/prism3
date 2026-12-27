@@ -62,6 +62,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
+import { itemEditsHeld } from './item-edits';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
@@ -244,6 +245,8 @@ export type SetPreview = {
   page: string;
   setKey: string;
   previewHash: string;
+  /** #6631 — which hand edits the set holds (`editsPrintOf`). Absent when nothing differs from its record. */
+  editsPrint?: string;
   counts: { members: number; current: number; update: number; add: number; drop: number; rename: number; handEdited: number; noBaseline: number; unstamped: number; revisionUnknown: number; reapplied: number;
     /** Of `noBaseline`, those whose record is from an earlier format (#2379 review). */
     earlierRecord?: number;
@@ -757,7 +760,7 @@ const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan
 };
 
 /**
- * WHAT ON ONE MEMBER IS SOMEBODY'S EDIT, and what is damage: the one reading, for the check (`dryRunSet`) and for a component's
+ * WHAT ON ONE MEMBER IS SOMEBODY'S EDIT, and what is damage (`all` holds both): the one reading, for the check (`dryRunSet`) and for a component's
  * status (`component-records.ts`), so the two can't disagree. `m` is the member with the links Prism3 added late.
  *
  * A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
@@ -769,7 +772,8 @@ const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan
  */
 export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, plannedRx: ReadonlyMap<string, PlannedReaction[]>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES) => {
   const m = linkedLate(def, stored, now, plan, layers, ledger), damaged = m.drawn ?? [];
-  let edit = editsOn(m, now, plan, layers);
+  const all = editsOn(m, now, plan, layers);
+  let edit = all;
   if (damaged.length && edit) {
     const parts = damaged.map((f) => f.part);
     const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
@@ -778,8 +782,31 @@ export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: 
   const rx = plan ? memberReactions(plannedRx, plan, m) : null;
   const rxv = rx ? reactionVerdict(rx.planned, rx.read) : { differs: false, dangling: false };
   if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
-  return { m, edit, damaged, rx, rxv };
+  return { m, edit, all, damaged, rx, rxv };
 };
+
+/**
+ * WHICH HAND EDITS A SET HOLDS (#6631), as one short print: each path the check counts as edited, and what it holds now. A count
+ * can't say it, since one edit undone and another made leaves the same number. A choice to keep, overwrite or accept is for the
+ * edits it was made over, so the panel holds it only while this reads the same.
+ *
+ * `paths` IS THE CHECK'S OWN LIST, never one worked out here, so a kind of edit it counts can't be missing from the print. The
+ * check hands in what it reads before damage is taken off (`all`, which Theme's own write can mend) beside what it lists, and the
+ * pass after load the same reading, so both print the same file alike.
+ *
+ * WHAT A PATH HOLDS is every reading `baselineOf` takes of it, whichever those are: one kept by path is read there, and one of
+ * the member as a whole (its `size`, #4392) at the member's own. `''` when nothing is counted.
+ */
+export const editsPrintOf = (m: Pick<HostMember, 'id'>, now: Baseline, paths: Iterable<string>): unknown[] => {
+  const at = [...new Set(paths)].sort();
+  if (!at.length) return [];
+  const { reactions, ...whole } = Object.fromEntries(Object.getOwnPropertyNames(now).map((k) => [k, now[k as keyof Baseline]])) as Record<string, unknown>;
+  const byPath = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  const held = (p: string): unknown => (p === REACTIONS_PATH ? reactions : Object.entries(whole).map(([k, v]) => [k, byPath(v) ? v[p] : p === '.' ? v : undefined]));
+  return [[m.id, at.map((p) => [p, held(p)])]];
+};
+const pathsOf = (e: { changed: string[]; added: string[]; removed: string[] } | null | undefined): string[] => (e ? [...e.changed, ...e.added, ...e.removed] : []);
+const editsPrint = (l: readonly unknown[]): string => (l.length ? fnv(JSON.stringify(l)) : '');
 
 /** STORED, WHERE THE LINKS ARE ADDED (#5984): each member of `set` whose own record misses links Prism3 has added since
  *  gets them recorded. Every other member, and every path not proven, keeps its record. NEVER THROWS: a member left as it
@@ -992,12 +1019,15 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const rebuiltLayers = new Map<string, { members: number; ifOverwritten: number }>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
   const partWay: string[] = [];
+  /** #6631: what each member's edits read as, by id, for the print. */
+  const countedOn = new Map<string, string[]>();
   let lateLinks = false;
   for (const l of matched) {
     const plan = planned.get(l.target)!;
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
     const now = baselineOf(l.m.snap);
-    const { m, edit, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger);
+    const { m, edit, all, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger);
+    countedOn.set(m.id, pathsOf(all));
     if (m !== l.m) lateLinks = true;
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
     if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
@@ -1356,10 +1386,18 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // THE PREVIEW HASH covers what the preview says AND the file state it was read from — each member's id,
   // stamp and current node hashes — so a confirm (PR 2) can refuse an apply over a file that moved after
   // the preview even where the preview's own text would not have changed.
-  const fingerprint = read.members.map((m) => { const b = baselineOf(m.snap); return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null]; });
+  const prints: unknown[] = [];
+  const listed = new Map<string, string[]>();
+  for (const h of handEdits) listed.set(h.member, [...(listed.get(h.member) ?? []), h.path]);
+  const fingerprint = read.members.map((m) => {
+    const b = baselineOf(m.snap);
+    // One the plan has no place for is read as the pass after load reads it.
+    prints.push(...editsPrintOf(m, b, [...(countedOn.get(m.id) ?? (m.stamp ? pathsOf(editsOn(m, b, undefined, layerMap)) : [])), ...(listed.get(m.name) ?? [])]));
+    return [m.id, m.name, m.stamp, b.nodes, b.reactions ?? null];
+  });
   const previewHash = fnv(JSON.stringify([body, fingerprint]));
   const engines = [...new Set(read.members.filter((m) => m.stamp).map((m) => engineHalf(m.stamp)))].sort();
-  return { ...body, previewHash, ...(engines.length ? { engines } : {}) };
+  return { ...body, previewHash, ...(prints.length ? { editsPrint: editsPrint(prints) } : {}), ...(engines.length ? { engines } : {}) };
 };
 
 // ---- reading the host --------------------------------------------------------------------------------------
@@ -1900,12 +1938,13 @@ const locateView = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Pro
  * check the ledger cannot answer. A preview of the status, never what an update acts on: the full check scoped to the
  * flagged sets reads every member again before anything is written. `null` for a set the file does not hold.
  */
-export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, onView?: (view: HostSetView) => void): Promise<{ members: number; edited: number } | null> => {
+export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, onView?: (view: HostSetView) => void): Promise<{ members: number; edited: number; edits: string } | null> => {
   const v = await locateView(host, t, breathe);
   if (v.kind !== 'found') return null;
   // #3313: the read handed on, so the Update check can lay its plans against it instead of reading the set again.
   onView?.(v.view);
   let edited = 0;
+  const prints: unknown[] = [];
   const layers = partRenames(t.def);
   const planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
   for (const x of v.view.members) {
@@ -1913,9 +1952,10 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
     const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
     const m = linkedLate(t.def, x, now, plan, layers);
     const d = editsOn(m, now, plan, layers)!;
+    prints.push(...editsPrintOf(x, now, pathsOf(d)));
     if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline!, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
-  return { members: v.view.members.length, edited };
+  return { members: v.view.members.length, edited, edits: editsPrint(prints) };
 };
 
 export type UpdatePreview = {
@@ -2218,6 +2258,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     const had = preview.blockers.length;
     const lacks = await fileBlockers(host, t, v.set, addedThisRun.size ? new Set([...have, ...addedThisRun]) : have, waits);
     preview.blockers.push(...lacks.lines);
+    // #2456: List item waits while its update would lose a hand edit on something else Prism3 draws.
+    if (t.def === 'list-item') preview.blockers.push(...await itemEditsHeld(host as unknown as Pick<PanelApi, 'root'>, v.set, breathe));
     // #3421: every blocker is a variable or a style the brand's Theme writes, so a run whose Theme step goes first can
     // update the set after it (Update file checks it again then). Never in the hash: the blockers already are.
     if (!had && lacks.lines.length && lacks.theme === lacks.lines.length) preview.themeBlocked = true;
@@ -2703,7 +2745,7 @@ const besideOf = (p: SetPreview): string[] => (p.blockers.length ? [] : [...(p.c
  *  be. */
 export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   def, hash: p.previewHash, members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
-  handEdited: p.counts.handEdited, noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
+  handEdited: p.counts.handEdited, edits: p.editsPrint ?? '', noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
   ...(besideOf(p).length ? { beside: besideOf(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.

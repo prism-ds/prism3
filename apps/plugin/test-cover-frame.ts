@@ -49,7 +49,7 @@
  * reading the logo slot → `logo/content in the slot is not a hand edit`; the readable fallback back to the id as
  * written → `name/the readable fallback`; the thumbnail set over a designer's frame → `thumb/never replaces a
  * designer's thumbnail`; an edited cover's other layer rewritten → `edited/only the version text moves`; an edited
- * first-design cover redrawn → `redraw/an edited first-design cover is kept`; the name's ink bound to `text/tertiary` →
+ * first-design cover redrawn → `redraw/an edited first-design cover is kept`; the name's ink bound to a 3:1 color, such as `icon/tertiary` →
  * `contrast/the cover's inks hold 4.5:1`; Update ignoring Documentation's Cover off → `update/cover off` (#2995).
  */
 import { readFileSync } from 'node:fs';
@@ -169,7 +169,6 @@ const themeVars = (root = 'ads'): Var[] => [
   { id: 'V:ground', name: `${root}/color/background/primary` },
   { id: 'V:brand', name: `${root}/color/text/brand` },
   { id: 'V:sec', name: `${root}/color/text/secondary` },
-  { id: 'V:tert', name: `${root}/color/text/tertiary` },
   { id: 'V:fg', name: `${root}/color/foreground/brand` },
   { id: 'V:ink', name: `${root}/color/text/on-brand` },
   { id: 'V:primary', name: `${root}/color/text/primary` },

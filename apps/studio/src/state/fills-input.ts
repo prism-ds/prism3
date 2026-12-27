@@ -265,7 +265,7 @@ export const floorGroundSteps = (mode: string): Array<{ key: string; hex: string
 export const FLOOR_GROUPS: ReadonlyArray<{ id: string; label: string; takes: (role: string) => boolean }> = [
   { id: 'links', label: 'Links', takes: (r) => /^(text|icon)\.link\./.test(r) },
   { id: 'status', label: 'Brand and status text, icons', takes: (r) => /^(text|icon)\.(brand|success|warning|danger|info)$/.test(r) },
-  { id: 'secondary', label: 'Secondary and tertiary text, placeholder', takes: (r) => /^(text|icon)\.(secondary|tertiary)$/.test(r) || r === 'field.placeholder' },
+  { id: 'secondary', label: 'Secondary text, placeholder', takes: (r) => /^(?:(?:text|icon)\.secondary|icon\.tertiary)$/.test(r) || r === 'field.placeholder' },
   { id: 'disabled', label: 'Disabled text, icon and border', takes: (r) => /^disabled\.(text|icon|border)$/.test(r) },
   { id: 'bold', label: 'Bold fills', takes: (r) => /^foreground\./.test(r) },
   { id: 'buttons', label: 'Button fills', takes: (r) => /^interactive\.[^.]+\.fill\./.test(r) },
@@ -404,6 +404,8 @@ export type FillRow = {
 const SEM = [['brand', 'Brand'], ['success', 'Success'], ['warning', 'Warning'], ['danger', 'Danger'], ['info', 'Info']] as const;
 /** The three neutral tiers. */
 const TIERS = [['primary', 'Primary'], ['secondary', 'Secondary'], ['tertiary', 'Tertiary']] as const;
+/** The text tiers: no third one (#6693, owner Q-VB4 C). */
+const TEXT_TIERS = TIERS.slice(0, 2);
 /** The "Inverse" group's sub-heading: the preview sections' own word for the same roles (Q23). */
 export const INVERSE_SUB = 'Inverse';
 /** Mark the first row of a group with its sub-heading. */
@@ -432,7 +434,7 @@ export const FILL_ROWS: readonly FillRow[] = [
  *  forms, each keyed to its own palette, with the labels the legacy page's Text section used, except that the
  *  subtle forms say "subtle", the token's own word, where the legacy page said "muted" (owner decision Q57). */
 const inkRows = (prefix: string): FillRow[] => [
-  ...TIERS.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: 'neutral' })),
+  ...TEXT_TIERS.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: 'neutral' })),
   // `alsoSays`: the label each had before ("ink"), so settings search still finds it.
   ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: `${l} text`, paletteKey: k, alsoSays: `${l} ink` })),
   ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}-subtle`, label: `${l} text, subtle`, paletteKey: k, alsoSays: `${l} ink, subtle` })),
@@ -451,9 +453,10 @@ export const BORDER_ROWS: readonly FillRow[] = [...borderRows('border'), ...grou
 export const FOCUS_ROLES = ['border.focus', 'inverse.border.focus'] as const;
 /** The Icon section (Q50): a row per icon role, page then inverse, in the text rows' order with the on-color
  *  icons last, each naming the text role it follows: `text` swapped for `icon`, the engine's twin rule
- *  (`withIconTwins` in `modes.ts`). */
+ *  (`withIconTwins` in `modes.ts`). `icon.tertiary` follows none, since text has no third tier (#6693), so its row always
+ *  edits. */
 const iconRows = (prefix: string, textPrefix: string, on: boolean): FillRow[] => [
-  ...TIERS.map(([k, l]) => ({ role: `${prefix}.${k}`, label: l, paletteKey: 'neutral', follows: `${textPrefix}.${k}` })),
+  ...TIERS.map(([k, l]) => ({ role: `${prefix}.${k}`, label: l, paletteKey: 'neutral', ...(TEXT_TIERS.some(([t]) => t === k) ? { follows: `${textPrefix}.${k}` } : {}) })),
   ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}`, label: l, paletteKey: k, follows: `${textPrefix}.${k}` })),
   ...SEM.map(([k, l]) => ({ role: `${prefix}.${k}-subtle`, label: `${l}, subtle`, paletteKey: k, follows: `${textPrefix}.${k}-subtle` })),
   ...(on ? SEM.map(([k, l]) => ({ role: `${prefix}.on-${k}`, label: `On ${l.toLowerCase()}`, paletteKey: 'neutral', follows: `${textPrefix}.on-${k}` })) : []),
@@ -465,13 +468,14 @@ export const iconsPaired = (): boolean => theme.iconContrast === 'text';
 /** "Unpair icons from text" (Q50): the lever's other value, written as the lever's own control writes it
  *  (`setLever` in `interactive-input.ts`, `setPath(brandState, key, v)`). */
 export const unpairIcons = (): void => { setPath(brandState, 'iconContrast', '3:1'); };
-/** True for an icon role, page or inverse (`icon.*`, `inverse.icon.*`): the roles the Icon section edits. */
-const isIconRole = (role: string): boolean => role.startsWith('icon.') || role.startsWith('inverse.icon.');
-/** How many icon overrides the brand carries, every mode counted (Q52): what re-pairing would remove. */
+/** True for an icon role that pairing gives back to its text, page or inverse. Not `icon.tertiary`, which has no text to
+ *  follow (#6693): re-pairing leaves a color picked for it alone. */
+const isPairedIconRole = (role: string): boolean => (role.startsWith('icon.') || role.startsWith('inverse.icon.')) && !role.endsWith('icon.tertiary');
+/** How many icon overrides with a text color to follow the brand carries, every mode counted (Q52): what re-pairing would remove. */
 export const iconOverrideCount = (): number =>
-  Object.values(brandState.overrides ?? {}).reduce((n, forMode) => n + Object.keys(forMode ?? {}).filter(isIconRole).length, 0);
+  Object.values(brandState.overrides ?? {}).reduce((n, forMode) => n + Object.keys(forMode ?? {}).filter(isPairedIconRole).length, 0);
 /** Re-pair icons with text (owner decision Q52): `iconContrast` back to `'text'`, written as the lever's own control
- *  writes it, and every icon override cleared, page and inverse, in every mode, pruning an emptied mode and an
+ *  writes it, and every icon override that has a text color to follow cleared, page and inverse, in every mode, pruning an emptied mode and an
  *  emptied map as `setRoleOverride` does. Every other override stays. EVERY control that sets `iconContrast` to
  *  `'text'` calls this, not `setLever`: Color › Interactive's icon contrast lever (#1974) and Surfaces & fills' Pair button (Q61).
  *  The caller asks first when `iconOverrideCount()` is above zero, in `PAIR_ICONS_CONFIRM`'s words. */
@@ -481,7 +485,7 @@ export const pairIcons = (): void => {
   if (!ov) return;
   for (const [mode, forMode] of Object.entries(ov)) {
     if (!forMode) continue;
-    for (const role of Object.keys(forMode)) if (isIconRole(role)) delete forMode[role];
+    for (const role of Object.keys(forMode)) if (isPairedIconRole(role)) delete forMode[role];
     if (!Object.keys(forMode).length) delete ov[mode];
   }
   if (!Object.keys(ov).length) brandState.overrides = undefined;
@@ -501,7 +505,7 @@ export const PAIR_ICONS_CONFIRM = {
  *  paired, and then unless the icon carries its own override in that mode: the engine applies an explicit icon
  *  override over the carried text one (#1968), so that row shows the override it has, with Return to Auto, rather
  *  than claim a "Follows" the engine is not doing. Unpaired, every icon row edits (#2588, owner decision Q271.1 A):
- *  the nineteen that the engine carries from their text under either lever value (#1982, #2024) took a lock here
+ *  the icons that the engine carries from their text under either lever value (#1982, #2024) took a lock here
  *  until #2588, and an explicit icon override on each still wins over that carry (`withIconTwins` in `modes.ts`,
  *  held by `test-fills-input.ts` §6b for every row). */
 export const lockedTo = (mode: string, row: FillRow): string | null =>
