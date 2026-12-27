@@ -101,9 +101,9 @@
  *                    A fold is recognized by CONTENT, never by a branch name. FOLD-SHAPED: the diff deletes
  *                    a pending fragment or change note AND the FOLDED ENTRIES arm passed. PURE: it also
  *                    touches nothing a fold does not write (the log, the pending directories, version.ts,
- *                    CHANGELOG.md, out/, the release notes under docs/public/releases/ (#2650), and the three
+ *                    CHANGELOG.md, out/, the release notes under docs/public/releases/ (#2650), the three
  *                    rename-stamp files when their whole diff is the fold filling `'{{ENGINE_VERSION}}'` with
- *                    its version, #1816). Only a pure fold is exempt from carrying a fragment, so a fold PR that fixes a
+ *                    its version, #1816, and the two contract baselines when theirs is the fold's number, #5976). Only a pure fold is exempt from carrying a fragment, so a fold PR that fixes a
  *                    semantic conflict carries one for the fix, and a normal PR cannot pass as a fold by
  *                    hand-moving another PR's fragment into the log. Skipped ONLY on a push run
  *                    (`GITHUB_EVENT_NAME=push`); anywhere else, a HEAD equal to its base or an
@@ -164,7 +164,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { STAMP_PATHS, onlyFilledStamps } from './rename-stamp-audit';
+import { STAMP_PATHS, onlyFilledStamps, onlyMovedNumber } from './rename-stamp-audit';
 import { integrationBase, mergeGroupBase } from './comparison-base';
 
 const repo = join(import.meta.dirname, '../..');
@@ -556,7 +556,20 @@ const leavesNothingPending = (base: string, tip: string | null, whence: string):
       const now = git('show', `HEAD:${f}`);
       return was.ok && now.ok && onlyFilledStamps(was.out, now.out, headVersionLine[1]);
     };
-    const beyond = touched.filter((f) => !FOLD_WRITES.some((w) => (w.endsWith('/') ? f.startsWith(w) : f === w)) && !isFilledStampFile(f));
+    // THE CONTRACT NUMBERS (#5976). The fold also sets the number each contract baseline records. As with a stamp file, a
+    // baseline is a fold write only when that is its whole diff: a name moved in it is a change of its own.
+    const BASELINES: Record<string, { constant: string; field: string }> = {
+      'packages/engine/schema/token-contract.json': { constant: 'CONTRACT_VERSION', field: 'contractVersion' },
+      'packages/engine/schema/component-contract.json': { constant: 'COMPONENT_CONTRACT_VERSION', field: 'componentContractVersion' },
+    };
+    const isNumberedBaseline = (f: string): boolean => {
+      if (!(f in BASELINES)) return false;
+      const { constant, field } = BASELINES[f];
+      const number = new RegExp(`^export const ${constant} = '([^']+)';`, 'm').exec(git('show', 'HEAD:packages/engine/version.ts').out)?.[1];
+      const was = git('show', `${base}:${f}`), now = git('show', `HEAD:${f}`);
+      return !!number && was.ok && now.ok && onlyMovedNumber(was.out, now.out, field, number);
+    };
+    const beyond = touched.filter((f) => !FOLD_WRITES.some((w) => (w.endsWith('/') ? f.startsWith(w) : f === w)) && !isFilledStampFile(f) && !isNumberedBaseline(f));
     const foldShaped = (deletedFrags.length > 0 || deletedNotes.length > 0) && foldFails.length === 0;
     const pureFold = foldShaped && beyond.length === 0;
     const logHeads = git('diff', base, 'HEAD', '--', FILE).out.split('\n').filter((l) => l.startsWith('+') && HEADING_RE.test(l.slice(1)));

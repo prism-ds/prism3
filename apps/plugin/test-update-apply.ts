@@ -313,7 +313,7 @@
  * Run: `npx tsx apps/plugin/test-update-apply.ts`
  */
 import './fast-yield';
-import { applyIconMap, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
+import { applyIconMap, applyTagStyle, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey, parseDesignMd, type BrandInput } from '@prism3/engine';
 import { createHash } from 'node:crypto';
 import { adoptions, applyComponentPlan, lifts, memberStamp, respaceSets, snugSets, STAMP_KEY } from './src/write-components';
@@ -484,6 +484,25 @@ section('keys — a plan change is written in place: every key and id stays');
   // not tell it from a copy.
   const ids = membersOf(w.set()).map((m) => [String(m.id), JSON.parse((m.getSharedPluginData as (a: string, b: string) => string)(NS, BASELINE_KEY) || '{}').id] as const);
   ok(ids.every(([id, rec]) => rec === id), `keys/record id: every updated member's record names its own node (${ids.filter(([id, rec]) => rec !== id).length} do not)`);
+}
+
+/* ── underline tag ─────────────────────────────────────────────────────────────────────────────────── */
+// #5906: an Underline tag built before it laid its line out on some members and held 1px of bottom padding on the others
+// (selected, hover, pressed). The update has to clear both, or that Tag stays 1px taller than code's. The older plan is
+// typed here over the current one: the 1px and the flag, as the build wrote them.
+section("underline tag — an update clears the 1px an older file's Underline tag holds (#5906)");
+{
+  const next = figmaAnatomySet(applyTagStyle(componentDefs.find((d) => d.id === TAG)!, 'underline'), { swapTarget: SWAP_TARGET });
+  const older = next.map((p): AnatomyPlan => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    if (q.root.bound.strokeBottomWeight === 'border-width/thick') { q.root.paddingPx = { paddingBottom: 1 }; } else { delete q.root.paddingPx; q.root.strokeInLayout = true; }
+    return q;
+  });
+  const w = await world(TAG, older);
+  const tall = () => membersOf(w.set()).filter((m) => m.paddingBottom !== 0 || m.strokesIncludedInLayout !== false).length;
+  ok(tall() === older.length && older.length > 0, `underline tag/premise: every member of the older set is 1px taller (${tall()} of ${older.length})`);
+  const { res } = await confirm(w, [{ def: TAG, plans: next }]);
+  ok(applyVerdict(res).ok && tall() === 0, `underline tag/update: every member lays out no line and no padding after the update (${tall()} left; ${applyVerdict(res).headline})`);
 }
 
 /* ── fixed ─────────────────────────────────────────────────────────────────────────────────────────── */
@@ -7261,7 +7280,7 @@ section('sign-in height — a file built with the fixed height hugs above the mi
     anatomy: { ...now.anatomy!, parts: { ...now.anatomy!.parts, container: { ...container, height: 'size.{size}.height', layout: { ...container.layout!, sizing: { x: 'hug', y: 'fixed' } } } } },
   } as ComponentDef;
   const HEIGHT: Record<string, number> = { small: 36, medium: 44, large: 56 };
-  const RUNG: Record<string, string> = { small: 'sm', medium: 'md', large: 'lg' };
+  const FLOOR: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const plans = plansOf(id);
   // The provider logo is a stand-in with no size here, so its aspect lock is the build's one miss (as in `tint` below).
   const allowMisses: string[] = [];
@@ -7301,10 +7320,10 @@ section('sign-in height — a file built with the fixed height hugs above the mi
   }).map(([n]) => n);
   ok(res.outcomes[0].updated.length === 96 && JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === 96 && lost.length === 0,
     `sign-in height/ids kept: the set, all 96 members and every layer in them keep their keys and ids (${lost.slice(0, 2).join('; ') || 'none lost'})`);
-  const floors = Object.fromEntries(await Promise.all(Object.keys(RUNG).map(async (z) => [z, await varIdOf(w, `size/${RUNG[z]}/height`)] as const)));
+  const floors = Object.fromEntries(await Promise.all(Object.keys(FLOOR).map(async (z) => [z, await varIdOf(w, FLOOR[z]!)] as const)));
   const wrong = membersOf(w.set()).filter((m) => boundOf(m, 'height') || boundOf(m, 'minHeight') !== floors[sizeOf(m)] || m.counterAxisSizingMode !== 'AUTO').map((m) => String(m.name));
   ok(wrong.length === 0 && boundOf(memberAt(), 'paddingTop') === await varIdOf(w, 'space/050'),
-    `sign-in height/written: every member unbinds its height, binds the same variable as its minimum and hugs, and Google's small block padding is space/050 (${wrong.slice(0, 2).join('; ') || 'all written'})`);
+    `sign-in height/written: every member unbinds its height, binds its floor as its minimum and hugs, and Google's small block padding is space/050 (${wrong.slice(0, 2).join('; ') || 'all written'})`);
   ok(offHeight().length === 0, `sign-in height/same height: every member still stands at 36, 44 or 56 (${offHeight().slice(0, 2).join('; ') || 'all right'})`);
   // 72 of label, 4 above and below, and the two 1px edges.
   ok(withTallLabel(memberAt()) === 82, `sign-in height/grows: a 72px label now makes the small Google button 82px tall (${withTallLabel(memberAt())})`);
@@ -7567,19 +7586,21 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
 }
 
 /* ── the groups' description (#5843) ─────────────────────────────────────────────────────────────────── */
-section('groups — a set built before #5843 takes the hidden description in place, and nothing already in it moves');
+section('groups — a set built before #5843, or #6509 for choice tiles, takes the hidden description in place, and nothing already in it moves');
 // THE FILE: each group as main built it before #5843, reconstructed by taking the description out of today's def. THE
 // UPDATE: today's plans. EXPECTED, typed here: 6 members, every node keeping its id (the native `items` slot and its
 // rows among them), every one of those nodes keeping each layout and paint field it had, and one new hidden box between
 // the label and the options. A placed copy shows what its member shows, so that is the most this stand-in can say;
 // whether a real file's placed copies stay put is the live check on the PR. Mutation: the switch on by default →
-// `groups5843/structure`, `groups5843/property`.
-for (const GROUP of ['checkbox-group', 'radio-group'] as const) {
+// `groups5843/structure`, `groups5843/property`. The choice tile group is held to the same at its 48 members (#6509), as
+// `groups6509/…`; moving its own gap to close the space above the description → `groups6509/unmoved`.
+// The old set's own gap is typed here, not read off today's def, or a moved gap would be on both sides.
+for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 'space.0'], ['radio-group', '5843', 6, 'space.0'], ['choice-tile-group', '6509', 48, 'space.100']] as const) {
   const def = componentDefs.find((x) => x.id === GROUP)!;
   const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
   const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
   const old = {
-    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    ...def, paintKeys: undefined, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))), gap: GAP_WAS },
     anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
   } as unknown as ComponentDef;
   const newPlans = plansOf(GROUP);
@@ -7596,33 +7617,63 @@ for (const GROUP of ['checkbox-group', 'radio-group'] as const) {
     membersOf(w.set()).forEach(walk);
     return out;
   };
-  ok(membersOf(w.set()).length === 6 && !membersOf(w.set()).some((m) => kids(m).includes('descriptionCell')), `${GROUP} #5843 groups5843 premise: the file holds 6 members with no description (${kids(membersOf(w.set())[0]).join(', ')})`);
+  ok(membersOf(w.set()).length === MEMBERS && !membersOf(w.set()).some((m) => kids(m).includes('descriptionCell')), `${GROUP} #${ISSUE} groups${ISSUE} premise: the file holds ${MEMBERS} members with no description (${kids(membersOf(w.set())[0]).join(', ')})`);
   const before = identityOf(w.set()), lookBefore = looks();
   const { pre, res } = await confirm(w, [{ def: GROUP, plans: newPlans }]);
   const p = pre.sets[0];
-  ok(p.counts.update === 6 && p.counts.add === 0 && p.counts.drop === 0 && p.handEdits.length === 0 && !p.renames.length && !p.blockers.length && !p.replacements.length,
-    `${GROUP} #5843 groups5843/dry run: all 6 members read update, with nothing added, dropped, renamed, replaced or refused (${JSON.stringify(p.counts)}, ${p.blockers.join('; ') || 'no blockers'})`);
-  ok(applyVerdict(res).ok, `${GROUP} #5843 groups5843/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  ok(p.counts.update === MEMBERS && p.counts.add === 0 && p.counts.drop === 0 && p.handEdits.length === 0 && !p.renames.length && !p.blockers.length && !p.replacements.length,
+    `${GROUP} #${ISSUE} groups${ISSUE}/dry run: all ${MEMBERS} members read update, with nothing added, dropped, renamed, replaced or refused (${JSON.stringify(p.counts)}, ${p.blockers.join('; ') || 'no blockers'})`);
+  ok(applyVerdict(res).ok, `${GROUP} #${ISSUE} groups${ISSUE}/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const after = identityOf(w.set()), lookAfter = looks();
   const lost = [...before.members].flatMap(([name, b]) => {
     const a = after.members.get(name), now = new Set(a?.kids.values() ?? []);
     return [...(a?.key === b.key && a?.id === b.id ? [] : [`${name} itself`]), ...[...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${name}: ${path}`)];
   });
   const slots = [...before.members.values()].filter((b) => [...b.kids.keys()].some((path) => /^items#/.test(path))).length;
-  ok(JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === 6 && slots === 6 && lost.length === 0,
-    `${GROUP} #5843 groups5843/kept: the set, its 6 members and every node in them keep their ids, the ${slots} items slots among them (${lost.slice(0, 2).join('; ') || 'none lost'})`);
+  ok(JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === MEMBERS && slots === MEMBERS && lost.length === 0,
+    `${GROUP} #${ISSUE} groups${ISSUE}/kept: the set, its ${MEMBERS} members and every node in them keep their ids, the ${slots} items slots among them (${lost.slice(0, 2).join('; ') || 'none lost'})`);
   const changed = [...lookBefore].filter(([id, look]) => lookAfter.get(id) !== look).map(([id, look]) => `${id}: ${look} -> ${lookAfter.get(id)}`);
-  ok(lookBefore.size > 6 && changed.length === 0, `${GROUP} #5843 groups5843/unmoved: none of the ${lookBefore.size} nodes already there changes a layout, size or paint field (${changed.slice(0, 1).join('').slice(0, 400) || 'none changed'})`);
+  ok(lookBefore.size > MEMBERS && changed.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/unmoved: none of the ${lookBefore.size} nodes already there changes a layout, size or paint field (${changed.slice(0, 1).join('').slice(0, 400) || 'none changed'})`);
   const shape = membersOf(w.set()).filter((m) => {
     const want = ['label', 'descriptionCell', 'items', ...(/status=error/.test(String(m.name)) ? ['message'] : [])];
     return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === '["description"]');
   });
-  ok(shape.length === 0, `${GROUP} #5843 groups5843/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || 'all 6'})`);
+  ok(shape.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
   ok(props.some(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k) && d.defaultValue === false) && props.some(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k)),
-    `${GROUP} #5843 groups5843/property: the set gains the description switch, off, and its text (${JSON.stringify(props.map(([k]) => k))})`);
+    `${GROUP} #${ISSUE} groups${ISSUE}/property: the set gains the description switch, off, and its text (${JSON.stringify(props.map(([k]) => k))})`);
   const post = (await previewUpdate(w.host, [{ def: GROUP, plans: newPlans }])).sets[0];
-  ok(post.counts.current === 6 && post.handEdits.length === 0, `${GROUP} #5843 groups5843/current: the next dry run reads all 6 current (${JSON.stringify(post.counts)})`);
+  ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
+}
+
+// WHAT A PERSON CHANGED BY HAND STAYS (#6509). The same file, after a designer rebinds the space between one member's
+// tiles and hides another's label. EXPECTED, typed here: both edits as the designer left them, both members reported and
+// skipped whole, because the update adds a layer to them, and the other 46 updated.
+{
+  const ID = 'choice-tile-group', def = componentDefs.find((x) => x.id === ID)!;
+  const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
+  const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
+  const old = {
+    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
+  } as unknown as ComponentDef;
+  const newPlans = plansOf(ID);
+  const w = await world(ID, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    extraVars: newPlans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
+    extraStyles: newPlans.flatMap((q) => planTextStyles(q.root)),
+  });
+  const [spaced, hidden] = [membersOf(w.set())[1], membersOf(w.set())[2]];
+  const zero = await varIdOf(w, 'space/0');
+  (childNamed(spaced, 'items').setBoundVariable as (f: string, v: { id: string }) => void)('itemSpacing', { id: zero });
+  childNamed(hidden, 'label').visible = false;
+  const { pre, res } = await confirm(w, [{ def: ID, plans: newPlans }]);
+  const names = [String(spaced.name), String(hidden.name)].sort().join('; ');
+  const has = (m: Node): boolean => (m.children as Node[]).some((c) => c.name === 'descriptionCell');
+  ok(pre.sets[0].handEdits.map((h) => h.member).sort().join('; ') === names && res.outcomes[0].skipped.map((x) => x.member).sort().join('; ') === names,
+    `${ID} #6509 groups6509/hand edits named: both edited members are reported and skipped (${JSON.stringify(res.outcomes[0].skipped)})`);
+  ok((childNamed(spaced, 'items').boundVariables as Record<string, { id: string }>).itemSpacing?.id === zero && childNamed(hidden, 'label').visible === false && !has(spaced) && !has(hidden),
+    `${ID} #6509 groups6509/hand edits kept: the rebound space and the hidden label are as the designer left them, and neither member gains a layer`);
+  ok(membersOf(w.set()).length === 48 && membersOf(w.set()).filter(has).length === 46, `${ID} #6509 groups6509/hand edits around: the other 46 members take the description (${membersOf(w.set()).filter(has).length})`);
 }
 
 /* ── option rows' control-to-label gap (#3173) ──────────────────────────────────────────────────────────── */

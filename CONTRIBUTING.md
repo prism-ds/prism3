@@ -376,6 +376,9 @@ npm run lint:contrast -w @prism3/studio     # studio chrome clears its own contr
 npx tsx apps/studio/lint-messages.ts
                                           # EVERY MESSAGE IS IN THE LIST (#5484): the strip, the panel's
                                           # toast and Figma's own, in plain words, with something to do
+npx tsx packages/engine/lint-folded-tree.ts
+                                          # THE NEXT FOLD PASSES (#6617): folds what is pending in a scratch
+                                          # clone and runs the suites that read a folded tree on the result
 npm run lint:live-css -w @prism3/studio     # no LIVE styles.css rule was removed (#2201) — STATIC
 npm run check:live-css-accept -w @prism3/studio # that accept path, end to end (#4902): `--accept
 npm run typecheck -w @prism3/plugin      # BOTH contexts — main (no DOM) and ui (no figma.*)

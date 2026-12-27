@@ -117,8 +117,8 @@ const by = new Map(inputs);
 const aurora = by.get('aurora')!, auroraTheme = brandTheme(aurora), tree = buildTree(auroraTheme).tree;
 const pictures = pictureSource(brandMaterializer(aurora, auroraTheme));
 const light = pictureVars(tree), dark = pictureVars(tree, 'dark');
-// Typed from `out/aurora.base.tokens.json` and its Dark overlay, 2026-12-24.
-ok(light['--pv-color-interactive-primary-fill-hover'] === '#006188' && dark['--pv-color-interactive-primary-fill-hover'] === '#006e99', 'MODE: Aurora hovers in #006188, and in #006e99 in Dark');
+// Typed from `out/aurora.base.tokens.json` and its Dark overlay, 2026-12-26.
+ok(light['--pv-color-interactive-primary-fill-hover'] === '#006194' && dark['--pv-color-interactive-primary-fill-hover'] === '#006ea7', 'MODE: Aurora hovers in #006194, and in #006ea7 in Dark');
 ok(light['--pv-type-label-md-emphasis']!.startsWith('500 14px/') && light['--pv-size-md-height'] === '44px', 'VALUES: Aurora\'s button label is 500 at 14px, in a 44px button');
 let refused = ''; try { pictureVars(tree, 'sepia'); } catch (e) { refused = (e as Error).message; }
 ok(/no 'sepia' mode/.test(refused), 'MODE: a mode the brand does not have is refused by name');
@@ -145,9 +145,18 @@ const underline: BrandInput = { ...aurora, tagStyle: 'underline' };
 const tag = drawPicture(pictures.member('tag')!), lined = drawPicture(pictureSource(brandMaterializer(underline)).member('tag')!);
 ok(tag !== lined && tag.includes('--pv-radius-round') && !lined.includes('--pv-radius-round'), 'SETTING: Tag set to Underline loses its pill in the picture');
 
+// #5730. Mutation: `n.minHeight` out of `picture-draw.ts`'s `sizeOf` → this row.
+const smallSignIn = (density: 'compact' | 'comfortable'): string => drawPicture(pictureSource(brandMaterializer({ ...aurora, density })).member('sign-in-button', { size: 'small' })!);
+ok(smallSignIn('compact').includes('min-height:36px') && smallSignIn('comfortable').includes('min-height:var(--pv-size-sm-height)'), "SETTING: a compact brand's small sign-in button is drawn 36px high, and a default brand's at its own height");
+
 let bad = ''; try { pictures.member('button', { size: 'huge' }); } catch (e) { bad = (e as Error).message; }
 ok(/'button' has no size=huge/.test(bad), 'MEMBER: a value the set does not have is refused by name');
 ok(pictures.member('pagination-item', { selection: 'selected', state: 'hover' }) === null, 'MEMBER: a member the set leaves out answers null');
+// #4421. Mutation: `switches` not read in `expand` → `MEMBER: … three steps, two lines`.
+for (const orientation of ['horizontal', 'vertical']) {
+  const drawn = JSON.stringify(pictures.member('steps', { orientation })).match(/"name":"connector[HV]"/g)?.length;
+  ok(drawn === 2, `MEMBER: Steps, ${orientation}, draws three steps, two lines, none after the last (${drawn})`);
+}
 ok(JSON.stringify(pictures.member('switch-row')).includes('control/size/md/thumb'), 'MEMBER: a nested set is drawn into its host');
 
 console.log(`\n${executed - failed}/${executed} plan-picture assertions passed.`);

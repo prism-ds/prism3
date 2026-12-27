@@ -40,7 +40,7 @@
       "control": "color",
       "required": true,
       "tip": "The brand’s exact color, never shifted. Its shades are built around it.",
-      "description": "The exact brand anchor. Pinned, never shifted; the engine places it on the ramp by its lightness."
+      "description": "The brand anchor, pinned. Its lightness and hue never shift; a color too strong for sRGB is toned down. The engine places it on the ramp by its lightness."
     },
     {
       "key": "primaryPins",
@@ -513,7 +513,7 @@
       "control": "list",
       "itemLabel": "component id",
       "tip": "The components that also get a right-to-left version in Figma.",
-      "description": "The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions. The plugin doesn’t build these versions yet."
+      "description": "The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, Number input, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions."
     },
     {
       "key": "radioDot",

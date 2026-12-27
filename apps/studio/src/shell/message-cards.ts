@@ -51,8 +51,9 @@ export const INFO_MS = 10000;
 const TICK_MS = 250;
 /** Under this width the cards dock (Q-MS17 A), and under this much page left they arrive as one line. */
 const DOCK_UNDER = 480, PAGE_LEAST = 120;
-/** What scrolls on the page that shows, the innermost first: the first drawn is the page a person has left. */
-const PAGES = ['.p3-review-scroll', '.p3-export-body', '.p3-home', '.p3-sgpage', '.p3-levers', '.p3-preview-body'];
+/** What scrolls on the page that shows, the innermost first: the first drawn is the page a person has left. Start's list
+ *  scrolls only over a finish bar (the stylesheet's own condition); without one it is as tall as what it holds. */
+const PAGES = ['.p3-sgpage:has(> .p3-review-foot:not([hidden])) > .p3-review-scroll', '.p3-export-body', '.p3-home', '.p3-sgpage', '.p3-levers', '.p3-preview-body'];
 /** The room left between a focused control and what it was scrolled clear of: its focus ring, and a little. */
 const CLEAR = 8;
 /** What the focus ring takes outside its control: under this much room, the control isn't in sight. */

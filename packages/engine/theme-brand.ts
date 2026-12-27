@@ -5,7 +5,7 @@
  */
 import { generateRamp, autoPlaceStep, type Step } from './ramp';
 import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, type Density, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
-import { inGamut, maxChroma, deltaE2000, rgbToOklch, ACHROMATIC_C, type OKLCH, type RGB } from './color';
+import { fitSrgb, hex, oklchToRgb, rgbToOklch, deltaE2000, ACHROMATIC_C, type OKLCH, type RGB } from './color';
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
@@ -20,7 +20,7 @@ import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep
 import { resolvePatterns } from './motion-patterns';
 import { fontNameError } from './font-name';
 import { faceLacks, knownWeightsOf, NAMED_WEIGHTS, nearestWeight } from './face-weights';
-import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
+import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, ARABIC_LABEL_MIN, arabicLabelUnder, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, DARK_SHADOW_RGB, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
@@ -46,6 +46,9 @@ const diffAssign = <T>(map: Record<string, T>, mode: string, cand: T, baseJson: 
   map[mode] = cand;
   return true;
 };
+
+/** How light a page on another palette has to be (#5976), as OKLCH lightness. Studio's page picker offers only these steps. */
+export const PAGE_MIN_L = 0.9;
 
 export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const notes: string[] = [];
@@ -414,15 +417,11 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const anchorStep = autoPlaceStep(input.primary.l);
   notes.push(`primary: the brand color is pinned at step ${anchorStep} (${input.primary.c < ACHROMATIC_C ? 'no hue' : `hue ${n2(input.primary.h)}`}) — the ramp is built around it.`);
 
-  // M-03: a pinned anchor whose chroma is out of sRGB gamut can't be rendered exactly — the
-  // engine clamps toward the boundary, which silently nudges lightness AND hue (independent-
-  // channel clip). Surface it in the decisions log so the shift isn't invisible (the designer
-  // can lower the chroma). Rendering is unchanged here; a constant-hue chroma projection is the
-  // available upgrade (needs an all-emitter regen incl. emit-figma — see docs/00).
-  const gamutNote = (name: string, o: { l: number; c: number; h: number }) => {
-    if (inGamut(o)) return;
-    const mc = Math.round(maxChroma(o.l, o.h, o.c) * 1000) / 1000;
-    notes.push(`anchor '${name}' (oklch ${n4(o.l)} ${n4(o.c)} ${n2(o.h)}) is outside the sRGB gamut — sRGB shows at most ${mc} chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below ${mc} ships exactly.`);
+  // M-03, #6106 (Q6106.1 A): a pinned anchor too strong for sRGB is toned down at its own lightness and hue (`fitSrgb`),
+  // and the note says from what to what. DRAFT wording.
+  const gamutNote = (name: string, o: OKLCH) => {
+    const fit = fitSrgb(o);
+    if (fit.c !== o.c) notes.push(`anchor '${name}' (oklch ${n4(o.l)} ${n4(o.c)} ${n2(o.h)}) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from ${n4(o.c)} to ${fit.c}, and its lightness and hue are kept. It ships as ${hex(oklchToRgb(fit))}.`);
   };
   gamutNote('primary', input.primary);
   // A stand-in built from hue and chroma alone (#4472) pins no swatch, so none can be out of gamut.
@@ -1109,6 +1108,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // values are the brand's choice rather than the derived ones.
   const capSizes = Object.entries(input.typography?.sizes?.caption ?? {});
   if (capSizes.length) notes.push(`typography: caption sizes set by the brand: ${capSizes.map(([v, px]) => `caption.${v} ${px}px`).join(', ')}, one size in every mode.`);
+  // #5730 (owner decision, 2026-12-26). DRAFT wording. Studio reads its lead (`engine-warnings.ts`).
+  const raised = arabicLabelUnder(input.typography);
+  if (raised !== null) notes.push(`typography: Arabic label.md is ${ARABIC_LABEL_MIN}px, not the ${raised}px the brand sets. Medium buttons, tabs and sign-in buttons use it, and ${ARABIC_LABEL_MIN}px is the smallest it can be: Google sets its sign-in button's words at that size.`);
   const trackPins = TYPE_GROUPS.filter((g) => input.typography?.tracking?.[g]).map((g) => `${g} ${input.typography!.tracking![g]}`);
   if (trackPins.length) notes.push(`typography: letter spacing pinned per text type: ${trackPins.join(', ')}. Every size in a pinned text type uses that letter spacing, in place of the size-based one and its nudge.`);
   const leadPins = TYPE_GROUPS.filter((g) => input.typography?.leading?.[g]).map((g) => `${g} ${input.typography!.leading![g]}`);
@@ -1140,7 +1142,6 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // `black` are always neutral and always fine. Thrown as a brand-input error, same shape as the others.
   // A LIGHT page takes the same form (#5976, owner 2026-12-24), on a step light enough to read on. A dark page stays neutral:
   // its cards, panel and gray buttons are steps of the gray ramp, and no design says what they are on another one.
-  const PAGE_MIN_L = 0.9;
   const STATUS_ROLE_SET = new Set<string>(['success', 'warning', 'danger', 'info']);
   const surfaceLabel = (s: InverseSurfaceSpec): string =>
     (typeof s === 'object') ? `${s.palette}.${s.step}` : s === 'white' || s === 'black' ? s : `neutral.${s}`;

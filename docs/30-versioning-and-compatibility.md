@@ -658,10 +658,12 @@ same line** — the exemption and the blind spot arrive together.
 
 Each fold writes `docs/public/releases/<version>.md` and `.json`, and the version's entry in `index.md`
 and `index.json` beside them. `packages/engine/release-notes.ts` generates them; nobody types them. The
-diff runs from the commit that set the previous version to the fold's own tree, over four committed
+diff runs from the commit that set the previous version to the fold's own tree, over five committed
 records: the Figma sets and their variant properties (`schema/component-axes.json`), each set's surface
 digest (`schema/component-surface.json`), the coded components and their props
-(`out/components/components.ai.json`), and the guaranteed token names (`schema/token-contract.json`).
+(`out/components/components.ai.json`), the guaranteed token names (`schema/token-contract.json`), and the files
+the engine writes for a consumer (`schema/payload-manifest.json`).
+Where a token's name was given to another step, each component's definition says which values read it.
 `COMPONENT_RENAMES` says which disappearance is a rename. The folded change notes follow verbatim, under
 "In detail".
 
@@ -674,8 +676,14 @@ The classification widens the table above from tokens to every name a reader can
 | change | class | why |
 |---|---|---|
 | a set, variant property or value; a coded component, prop or prop value; a guaranteed token is **removed**, **renamed** or **retyped** | breaking | a reference to the old name stops resolving |
-| one of those is **added** | new | nothing that already resolves changes |
-| a prop's **default** moves, or a set **builds differently** under names that all stay | fix | the name holds; the value under it moves |
+| a prop's **default** moves, a component means something else when a prop is **left out**, a token's name is **given to another step**, a prop's value that reads that token (#6644), or a file is **no longer written** (#6620) | breaking | nothing says so: the old reference still resolves, to something else, or the file isn't there |
+| a prop is **added as required**, or stays and **becomes required** (#6620) | breaking | code that was right without it no longer is |
+| one of those names is **added**, and nothing has to use it | new | nothing that already resolves changes |
+| a set **builds differently** under names that all stay | fix | the names hold; how it is drawn moves |
+
+A set or a coded component renamed whole (`kind: 'def'` in `COMPONENT_RENAMES`) is one line, "is now called", and its new
+name is not also listed as added. What changed on it besides the name is listed under the new name. A default that is only
+respelled in the records (`"99"` to `99`) is not listed.
 
 A rename is breaking even where the plugin's Update renames members in place, because a name in code or
 in an agent's notes does not move with it. A deprecated token removal stays breaking, as above, and its
@@ -683,7 +691,7 @@ line names the replacement. `brandDependent` tokens are left out, as the contrac
 
 `lint-release-notes.ts` re-derives every release from git with its own code and fails by name on a
 breaking change missing from the notes, a change claimed that the diff does not show, or an item
-classified against this table. Releases start at 0.234.0, the oldest version with all four records on
+classified against this table. Releases start at 0.234.0, the oldest version with all five records on
 both sides of its diff. The plugin's Update check shows the version's breaking and new Figma items for
 the sets it would change, read from `index.json`.
 
@@ -723,7 +731,7 @@ members, property names, refs and bounds. Its MAJOR.MINOR is that schema's `$id`
 | a slot's `minItems` rises, or its `maxItems` falls or appears; an `anyOf` id is removed | MAJOR | content that was valid is not |
 | a status moves back to `draft` | MAJOR | a promise is withdrawn |
 | any of the above is **added**; a prop becomes optional; a prop is (un)deprecated; a slot bound loosens; a status moves forward | MINOR | nothing that already resolves changes |
-| a prop's **default** moves | PATCH | the release-notes table's "fix": the name holds, the value under it moves. Still recorded, so the gate names it |
+| a prop's **default** moves | PATCH | the name holds, the value under it moves. Still recorded, so the gate names it. The release notes list it under Breaking (#6620): the number says whether a name still resolves, and the notes say what a reader has to check |
 
 | change to the component schema | level |
 |---|---|

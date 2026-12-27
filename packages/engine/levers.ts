@@ -86,7 +86,7 @@ export const leverManifest: Lever[] = [
   // ---- COLOR ----
   { key: 'primary', group: 'color', kind: 'value', label: 'Primary brand color', control: 'color', required: true,
     tip: 'The brand’s exact color, never shifted. Its shades are built around it.',
-    description: 'The exact brand anchor. Pinned, never shifted; the engine places it on the ramp by its lightness.' },
+    description: 'The brand anchor, pinned. Its lightness and hue never shift; a color too strong for sRGB is toned down. The engine places it on the ramp by its lightness.' },
   // #5534: DRAFT wording (labels, tips, descriptions) until the owner sees it on screen. The decided name is `pins`.
   { key: 'primaryPins', group: 'color', kind: 'value', label: 'Add a color', control: 'list', itemLabel: 'color (OKLCH or hex)',
     tip: 'Up to 3 more colors kept exactly in the primary palette, each at its nearest step.',
@@ -232,7 +232,7 @@ export const leverManifest: Lever[] = [
   // control in the Studio is a later step of the plan. The label, tip and description are DRAFT.
   { key: 'rtlComponents', group: 'form', kind: 'value', label: 'Right-to-left components', control: 'list', itemLabel: 'component id',
     tip: 'The components that also get a right-to-left version in Figma.',
-    description: 'The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions. The plugin doesn’t build these versions yet.' },
+    description: 'The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, Number input, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions.' },
   // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).

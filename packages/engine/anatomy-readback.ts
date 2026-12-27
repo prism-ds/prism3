@@ -92,6 +92,9 @@ export type ReadPorts = {
   varName: (id: string) => string | null;
   /** A text- or effect-style id → the style's name. */
   styleName: (id: string) => string | null;
+  /** A text style's NAME → the size it holds and the variable that size is bound to (#5730), for a provider's label whose
+   *  size follows a text style. Optional, like `componentName`: a reader without it reports that size as unreadable. */
+  styleSize?: (name: string) => { size: number; variable: string | null } | null;
   /** A component or component set's KEY → its name as the file holds it (#2646), for a native slot's preferred
    *  values. `null` when the file holds nothing under the key. Optional: only a slot that prefers something reads it,
    *  and a reader without it reports that slot as unreadable rather than passing it. */
@@ -397,6 +400,10 @@ export const FIELDS: Record<string, FieldCheck> = {
   // ── auto-layout width floor (#1343a, #1345) ────────────────────────────────────────────────────
   // A literal min-width the executor sets on an auto-layout frame; the host echoes it back on the same
   // property, so this compares directly. Only `select`'s control carries it today.
+  minHeight: {
+    show: (p) => `minHeight ${String(p)}`,
+    check: (p, n) => { const b = (n.boundVariables as Record<string, unknown> | undefined)?.minHeight; return b ? 'bound to a variable, where a fixed number is planned' : n.minHeight === p ? null : str(n.minHeight); },
+  },
   minWidth: {
     show: (p) => `minWidth ${String(p)}`,
     check: (p, n) => (n.minWidth === p ? null : str(n.minWidth)),
@@ -803,7 +810,7 @@ export const FIELDS: Record<string, FieldCheck> = {
   },
   // #2645 — HOST-TRUTH for a per-instance override. Read off the instance's OWN `componentProperties`, the values
   // Figma holds for it, never off the plan: the one key whose name before `#` is the plan's property and whose type
-  // matches, and its value. A TEXT reads as the text; an INSTANCE_SWAP reads as a component id, named through the
+  // matches, and its value. A TEXT reads as the text and a BOOLEAN as on or off (#4421); an INSTANCE_SWAP reads as a component id, named through the
   // host's own catalog (`componentById`), so an override that was never written reads back the nested default and
   // fails here by name.
   nestOverrides: {
@@ -817,7 +824,7 @@ export const FIELDS: Record<string, FieldCheck> = {
         const [hit] = hits;
         if (hits.length !== 1 || !hit) { bad.push(`${o.property}: ${hits.length} ${o.type} properties of that name`); continue; }
         const v = hit[1].value;
-        if (o.type === 'TEXT') { if (v !== o.value) bad.push(`${o.property}=${str(v)}`); continue; }
+        if (o.type !== 'INSTANCE_SWAP') { if (v !== o.value) bad.push(`${o.property}=${str(v)}`); continue; }
         if (!ports.componentById) { bad.push(`${o.property}: unreadable (no component-by-id port)`); continue; }
         const name = ports.componentById(String(v));
         if (name !== o.value) bad.push(`${o.property}=${name ?? `id ${str(v)}, which names no component`}`);
@@ -907,14 +914,29 @@ export const FIELDS: Record<string, FieldCheck> = {
   },
   literalFont: {
     show: (p) => JSON.stringify(p),
-    check: (p, n) => {
-      const f = p as { family: string; style: string; size: number; lineHeight: number; fallback: { family: string; style: string } };
+    check: (p, n, ports) => {
+      const f = p as { family: string; style: string; size: number; lineHeight: number; sizeStyle?: string; fallback: { family: string; style: string } };
       const fn = n.fontName as { family?: string; style?: string } | undefined, lh = n.lineHeight as { unit?: string; value?: number } | undefined;
+      // #5730: the size is the text style's, bound to the variable the style's own size is bound to, and the line height is the
+      // published proportion of it, compared as the single-precision number the host keeps.
+      const followed = (g: typeof f & { sizeStyle: string }): string[] => {
+        if (!ports.styleSize) return [`size unreadable (no port reads ${g.sizeStyle})`];
+        const want = ports.styleSize(g.sizeStyle);
+        if (!want) return [`size follows ${g.sizeStyle}, which this file does not hold`];
+        const id = (n.boundVariables as Record<string, unknown> | undefined)?.fontSize, one = (Array.isArray(id) ? id[0] : id) as { id?: string } | undefined;
+        const held = want.variable ? one?.id === want.variable : n.fontSize === want.size;
+        return [
+          ...(held ? [] : [`size ${str(n.fontSize)} bound to ${one?.id ? ports.varName(one.id) ?? one.id : 'nothing'}, want ${want.variable ? ports.varName(want.variable) ?? want.variable : want.size} from ${g.sizeStyle}`]),
+          ...(lh?.unit === 'PERCENT' && Math.abs((lh.value ?? 0) - (g.lineHeight / g.size) * 100) < 0.01 ? [] : [`lineHeight ${str(lh)}, want ${g.lineHeight}/${g.size} of the size`]),
+        ];
+      };
       const faceOk = !!fn && ((fn.family === f.family && fn.style === f.style) || (fn.family === f.fallback.family && fn.style === f.fallback.style));
       const bad = [
         ...(faceOk ? [] : [`font ${fn?.family} ${fn?.style}, want ${f.family} ${f.style} or ${f.fallback.family} ${f.fallback.style}`]),
-        ...(n.fontSize === f.size ? [] : [`size ${str(n.fontSize)}`]),
-        ...(lh?.unit === 'PIXELS' && lh.value === f.lineHeight ? [] : [`lineHeight ${str(lh)}`]),
+        ...(f.sizeStyle ? followed(f as typeof f & { sizeStyle: string }) : [
+          ...(n.fontSize === f.size ? [] : [`size ${str(n.fontSize)}`]),
+          ...(lh?.unit === 'PIXELS' && lh.value === f.lineHeight ? [] : [`lineHeight ${str(lh)}`]),
+        ]),
         ...(typeof n.textStyleId === 'string' && n.textStyleId ? [`text style ${n.textStyleId} applied over the literal font`] : []),
       ];
       return bad.length ? bad.join(', ') : null;
