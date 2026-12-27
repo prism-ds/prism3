@@ -176,6 +176,13 @@ const laidOut = (f: File): boolean => {
       `#3928: ${what} on a side text or the column: ${stays ? 'it stays under the notes and the result names the sheet' : 'the column goes, and the result says nothing'} (${kept ? titlesIn(kept) : 'gone'}, ${said ? 'named' : 'not named'})`);
   }
 }
+for (const what of ['a sheet', 'a sheet\'s body']) {
+  // Its auto layout turned off, where Figma refuses to hug or fill: one run still finishes.
+  const f = await old(), color = sheetsIn(f.sem).sort((a: Any, b: Any) => a.x - b.x)[0];
+  (what === 'a sheet' ? color : named(color, 'Body')).layoutMode = 'NONE';
+  const said = await run(f, { tables: await due(f) }).then(() => 'finished', String);
+  eq([said, await due(f), !!inPart(color, 'column')], ['finished', [], false], `#3928: ${what} with its auto layout off is laid out in one run`);
+}
 {
   // Stopped after its first section, closed at any wait, refused at any write.
   const f = await old();

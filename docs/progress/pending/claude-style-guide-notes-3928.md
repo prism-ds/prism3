@@ -26,3 +26,6 @@ larger words, another font, a stroke or a new layer name went with the column an
 the text counts but the words and the sizes, and the column's own look, name and order count too. Figma lists a run of set-apart
 words as `styledTextSegments`, and may list it for words Prism3 wrote, so that one counts only where the text has more than one run.
 The notes and the card follow the same rule when a page's last sheet goes.
+
+**Figma hugs and fills in auto layout alone.** A person can turn it off on a column, a sheet or its body, and each of those lines
+refused the whole run. On a sheet it refused every run after too.

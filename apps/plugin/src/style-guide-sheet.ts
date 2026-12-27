@@ -512,8 +512,9 @@ export const sheetWriter = (h: SheetHost) => {
       const main = await header.getMainComponentAsync?.() as SgNode | null | undefined;
       if (main && await fontsOf(main)) followWidth(main as unknown as PartNode);
     }
-    for (const f of [body, sheet]) if (f && Math.abs(Number(f.width) - FORMER_SHEET_W) < 0.5) { f.resize?.(SHEET_W, Number(f.height) || 1); f.layoutSizingVertical = 'HUG'; }
-    if (header && header.layoutSizingHorizontal !== 'FILL') header.layoutSizingHorizontal = 'FILL';
+    // Figma hugs and fills in auto layout alone, which a person can turn off on either.
+    for (const f of [body, sheet]) if (f && Math.abs(Number(f.width) - FORMER_SHEET_W) < 0.5) { f.resize?.(SHEET_W, Number(f.height) || 1); if (f.layoutMode !== 'NONE') f.layoutSizingVertical = 'HUG'; }
+    if (header && sheet.layoutMode !== 'NONE' && header.layoutSizingHorizontal !== 'FILL') header.layoutSizingHorizontal = 'FILL';
     return kept;
   };
   /** The card: found or new, its texts filled in. The caller marks and places it. */
