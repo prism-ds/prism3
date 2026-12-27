@@ -283,7 +283,7 @@ export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-t
 const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
 /** #5484 (Q-CT13 to Q-CT15 A, the owner, 2026-12-24): the blue on the one choice picked among several, its edge and its filled
  *  check (a chip has the edge alone, twice as thick, #3117). Not a checkbox, a switch or a slider. */
-const CHOICE_READS = [['.p3-btn.p3-chip[aria-pressed="true"]', 'border-color'], ['.p3-btn.p3-chip[aria-pressed="true"]:not(:focus-visible)', 'outline'], ['.p3-ico.p3-picked', 'background'],
+const CHOICE_READS = [['.p3-btn.p3-chip.p3-chip-one[aria-pressed="true"]', 'border-color'], ['.p3-btn.p3-chip.p3-chip-one[aria-pressed="true"]:not(:focus-visible)', 'outline'], ['.p3-ico.p3-picked', 'background'],
   ['.p3-step[aria-pressed="true"]', 'border'], ['.p3-vpick[aria-pressed="true"]', 'border'],
   ['.p3-mo-tile[aria-pressed="true"]', 'border-color'], ['.p3-mo-tile[aria-pressed="true"]', 'outline'],
   ['.p3-btn.p3-scope-opt[aria-checked="true"]', 'border'], ['.p3-scope-opt[aria-checked="true"] .p3-scope-dot', 'border'],
@@ -437,7 +437,8 @@ export const SCOPED_CANARIES = [
   // #5484 (Q-CT21 A): the changed dot, and not the count beside it.
   ['the changed dot back in ink', 'rail-sel-ink', `${RAIL_ICO_RULE}\n${CHOICE_RULES}\n${CHANGED_DOT} { background: var(--p3-text); }`, CHANGED_DOT],
   ['the rail blue on a section\'s count too', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-changed-n { color: var(--p3-rail-sel-ink); }`, '.p3-changed-n'],
-  // #5484 (Q-CT14 A): a checkbox, a switch and a slider keep ink.
+  // #5484 (Q-CT14 A): a checkbox, a switch and a slider keep ink, and so does a word that is on or off (several at once).
+  ['the choice\'s blue on every pressed chip', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-btn.p3-chip[aria-pressed="true"] { border-color: var(--p3-rail-sel-ink); }`, '.p3-btn.p3-chip[aria-pressed="true"]'],
   ['the choice\'s blue on a checked box', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-check[aria-checked="true"] .p3-check-box { background: var(--p3-rail-sel-ink); }`, '.p3-check[aria-checked="true"] .p3-check-box'],
 ];
 /**
