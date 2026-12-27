@@ -265,6 +265,7 @@ import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
 import { listItemOwnText } from './list-item-own-text';
+import { itemEditsHeld } from './src/item-edits';
 import { fontLoader, tailFinder } from './src/host-lookups';
 import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, rerecordDocPanels, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
@@ -2937,10 +2938,30 @@ section('own draw/… — Update redraws a panel nobody touched in place, the co
 section('item title/… — List item rebuilt around a nested Title drops every Do and Don\'t line, and one Update writes them again in place (#2456)');
 {
   liveInstances = true;
+  // A sheet duplicated in Figma (Cmd+D): new layers with ids of their own, each with what the original had when it was copied, its
+  // plugin data and what was set on it. Reads the original's fields as they are, so the original is not written after.
+  const duplicate = (n: N): N => {
+    const at = { id: `${n.type[0]}:copy${++copies}`, name: n.name, characters: n.characters, fills: n.fills, x: n.x, y: n.y, removed: false } as Record<string, unknown>, data = new Map<string, string>();
+    const self: N = new Proxy(n, {
+      get: (t, k) => (k in at ? at[k as string] : Reflect.get(t, k)),
+      set: (_t, k, v) => { at[k as string] = v; return true; },
+    });
+    const kids = n.children.map(duplicate);
+    for (const c of kids) c.parent = self;
+    Object.assign(at, { children: kids, parent: undefined,
+      appendChild: (c: N) => { c.parent = self; kids.push(c); },
+      remove: () => { const p = self.parent as N; p.children.splice(p.children.indexOf(self), 1); at.removed = true; },
+      getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? n.getSharedPluginData!(ns, k),
+      setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}/${k}`, v); } });
+    if (n.type === 'INSTANCE' && n._ovr) Object.defineProperty(at, 'overrides', { get: () => walk(self).filter((x) => (x._ovr as Set<string> | undefined)?.size).map((x) => ({ id: String(x.id), overriddenFields: [...(x._ovr as Set<string>)] })) });
+    return self;
+  };
+  let copies = 0;
   // Tag's panel, drawn while List item had a text of its own. `alone`: the first run updates List item by itself, and Tag's set
   // comes due after it. EXPECTED is typed: one panel where it was, no "(edited)", every line of the plan on it.
-  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean; twice?: boolean; then?: (old: N) => void } = {}) => {
+  const run = async (label: string, o: { edit?: (old: N) => void; later?: (old: N) => void; alone?: boolean; twice?: boolean; then?: (old: N, p: N) => void; last?: (old: N, p: N) => void } = {}) => {
     titledItems = false;
+    const waits: string[] = [];
     const p = page(`↳ item title ${label}`), q = page(`↳ item title ${label} list`);
     const { api, sets: [set, titles, items] } = await buildAll(p, ['tag', 'title', 'list-item'], { 'list-item': figmaAnatomySet(listItemOwnText, { swapTarget: SWAP_TARGET }) });
     for (const x of [titles, items]) { p.children.splice(p.children.indexOf(x), 1); q.appendChild!(x); }
@@ -2975,15 +2996,18 @@ section('item title/… — List item rebuilt around a nested Title drops every 
       if (!res.outcomes.length || res.refusedAll) throw new Error(`premise: the update ran (${JSON.stringify(res.refusedAll ?? null)})`);
       settle();
       held = res.outcomes.find((x) => x.def === 'list-item')?.refused ?? '';
+      waits.push(held);
       return pre.sets.find((x) => x.set === 'tag')?.furniture?.panels;
     };
     let due: number | undefined;
     if (o.alone) { await apply([item]); old.setSharedPluginData!('prism3', 'docPanelPlan', planDocPanel(d, { modes: ['light', 'dark'], names }).hash); due = await apply([tag]); } else due = await apply([item, tag]);
     if (o.twice) await apply([item, tag]);
     const first = { held, titled: titled(), left: lost(old), panels: panelsOn(p).length };
-    if (o.then) { o.then(old); await apply([item, tag]); }
+    if (o.then) { o.then(old, p); await apply([item, tag]); }
+    const mid = titled();
+    if (o.last) { o.last(old, p); await apply([item, tag]); }
     const all = panelsOn(p), now = all.filter((n) => tagOf(n).state === 'live');
-    return { first, held, all, old, at, due, rows, gone, titled: titled(), want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
+    return { first, held, waits, mid, page: p, all, old, at, due, rows, gone, titled: titled(), want: want.length, key: [key, firstLineKey(uh)], now, left: lost(now[0]), kept: all.filter((n) => tagOf(n).state === 'kept'), again: (await previewUpdate(uh, [tag])).sets[0].furniture?.panels ?? 0 };
   };
   const what = (x: Awaited<ReturnType<typeof run>>): string => `due ${x.due}, ${x.titled} variants titled, ${x.rows} rows rebuilt, ${x.gone} of ${x.want} lines lost, ${x.left} missing after, ${x.again} due after; panels ${x.all.map((n) => n.name).join(' | ')}`;
   const inPlace = (x: Awaited<ReturnType<typeof run>>): boolean => x.all.length === 1 && x.now.length === 1 && x.now[0] !== x.old && x.old.removed === true && Number(x.now[0].x) === x.at.x && Number(x.now[0].y) === x.at.y && !String(x.now[0].name).endsWith('(edited)');
@@ -3011,6 +3035,33 @@ section('item title/… — List item rebuilt around a nested Title drops every 
   const d = await run('edited, then deleted', { edit: (old) => { inRow(old).characters = 'Our own rule'; }, then: (old) => old.remove!() });
   ok(d.first.titled === 0 && d.titled === 12 && d.held === '' && d.all.length === 1 && d.now.length === 1 && d.left === 0 && d.again === 0,
     `item title/edited, then deleted: once the copy is gone, one Update gives List item its Title and draws the panel again with every line`, `${what(d)}; ${d.held || 'not held'}`);
+  // THE SHEET THE RESULT NAMES IS THE ONE TO DELETE: the run that first finds the edit draws a fresh sheet under the old name, so its
+  // own result names the copy it set aside. Mutation: the line not read again after the draw → `item title/first run names it`.
+  const n = await run('first run names it', { edit: (old) => { inRow(old).characters = 'Our own rule'; } });
+  ok(n.waits.length === 1 && String(n.old.name) === 'Tag usage (edited)' && n.now[0]?.name === 'Tag usage' && n.waits[0].includes('edited by hand: "Tag usage (edited)". '),
+    `item title/first run names it: the sheet the first result says to delete is the one it set aside, not the fresh one`, `${what(n)}; ${n.held}`);
+  // A DUPLICATE OF THE EDITED SHEET holds List item as the sheet did, named as a copy, until it is gone too. One of a sheet nobody
+  // edited holds nothing. Mutation: a duplicate read as no panel (`tagIsOwn`) → `item title/duplicated`.
+  let twin: N | undefined;
+  const g = await run('duplicated', { edit: (old) => { inRow(old).characters = 'Our own rule'; }, then: (old, p) => { twin = duplicate(old); p.appendChild!(twin); old.remove!(); }, last: () => twin!.remove!() });
+  ok(g.mid === 0 && g.waits[1].startsWith('It waits, because it would lose lines on a sheet edited by hand: "Tag usage (edited)" (a copy, on the page ↳ item title duplicated).') && texts(twin!).includes('Our own rule') && g.titled === 12 && g.held === '' && g.left === 0,
+    `item title/duplicated: with the original deleted, the duplicate and its page are named and its line stays; once it is gone, List item gets its Title`, `${g.mid} titled while the duplicate stood; ${g.waits.join(' → ')}; ${what(g)}`);
+  const u = await run('duplicated untouched', { edit: (old) => { const c = duplicate(old); c.x = 9000; (old.parent as N).appendChild!(c); } });
+  ok(u.titled === 12 && u.held === '', 'item title/duplicated untouched: a duplicate of a sheet nobody edited holds nothing', `${what(u)}; ${u.held || 'not held'}`);
+  // A SPEC SHEET holds it by the text typed on its item, the sheet or a duplicate of it, and an untouched one holds nothing.
+  {
+    const own = mk('COMPONENT', 'size=medium', [mk('TEXT', 'label', [], { characters: 'List item' })]), p = page('↳ item title specs');
+    const sheet = (typed: string, id?: string): N => {
+      const f = mk('FRAME', 'List specs', [mk('INSTANCE', 'item1', [mk('TEXT', 'label', [], { characters: typed })], { getMainComponentAsync: async () => own, overrides: [] })]), item = f.children[0];
+      item.findAll = (t: (n: never) => boolean) => walk(item).filter((n) => t(n as never)) as never;
+      f.setSharedPluginData!('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'list', set: 'S:1', state: 'live', id: id ?? f.id }));
+      return f;
+    };
+    const said: string[][] = [];
+    for (const f of [sheet('List item'), sheet('Ours'), sheet('Ours', 'F:gone')]) { p.children.splice(0); p.appendChild!(f); said.push(await itemEditsHeld(host([p]), mk('COMPONENT_SET', 'list-item', [own]))); }
+    ok(said[0].length === 0 && said[1].join().includes('edited by hand: "List specs". ') && said[2].join().includes('edited by hand: "List specs" (a copy, on the page ↳ item title specs). '),
+      'item title/spec sheet: one typed on holds List item, a duplicate of it too, and an untouched one does not', JSON.stringify(said));
+  }
   const e = await run('edited after', { later: (old) => { walk(old).find((x) => x.type === 'TEXT' && x.name === LIST_ITEM_TEXT && String(x.characters) === 'List item')!.characters = 'Our own rule'; } });
   ok(e.kept.length === 1 && e.kept[0] === e.old && texts(e.old).includes('Our own rule') && e.now.length === 1 && e.left === 0,
     `item title/edited after: a line typed on the panel once List item changed keeps it aside too`, what(e));

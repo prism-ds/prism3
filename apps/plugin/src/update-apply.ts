@@ -1574,6 +1574,11 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
   const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  // #2456: drawing sets an edited panel aside under another name, with a fresh one under its own, so what List item waits for is
+  // named again after.
+  const items = res.outcomes.find((o) => o.def === 'list-item' && o.refused), itemsAt = items && targets.find((x) => x.def === 'list-item');
+  const waits = async (): Promise<string> => { const set = itemsAt && await liveFor(host, itemsAt, items!.set, opts.ledger); return set ? (await itemEditsHeld(host as unknown as Pick<PanelApi, 'root'>, set)).join('; ') : ''; };
+  const waited = await waits();
   for (const o of res.outcomes) {
     const t = targets.find((x) => x.def === o.def);
     // A set this run leaves as it is, its updates off or refused, gets no labels or panel either: the run may have saved no
@@ -1585,6 +1590,7 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
     // #3177: the labels and the panel just drawn are on the set's page; the run's next lookup reads that page anew.
     await opts.reread?.([set]);
   }
+  if (waited) items!.refused = items!.refused!.replace(waited, await waits() || waited);
   if (res.outcomes.some((o) => o.stopped) || res.halted) return;
   await respaceLive(host, targets, preview, res, opts, async (names) => {
     if (res.version) return true;

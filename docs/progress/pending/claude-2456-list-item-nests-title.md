@@ -19,7 +19,10 @@ template or a spec sheet sits on the layer that goes, and so does every Do and D
 as "(edited)" too. No update of the List or the panel can keep it, and the result used to say it had. While one is there, List item waits
 as it is, and the check and the result name what to reset or delete (`item-edits.ts`; read again right before the write). It is held, not
 carried over, because an edit can be any mix of words, color, style and part of a line. A panel's record is one hash, so it can't say
-which layer was edited: any edited panel with those lines holds it. The test stand-in now models a nested text's words and visibility.
+which layer was edited: any edited panel with those lines holds it. A
+duplicate of an edited panel or spec sheet holds it as well, named as a copy with its page. Elsewhere a duplicate is the designer's and
+its tag reads as none, but this one is made because the line says to copy what is needed, and it would lose the same words. Drawing sets an
+edited panel aside under a new name, so the line is read again after the draw: it had named the fresh sheet. The test stand-in now models a nested text's words and visibility.
 
 **A build waits one turn after each set.** Figma lists a property a set just gained on its instances only from its next turn (#4900). A
 build that makes Title and then List item could otherwise leave every item reading "Title".
