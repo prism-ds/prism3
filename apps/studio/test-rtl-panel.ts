@@ -15,7 +15,10 @@
 import '../plugin/src/ui/component-catalog';
 import '../plugin/src/ui/component-pictures';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import { computeRtlCatalog } from './gen-component-catalog';
+import { CHOICES_OUT, computeRtlCatalog, computeRtlChoices, renderChoices } from './gen-component-catalog';
+import { readFileSync } from 'node:fs';
+import { RTL_CHOICES } from '@prism3/engine/components';
+import { RTL_CHOICES_DATA } from './src/state/rtl-choices-data';
 import { RTL_CATALOG_DATA } from './src/state/rtl-catalog-data';
 import { providedCatalog, rtlEntry, withRtl } from './src/state/component-catalog';
 import { boxOfSets, displayNameOf, groupsOf, listNameOf, neededOf, splitsOf, toggleSets } from './src/state/component-groups';
@@ -89,6 +92,14 @@ ok(readOf('textarea') === 'a picture, 4 states', `F the set beside it still has 
 const all = withRtl(base, ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-group', 'radio-group', 'choice-tile-group']);
 const leads = groupsOf(all).flatMap((s) => s.rows).filter((r) => r.ids.some((id) => rtlEntry(id))).map((r) => leadOf(all, r)).join();
 ok(leads === 'card-number-field,number-input,password-field,select,text-field,textarea,radio-group,checkbox-group,choice-tile,field-label,field-message,icon', `F a family opens on a left-to-right set (${leads})`);
+
+// G. Brand › Languages' list (PR 11b). The names and the order are typed from the approved wireframe and the components added since.
+ok(readFileSync(CHOICES_OUT, 'utf8') === renderChoices(computeRtlChoices()), "G the list's data matches the engine; if not, run npx tsx apps/studio/gen-component-catalog.ts --write");
+const said = RTL_CHOICES_DATA.map((c) => `${c.name} ${c.variants}${c.brings.length ? ` +${c.brings.join()}` : ''}`).join('; ');
+ok(said === 'Text field 36; Textarea 72; Select 36; Password field 36; Card number field 36; Number input 36; Checkbox row 6; Checkbox group 6 +checkbox-row; Radio row 6; Radio group 6 +radio-row; Choice tile 48; Choice tile group 48 +choice-tile',
+  `G the list draws the twelve, each group after the row it brings (${said})`);
+const missing = Object.keys(RTL_CHOICES).filter((id) => !RTL_CHOICES_DATA.some((c) => c.id === id));
+ok(!missing.length && RTL_CHOICES_DATA.length === Object.keys(RTL_CHOICES).length, `G every component the engine takes is on the list${missing.length ? ` — missing ${missing.join()}` : ''}`);
 
 console.log(failed ? `\nright-to-left panel: ${failed} FAILED — ${executed} assertions executed` : `\nright-to-left panel: ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

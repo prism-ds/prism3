@@ -99,7 +99,7 @@ for (const brand of ['harbor', 'aurora']) {
   eq(['Title', 'Description', 'Brand', 'Here', 'Path'].map((l) => inkOf(headed.find((n) => n.name === l))[0]), of('ink', 'quiet', 'ink', 'ink', 'quiet'), `2: ${brand}: the header's words, by color`);
   const styleOf = (part: DocsPart, layer: string): string | undefined => host.styles.find((s) => s.id === layers(got.parts[part]).find((n) => n.name === layer)!.textStyleId)?.name;
   for (const l of ['Title', 'Brand']) eq(styleOf('header', l), STYLES[brand][l], `2: ${brand}: the ${l.toLowerCase()}'s text style`);
-  eq([styleOf('text', 'Title'), styleOf('section', 'Title')], [STYLES[brand].heading, STYLES[brand].section], `2: ${brand}: the column's and the sections' headings`);
+  eq([styleOf('text', 'Title'), styleOf('section', 'Title')], [STYLES[brand].heading, STYLES[brand].section], `2: ${brand}: the notes' and the sections' headings`);
   eq(['Name', 'Value 1', 'From 2', 'Note 2'].map((l) => styleOf('row', l)), ['body/md/default', 'body/sm/default', 'body/sm/default', 'body/xs/default'], `2: ${brand}: a row's words`);
   ok(ALL.every((k) => layers(got.parts[k]).every((n) => n.type !== 'TEXT' || n.textStyleId)), `2: ${brand}: every text is in a text style`);
   const stage = (got.parts.stage as Any).children[0];
@@ -113,13 +113,13 @@ for (const brand of ['harbor', 'aurora']) {
   const rows = parts.row as Any;
   eq(rows.children.map((c: Any) => c.name), ['Type=plain', 'Type=head', 'Type=fill', 'Type=text', 'Type=icon', 'Type=border'], '3: the row comes in six types');
   ok(rows.children.every((c: Any) => c.width === 1560 && c.layoutSizingHorizontal === 'FIXED'), '3: each is 1560 wide, fixed');
-  ok((parts.header as Any).width === 2200 && (parts.text as Any).width === 400, '3: the header is the sheet\'s 2200, the text column 400');
+  ok((parts.header as Any).width === 1720 && (parts.text as Any).width === 740, '3: the header is the sheet\'s 1720, a note 740');
   const head = layers(parts.header).find((n) => n.name === 'Head');
   eq([head.paddingLeft, head.paddingRight, head.paddingTop], [80, 80, 80], '3: the header\'s words start 80 in');
   // A text given a width keeps the height its words need, so nothing under it is drawn over it.
   const wrapped = ALL.flatMap((k) => layers(parts[k]).filter((n) => n.type === 'TEXT' && n.textAutoResize !== 'WIDTH_AND_HEIGHT').map((n) => [k, n.name, n.width, n.textAutoResize, n.height > 1]));
-  eq(wrapped.filter(([k]) => k !== 'row' && k !== 'specimen' && k !== 'modes').concat(wrapped.filter(([k]) => k === 'row').slice(0, 2)), [['header', 'Title', 2040, 'HEIGHT', true], ['header', 'Description', 880, 'HEIGHT', true], ['section', 'Title', 1560, 'HEIGHT', true], ['section', 'Description', 1560, 'HEIGHT', true],
-    ['text', 'Title', 400, 'HEIGHT', true], ['text', 'Description', 400, 'HEIGHT', true], ['row', 'Name', 280, 'HEIGHT', true], ['row', 'Value 1', 1260, 'HEIGHT', true]], '3: every text with a width of its own is as tall as its words');
+  eq(wrapped.filter(([k]) => k !== 'row' && k !== 'specimen' && k !== 'modes').concat(wrapped.filter(([k]) => k === 'row').slice(0, 2)), [['header', 'Title', 1560, 'HEIGHT', true], ['header', 'Description', 880, 'HEIGHT', true], ['section', 'Title', 1560, 'HEIGHT', true], ['section', 'Description', 1560, 'HEIGHT', true],
+    ['text', 'Title', 740, 'HEIGHT', true], ['text', 'Description', 740, 'HEIGHT', true], ['row', 'Name', 280, 'HEIGHT', true], ['row', 'Value 1', 1260, 'HEIGHT', true]], '3: every text with a width of its own is as tall as its words');
   ok(ALL.every((k) => layers(parts[k]).every((n) => n.layoutMode !== 'GRID')), '3: no layer of any part is a grid');
   const fill = rows.children[2];
   ok(['First', 'Second'].every((n) => fill.findOne((x: Any) => x.name === n).width === 630), '3: its two columns are 630 each');

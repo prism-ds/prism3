@@ -1,6 +1,7 @@
 {
   "name": "prism3",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "description": "Prism3 monorepo — the token generation engine and the surfaces (theme studio, Figma plugin) that render from its shared contracts. The engine core stays buildless (run via tsx); the adapters bundle it.",
   "workspaces": [

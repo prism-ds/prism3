@@ -1165,6 +1165,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
   font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-emphasis); line-height: var(--p3-lh-normal);
 }
 .p3-cp-tier-acts { display: inline-flex; flex-wrap: wrap; gap: var(--p3-space-050); margin-left: auto; }
+/* Brand › Languages' component list (#5510): the pair sits in the label's line, on a line of its own where it doesn't fit. */
+.p3-rtl-list > .p3-lever-head { flex-wrap: wrap; }
+.p3-frame[data-w="narrow"] .p3-rtl-list .p3-cp-tier-acts { flex-basis: 100%; margin-left: calc(-1 * var(--p3-space-075)); }
 .p3-btn.p3-cp-tier-act { min-height: var(--p3-ctl-h-xs); padding-inline: var(--p3-space-075); font-size: var(--p3-fs-12); }
 /* A grid, so the title takes what the box and Build all leave and wraps inside itself at any pane width (#1975: the
    levers pane is 268px at 640). */

@@ -312,6 +312,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   // ── Languages (#5510): `domains/languages.ts` draws them ──────────────────────────────────────────
   const languages = (): Built => languagesRow({
     fonts: lend.fonts,
+    sets: lend.sets,
     notes: () => theme.notes,
     commit: (key, write) => {
       if (write() === null) { edit(key, () => {}); return; }
@@ -397,6 +398,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   };
 
   cleanups.push(subscribe('brand', () => { if (shape() !== shapeKey) render(); else sync(); }));
+  // The file's sets and its queue, which the right-to-left components' rows read (#5510).
+  cleanups.push(subscribe('host', sync), subscribe('host:components', sync));
   // The host's font list decides whether the Arabic font is here, and whether its field lists fonts.
   cleanups.push(subscribe('fonts', () => { if (shape() !== shapeKey) render(); else sync(); }));
   // The brand list names the main brand, whose name is typed above without a rebuild (#1196).

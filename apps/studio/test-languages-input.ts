@@ -11,7 +11,8 @@
  * sizes, line heights and weights`; `setArabicOff` leaving `scripts: {}` → `off again is the same brand, byte for byte`;
  * `setArabicOn` writing a size → `on writes the font and nothing else`; `setArabicOff` leaving `rtlComponents` →
  * `off takes the component list with it`; the web font check asking for Latin letters only → `a font with only Arabic
- * letters reads as installed`.
+ * letters reads as installed`; `setRtlListed` storing what a group brings → `a tick stores what was ticked`; an empty list kept →
+ * `the last one unticked leaves the brand as it was`; Select all taking the held rows → `Select all lists the rest`.
  */
 import { brandTheme, buildTree, EXAMPLE_BRANDS_JSON as exampleBrands, toDesignMd, type BrandInput } from '@prism3/engine';
 import * as store from './src/state/store';
@@ -103,7 +104,7 @@ console.log('\n6. A brand that lists right-to-left components (#5877)');
 {
   const listed = { ...structuredClone(withOwn), rtlComponents: ['text-field', 'checkbox-group'] } as unknown as BrandInput;
   load(listed);
-  ok(rtlWords() === 'Text field, Checkbox group', `the list is named in words (${rtlWords()})`);
+  ok(rtlWords() === 'Text field, Checkbox row, Checkbox group', `the list is named in words, with the row its group brings (${rtlWords()})`);
   ok(L.setArabicOff() === null && !('rtlComponents' in store.brandState) && scripts() === 'null',
     `off takes the component list with it (${JSON.stringify((store.brandState as { rtlComponents?: unknown }).rtlComponents ?? null)})`);
   load(brands.prism3);
@@ -112,7 +113,32 @@ console.log('\n6. A brand that lists right-to-left components (#5877)');
     && LANGUAGES_COPY.offAgainBare === 'Turning Arabic on again starts from Noto Sans Arabic, with no components.', 'the approved words for it');
 }
 
-console.log('\n7. The web font check');
+console.log('\n7. Choosing the components (PR 11b)');
+{
+  const list = (): string => JSON.stringify((store.brandState as { rtlComponents?: unknown }).rtlComponents ?? null);
+  const chosen = (): string => L.rtlChosen().map((x) => `${x.choice.name}${x.heldBy.length ? ` < ${x.heldBy.join()}` : ''}`).join('; ');
+  const arabic = { ...structuredClone(brands.prism3), typography: { ...structuredClone(brands.prism3.typography), scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput;
+  const was = load(arabic), out = tree();
+  ok(chosen() === '' && L.rtlSelectAll().length === 9 && now() === was, 'reading the list writes nothing');
+  ok(L.setRtlListed(['checkbox-group'], true) === null && list() === '["checkbox-group"]', `a tick stores what was ticked and not what it brings (${list()})`);
+  ok(chosen() === 'Checkbox row < Checkbox group; Checkbox group', `the group brings its row, which it holds (${chosen()})`);
+  ok(L.setRtlListed(['text-field'], true) === null && list() === '["checkbox-group","text-field"]' && tree() === out, `another tick joins it, and no token moves (${list()})`);
+  ok(JSON.stringify(L.rtlSelectAll()) === '["textarea","select","password-field","card-number-field","number-input","radio-group","choice-tile-group"]', `Select all lists the rest, but not a row a group brings (${L.rtlSelectAll().join()})`);
+  ok(L.setRtlListed(L.rtlSelectAll(), true) === null && L.rtlChosen().length === 12 && L.rtlSelectAll().length === 0, `and that makes all twelve (${L.rtlChosen().length})`);
+  ok(L.setRtlListed([...L.rtlListed()], false) === null && now() === was, 'the last one unticked leaves the brand as it was, byte for byte');
+  // A row listed by hand beside its group stays listed when the group goes.
+  load({ ...arabic, rtlComponents: ['radio-row', 'radio-group'] } as BrandInput);
+  L.setRtlListed(['radio-group'], false);
+  ok(list() === '["radio-row"]' && chosen() === 'Radio row', `a row the brand lists itself outlives its group (${list()})`);
+  const plain = load(brands.prism3);
+  const why = L.setRtlListed(['select'], true);
+  ok(typeof why === 'string' && now() === plain, `without Arabic the engine refuses, and the brand is left as it was (${why})`);
+  ok([LANGUAGES_COPY.hintPlugin, LANGUAGES_COPY.hintWeb, LANGUAGES_COPY.built, LANGUAGES_COPY.heldBy('X'), LANGUAGES_COPY.stay(4), LANGUAGES_COPY.left(4)].join('|')
+    === 'Each one you tick is added to Updates. Update file builds it.|The Figma plugin builds these. Your choices are saved in the brand’s design.md.|In this file. Update file leaves it as it is.|Needed by X'
+    + '|The 4 components already in this file stay. Update file leaves them as they are.|4 right-to-left components are still in this file. Update file leaves them as they are.', 'the approved words for it');
+}
+
+console.log('\n8. The web font check');
 {
   // A canvas that knows three fonts by the letters each holds, typed here: a font changes a probe's width only when the
   // probe has letters it draws. Anything else measures as the fallback. Set before the first question, which keeps it.

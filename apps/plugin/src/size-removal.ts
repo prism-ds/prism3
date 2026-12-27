@@ -97,7 +97,7 @@ export const readSize = async (l: readonly SizeOff[], nodes: ReadonlyMap<string,
       const spec = isLiveSpecPanel(p);
       if (!spec && !isLivePanel(p as unknown as PNode)) continue;
       again = true;
-      drawn.set(p.id, await (spec ? specPanelUnedited(p as unknown as PNode) : panelUnedited({ root } as never, p as unknown as PNode)) ? ids : new Set());
+      drawn.set(p.id, await (spec ? specPanelUnedited(p as unknown as PNode) : panelUnedited({ root } as never, p as unknown as PNode)).catch(() => false) ? ids : new Set());   // #6758: one that can't be read is a use
     }
     if (!again) break;
     got = await all();

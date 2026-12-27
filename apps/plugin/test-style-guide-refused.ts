@@ -69,11 +69,13 @@ const file = async (kind: Kind, rows: number): Promise<File> => {
 };
 const guides = (f: File): Any[] => under(f.page).filter((n) => read(n, TABLE));
 const rowsOf = (g: Any, part = 'table'): Any[] => (g._kids as Any[]).filter((c) => read(c, PART) === part);
-/** One section with one whole block of `rows`, its heading, nothing unfinished, and nothing loose on the page. */
+/** The card before the semantic sheets (#3928), with every text it has where the file has no colors. */
+const isCard = (n: Any): boolean => read(n, 'prism3-style-guide-card').endsWith(`|${n.id}`) && n._kids.length === 3;
+/** One section with one whole block of `rows`, its heading, nothing unfinished, and nothing loose on the page: a card on the semantic one, and one. */
 const whole = (f: File, rows: number): boolean => {
   const [g, ...more] = guides(f);
   return !!g && !more.length && rowsOf(g).length === 1 && !rowsOf(g, 'filling').length && rowsOf(rowsOf(g)[0], 'header').length === 1 && f.kind.count(g) === rows
-    && f.page._kids.every((n: Any) => n.type === 'FRAME' && under(n).includes(g));
+    && f.page._kids.every((n: Any) => n.type === 'FRAME' && (isCard(n) || under(n).includes(g))) && f.page._kids.filter(isCard).length === (f.kind.page === '↳ Semantic tokens' ? 1 : 0);
 };
 /** A token renamed, so a redraw has something to write. */
 const change = (f: File): void => { const v = f.host.vars.find((x: Any) => f.kind.rows.test(x.name)); v.name = v.name.replace(/[^/]+$/, '77'); };
@@ -84,7 +86,7 @@ const refuseAt = (f: File, at: number): { count(): number; stop(): void } => {
   Object.defineProperty(f.host, 'writes', { configurable: true, get: () => w, set: (v) => { w = v; if (++n === at) throw new Error('Figma refused'); } });
   return { count: () => n, stop: () => { Object.defineProperty(f.host, 'writes', { configurable: true, writable: true, value: w }); } };
 };
-const loose = (f: File): Any[] => f.host.pages.flatMap((p: Any) => p._kids).filter((n: Any) => n.type !== 'COMPONENT_SET' && !under(n).some((x) => read(x, TABLE)) && n.type !== 'COMPONENT');
+const loose = (f: File): Any[] => f.host.pages.flatMap((p: Any) => p._kids).filter((n: Any) => n.type !== 'COMPONENT_SET' && !isCard(n) && !under(n).some((x) => read(x, TABLE)) && n.type !== 'COMPONENT');
 
 const main = async (): Promise<void> => {
   const ROWS = 3;
