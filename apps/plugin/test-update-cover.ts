@@ -218,11 +218,15 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   const check = await send({ type: 'update-check-request', defs: [], input: brand }, ['update-check']);
   ok(check?.type === 'update-check' && typeof check.previewHash === 'string' && check.previewHash !== '' && !check.error,
     `run: the cover step's check answers with a hash (${JSON.stringify({ hash: check?.previewHash, error: check?.error })})`);
+  // #6692: Cover as an earlier version left it, in a color of the person's own: no mark. Mutation: `setPageCanvas` dropped from the About-only path.
+  let mark = '';
+  Object.assign(coverPage()!, { getSharedPluginData: (_: string, k: string) => (k === 'pageCanvas' ? mark : ''), setSharedPluginData: (_: string, k: string, v: string) => { if (k === 'pageCanvas') mark = v; } });
   const apply = await send({ type: 'update-sets', defs: [], previewHash: check?.previewHash, handEdits: 'keep', input: brand }, ['component-update-result']);
   ok(apply?.type === 'component-update-result' && apply.ok === true, `run: the cover step's apply answers ok (${said(apply)}; ${JSON.stringify(apply?.lines)})`);
   ok(frameOn('Cover') && frameOn('About this library'),
     `run: the run ends with the cover and About this library on the Cover page (${(coverPage()?.children ?? []).map((n) => n.name).join(', ') || 'empty'})`);
   ok(await rowOf() === null, '#5415 drawn: once the cover is drawn, its row goes');
+  ok(mark !== '', '#6692 canvas: a run that only draws the cover marks the page, so a white set on it later stays');
 }
 
 /* ── 2b. part of it refused (#6016) ───────────────────────────────────────────────────────────────────────────── */
