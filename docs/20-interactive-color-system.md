@@ -98,6 +98,13 @@ A on both questions. In dark and high contrast, an outline or text control's pre
 tinted wash over one background per mode, the page's or the inverse band's. A miss moves the label along its own ramp, never
 the wash. Light keeps the owner's earlier exemption (#1387).
 
+#### Decided (2026-12-26, #6671): each mode chooses its own strength for the tinted wash
+
+Owner's B. Under `outlineInteraction: solid-tint`, a see-through hover or pressed color is the control's fill at an opacity
+step. Each mode picks that step from its own colors, so a color picked in one mode moves only that mode and the modes
+generated from it. A high contrast mode takes its own strength and never moves light's or dark's. This replaces #1614's one
+step per role across modes, and answers #4020. The selected tint stays at 10% everywhere (#5185).
+
 **Naming.** `name` (or the palette name it defaults to) must be a single lowercase slug and must be **unique** and **must not collide** with a built-in column (`primary`/`neutral`/`destructive`) — the engine throws a clear error otherwise, mirroring the `actionPalette`/`brandColors` validation. The `palette` must be a **defined palette** (validated like `actionPalette`); an undefined palette throws.
 
 **Placement.** By default a column's rest fill anchors at the palette's pinned step (a `brandColors` accent → its own lightness step; `primary` → the primary anchor; an unanchored neutral/status palette → the 500 mid pivot), then the engine nudges to clear the fill's contrast floor. `anchorStep` overrides that placement per column. The built-in primary/destructive columns take the same override via `actionAnchorStep` / `destructiveAnchorStep`.

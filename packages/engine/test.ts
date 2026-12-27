@@ -3763,32 +3763,26 @@ it03: {
     // `opacity.20` (hover) / `opacity.30` (pressed) / `opacity.10` (selected, #5185), translucent. The hover steps DOWN the scale
     // until its label clears its bar on the composite; hover and pressed step UP until the composite is visible
     // (selected does not: a literal 10, owner 2026-12-09);
-    // pressed sits at least one step above hover; ONE step per role across every mode (a Figma paint's
-    // opacity cannot vary by mode). No new color primitive, no new opacity token.
+    // pressed sits at least one step above hover; EACH MODE takes its own step, read from its own colors (#6671, owner B).
+    // No new color primitive, no new opacity token.
     //
     // INDEPENDENT OF THE SUBJECT (docs/34): the expected step is re-derived HERE from the rule as the owner
-    // stated it, over the hand-transcribed SCALE and this file's `mixHex`, reading only the fill, ground and
+    // stated it, over the hand-transcribed SCALE and its own source-over, reading only the fill, ground and
     // ink ROLES — never the tint's `ratio`, `min` or description. Hand-computed literals anchor it below.
     {
       const INK = (prefix: string, c: string, st: string) => `${prefix}interactive.${c}.text.${st === 'selected' ? 'pressed' : st}`;
-      // The gray wash is judged for visibility in dark on neutral 850, the gray it was set on, over the page that gray had: 950
-      // in a standard dark mode with no page of its own (#5792). Judged on today's lighter gray the step would fall to 40,
-      // and light's wash with it.
-      const asSet = (t: any, m: any): { fill?: string; ground?: string } => {
-        const gray = (num: number): string => t.palettes.find((p: any) => p.palette === t.roleToPalette.neutral)!.steps.find((x: any) => x.num === num)!.hex;
-        if (!['dark', 'hc-dark'].includes(m.mode) || t.neutralEmphasis === 'strong') return {};
-        return { fill: gray(850), ...(m.mode === 'dark' && t.surfaces?.dark?.base == null ? { ground: gray(950) } : {}) };
-      };
-      const expectedSteps = (t: any, modes: any[], prefix: string, c: string, groundKey: string): Record<string, number> => {
-        const cells = (st: string) => modes.map((m) => ({ fill: m.roles[`${prefix}interactive.${c}.fill.rest`].hex, ground: m.roles[groundKey].hex, ink: m.roles[INK(prefix, c, st)] }));
-        const legible = (st: string, s: number) => cells(st).every((x) => contrast(hexToRgb(x.ink.hex), hexToRgb(mixHex(x.fill, x.ground, s / 100))) >= x.ink.min - 0.005);
-        const shown = (st: string) => cells(st).map((x, i) => ({ ...x, ...(prefix === '' && c === 'neutral' ? asSet(t, modes[i]) : {}) }));
-        const visible = (st: string, s: number) => shown(st).every((x) => deltaE2000(hexToRgb(mixHex(x.fill, x.ground, s / 100)), hexToRgb(x.ground)) >= 2.3);
+      const expectedSteps = (t: any, m: any, prefix: string, c: string, groundKey: string): Record<string, number> => {
+        const fill = hexToRgb(m.roles[`${prefix}interactive.${c}.fill.rest`].hex), ground = hexToRgb(m.roles[groundKey].hex);
+        // Source-over at the alpha the brand's color format writes (an 8-digit hex holds 30% as 77/255), not rounded to a
+        // pixel: `mixHex`'s rounding moves a wash that sits on a bar (ref-legacy's hc-dark gray, ΔE00 2.26, reads 2.41).
+        const over = (s: number): RGB => { const a = t.colorFormat === 'hex' ? Math.round(s * 255 / 100) / 255 : s / 100; const ch = (k: 'r' | 'g' | 'b') => fill[k] * a + ground[k] * (1 - a); return { r: ch('r'), g: ch('g'), b: ch('b') }; };
+        const legible = (st: string, s: number) => { const ink = m.roles[INK(prefix, c, st)]; return contrast(hexToRgb(ink.hex), over(s)) >= ink.min; };
+        const visible = (s: number) => deltaE2000(over(s), ground) >= 2.3;
         let h = SCALE.indexOf(20);
         if (!legible('hover', SCALE[h])) { while (h > 0 && !legible('hover', SCALE[h])) h--; }
-        else while (!visible('hover', SCALE[h]) && h + 1 < SCALE.length && legible('hover', SCALE[h + 1])) h++;
+        else while (!visible(SCALE[h]) && h + 1 < SCALE.length && legible('hover', SCALE[h + 1])) h++;
         let p = Math.max(SCALE.indexOf(30), h + 1);
-        while (!visible('pressed', SCALE[p]) && p + 1 < SCALE.length) p++;
+        while (!visible(SCALE[p]) && p + 1 < SCALE.length) p++;
         // #5185 (owner, 2026-12-08, made literal 2026-12-09): selected is `opacity.10`, on its own, never stepped up.
         return { hover: SCALE[h], pressed: SCALE[p], selected: 10 };
       };
@@ -3798,8 +3792,7 @@ it03: {
         const modes = tintRoles(t);
         for (const [prefix, groundKey] of [['', 'background.primary'], ['inverse.', 'inverse.background.primary']] as const) {
           for (const c of ['primary', 'neutral', 'destructive']) {
-            const want = expectedSteps(t, modes, prefix, c, groundKey);
-            for (const st of ['hover', 'pressed', 'selected']) for (const m of modes) {
+            for (const m of modes) for (const [st, want] of Object.entries(expectedSteps(t, m, prefix, c, groundKey))) {
               const tint = m.roles[`${prefix}interactive.${c}.subtle-fill.${st}`];
               const fill = m.roles[`${prefix}interactive.${c}.fill.rest`];
               judged++;
@@ -3809,14 +3802,14 @@ it03: {
               if (tint.path !== fill.path || tint.hex !== fill.hex) wrong.push(`${where} is ${tint.path} ${tint.hex}, not the fill ${fill.path} ${fill.hex}`);
               if (tint.tint?.fill !== `${prefix}interactive.${c}.fill.rest`) wrong.push(`${where} tint.fill=${tint.tint?.fill}`);
               // The EXISTING opacity step the rule lands on, carried as the alpha.
-              if (tint.tint?.opacity !== want[st] || Math.abs((tint.alpha ?? 1) - want[st] / 100) > 1e-9) wrong.push(`${where} opacity.${tint.tint?.opacity} (alpha ${tint.alpha}) ≠ opacity.${want[st]}`);
+              if (tint.tint?.opacity !== want || Math.abs((tint.alpha ?? 1) - want / 100) > 1e-9) wrong.push(`${where} opacity.${tint.tint?.opacity} (alpha ${tint.alpha}) ≠ opacity.${want}`);
               if (tint.model !== 'ink-on-composite') wrong.push(`${where} model ${tint.model} — a tint is translucent`);
             }
           }
         }
       }
       ok(judged > 0 && wrong.length === 0,
-        `#1614 every subtle fill is its category's existing fill at the opacity step the rule lands on — one step per role across modes (independent re-derivation; ${judged} judged)`
+        `#1614 every subtle fill is its category's existing fill at the opacity step the rule lands on in that mode (independent re-derivation; ${judged} judged)`
         + (wrong.length ? ` — WRONG (${wrong.length}): ${wrong.slice(0, 4).join(' | ')}` : ''));
 
       // HAND-COMPUTED, from the owner's #1614 measurements: the step the guard lands on, and the composite
@@ -3856,16 +3849,15 @@ it03: {
       }
 
       // THE NEUTRAL UP-STEP (#1621) ENGAGES on a subtle-emphasis neutral and makes it VISIBLE. Precondition
-      // measured here: at opacity.20 the page composite is invisible (ΔE00 < 2.3) in some mode.
+      // measured here, mode by mode: at opacity.20 the page composite is invisible (ΔE00 < 2.3).
       for (const [id, t] of brands) {
         if (t.neutralEmphasis === 'strong') continue;
-        const modes = tintRoles(t);
-        const dAt = (m: any, a: number) => deltaE2000(hexToRgb(mixHex(m.roles['interactive.neutral.fill.rest'].hex, m.roles['background.primary'].hex, a)), hexToRgb(m.roles['background.primary'].hex));
-        const minAt20 = Math.min(...modes.map((m) => dAt(m, 0.2)));
-        const step = modes[0].roles['interactive.neutral.subtle-fill.hover'].tint.opacity;
-        const minAtStep = Math.min(...modes.map((m) => dAt(m, step / 100)));
-        ok(minAt20 < 2.3 && step > 20 && minAtStep >= 2.3 && /stepped up from opacity\.20/.test(modes[0].roles['interactive.neutral.subtle-fill.hover'].description),
-          `#1621 up-step: ${id}'s subtle neutral page hover is invisible at opacity.20 (worst ΔE00 ${minAt20.toFixed(2)}) and steps up to opacity.${step} (worst ΔE00 ${minAtStep.toFixed(2)}), saying so`);
+        for (const m of tintRoles(t)) {
+          const dAt = (a: number) => deltaE2000(hexToRgb(mixHex(m.roles['interactive.neutral.fill.rest'].hex, m.roles['background.primary'].hex, a)), hexToRgb(m.roles['background.primary'].hex));
+          const wash = m.roles['interactive.neutral.subtle-fill.hover'], step = wash.tint!.opacity;
+          ok(dAt(0.2) < 2.3 && step > 20 && dAt(step / 100) >= 2.3 && /stepped up from opacity\.20/.test(wash.description),
+            `#1621 up-step: ${id}/${m.mode}'s subtle neutral page hover is invisible at opacity.20 (ΔE00 ${dAt(0.2).toFixed(2)}) and steps up to opacity.${step} (ΔE00 ${dAt(step / 100).toFixed(2)}), saying so`);
+        }
       }
 
       // NOTHING MINTED, in the EMISSION: the solid-tint tree carries exactly the core palette and the opacity
@@ -3939,26 +3931,25 @@ it03: {
         ok(strayOpacity.length === 0, `#1646 only the tinted washes carry an alias opacity (${strayOpacity.length} others)`);
       }
 
-      // #1646 — NO VISUAL CHANGE. Moving the tint from the paint into the variable must not move it: in every
-      // mode of every example brand, each wash variable's opacity equals the ONE paint opacity the pre-#1646
-      // plan bound (`paintOpacity`, the engine's settled step). The expected steps below are LITERALS captured
-      // from origin/main at ca55dee — never recomputed — so a change to the step rule, or an emitter that
-      // aliased the wrong opacity token, fails here by name. Per-mode tuning is #1646's later decision; until
-      // the owner makes it, every mode must carry the same value.
+      // #6671 (owner B, 2026-12-26) — EACH MODE CHOOSES ITS OWN STRENGTH, typed below. It replaces #1614's one step per role
+      // across modes, whose frozen steps this arm held (#1646). Every number is a LITERAL, read off nothing the engine
+      // exports, so a change to the step rule, or an emitter that aliases the wrong opacity token, fails here by name.
+      // A row reads hover/pressed for primary, neutral, destructive on the page, then the same three on the inverse band.
+      // MUTATION: the guards asked of every mode at once, the shared step → `aurora/light ... neutral.hover`.
+      const LIGHT = '20/30 30/40 20/30 | 10/30 20/30 10/30', DARK = '20/30 40/50 20/30 | 20/30 20/30 20/30';
+      const P3_LIGHT = '10/20 30/40 10/20 | 10/20 10/20 10/20', P3_DARK = '10/20 40/50 10/20 | 10/20 10/20 10/20';
+      const FOUR = { light: LIGHT, dark: DARK, 'hc-light': LIGHT, 'hc-dark': DARK };
+      const P3 = { light: P3_LIGHT, dark: P3_DARK, 'hc-light': P3_LIGHT, 'hc-dark': P3_DARK };
+      const rowOf = (get: (key: string) => unknown): string => ['', 'inverse.'].map((pre) => ['primary', 'neutral', 'destructive'].map((c) => ['hover', 'pressed'].map((st) => get(`${pre}interactive.${c}.subtle-fill.${st}`)).join('/')).join(' ')).join(' | ');
       {
-        // #5185 (owner, 2026-12-08): every selected wash moved on purpose, from pressed's step to a literal
-        // `opacity.10`. The neutral page wash, 60 before (pressed's step), is 10 too: the owner set 10% everywhere
-        // with no 50% exception and no visibility step-up (2026-12-09). Hover and pressed did not move.
-        const STANDARD = { 'interactive.primary.hover': 20, 'interactive.primary.pressed': 30, 'interactive.primary.selected': 10, 'interactive.neutral.hover': 50, 'interactive.neutral.pressed': 60, 'interactive.neutral.selected': 10, 'interactive.destructive.hover': 20, 'interactive.destructive.pressed': 30, 'interactive.destructive.selected': 10, 'inverse.interactive.primary.hover': 10, 'inverse.interactive.primary.pressed': 30, 'inverse.interactive.primary.selected': 10, 'inverse.interactive.neutral.hover': 20, 'inverse.interactive.neutral.pressed': 30, 'inverse.interactive.neutral.selected': 10, 'inverse.interactive.destructive.hover': 10, 'inverse.interactive.destructive.pressed': 30, 'inverse.interactive.destructive.selected': 10 } as Record<string, number>;
-        // `interactive.primary.hover` was 10 until #2817 deepened the primary hover ink, which then clears the
-        // standard 20 (the only wash that moved, and the step rule's own answer, not an emitter change).
-        const REF_LEGACY_REDESIGN = { ...STANDARD, 'interactive.neutral.hover': 20, 'interactive.neutral.pressed': 30, 'interactive.neutral.selected': 10, 'inverse.interactive.destructive.hover': 20 } as Record<string, number>;
-        const examples: Array<[string, any, Record<string, number>]> = loadedRows([
-          ['ref-legacy', refLegacyTheme(), STANDARD],
-          ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input)), STANDARD],
-          ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input)), STANDARD],
-          ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input)), STANDARD],
-          ['ref-legacy-redesign', exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input)), REF_LEGACY_REDESIGN],
+        // Selected is a literal `opacity.10` in every column and mode (#5185, owner 2026-12-08 and 2026-12-09).
+        const examples: Array<[string, any, Record<string, string>]> = loadedRows([
+          // Its light band's destructive fill leaves the label room at 20, where high contrast light's 7:1 does not.
+          ['ref-legacy', refLegacyTheme(), { ...FOUR, light: '20/30 30/40 20/30 | 10/30 20/30 20/30' }],
+          ['aurora', exampleTheme('aurora', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/aurora.design.md'), 'utf8')).input)), FOUR],
+          ['harbor', exampleTheme('harbor', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/harbor.design.md'), 'utf8')).input)), FOUR],
+          ['ref-standard', exampleTheme('ref-standard', () => brandTheme(standardToBrandInput(parseStandardDesignMd(readFileSync(resolve(HERE, './examples/ref-standard.design.md'), 'utf8'))).input)), FOUR],
+          ['ref-legacy-redesign', exampleTheme('ref-legacy-redesign', () => brandTheme(parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input)), { light: '20/30 20/30 20/30 | 10/30 20/30 20/30' }],
         ]);
         const moved: string[] = [];
         let cells = 0;
@@ -3967,15 +3958,51 @@ it03: {
           const opacityVars = new Map(buildFigmaDims({ ...t, outlineInteraction: 'solid-tint' }).opacity.variables.map((v) => [v.name, v.value]));
           for (const f of files) for (const v of f.variables.filter((x) => x.name.includes('/subtle-fill/'))) {
             cells++;
-            const key = v.name.replace(/^[^/]+\/color\//, '').replace('/subtle-fill/', '/').replace(/\//g, '.');
+            const key = v.name.replace(/^[^/]+\/color\//, '').replace(/\//g, '.');
             const got = v.aliasOpacity?.value;
             // The opacity variable it aliases must exist, in the opacity collection, holding that same value.
             const held = v.aliasOpacity ? opacityVars.get(v.aliasOpacity.name) : undefined;
-            if (got !== want[key] || held !== want[key]) moved.push(`${id}/${f.$mode}/${key}: ${got} (variable holds ${held}), was ${want[key]}`);
+            if (got === undefined || held !== got || (key.endsWith('.selected') && got !== 10)) moved.push(`${id}/${f.$mode}/${key}: ${got} (variable holds ${held})`);
+          }
+          for (const f of files) {
+            const row = rowOf((key) => f.variables.find((x) => x.name === `${t.root}/color/${key.replace(/\./g, '/')}`)?.aliasOpacity?.value);
+            if (row !== want[f.$mode]) moved.push(`${id}/${f.$mode} ${row} (want ${want[f.$mode]})`);
           }
         }
         ok(cells === 18 * (4 + 4 + 4 + 4 + 1) && moved.length === 0,
-          `#1646 no visual change: every wash variable's opacity, in every mode of all 5 example brands, equals the paint opacity the pre-#1646 plan bound (${cells} mode-values${moved.length ? ` — MOVED: ${moved.slice(0, 4).join('; ')}` : ''})`);
+          `#6671, #1646 each mode's own strength: every wash variable's opacity, in every mode of all 5 example brands, is the one typed for that mode (${cells} mode-values${moved.length ? ` — OFF: ${moved.slice(0, 4).join('; ')}` : ''})`);
+      }
+      // THE ISSUE'S STEPS, on the prism3 example as it ships, and what may move what. Each expected row is typed.
+      arm: {
+        const input = exampleBrands()['prism3'] as any;
+        const rowsOf = (over: object): Record<string, string> => Object.fromEntries(resolveAllModes(brandTheme({ ...input, ...over } as BrandInput)).map((m) => [m.mode, rowOf((key) => m.roles[key]?.tint?.opacity)]));
+        const own = exampleTheme('prism3', () => rowsOf({}));
+        if (!own) break arm;
+        const BRAND_B = { 'brand-b-light': P3_LIGHT, 'brand-b-dark': P3_DARK, 'brand-b-hc-light': P3_LIGHT, 'brand-b-hc-dark': P3_DARK };
+        const off = (got: Record<string, string>, want: Record<string, string>): string => Object.entries(want).filter(([m, w]) => got[m] !== w).map(([m, w]) => `${m} ${got[m]} (want ${w})`).join('; ');
+        const shipped = off(own, { ...P3, ...BRAND_B });
+        ok(shipped === '', `#6671 the prism3 example's strengths, per mode (off: ${shipped || 'none'})`);
+        const at100 = off(rowsOf({ surfaces: { ...input.surfaces, dark: { ...input.surfaces?.dark, base: 100 } } }),
+          { light: P3_LIGHT, 'hc-light': P3_LIGHT, ...BRAND_B, dark: '10/20 10/20 5/20 | 10/20 10/20 10/20', 'hc-dark': '5/20 40/50 10/20 | 10/20 10/20 10/20' });
+        ok(at100 === '', `#6671 Dark's page on neutral 100 moves Dark and its high contrast alone: Light keeps 10% on Primary and Destructive hover (off: ${at100 || 'none'})`);
+        const reached: string[] = [];
+        let picks = 0;
+        for (const base of [25, 50, 200, 400, 600, 700, 800, 850, 950]) {
+          picks++;
+          const o = off(rowsOf({ surfaces: { ...input.surfaces, dark: { ...input.surfaces?.dark, base } } }), { light: P3_LIGHT, 'hc-light': P3_LIGHT, ...BRAND_B });
+          if (o) reached.push(`${base}: ${o}`);
+        }
+        ok(picks === 9 && reached.length === 0, `#6671 no Dark page pick reaches Light, its high contrast or Brand B (${picks} picks; reached: ${reached.slice(0, 2).join(' / ') || 'none'})`);
+      }
+      // HIGH CONTRAST MAKES NO ROOM IN LIGHT OR DARK: the same brand with and without its high contrast modes, on the typed rows.
+      {
+        const seen: string[] = [];
+        const aurora = exampleBrands()['aurora'];
+        for (const modes of [['light', 'dark'], ['light', 'dark', 'hc-light', 'hc-dark']]) {
+          const got = Object.fromEntries(resolveAllModes(brandTheme({ ...aurora, modes, outlineInteraction: 'solid-tint' } as unknown as BrandInput)).map((m) => [m.mode, rowOf((key) => m.roles[key]?.tint?.opacity)]));
+          if (got.light !== LIGHT || got.dark !== DARK || Object.keys(got).length !== modes.length) seen.push(`${modes.length} modes: light ${got.light}, dark ${got.dark}`);
+        }
+        ok(seen.length === 0, `#6671 light and dark take the same strengths with high contrast as without it (off: ${seen.join('; ') || 'none'})`);
       }
     }
   }
@@ -5506,8 +5533,11 @@ arm: {
   const plan = buildWritePlan(fig);
   const root = t.root;
   // Selected is a literal `opacity.10` in every column since #5185, the neutral page wash included (owner, 2026-12-09).
-  const STEP: Record<string, number> = { 'primary.hover': 20, 'primary.pressed': 30, 'primary.selected': 10, 'neutral.hover': 50, 'neutral.pressed': 60, 'neutral.selected': 10, 'destructive.hover': 20, 'destructive.pressed': 30, 'destructive.selected': 10, 'inverse.primary.hover': 10, 'inverse.primary.pressed': 30, 'inverse.primary.selected': 10, 'inverse.neutral.hover': 20, 'inverse.neutral.pressed': 30, 'inverse.neutral.selected': 10, 'inverse.destructive.hover': 10, 'inverse.destructive.pressed': 30, 'inverse.destructive.selected': 10 };
+  const STEP: Record<string, number> = { 'primary.hover': 20, 'primary.pressed': 30, 'primary.selected': 10, 'neutral.hover': 30, 'neutral.pressed': 40, 'neutral.selected': 10, 'destructive.hover': 20, 'destructive.pressed': 30, 'destructive.selected': 10, 'inverse.primary.hover': 10, 'inverse.primary.pressed': 30, 'inverse.primary.selected': 10, 'inverse.neutral.hover': 20, 'inverse.neutral.pressed': 30, 'inverse.neutral.selected': 10, 'inverse.destructive.hover': 10, 'inverse.destructive.pressed': 30, 'inverse.destructive.selected': 10 };
   // The shim: every variable the palette, color-create and dims-create passes would have made, by name.
+  // Dark and high contrast dark take their own (#6671): a stronger gray on the page, and room for 20 on the band.
+  const DARK_STEP: Record<string, number> = { ...STEP, 'neutral.hover': 40, 'neutral.pressed': 50, 'inverse.primary.hover': 20, 'inverse.destructive.hover': 20 };
+  const stepIn = (mode: string): Record<string, number> => (mode === 'dark' || mode === 'hc-dark' ? DARK_STEP : STEP);
   type ShimVar = { id: string; name: string; variableCollectionId: string; values: Record<string, unknown>; setValueForMode: (m: string, v: unknown) => void };
   const shimVars: ShimVar[] = [];
   const mk = (name: string, col: string) => {
@@ -5534,8 +5564,8 @@ arm: {
     const p = pre ? 'inverse/' : '';
     const wash = byName.get(`${root}/color/${p}interactive/${c}/subtle-fill/${st}`);
     const fill = byName.get(`${root}/color/${p}interactive/${c}/fill/rest`);
-    const op = byName.get(`${root}/opacity/${STEP[`${pre}${c}.${st}`]}`);
     for (const m of plan.color.modes) {
+      const op = byName.get(`${root}/opacity/${stepIn(m)[`${pre}${c}.${st}`]}`);
       cells++;
       const got = JSON.stringify(wash?.values[`M:${m}`]);
       const want = JSON.stringify({ color: { type: 'VARIABLE_ALIAS', id: fill?.id }, opacity: { type: 'VARIABLE_ALIAS', id: op?.id } });
@@ -5555,10 +5585,10 @@ arm: {
     '#1672 materialise: dims-create is pasted before color-aliases (a wash\'s opacity variable must exist before it is bound)');
   // #1690 net — THE MISS PATH. Run the same payload with one opacity variable absent: every wash that
   // aliases it must be REPORTED as a named miss and left unbound, never silently bound as an opaque alias.
-  // Expected set written from STEP above (the washes at step 20), not read from the generator's rows.
+  // Expected set written from the steps above (the washes at step 20, mode by mode), not read from the generator's rows.
   {
     const gone = `${root}/opacity/20`;
-    const at20 = Object.entries(STEP).filter(([, n]) => n === 20).map(([k]) => k);
+    const at20 = plan.color.modes.flatMap((m) => Object.entries(stepIn(m)).filter(([, n]) => n === 20).map(([k]) => [k, m] as const));
     const vars2 = shimVars.filter((v) => v.name !== gone).map((v) => { const c: ShimVar = { ...v, values: {} }; c.setValueForMode = (m, val) => { c.values[m] = val; }; return c; });
     const shim2 = { variables: { ...shim.variables, getLocalVariablesAsync: async () => vars2 } };
     const res2 = await new AsyncFn('figma', colorAliasesJs(plan))(shim2) as { bound: number; misses: string[] };
@@ -5568,13 +5598,13 @@ arm: {
     // And the five quiet status backgrounds, in dark alone (#5792).
     const quietDark = ['brand', 'success', 'warning', 'danger', 'info'].map((st) => by2.get(`${root}/color/foreground/${st}-subtle`));
     const haloAt20 = by2.get(`${root}/color/interactive/neutral/indicator/halo/pressed`);
-    const opaque = at20.filter((k) => {
+    const opaque = at20.filter(([k, m]) => {
       const [pre, c, st] = k.startsWith('inverse.') ? ['inverse/', ...k.slice(8).split('.')] : ['', ...k.split('.')];
       const w = by2.get(`${root}/color/${pre}interactive/${c}/subtle-fill/${st}`);
-      return !w || Object.values(w.values).some((x) => x !== undefined);
-    }).concat(quietDark.some((w) => !w || w.values['M:dark'] !== undefined) ? ['foreground.<status>-subtle dark'] : []).concat(!haloAt20 || Object.values(haloAt20.values).some((x) => x !== undefined) ? ['halo.pressed'] : []);
-    ok(at20.length > 0 && opMisses.length === (at20.length + 1) * plan.color.modes.length + quietDark.length && opaque.length === 0,
-      `#1672 materialise: a missing opacity variable is a named miss and its washes stay unbound, never an opaque alias (${opMisses.length} opacity misses for ${at20.length} washes × ${plan.color.modes.length} modes; ${opaque.length} bound anyway)`);
+      return !w || w.values[`M:${m}`] !== undefined;
+    }).map(([k, m]) => `${m}/${k}`).concat(quietDark.some((w) => !w || w.values['M:dark'] !== undefined) ? ['foreground.<status>-subtle dark'] : []).concat(!haloAt20 || Object.values(haloAt20.values).some((x) => x !== undefined) ? ['halo.pressed'] : []);
+    ok(at20.length > 0 && opMisses.length === at20.length + plan.color.modes.length + quietDark.length && opaque.length === 0,
+      `#1672 materialise: a missing opacity variable is a named miss and its washes stay unbound, never an opaque alias (${opMisses.length} opacity misses for ${at20.length} mode-values; ${opaque.length} bound anyway)`);
   }
 }
 
@@ -44116,10 +44146,11 @@ const bannerWithHuggingBody = (): ComponentDef => {
 // `description.medium.text` on `type.body.sm.default` → `#5843 size`; the description after `items` → `#5843 order`.
 //
 // #6509 (owner decision 12 A on #5905): the choice tile group takes the same one, at 48 members. The same mutations fail
-// there as `#6509 …`. Its own 8px gap sits between its parts, where the row groups' is 0, so the text has 8px above it
-// and the 8px it adds comes on top of the 8px already before the tiles. That gap may not move: every placed group has it.
+// there as `#6509 …`. Its own 8px gap sits between its parts, where the row groups' is 0, and may not move: every placed
+// group has it. So the text starts 4px above its box (decision B, 2026-12-26), 4px under the question, and the 8px it adds
+// comes on top of the 8px already before the tiles. Mutation: the overlap dropped from the def → `#6509 spacing`.
 {
-  type PN = { name: string; type?: string; children: PN[]; bound?: Record<string, string>; visible?: boolean; visibleProp?: string; textStyle?: string; textAutoResize?: string; layoutAlign?: string; paints?: { fills?: string } };
+  type PN = { name: string; type?: string; children: PN[]; bound?: Record<string, string>; visible?: boolean; visibleProp?: string; textStyle?: string; textAutoResize?: string; layoutAlign?: string; paints?: { fills?: string }; paddingPx?: { itemSpacing?: number } };
   const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
   const at = (root: any, path: string): any => path.split('.').reduce((n: any, k) => n?.[k], root);
   const px = (root: any, v: any): number => {
@@ -44129,8 +44160,8 @@ const bannerWithHuggingBody = (): ComponentDef => {
   };
   const SIZE_PX: Record<string, number> = { small: 12, medium: 12, large: 14 };
   const BELOW_PX = 8;
-  // Def, issue, members, the group's own gap, and the padding above the text.
-  const GROUPS = [['checkbox-group', '#5843', 6, 0, 4], ['radio-group', '#5843', 6, 0, 4], ['choice-tile-group', '#6509', 48, 8, 0]] as const;
+  // Def, issue, members, the group's own gap, and where the text starts in its box: under a 4px padding, or 4px above it.
+  const GROUPS = [['checkbox-group', '#5843', 6, 0, 4], ['radio-group', '#5843', 6, 0, 4], ['choice-tile-group', '#6509', 48, 8, -4]] as const;
   const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f));
   const trees = brands.map((f) => [f.replace('.tokens.json', ''), treeOf(JSON.parse(readFileSync(resolve(HERE, 'out', f), 'utf8')))] as const);
   for (const [id, ISSUE, MEMBERS, GAP_PX, PAD_PX] of GROUPS) {
@@ -44155,8 +44186,10 @@ const bannerWithHuggingBody = (): ComponentDef => {
           const type = px(tree, at(tree, `type.${(text?.textStyle ?? '').replace(/\//g, '.')}`)?.$value?.fontSize);
           if (type !== SIZE_PX[size]) offSize.push(`${brand} ${where}: ${type}px, want ${SIZE_PX[size]}`);
           // The group's own gap adds to both spaces, so it is held too.
-          if (v(cell, 'paddingTop') !== PAD_PX || v(cell, 'paddingBottom') !== BELOW_PX || v(cell, 'paddingLeft') !== 0 || v(root, 'itemSpacing') !== GAP_PX)
-            offSpace.push(`${brand} ${where}: ${v(cell, 'paddingTop')}px above, ${v(cell, 'paddingBottom')}px below, ${v(cell, 'paddingLeft')}px in, group gap ${v(root, 'itemSpacing')}; want ${PAD_PX} / ${BELOW_PX} / 0 / ${GAP_PX}`);
+          const lift = cell?.children.find((c) => c.name === 'descriptionLift');
+          const starts = v(cell, 'paddingTop') + (lift ? v(lift, 'height') + (cell?.paddingPx?.itemSpacing ?? 0) : 0);
+          if (starts !== PAD_PX || v(cell, 'paddingBottom') !== BELOW_PX || v(cell, 'paddingLeft') !== 0 || v(root, 'itemSpacing') !== GAP_PX)
+            offSpace.push(`${brand} ${where}: the text starts ${starts}px into its box, ${v(cell, 'paddingBottom')}px below, ${v(cell, 'paddingLeft')}px in, group gap ${v(root, 'itemSpacing')}; want ${PAD_PX} / ${BELOW_PX} / 0 / ${GAP_PX}`);
         }
         if (text?.textAutoResize !== 'HEIGHT' || text?.layoutAlign !== 'STRETCH' || cell?.layoutAlign !== 'STRETCH') offOrder.push(`${where}: the description does not fill the group and wrap (${text?.textAutoResize}, ${text?.layoutAlign}, ${cell?.layoutAlign})`);
       }
@@ -44170,6 +44203,13 @@ const bannerWithHuggingBody = (): ComponentDef => {
     ok(offOrder.length === 0, `${ISSUE} order: ${id} holds the label, the description, the options, then the message, and the description wraps${say(offOrder)}`);
     ok(/lists the description first, then the message/.test(def.accessibility.aria ?? ''), `${ISSUE} aria: ${id} says the description comes before the error in aria-describedby`);
   }
+  // AN OVERLAP THAT CANNOT MEAN ANYTHING IS REFUSED (#6509): beside a gap, with no layout, or with one child.
+  const tiles = componentDefs.find((d) => d.id === 'choice-tile-group')!;
+  const refusals = (patch: object): string[] => validateComponentDef({ ...tiles, anatomy: { ...tiles.anatomy!, parts: { ...tiles.anatomy!.parts, descriptionCell: { ...tiles.anatomy!.parts.descriptionCell, ...patch } } } } as unknown as ComponentDef).errors.filter((m) => /binds 'overlap'/.test(m));
+  ok(refusals({}).length === 0, `#6509 overlap: the group's own definition is admitted (${refusals({}).join('; ') || 'no refusal'})`);
+  for (const [what, patch] of [['beside a gap', { gap: 'description-overlap' }], ['with no layout', { layout: undefined }], ['on one child', { children: ['description'] }]] as const)
+    ok(refusals(patch).length === 1, `#6509 overlap: ${what} is refused by name (${refusals(patch).join('; ') || 'no refusal'})`);
+
   // ONLY THE GROUPS: the label every field nests offers no description, so none of its hosts can show one.
   const label = componentDefs.find((d) => d.id === 'field-label')!;
   const labelProps = planSetProperties(figmaAnatomySet(label, { swapTarget: 'FPO' })).map((p) => p.name);
@@ -51302,6 +51342,16 @@ arm: {
   ok(errs(withPart('panel', { layout: rowPanel, builtSize: { axis: 'placement', widths: { center: 560, bottom: 360, full: 360, end: 480 } } })).every((m) => !/declares 'builtSize' but is not a 'box'/.test(m)), '#2786 builtSize widths on a row root are admitted');
   ok(errs(withPart('panel', { layout: rowPanel })).some((m) => /declares 'builtSize' but is not a 'box' with a layout, and a 'column' one for its heights/.test(m)), '#2786 builtSize heights on a row root are refused by name');
   ok(errs(withPart('panel', { radius: 'placement.{placement}.radius-top' })).some((m) => /both 'radius' and 'radiusEdges'/.test(m)), '#2609 radius beside radiusEdges is refused');
+  // #4392 (OD-S6 A): A MEMBER THAT KEEPS ITS BUILT PROPORTION. Skeleton's circle is 40 by 40 and locked; its text and rect resize freely.
+  {
+    const sk = componentDefs.find((d) => d.id === 'skeleton')!, box = sk.anatomy!.parts.container as { builtSize: Record<string, unknown> };
+    const roots = figmaAnatomySet(sk, {}).map((p) => `${p.coord.shape}: ${p.root.placementWidth}x${p.root.placementHeight ?? 'hug'} lock ${p.root.aspectRatio ?? 'none'}`);
+    ok(JSON.stringify([...new Set(roots)].sort()) === JSON.stringify(['circle: 40x40 lock 1', 'rect: 320x180 lock none', 'text: 320xhug lock none']), `#4392 only Skeleton's circle is locked, 1:1 at its built 40 by 40 (${roots.join('; ')})`);
+    const lock = (v: unknown): string => errs({ ...sk, anatomy: { ...sk.anatomy!, parts: { ...sk.anatomy!.parts, container: { ...box, builtSize: { ...box.builtSize, lock: v } } } } } as unknown as ComponentDef).filter((m) => /builtSize\.lock/.test(m)).join(' | ');
+    ok(lock(['circle']) === '' && lock(['circle', 'rect']) === '', `#4392 a member built at a width and a height can be locked (${lock(['circle', 'rect']) || 'no refusal'})`);
+    ok(/locks 'shape=text'.*no built width and height/.test(lock(['text'])) && /locks 'shape=oval'/.test(lock(['oval'])), `#4392 a lock on a member with no built height, or on no member, is refused by name (${lock(['text'])})`);
+    ok(/not a list/.test(lock([])) && /not a list/.test(lock('circle')) && /twice/.test(lock(['circle', 'circle'])), `#4392 a lock that names nothing, isn't a list, or names a member twice is refused (${lock([])}; ${lock(['circle', 'circle'])})`);
+  }
   ok(errs(withPart('title', { elevation: 'shadow' })).some((m) => /declares 'elevation'/.test(m)), '#2609 elevation on a text part is refused');
   const oneTogether = { ...dg, figmaProperties: { ...dg.figmaProperties!, booleans: { ...dg.figmaProperties!.booleans, dividers: { part: ['headerDivider'], default: false, figmaName: 'dividers', figmaOnly: true, together: true as const } } } };
   ok(errs(oneTogether).some((m) => /'together' over 1 part/.test(m)), '#2609 together over one part is refused');
@@ -52582,6 +52632,7 @@ arm: {
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
     '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    descriptionLift',
     '    description "Supporting text"',
     '  items column MIN/MAX',
     '    line row MAX/MIN',
@@ -52593,6 +52644,7 @@ arm: {
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
     '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    descriptionLift',
     '    description "Supporting text"',
     '  items column MIN/MAX',
     '    stackedTile1 -> choice-tile',
@@ -61009,13 +61061,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const old = dark({ surfaces: { dark: { base: 950 } } }), black = dark({ surfaces: { dark: { base: 'black' } } });
   ok(['background.primary', 'background.secondary', 'foreground.primary', 'interactive.neutral.fill.rest', 'disabled.fill'].map((k) => key(old[k])).join(' ') === '950 900 900 850 800',
     `#5792 dark page (e): a brand that declares neutral 950 keeps it, with its cards, gray button and disabled fill (got ${['background.primary', 'background.secondary', 'foreground.primary', 'interactive.neutral.fill.rest', 'disabled.fill'].map((k) => key(old[k])).join(' ')})`);
-  // (f) Light's gray wash holds when dark's gray gets lighter. The wash is one opacity step for every mode, set by the faintest.
-  //     High contrast dark's gray sets it at 50 by itself, so the brand here ships light and dark alone. MUTATION: `grayGuard`
-  //     undefined → 40 in both modes.
+  // (f) The gray wash is each mode's own (#6671): light on its light gray, dark on the lighter gray #5792 gave it. MUTATION: one
+  //     step for both modes → 40 in light too.
   {
     const two = brandTheme({ ...exampleBrands()['aurora'], modes: ['light', 'dark'], outlineInteraction: 'solid-tint' } as BrandInput);
     const steps = resolveAllModes(two).map((m) => `${m.mode} ${m.roles['interactive.neutral.subtle-fill.hover']?.tint?.opacity}`).join(', ');
-    ok(steps === 'light 50, dark 50', `#5792 dark page (f): in a brand with no high contrast, the gray hover wash stays at 50% in light and dark (got ${steps})`);
+    ok(steps === 'light 30, dark 40', `#5792, #6671 dark page (f): in a brand with no high contrast, the gray hover wash is 30% in light and 40% in dark (got ${steps})`);
   }
   ok(key(black['background.primary']) === 'black' && key(black['interactive.neutral.fill.rest']) === '850' && key(black['disabled.fill']) === '800', `#5792 dark page (e): a black page keeps the gray fills at 850 and 800 (got ${key(black['interactive.neutral.fill.rest'])}, ${key(black['disabled.fill'])})`);
   const hcFloor = (surfaces: object) => { const H = darkOf(brandTheme({ ...base, surfaces } as unknown as BrandInput), 'hc-dark'); return `${H['text.secondary'].against} ${key(H['foreground.raised'])} ${key(H['interactive.neutral.fill.rest'])}`; };
@@ -61351,7 +61402,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(night === tinted && nightHc === tinted && recorded === '#000000' && fromLight === '#000000',
     `#5792 dark shadows (c): an added mode started from dark keeps the tint set on it, in its high contrast too; a recorded brand's tint, or one set on a mode started from light, leaves dark black (own ${night}, its high contrast ${nightHc}, recorded ${recorded}, from light ${fromLight})`);
   const wash = resolveAllModes(brands.find((b) => b.id === 'prism3')!.theme).map((m) => `${m.roles['interactive.neutral.subtle-fill.hover']?.alpha}/${m.roles['interactive.neutral.subtle-fill.pressed']?.alpha}`);
-  ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
+  ok(wash.join(' ') === '0.3/0.4 0.4/0.5 0.3/0.4 0.4/0.5 0.3/0.4 0.4/0.5 0.3/0.4 0.4/0.5', `#5792, #6671 raised in high contrast dark (d): prism3's gray wash is 30 and 40 in its light modes, 40 and 50 in its dark ones (got ${wash.join(' ')})`);
 }
 
 // ---------------------------------------------------------------- #6030 to #6033: the rest of review 9's notes, part 1
@@ -61745,9 +61796,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const rose = resolveAllModes(made('rose', ROSE, washed).theme).find((m) => m.mode === 'hc-light')!.roles;
   const apart = ['border', 'indicator'].map((x) => `${x} ${rose[`inverse.interactive.primary.${x}.hover`]?.path.split('.').pop()}`);
   ok(apart.join() === 'border 100,indicator 100', `#6264 pressed past rest: the hover border and mark sit on the label's step (got ${apart.join()}, want 100)`);
-  // The rose tinted brand's light and dark hover wash is not strengthened to make room for that label. MUTATION: no wash held → named.
-  const washes = ['light', 'dark'].map((mode) => resolveAllModes(made('rose-tint', ROSE, tinted).theme).find((m) => m.mode === mode)!.roles['inverse.interactive.primary.subtle-fill.hover']!.alpha);
-  ok(washes.join() === '0.1,0.1', `#6264 pressed past rest: light and dark keep their hover wash (got ${washes.join()})`);
+  // The rose tinted brand's hover wash on the band, each mode's own (#6671): 20 where the label has the room, and 10 in high contrast
+  // light alone, where it does not. High contrast's 10 used to hold light and dark at 10. MUTATION: one step for every mode → 0.1 in all four.
+  const washes = ['light', 'dark', 'hc-light', 'hc-dark'].map((mode) => resolveAllModes(made('rose-tint', ROSE, tinted).theme).find((m) => m.mode === mode)!.roles['inverse.interactive.primary.subtle-fill.hover']!.alpha);
+  ok(washes.join() === '0.2,0.2,0.1,0.2', `#6264, #6671 pressed past rest: only high contrast light takes the fainter hover wash its label needs (got ${washes.join()}, want 0.2,0.2,0.1,0.2)`);
   const light = (extra: object) => resolveAllModes(made('own', NAVY, extra).theme).find((m) => m.mode === 'light')!.roles;
   const GREEN = [{ name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
   const at = (R: ReturnType<typeof light>, k: string) => R[k]!.path.split('.').slice(-2).join('.');

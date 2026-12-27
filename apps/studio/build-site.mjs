@@ -62,7 +62,7 @@ await build({
   // Minified (#4231): the public page shipped every comment and all the whitespace, 1.75 MB / 516 KB gzip. The other
   // option that differs from `build.mjs` on purpose: the local `dist/` stays unminified, so the smoke and chrome suites'
   // stack traces and DOM hooks read as before. The source map ships, so a deployed stack trace still maps to source.
-  // `test-size-budget.ts` (apps/plugin) holds this file's gzip size to its ceiling.
+  // `test-size-budget.ts` (apps/plugin) warns when this file's gzip size passes its number, and stops a PR that adds over 50 KB to it.
   minify: true,
   sourcemap: true,
   logLevel: 'info',

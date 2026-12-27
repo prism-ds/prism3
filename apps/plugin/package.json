@@ -13,6 +13,7 @@
     "test": "npx tsx ../../run-suites.ts",
     "test:verdict": "node test-build-verdict.mjs && node test-style-guides-page.mjs",
     "test:start": "node test-start-screen.mjs && npx tsx test-start-here.ts",
+    "test:open-speed": "npx tsx test-open-speed.ts",
     "test:roundtrip": "npx tsx test-roundtrip.ts",
     "test:readback-parity": "npx tsx test-readback-parity.ts"
   },

@@ -29427,6 +29427,17 @@
             }
           }
         },
+        "choice-tile-group": {
+          "keys": [
+            "description-lift"
+          ],
+          "parts": {
+            "descriptionLift": {
+              "members": 48,
+              "where": {}
+            }
+          }
+        },
         "counter": {
           "keys": [
             "size.medium.value-pad",
@@ -30543,6 +30554,7 @@
         "choice-tile-group": {
           "keys": [
             "description-end",
+            "description-overlap",
             "gap"
           ],
           "parts": {
@@ -38558,6 +38570,7 @@
       "tokens": [
         "color.text.secondary",
         "space.0",
+        "space.050",
         "space.100",
         "space.150",
         "type.body.sm.default",
