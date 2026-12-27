@@ -95,7 +95,7 @@ import { afterFrame } from '../ui/next-task';
 /** #5484 (Q-CT8 A): the line that says which mode the settings edit. Every string is DRAFT for the owner. */
 export const MODE_LINE_COPY = {
   lead: (m: string): string => `You’re editing ${m}.`,
-  colors: (m: string): string => `Most color picks apply to ${m} only. Gradients, glass, link colors and the action palette apply to every mode.`,
+  colors: (m: string): string => `Most color picks apply to ${m} only. Gradients, glass, the link palette, link steps and the action palette apply to every mode.`,
   contrast: (m: string): string => `The background contrast is measured on applies to ${m} only.`,
   // In an added brand these three are the brand's, written to every mode of it (#5734, `setModeLever`), so the line names it.
   type: (m: string, brand: string | null): string => `Fonts, desktop sizes and weight numbers you set apply to ${brand === null ? `${m} only` : `every mode of ${brand}`}.`,

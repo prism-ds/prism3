@@ -36724,7 +36724,7 @@ console.log(`\n#5484 — a line says which mode the settings edit, with the way 
 // Dark goes back to its own Light, not the file's.
 // MUTATIONS → by name: `perMode` left off Contrast (frame.ts) → `Contrast says`; `lightOf` returning 'light' → `goes back to its
 // own Light`; the line drawn in Light too → `says nothing in Light`; `same` dropped → `Palettes says`.
-const picks = (m) => `You’re editing ${m}. Most color picks apply to ${m} only. Gradients, glass, link colors and the action palette apply to every mode.`;
+const picks = (m) => `You’re editing ${m}. Most color picks apply to ${m} only. Gradients, glass, the link palette, link steps and the action palette apply to every mode.`;
 const LINES = {
   'color-fills': picks('Dark'), 'color-interactive': picks('Dark'),
   'color-contrast': 'You’re editing Dark. The background contrast is measured on applies to Dark only.',
@@ -36844,7 +36844,8 @@ for (const mode of ['dark', 'brand-b-dark', 'custom-3']) {
   // The link colors go first, on the brand as loaded: the changes below can leave a text link with no step it may take.
   const CASES = [
     ['color-interactive', [
-      // The line says link colors apply to every mode. These four are link colors, and are saved for the one mode (a question on the PR).
+      // The line names the link palette and link steps as applying to every mode (below). These four picks are not those: each is
+      // saved for the one mode (Q7 A).
       ['Text link color', 'mode', pick('[data-p3="int-pick"][data-role="text.link.default"]')],
       ['Inverse text link color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.text.link.default"]')],
       ['Icon link color', 'mode', pick('[data-p3="int-pick"][data-role="icon.link.default"]')],
