@@ -9,7 +9,7 @@
  *
  * Pure: no DOM. Every string is DRAFT until the owner has read it on the built page.
  */
-import { STYLE_GUIDE_GROUPS } from '@prism3/engine/style-guide-groups';
+import { STYLE_GUIDE_GROUPS } from '@prism3/engine';
 import { guidesChoiceOf, withChoice, type GuidesChoice, type SavedStyleGuide } from './style-guides';
 import type { StyleGuideCatalog } from '../../../plugin/src/messages';
 import { withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
