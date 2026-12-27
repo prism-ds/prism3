@@ -925,7 +925,7 @@ const main = async (): Promise<void> => {
     const prim = plan.tables.filter((t) => t.kind === 'primitive');
     ok(JSON.stringify(prim.map((t) => t.title)) === JSON.stringify(['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha', 'Legacy']), '3: primitive tables per palette');
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
-    ok(sem.filter((t) => !t.columns).reduce((n, t) => n + t.rows.length, 0) === 280 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.filter((t) => !t.columns).reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (280 + 164; #5483 added the selected segment's fill and the neutral column's 6 washes, #5637 added the transparent border, #5564 added the caret and its inverse twin, #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
+    ok(sem.filter((t) => !t.columns).reduce((n, t) => n + t.rows.length, 0) === 278 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.filter((t) => !t.columns).reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (278 + 164; #6693 removed the tertiary text color and its inverse twin, #5483 added the selected segment's fill and the neutral column's 6 washes, #5637 added the transparent border, #5564 added the caret and its inverse twin, #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
     const text = byTitle('semantic', 'Text')!;
     ok(JSON.stringify(text.modes.map((m) => m.name)) === JSON.stringify(['light', 'dark']), '3: a semantic table shows Light and Dark (#4488)');
     const tp = text.rows.find((r) => r.token === 'primary')!;
@@ -982,7 +982,7 @@ const main = async (): Promise<void> => {
     // A SEMANTIC TABLE IS A SECTION OF A SHEET (#4488): a row an instance of the Docs row, its words and its two swatches.
     const colorId = 'VariableCollectionId:color', secText = tableFrame(f.sem, 'Text');
     ok(JSON.stringify(pageFrames(f.sem).sort((a, b) => a.x - b.x).map((n) => n.name)) === JSON.stringify(['Style guide — Color', 'Style guide — Interactive color', 'Style guide — Inverse color', 'Style guide — Overlays', 'Style guide — Modes']), `5: the semantic colors are five sheets, side by side (${pageFrames(f.sem).map((n) => n.name).join(', ')})`);
-    ok(rowsIn(secText).length === 18 && JSON.stringify(wordsOf(rowsIn(secText)[0])) === JSON.stringify(['primary', '#0D0D0E', 'neutral/950', '19.42:1, needs 7', '#E9E9E9', 'neutral/050', '14.75:1, needs 7']), `5: Text is 18 rows, each with its short name, its values and their contrast (${rowsIn(secText).length}: ${wordsOf(rowsIn(secText)[0]).join(' | ')})`);
+    ok(rowsIn(secText).length === 17 && JSON.stringify(wordsOf(rowsIn(secText)[0])) === JSON.stringify(['primary', '#0D0D0E', 'neutral/950', '19.42:1, needs 7', '#E9E9E9', 'neutral/050', '14.75:1, needs 7']), `5: Text is 17 rows, each with its short name, its values and their contrast (${rowsIn(secText).length}: ${wordsOf(rowsIn(secText)[0]).join(' | ')})`);
     const swatchesOf = (k: N | undefined): N[] => k?.findAll((x) => x.name === 'Mark') ?? [];
     const marks = swatchesOf(rowsIn(secText)[0]);
     ok(marks.length === 2 && marks.every((m, i) => m.parent!.explicitVariableModes[colorId] === `color:${i}`), "5: each text/primary swatch is pinned to its column's mode");
@@ -1062,7 +1062,7 @@ const main = async (): Promise<void> => {
     const wrapId = text.id;
     const tpri = f.vars.find((v) => v.name === 'pds3/color/text/primary')!;
     tpri.valuesByMode['color:0'] = { type: 'VARIABLE_ALIAS', id: idOf('pds3/core/palette/neutral/400') };
-    const gone = f.vars.findIndex((v) => v.name === 'pds3/color/text/tertiary');
+    const gone = f.vars.findIndex((v) => v.name === 'pds3/color/text/success');
     f.vars.splice(gone, 1);
     f.vars.push({ id: 'VariableID:color:new', name: 'pds3/color/text/quaternary', variableCollectionId: 'VariableCollectionId:color', resolvedType: 'COLOR', description: 'New', valuesByMode: { 'color:0': { r: 0, g: 0, b: 0, a: 1 }, 'color:1': { r: 1, g: 1, b: 1, a: 1 }, 'color:2': { r: 0, g: 0, b: 0, a: 1 }, 'color:3': { r: 1, g: 1, b: 1, a: 1 } } });
     for (let i = f.vars.length - 1; i >= 0; i--) if (f.vars[i].name.startsWith('pds3/color/scrim/')) f.vars.splice(i, 1);
@@ -1072,7 +1072,7 @@ const main = async (): Promise<void> => {
     ok(tableFrame(f.sem, 'Text')!.children.length === 1 && bodyOf(tableFrame(f.sem, 'Text'))!.children.filter((c) => c.pluginData['prism3-style-guide-part'] === 'header').length === 1, '6: one block and one heading after the rerun');
     const t = again.tables.find((x) => x.title === 'Text') as Extract<TableOutcome, { status: 'updated' }>;
     ok(t?.status === 'updated', '6: reported as updated');
-    ok(JSON.stringify(t?.diff) === JSON.stringify({ added: ['pds3/color/text/quaternary'], removed: ['pds3/color/text/tertiary'], changed: ['pds3/color/text/primary'], renamed: [] }), '6: reports text/quaternary added, text/tertiary removed, text/primary changed');
+    ok(JSON.stringify(t?.diff) === JSON.stringify({ added: ['pds3/color/text/quaternary'], removed: ['pds3/color/text/success'], changed: ['pds3/color/text/primary'], renamed: [] }), '6: reports text/quaternary added, text/success removed, text/primary changed');
     const low = wordsOf(rowsIn(tableFrame(f.sem, 'Text')).find((k) => k.name === 'pds3/color/text/primary'));
     ok(low[3] === '3.27:1, below 7', `6: the refreshed contrast names the ratio and the floor it misses (${low[3]})`);
     ok(JSON.stringify(again.stale) === JSON.stringify(['Style guide — Scrim']), '6: the emptied Scrim table is superseded: stale');
@@ -1221,13 +1221,13 @@ const main = async (): Promise<void> => {
     ok(heading(neu).characters === 'Grays' && neu.name === 'Style guide — Neutral — refds', '9: a title the designer typed is kept');
 
     // A sheet's MARK needs its layer (#4488): with the row part's text mark deleted by hand, its text roles bind nothing, and
-    // the verdict says how many: the 18 text roles in two modes, 36.
+    // the verdict says how many: the 17 text roles in two modes, 34.
     const u9 = await fullFile();
     await draw(u9.api, contract, { tables: ['Text'] });
     for (const m of setsNamed(u9.pages, '_Docs-row')[0].children.find((k) => k.name === 'Type=text')!.findAll((k) => k.name === 'Mark')) m.remove();
     const us = styleGuideSummary(await draw(u9.api, contract, { tables: ['Text'] }));
-    ok(!us.ok && us.headline === '⚠ 36 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
-    ok(us.summary.includes('36 swatches in Type=text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
+    ok(!us.ok && us.headline === '⚠ 34 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
+    ok(us.summary.includes('34 swatches in Type=text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
 
     // Named values first in the file's order, then the numeric steps ascending.
     const named = { collections: cols, variables: [...vars, ...['white', 'black'].map((n, i) => ({ id: `VariableID:legacy:n${i}`, name: `legacy/ramp/${n}`, variableCollectionId: 'VariableCollectionId:legacy', resolvedType: 'COLOR', description: '', valuesByMode: { 'legacy:0': { r: 1, g: 1, b: 1, a: 1 } } }))] };
@@ -1740,7 +1740,7 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(cat.tables.map((t) => t.title)) === JSON.stringify(PRISM3_TITLES) && cat.tables.every((t) => t.kind === 'color')
       && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 21 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
       `26: the page is offered the 32 tables in draw order, all color, 21 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
-    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:280', 'legacy:Value:4', 'Modes::1']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in); 270 since #5196 (the control track)
+    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:278', 'legacy:Value:4', 'Modes::1']),   // 278 since #6693 (the tertiary text color and its inverse twin), 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in); 270 since #5196 (the control track)
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'

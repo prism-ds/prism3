@@ -106,10 +106,6 @@
           "$type": "color",
           "$value": "{pds3.core.palette.neutral.550}"
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.neutral.450}"
-        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.550}"
@@ -151,7 +147,7 @@
           "$value": "{pds3.core.palette.white}"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.primary.550}"
           },
@@ -265,7 +261,7 @@
           "$value": "{pds3.core.palette.white}"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.primary.550}"
           },
@@ -673,7 +669,7 @@
                   0.8078,
                   0.8118
                 ],
-                "alpha": 0.502,
+                "alpha": 0.302,
                 "hex": "#cececf"
               }
             },
@@ -686,7 +682,7 @@
                   0.8078,
                   0.8118
                 ],
-                "alpha": 0.6,
+                "alpha": 0.4,
                 "hex": "#cececf"
               }
             },
@@ -844,10 +840,6 @@
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.450}"
           },
-          "tertiary": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.neutral.550}"
-          },
           "brand": {
             "$type": "color",
             "$value": "{pds3.core.palette.primary.400}"
@@ -869,7 +861,7 @@
             "$value": "{pds3.core.palette.info.450}"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.primary.400}"
             },
@@ -963,7 +955,7 @@
             "$value": "{pds3.core.palette.info.450}"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.primary.400}"
             },

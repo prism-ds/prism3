@@ -18,7 +18,9 @@
  * Mutations, each failing by name: the lookup through the instance dropped from an executor →
  * `first line through a nest (<executor>)`; its column lookup dropped → the same; the pad put on the column →
  * `title off (<executor>)`; the kept-ids check dropped → `update/hand edit kept`; the snapshot's TEXT layers dropped →
- * `snapshot reads as live` and `update/file built before`.
+ * `snapshot reads as live` and `update/file built before`; Toast's message back to a text of its own → `toast/drawn`;
+ * the nested Title not following List item's size, or nested bold → `list item/drawn`; `itemEditsHeld` answering none →
+ * `list item/edited in List`.
  *
  * Run: `npx tsx apps/plugin/test-first-line.ts`
  */
@@ -31,9 +33,11 @@ import { materializerFor } from './src/brand-def';
 import { EXECUTOR_REVISION } from './src/executor-revision';
 import { snapshotMember } from './src/member-baseline';
 import { NS } from './src/persist-figma';
-import { hostPorts, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
+import { hostPorts, previewUpdate, previewVerdict, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
-import { makeShim, type Node, type Page } from './component-shim';
+import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
+import { toastOwnText } from './toast-own-text';
+import { listItemOwnText } from './list-item-own-text';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -47,10 +51,20 @@ const GLYPH = 20;
 const LINE: Record<string, number> = { small: 16.1, large: 26 };
 const STYLE: Record<string, string> = { small: 'label/md/emphasis', large: 'body/lg/default' };
 const BODY_STYLE = 'body/md/default', BODY_LINE = 24;
+/** Toast's message (#3165): 14px on a 21px line. */
+const MESSAGE_STYLE = 'body/sm/default', MESSAGE_LINE = 21;
+/** List item's four sizes: the text's style and its line, the bullet, the icon and the marker column by type, in px. */
+const ITEM: Record<string, { style: string; font: number; line: number; bullet: number; icon: number; column: number; iconColumn: number }> = {
+  'x-small': { style: 'body/xs/default', font: 12, line: 18, bullet: 6, icon: 16, column: 16, iconColumn: 24 },
+  small: { style: MESSAGE_STYLE, font: 14, line: 21, bullet: 6, icon: 20, column: 20, iconColumn: 32 },
+  medium: { style: BODY_STYLE, font: 16, line: 24, bullet: 8, icon: 24, column: 24, iconColumn: 40 },
+  large: { style: 'body/lg/default', font: 18, line: 27, bullet: 8, icon: 32, column: 32, iconColumn: 48 },
+};
 const METRICS = {
   [STYLE.small]: { fontSize: 14, lineHeight: { unit: 'PERCENT' as const, value: 115 } },
   [STYLE.large]: { fontSize: 18, lineHeight: { unit: 'PIXELS' as const, value: 26 } },
   [BODY_STYLE]: { fontSize: 16, lineHeight: { unit: 'PIXELS' as const, value: BODY_LINE } },
+  [MESSAGE_STYLE]: { fontSize: 14, lineHeight: { unit: 'PIXELS' as const, value: MESSAGE_LINE } },
 };
 const near = (a: unknown, b: number): boolean => typeof a === 'number' && Math.abs(a - b) <= 0.01;
 const textPad = (size: string): number => Math.max(0, (GLYPH - LINE[size]) / 2);
@@ -103,17 +117,19 @@ const plansOf = (d: ComponentDef): AnatomyPlan[] => figmaAnatomySet(d, { swapTar
 type PlanNode = AnatomyPlan['root'];
 const targets = (n: PlanNode): string[] => [...(n.nestTarget ? [n.nestTarget] : []), ...n.children.flatMap(targets)];
 /** An empty file holding what `defs` bind. The nested title is a real set only once it is built into the file. */
-const file = (defs: ComponentDef[]) => {
+const file = (defs: ComponentDef[], holds: string[] = [], more: { metrics?: typeof METRICS; box?: Record<string, number>; px?: Record<string, number>; live?: boolean } = {}) => {
   const plans = defs.flatMap(plansOf);
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, ...plans.flatMap((p) => targets(p.root))])].filter((c) => c !== 'fixture-title'),
-    page, liveRoot: true, identities: true, scaleConstrained: true, layoutModel: true,
-    styleMetrics: METRICS, textLineBox: { [STYLE.small]: LINE.small, [STYLE.large]: LINE.large, [BODY_STYLE]: BODY_LINE },
-    varOverrides: { 'icon/size/sm': GLYPH }, varPx: { 'icon/size/sm': GLYPH, 'space/050': 4 },
+    comps: [...new Set([SWAP_TARGET, ...plans.flatMap((p) => targets(p.root))])].filter((c) => c !== 'fixture-title' && c !== 'title' && !defs.some((d) => d.id === c)).concat(holds),
+    page, liveRoot: true, identities: true, scaleConstrained: true, layoutModel: true, ...(more.live ? { wrapNode: figmaInstances(page) } : {}),
+    styleMetrics: { ...METRICS, ...more.metrics }, textLineBox: { [STYLE.small]: LINE.small, [STYLE.large]: LINE.large, [BODY_STYLE]: BODY_LINE, [MESSAGE_STYLE]: MESSAGE_LINE, ...more.box },
+    // What Toast's two nested buttons let it set.
+    compTexts: { button: { label: 'Button' } }, componentProps: { 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: '73:1' } } },
+    varOverrides: { 'icon/size/sm': GLYPH, ...more.px }, varPx: { 'icon/size/sm': GLYPH, 'space/050': 4, ...more.px },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   }) as any;
   const host = {
@@ -279,6 +295,174 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
       }
     }
     ok(brands.length >= 3 && drawn === 28 * brands.length && off.length === 0, `#2456 shipped title (${name}): all 28 members draw for ${brands.length} example brands, each as tall as its one line of text (${drawn} drawn${list(off)})`);
+  }
+}
+// TOAST, THE FIRST SHIPPED HOST: its message is a nested Title, beside the success glyph. EXPECTED is typed here: the glyph's
+// cell padded by half of 21 − 20, its middle on the message's first line, and the Title at the row's top on both members.
+{
+  const shipped = componentDefs.find((d) => d.id === 'title')!, toast = componentDefs.find((d) => d.id === 'toast')!;
+  const says = (t: Node | undefined): string => Object.entries((t?.componentProperties ?? {}) as Record<string, { value: unknown }>).filter(([k]) => k.startsWith('title text')).map(([, v]) => String(v.value)).join();
+  const offToast = (m: Node): string[] => {
+    const t = at(m, 'content', 'titleCell', 'title'), cell = at(m, 'content', 'glyphCell'), glyph = at(m, 'content', 'glyphCell', 'successGlyph'), success = /intent=success/.test(String(m.name));
+    if (t?.type !== 'INSTANCE' || says(t) !== 'Status message' || (t.mainComponent as Node | undefined)?.name !== 'ramp=body, weight=regular, surface=inverse, size=small') return [`${String(m.name)}: the message is ${String(t?.type)} ${String((t?.mainComponent as Node | undefined)?.name)} "${says(t)}"`];
+    if (success !== !!glyph || success !== !!cell) return [`${String(m.name)}: ${glyph ? 'a glyph' : 'no glyph'}`];
+    const top = yIn(t, m) - yIn(at(m, 'content')!, m), mid = glyph && yIn(glyph, m) + (glyph.height as number) / 2, line = yIn(t, m) + MESSAGE_LINE / 2;
+    return [...(near(top, 0) && near(t.height, MESSAGE_LINE) ? [] : [`${String(m.name)}: the message is ${String(t.height)}px tall, ${top}px down`]),
+      ...(!cell || near(cell.paddingTop, (MESSAGE_LINE - GLYPH) / 2) ? [] : [`${String(m.name)}: the glyph's cell pads ${String(cell.paddingTop)}`]), ...(mid === undefined || near(mid, line) ? [] : [`${String(m.name)}: glyph middle ${mid}, first line's ${line}`])];
+  };
+  for (const [name, build] of EXECUTORS) {
+    const f = file([shipped, toast], ['icon/close']);
+    const misses = [...await build(f, shipped), ...await build(f, toast)], members = (f.set('toast')?.children as Node[] | undefined) ?? [], off = members.flatMap(offToast);
+    ok(members.length === 2 && misses.length === 0 && off.length === 0, `#2456 toast/drawn (${name}): both variants hold the shared Title reading "Status message", the success glyph centered on its first line (${members.length} members${list([...misses, ...off])})`);
+  }
+  // A file that holds the Toast built before, whose message was its own text.
+  const old = async (holdsTitle: boolean) => {
+    const f = file([shipped, toastOwnText, toast], ['icon/close']);
+    if (holdsTitle) await applyComponentPlan(plansOf(shipped), f.api);
+    await applyComponentPlan(plansOf(toastOwnText), f.api);
+    return f;
+  };
+  const f = await old(true), kept = () => (f.set('toast').children as Node[]).map((m) => [m, at(m, 'content'), at(m, 'content', 'glyphCell'), at(m, 'content', 'glyphCell', 'successGlyph'), at(m, 'controls', 'action'), at(m, 'controls', 'close')].map((n) => String(n?.id)).join()).join(' | ');
+  const before = kept(), u = await update(f, 'toast', plansOf(toast)), off = (f.set('toast').children as Node[]).flatMap(offToast);
+  ok(u.pre.counts.update === 2 && applyVerdict(u.res).ok && u.faults.length === 0 && off.length === 0 && kept() === before, `#2456 toast/older file: one Update gives both variants the Title, and every other layer keeps its id (${JSON.stringify(u.pre.counts)}${list([...u.faults, ...off])})`);
+  ok(u.post.counts.current === 2 && u.post.handEdits.length === 0 && !u.post.updatesOff, `#2456 toast/older file, next check: both read current, no edit is listed and updates stay on (${JSON.stringify(u.post.counts)})`);
+  // The same file from before Title shipped: Update builds no other component, so it says what to build and writes nothing.
+  const g = await old(false), own = (): string => (g.set('toast').children as Node[]).map((m) => at(m, 'content', 'message')).map((n) => `${String(n?.type)} ${String(n?.id)}`).join(), was = own();
+  await update(g, 'toast', plansOf(toast)).catch(() => undefined);
+  const pre = (await previewUpdate(g.host as unknown as UpdateHost, [{ def: 'toast', plans: plansOf(toast) }])).sets[0];
+  ok(pre.blockers.join() === 'Not in this file: title. Build title first, then run Update file again' && own() === was && was.startsWith('TEXT '),
+    `#2456 toast/no Title in the file: Update names Title as what to build first and leaves the message as it was (${pre.blockers.join('; ')})`);
+}
+// LIST ITEM, THE SECOND SHIPPED HOST, and List, which nests it. EXPECTED is typed in `ITEM`: on all 12 members the text is a
+// Title at body, regular and the item's size, exposed, starting at the marker column's edge, with the marker's middle on its
+// first line, and the item as tall as the taller of the two.
+{
+  const px = Object.fromEntries([['icon/size/2xs', 16], ['icon/size/sm', 20], ['icon/size/md', 24], ['icon/size/lg', 32], ['space/0', 0], ['space/050', 4], ['space/075', 6], ['space/100', 8], ['space/150', 12], ['space/200', 16], ['space/250', 20], ['space/300', 24], ['space/400', 32], ['space/500', 40], ['space/600', 48],
+    ['type/body/xs/line-box', 18], ['control/size/sm/line-box', 21], ['control/size/md/line-box', 24], ['control/size/lg/line-box', 27]] as [string, number][]);
+  const styles = Object.values(ITEM);
+  const lines = { metrics: Object.fromEntries(styles.map((x) => [x.style, { fontSize: x.font, lineHeight: { unit: 'PIXELS' as const, value: x.line } }])), box: Object.fromEntries(styles.map((x) => [x.style, x.line])), px };
+  const defs = ['title', 'list-item', 'list'].map((id) => componentDefs.find((d) => d.id === id)!), [shipped, item, whole] = defs;
+  const fresh = (): File => file([shipped, listItemOwnText, item, whole], ['icon/check'], { ...lines, live: true });
+  const prop = (n: Node | undefined, name: string): string => Object.entries((n?.componentProperties ?? {}) as Record<string, { value: unknown }>).filter(([k]) => k.startsWith(name)).map(([, v]) => String(v.value)).join();
+  const coordOf = (m: Node): Record<string, string> => Object.fromEntries(String(m.name).split(', ').map((x) => x.split('=')));
+  const PART: Record<string, string> = { unordered: 'bullet', ordered: 'number', icon: 'icon' };
+  const offItem = (m: Node): string[] => {
+    const { type, size } = coordOf(m), want = ITEM[size], box = at(m, 'markerBox'), mark = at(m, 'markerBox', PART[type]), t = at(m, 'textCell', 'title');
+    const main = coordOf((t?.mainComponent as Node | undefined) ?? ({ name: '' } as Node));
+    if (t?.type !== 'INSTANCE' || prop(t, 'title text') !== 'List item' || !box || !mark || main.ramp !== 'body' || main.weight !== 'regular' || main.surface !== 'default' || main.size !== size) return [`${String(m.name)}: the text is ${String(t?.type)} ${JSON.stringify(main)} "${prop(t, 'title text')}"`];
+    const tall = type === 'icon' ? Math.max(want.icon, want.line) : want.line, mid = type === 'icon' ? yIn(box, m) + (box.paddingTop as number ?? 0) + want.icon / 2 : yIn(mark, m) + (type === 'ordered' ? want.line : want.bullet) / 2, line = yIn(t, m) + want.line / 2;
+    return [
+      ...(t.isExposedInstance === true ? [] : [`${String(m.name)}: the Title is not exposed`]),
+      ...(near(mid, line) ? [] : [`${String(m.name)}: marker middle ${mid}, first line's ${line}`]),
+      ...(near(box.width, type === 'icon' ? want.iconColumn : want.column) ? [] : [`${String(m.name)}: a marker column ${String(box.width)}px wide`]),
+      ...(near(m.height, tall) ? [] : [`${String(m.name)}: ${String(m.height)}px tall, not ${tall}`]),
+    ];
+  };
+  /** Each List member's three items: List item's own member at the list's type and size, and the numbers 1 to 3. */
+  const offList = (m: Node): string[] => {
+    const rows = ['item1', 'item2', 'item3'].map((n) => at(m, 'items', n));
+    const bad = rows.filter((r, i) => r?.type !== 'INSTANCE' || JSON.stringify(Object.entries(coordOf(r.mainComponent as Node)).sort()) !== JSON.stringify(Object.entries(coordOf(m)).sort()) || prop(r, 'number') !== `${i + 1}.`);
+    return bad.length ? [`${String(m.name)}: ${bad.map((r) => `${String(r?.name)} ${String((r?.mainComponent as Node | undefined)?.name)} ${prop(r, 'number')}`).join(', ')}`] : [];
+  };
+  for (const [name, build] of EXECUTORS) {
+    const f = fresh(), misses = [...await build(f, shipped), ...await build(f, item), ...await build(f, whole)];
+    const items = (f.set('list-item')?.children as Node[] | undefined) ?? [], lists = (f.set('list')?.children as Node[] | undefined) ?? [], off = [...items.flatMap(offItem), ...lists.flatMap(offList)];
+    ok(items.length === 12 && lists.length === 12 && misses.length === 0 && off.length === 0, `#2456 list item/drawn (${name}): all 12 members nest the shared Title at their own size, the marker centered on its first line, and List's 12 hold them (${items.length} and ${lists.length} members${list([...misses, ...off])})`);
+  }
+  // A file that holds the List item and List built before: one Update over both, as Update file runs it.
+  const targetsNow = [{ def: 'list-item', plans: plansOf(item) }, { def: 'list', plans: plansOf(whole) }] as UpdateTarget[];
+  const old = async (holdsTitle = true): Promise<File> => {
+    const f = fresh();
+    for (const d of [...(holdsTitle ? [shipped] : []), listItemOwnText, whole]) { const r = await applyComponentPlan(plansOf(d), f.api); if (r.misses.length) throw new Error(`premise: ${r.misses[0]}`); }
+    return f;
+  };
+  const both = async (f: File, more: object = {}) => {
+    const pre = await previewUpdate(f.host as unknown as UpdateHost, targetsNow);
+    const res = await applyUpdate(f.host, f.api, targetsNow, previewHashOf(pre), more as never);
+    return { pre, res, post: (await previewUpdate(f.host as unknown as UpdateHost, targetsNow)).sets };
+  };
+  const ids = (f: File): string => ['list-item', 'list'].flatMap((s) => [f.set(s), ...(f.set(s).children as Node[]).flatMap((m) => [m, at(m, 'markerBox'), ...Object.values(PART).map((p) => at(m, 'markerBox', p)), at(m, 'textCell'), ...['item1', 'item2', 'item3'].map((n) => at(m, 'items', n))])]).map((n) => String(n?.id)).join();
+  const settled = (post: { counts: { current: number }; handEdits: unknown[]; updatesOff?: unknown }[]): boolean => post.length === 2 && post.every((p) => p.counts.current === 12 && !p.handEdits.length && !p.updatesOff);
+  {
+    const f = await old(), before = ids(f), u = await both(f), off = [...(f.set('list-item').children as Node[]).flatMap(offItem), ...(f.set('list').children as Node[]).flatMap(offList)];
+    ok(u.pre.sets[0].counts.update === 12 && applyVerdict(u.res).ok && !u.res.outcomes.some((o) => o.skipped.length || o.kept.length || o.turnedOff || o.misses.length) && off.length === 0 && ids(f) === before,
+      `#2456 list item/older file: one Update gives all 12 variants the Title, List's items follow, and every other layer keeps its id (${applyVerdict(u.res).headline}; ${JSON.stringify(u.pre.sets.map((p) => p.counts))}${list(off)})`);
+    ok(settled(u.post), `#2456 list item/older file, next check: both sets read 12 current, no edit is listed and updates stay on (${JSON.stringify(u.post.map((p) => [p.counts, p.handEdits.slice(0, 1), p.updatesOff ?? null]))})`);
+    ok(applyVerdict(u.res).lines.some((l) => l.includes('"label"')) || previewVerdict(u.pre).lines.join().includes('"label"'), '#2456 list item/older file: the check or the result names the `label` property that goes');
+  }
+  {
+    const f = await old(false), was = (f.set('list-item').children as Node[]).map((m) => String(at(m, 'textCell', 'label')?.id)).join();
+    const pre = (await previewUpdate(f.host as unknown as UpdateHost, targetsNow)).sets[0];
+    await both(f).catch(() => undefined);
+    ok(pre.blockers.join() === 'Not in this file: title. Build title first, then run Update file again' && (f.set('list-item').children as Node[]).map((m) => String(at(m, 'textCell', 'label')?.id)).join() === was,
+      `#2456 list item/no Title in the file: Update names Title as what to build first and leaves every text as it was (${pre.blockers.join('; ')})`);
+  }
+  // THE SET'S DEFAULT WORDS CHANGED: they go with the property, as an ordinary update resets them (#5929), so the result says
+  // so and a version is saved first.
+  {
+    const f = await old(), set = f.set('list-item'), key = Object.keys(set.componentPropertyDefinitions as object).find((k) => k.startsWith('label#'))!;
+    (set.editComponentProperty as (k: string, v: { defaultValue: string }) => string)(key, { defaultValue: 'One rule' });
+    const u = await both(f), said = applyVerdict(u.res).lines;
+    ok(said.some((l) => l.includes('1 property removed, with its value on every instance: "label"')) && said.some((l) => l.startsWith('Saved a version first')),
+      `#2456 list item/default words changed on the set: the result names the property that went with its value, and a version was saved first (${said.join(' | ').slice(0, 300)})`);
+  }
+  // EDITED BY HAND ON THE SET. Each edit is still on its node, or the run names it: nothing goes without a word. A variant with
+  // an edit anywhere is left whole, the existing rule where an update changes a variant's layers.
+  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  for (const [what, path, write] of [
+    ['a recolored text', ['textCell', 'label'], (n: Node) => { n.fills = RED; }],
+    ['a hidden text', ['textCell', 'label'], (n: Node) => { n.visible = false; }],
+    ['a recolored bullet', ['markerBox', 'bullet'], (n: Node) => { n.fills = RED; }],
+    ['a recolored item', [], (n: Node) => { n.fills = RED; }],
+  ] as [string, string[], (n: Node) => void][]) {
+    const f = await old(), m = (f.set('list-item').children as Node[])[0], node = at(m, ...path)!, id = String(node.id);
+    write(node);
+    const look = JSON.stringify([node.fills, node.visible]), u = await both(f), o = u.res.outcomes.find((x) => x.def === 'list-item')!, now = at(m, ...path);
+    const said = applyVerdict(u.res).lines;
+    ok(u.pre.sets[0].handEdits.some((h) => h.member === m.name) && String(now?.id) === id && JSON.stringify([now?.fills, now?.visible]) === look && o.updated.length === 11 && o.skipped.map((k) => k.member).join() === m.name && !!o.turnedOff
+      && said.some((l) => l.startsWith(`list-item: ${String(m.name)} kept as you edited it`)) && said.some((l) => l.startsWith('Saved a version first')),
+      `#2456 list item/hand edit, ${what}: the check lists it, the other 11 variants get the Title, and that one is left whole and named, with the set's updates turned off (${o.updated.length} updated; ${said.find((l) => l.includes('kept as you edited it')) ?? 'not said'})`);
+  }
+  // EDITED BY HAND ON AN ITEM INSIDE THE LIST SET. The text layer the item inherits is the one List item's update takes away, so
+  // List item waits, the run names the List variant, and the words stay. Expected: nothing in List item is written, however
+  // often it runs, until the text is reset. Mutation: `itemEditsHeld` not asked in the check and the apply → `edited in List`.
+  const textOf = (f: File, n = 0): Node => ((at((f.set('list').children as Node[])[n], 'items', 'item1')!.findAll as (p: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT' && x.name === 'label'))[0];
+  const titledIn = (f: File): number => (f.set('list-item').children as Node[]).filter((m) => at(m, 'textCell', 'title')).length;
+  for (const [what, write, reads, undo] of [
+    ['typed words', (f) => { const i = at((f.set('list').children as Node[])[0], 'items', 'item1')!; (i.setProperties as (v: object) => void)({ [Object.keys(i.componentProperties as object).find((k) => k.startsWith('label'))!]: 'Our own words' }); }, (t) => t.characters === 'Our own words',
+      (f) => { const i = at((f.set('list').children as Node[])[0], 'items', 'item1')!; (i.setProperties as (v: object) => void)({ [Object.keys(i.componentProperties as object).find((k) => k.startsWith('label'))!]: 'List item' }); }],
+    ['a recolored text', (f) => { textOf(f).fills = RED; }, (t) => JSON.stringify(t.fills) === JSON.stringify(RED), (f) => { delete textOf(f)._ink; }],
+    ['a hidden text', (f) => { textOf(f).visible = false; }, (t) => t.visible === false, (f) => { delete textOf(f)._shown; }],
+  ] as [string, (f: File) => void, (t: Node) => boolean, (f: File) => void][]) {
+    const f = await old(), member = String((f.set('list').children as Node[])[0].name);
+    write(f);
+    const premise = reads(textOf(f)), runs = [await both(f), await both(f)];
+    const waits = runs.map((u) => u.res.outcomes.find((o) => o.def === 'list-item')?.refused ?? 'not held');
+    ok(premise && runs.every((u) => u.pre.sets[0].blockers.length === 1) && waits.every((w) => w.startsWith('It waits, because it would lose text edited by hand') && w.includes(`list: ${member}.`)) && titledIn(f) === 0 && reads(textOf(f)),
+      `#2456 list item/edited in List, ${what}: two runs with Keep leave List item as it was and name the List variant, and the edit is still there (${waits[1].slice(0, 160)})`);
+    undo(f);
+    const u = await both(f);
+    ok(titledIn(f) === 12 && applyVerdict(u.res).ok && !u.res.outcomes.some((o) => o.refused), `#2456 list item/edited in List, ${what}, reset: the next run gives all 12 variants the Title (${titledIn(f)}; ${applyVerdict(u.res).headline})`);
+  }
+  {
+    // CLOSED PART-WAY, then an item edited whose variant still has its own text: the rest wait, and the words stay.
+    const f = await old(), cell = at((f.set('list-item').children as Node[])[6], 'textCell')!, was = [cell.appendChild, cell.insertChild];
+    cell.appendChild = cell.insertChild = () => { throw new Error('closed'); };
+    await both(f).catch(() => undefined);
+    [cell.appendChild, cell.insertChild] = was as [Node['appendChild'], Node['insertChild']];
+    const part = titledIn(f), lists = f.set('list').children as Node[], left = lists.findIndex((m) => !!at((f.set('list-item').children as Node[]).find((x) => x.name === (at(m, 'items', 'item1')!.mainComponent as Node).name), 'textCell', 'label'));
+    if (left >= 0) textOf(f, left).fills = RED;
+    const u = await both(f), held = u.res.outcomes.find((o) => o.def === 'list-item')?.refused ?? 'not held';
+    ok(part > 0 && part < 12 && held.includes(String(lists[left]?.name)) && titledIn(f) === part && JSON.stringify(textOf(f, left)?.fills) === JSON.stringify(RED),
+      `#2456 list item/edited in List after a stop: with ${part} of 12 variants done, the other ${12 - part} wait and the edit stays (${held.slice(0, 120)})`);
+  }
+  {
+    // EDITED BETWEEN THE CHECK AND THE WRITE: the run reads the items again before List item is written.
+    const f = await old();
+    let edited = false;
+    const u = await both(f, { progress: () => undefined, stop: () => { if (!edited) { edited = true; textOf(f).fills = RED; } return false; } });
+    ok(edited && u.pre.sets[0].blockers.length === 0 && !!u.res.outcomes.find((o) => o.def === 'list-item')?.refused && titledIn(f) === 0 && JSON.stringify(textOf(f).fills) === JSON.stringify(RED),
+      `#2456 list item/edited in List while the update starts: List item is left as it was, and the edit stays (${u.res.outcomes.find((o) => o.def === 'list-item')?.refused?.slice(0, 80) ?? 'not held'})`);
   }
 }
 // THE SHIPPED USERS, in a file the revision before this one built: nothing they draw moved, so neither comes due.

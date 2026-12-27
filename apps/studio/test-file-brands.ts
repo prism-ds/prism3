@@ -56,7 +56,7 @@ console.log('\n1. Add a brand: a copy of the main brand\'s Light');
   ok(J(FB.addedBrands()) === '[]', '#4472 list: a file with one brand has no added brand');
   // Light holds a pick by palette name, so the copy has something to re-point.
   const step = store.theme.palettes.find((p) => p.palette === 'primary')!.steps[7]!.key;
-  store.brandState.overrides = { ...(store.brandState.overrides ?? {}), light: { ...(store.brandState.overrides?.light ?? {}), 'text.link.default': { palette: 'primary', step } } } as never;
+  store.brandState.overrides = { ...(store.brandState.overrides ?? {}), light: { ...(store.brandState.overrides?.light ?? {}), 'text.link.rest': { palette: 'primary', step } } } as never;
   store.brandState.surfaces = { ...(store.brandState.surfaces ?? {}), dark: { base: 800 } } as never;
   store.rebuild();
   const slug = FB.addBrandCopy('Prism3');
@@ -64,8 +64,8 @@ console.log('\n1. Add a brand: a copy of the main brand\'s Light');
   ok(slug === 'brand-2' && J(FB.addedBrands()) === '["brand-2"]' && store.lastError === null, `#4472 copy: added as brand-2, and the engine takes it (${slug}, ${store.lastError})`);
   ok(J(names()) === J([...own, 'brand-2-primary', ...own.map((n) => `brand-2-${n}`)]), `#4472 copy: it has its own copy of each of the main brand's colors (${names()})`);
   ok(colors(store.brandState, 'brand-2-light') === colors(store.brandState, 'light'), '#4472 copy: its Light shows the main brand\'s Light, role for role');
-  const pick = (store.brandState.overrides as Record<string, Record<string, { palette: string }>>)['brand-2-light']!['text.link.default']!.palette;
-  ok(pick === 'brand-2-primary' && (store.brandState.overrides as Record<string, Record<string, { palette: string }>>).light!['text.link.default']!.palette === 'primary',
+  const pick = (store.brandState.overrides as Record<string, Record<string, { palette: string }>>)['brand-2-light']!['text.link.rest']!.palette;
+  ok(pick === 'brand-2-primary' && (store.brandState.overrides as Record<string, Record<string, { palette: string }>>).light!['text.link.rest']!.palette === 'primary',
     `#4472 copy: its picks name its own colors, and Light's stay Light's (${pick})`);
   // The dark: stored, so it can be edited, and the very one the engine generates for a brand with only a light.
   const lightOnly = structuredClone(store.brandState) as BrandInput & Record<string, any>;

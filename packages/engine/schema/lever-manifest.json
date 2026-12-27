@@ -534,10 +534,6 @@
         {
           "value": 70,
           "label": "70%"
-        },
-        {
-          "value": 80,
-          "label": "80%"
         }
       ],
       "tip": "How big the dot in a selected radio is, as a share of the radio. Default is half.",

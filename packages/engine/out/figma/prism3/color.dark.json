@@ -461,27 +461,6 @@
       }
     },
     {
-      "name": "pds3/color/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.45490196347236633,
-        "g": 0.4627451002597809,
-        "b": 0.47058823704719543,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/dark/color/text/tertiary"
-      },
-      "codeSyntax": {
-        "WEB": "var(--pds3-color-text-tertiary)"
-      }
-    },
-    {
       "name": "pds3/color/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -692,12 +671,12 @@
       }
     },
     {
-      "name": "pds3/color/text/link/default",
+      "name": "pds3/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.4000000059604645,
         "g": 0.6313725709915161,
@@ -706,10 +685,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/dark/color/text/link/default"
+        "name": "pds3/brand/dark/color/text/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-text-link-default)"
+        "WEB": "var(--pds3-color-text-link-rest)"
       }
     },
     {
@@ -1293,13 +1272,13 @@
       }
     },
     {
-      "name": "pds3/color/icon/link/default",
+      "name": "pds3/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.4000000059604645,
         "g": 0.6313725709915161,
@@ -1308,10 +1287,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/dark/color/icon/link/default"
+        "name": "pds3/brand/dark/color/icon/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-icon-link-default)"
+        "WEB": "var(--pds3-color-icon-link-rest)"
       }
     },
     {
@@ -2867,7 +2846,33 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Neutral hover tinted wash — the neutral fill at 50% over the page",
+      "description": "Neutral hover tinted wash — the neutral fill at 30% (40% in dark and hc-dark) over the page",
+      "value": {
+        "r": 0.1725490242242813,
+        "g": 0.1725490242242813,
+        "b": 0.18039216101169586,
+        "a": 0.4000000059604645
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/color/interactive/neutral/fill/rest"
+      },
+      "aliasOpacity": {
+        "value": 40,
+        "name": "pds3/opacity/40"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/subtle-fill/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed tinted wash — the neutral fill at 40% (50% in dark and hc-dark) over the page",
       "value": {
         "r": 0.1725490242242813,
         "g": 0.1725490242242813,
@@ -2881,32 +2886,6 @@
       "aliasOpacity": {
         "value": 50,
         "name": "pds3/opacity/50"
-      },
-      "codeSyntax": {
-        "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-hover)"
-      }
-    },
-    {
-      "name": "pds3/color/interactive/neutral/subtle-fill/pressed",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "FRAME_FILL",
-        "SHAPE_FILL"
-      ],
-      "description": "Neutral pressed tinted wash — the neutral fill at 60% over the page",
-      "value": {
-        "r": 0.1725490242242813,
-        "g": 0.1725490242242813,
-        "b": 0.18039216101169586,
-        "a": 0.6000000238418579
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/color/interactive/neutral/fill/rest"
-      },
-      "aliasOpacity": {
-        "value": 60,
-        "name": "pds3/opacity/60"
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-subtle-fill-pressed)"
@@ -3791,27 +3770,6 @@
       }
     },
     {
-      "name": "pds3/color/inverse/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.501960813999176,
-        "g": 0.5098039507865906,
-        "b": 0.5176470875740051,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/dark/color/inverse/text/tertiary"
-      },
-      "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-text-tertiary)"
-      }
-    },
-    {
       "name": "pds3/color/inverse/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -3917,12 +3875,12 @@
       }
     },
     {
-      "name": "pds3/color/inverse/text/link/default",
+      "name": "pds3/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0,
         "g": 0.3764705955982208,
@@ -3931,10 +3889,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/dark/color/inverse/text/link/default"
+        "name": "pds3/brand/dark/color/inverse/text/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-text-link-default)"
+        "WEB": "var(--pds3-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4387,13 +4345,13 @@
       }
     },
     {
-      "name": "pds3/color/inverse/icon/link/default",
+      "name": "pds3/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0,
         "g": 0.3764705955982208,
@@ -4402,10 +4360,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/dark/color/inverse/icon/link/default"
+        "name": "pds3/brand/dark/color/inverse/icon/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-icon-link-default)"
+        "WEB": "var(--pds3-color-inverse-icon-link-rest)"
       }
     },
     {

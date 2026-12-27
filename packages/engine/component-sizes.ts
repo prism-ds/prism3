@@ -82,7 +82,7 @@ export const SIZE_PARTS: Record<string, string> = {
 export const SIZE_DERIVED: Record<string, 'all' | 'nests' | readonly string[]> = {
   badge: 'all',
   skeleton: 'all',
-  // #2456: no component nests Title yet, so `nests` would leave it medium alone. Held for the owner (Q-TR12).
+  // #2456: Title keeps its four sizes whatever its hosts keep (Q-TR12 A as built, held for the owner).
   title: 'all',
   spinner: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral'],
   'field-label': 'nests',
@@ -264,9 +264,9 @@ export const narrowSizes = (def: ComponentDef, sizes: readonly string[], nestedO
     const { leastHeight, minHeightPx, ...rest } = whole;
     const held = Object.fromEntries(Object.entries({ leastHeight, minHeightPx }).flatMap(([k, r]) => { const left = pick(r); return left && Object.keys(left).length ? [[k, left]] : []; }));
     const part = leastHeight || minHeightPx ? { ...rest, ...held } as PartDef : whole;
-    const b = (part as { builtSize?: { axis: string; widths: Record<string, unknown>; heights?: Record<string, number> } }).builtSize;
+    const b = (part as { builtSize?: { axis: string; widths: Record<string, unknown>; heights?: Record<string, number>; lock?: readonly string[] } }).builtSize;
     if (!b || b.axis !== 'size') return [n, part];
-    return [n, { ...part, builtSize: { ...b, widths: pick(b.widths)!, ...(b.heights ? { heights: pick(b.heights) } : {}) } }];
+    return [n, { ...part, builtSize: { ...b, widths: pick(b.widths)!, ...(b.heights ? { heights: pick(b.heights) } : {}), ...(b.lock ? { lock: b.lock.filter((v) => keep.includes(v)) } : {}) } }];
   }));
   return {
     ...def,

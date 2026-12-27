@@ -461,27 +461,6 @@
       }
     },
     {
-      "name": "hds/color/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.5137255191802979,
-        "g": 0.5058823823928833,
-        "b": 0.4941176474094391,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/450"
-      },
-      "codeSyntax": {
-        "WEB": "var(--hds-color-text-tertiary)"
-      }
-    },
-    {
       "name": "hds/color/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -692,12 +671,12 @@
       }
     },
     {
-      "name": "hds/color/text/link/default",
+      "name": "hds/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
         "g": 0.4000000059604645,
@@ -709,7 +688,7 @@
         "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
-        "WEB": "var(--hds-color-text-link-default)"
+        "WEB": "var(--hds-color-text-link-rest)"
       }
     },
     {
@@ -1293,13 +1272,13 @@
       }
     },
     {
-      "name": "hds/color/icon/link/default",
+      "name": "hds/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
         "g": 0.4000000059604645,
@@ -1311,7 +1290,7 @@
         "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
-        "WEB": "var(--hds-color-icon-link-default)"
+        "WEB": "var(--hds-color-icon-link-rest)"
       }
     },
     {
@@ -3715,27 +3694,6 @@
       }
     },
     {
-      "name": "hds/color/inverse/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.41960784792900085,
-        "g": 0.40784314274787903,
-        "b": 0.3960784375667572,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/neutral/550"
-      },
-      "codeSyntax": {
-        "WEB": "var(--hds-color-inverse-text-tertiary)"
-      }
-    },
-    {
       "name": "hds/color/inverse/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -3841,12 +3799,12 @@
       }
     },
     {
-      "name": "hds/color/inverse/text/link/default",
+      "name": "hds/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.16470588743686676,
         "g": 0.5607843399047852,
@@ -3858,7 +3816,7 @@
         "name": "hds/core/palette/primary/450"
       },
       "codeSyntax": {
-        "WEB": "var(--hds-color-inverse-text-link-default)"
+        "WEB": "var(--hds-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4311,13 +4269,13 @@
       }
     },
     {
-      "name": "hds/color/inverse/icon/link/default",
+      "name": "hds/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.16470588743686676,
         "g": 0.5607843399047852,
@@ -4329,7 +4287,7 @@
         "name": "hds/core/palette/primary/450"
       },
       "codeSyntax": {
-        "WEB": "var(--hds-color-inverse-icon-link-default)"
+        "WEB": "var(--hds-color-inverse-icon-link-rest)"
       }
     },
     {

@@ -5192,51 +5192,6 @@
         }
       ]
     },
-    "text.tertiary": {
-      "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
-      "mode_overrides": {
-        "light": "{pds3.core.palette.neutral.450}",
-        "dark": "{pds3.core.palette.neutral.500}",
-        "hc-light": "{pds3.core.palette.neutral.550}",
-        "hc-dark": "{pds3.core.palette.neutral.400}",
-        "brand-b-light": "{pds3.core.palette.neutral.450}",
-        "brand-b-dark": "{pds3.core.palette.neutral.500}",
-        "brand-b-hc-light": "{pds3.core.palette.neutral.550}",
-        "brand-b-hc-dark": "{pds3.core.palette.neutral.400}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary",
-        "foreground.raised"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.secondary"
-      },
-      "contrast_with": [
-        {
-          "token": "background.secondary",
-          "min": "3:1",
-          "ratio": 3.17,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light, dark, brand-b-light and brand-b-dark modes, and 4.5:1 in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
-        }
-      ]
-    },
     "text.brand": {
       "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
@@ -5592,8 +5547,8 @@
         }
       ]
     },
-    "text.link.default": {
-      "$description": "Link text — default, 4.5:1 on `background.secondary`",
+    "text.link.rest": {
+      "$description": "Link text — rest, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
       "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
@@ -6217,8 +6172,8 @@
         }
       ]
     },
-    "icon.link.default": {
-      "$description": "Link icon — default, 4.5:1 on `background.secondary`",
+    "icon.link.rest": {
+      "$description": "Link icon — rest, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
       "when_to_use": "Hyperlinks and interactive icon. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
@@ -6448,49 +6403,6 @@
         }
       ]
     },
-    "inverse.text.tertiary": {
-      "$description": "Tertiary text on an inverse surface — 3:1 on `inverse.background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Content hierarchy / reading emphasis (inverse band)",
-      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.text.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `text.tertiary`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.secondary` (4.5:1). Do not use on solid or vivid fills. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. Text there needs `inverse.text.primary`, or a brand change that moves the contrast floor to include them.",
-      "mode_overrides": {
-        "light": "{pds3.core.palette.neutral.550}",
-        "dark": "{pds3.core.palette.neutral.450}",
-        "hc-light": "{pds3.core.palette.neutral.500}",
-        "hc-dark": "{pds3.core.palette.neutral.500}",
-        "brand-b-light": "{pds3.core.palette.neutral.550}",
-        "brand-b-dark": "{pds3.core.palette.neutral.450}",
-        "brand-b-hc-light": "{pds3.core.palette.neutral.500}",
-        "brand-b-hc-dark": "{pds3.core.palette.neutral.500}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.secondary"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.secondary",
-          "min": "3:1",
-          "ratio": 3.25,
-          "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light, dark, brand-b-light and brand-b-dark modes, and 4.5:1 in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
-        }
-      ]
-    },
     "inverse.text.brand": {
       "$description": "brand text — 4.5:1 on `inverse.background.secondary` and on its own tint",
       "meaning": "Brand identity (inverse band)",
@@ -6671,11 +6583,11 @@
         }
       ]
     },
-    "inverse.text.link.default": {
-      "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`",
+    "inverse.text.link.rest": {
+      "$description": "Link text on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`",
       "meaning": "Interactivity / navigation (inverse band)",
       "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 4.5:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `text.link.default`. Do not use for non-interactive text (use `inverse.text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. Text there needs `inverse.text.primary`, or a brand change that moves the contrast floor to include them.",
+      "avoid_when": "Do not use on the page; that is `text.link.rest`. Do not use for non-interactive text (use `inverse.text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. Text there needs `inverse.text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{pds3.core.palette.primary.400}",
         "dark": "{pds3.core.palette.primary.550}",
@@ -7109,11 +7021,11 @@
         }
       ]
     },
-    "inverse.icon.link.default": {
-      "$description": "Link icon on an inverse surface — default, 4.5:1 on `inverse.background.secondary`",
+    "inverse.icon.link.rest": {
+      "$description": "Link icon on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`",
       "meaning": "Interactivity / navigation (inverse band)",
       "when_to_use": "Hyperlinks and interactive icon. Clears 4.5:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 4.5:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `icon.link.default`. Do not use for non-interactive icon (use `inverse.icon.primary`). No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. An icon there needs `inverse.icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "avoid_when": "Do not use on the page; that is `icon.link.rest`. Do not use for non-interactive icon (use `inverse.icon.primary`). No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. An icon there needs `inverse.icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{pds3.core.palette.primary.400}",
         "dark": "{pds3.core.palette.primary.550}",
@@ -7907,42 +7819,42 @@
       ]
     },
     "interactive.neutral.subtle-fill.hover": {
-      "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.50`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
+      "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.30`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
       "meaning": "Interactivity / actions",
       "when_to_use": "The neutral fill at a set opacity, laid over `background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface.",
       "avoid_when": "Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`). On an inverse band, use `inverse.interactive.neutral.overlay.*`.",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.30}"
         },
         "dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.40}"
         },
         "hc-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.30}"
         },
         "hc-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.40}"
         },
         "brand-b-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.30}"
         },
         "brand-b-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.40}"
         },
         "brand-b-hc-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.30}"
         },
         "brand-b-hc-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.50}"
+          "opacity": "{pds3.opacity.40}"
         }
       },
       "tracks": [
@@ -7952,49 +7864,49 @@
         {
           "token": "interactive.neutral.text.hover",
           "min": "4.5:1",
-          "ratio": 12.82,
+          "ratio": 14.01,
           "composited_over": "background.primary",
           "requirement": "MUST keep `interactive.neutral.text.hover` at 4.5:1 or more on `interactive.neutral.subtle-fill.hover` composited over `background.primary` in light, dark, brand-b-light and brand-b-dark modes, and at 7:1 or more in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
         }
       ]
     },
     "interactive.neutral.subtle-fill.pressed": {
-      "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
+      "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.40`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
       "meaning": "Interactivity / actions",
       "when_to_use": "The neutral fill at a set opacity, laid over `background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface.",
       "avoid_when": "Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`). On an inverse band, use `inverse.interactive.neutral.overlay.*`.",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.40}"
         },
         "dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.50}"
         },
         "hc-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.40}"
         },
         "hc-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.50}"
         },
         "brand-b-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.40}"
         },
         "brand-b-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.50}"
         },
         "brand-b-hc-light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.40}"
         },
         "brand-b-hc-dark": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
-          "opacity": "{pds3.opacity.60}"
+          "opacity": "{pds3.opacity.50}"
         }
       },
       "tracks": [
@@ -12342,8 +12254,8 @@
         "color.border.focus",
         "color.foreground.brand",
         "color.icon.brand",
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.rest",
@@ -12354,8 +12266,8 @@
         "color.inverse.icon.brand",
         "color.inverse.text.brand",
         "color.text.brand",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.text.link.focused",
+        "color.text.link.rest"
       ]
     },
     "core.palette.primary.300": {
@@ -12366,17 +12278,17 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.brand",
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.foreground.brand",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
         "color.inverse.icon.link.hover",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.hover",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.hover",
@@ -12385,12 +12297,12 @@
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.rest",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.inverse.text.link.hover",
+        "color.inverse.text.link.rest",
         "color.text.brand",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.text.link.focused",
+        "color.text.link.rest"
       ]
     },
     "core.palette.primary.350": {
@@ -12414,15 +12326,15 @@
         "color.border.focus",
         "color.inverse.border.focus",
         "color.inverse.icon.brand",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand",
-        "color.inverse.text.link.default",
-        "color.inverse.text.link.focused"
+        "color.inverse.text.link.focused",
+        "color.inverse.text.link.rest"
       ]
     },
     "core.palette.primary.450": {
@@ -12459,25 +12371,25 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.brand",
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.hover",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
+        "color.inverse.text.link.rest",
         "color.text.brand",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.text.link.focused",
+        "color.text.link.rest"
       ]
     },
     "core.palette.primary.600": {
@@ -12512,9 +12424,9 @@
         "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.foreground.brand",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
         "color.inverse.icon.link.hover",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.hover",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.hover",
@@ -12524,9 +12436,9 @@
         "color.inverse.interactive.primary.on-fill",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.rest",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.inverse.text.link.hover",
+        "color.inverse.text.link.rest",
         "color.text.link.hover"
       ]
     },
@@ -12540,16 +12452,16 @@
         "color.border.focus",
         "color.foreground.brand",
         "color.icon.brand",
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
         "color.inverse.icon.brand",
         "color.inverse.text.brand",
         "color.text.brand",
-        "color.text.link.default",
         "color.text.link.focused",
+        "color.text.link.rest",
         "gradient.glow"
       ]
     },
@@ -12805,7 +12717,6 @@
         "color.disabled.text",
         "color.field.border.rest",
         "color.icon.tertiary",
-        "color.text.tertiary",
         "color.track.fill"
       ]
     },
@@ -12830,9 +12741,7 @@
         "color.inverse.field.placeholder",
         "color.inverse.icon.secondary",
         "color.inverse.icon.tertiary",
-        "color.inverse.text.secondary",
-        "color.inverse.text.tertiary",
-        "color.text.tertiary"
+        "color.inverse.text.secondary"
       ]
     },
     "core.palette.neutral.500": {
@@ -12857,8 +12766,6 @@
         "color.inverse.disabled.text",
         "color.inverse.field.border.rest",
         "color.inverse.icon.tertiary",
-        "color.inverse.text.tertiary",
-        "color.text.tertiary",
         "color.track.fill"
       ]
     },
@@ -12884,9 +12791,7 @@
         "color.inverse.icon.secondary",
         "color.inverse.icon.tertiary",
         "color.inverse.text.secondary",
-        "color.inverse.text.tertiary",
-        "color.text.secondary",
-        "color.text.tertiary"
+        "color.text.secondary"
       ]
     },
     "core.palette.neutral.600": {
@@ -13301,9 +13206,9 @@
         "color.border.focus",
         "color.foreground.brand",
         "color.icon.brand",
-        "color.icon.link.default",
         "color.icon.link.focused",
         "color.icon.link.hover",
+        "color.icon.link.rest",
         "color.interactive.primary.border.hover",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.focused",
@@ -13328,9 +13233,9 @@
         "color.inverse.text.link.hover",
         "color.inverse.text.link.pressed",
         "color.text.brand",
-        "color.text.link.default",
         "color.text.link.focused",
-        "color.text.link.hover"
+        "color.text.link.hover",
+        "color.text.link.rest"
       ]
     },
     "core.palette.brand-b-primary.300": {
@@ -13353,17 +13258,17 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.foreground.brand",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
         "color.inverse.icon.link.hover",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.hover",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.hover",
@@ -13373,11 +13278,11 @@
         "color.inverse.interactive.primary.on-fill",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.rest",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.inverse.text.link.hover",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.inverse.text.link.rest",
+        "color.text.link.focused",
+        "color.text.link.rest"
       ]
     },
     "core.palette.brand-b-primary.400": {
@@ -13400,15 +13305,15 @@
       "aliased_by": [
         "color.inverse.border.focus",
         "color.inverse.icon.brand",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand",
-        "color.inverse.text.link.default",
-        "color.inverse.text.link.focused"
+        "color.inverse.text.link.focused",
+        "color.inverse.text.link.rest"
       ]
     },
     "core.palette.brand-b-primary.500": {
@@ -13437,8 +13342,8 @@
         "color.border.focus",
         "color.foreground.brand",
         "color.icon.brand",
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.hover",
@@ -13450,18 +13355,18 @@
         "color.inverse.border.focus",
         "color.inverse.foreground.brand",
         "color.inverse.icon.brand",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
+        "color.inverse.text.link.rest",
         "color.text.brand",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.text.link.focused",
+        "color.text.link.rest"
       ]
     },
     "core.palette.brand-b-primary.600": {
@@ -13478,14 +13383,14 @@
         "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.foreground.brand",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
+        "color.inverse.text.link.rest",
         "gradient.brand"
       ]
     },
@@ -13499,9 +13404,9 @@
         "color.border.focus",
         "color.foreground.brand",
         "color.icon.brand",
-        "color.icon.link.default",
         "color.icon.link.focused",
         "color.icon.link.hover",
+        "color.icon.link.rest",
         "color.interactive.primary.border.hover",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.hover",
@@ -13518,9 +13423,9 @@
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.text.link.hover",
         "color.text.brand",
-        "color.text.link.default",
         "color.text.link.focused",
-        "color.text.link.hover"
+        "color.text.link.hover",
+        "color.text.link.rest"
       ]
     },
     "core.palette.brand-b-primary.700": {

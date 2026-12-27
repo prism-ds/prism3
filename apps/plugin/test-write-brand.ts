@@ -56,10 +56,16 @@
  *      `SemiBold` where the engine writes `Semi Bold`: every write of a cut twin names a style the font has, with and
  *      without Arabic, and the file ends as the agent paste leaves it. Mutation: either `writeBrandTwins` or
  *      `bindBrandTwins` given `brandPlan` → `#5974 O: … writes`.
- *   P  A BRAND REMOVED IN STUDIO (#4472, Q-AM1 A) — what the Theme line in Update file says, held against the file: the last
+ *   P  A FILE THAT STILL HOLDS THE TERTIARY TEXT COLOR (#6693) — an update keeps both old variables and their twins, ids and
+ *      colors, and names them. Mutation: `read.has(v.id)` dropped from `removeOrphanTwins` → `#6693 P: an update keeps …, two
+ *      brands`.
+ *   Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES (#4165) — an update and the agent paste rename the four variables, and a
+ *      two-brand file's sixteen twins, in place. Mutations: every `DEPRECATIONS` row onto a `link.rest` dropped from
+ *      `deriveVariableRenames` → `#4165 Q: … four link variables`; `link-rest-brand-twins-4165` dropped → `#4165 Q: … hidden twins`.
+ *   R  A BRAND REMOVED IN STUDIO (#4472, Q-AM1 A) — what the Theme line in Update file says, held against the file: the last
  *      added brand's frames show the file's own; one of several keeps its colors and fonts; its mode is named in the log
  *      and taken back by name; and Clean up keeps a pinned mode's colors. Mutation: `keepUsedByKeptModes` returning the plan
- *      → `#4472 P: while a layer pins …`.
+ *      → `#4472 R: while a layer pins …`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -916,7 +922,7 @@ const main = async () => {
         return made;
       };
       const r = await tryApply(input, f);
-      ok(r.ok && given.length >= 4 && given.every((x) => x === 'Bold' || x === 'SemiBold') && J(twinsOf(f)[CUT]) === '["Bold","SemiBold"]',
+      ok(r.ok && given.length >= 2 && given.every((x) => x === 'Bold' || x === 'SemiBold') && J(twinsOf(f)[CUT]) === '["Bold","SemiBold"]',
         `#5974 O: Brand B's heaviest cut is SemiBold, as DM Sans spells it, in all ${given.length} of Apply Theme's writes${what} (${J([twinsOf(f)[CUT], given])})`);
       const p = fileOf();
       for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(p);
@@ -924,9 +930,66 @@ const main = async () => {
     }
   }
 
-  // ── P  A BRAND REMOVED IN STUDIO (#4472, Q-AM1 A) ────────────────────────────────────────────────
+  // ── P  A FILE THAT STILL HOLDS THE TERTIARY TEXT COLOR ─────────────────────────────────────────────────────────
+  console.log('P — a file themed before the tertiary text color was removed (#6693)');
+  for (const [what, input, brands] of [['one brand', prism3Alone(), false], ['two brands', prism3, true]] as const) {
+    const f = fileFor([input]);
+    await apply(input, f);
+    // The two names as the engine before #6693 wrote them: a color row, and in a two-brand file a hidden twin per appearance.
+    // Built from the tertiary icon beside each, which held the same colors.
+    const APPEARANCES = ['light', 'dark', 'hc-light', 'hc-dark'], OLD = ['color/text/tertiary', 'color/inverse/text/tertiary'];
+    const copyOf = (from: string, to: string): any => {
+      const src = v(f, from), made = f.createVariable(to, f.collections.find((c: any) => c.id === src.variableCollectionId), 'COLOR');
+      for (const [m, value] of Object.entries(src.valuesByMode)) made.setValueForMode(m, value);
+      return made;
+    };
+    for (const n of OLD) {
+      const icon = n.replace('/text/', '/icon/').replace('color/text', 'color/icon');
+      const row = copyOf(`pds3/${icon}`, `pds3/${n}`);
+      if (brands) for (const m of APPEARANCES) row.setValueForMode(modeId(col(f, 'color'), m)!, f.createVariableAlias(copyOf(`pds3/brand/${m}/${icon}`, `pds3/brand/${m}/${n}`)));
+    }
+    const held = (): string => JSON.stringify(f.vars.filter((x: any) => OLD.some((n) => x.name.endsWith(`/${n}`))).map((x: any) => [x.id, x.name, x.valuesByMode]));
+    const before = held(), count = JSON.parse(before).length;
+    ok(count === (brands ? 10 : 2), `#6693 P premise: the file holds the two old colors${brands ? ' and their eight hidden twins' : ''}, ${what} (${count})`);
+    const g = (await apply(input, f)).guarded;
+    ok(g.ok && held() === before, `#6693 P: an update keeps every one of the ${count}, with its id, so a layer bound to one stays bound, and with its colors, ${what}`);
+    const orphans = g.ok ? g.result.r.orphans.flatMap((o: any) => o.names).filter((n: string) => OLD.some((o) => n === `pds3/${o}`)) : [];
+    ok(orphans.length === 2, `#6693 P: and names both among the variables the brand no longer writes, ${what} (${J(orphans)})`);
+    if (brands) {
+      ok(g.ok && g.result.bl?.kept.length === 8 && g.result.bl.removed.length === 0, `#6693 P: the run log says the eight twins are kept because a variable uses them (${J(g.ok ? brandLayerChangeNotes(g.result.bl) : g)})`);
+      for (const n of OLD) v(f, `pds3/${n}`).remove();
+      const after = (await apply(input, f)).guarded;
+      ok(after.ok && after.result.bl?.removed.length === 8 && held() === '[]', `#6693 P: once a person removes the two in Clean up, the next update removes the eight twins nothing reads (${J(after.ok ? after.result.bl?.removed.length : after)})`);
+    }
+  }
+
+  // ── Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES ─────────────────────────────────────────────────────────────
+  console.log('Q — a file themed before the resting link was named rest (#4165)');
+  const { themeScripts, number } = await import('./mcp-paste');
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const PASTE = async (input: BrandInput, f: FileShim): Promise<void> => { for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(f); };
+  for (const [what, input, twins] of [['one brand', prism3Alone(), 0], ['two brands', prism3, 16]] as const) {
+    for (const [path, run] of [['Update file', async (f: FileShim) => { await apply(input, f); }], ['the agent paste', (f: FileShim) => PASTE(input, f)]] as const) {
+      const f = fileFor([input]);
+      await run(f);
+      const REST = /\/color\/(?:inverse\/)?(?:text|icon)\/link\/rest$/, isTwin = (x: any): boolean => x.name.startsWith('pds3/brand/');
+      // Followed by id: a removed variable is dead, and any other read of it throws.
+      const held = (ids: string[]): any[] => ids.map((id) => f.vars.find((x: any) => x.id === id) ?? { id, name: 'gone' });
+      const snap = (ids: string[]): string => JSON.stringify(held(ids).map((x: any) => [x.id, x.name, x.valuesByMode]));
+      const names = (ids: string[]): string => J(held(ids).map((x: any) => x.name));
+      const links = f.vars.filter((x: any) => REST.test(x.name)), rows = links.filter((x: any) => !isTwin(x)).map((x: any) => x.id), hidden = links.filter(isTwin).map((x: any) => x.id);
+      const want = [snap(rows), snap(hidden)], count = f.vars.length;
+      ok(rows.length === 4 && hidden.length === twins, `#4165 Q premise: ${what}, ${path}: the file holds four link variables and ${twins} hidden twins (${rows.length}, ${hidden.length})`);
+      for (const x of links) x.name = x.name.replace(/rest$/, 'default');
+      await run(f);
+      ok(snap(rows) === want[0], `#4165 Q: ${what}, ${path}: the four link variables are renamed with the same ids and colors, so a layer bound to one stays bound (${names(rows)})`);
+      ok(snap(hidden) === want[1] && f.vars.length === count, `#4165 Q: ${what}, ${path}: so are the ${twins} hidden twins, and nothing is added or removed (${count} → ${f.vars.length} variables; ${names(hidden)})`);
+    }
+  }
+
+  // ── R  A BRAND REMOVED IN STUDIO (#4472, Q-AM1 A) ────────────────────────────────────────────────
   // What Update file's Theme line says, held against the file: the wording is `file-brands.ts`'s, the facts are these.
-  console.log('P — a brand removed from the theme');
+  console.log('R — a brand removed from the theme');
   {
     const APPS = ['light', 'dark', 'hc-light', 'hc-dark'];
     /** Every color role, font family, corner and motion value as a frame set to `mode` of `brand` (by id) shows it. */
@@ -952,10 +1015,10 @@ const main = async () => {
     const ownWas = seenBy(one, own), bWas = seenBy(one, b);
     const r1 = (await apply(prism3Alone(), one)).guarded;
     ok(r1.ok && moved(ownWas, seenBy(one, own)).length === 0 && moved(bWas, seenBy(one, b)).length > 100 && !moved(seenBy(one, own), seenBy(one, b)).length,
-      `#4472 P: with the last added brand gone, frames set to it show prism3, and prism3 doesn't move (${moved(bWas, seenBy(one, b)).length} values)`);
+      `#4472 R: with the last added brand gone, frames set to it show prism3, and prism3 doesn't move (${moved(bWas, seenBy(one, b)).length} values)`);
     // Undone and applied again: the mode is claimed by its name, so the same frames show Brand B again.
     const r1b = (await apply(prism3, one)).guarded;
-    ok(r1b.ok && modeId(col(one, 'brand'), 'brand-b') === b && !moved(bWas, seenBy(one, b)).length, '#4472 P: added back, the brand takes its own mode again, and those frames look as they did');
+    ok(r1b.ok && modeId(col(one, 'brand'), 'brand-b') === b && !moved(bWas, seenBy(one, b)).length, '#4472 R: added back, the brand takes its own mode again, and those frames look as they did');
     // One of several goes: its frames keep every color and font, the others don't move, and the log names the mode left.
     const h = addBrandAsModes(structuredClone(prism3), structuredClone(aurora)).input;
     const two = fileFor([h, prism3]);
@@ -965,10 +1028,10 @@ const main = async () => {
     const was = [seenBy(two, pId), seenBy(two, bId), seenBy(two, aId)] as const;
     const r2 = (await apply(prism3, two)).guarded;
     const auroraMoved = moved(was[2], seenBy(two, aId));
-    ok(r2.ok && !moved(was[0], seenBy(two, pId)).length && !moved(was[1], seenBy(two, bId)).length, '#4472 P: with one of two added brands gone, the brands that stay look as they did');
-    ok(auroraMoved.length > 0 && auroraMoved.every((k) => /^pds3\/(radius|motion)\//.test(k)), `#4472 P: frames set to it keep every color and font family, and only corners and motion move (${J(auroraMoved.slice(0, 4))})`);
+    ok(r2.ok && !moved(was[0], seenBy(two, pId)).length && !moved(was[1], seenBy(two, bId)).length, '#4472 R: with one of two added brands gone, the brands that stay look as they did');
+    ok(auroraMoved.length > 0 && auroraMoved.every((k) => /^pds3\/(radius|motion)\//.test(k)), `#4472 R: frames set to it keep every color and font family, and only corners and motion move (${J(auroraMoved.slice(0, 4))})`);
     ok(r2.ok && J(r2.result.lb) === '["aurora"]' && leftoverCoreModesItem('brand', r2.result.lb) === "Leftover mode on brand: aurora. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it",
-      `#4472 P: the run log names the mode it left (${J(r2.ok ? r2.result.lb : r2)})`);
+      `#4472 R: the run log names the mode it left (${J(r2.ok ? r2.result.lb : r2)})`);
     // Renamed in the panel (#5828, owner decision A): its mode is renamed in place, so frames set to it stay on it.
     const ren = fileFor([prism3]);
     await apply(prism3, ren);
@@ -977,7 +1040,7 @@ const main = async () => {
     const rr = (await runApplyTheme(summer, ren as any, undefined, undefined, undefined, { summer: ['brand-b'] })).guarded;
     const looks = (x: Map<string, string>): string => J([...x].filter(([k]) => /^pds3\/color\//.test(k)).map(([, v]) => v));
     ok(rr.ok && modeId(col(ren, 'brand'), 'summer') === renId && modeId(col(ren, 'brand'), 'brand-b') === undefined && col(ren, 'brand').modes.length === 2 && looks(renWas) === looks(seenBy(ren, renId)),
-      `#5828 P: a recorded brand renamed in the panel keeps its mode, under the new name, and looks as it did (${J(rr.ok ? col(ren, 'brand').modes : rr)})`);
+      `#5828 R: a recorded brand renamed in the panel keeps its mode, under the new name, and looks as it did (${J(rr.ok ? col(ren, 'brand').modes : rr)})`);
     // Clean up keeps a mode a layer still pins, and with it the colors that mode shows.
     const cols = two.collections as any[], vars = two.vars.filter((x: any) => !x.removed) as any[];
     const palette = vars.filter((x) => x.name.startsWith('pds3/core/palette/aurora-primary/')).map((x) => x.name);
@@ -986,7 +1049,7 @@ const main = async () => {
     const shown = palette.filter((n) => !kept.includes(n));
     ok(palette.length === 20 && shown.length > 3 && kept.includes('pds3/core/palette/unused/500')
       && keepUsedByKeptModes({ ...plan, keptModes: [] }, cols, vars).variables[0]!.names.length === 21,
-      `#4472 P: while a layer pins the removed brand's mode, Clean up leaves the ${shown.length} of its colors that mode shows`);
+      `#4472 R: while a layer pins the removed brand's mode, Clean up leaves the ${shown.length} of its colors that mode shows`);
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

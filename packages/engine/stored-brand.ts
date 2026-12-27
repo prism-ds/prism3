@@ -9,12 +9,16 @@
  * reaches every reader.
  *
  * STORED BRANDS ONLY, at load, after `deserializeBrandInput` has settled the version stamp. New input never passes
- * through here, so a design.md or an edit in the panel is still refused.
+ * through here, so a design.md or an edit in the panel is still refused (but for the radio dot below).
  *
  * WHAT IT REPAIRS, and only that, in this order:
  *   - Q-HC2 (owner decision A, 2026-12-22): a custom mode holding the name of an added brand's generated high contrast
  *     (#5779) takes the next free name, and its settings go with it (`mode-clash.ts`). First, so every later repair names
  *     the mode as it now is.
+ *   - #6677 (owner decision Q-RD1 A, 2026-12-26): a radio dot of 80, no longer a choice, becomes 70 (`currentRadioDot`).
+ *     Before the anchors, because the build refuses it ahead of them. A design.md is read the same way (`design-md.ts`).
+ *   - #4165 (owner decision, 2026-12-27): a color picked for a resting link was saved under `….link.default`, which is
+ *     `….link.rest` now. Left alone it would draw nothing, and the next update would change the link color.
  *   - #5729 (owner decision A, 2026-12-22): an icon name #5131 removed takes its successor (`icon-map.ts`). Before the
  *     anchors, because the build refuses an old icon name ahead of them.
  *   - #4206 (owner decision A, 2026-11-19): `typography.links: []` (refused since #3707) is dropped, so the default applies.
@@ -40,12 +44,15 @@ import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
 import { renameClashingModes, type ModeRename } from './mode-clash';
 import { renameClashingNames, type NameRename } from './name-clash';
+import { currentRadioDot } from './scale';
 import { TYPE_LINK_REQUIRED } from './theme-type';
 
 /** One repair, as data: Studio words it (`legacy-input.ts`), the main thread needs only the brand. */
 export type StoredRepair =
   | ({ readonly kind: 'mode' } & ModeRename)
   | { readonly kind: 'icons'; readonly renamed: IconNameMigration['renamed']; readonly dropped: IconNameMigration['dropped'] }
+  | { readonly kind: 'radio-dot'; readonly from: unknown; readonly to: number }
+  | { readonly kind: 'link-rest' }
   | { readonly kind: 'links-empty' }
   | { readonly kind: 'links-required' }
   | { readonly kind: 'min-viewport'; readonly from: number; readonly to: number }
@@ -55,6 +62,9 @@ export type StoredRepair =
   | { readonly kind: 'anchor-step'; readonly mode?: string; readonly column: string; readonly builtIn?: true; readonly from: unknown; readonly to: number }
   | ({ readonly kind: 'name' } & NameRename)
   | { readonly kind: 'wash'; readonly state: 'hover' | 'pressed'; readonly from: unknown; readonly to: number };
+
+/** A resting link color, as an override named it before #4165. */
+const OLD_LINK_REST = /^((?:inverse\.)?(?:text|icon)\.link)\.default$/;
 
 type Loose = Record<string, unknown>;
 const isObj = (v: unknown): v is Loose => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -96,6 +106,19 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
   const free = renameClashingModes(raw as unknown as BrandInput);
   const b = JSON.parse(JSON.stringify(free.input)) as Loose;
   const repairs: StoredRepair[] = free.renamed.map((r) => ({ kind: 'mode', ...r }));
+
+  const dot = currentRadioDot(b.radioDot);
+  if (dot !== null) { repairs.push({ kind: 'radio-dot', from: b.radioDot, to: dot }); b.radioDot = dot; }
+
+  let moved = false;
+  for (const own of Object.values(isObj(b.overrides) ? b.overrides : {})) for (const k of Object.keys(isObj(own) ? own : {})) {
+    const now = k.replace(OLD_LINK_REST, '$1.rest'), of = own as Loose;
+    if (now === k) continue;
+    of[now] ??= of[k];
+    delete of[k];
+    moved = true;
+  }
+  if (moved) repairs.push({ kind: 'link-rest' });
 
   const { icons, renamed, dropped } = migrateIconNames(b.icons as BrandInput['icons']);
   if (renamed.length) {

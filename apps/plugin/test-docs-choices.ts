@@ -103,6 +103,8 @@ const shim = makeShim({
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
+  // The text List.Item sets on the Title it nests (#2456).
+  compTexts: { title: { 'title text': 'Title' } },
   page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true,
   // #4900: the owner's Mac lists a set's new property on its instances only from the host's next turn (JOB 128).
   propsListedNextTurn: true }) as Record<string, any>;
@@ -254,13 +256,13 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
 {
   const v = (await agent('docs-select', { output: 'specs', choice: 'all' })).verdict;
   const f = await fileRead();
-  ok(eq(v?.settings?.specs, { choice: 'all', list: ['badge'] }) && eq([...(f?.specs ?? [])].sort(), ['divider', 'focus-ring', 'tag']), `all: the picks are remembered, and every other component in the file is due (${JSON.stringify(f?.specs)})`);
+  ok(eq(v?.settings?.specs, { choice: 'all', list: ['badge'] }) && eq([...(f?.specs ?? [])].sort(), ['divider', 'focus-ring', 'tag', 'title']), `all: the picks are remembered, and every other component in the file is due (${JSON.stringify(f?.specs)})`);
   await drawDue();
   await build('link');
   const later = (await fileRead())?.specs;
   ok(eq(later, ['link']), `all: a set built later is due too (${JSON.stringify(later)})`);
   await drawDue();
-  ok(names(specs()) === 'badge,divider,focus-ring,link,tag' && (await fileRead())?.specs === undefined, `all: every one is drawn (${names(specs())})`);
+  ok(names(specs()) === 'badge,divider,focus-ring,link,tag,title' && (await fileRead())?.specs === undefined, `all: every one is drawn (${names(specs())})`);
 }
 
 /* -- 4. none again, and back -- */
@@ -453,6 +455,15 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await file({ choice: 'all', added: ['b'] });
   await adds({ added: [], list: ['a'] }, { tables: ['c'], added: ['c'], list: ['a', 'c'] });
   ok(guide().choice === 'all' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b']), `stale save: an add over All, set in another panel, leaves the file on All (${JSON.stringify(guide())})`);
+  // #4882: a sheet picked in Docs queues nothing, so the file reads what the list gained off the list. A panel that knew only
+  // `a` picks `c`, then unpicks `a`; `b`, picked in another panel, stays both times. (mutation: the gained keys not read off
+  // the list → `a pick adds`)
+  await file({ added: [] });
+  await adds({ added: [], list: ['a'] }, { added: [], list: ['a', 'c'] });
+  ok(eq(guide().list, ['a', 'b', 'c']) && eq(guide().added, []), `stale save: a pick adds its table and keeps another panel's, queueing nothing (${JSON.stringify(guide())})`);
+  await file({ added: [] });
+  await adds({ added: [], list: ['a'] }, { added: [], list: [] });
+  ok(eq(guide().list, ['b']) && guide().choice === 'chosen', `stale save: a pick removes only what this panel unpicked (${JSON.stringify(guide())})`);
   const add = (await agent('panels-add')).verdict;
   ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
 }
@@ -579,7 +590,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await agent('docs-select', { output: 'specs', choice: 'all' });
   ok(eq((await fileRead())?.specs, ['badge', 'divider']) && !setNamed('_Doc-block'), 'first run: Badge and Divider are listed, with no template in the file');
   await drawDue();
-  ok(names(specs()) === 'badge,divider,focus-ring,tag' && (await fileRead())?.specs === undefined, `first run: nothing is left to draw after it (${names(specs())})`);
+  ok(names(specs()) === 'badge,divider,focus-ring,tag,title' && (await fileRead())?.specs === undefined, `first run: nothing is left to draw after it (${names(specs())})`);
   // One component taken out under All leaves every other chosen, those not in the file yet included. (mutation: `withPicked`
   // starting from an empty list under All → `All less one`)
   const less = (await agent('docs-select', { output: 'specs', remove: ['badge'] })).verdict?.settings?.specs;
@@ -748,7 +759,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
     const seen = (await agent('update-file')).data?.updateFile, v = (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict;
     return v?.ok || v?.completed ? [] : [said(v)];
   };
-  const SET_IDS = ['badge', 'divider', 'focus-ring', 'tag'];
+  const SET_IDS = ['badge', 'divider', 'focus-ring', 'tag', 'title'];   // Title comes with List item, which nests it (#2456)
   /** The parts only Docs' drawings use: the panels' and specs' blocks, and the parts their sheets are drawn from (#5826, #4488). */
   const DOCS_PARTS = ['_Doc-block', '_Docs-header', '_Docs-section', '_Docs-text', '_Docs-specimen', '_Docs-row', '_Docs-stage', '_Docs-example'];
   for (const [who, run] of [['person', person], ['agent', byAgent]] as const) for (const age of ['new', 'older'] as const) {
@@ -1179,11 +1190,11 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   await agent('docs-select', { output: 'usage-panels', choice: 'all' });
   await agent('docs-select', { output: 'specs', add: ['badge', 'tag'] });
   const s1 = (await state()).state;
-  ok(eq(s1.usage.toDraw.sort(), ['badge', 'divider', 'focus-ring', 'tag']) && eq(s1.specs.toDraw.sort(), ['badge', 'tag']) && s1.usage.edited === undefined, `state: chosen: each is to draw, and hand edits are said only when asked (${JSON.stringify([s1.usage, s1.specs])})`);
-  await update(['badge', 'divider', 'focus-ring', 'tag']);
+  ok(eq(s1.usage.toDraw.sort(), ['badge', 'divider', 'focus-ring', 'tag', 'title']) && eq(s1.specs.toDraw.sort(), ['badge', 'tag']) && s1.usage.edited === undefined, `state: chosen: each is to draw, and hand edits are said only when asked (${JSON.stringify([s1.usage, s1.specs])})`);
+  await update(['badge', 'divider', 'focus-ring', 'tag', 'title']);
   await drawDue();
   const s2 = (await state()).state;
-  ok(eq([...s2.usage.drawn].sort(), ['badge', 'divider', 'focus-ring', 'tag']) && !s2.usage.toDraw.length && !s2.usage.stale.length && eq([...s2.specs.drawn].sort(), ['badge', 'tag']) && !s2.specs.stale.length, `state: drawn: all up to date (${JSON.stringify([s2.usage, s2.specs])})`);
+  ok(eq([...s2.usage.drawn].sort(), ['badge', 'divider', 'focus-ring', 'tag', 'title']) && !s2.usage.toDraw.length && !s2.usage.stale.length && eq([...s2.specs.drawn].sort(), ['badge', 'tag']) && !s2.specs.stale.length, `state: drawn: all up to date (${JSON.stringify([s2.usage, s2.specs])})`);
   // Why: a spec from an older format, one whose component changed, and a usage panel of an earlier drawing.
   const now = String((specs().tag as any).getSharedPluginData('prism3', 'specPanelPlan')), key = 'prism3:prism3:asBuilt';
   (specs().badge as any).setSharedPluginData('prism3', 'specPanelPlan', `1:${now.split(':')[1]}`);
@@ -1192,7 +1203,7 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   await fileRead();
   const s3 = (await state()).state;
   ok(eq([...s3.specs.stale].sort((a: any, b: any) => (a.id < b.id ? -1 : 1)), [{ id: 'badge', why: ['look'] }, { id: 'tag', why: ['component'] }]), `state: why: a spec drawn another way, and one whose component changed (${JSON.stringify(s3.specs.stale)})`);
-  ok(eq([...s3.usage.stale].sort((a: any, b: any) => (a.id < b.id ? -1 : 1)), [{ id: 'divider', why: ['look'] }, { id: 'tag', why: ['words'] }]) && eq(s3.usage.unknown, ['focus-ring']) && eq(s3.usage.drawn, ['badge']), `state: why: a usage panel drawn another way, and one whose words changed (${JSON.stringify(s3.usage)})`);
+  ok(eq([...s3.usage.stale].sort((a: any, b: any) => (a.id < b.id ? -1 : 1)), [{ id: 'divider', why: ['look'] }, { id: 'tag', why: ['words'] }]) && eq(s3.usage.unknown, ['focus-ring']) && eq([...s3.usage.drawn].sort(), ['badge', 'title']), `state: why: a usage panel drawn another way, and one whose words changed (${JSON.stringify(s3.usage)})`);
   // Hand edits: what somebody wrote in, by name, then set aside by the next draw.
   const mine = specs().badge, panel = usagePanels().divider;
   editWords(mine, 'Mine'); editWords(panel, 'Mine too');
@@ -1224,6 +1235,11 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'build-components', def: 'spinner' });
   const during = await state();
   ok(during?.busy === true && during.state === null, `state: during a run: it says the file is held, and reads nothing (${JSON.stringify(during)})`);
+  // The run posts nothing that has the panel ask again on its own, so the host sends the answer it owes. (mutation:
+  // `docsAgain` dropped from `guarded` → `state: after a run`)
+  const t0 = Date.now(), owed = (m: any): boolean => m?.type === 'docs-state' && m.seq === stateSeq && !!m.state;
+  while (!posted.some(owed) && Date.now() - t0 < 60_000) await new Promise((res) => realTimeout(res, 2));
+  ok(posted.some(owed), 'state: after a run: the answer it put off is sent, with nothing asked again');
 }
 
 console.log(failed ? `\n\u274c ${failed} FAILED \u2014 ${executed} assertions executed` : `\n\u2705 ALL PASS \u2014 ${executed} assertions executed`);

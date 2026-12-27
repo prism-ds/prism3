@@ -123,7 +123,7 @@ b0.customModes = [{ name: 'promo', base: 'dark' }];
 b0.modeLevers = { dark: { density: 'compact' }, promo: { density: 'spacious' } };
 // A step the engine's own primary ramp carries, read from the resolved theme rather than guessed.
 const pstep = store.theme.palettes.find((p) => p.palette === 'primary')!.steps[4];
-b0.overrides = { dark: { 'text.link.default': { palette: 'primary', step: pstep.key } }, promo: { 'text.link.default': { palette: 'primary', step: pstep.key } } };
+b0.overrides = { dark: { 'text.link.rest': { palette: 'primary', step: pstep.key } }, promo: { 'text.link.rest': { palette: 'primary', step: pstep.key } } };
 b0.modeAnchors = { dark: { primary: 400 } };
 b0.surfaces = { light: { base: 100 }, dark: { base: 950 }, promo: { base: 900 } };
 store.rebuild();
@@ -145,7 +145,7 @@ console.log('\n3c. Adding a custom mode takes a snapshot of light (#1946)');
 reset();
 const b2 = store.brandState as unknown as Record<string, Record<string, unknown> | undefined>;
 const lstep = store.theme.palettes.find((p) => p.palette === 'primary')!.steps[5];
-b2.overrides = { light: { 'text.link.default': { palette: 'primary', step: lstep.key } } };
+b2.overrides = { light: { 'text.link.rest': { palette: 'primary', step: lstep.key } } };
 // No modeLevers.light: light's non-color levers are the brand-wide ones, which every mode shares (the engine refuses
 // modeLevers.light), so there is nothing per-mode of light's to copy there.
 b2.modeAnchors = { light: { primary: 600 } };
@@ -181,7 +181,7 @@ const modeRoles = (m: string): string => JSON.stringify(Object.entries(resolveAl
 const addedBefore = modeRoles(added);
 ok(store.lastError === null && addedBefore === modeRoles('light'), 'at creation it resolves exactly as light does');
 // Edit light afterward, every per-mode field it has: the copy is deep, so none of it reaches the custom mode.
-(b2.overrides!.light as Record<string, unknown>)['text.link.default'] = { palette: 'primary', step: lstep.key === pstep.key ? store.theme.palettes.find((p) => p.palette === 'primary')!.steps[6].key : pstep.key };
+(b2.overrides!.light as Record<string, unknown>)['text.link.rest'] = { palette: 'primary', step: lstep.key === pstep.key ? store.theme.palettes.find((p) => p.palette === 'primary')!.steps[6].key : pstep.key };
 (b2.modeAnchors!.light as Record<string, unknown>).primary = 300;
 (b2.surfaces!.light as Record<string, unknown>).base = 150;
 (b2.outlineHoverFill!.light as Record<string, unknown>).hover = 'neutral.200';

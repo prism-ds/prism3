@@ -9,6 +9,11 @@
  *   · `setProperties` takes the property's full key (`Title#4:0`) and throws on any other, and writes every layer that
  *     refers to it; a text it writes needs its font loaded, as writing `characters` does;
  *   · a text style needs its font loaded;
+ *   · a text in a style keeps the style when a variable is bound over it, and loses it at the next plain size, face, line
+ *     height or letter spacing: the style's own bindings are then written onto the text, over the one bound before (as read
+ *     off the first real build, #6683);
+ *   · a bound font style holds the face, whatever weight is bound beside it (#6683);
+ *   · each paint a layer takes is kept with the modes the layer itself was pinned to at that moment (`_inked`, #6685);
  *   · a layer inside an instance keeps what its component gives it (fills, pinned modes) until it is written;
  *   · a removed node, and everything in it, throws when it is read;
  *   · a note takes its words one way, plain or as Markdown, and reads back both; `reactions` is written by its own call; a
@@ -35,6 +40,9 @@ const START = (type: string): Record<string, unknown> => ({
   ...(type === 'TEXT' ? { characters: '', fontName: { family: 'Inter', style: 'Regular' }, fontSize: 12, textAutoResize: 'WIDTH_AND_HEIGHT', textStyleId: '' } : { layoutMode: 'NONE', clipsContent: type === 'FRAME' }),
 });
 
+/** Each weight by the face Inter has for it. */
+const WEIGHTS: Record<string, number> = { Thin: 100, 'Extra Light': 200, Light: 300, Regular: 400, Medium: 500, 'Semi Bold': 600, Bold: 700, 'Extra Bold': 800, Black: 900 };
+
 export class DocsHost {
   pages: Any[] = [];
   loaded = new Set<string>();
@@ -49,6 +57,8 @@ export class DocsHost {
   private quiet<T>(f: () => T): T { const had = this.reads; try { return f(); } finally { this.reads = had; } }
   /** Links added in Dev Mode, how often they were asked for, and whether the host won't say. */
   dev: { url: string; name: string; nodeId: string; inheritedNodeId?: string }[] = []; devReads = 0; noDev = false;
+  /** A text the host shows otherwise than it is bound: given the text's own fields, to change. */
+  holds: ((own: Any) => void) | null = null;
   /** A note the host refuses. */
   badNote: ((n: Any) => boolean) | null = null;
   /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
@@ -112,13 +122,39 @@ export class DocsHost {
         if (!host.cols.find((x) => x.id === c.id)?.modes.some((m) => m.modeId === mode)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${mode}`);
         host.writes++; modes = { ...modes, [c.id]: mode };
       },
-      setBoundVariable: (f: string, v: Any) => { host.writes++; own.boundVariables = { ...((own.boundVariables ?? {}) as object), [f]: { type: 'VARIABLE_ALIAS', id: v.id } }; },
+      setBoundVariable: (f: string, v: Any) => {
+        host.writes++;
+        const { [f]: _was, ...rest } = (own.boundVariables ?? {}) as Record<string, unknown>;
+        own.boundVariables = v ? { ...rest, [f]: { type: 'VARIABLE_ALIAS', id: v.id } } : rest;
+        if (type === 'TEXT') host.quiet(() => raw._resolve());
+      },
+      /** Each bound field of a text at its variable's value, in the mode the text sits in. A bound face wins over a bound weight. */
+      _resolve: () => {
+        const bv = (own.boundVariables ?? {}) as Record<string, { id: string }>, at = (k: string): Any => (bv[k] ? host.valueAt(self, bv[k].id) : undefined);
+        const px = (v: Any): Any => (typeof v === 'number' ? { unit: 'PIXELS', value: v } : v);
+        const family = at('fontFamily'), style = at('fontStyle'), weight = at('fontWeight'), size = at('fontSize'), lh = at('lineHeight'), ls = at('letterSpacing');
+        const face = typeof style === 'string' ? style : typeof weight === 'number' ? Object.keys(WEIGHTS).find((k) => WEIGHTS[k] === weight) : undefined;
+        if (typeof family === 'string' || face) own.fontName = { ...(own.fontName as object), ...(typeof family === 'string' ? { family } : {}), ...(face ? { style: face } : {}) };
+        if (typeof size === 'number') own.fontSize = size;
+        if (lh !== undefined) own.lineHeight = px(lh);
+        if (ls !== undefined) own.letterSpacing = px(ls);
+        host.holds?.(own);
+      },
+      /** The style let go: its own bindings are the text's now, over any bound since. */
+      _dropStyle: () => {
+        const s = host.styles.find((x) => x.id === own.textStyleId);
+        own.textStyleId = '';
+        if (s) { own.boundVariables = { ...((own.boundVariables ?? {}) as object), ...s.boundVariables }; raw._resolve(); }
+      },
+      get fontWeight() { return type === 'TEXT' ? WEIGHTS[String((own.fontName as Any)?.style)] ?? 400 : undefined; },
       setTextStyleIdAsync: async (id: string) => {
+        if (id === '') { host.needFont(own.fontName, 'setTextStyleIdAsync'); host.writes++; host.quiet(() => raw._dropStyle()); if (host.instanceAbove(self, true)) raw._over.add('textStyleId'); return; }
         const s = host.styles.find((x) => x.id === id);
         if (!s) throw new Error(`in setTextStyleIdAsync: no style ${id}`);
         if (!host.loaded.has(faceKey(s.fontName))) throw new Error(`in setTextStyleIdAsync: unloaded font "${s.fontName.family} ${s.fontName.style}"`);
         host.writes++;
         Object.assign(own, { textStyleId: id, fontName: { ...s.fontName }, fontSize: s.fontSize, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing, boundVariables: { ...((own.boundVariables ?? {}) as object), ...s.boundVariables } });
+        host.quiet(() => raw._resolve());
         if (host.instanceAbove(self, true)) raw._over.add('textStyleId');
       },
       setEffectStyleIdAsync: async (id: string) => { const s = host.effects.find((x) => x.id === id); if (!s) throw new Error(`in setEffectStyleIdAsync: no style ${id}`); host.writes++; Object.assign(own, { effectStyleId: id, effects: s.effects }); },
@@ -210,7 +246,14 @@ export class DocsHost {
         if (k === 'reactions') { own._moves = v; return true; }
         if (k === 'hyperlink') { if (type === 'TEXT') raw.setRangeHyperlink(0, Math.max(1, String(own.characters).length), v); return true; }
         if (k in t && !['parent'].includes(String(k))) throw new Error(`in set_${String(k)}: no setter for property`);
+        // A plain value on a text lets its style go first, and takes the field off its variable.
+        if (type === 'TEXT' && ['fontName', 'fontSize', 'lineHeight', 'letterSpacing'].includes(String(k))) {
+          if (own.textStyleId) host.quiet(() => raw._dropStyle());
+          const off = k === 'fontName' ? ['fontFamily', 'fontStyle', 'fontWeight'] : [String(k)];
+          if (own.boundVariables) own.boundVariables = Object.fromEntries(Object.entries(own.boundVariables as object).filter(([f]) => !off.includes(f)));
+        }
         (own as Any)[k] = v;
+        if (k === 'fills' || k === 'strokes') raw._inked = { ...modes };
         if (k === 'characters') delete own._links;
         if (type === 'TEXT' && k === 'textAutoResize' && v !== 'NONE') own.height = Math.round(Number(own.fontSize) * 1.5);
         if (host.instanceAbove(self, true)) raw._over.add(String(k));
@@ -221,6 +264,15 @@ export class DocsHost {
       },
     });
     return self;
+  }
+  /** A variable's value where `n` sits: the nearest pinned mode of its collection, else the collection's default. */
+  valueAt(n: Any, id: string, hop = 0): Any {
+    const v = this.vars.find((x) => x.id === id), col = this.cols.find((c) => c.id === v?.variableCollectionId);
+    if (!v || !col || hop > 12) return undefined;
+    let mode = col.defaultModeId;
+    for (let p = n; p; p = p.parent) { const m = p.explicitVariableModes?.[col.id]; if (m) { mode = m; break; } }
+    const x = v.valuesByMode[mode] as Any;
+    return x?.type === 'VARIABLE_ALIAS' ? this.valueAt(n, x.id, hop + 1) : x;
   }
   needFont(f: Any, where: string): void { if (!this.loaded.has(faceKey(f))) throw new Error(`in ${where}: Cannot write to node with unloaded font "${f?.family} ${f?.style}"`); }
   instanceAbove(n: Any, self: boolean): boolean { for (let p = self ? n : n?.parent; p; p = p.parent) if (p.type === 'INSTANCE') return true; return false; }

@@ -5,13 +5,15 @@
  *
  *   1. WHAT IS DRAWN: three sheets side by side, 2200 wide on the brand's own page color; a section per color family with its
  *      path said once; short names; Light and Dark; each swatch bound to its variable and standing on what it is measured on.
- *   2. WHAT A ROW COSTS: one instance, and at most nine host writes; no grid; one layout per section.
+ *   2. WHAT A ROW COSTS: one instance, and at most ten host writes; no grid; one layout per section.
  *   3. A RERUN changes nothing but the rows, keeps a designer's words, and refreshes Prism3's.
  *   4. A FILE WITH TODAY'S TABLES: nothing changes until a run; the tables are due; each is replaced where nobody changed it,
  *      and kept whole in Earlier docs where someone did; the group they sat in goes, and the sheets take its place.
  *   5. STOPPED OR REFUSED PARTWAY: what is drawn stays, what is not is due, and the next run finishes it.
  *   6. CHOSEN: a run for one table draws one section, in its place, and touches no other.
  *   7. CLEAN UP offers Earlier docs on every run and removes only what is confirmed; None offers an unchanged section.
+ *   7c. DRAWN BY THE BUILD BEFORE #6683 AND #6685: an untouched section is due and drawn again; one changed by hand is neither.
+ *      One closed at any wait of that redraw is due again and finished next time, unless somebody has changed it.
  *   8. A file with no theme, one with Light alone, and one with no page for the parts.
  *
  * INDEPENDENCE (docs/34): names, values, ratios and paths are typed here from the approved drawing (its Harbor figures,
@@ -23,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { brandTheme, parseDesignMd, resolveAllModes } from '@prism3/engine';
 import { DocsHost, brandFile } from './docs-shim';
 import { ensureDocsParts } from './src/docs-parts';
-import { catalogFor, fingerprintOf, readCatalog, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
+import { behindSections, catalogFor, fingerprintOf, readCatalog, removeRetiredTables, runStyleGuide, styleGuideSummary, untouchedTables, type StyleGuideRun } from './src/style-guide';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -60,7 +62,7 @@ const painted = (f: File, paints: Any): string => varName(f, paints?.[0]?.boundV
 const data = (n: Any, k: string): string => n.getSharedPluginData('prism3', k);
 const due = async (f: File): Promise<string[]> => {
   const { catalog } = await readCatalog(f.host.api.variables);
-  return catalogFor(catalog, contractOf(f.brand), true, f.host.pages).tables.filter((t) => t.drawn === 'changed').map((t) => t.title);
+  return catalogFor(catalog, contractOf(f.brand), true, f.host.pages, await behindSections(f.host.pages)).tables.filter((t) => t.drawn === 'changed').map((t) => t.title);
 };
 /** A variable's color where the mode is `i`, and the WCAG ratio of two, floored to two places. */
 const colorOf = (f: File, id: string, i: number): Any => {
@@ -122,14 +124,17 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   eq(sections.map((s: Any) => s.name.replace('Style guide — ', '')), ['Background', 'Foreground', 'Text', 'Border', 'Icon', 'Disabled', 'Glass', 'Field', 'Track'], '1: a section per family, in the file\'s order');
   eq(named(named(f.sem, 'Style guide — Overlays'), 'Sections').children.map((s: Any) => s.name), ['Style guide — Scrim', 'Style guide — Veil'], '1: Scrim and Veil are a sheet of their own (#2964)');
   const [heading, head, ...rows] = sections[2].children[0].children;
-  eq(words(heading), ['Text', 'color/text/… · 18 roles'], '1: a section says its path once');
+  eq(words(heading), ['Text', 'color/text/… · 17 roles'], '1: a section says its path once');
   eq(words(head), ['', 'Light', 'Dark'], '1: over Light and Dark');
-  eq(rows.slice(0, 2).concat(rows[8]).map(words), [['primary', '#0E0D0C', 'neutral/950', '18.22:1, needs 7', '#E9E9E8', 'neutral/050', '14.73:1, needs 7'],
+  eq(rows.slice(0, 2).concat(rows[7]).map(words), [['primary', '#0E0D0C', 'neutral/950', '18.22:1, needs 7', '#E9E9E8', 'neutral/050', '14.73:1, needs 7'],
     ['secondary', '#6B6865', 'neutral/550', '4.87:1, needs 4.5', '#A8A6A5', 'neutral/300', '6.61:1, needs 4.5'],
     ['on-brand', '#FFFFFF', 'white', '6.79:1, needs 4.5', '#FFFFFF', 'white', '4.58:1, needs 4.5']], '1: a row: its short name, and each value with its step and contrast');
-  const marks = rows[8].findAll((n: Any) => n.name === 'Mark');
-  eq([rows[8].name, marks.map((m: Any) => painted(f, m.fills)), marks.map((m: Any) => painted(f, m.parent.fills)), marks.map((m: Any) => Object.values(m.parent.explicitVariableModes))],
+  const marks = rows[7].findAll((n: Any) => n.name === 'Mark');
+  eq([rows[7].name, marks.map((m: Any) => painted(f, m.fills)), marks.map((m: Any) => painted(f, m.parent.fills)), marks.map((m: Any) => Object.values(m.parent.explicitVariableModes))],
     ['hds/color/text/on-brand', ['hds/color/text/on-brand', 'hds/color/text/on-brand'], ['hds/color/foreground/brand', 'hds/color/foreground/brand'], [['color:0'], ['color:1']]], '1: on-brand is drawn on the brand fill it is measured on, in Light and in Dark');
+  // #6685: a mark holds its own column's mode, and held it when it was painted, so its color is never another mode's.
+  const own = f.sem.findAll((n: Any) => n.name === 'Mark' && n.parent.name === 'Swatch').filter((m: Any) => { const mode = m.parent.parent.name === 'First' ? 'color:0' : 'color:1'; return m.explicitVariableModes['VariableCollectionId:color'] !== mode || m._inked?.['VariableCollectionId:color'] !== mode; });
+  eq(own.slice(0, 3).map((m: Any) => [m.parent.parent.parent.name, m.explicitVariableModes, m._inked]), [], '1: #6685: every text, icon, border and fill mark is pinned to its mode before it is painted');
   const border = sections[3].children[0].children[2], m0 = named(border, 'Mark');
   ok(painted(f, m0.strokes) === 'hds/color/border/primary', '1: a border role paints an outline');
   eq(words(sections[0].children[0].children[2]).slice(3, 4), ['No contrast rule'], '1: a role with no floor says so');
@@ -167,7 +172,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   const text = await cost('Text'), textRead = read, track = await cost('Track'), perRow = (text - track) / 17, readRow = (textRead - read) / 17;
   // Recording a row layer by layer read about 1,430 properties of it, against 26 to draw it (#6119).
   ok(readRow <= 175, `2: a row costs at most 175 reads, drawing it and recording it (${readRow.toFixed(0)})`);
-  ok(perRow <= 9, `2: a row costs at most nine host writes, two of them the old row's removal (${perRow.toFixed(1)})`);
+  ok(perRow <= 10, `2: a row costs at most ten host writes, two of them its marks' modes and two the old row's removal (${perRow.toFixed(1)})`);
   ok(f.sem.findAll((n: Any) => n.layoutMode === 'GRID').length === 0, '2: no sheet holds a grid');
   const block = named(f.sem, 'Style guide — Text').children[0];
   ok(block.children.every((n: Any) => n.type === 'INSTANCE'), '2: a row is one instance');
@@ -195,7 +200,7 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   f.host.vars.splice(f.host.vars.findIndex((v) => v.name === 'hds/color/text/link/visited'), 1);
   eq(await due(f), ['Text'], '3: a role removed from the file makes its table due');
   await run(f);
-  eq(words(heading()), ['Ink', 'color/text/… · 17 roles'], '3: a title a designer typed stays, and Prism3\'s count beside it is refreshed');
+  eq(words(heading()), ['Ink', 'color/text/… · 16 roles'], '3: a title a designer typed stays, and Prism3\'s count beside it is refreshed');
   ok(words(column)[1] === 'Ask the brand team.', '3: and so does a text in the narrow column');
 
   // A heading someone retitled stays with its own rows when a group before it goes, and when a group comes back before it.
@@ -429,6 +434,56 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
     eq(await offered(), ['Border', 'Interactive'], `7b: ${what}: the section reads as edited, and only it`);
     for (const x of named(f.sem, 'Style guide — Text').children[0].children.filter((k: Any) => k.type === 'FRAME')) x.remove();
   }
+}
+
+// -- 7c. a file whose sheets an earlier build drew (#6683, #6685) ------------------------------------------------------------
+{
+  const f = file(), sections = (): Any[] => f.sem.findAll((n: Any) => data(n, 'prism3-style-guide') !== '');
+  await run(f, { tables: ['Text', 'Border', 'Icon', 'Field'] });
+  eq([await due(f), sections().map((s) => data(s, 'prism3-style-guide-look'))], [[], ['2', '2', '2', '2']], '7c: a section says which build drew its samples, and nothing drawn by this one is due');
+  // As the build before left them: the same rows and prints, and its own mark.
+  for (const s of sections()) s.setSharedPluginData('prism3', 'prism3-style-guide-look', 'sheet');
+  const at = (t: string): Any => named(f.sem, `Style guide — ${t}`);
+  named(at('Border').children[0].children[3], 'Mark').strokes = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  at('Icon').children[0].children[3].annotations = [{ label: 'Check with legal' }];
+  const mine = print(at('Border'));
+  eq(await due(f), ['Text', 'Icon', 'Field'], '7c: each it drew is due, one with a note on it too, and one somebody recolored is not');
+  await run(f, { tables: await due(f) });
+  eq([await due(f), print(at('Border')) === mine, at('Icon').children[0].children[3].annotations.length], [[], true, 1], '7c: one update draws them, keeps the note, and leaves the recolored one as it was');
+}
+// Closed at each wait of that redraw, for Figma or for a font: the section is due again, and the next run finishes it.
+for (const title of ['Text', 'Interactive']) for (const byHand of [false, true]) {
+  const start = async (): Promise<File> => {
+    const f = file();
+    await run(f, { tables: [title] });
+    const s = named(f.sem, `Style guide — ${title}`);
+    s.setSharedPluginData('prism3', 'prism3-style-guide-look', 'sheet');
+    if (title === 'Interactive') s.children[1].children[0].remove(); // a group with no heading takes a new one, after others have moved theirs
+    if (title === 'Interactive') s.setSharedPluginData('prism3', 'prism3-style-guide-print', `3:${await fingerprintOf(s, { bindings: true, overrides: true, measured: true, instances: true })}`);
+    return f;
+  };
+  const recolor = (f: File): void => { named(named(f.sem, `Style guide — ${title}`).children[0].children[3], 'Mark').strokes = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }]; };
+  /** Run until the `at`th wait and end there. Gives the number of waits when it gets to the end. */
+  const closeAt = async (f: File, at: number): Promise<number | null> => {
+    let n = 0, closed!: (v: null) => void;
+    const over = new Promise<null>((r) => { closed = r; });
+    const wait = (): Promise<void> => { if (++n !== at) return Promise.resolve(); closed(null); return new Promise(() => undefined); };
+    const load = f.host.api.loadFontAsync, api = Object.create(f.host.api, { loadFontAsync: { value: async (x: Any) => { await wait(); return load.call(f.host.api, x); } } });
+    return Promise.race([over, runStyleGuide(api, contractOf(f.brand), { tables: [title] }, { yieldTo: wait, parts: (want) => ensureDocsParts(f.host.api, f.fc, want), brand: 'Harbor' }).then(() => n)]);
+  };
+  const waits = (await closeAt(await start(), -1))!, halfDrawn: number[] = [], wrong: string[] = [];
+  for (let at = 1; at <= waits; at++) {
+    const f = await start(), s = named(f.sem, `Style guide — ${title}`), filling = (): Any[] => s.children.filter((k: Any) => data(k, 'prism3-style-guide-part') === 'filling');
+    await closeAt(f, at);
+    if (filling().length) halfDrawn.push(at);
+    const drawn = data(s, 'prism3-style-guide-look') === '2';
+    if (byHand && !drawn) recolor(f);
+    const mine = print(s), now = await due(f);
+    if (JSON.stringify(now) !== JSON.stringify(byHand || drawn ? [] : [title])) { wrong.push(`${at}: due ${now.join()}`); continue; }
+    if (now.length) await run(f, { tables: now });
+    if (byHand && !drawn ? print(s) !== mine : (await due(f)).length || filling().length || data(s, 'prism3-style-guide-look') !== '2') wrong.push(`${at}: after`);
+  }
+  ok(halfDrawn.length > 0 && !wrong.length, `7c: ${title} closed at any of ${waits} waits of its redraw ${byHand ? 'and then recolored by hand is not due, and stays' : 'is due, and the next run finishes it'} (half-drawn at ${halfDrawn.length}; not at: ${wrong.join('; ') || 'none'})`);
 }
 
 // -- 8. files that lack something -----------------------------------------------------------------------------------------

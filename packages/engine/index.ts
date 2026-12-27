@@ -135,3 +135,5 @@ export { ROW_TILES, TILE_DASH, TILE_FAINT } from './tile-draw';
 export type { RowTileName, TileGlyph, TileInk, TileLayer } from './tile-draw';
 export { MATCH_SETTINGS, matchPlaces, matchValue, roleGives } from './remap-match';
 export type { Candidate, EffectSetting, FoundValue, Match, MatchSettings, MatchTargets, MatchUse, Modes, Split, TargetCollection, TargetEffectStyle, TargetTextStyle, TargetVariable, TextSetting } from './remap-match';
+// Docs' list of style guide sheets, by their titles (#4882).
+export { STYLE_GUIDE_GROUPS } from './style-guide-groups';

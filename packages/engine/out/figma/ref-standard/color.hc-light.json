@@ -441,27 +441,6 @@
       }
     },
     {
-      "name": "rsds/color/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.40392157435417175,
-        "g": 0.4117647111415863,
-        "b": 0.4156862795352936,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/neutral/550"
-      },
-      "codeSyntax": {
-        "WEB": "var(--rsds-color-text-tertiary)"
-      }
-    },
-    {
       "name": "rsds/color/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -672,12 +651,12 @@
       }
     },
     {
-      "name": "rsds/color/text/link/default",
+      "name": "rsds/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.5529412031173706,
         "g": 0,
@@ -689,7 +668,7 @@
         "name": "rsds/core/palette/primary/650"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-text-link-default)"
+        "WEB": "var(--rsds-color-text-link-rest)"
       }
     },
     {
@@ -1273,13 +1252,13 @@
       }
     },
     {
-      "name": "rsds/color/icon/link/default",
+      "name": "rsds/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.5529412031173706,
         "g": 0,
@@ -1291,7 +1270,7 @@
         "name": "rsds/core/palette/primary/650"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-icon-link-default)"
+        "WEB": "var(--rsds-color-icon-link-rest)"
       }
     },
     {
@@ -3695,27 +3674,6 @@
       }
     },
     {
-      "name": "rsds/color/inverse/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.45490196347236633,
-        "g": 0.4588235318660736,
-        "b": 0.46666666865348816,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/neutral/500"
-      },
-      "codeSyntax": {
-        "WEB": "var(--rsds-color-inverse-text-tertiary)"
-      }
-    },
-    {
       "name": "rsds/color/inverse/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -3821,12 +3779,12 @@
       }
     },
     {
-      "name": "rsds/color/inverse/text/link/default",
+      "name": "rsds/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 1,
         "g": 0.43529412150382996,
@@ -3838,7 +3796,7 @@
         "name": "rsds/core/palette/primary/300"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-inverse-text-link-default)"
+        "WEB": "var(--rsds-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4291,13 +4249,13 @@
       }
     },
     {
-      "name": "rsds/color/inverse/icon/link/default",
+      "name": "rsds/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 1,
         "g": 0.43529412150382996,
@@ -4309,7 +4267,7 @@
         "name": "rsds/core/palette/primary/300"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-inverse-icon-link-default)"
+        "WEB": "var(--rsds-color-inverse-icon-link-rest)"
       }
     },
     {

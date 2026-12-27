@@ -28,6 +28,9 @@ import type { SgCell, SgContrast, SgMode, SgNode, SgRow, SgTable } from './style
 
 /** On a sheet and on each section: this look, which tells one from a table of the look before it. */
 export const LOOK_KEY = 'prism3-style-guide-look';
+/** What `LOOK_KEY` holds on a section whose rows this build drew. `sheet`, the first, was drawn before #6683 and #6685. Raise it
+ *  when a section's samples change and its rows' values don't, so a file already drawn is drawn again. */
+export const SECTION_LOOK = '2';
 /** On an instance Prism3 writes words into: what it last wrote, by property. */
 const WORDS_KEY = 'prism3-style-guide-words';
 /** On a section's block: which of its table's groups it draws ('' for a table with one). */
@@ -166,6 +169,7 @@ const swatchLines = (t: SgTable, rows: readonly { name: string; row: SgRow }[]):
           for (const i of row.cells.keys()) {
             const mark = marks[i];
             if (!mark || !paint) { h.unbound(`Type=${type}`); continue; }
+            h.pin([mark], row.collectionId ?? t.collectionId, row.cells[i].modeId);
             if (type === 'border') mark.strokes = [paint]; else mark.fills = [paint];
             const on = row.display === 'default' ? null : h.groundOf(row, i), ground = on ? h.paint(on) : undefined;
             if (ground && mark.parent) mark.parent.fills = [ground];
@@ -209,7 +213,7 @@ const modeBlocks = (t: SgTable): Block[] => {
                 const mark = marks[i];
                 if (!mark || !paint) { h.unbound('Type=row'); continue; }
                 // The part's places stand for the first set of columns; a later set's are pinned row by row.
-                if (k) for (const p of cs[i].pins) h.pin([mark.parent as SgNode], p.collectionId, p.modeId);
+                for (const p of cs[i].pins) h.pin(k ? [mark.parent as SgNode, mark] : [mark], p.collectionId, p.modeId);
                 mark.fills = c.sheer ? [...h.page, paint] : [paint];
               }
             } };
@@ -241,7 +245,7 @@ const stripLines = (t: SgTable, mode: number): Line[] => {
   for (let at = 0; at < t.rows.length; at += STRIP_SLOTS) {
     const rows = t.rows.slice(at, at + STRIP_SLOTS);
     out.push({ part: 'strip', of: { id: sheetModes(t.modes)[mode].modeId, slots: rows.map(idOf) }, words: Object.fromEntries(Array.from({ length: STRIP_SLOTS }, (_, i) => [[`Step ${i + 1}`, rows[i]?.token ?? ''], [`Show ${i + 1}`, i < rows.length]]).flat() as [string, string | boolean][]), name: t.title,
-      draw: (h, marks) => { for (const [i, row] of rows.entries()) { const mark = marks[i], paint = h.paint(row.variableId); if (mark && paint) mark.fills = [paint]; else h.unbound('_Docs-strip'); } if (t.modes.length > 1) h.pin(marks, t.collectionId, sheetModes(t.modes)[mode].modeId); } });
+      draw: (h, marks) => { if (t.modes.length > 1) h.pin(marks.slice(0, rows.length), t.collectionId, sheetModes(t.modes)[mode].modeId); for (const [i, row] of rows.entries()) { const mark = marks[i], paint = h.paint(row.variableId); if (mark && paint) mark.fills = [paint]; else h.unbound('_Docs-strip'); } } });
   }
   return out;
 };
@@ -334,7 +338,9 @@ export interface SheetHost {
   unbound(member: string): void;
   /** Set a sample in the row's text style, or in the one property its variable is for, as it is in this cell. */
   type(n: SgNode | undefined, row: SgRow, cell: SgCell): Promise<void>;
-  /** Pin marks to a mode of a collection. */
+  /** Pin marks to a mode of a collection, before they are painted (#6685): the open file can go on showing a mark in the mode it
+   *  was painted in, where the mode is only its parent's. The file holds the right
+   *  color, and closing and opening it shows it; that a pin of its own is enough has not been seen in Figma. */
   pin(marks: readonly (SgNode | undefined)[], collectionId: string, modeId: string): void;
   /** Play the row's animation style on a card. */
   play(n: SgNode, row: SgRow): void;
@@ -460,13 +466,14 @@ export const sheetWriter = (h: SheetHost) => {
     for (let i = 0; i < g.columns; i++) put(`Column ${i + 1}`, g.margin + i * (cw + g.gutter), cw, paint(g.color ?? { r: 1, g: 0, b: 0, a: 0.1 }));
     return frame;
   };
-  /** A shape, bound to what it shows. It is a frame of the sheet's own, not in an instance, so its size can be bound. */
-  const shapeOf = async ({ kind, row, of = 1 }: Shape): Promise<SgNode> => {
-    if (kind === 'grid') return gridOf(row);
+  /** A shape, bound to what it shows, and put where it stands (`place`) before it is painted or bound (#6685). It is a frame of the sheet's own, not in an instance, so its size can be bound. */
+  const shapeOf = async ({ kind, row, of = 1 }: Shape, place: (f: SgNode) => void): Promise<void> => {
+    if (kind === 'grid') { place(gridOf(row)); return; }
     // As wide as the drawing has it, or as wide as lets a line of them fit the stage.
     const side = Math.max(64, Math.min(120, Math.floor((SECTION_W - 80 + 48) / of) - 48));
     const f = h.createFrame(), size = Math.max(0.01, row.cells[0]?.num ?? 0);
     f.name = 'Shape';
+    place(f);
     const [w, tall] = kind === 'height' ? [120, size] : kind === 'square' ? [size, size] : kind === 'effect' ? [160, 120] : kind === 'gradient' ? [240, 120] : [side, side];
     f.resize?.(w, tall);
     f.fills = [h.role(kind === 'radius' || kind === 'stroke' || kind === 'effect' || kind === 'animation' ? 'color/foreground/raised' : 'color/foreground/brand')];
@@ -477,7 +484,6 @@ export const sheetWriter = (h: SheetHost) => {
     else if (kind === 'stroke') h.bind(f, ['strokeWeight'], row, 'border width');
     else if (kind === 'opacity') h.bind(f, ['opacity'], row, 'opacity');
     else { f.cornerRadius = 8; if (kind === 'animation') h.play(f, row); else await h.style(f, kind, row); }
-    return f;
   };
   /** What the sections drawn so far this run hold, for a note whose token now has its row in one of them. */
   const drawnSoFar: Drawn[] = [], given = new Set<string>();
@@ -495,7 +501,7 @@ export const sheetWriter = (h: SheetHost) => {
    *  `now`: it was put off once already. `names`: each token's name when the old rows were drawn. */
   const section = async (wrap: SgNode, t: SgTable, { next, refused, outside, now, names }: { next: readonly SgTable[]; refused: readonly SgTable[]; outside: readonly SgTable[]; now: boolean; names: Readonly<Record<string, { name: string }>> }): Promise<boolean> => {
     // A block marked `filling` is one an earlier run was stopped in.
-    for (const k of kids(wrap)) if (h.part(k) === 'filling') k.remove?.();
+    for (const k of kids(wrap).filter((x) => h.part(x) === 'filling')) k.remove?.();
     const old = kids(wrap).filter((k) => h.part(k) === 'table');
     const planned = blocksOf(t), standing = planned.flatMap((b) => ['block' as const, ...(b.stage.length ? ['stage' as const] : []), ...b.stage, ...b.rows].map((x) => ({ shown: standsFor(t, b, x), at: b.key })));
     const alone = (x: Shown): boolean => x.kind === 'block' || x.kind === 'stage';
@@ -594,9 +600,13 @@ export const sheetWriter = (h: SheetHost) => {
         const box = opened(inst, 'example');
         box.name = x.row.name;
         drawn.push({ shown: standsFor(t, block, x), on: box });
-        const f = await painting(() => shapeOf(x));
-        pinned([f], x.row);
-        box.insertChild?.(0, f);
+        await painting(() => shapeOf(x, (f) => {
+          box.insertChild?.(0, f);
+          if (mode) for (const n of kids(box)) n.setExplicitVariableModeForCollection?.(mode.collection, mode.modeId);
+          pinned([f], x.row);
+        }));
+        // The caption was painted with its part, before it stood here.
+        if (mode) for (const n of kids(box)) if (n.type === 'TEXT') n.fills = [h.role('color/text/secondary')];
         await breathe(2);
       }
     };
@@ -629,6 +639,8 @@ export const sheetWriter = (h: SheetHost) => {
           if (row.row) pinned(marks, row.row);
           if (row.draw) await painting(() => row.draw!(h, marks));
           say(row.part, inst, row.words);
+          // An empty line under a value still takes its height, and lifts the value off the row's middle (#6683).
+          if (row.type === 'style' && !row.words['From 1']) { const from = inst.findOne?.((n) => n.name === 'From 1') as SgNode | null; if (from) from.visible = false; }
           drawn.push({ shown: standsFor(t, block, row), on: inst });
           await breathe();
         }

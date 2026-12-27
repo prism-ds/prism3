@@ -30,7 +30,7 @@
  * entry more than 0.01 below its measured ratio fails as SLACK; a pair that improved under an unchanged floor passes
  * with a WARNING line to record the new ratio as its floor. No base, or a base copy it cannot read, CANNOT RUN.
  *
- * MUTATION: map `muted-foreground` → `color.text.tertiary` and this fails `prism3 light: muted-foreground on muted 3.17 <
+ * MUTATION: map `muted-foreground` → `color.icon.tertiary` and this fails `prism3 light: muted-foreground on muted 3.17 <
  * 4.5` by name. Drop `text-color-primary` from `TAILWIND_TEXT_COLORS` (`projections/tailwind.ts`) and it fails `prism3 dark:
  * link button on background 3.93 < 4.5` by name, and `vivid light: link button on background 4.39 < 4.5`; drop
  * `text-color-destructive` and it fails `prism3 dark: base-nova menu Delete, highlighted on popover 2.88 < 4.5` by name.
@@ -194,7 +194,7 @@ const PAGE_GROUNDS = ['background', 'card', 'popover'] as const;
 export const textUses = (pin: ShadcnClasses): Readonly<Record<string, TextUse>> => ({
   'error text': { html: '<p id="p" class="text-destructive">x</p>', grounds: PAGE_GROUNDS, role: 'color.text.danger' },
   'invalid field label': { html: '<div data-invalid="true" class="data-[invalid=true]:text-destructive"><label id="p">x</label></div>', grounds: PAGE_GROUNDS },
-  'text link': { html: '<a id="p" href="#x" class="text-primary">x</a>', grounds: PAGE_GROUNDS, role: 'color.text.link.default' },
+  'text link': { html: '<a id="p" href="#x" class="text-primary">x</a>', grounds: PAGE_GROUNDS, role: 'color.text.link.rest' },
   'link button': { html: `<button id="p" class="${pin.styles[pin.defaultStyle]!.button.variant.link}">x</button>`, grounds: PAGE_GROUNDS },
   'Alert description': { html: '<div class="*:data-[slot=alert-description]:text-destructive/90"><div id="p" data-slot="alert-description">x</div></div>', grounds: ['card'] },
   'menu Delete': { html: `<div id="p" tabindex="-1" data-variant="destructive" class="${MENU_ITEM}">x</div>`, grounds: ['popover'] },

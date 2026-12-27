@@ -303,6 +303,19 @@ export const recheckHolds = (defs: readonly string[], reviewed: readonly Checked
     const is = now.find((c) => c.def === id);
     return !!was && !!is && (was.hash === is.hash || !!was.themeBlocked);
   });
+/** #6631: the run's choices less any made over other hand edits than its check again reads. Only a set Theme unblocked can
+ *  read otherwise there (`recheckHolds`), so only its edits made since are looked for. A dropped choice is Keep's: the edits
+ *  stay, and the set's row says so once the run ends. */
+export const choicesHeld = (sets: Readonly<Record<string, HandEditChoice>> | undefined, reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): { readonly sets: Record<string, HandEditChoice>; readonly dropped: ReadonlyMap<string, DroppedChoice> } => {
+  const kept: Record<string, HandEditChoice> = {}, dropped = new Map<string, DroppedChoice>();
+  for (const [id, choice] of Object.entries(sets ?? {})) {
+    const was = reviewed.find((c) => c.def === id), is = now.find((c) => c.def === id);
+    if (was && is && was.edits === is.edits) kept[id] = choice; else dropped.set(id, { choice, edits: is?.edits ?? null });
+  }
+  return { sets: kept, dropped };
+};
+/** A choice dropped, and the hand edits (`CheckedSetView.edits`) the check that dropped it read. */
+export type DroppedChoice = { readonly choice: HandEditChoice; readonly edits: string | null };
 /** #3137 Q3137.5 A: up to this many names show inline in the Usage panels group; past it, under a closed disclosure. */
 export const PANELS_INLINE = 6;
 /** A set's statuses, as Components' list and the checklist show them (Q2909.8 A): Not in file, or To add once it is in
@@ -598,6 +611,11 @@ export const UPDATE_COPY = {
   // #3083 (the owner's Q3083.4 A, 2026-10-28; DRAFT): the short forms, for each set's own select (#5252: the foot's one
   // select went, the owner, 2026-12-10).
   handChoice: { keep: 'Keep', overwrite: 'Overwrite', accept: 'Accept as baseline' } as Record<HandEditChoice, string>,
+  /** DRAFT for the owner (#6631): a choice made over other hand edits than the set holds now, and one made before the set's
+   *  hand edits had been read. Then the same on the row of the run that dropped it. */
+  choiceDropped: (c: HandEditChoice): string => `${UPDATE_COPY.handChoice[c]} was dropped because the hand edits changed. Choose again.`,
+  choiceAgain: 'The hand edits have now been read. Choose again.',
+  choiceUnused: (c: HandEditChoice): string => `${UPDATE_COPY.handChoice[c]} not used: the hand edits changed`,
   unrecorded: (n: number): string => `${n} set${n === 1 ? '' : 's'} not checked yet: built before Prism3 kept a record.`,
   checkUnrecorded: (n: number): string => `Check ${n} set${n === 1 ? '' : 's'}`,
   saves: 'Saves a version first.',

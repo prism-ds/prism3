@@ -4892,47 +4892,6 @@
         }
       ]
     },
-    "text.tertiary": {
-      "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 3:1 on `background.tertiary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
-      "mode_overrides": {
-        "light": "{refds.core.palette.neutral.450}",
-        "dark": "{refds.core.palette.neutral.500}",
-        "hc-light": "{refds.core.palette.neutral.550}",
-        "hc-dark": "{refds.core.palette.neutral.400}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.secondary",
-        "foreground.raised"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.secondary"
-      },
-      "contrast_with": [
-        {
-          "token": "background.secondary",
-          "min": "3:1",
-          "ratio": 3.15,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
     "text.brand": {
       "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
@@ -5455,8 +5414,8 @@
         }
       ]
     },
-    "text.link.default": {
-      "$description": "Link text — default, 4.5:1 on `background.secondary`",
+    "text.link.rest": {
+      "$description": "Link text — rest, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
       "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
@@ -6212,8 +6171,8 @@
         }
       ]
     },
-    "icon.link.default": {
-      "$description": "Link icon — default, 4.5:1 on `background.secondary`",
+    "icon.link.rest": {
+      "$description": "Link icon — rest, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
       "when_to_use": "Hyperlinks and interactive icon. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `background.tertiary` and `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `foreground.secondary`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
@@ -6418,45 +6377,6 @@
           "min": "4.5:1",
           "ratio": 4.67,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.text.tertiary": {
-      "$description": "Tertiary text on an inverse surface — 3:1 on `inverse.background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Content hierarchy / reading emphasis (inverse band)",
-      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.text.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `text.tertiary`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.secondary` (4.5:1). Do not use on solid or vivid fills. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. Text there needs `inverse.text.primary`, or a brand change that moves the contrast floor to include them.",
-      "mode_overrides": {
-        "light": "{refds.core.palette.neutral.550}",
-        "dark": "{refds.core.palette.neutral.450}",
-        "hc-light": "{refds.core.palette.neutral.500}",
-        "hc-dark": "{refds.core.palette.neutral.500}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.secondary"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.secondary",
-          "min": "3:1",
-          "ratio": 3.27,
-          "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -6817,11 +6737,11 @@
         }
       ]
     },
-    "inverse.text.link.default": {
-      "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`",
+    "inverse.text.link.rest": {
+      "$description": "Link text on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`",
       "meaning": "Interactivity / navigation (inverse band)",
       "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 4.5:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `text.link.default`. Do not use for non-interactive text (use `inverse.text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. Text there needs `inverse.text.primary`, or a brand change that moves the contrast floor to include them.",
+      "avoid_when": "Do not use on the page; that is `text.link.rest`. Do not use for non-interactive text (use `inverse.text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. Text there needs `inverse.text.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.450}",
         "dark": "{refds.core.palette.red.550}",
@@ -7400,11 +7320,11 @@
         }
       ]
     },
-    "inverse.icon.link.default": {
-      "$description": "Link icon on an inverse surface — default, 4.5:1 on `inverse.background.secondary`",
+    "inverse.icon.link.rest": {
+      "$description": "Link icon on an inverse surface — rest, 4.5:1 on `inverse.background.secondary`",
       "meaning": "Interactivity / navigation (inverse band)",
       "when_to_use": "Hyperlinks and interactive icon. Clears 4.5:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 4.5:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `icon.link.default`. Do not use for non-interactive icon (use `inverse.icon.primary`). No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. An icon there needs `inverse.icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "avoid_when": "Do not use on the page; that is `icon.link.rest`. Do not use for non-interactive icon (use `inverse.icon.primary`). No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. An icon there needs `inverse.icon.primary`, or a brand change that moves the contrast floor to include them.",
       "mode_overrides": {
         "light": "{refds.core.palette.red.450}",
         "dark": "{refds.core.palette.red.550}",
@@ -9886,10 +9806,10 @@
       "resolves_to": "{refds.core.dimension.48}"
     },
     "control.size.sm.dot": {
-      "$description": "`control.size.sm` dot — 12px inner mark for a radio's dot (0.7 × the 16px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 2px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
+      "$description": "`control.size.sm` dot — 10px inner mark for a radio's dot (0.7 × the 16px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 3px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
       "meaning": "Selection-control geometry, sm step — dot",
       "when_to_use": "The inner dot of a radio at the sm step.",
-      "resolves_to": "{refds.core.dimension.12}"
+      "resolves_to": "{refds.core.dimension.10}"
     },
     "control.size.sm.inset": {
       "$description": "`control.size.sm` inset — 2px gap between the thumb and the track's boundary, on every side (the thumb is the 24px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.",
@@ -9940,7 +9860,7 @@
       "resolves_to": "{refds.core.dimension.64}"
     },
     "control.size.md.dot": {
-      "$description": "`control.size.md` dot — 14px inner mark for a radio's dot (0.7 × the 20px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 3px gap to the boundary; a plain px, as no dimension step holds 14px). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
+      "$description": "`control.size.md` dot — 14px inner mark for a radio's dot (0.7 × the 20px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 3px gap to the boundary; a plain px, as no dimension step holds 14px). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
       "meaning": "Selection-control geometry, md step — dot",
       "when_to_use": "The inner dot of a radio at the md step.",
       "resolves_to": "14px"
@@ -9994,7 +9914,7 @@
       "resolves_to": "{refds.core.dimension.80}"
     },
     "control.size.lg.dot": {
-      "$description": "`control.size.lg` dot — 16px inner mark for a radio's dot (0.7 × the 24px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring, leaving a 4px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
+      "$description": "`control.size.lg` dot — 16px inner mark for a radio's dot (0.7 × the 24px box edge by the brand's radio dot setting, snapped to 2px and at least 1px inside the 2px ring, leaving a 4px gap to the boundary). A control whose mark is a glyph draws it full-bleed at `height`; a switch's traveling thumb reads `thumb` instead.",
       "meaning": "Selection-control geometry, lg step — dot",
       "when_to_use": "The inner dot of a radio at the lg step.",
       "resolves_to": "{refds.core.dimension.16}"
@@ -11645,9 +11565,9 @@
         "color.foreground.danger",
         "color.icon.brand",
         "color.icon.danger",
-        "color.icon.link.default",
         "color.icon.link.focused",
         "color.icon.link.hover",
+        "color.icon.link.rest",
         "color.interactive.destructive.border.hover",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.focused",
@@ -11688,9 +11608,9 @@
         "color.inverse.text.link.pressed",
         "color.text.brand",
         "color.text.danger",
-        "color.text.link.default",
         "color.text.link.focused",
-        "color.text.link.hover"
+        "color.text.link.hover",
+        "color.text.link.rest"
       ]
     },
     "core.palette.red.300": {
@@ -11723,8 +11643,8 @@
       "aliased_by": [
         "color.icon.brand-subtle",
         "color.icon.danger-subtle",
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.rest",
@@ -11735,9 +11655,9 @@
         "color.interactive.primary.text.rest",
         "color.inverse.foreground.brand",
         "color.inverse.foreground.danger",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
         "color.inverse.icon.link.hover",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
@@ -11752,13 +11672,13 @@
         "color.inverse.interactive.primary.on-fill",
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.rest",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.inverse.text.link.hover",
+        "color.inverse.text.link.rest",
         "color.text.brand-subtle",
         "color.text.danger-subtle",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.text.link.focused",
+        "color.text.link.rest"
       ]
     },
     "core.palette.red.400": {
@@ -11788,16 +11708,16 @@
         "color.icon.danger-subtle",
         "color.inverse.icon.brand",
         "color.inverse.icon.danger",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand",
         "color.inverse.text.danger",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
+        "color.inverse.text.link.rest",
         "color.text.brand-subtle",
         "color.text.danger-subtle"
       ]
@@ -11842,8 +11762,8 @@
         "color.foreground.danger",
         "color.icon.brand",
         "color.icon.danger",
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.destructive.fill.focused",
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.fill.rest",
@@ -11860,20 +11780,20 @@
         "color.inverse.foreground.danger",
         "color.inverse.icon.brand-subtle",
         "color.inverse.icon.danger-subtle",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand-subtle",
         "color.inverse.text.danger-subtle",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
+        "color.inverse.text.link.rest",
         "color.text.brand",
         "color.text.danger",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.text.link.focused",
+        "color.text.link.rest"
       ]
     },
     "core.palette.red.600": {
@@ -11925,9 +11845,9 @@
         "color.inverse.foreground.danger",
         "color.inverse.icon.brand-subtle",
         "color.inverse.icon.danger-subtle",
-        "color.inverse.icon.link.default",
         "color.inverse.icon.link.focused",
         "color.inverse.icon.link.hover",
+        "color.inverse.icon.link.rest",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
@@ -11944,9 +11864,9 @@
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand-subtle",
         "color.inverse.text.danger-subtle",
-        "color.inverse.text.link.default",
         "color.inverse.text.link.focused",
         "color.inverse.text.link.hover",
+        "color.inverse.text.link.rest",
         "color.text.link.hover"
       ]
     },
@@ -11961,8 +11881,8 @@
         "color.foreground.danger",
         "color.icon.brand",
         "color.icon.danger",
-        "color.icon.link.default",
         "color.icon.link.focused",
+        "color.icon.link.rest",
         "color.interactive.destructive.border.hover",
         "color.interactive.destructive.fill.focused",
         "color.interactive.destructive.fill.rest",
@@ -11983,8 +11903,8 @@
         "color.inverse.text.danger",
         "color.text.brand",
         "color.text.danger",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.text.link.focused",
+        "color.text.link.rest"
       ]
     },
     "core.palette.red.750": {
@@ -12705,7 +12625,6 @@
         "color.disabled.text",
         "color.field.border.rest",
         "color.icon.tertiary",
-        "color.text.tertiary",
         "color.track.fill"
       ]
     },
@@ -12730,9 +12649,7 @@
         "color.inverse.field.placeholder",
         "color.inverse.icon.secondary",
         "color.inverse.icon.tertiary",
-        "color.inverse.text.secondary",
-        "color.inverse.text.tertiary",
-        "color.text.tertiary"
+        "color.inverse.text.secondary"
       ]
     },
     "core.palette.neutral.500": {
@@ -12759,9 +12676,7 @@
         "color.inverse.disabled.text",
         "color.inverse.field.border.rest",
         "color.inverse.icon.tertiary",
-        "color.inverse.text.tertiary",
         "color.text.secondary",
-        "color.text.tertiary",
         "color.track.fill"
       ]
     },
@@ -12784,9 +12699,7 @@
         "color.inverse.field.placeholder",
         "color.inverse.icon.secondary",
         "color.inverse.icon.tertiary",
-        "color.inverse.text.secondary",
-        "color.inverse.text.tertiary",
-        "color.text.tertiary"
+        "color.inverse.text.secondary"
       ]
     },
     "core.palette.neutral.600": {
@@ -13580,7 +13493,10 @@
       "$description": "10px — dimension primitive",
       "meaning": "10px dimension primitive",
       "tier": "primitive",
-      "consume": "Private primitive — reference via space / radius / size / border-width / focus."
+      "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
+      "aliased_by": [
+        "control.size.sm.dot"
+      ]
     },
     "core.dimension.12": {
       "$description": "12px — dimension primitive",
@@ -13588,7 +13504,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
-        "control.size.sm.dot",
         "radius.2xl",
         "space.150"
       ]

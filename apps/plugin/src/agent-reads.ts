@@ -18,7 +18,8 @@
  *
  * NAMES NO BRAND. The legacy lists `audit-frames` checks against are the agent's data, passed in its args.
  */
-import { INSPECT_FIELDS, READ_COMMANDS, SCAN_FACTS } from './agent-protocol';
+import { INSPECT_FIELDS } from './agent-protocol';
+import { readsOnly } from './agent-file';
 import type { InspectArgs, ComponentKeysArgs, AuditFramesArgs, SnapshotArgs, InspectField } from './agent-protocol';
 
 /** The defaults of the args an agent may leave out (their ranges are checked in `parseCommand`). */
@@ -412,10 +413,9 @@ export const context = async (host: ReadHost, facts: ContextFacts) => {
       for (const k of page.children ?? []) visit(k, name);
     } catch (e) { unreadable.push({ id: idOf(page), error: errText(e) }); }
   }
-  // The commands that write nothing to the file: `status`, `readback` and the read commands (`commands.json` says
+  // The commands that write nothing to the file: `status`, `readback` and the read commands (`agent-file.ts`; `commands.json` says
   // "Nothing" for each; `test-agent-bridge.ts` `context/commands` holds this list to it).
   // `scan-facts` (#2853) writes nothing too. Every build answers it since #2075 S2 (owner decision Q-SA11 A).
-  const reads = new Set<string>(['status', 'readback', ...READ_COMMANDS, SCAN_FACTS, 'stop-run']);
   return {
     file: { ...facts.file, pages: host.root.children.length },
     prism3: facts.prism3,
@@ -425,7 +425,7 @@ export const context = async (host: ReadHost, facts: ContextFacts) => {
       counts: { finalPages: finalPages.length, locked: counts.locked, originals: counts.originals },
       note: 'Read-only: leave these, and anything inside them, unchanged.',
     },
-    commands: { read: facts.commands.filter((c) => reads.has(c)), write: facts.commands.filter((c) => !reads.has(c)) },
+    commands: { read: facts.commands.filter(readsOnly), write: facts.commands.filter((c) => !readsOnly(c)) },
     readFirst: [...CONTEXT_READ_FIRST],
     engineMcp: { ...ENGINE_MCP, tools: [...ENGINE_MCP.tools] },
     unreadable,

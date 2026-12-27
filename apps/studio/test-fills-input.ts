@@ -425,12 +425,13 @@ const Q49: Record<string, string[]> = {
   'text.on-*': SEM5.map((s) => `text.on-${s}`),
   'border.*': [...T3, ...SEM5].map((s) => `border.${s}`),
   'inverse.foreground.*': [...T3, ...SEM5, ...SEM5.map((s) => `${s}-subtle`)].map((s) => `inverse.foreground.${s}`),
-  'inverse.text.*': [...T3, ...SEM5, ...SEM5.map((s) => `${s}-subtle`)].map((s) => `inverse.text.${s}`),
+  // Text has no third tier (#6693).
+  'inverse.text.*': [...T3.slice(0, 2), ...SEM5, ...SEM5.map((s) => `${s}-subtle`)].map((s) => `inverse.text.${s}`),
   'inverse.border.*': [...T3, ...SEM5].map((s) => `inverse.border.${s}`),
   'icon.*': [...T3, ...SEM5, ...SEM5.map((s) => `${s}-subtle`), ...SEM5.map((s) => `on-${s}`)].map((s) => `icon.${s}`),
   'inverse.icon.*': [...T3, ...SEM5, ...SEM5.map((s) => `${s}-subtle`)].map((s) => `inverse.icon.${s}`),
 };
-const COUNTS: Record<string, number> = { 'foreground.*-subtle': 5, 'text.on-*': 5, 'border.*': 8, 'inverse.foreground.*': 13, 'inverse.text.*': 13, 'inverse.border.*': 8, 'icon.*': 18, 'inverse.icon.*': 13 };
+const COUNTS: Record<string, number> = { 'foreground.*-subtle': 5, 'text.on-*': 5, 'border.*': 8, 'inverse.foreground.*': 13, 'inverse.text.*': 12, 'inverse.border.*': 8, 'icon.*': 18, 'inverse.icon.*': 13 };
 for (const [fam, roles] of Object.entries(Q49)) {
   const missing = roles.filter((r) => rowCount(r) !== 1);
   ok(roles.length === COUNTS[fam] && missing.length === 0, `${fam}: each of its ${COUNTS[fam]} roles has exactly one row${missing.length ? ` — no row, or more than one: ${missing.join(', ')}` : ''}`);
@@ -490,19 +491,21 @@ for (const row of s4dRows) {
 console.log('\n6. Icon rows: locked to their text role while icons match text, unlocked by Unpair (oracle: the engine)');
 /** The engine's twin rule, restated here: `text` swapped for `icon` in the role path (`withIconTwins`). */
 const twinOf = (iconRole: string): string => iconRole.replace(/(^|\.)icon\./, '$1text.');
+/** Text has no third tier (#6693), so these two follow nothing and their rows always edit. */
+const NO_TEXT_TWIN = ['icon.tertiary', 'inverse.icon.tertiary'];
 const ICON_ROLES = [...Q49['icon.*'], ...Q49['inverse.icon.*']];
 ok(JSON.stringify(F.ICON_ROWS.map((r) => r.role).sort()) === JSON.stringify([...ICON_ROLES].sort()), `the Icon section's rows are the 31 icon roles, page and inverse (${F.ICON_ROWS.length})`);
 reset();
 ok(prism3.iconContrast === 'text' && F.iconsPaired(), `prism3 loads with icons matching text, so the rows are paired (iconContrast ${JSON.stringify(prism3.iconContrast)})`);
 for (const mode of ['light', 'dark']) {
-  const wrong = F.ICON_ROWS.filter((r) => F.lockedTo(mode, r) !== twinOf(r.role)).map((r) => `${r.role} → ${F.lockedTo(mode, r)}`);
-  ok(wrong.length === 0, `paired, in ${mode}: every icon row is locked and names its text twin ("Follows text.X")${wrong.length ? ` — ${wrong.slice(0, 4).join(', ')}` : ''}`);
+  const wrong = F.ICON_ROWS.filter((r) => F.lockedTo(mode, r) !== (NO_TEXT_TWIN.includes(r.role) ? null : twinOf(r.role))).map((r) => `${r.role} → ${F.lockedTo(mode, r)}`);
+  ok(wrong.length === 0, `paired, in ${mode}: every icon row but the two tertiary ones is locked and names its text twin ("Follows text.X")${wrong.length ? ` — ${wrong.slice(0, 4).join(', ')}` : ''}`);
 }
 const nonIcon = ALL_ROWS.filter((r) => !ICON_ROLES.includes(r.role) && F.lockedTo('light', r) !== null).map((r) => r.role);
 ok(nonIcon.length === 0, `no other row is ever locked${nonIcon.length ? ` — locked: ${nonIcon.join(', ')}` : ''}`);
 // "Follows" is the engine's behavior, not the page's word for it: paired, an override on the text twin moves the icon to it.
 const notFollowing: string[] = [];
-for (const r of F.ICON_ROWS) {
+for (const r of F.ICON_ROWS.filter((x) => !NO_TEXT_TWIN.includes(x.role))) {
   reset();
   const textRow = F.TEXT_ROWS.find((x) => x.role === twinOf(r.role)) ?? F.FILL_ROWS.find((x) => x.role === twinOf(r.role));
   if (!textRow) { notFollowing.push(`${r.role}: no row for ${twinOf(r.role)}`); continue; }
@@ -511,24 +514,23 @@ for (const r of F.ICON_ROWS) {
   const ic = roleIn(all, r.role, 'light'), tx = roleIn(all, textRow.role, 'light');
   if (!ic || !tx || ic.path !== tx.path || !tx.path?.endsWith('.250')) notFollowing.push(`${r.role} at ${ic?.path} while ${textRow.role} is at ${tx?.path}`);
 }
-ok(notFollowing.length === 0, `paired, an edit on each icon row's text twin moves the icon with it (31 checked)${notFollowing.length ? ` — ${notFollowing.slice(0, 3).join(' | ')}` : ''}`);
+ok(notFollowing.length === 0, `paired, an edit on each icon row's text twin moves the icon with it (29 checked)${notFollowing.length ? ` — ${notFollowing.slice(0, 3).join(' | ')}` : ''}`);
 // Unpair: the lever's other value, nothing else.
 reset();
 F.unpairIcons();
 ok(JSON.stringify(store.brandState) === JSON.stringify({ ...prism3, iconContrast: '3:1' }), `Unpair writes iconContrast "3:1" and nothing else (iconContrast ${JSON.stringify(store.brandState.iconContrast)})`);
 store.rebuild();
-// The nineteen icon roles the engine carries from their text under both lever values, so their rows were locked
-// while unpaired until #2588 (Q271.1 A): the seven that keep their text's 4.5:1 floor (#1982), and the twelve whose
-// text is held to the same 3:1 floor as an icon, tertiary and the -subtle inks, page and inverse (#2024). A literal
-// typed here, never the module's own set. Unpaired, all 31 icon rows edit, these nineteen with the other twelve.
+// The seventeen icon roles the engine carries from their text under both lever values, so their rows were locked
+// while unpaired until #2588 (Q271.1 A): the seven that keep their text's 4.5:1 floor (#1982), and the ten whose
+// text is held to the same 3:1 floor as an icon, the -subtle inks, page and inverse (#2024). A literal
+// typed here, never the module's own set. Unpaired, all 31 icon rows edit, these seventeen with the other fourteen.
 const FOLLOW_ALWAYS = [
   'icon.primary', 'inverse.icon.primary', 'icon.on-brand', 'icon.on-success', 'icon.on-warning', 'icon.on-danger', 'icon.on-info',
-  'icon.tertiary', 'inverse.icon.tertiary',
   'icon.brand-subtle', 'icon.success-subtle', 'icon.warning-subtle', 'icon.danger-subtle', 'icon.info-subtle',
   'inverse.icon.brand-subtle', 'inverse.icon.success-subtle', 'inverse.icon.warning-subtle', 'inverse.icon.danger-subtle', 'inverse.icon.info-subtle',
 ];
 const stillLocked = F.ICON_ROWS.filter((r) => F.lockedTo('light', r) !== null || F.lockedTo('dark', r) !== null).map((r) => r.role);
-ok(!F.iconsPaired() && FOLLOW_ALWAYS.length === 19 && F.ICON_ROWS.length === 31 && FOLLOW_ALWAYS.every((r) => F.ICON_ROWS.some((x) => x.role === r)) && stillLocked.length === 0,
+ok(!F.iconsPaired() && FOLLOW_ALWAYS.length === 17 && F.ICON_ROWS.length === 31 && FOLLOW_ALWAYS.every((r) => F.ICON_ROWS.some((x) => x.role === r)) && stillLocked.length === 0,
   `unpaired, all ${F.ICON_ROWS.length} icon rows edit (#2588)${stillLocked.length ? ` — still locked: ${stillLocked.join(', ')}` : ''}`);
 for (const role of FOLLOW_ALWAYS) {
   const r = F.ICON_ROWS.find((x) => x.role === role);
@@ -579,7 +581,7 @@ ok(roleIn(allModes(), 'icon.brand', 'light')?.path === `${ROOT}.core.palette.pri
 const aurora = (exampleBrands as Record<string, BrandInput>).aurora;
 reset(aurora);
 ok(aurora.iconContrast === '3:1' && !F.iconsPaired() && F.ICON_ROWS.every((r) => F.lockedTo('light', r) === null),
-  `aurora loads unpaired (iconContrast ${JSON.stringify(aurora.iconContrast)}): every icon row edits, the nineteen included`);
+  `aurora loads unpaired (iconContrast ${JSON.stringify(aurora.iconContrast)}): every icon row edits, the seventeen included`);
 
 // Re-pair (owner decision Q52): iconContrast back to "text", and every icon override gone, page and inverse, in
 // every mode; every other override kept. The expected brands are literals typed here, never `pairIcons`' own output.
@@ -608,6 +610,15 @@ F.setRowOverride('light', iconBrand, '700');
 F.setRowOverride('dark', invIconPrimary, '200');
 F.pairIcons();
 ok(JSON.stringify(store.brandState) === JSON.stringify(prism3), `re-pair clearing the only overrides leaves the brand byte-identical to the one loaded (overrides ${JSON.stringify(store.brandState.overrides)})`);
+// #6693: a color picked for the tertiary icon stays, and isn't counted: pairing gives it no text to follow. Mutation: count every
+// icon role in `isPairedIconRole` → this arm.
+reset();
+F.unpairIcons();
+F.setRowOverride('light', F.ICON_ROWS.find((r) => r.role === 'icon.tertiary')!, '700');
+F.setRowOverride('light', iconBrand, '700');
+ok(F.iconOverrideCount() === 1, `#6693 the re-pair count leaves out the tertiary icon (read ${F.iconOverrideCount()})`);
+F.pairIcons();
+ok(JSON.stringify(store.brandState.overrides) === JSON.stringify({ light: { 'icon.tertiary': { palette: 'neutral', step: '700' } } }), `#6693 re-pair keeps the color picked for the tertiary icon (${JSON.stringify(store.brandState.overrides)})`);
 // The confirm's words, APPROVED verbatim (owner decision Q52, 2026-10-02). Literal.
 ok(F.PAIR_ICONS_CONFIRM.title === 'Pair icons with text?' && F.PAIR_ICONS_CONFIRM.body(3) === 'This removes 3 custom icon colors. Icons will follow their text color again.'
   && F.PAIR_ICONS_CONFIRM.action(3) === 'Remove 3 icon colors', `the re-pair confirm's title, body and action are the approved copy (${JSON.stringify([F.PAIR_ICONS_CONFIRM.title, F.PAIR_ICONS_CONFIRM.body(3), F.PAIR_ICONS_CONFIRM.action])})`);
@@ -1006,17 +1017,17 @@ ok(F.floorResetNotice('dark') === null, '#2250 and the notice is Light\'s alone'
 // held, non-empty, in the opted-in fixture's 5 modes — held in 0`.
 console.log('\n12. The contrast floor\'s groups: every role the engine measures on the floor, in six groups (#3366, Q3366.4 A; oracle: literals)');
 const FLOOR_EXPECTED: Record<string, { label: string; roles: string[] }> = {
-  links: { label: 'Links', roles: ['text.link.default', 'text.link.hover', 'text.link.visited', 'text.link.focused', 'text.link.pressed',
-    'icon.link.default', 'icon.link.hover', 'icon.link.visited', 'icon.link.focused', 'icon.link.pressed'] },
+  links: { label: 'Links', roles: ['text.link.rest', 'text.link.hover', 'text.link.visited', 'text.link.focused', 'text.link.pressed',
+    'icon.link.rest', 'icon.link.hover', 'icon.link.visited', 'icon.link.focused', 'icon.link.pressed'] },
   status: { label: 'Brand and status text, icons', roles: ['text.brand', 'text.success', 'text.warning', 'text.danger', 'text.info',
     'icon.brand', 'icon.success', 'icon.warning', 'icon.danger', 'icon.info'] },
-  secondary: { label: 'Secondary and tertiary text, placeholder', roles: ['text.secondary', 'text.tertiary', 'icon.secondary', 'icon.tertiary', 'field.placeholder'] },
+  secondary: { label: 'Secondary text, placeholder', roles: ['text.secondary', 'icon.secondary', 'icon.tertiary', 'field.placeholder'] },
   disabled: { label: 'Disabled text, icon and border', roles: ['disabled.text', 'disabled.icon', 'disabled.border'] },  // the border since #2750
   bold: { label: 'Bold fills', roles: ['foreground.brand', 'foreground.success', 'foreground.warning', 'foreground.info', 'foreground.danger'] },
   buttons: { label: 'Button fills', roles: ['primary', 'destructive', 'neutral'].flatMap((c) => ['rest', 'hover', 'pressed', 'focused', 'selected'].map((st) => `interactive.${c}.fill.${st}`)) },
 };
 const FLOOR_ORDER = ['links', 'status', 'secondary', 'disabled', 'bold', 'buttons'];
-const FLOOR_TOTAL = 48;  // 47 until #2750 measured disabled.border on the floor
+const FLOOR_TOTAL = 47;  // 48 until #6693 removed text.tertiary; 47 until #2750 measured disabled.border on the floor
 const sortJ = (xs: readonly string[]): string => JSON.stringify([...xs].sort());
 let floorModes = 0;
 // #5185 B: no example brand opts in to the subtle inks, so one opted-in fixture joins the sweep, or the "not checked"

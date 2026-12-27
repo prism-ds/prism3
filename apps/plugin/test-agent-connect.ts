@@ -61,12 +61,15 @@ ok(MAILBOX.pollMs === 1_000 && MAILBOX.beatMs === 10_000 && MAILBOX.leaseMs === 
   `page/times: Prism3 moves link.beat every 10 seconds and is taken as stopped after 30, as the page says (${j([MAILBOX.pollMs, MAILBOX.beatMs, MAILBOX.leaseMs])})`);
 const reference = JSON.parse(readFileSync(new URL('../../docs/public/reference/commands.json', import.meta.url), 'utf8')) as { agentLink: { errors: { code: string }[] }; mcp: { tools: { name: string }[] }[] };
 // Neither can answer a request this page sends: its script writes a whole envelope, and it has no request that needs a person
-// asked. `link-off` has a row, for the bridge's `figma_run`.
+// asked. `link-off` and `wrong-file` have a row, for the bridge's `figma_run`.
 const ELSEWHERE = ['bad-envelope', 'needs-person'];
 const codes = rows('## When it says no', '`error.code`').map((r) => code(r[0]));
 ok(j([...codes, ...ELSEWHERE].sort()) === j(reference.agentLink.errors.map((e) => e.code).sort()), `page/codes: every refusal a request can meet has a row (${codes.join(', ')})`);
 ok(page.includes(`**${agentSwitchName(true)}** at the foot of its left rail`), 'page/switch: the switch is named as the panel names it');
 ok(['figma_status', 'figma_run'].every((t) => page.includes(`\`${t}\``) && reference.mcp.some((s) => s.tools.some((x) => x.name === t))), 'page/bridge: the bridge has the tools the page names');
+// #3299: the bridge may be connected to another open file than the one the person gave, so the page says to check, and to name it.
+ok(/It is connected to one open file, which may not be the one you were given\./.test(page) && page.includes('`file` set to that name') && page.includes('If it isn\'t, use the scripts.'),
+  '#3299 page/bridge-file: the page has the agent check which file the bridge is on, and name it in every request');
 const YES = 'Wait for a clear yes. Until then, send nothing but `status`.';
 ok(page.includes(YES) && page.indexOf(YES) < page.indexOf('\n## The two scripts\n'), 'page/yes: the agent is told to wait for a yes, before it is given the scripts');
 

@@ -113,6 +113,18 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   eq([strip.children.length, shown.length, shown.slice(0, 2).map((c: Any) => [c.children[1].characters, painted(f, c.children[0].fills)])], [24, 20, [['025', 'core/palette/primary/025'], ['050', 'core/palette/primary/050']]], '1: a palette is one strip, a swatch a step');
   eq(shapes(section(f.prim, 'Opacity')).map(([c, n]) => [c, boundTo(f, n, 'opacity')])[5], ['40%', 'opacity/40'], '1: an opacity is a square at it');
   eq([words(row(section(f.prim, 'Font size'), '144')), boundTo(f, marks(row(section(f.prim, 'Font size'), '144'))[0], 'fontSize'), marks(row(section(f.prim, 'Font size'), '144'))[0].lineHeight], [['144', '144px'], 'core/font/size/144', { unit: 'AUTO' }], '1: #2267: a font size\'s sample is that size, on a line of its own height');
+  // #6683: what Figma shows, read off every sample, against the value beside it.
+  const samples = (p: Any, title: string): [string, Any, string][] => section(p, title).findAll((n: Any) => n.type === 'INSTANCE' && marks(n).length === 1).map((n: Any) => [words(n)[0], marks(n)[0], words(n)[1]]);
+  const sizes = samples(f.prim, 'Font size'), weights = [...samples(f.prim, 'Font weight'), ...samples(f.sem, 'Font weight roles')], families = samples(f.prim, 'Font family');
+  eq([sizes.length > 15, sizes.filter(([, m, says]) => `${m.fontSize}px` !== says).map(([n, m]) => [n, m.fontSize])], [true, []], '1: #6683: every size sample is drawn at its own size');
+  eq([weights.length > 5, weights.filter(([, m, says]) => !says.startsWith(`${m.fontWeight} `) || !!m.boundVariables.fontStyle).map(([n, m]) => [n, m.fontWeight])], [true, []], '1: #6683: every weight sample is drawn at its own weight, with no style of the part\'s left on it');
+  eq([families.length > 3, families.filter(([, m, says]) => m.fontName.family !== says || !m.boundVariables.fontFamily).map(([n, m]) => [n, m.fontName.family])], [true, []], '1: #6683: every font sample is drawn in its own font');
+  ok([...sizes, ...weights, ...families].every(([, m]) => m.textStyleId === ''), '1: #6683: and none is in the part\'s text style');
+  const said = row(section(f.prim, 'Font size'), '144').findOne((n: Any) => n.name === 'From 1'), role = row(section(f.sem, 'Font weight roles'), 'strong').findOne((n: Any) => n.name === 'From 1');
+  eq([said.visible, role.visible], [false, true], '1: #6683: a value with nothing under it has no empty line there, so it stands in the middle of its row');
+  // #6685: a shape on a dark stage stood there, in its mode, before it was painted, and so did its caption.
+  eq([1, 2].flatMap((i) => stage(i).findAll((n: Any) => n.name === 'Shape' || n.name === 'Caption').filter((n: Any) => n._inked?.['VariableCollectionId:color'] !== ['', 'color:1', 'color:3'][i]).map((n: Any) => n.name)), [], '1: #6685: each shape and caption on a dark stage is painted in that stage\'s mode');
+  eq(f.prim.findAll((n: Any) => n.name === 'Mark' && /^Show /.test(n.parent.name) && n.parent.visible !== false).filter((m: Any) => JSON.stringify(m._inked ?? {}) !== JSON.stringify(m.explicitVariableModes)).length, 0, '1: #6685: a palette step is pinned before it is painted');
   const lg = shapes(section(f.grids, 'Grid styles'))[3];
   eq([lg[0], lg[1].width, lg[1].children.filter((n: Any) => /^Column/.test(n.name)).length, words(row(section(f.grids, 'Grid styles'), 'lg'))], ['lg · 1024px', 128, 12, ['lg', 'From 1024px, 12 columns, gutter 24px · 1.5rem (space/300), margin 32px · 2rem (space/400), each column 58px at 1024px, content up to 1280px']], '1: a grid at an eighth of its size, and its numbers');
   eq(words(row(section(f.grids, 'Container'), 'max')), ['max', '1280px · 80rem'], '1: a width past the row\'s own is said, not drawn');
@@ -279,6 +291,13 @@ const oldTable = async (f: File, p: Any, key: string, title: string, g: { frame:
 }
 
 // -- 7. what Figma won't do ------------------------------------------------------------------------------------------------
+{
+  // #6683: a sample Figma binds and then shows at another size or weight is named, by its row.
+  const s = file(), idOf = (end: string): string => s.host.vars.find((v) => v.name.endsWith(end))!.id, size = idOf('core/font/size/144'), weight = idOf('core/font/weight/700');
+  s.host.holds = (own) => { if (own.boundVariables?.fontSize?.id === size) own.fontSize = 18; if (own.boundVariables?.fontWeight?.id === weight) own.fontName = { family: 'Inter', style: 'Regular' }; };
+  const kept = await run(s, { tables: ['Font size', 'Font weight'] });
+  eq([kept.unbound, kept.misses.filter((m) => /144|700/.test(m)).length, styleGuideSummary(kept).ok], [2, 2, false], `7: #6683: a sample that isn't at its row's size or weight is a miss, by name (${kept.misses.join(' / ')})`);
+}
 {
   const f = file('aurora', true);
   f.host.refuse.add('Noto Sans Arabic|Bold');

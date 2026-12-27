@@ -1415,6 +1415,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 12,
     "nests": [
+      "title",
       "icon"
     ]
   },
@@ -1719,6 +1720,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 2,
     "nests": [
+      "title",
       "button",
       "flush-icon-button",
       "icon"

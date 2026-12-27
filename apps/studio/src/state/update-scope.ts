@@ -7,7 +7,7 @@
  * the panel listed nothing while `update-components` listed 74).
  *
  * Kept apart from `update-file.ts` for the main thread's size: that file's copy (`UPDATE_COPY`) and the component groups
- * it reads would ride along with any import of it (about 20 KB), and `release/main.js` has a ceiling (`size-budget.json`).
+ * it reads would ride along with any import of it (about 20 KB), which Figma would read on every launch.
  * So this file imports nothing at run time, and reads a catalog only for its ORDER (`CatalogOrder`): the plugin's catalog
  * is `catalogOf(componentDefs)`, in `componentDefs`' order, which is what the main thread passes. `update-file.ts`
  * re-exports every function here, so the shell, `main.ts` and the tests import them as before.

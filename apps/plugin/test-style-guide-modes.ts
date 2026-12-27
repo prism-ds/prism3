@@ -83,6 +83,7 @@ const wrongIn = (f: File, s: Any): string[] => {
   eq(heading(blocks(s)[1]), ['Foreground', '15 roles'], '1: a block for each family');   // #5483 added the selected segment's fill
   eq([shownText(blocks(s)[0].children[1]), blocks(s)[0].children[2].name], [['Light', 'Dark', 'HC light', 'HC dark'], 'hds/color/background/primary'], '1: under a head that names the modes, with no line of brands');
   const row = rowOf(s, 'color/text/brand');
+  eq(f.sem.findAll((n: Any) => n.name === 'Mark' && /^Column/.test(n.parent.name) && n.parent.visible !== false).filter((m: Any) => JSON.stringify(m.explicitVariableModes) !== JSON.stringify(m.parent.explicitVariableModes) || JSON.stringify(m._inked) !== JSON.stringify(m.explicitVariableModes)).slice(0, 2).map((m: Any) => [m.explicitVariableModes, m.parent.explicitVariableModes, m._inked]), [], '1: #6685: every swatch is pinned to its column\'s mode before it is painted');
   eq([shownText(row)[0], cells(row).map((c) => c.explicitVariableModes['VariableCollectionId:color']), cells(row).map((c) => [c.width, c.paddingLeft])], ['text/brand', ['color:0', 'color:1', 'color:2', 'color:3'], [[300, 0], [300, 0], [300, 0], [300, 0]]], '1: a role is a row of four swatches, each pinned to its mode, across the section');
   ok(cells(row).every((c) => markOf(c).fills.length === 1 && boundTo(f, markOf(c).fills[0]) === 'hds/color/text/brand'), '1: each bound to the role');
   eq(wrongIn(f, s), [], '1: every swatch reads the role\'s value in its mode, in the ink that reads on it');
@@ -195,7 +196,7 @@ const wholeSmall = (cols: Any[], vars: Any[]): DocsHost => { const h = committed
   const before = f.host.writes, rows = plan.tables.find((t) => t.title === 'Colors every brand shares')!.rows.length;
   await run(f, { tables: ['Colors every brand shares'] });
   const each = (f.host.writes - before) / rows;
-  ok(each < 13, `7: a role in four modes takes at most 13 writes (${each.toFixed(1)})`);
+  ok(each < 18, `7: a role in four modes takes at most 18 writes, four of them its swatches' modes (${each.toFixed(1)})`);
 }
 
 if (failed) { console.error(`${failed} of ${ran} FAILED`); process.exit(1); }

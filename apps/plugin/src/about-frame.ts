@@ -18,11 +18,15 @@
  * NEVER THROWS FOR A MISSING PAGE. A file where Set up file never ran has no Cover page: nothing is drawn, and the
  * outcome says why. A font the host will not load falls back as `file-components.ts`'s `makeText` does, and is named.
  *
+ * THE TYPE IS THE BRAND'S TEXT STYLES (#6684): the title and the values in the title styles nearest 32 and 20 px, the rest
+ * in the body styles nearest 16, 14 and 13, else the group's font by its variables, else Inter (`brand-type.ts`).
+ *
  * HELD FOR THE OWNER, every number here, and the frame's look: the wireframe drew it at 720 × 960.
  */
 import { ENGINE_VERSION, CONTRACT_VERSION } from '@prism3/engine';
 import { TAXONOMY } from './file-taxonomy';
 import { BOLD, REGULAR, SEMIBOLD, autoLayout, fontKey, makeText, solid, type FNode, type FileComponentsApi } from './file-components';
+import { attach, brandType, layerKey, loadLooks, looksFor, stylesOf, wear, type Look, type Styles, type TypeApi } from './brand-type';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { aboutContent, type ReleaseIndex } from './library-about';
 
@@ -47,6 +51,7 @@ export type ANode = FNode & {
   readonly width?: number;
   readonly height?: number;
   readonly parent?: unknown;
+  readonly textStyleId?: unknown;
   readonly children?: readonly ANode[];
   getSharedPluginData?(ns: string, key: string): string;
   setSharedPluginData?(ns: string, key: string, value: string): void;
@@ -56,7 +61,7 @@ export type ANode = FNode & {
 };
 export type AboutPage = { readonly id?: string; readonly name?: string; readonly children: readonly ANode[]; appendChild(child: unknown): void };
 export type AboutRoot = { readonly children?: readonly unknown[] };
-export type AboutApi = Pick<FileComponentsApi, 'createFrame' | 'createText' | 'loadFontAsync'> & {
+export type AboutApi = Pick<FileComponentsApi, 'createFrame' | 'createText' | 'loadFontAsync'> & TypeApi & {
   getFileThumbnailNodeAsync?(): Promise<unknown>;
 };
 
@@ -68,8 +73,16 @@ export type AboutApi = Pick<FileComponentsApi, 'createFrame' | 'createText' | 'l
  *
  * A field Figma won't give reads as empty. The place of a layer isn't read: auto layout sets it, and a layer taken out of
  * auto layout shows in `layoutPositioning`.
+ *
+ * THE THIRD FORM (#6684) is the second with a text in a text style read by the style, as a style-guide table's print is: the
+ * fields the style sets (`OF_STYLE`) and the sizes measured from its font are left out, so a new theme isn't an edit. Setting
+ * one by hand takes the style off in Figma, which the print reads; an underline doesn't (#1567), so it is still read.
  */
-const PRINT_V2 = '2:';
+const PRINT_V2 = '2:', PRINT_V3 = '3:';
+/** The third form's stand-in while the styles go on: the second, with every text read by its face, in a style or not. */
+const PRINT_FACES = 'f:';
+const OF_STYLE: ReadonlySet<string> = new Set(['textCase', 'letterSpacing', 'lineHeight', 'paragraphSpacing', 'paragraphIndent', 'listSpacing',
+  'hangingPunctuation', 'hangingList', 'leadingTrim', 'openTypeFeatures', 'fontFamily', 'fontStyle', 'fontSize', 'fontWeight']);
 const ABOUT_FIELDS = [
   // text
   'hyperlink', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'textAlignHorizontal', 'textAlignVertical', 'textAutoResize',
@@ -92,10 +105,36 @@ const listsOf = (n: ANode): { listOptions?: { type?: unknown }; indentation?: un
 };
 const everyLayer = (n: ANode, root = true): { n: ANode; root: boolean }[] => [{ n, root }, ...(n.children ?? []).flatMap((c) => everyLayer(c, false))];
 
-const aboutPrint = async (frame: ANode): Promise<string> => {
-  const s = everyLayer(frame).map(({ n, root }) => plain([ABOUT_FIELDS.map((k) => read(n, k)), root ? null : read(n, 'locked'),
+/** The frame with its texts in other styles than they are: `style` answers for each layer. */
+const viewOf = (frame: ANode, style: (n: ANode) => string | undefined): ANode => {
+  const seen = new Map<unknown, ANode>();
+  const view = (n: ANode): ANode => {
+    const had = seen.get(layerKey(n));
+    if (had) return had;
+    const v = new Proxy({} as ANode, { get: (_t, k) => {
+      if (k === 'textStyleId') return style(n) ?? n.textStyleId;
+      if (k === 'children') return n.children?.map(view);
+      if (k === 'parent') return n.parent && n !== frame ? view(n.parent as ANode) : n.parent;
+      const x = (n as Record<PropertyKey, unknown>)[k];
+      if (k === 'boundVariables' && style(n) === '') return Object.fromEntries(Object.entries(x ?? {}).filter(([f]) => !OF_STYLE.has(f)));
+      return typeof x === 'function' ? x.bind(n) : x;
+    } });
+    seen.set(layerKey(n), v);
+    return v;
+  };
+  return view(frame);
+};
+const aboutPrint = async (layer: ANode, form = PRINT_V3, as?: Styles): Promise<string> => {
+  const frame = form === PRINT_FACES ? viewOf(layer, (n) => (n.type === 'TEXT' ? '' : undefined)) : as?.size ? viewOf(layer, (n) => as.get(layerKey(n))) : layer;
+  const third = form === PRINT_V3;
+  const field = (n: ANode, k: string): unknown => {
+    const v = read(n, k), style = third && read(n, 'textStyleId');
+    if (typeof style !== 'string' || !style) return v;
+    return OF_STYLE.has(k) ? null : k === 'boundVariables' ? Object.fromEntries(Object.entries(v ?? {}).filter(([f]) => !OF_STYLE.has(f))) : v;
+  };
+  const s = everyLayer(frame).map(({ n, root }) => plain([ABOUT_FIELDS.map((k) => field(n, k)), root ? null : read(n, 'locked'),
     listsOf(n).map((x) => [x.listOptions, x.indentation])])).join('\n');
-  return `${PRINT_V2}${await fingerprintOf(frame as unknown as SgNode)}${fnv(s, false)}${fnv(s, true)}`;
+  return `${form}${await fingerprintOf(frame as unknown as SgNode, third ? { bindings: true, overrides: true, measured: true } : {})}${fnv(s, false)}${fnv(s, true)}`;
 };
 
 const none = (v: unknown): boolean => v === null || v === '' || v === false || v === 0 || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Object.keys(v as object).length);
@@ -116,7 +155,7 @@ const asDrawn = (frame: ANode): boolean => everyLayer(frame).every(({ n, root })
 
 /** Whether a person changed the frame since Prism3 drew it. */
 const editedBy = async (frame: ANode, print: string): Promise<boolean> =>
-  print.startsWith(PRINT_V2) ? (await aboutPrint(frame)) !== print : (await fingerprintOf(frame as unknown as SgNode)) !== print || !asDrawn(frame);
+  [PRINT_V3, PRINT_V2, PRINT_FACES].some((f) => print.startsWith(f)) ? (await aboutPrint(frame, print.slice(0, 2))) !== print : (await fingerprintOf(frame as unknown as SgNode)) !== print || !asDrawn(frame);
 
 /** The Cover page, by the taxonomy's name: a page whose children can be read. */
 export const coverPage = (root: AboutRoot): AboutPage | null =>
@@ -213,10 +252,19 @@ const fillWidth = (n: ANode): void => {
   n.textAutoResize = 'HEIGHT';
 };
 
-/** Build the frame's nodes, unplaced. */
-const buildFrame = (api: AboutApi, words: ReturnType<typeof aboutContent>, loaded: Set<string>, misses: string[]): ANode => {
+/** Every font and size the frame sets, which the brand's looks are read for before the draw. */
+const TYPE = [[BOLD, 32], [SEMIBOLD, 20], [REGULAR, 16], [REGULAR, 14], [REGULAR, 13]] as const;
+/** What the brand gives a text drawn in `font` at `size`: a title style where it's bold, else a body one. */
+type LooksAt = (font: { style: string }, size: number) => Look[];
+
+/** Build the frame's nodes, unplaced. `worn`: the brand look each text took, for `attach`. */
+const buildFrame = (api: AboutApi, words: ReturnType<typeof aboutContent>, looksAt: LooksAt, loaded: Set<string>, misses: string[], worn: Map<ANode, Look>): ANode => {
   const text = (font: { family: string; style: string }, size: number, color: string, s: string): ANode => {
-    const t = makeText(api as FileComponentsApi, { font, size, lineHeight: Math.round(size * 1.4), letterSpacing: 0, color, text: s }, loaded, misses) as ANode;
+    const brand = looksAt(font, size), look = brand.find((l) => loaded.has(fontKey(l.font)));
+    if (brand.length && look !== brand[0]) misses.push(`${fontKey(brand[0].font)} unavailable`);
+    // The brand's look goes over the plain text, whose own font is no miss then.
+    const t = makeText(api as FileComponentsApi, { font, size, lineHeight: Math.round(size * 1.4), letterSpacing: 0, color, text: s }, loaded, look ? [] : misses) as ANode;
+    if (look) { wear(t, look); t.characters = s; worn.set(t, look); }
     t.name = s.split('\n')[0].slice(0, 40);
     fillWidth(t);
     return t;
@@ -288,22 +336,26 @@ export const drawAbout = async (
   if (!page) return { drawn: false, skipped: 'the file has no Cover page. Run Update file — its first run sets the file up', fontMisses: [] };
   const engine = o.engine ?? ENGINE_VERSION;
   const contract = o.contract ?? CONTRACT_VERSION;
+  const thumb = ownFrame(page) ? null : (await api.getFileThumbnailNodeAsync?.().catch(() => null)) as ANode | null | undefined;
+  const type = await brandType(api);
+  // One look for each, the nearest style or the font by its variables. A variable is read on a layer already on the page, for its modes.
+  const looksAt: LooksAt = (font, px) => {
+    const all = looksFor(type, ownFrame(page)?.frame ?? page.children[0], { group: font.style === REGULAR.style ? 'body' : 'title', px, weight: font.style === REGULAR.style ? 'regular' : 'bold' });
+    return all.filter((l, i) => !i || l.bind);
+  };
+  const loaded = await loadLooks(api, [REGULAR, SEMIBOLD, BOLD, ...TYPE.flatMap(([f, px]) => looksAt(f, px).map((l) => l.font))]);
+  // Read once the fonts are here, so an edit made while they loaded is kept aside too.
   const own = ownFrame(page);
   const edited = own ? await editedBy(own.frame, own.record.print) : false;
   // Where it goes: where the old one was, else beside the thumbnail frame on this page, else past the page's content.
   let at = { x: 0, y: 0 };
   if (own) at = { x: own.frame.x ?? 0, y: own.frame.y ?? 0 };
   else {
-    const thumb = (await api.getFileThumbnailNodeAsync?.().catch(() => null)) as ANode | null | undefined;
     const box = thumb && page.children.includes(thumb) ? { right: (thumb.x ?? 0) + (thumb.width ?? 0), top: thumb.y ?? 0 } : contentBox(page);
     if (box) at = { x: box.right + ABOUT_GAP, y: box.top };
   }
-  const loaded = new Set<string>();
-  for (const f of [REGULAR, SEMIBOLD, BOLD]) {
-    try { await api.loadFontAsync(f); loaded.add(fontKey(f)); } catch { /* named per text by `makeText` */ }
-  }
-  const misses: string[] = [];
-  const frame = buildFrame(api, aboutContent({ updated: o.updated, engine, contract, ix: o.ix }), loaded, misses);
+  const misses: string[] = [], worn = new Map<ANode, Look>();
+  const frame = buildFrame(api, aboutContent({ updated: o.updated, engine, contract, ix: o.ix }), looksAt, loaded, misses, worn);
   page.appendChild(frame);
   frame.x = at.x;
   frame.y = at.y;
@@ -318,7 +370,12 @@ export const drawAbout = async (
     own.frame.y = Math.max(at.y + (frame.height ?? ABOUT_HEIGHT), ...kept) + ABOUT_GAP;
     out.kept = ABOUT_EDITED;
   } else if (own) own.frame.remove?.();
-  const record: AboutRecord = { engine, contract, updated: o.updated, print: await aboutPrint(frame) };
-  frame.setSharedPluginData?.(ABOUT_NS, ABOUT_KEY, JSON.stringify(record));
+  const keep = (print: string): void => frame.setSharedPluginData?.(ABOUT_NS, ABOUT_KEY, JSON.stringify({ engine, contract, updated: o.updated, print } satisfies AboutRecord));
+  // Recorded by faces before the styles go on, a wait each: closed in between, the next run finds this frame, unedited, and
+  // replaces it. Then as it stands, only if it reads as it did before the waits: a change made meanwhile is somebody's.
+  const whole = await aboutPrint(frame, PRINT_V3, stylesOf(worn));
+  keep(await aboutPrint(frame, PRINT_FACES));
+  const refused = await attach(worn);
+  try { if ((await aboutPrint(frame, PRINT_V3, refused)) === whole) keep(await aboutPrint(frame)); } catch { /* the one by faces stays */ }
   return out;
 };

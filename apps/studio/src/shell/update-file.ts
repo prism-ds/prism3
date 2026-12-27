@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, templateAlsoOf, keptChoicesOf, NO_PICKS, pickedOf, picksAfter, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, templateAlsoOf, keptChoicesOf, NO_PICKS, pickedOf, picksAfter, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
@@ -126,6 +126,8 @@ export type UpdateFileLend = {
     readonly off: string | null;
     /** #6646: no brand is chosen (`none`), or the host hasn't said yet (`reading`): the Queue lists and runs nothing. */
     readonly noBrand: 'none' | 'reading' | null;
+    /** #6631: how many brands have been loaded over the working one; a change forgets what the person chose here. */
+    readonly brandLoads: number;
     readonly prune: {
       readonly busy: false | 'preview' | 'delete';
       readonly preview: { readonly count: number; readonly summary: string; readonly groups?: PruneGroups } | null;
@@ -143,7 +145,9 @@ export type UpdateFileLend = {
      *  them; null until the host has listed them. The row is listed, and ticked, while it is above zero. */
     readonly guides: number | null;
     /** Q2909.8 A: the background pass's hand edits by set, and the scoped check's last answer (`pending` while out). */
-    readonly handEdits: ReadonlyMap<string, { readonly members: number; readonly edited: number }>;
+    readonly handEdits: ReadonlyMap<string, { readonly members: number; readonly edited: number; readonly edits: string }>;
+    /** #6631: the hand-edit choices the last run dropped, by def. */
+    readonly dropped: ReadonlyMap<string, DroppedChoice>;
     readonly updateCheck: { readonly previewHash: string; readonly sets: readonly CheckedSetView[]; readonly error: string | null;
       /** #5011: the defs the check refused (two or more sets of a name), and why. */
       readonly refused?: readonly { readonly def: string; readonly reason: string }[];
@@ -339,14 +343,20 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** The answer the drawer waits for: the `fileSets` reading from before it asked. */
   let asked: FileSets | null | undefined;
   let ticks: Ticks | null = null;
-  /** #6631: the person's own ticks and unticks, kept through every reading of the file while the drawer is open, or folded to
-   *  the rail. A new opening starts from the defaults. */
+  /** #6631: the person's own ticks, unticks and hand-edit choices. They last through every reading of the file and through
+   *  closing the drawer (owner decision Q-UT1 A), until the plugin closes or another brand is loaded (`forgetOnLoad`). */
   let picks: Picks = NO_PICKS;
+  /** #6631: the hand edits each choice was made over (`CheckedSetView.edits`), by def; null where they hadn't been read. A
+   *  choice holds for those edits alone: once a check reads others, it is dropped and the row says so (`dropMoved`). */
+  const over = new Map<string, string | null>();
+  /** The rows' notes, by def, until a new choice or a run that wrote the set; and what the check that dropped it read. */
+  const dropped = new Map<string, string>();
+  const seenEdits = new Map<string, string>();
   /** #6631: the Queue checkbox just pressed, by key: the next draw reads whether that press left the list clear. */
   let pressed: string | null = null;
-  /** #4100: the icon offer ticked in this opening (`retireKey`), or null: off until ticked, every time the drawer opens. */
+  /** #4100: the icon offer the person ticked (`retireKey`), or null: off until ticked, and again once the offer changes. */
   let retireFor: string | null = null;
-  /** #5556: the size removal ticked in this opening (`sizesKey`), or null, as `retireFor` is. */
+  /** #5556: the size removal the person ticked (`sizesKey`), or null, as `retireFor` is. */
   let sizesFor: string | null = null;
   /** Clean up's preview was asked for in this opening. */
   let pruneAsked = false;
@@ -368,10 +378,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
    *  as it slid over, so stepping back finds the Theme row where it was. */
   let slide: { readonly at: 'top' } | { readonly at: 'collection'; readonly name: string } | { readonly at: 'styles'; readonly kind: ThemeStyleKind } | null = null;
   let queueScroll = 0;
-  /** #5198 slice 4: Clean up's rows held in this opening, by key (`CleanItem.key`); and the collection whose slide-over
+  /** #6631: a new opening has yet to drop what it no longer lists, from the Queue and from Clean up; and the file's
+   *  answer from before it opened, which is not the one to judge by. */
+  let settle = false;
+  let cleanSettle = false;
+  let staleCheck: unknown = null;
+  /** #6631: the add queue at the last repaint, to tell what was added or removed while the drawer was closed. */
+  let seenQueue: readonly string[] | null = null;
+  let loadsSeen = 0;
+  /** #5198 slice 4: Clean up's rows held, by key (`CleanItem.key`); and the collection whose slide-over
    *  shows, with where the list was scrolled for the way back. */
   const cleanHeld = new Set<string>();
-  /** #6140: the rows with a reason already started unticked in this opening, so a tick on one stays. */
+  /** #6140: the rows with a reason already started unticked, so a tick on one stays. */
   const cleanAsked = new Set<string>();
   let cleanSlide: string | null = null;
   let cleanScroll = 0;
@@ -500,6 +518,38 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   const focusTab = (): void => { layer.querySelector<HTMLElement>(`[data-key="tab=${tab}"]`)?.focus({ preventScroll: true }); };
   /** #5824 (owner decision, 2026-12-22): every opening shows the Queue. It replaces #4992 S4's rule, which opened History
    *  while it held a result nobody had seen: the History tab carries a mark for that instead (`tabMark`). */
+  /** #6631: another brand has been loaded: nothing chosen over the last one is held. */
+  const forgetOnLoad = (loads: number): boolean => {
+    if (loads === loadsSeen) return false;
+    loadsSeen = loads;
+    forget();
+    return true;
+  };
+  const forget = (): void => {
+    picks = NO_PICKS;
+    over.clear(); dropped.clear(); seenEdits.clear();
+    found.clear();
+    retireFor = sizesFor = null;
+    cleanHeld.clear(); cleanAsked.clear();
+    ticks = null;
+  };
+  /** #6631: drop each choice the check read other hand edits for than it was made over, Keep's with the rest. True if any. */
+  const dropMoved = (sets: readonly CheckedSetView[]): boolean => {
+    const gone = [...picks.kept].filter(([id]) => { const c = sets.find((x) => x.def === id); return !!c && c.edits !== over.get(id); });
+    for (const [id, choice] of gone) {
+      noteDropped(id, over.get(id) == null ? UPDATE_COPY.choiceAgain : UPDATE_COPY.choiceDropped(choice), sets.find((x) => x.def === id)!.edits);
+      over.delete(id);
+    }
+    if (!gone.length) return false;
+    const left = (m: Ticks['kept']): Ticks['kept'] => new Map([...m].filter(([id]) => !gone.some(([x]) => x === id)));
+    picks = { ...picks, kept: left(picks.kept) };
+    if (ticks) ticks = { ...ticks, kept: left(ticks.kept) };
+    return true;
+  };
+  const noteDropped = (id: string, note: string, edits: string | null): void => {
+    dropped.set(id, note);
+    if (edits !== null) seenEdits.set(id, edits);
+  };
   const show = (): void => {
     if (open) { tab = 'queue'; paint(); focusTab(); return; }
     railed = false;
@@ -511,11 +561,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     panelsAsked = false; specsAsked = false;
     panelsOpen = false;
     libOpen = false;
-    retireFor = null;
-    sizesFor = null;
     unchangedOpen = false;
     offOpen = false;
-    cleanHeld.clear(); cleanAsked.clear();
+    forgetOnLoad(lend.read().brandLoads);
+    settle = cleanSettle = true;
+    staleCheck = lend.read().updateCheck;
     cleanSlide = null;
     readAfresh();
     paint();
@@ -527,8 +577,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #5823: closed during a run, the drawer leaves the rail, which does not say again the row the drawer said.
     railed = railJobOf(lend.read()) !== null;
     if (railed) railSaid = said;
-    // #6631: the person's choices go with the opening, during a run too. Folded to the rail (`collapse`), they stay.
-    picks = NO_PICKS;
+    // #6631 (Q-UT1 A): the person's choices stay. A set a check found is found again by the next one.
     found.clear();
     // #4992 S4: a receipt seen goes with the close; the next opening shows the Queue.
     if (receipt?.seen) receipt = null;
@@ -855,10 +904,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         : x.step === 'sets' ? UPDATE_COPY.receiptWord.added : x.step === 'update' && x.key.startsWith('due=') ? UPDATE_COPY.runState.updated
           : x.step === 'theme' ? UPDATE_COPY.receiptWord.theme : x.step === 'setup' ? UPDATE_COPY.receiptWord.setup : UPDATE_COPY.receiptWord.drawn;
     };
-    // #6418: a set this run turned off says so on its own row.
+    // #6418: a set this run turned off says so on its own row; #6631: and one whose hand-edit choice it dropped.
+    const unused = lend.read().dropped;
     const noteOf = (x: PlanRow): string | null => {
       const own = setOf(x);
-      return [own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
+      const lost = x.key.startsWith('due=') ? unused.get(x.ids[0]) : undefined;
+      return [lost ? UPDATE_COPY.choiceUnused(lost.choice) : '', own?.edits ? UPDATE_COPY.editsKept(own.edits) : '', own?.turnedOff || own?.did === 'off' ? SET_STATUS_WORD.off : ''].filter(Boolean).join(' · ') || null;
     };
     // #5207: the run now draws in the Queue's groups, with its held rows and the sets it can't update; the receipt keeps
     // its own (S4's, until #5198 slice 5 redraws it): the rows the run touched, grouped by the step that wrote them.
@@ -1092,6 +1143,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const chk = r.updateCheck;
     const answered = chk && chk !== 'pending' && checkedFor !== null ? chk : null;
     const checkOf = (id: string): CheckedSetView | undefined => answered?.sets.find((c) => c.def === id);
+    // #6631: before anything is drawn or sent, whichever reading this is: an opening's, or one with the drawer open.
+    if (answered && !answered.error && dropMoved(answered.sets)) return queueBody();
     // #3302 Q3302.2 A: while the check is out, each set's line as its own check landed, the set being checked now, and
     // nothing for a set not reached yet. The answer's line replaces it.
     const prog = chk === 'pending' ? r.updateProgress : null;
@@ -1149,7 +1202,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const handBadge = (): HTMLElement => hook(h('span', 'p3-upd-handbadge', UPDATE_COPY.word.hand), 'update-hand-badge');
     /** A set's own Keep / Overwrite / Accept as baseline select (#3421, #5200), kept in `ticks.kept` by def and named by
      *  its old label, "Hand edits on <set>" (`keptChoice`). `onPick` runs after the choice is stored. */
+    /** #6631: the sets whose row shows a choice in this draw. A choice held for any other is never sent. */
+    const offered = new Set<string>();
     const handChoice = (role: string, key: string, id: string, onPick: (c: HandEditChoice) => void): HTMLElement => {
+      offered.add(id);
       const sel = hook(h('select', 'p3-select'), role);
       sel.id = `p3-upd-${key.replace('=', '-')}`;
       sel.dataset.key = key;
@@ -1164,6 +1220,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const c = sel.value as HandEditChoice;
         touched = true;
         picks = { ...picks, kept: new Map(picks.kept).set(id, c) };
+        // The edits the row was drawn from: the check's, else the last one that dropped a choice here, else the pass after load.
+        over.set(id, lineOf(id)?.edits ?? seenEdits.get(id) ?? r.handEdits.get(id)?.edits ?? null);
+        dropped.delete(id);
         ticks = { ...t, kept: new Map(t.kept).set(id, c) };
         onPick(c);
         paint();
@@ -1172,6 +1231,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       sw.append(sel, glyph('chev'));
       return sw;
     };
+    const droppedLine = (id: string): HTMLElement[] => (dropped.has(id) ? [line('update-choice-dropped', dropped.get(id)!)] : []);
     const word = (role: string, text: string): HTMLElement => hook(h('span', 'p3-upd-word', text), role);
     /** A component row's ⋯ (#5198 slice 1): a menu of the row's own actions, drawn while open, each item its words over its
      *  second line (the Q4 board's). Escape closes it, focus back on ⋯; ArrowDown, ArrowUp, Home and End move along its
@@ -1388,6 +1448,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // after its name and its own Keep / Overwrite / Accept as baseline select in the status column, before its ⋯. The
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
+      if (hand) extra.unshift(...droppedLine(id));
       (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: { comp: id }, name, line: held && !why ? null : check, held: !on, end: menu, extra, late: held,
         // #5867: a held row still says why it is due: the reason, then that it is held.
         ...(why ? { heldLine: `${why.textContent} · ${UPDATE_COPY.held}` } : {}),
@@ -1428,9 +1489,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       comps.list.append(pickRow({ role: 'update-kept-row', id, tile: { comp: id }, name: nameOf(id), box: null, choice: sw,
         line: d?.state === 'kept' ? hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.keptLine(d.held)), 'update-kept-held') : null,
         word: null, badge: handBadge(),
-        extra: shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check'),
+        extra: [...droppedLine(id), ...(shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check'),
           // #5466: overwriting a hand edit is where a layer kept from moving is rebuilt.
-          ...(shownK.rebuilds && !shownK.blocked ? [line('update-set-rebuilds', shownK.rebuilds)] : [])] : [] }));
+          ...(shownK.rebuilds && !shownK.blocked ? [line('update-set-rebuilds', shownK.rebuilds)] : [])] : [])] }));
     }
     // #5207: the after-Theme rows follow Kept edits in the run, as the Queue draws them.
     drawnRows.push(...lateRows);
@@ -1558,6 +1619,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         extra: [...(iconKey ? [line('update-retire-rule', UPDATE_COPY.retireRule)] : []), ...byWhy(icons.kept).map((x) => line('update-retire-kept', UPDATE_COPY.retireKept(x)))],
         box: iconKey ? pick('update-pick', 'retire', UPDATE_COPY.retire, retireOn, () => { retireFor = retireOn ? null : iconKey; }, 'retire') : null }));
       body.push(grp);
+    }
+    // #6631: the first full answer of an opening. A tick on a row that is gone, and a choice no row offers, are dropped, so
+    // neither comes back with the row later. Unticks stay. A set the check blocks keeps its choice for when it can run.
+    if (settle && !rereading && (checkedFor === null || (answered && !answered.error && chk !== staleCheck))) {
+      settle = false;
+      const there = new Set([...drawnRows.map((x) => x.id), ...lateRows.map((x) => x.id), ...unrec, ...blocked]);
+      picks = { ...picks, own: new Map([...picks.own].filter(([k, on]) => !on || there.has(k.replace(/^item=/, '')))),
+        kept: new Map([...picks.kept].filter(([id]) => offered.has(id) || blocked.includes(id))) };
+      if (retireFor !== retireKey(answered?.retire)) retireFor = null;
+      if (sizesFor !== sizesKey(sizesOfferFor(answered?.sizes, ticked))) sizesFor = null;
     }
     // Can't update (#3713, #5011): each set the check blocks, its reason under its name, nothing to choose. #5867 (owner
     // decision Q5867.1 A): below the work, each row's warning in the checkbox's place; the foot counts them.
@@ -1721,10 +1792,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       refocus = 'stop';
       // #6631: a hand-edit choice goes only with a set whose own row shows it, never with one sent for its usage panel alone.
       lend.run(steps, steps.includes('sets') ? runSets : [],
-        (updatable.length || retireOn) && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable.filter((id) => t2.update.has(id) || keptSets.includes(id))), ...(retireOn ? { retire: icons!.offer.map((x) => x.id) } : {}), ...(sizesOn ? { dropSizes: sizeOffer.map((x) => x.def) } : {}) } : null, !!f.cover && !t2.cover);
+        (updatable.length || retireOn) && answered ? { defs: updatable, previewHash: exact ? answered.previewHash : '', checked: answered.sets, handEdits: t2.handEdits, sets: keptChoicesOf(t2, updatable.filter((id) => offered.has(id) && (t2.update.has(id) || keptSets.includes(id)))), ...(retireOn ? { retire: icons!.offer.map((x) => x.id) } : {}), ...(sizesOn ? { dropSizes: sizeOffer.map((x) => x.def) } : {}) } : null, !!f.cover && !t2.cover);
       paint();
     };
-    // #5198 slice 1: Cancel closes the drawer, as its sidebar control and Escape do; the holds go with the opening.
+    // #5198 slice 1: Cancel closes the drawer, as its sidebar control and Escape do; the holds stay (#6631).
     const cancel = btn('p3-btn p3-btn-page p3-upd-cancel', 'update-cancel', 'cancel', UPDATE_COPY.cancel, close);
     const messages: HTMLElement[] = [];
     const after: HTMLElement[] = [];
@@ -1971,6 +2042,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const p = r.prune;
     const pc = r.panelsClean;
     const items = cleanItemsNow();
+    // #6631: and Clean up's, once its counts are in: a tick on a row with a reason goes with the row.
+    if (cleanSettle && p.preview && !p.busy && !pc.busy && !r.specsClean?.busy && !r.cleanupBusy && !removing.length) {
+      cleanSettle = false;
+      for (const key of cleanAsked) if (!items.some((x) => x.key === key)) cleanAsked.delete(key);
+    }
     for (const x of items) if (x.why && !cleanAsked.has(x.key)) { cleanAsked.add(x.key); cleanHeld.add(x.key); }
     // #5198 slice 4: a collection's slide-over takes the list's place, under the same tabs and over the same foot.
     const at = cleanSlide === null ? null : items.find((x) => x.key === `col=${cleanSlide}`) ?? null;
@@ -2151,7 +2227,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (rows) {
         receipt = receiptOf(rows, r.ended);
         // #6631: what the run carried out is used up; every other choice stays.
-        picks = picksAfter(picks, receipt.groups.flatMap((g) => g.rows).filter((x) => x.tone === 'ok' || x.tone === 'warn').flatMap((x) => [`item=${x.row.key}`, ...x.row.ids]));
+        const done = receipt.groups.flatMap((g) => g.rows).filter((x) => x.tone === 'ok' || x.tone === 'warn').flatMap((x) => [`item=${x.row.key}`, ...x.row.ids]);
+        picks = picksAfter(picks, done);
+        // What was read before the run says nothing of the file it left.
+        seenEdits.clear();
+        for (const id of done) dropped.delete(id);
+        // A choice the run dropped is dropped here too, whatever became of its set.
+        for (const [id, x] of r.dropped) { picks = { ...picks, kept: new Map([...picks.kept].filter(([k]) => k !== id)) }; noteDropped(id, UPDATE_COPY.choiceDropped(x.choice), x.edits); }
+        if (done.includes('item=retire')) retireFor = null;
+        if (done.includes('item=sizes')) sizesFor = null;
       }
       // #5198 slice 5: History's receipt of the run draws its rows, held and can't-update ones among them.
       if (rows && r.ended && activity) activity.attachRows(r.ended.reading.n, historyRowsOf(rows, r.ended));
@@ -2169,8 +2253,18 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #6646: a brand has loaded beside an open drawer: the file is read against it, as an opening reads it.
     // #6631: with no brand nothing is held either, so a choice made over the placeholder never reaches the brand that comes,
     // with the drawer open or folded.
-    if (r.noBrand) { picks = NO_PICKS; found.clear(); retireFor = sizesFor = null; ticks = null; }
-    else if (brandless && open && !r.run) readAfresh();
+    const loaded = forgetOnLoad(r.brandLoads);
+    if (r.noBrand) forget();
+    else if ((brandless || loaded) && open && !r.run) readAfresh();
+    // #6631: a set added on Components arrives ticked, a cleared list or an earlier untick notwithstanding; one taken out
+    // there is forgotten. With the drawer open its own rows handle both.
+    if (r.queue) {
+      if (seenQueue && !open) {
+        picks = withPick(picks, seenQueue.filter((id) => !r.queue!.includes(id)), null);
+        picks = withPick(picks, r.queue.filter((id) => !seenQueue!.includes(id)), true);
+      }
+      seenQueue = r.queue;
+    }
     brandless = r.noBrand !== null;
     // #5190: the read after open ended: a rail holding it goes at once; one a run left up is that run's (`railLinger`).
     const rv = r.run ? null : openRead();

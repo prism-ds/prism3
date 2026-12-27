@@ -317,6 +317,15 @@ Rules, all enforced in the config + `test-file-setup.ts`:
   labels only, no content.
 - **Dividers are native** — `figma.createPageDivider()` (default name `---`, `isPageDivider` true), matched
   back by the flag, not the name (so a repeated `---` is not an idempotency hazard). One before each section.
+- **The canvas is #F7F7F7** (#6692), written when a page is made. Update file also sets it on a page Prism3 made that
+  is still exactly the white it was given before; a page with any other color stays. Each page is marked in its shared
+  plugin data (`prism3` / `pageCanvas`) when it is made or an update has been over it, and a marked page is never
+  recolored, so white set by hand stays too. In a file from before the mark, white set by hand before its first update
+  can't be told from Prism3's own and is recolored that once. A divider has no canvas.
+- **Figma's own empty "Page 1" goes** (#6686), last, once Prism3's pages are there. It is the only page a setup or a build
+  deletes: it must have that name in English, no layer and no guide, and not be the only page. A canvas
+  color someone chose doesn't keep it, and neither does a pinned comment, which a plugin can't read. A component build does the
+  same in a file with no Cover.
 - **`↳ ` prefix** (U+21B3 + space) on every component page; `Cover` and the section headers have none.
 - **Components and Subcomponents pages are alphabetical** (#2568, owner decisions Q260 A and Q265 B), each
   section within itself, by visible name without the `↳ `, case-insensitive — the section's `alphabetical`
@@ -458,7 +467,8 @@ designer's edit (owner Q on #3287).
 
 **Unused icons (#4100, owner decisions #3076 Q4 A and #5052 Q6 A).** An icon the brand's icon map replaced, or one of the
 six #5123 retired, is kept by an update and marked deprecated. While the file holds any, the Queue lists **Remove unused
-icons**, which names each one and opens unticked every time; the master checkbox never ticks it. Ticked, the update saves
+icons**, which names each one and starts unticked; the master checkbox never ticks it. A tick holds while the list is the
+same, through closing Updates, until another brand is loaded (#6631). Ticked, the update saves
 its version, writes the sets, then reads each named icon again and removes it only if it carries Prism3's stamp and its own
 as-built record, was not edited by hand (its drawing or its description), is not published, has no instance in the file and
 is named by no component property, as its default or a preferred value. A record that can't show a redraw, or a description
@@ -733,7 +743,7 @@ return out;
   executor builds from, never written by hand; a variant's default is the set's first member, its `defaultVariant`.
 - ✅ **Parity** — `test-component-manifest.ts` lays the whole catalog's manifest against the committed component
   contract, and `test-build-completed.ts` proves the real `main.ts` writes it on a build and an update and answers
-  Export manifest (Docs › Spec drawings). How an agent reads it: `skills/prism3-rebind`, section 2.
+  Export manifest (Docs). How an agent reads it: `skills/prism3-rebind`, section 2.
 - Standalone components (the icons, the spinner) have no set, so they are not listed.
 
 ## ⚠️ The plugin does NOT auto-update when the web UI changes

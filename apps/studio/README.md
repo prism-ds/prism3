@@ -353,7 +353,7 @@ solid, so only its focus ring changes.
 
 *Links and errors.* `--primary` and `--destructive` are fills under a label, and as text on the page they are too faint:
 3.9:1 in dark on the hosted brands, and under 4.5:1 in light too with a vivid primary. Both themes give `text-primary` and
-`text-destructive` Prism3's own text colors instead, `color.text.link.default` and `color.text.danger`, while `bg-*`,
+`text-destructive` Prism3's own text colors instead, `color.text.link.rest` and `color.text.danger`, while `bg-*`,
 `border-*` and `ring-*` keep the fill. So a link button, a form error, an Alert, a menu's Delete item and nova's destructive
 Badge read at 4.6:1 or more in light and 5.4:1 or more in dark, with no edit to a component. The exception is a surface that
 inverts the button's colors, such as `bg-primary-foreground text-primary`: there, set the text with `text-(--primary)`.

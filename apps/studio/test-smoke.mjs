@@ -1941,8 +1941,8 @@ const EXPECT_SECTION_CHIPS = {
     'inverse.foreground.tertiary', ...SEM5.flatMap((s) => [`foreground.${s}`, `text.on-${s}`]), ...SEM5.flatMap((s) => [`foreground.${s}-subtle`, `text.${s}`])],
   // No `text.<status>-subtle` since #5185 slice B: subtle inks are opt-in, no brand here opts in, and the section draws
   // only what the brand emits.
-  'Text color': ['text.primary', 'text.secondary', 'text.tertiary', ...SEM5.map((s) => `text.${s}`),
-    'text.link.default', 'text.link.hover', 'text.link.pressed', 'text.link.visited', 'text.link.focused'],
+  'Text color': ['text.primary', 'text.secondary', ...SEM5.map((s) => `text.${s}`),
+    'text.link.rest', 'text.link.hover', 'text.link.pressed', 'text.link.visited', 'text.link.focused'],
   Border: ['border.primary', 'border.secondary', 'border.tertiary', 'inverse.border.primary', 'border.focus', 'inverse.border.focus',
     ...SEM5.map((s) => `border.${s}`)],
   Icon: ['icon.primary', 'icon.secondary', 'icon.tertiary', ...SEM5.map((s) => `icon.${s}`), ...SEM5.map((s) => `icon.on-${s}`)],
@@ -2426,7 +2426,7 @@ for (const brand of BRANDS) {
       const want = [graded(t.role, mode) ? [t.role] : [], graded(t.role, opp) ? [t.role] : [], []];
       return JSON.stringify(t.cols) !== JSON.stringify(want);
     }).map((t) => `${t.role} ${JSON.stringify(t.cols)}`);
-    ok(got.tcRows.length >= 13 && offCols.length === 0, `${where}: each text token has one ratio badge in the "On ${mode}" column and one in the "On ${opp}" column, none by the token (${got.tcRows.length} rows)${offCols.length ? ` — ${offCols.slice(0, 3).join(' | ')}` : ''}`);
+    ok(got.tcRows.length >= 12 && offCols.length === 0, `${where}: each text token has one ratio badge in the "On ${mode}" column and one in the "On ${opp}" column, none by the token (${got.tcRows.length} rows)${offCols.length ? ` — ${offCols.slice(0, 3).join(' | ')}` : ''}`);
   }
   // The Style guide itself (Brand's preview, lent by `main.ts`, S3) draws the same five sections.
   const typeOracle = await emittedType(brand);
@@ -3166,8 +3166,9 @@ s4dArm: for (const brand of BRANDS) {
   // inks, and no brand here does (31 before).
   ok(rows0.length === 21, `S4d ${brand}: the Icon section draws the 21 icon rows (read ${rows0.length})`);
   if (ICONS_PAIRED[b]) {
-    const bad = rows0.filter((r) => !r.disabled || r.text !== `Follows ${ICON_TWIN(r.role)}`);
-    ok(bad.length === 0, `S4d ${brand}: paired, every icon row is disabled and names its text color${bad.length ? ` — ${bad.slice(0, 3).map((r) => JSON.stringify(r)).join(' | ')}` : ''}`);
+    // Text has no third tier (#6693), so the two tertiary icons follow nothing and their rows edit.
+    const bad = rows0.filter((r) => (r.role.endsWith('icon.tertiary') ? r.disabled || /^Follows/.test(r.text) : !r.disabled || r.text !== `Follows ${ICON_TWIN(r.role)}`));
+    ok(bad.length === 0, `S4d ${brand}: paired, every icon row but the two tertiary ones is disabled and names its text color${bad.length ? ` — ${bad.slice(0, 3).map((r) => JSON.stringify(r)).join(' | ')}` : ''}`);
     const before = await inputAt(page);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="icons-unpair"]'));
     await page.waitForFunction(() => !document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]'), null, { timeout: 5000 }).catch(() => {});
@@ -3179,18 +3180,17 @@ s4dArm: for (const brand of BRANDS) {
     ok(note === 0, `S4d ${brand}: loads unpaired, so no Unpair note is drawn (${note})`);
   }
   const rows1 = await iconRowsAt(page);
-  // The nine drawn rows the engine carries from their text under both lever values: the seven that keep their text's
-  // 4.5:1 floor under "3:1" (#1982), and tertiary, page and inverse, whose text is held to the same 3:1 floor as an icon
-  // (#2024). They were locked while unpaired until #2588 (Q271.1 A); now every drawn row edits. A literal typed here.
+  // The seven drawn rows the engine carries from their text under both lever values: the seven that keep their text's
+  // 4.5:1 floor under "3:1" (#1982).
+  // Tertiary was here too until #6693: text has no third tier for it to follow. They were locked while unpaired until #2588 (Q271.1 A); now every drawn row edits. A literal typed here.
   // The -subtle inks follow under the same rule, but since #5185 slice B no brand here draws them.
   const FOLLOW_ALWAYS = [
     'icon.primary', 'inverse.icon.primary', 'icon.on-brand', 'icon.on-success', 'icon.on-warning', 'icon.on-danger', 'icon.on-info',
-    'icon.tertiary', 'inverse.icon.tertiary',
   ];
   const still = rows1.filter((r) => r.disabled || /^Follows/.test(r.text));
-  ok(rows1.length === 21 && FOLLOW_ALWAYS.length === 9 && still.length === 0, `S4d ${brand}: unpaired, every one of the 21 icon rows is enabled and edits${still.length ? ` — still locked: ${still.slice(0, 3).map((r) => r.role).join(', ')}` : ''}`);
+  ok(rows1.length === 21 && FOLLOW_ALWAYS.length === 7 && still.length === 0, `S4d ${brand}: unpaired, every one of the 21 icon rows is enabled and edits${still.length ? ` — still locked: ${still.slice(0, 3).map((r) => r.role).join(', ')}` : ''}`);
   const loose = FOLLOW_ALWAYS.filter((role) => { const r = rows1.find((x) => x.role === role); return !r || r.disabled || /^Follows/.test(r.text); });
-  ok(loose.length === 0, `S4d ${brand}: #2588 after unpairing, the nine the engine carries from their text are enabled too${loose.length ? ` — locked: ${loose.join(', ')}` : ''}`);
+  ok(loose.length === 0, `S4d ${brand}: #2588 after unpairing, the seven the engine carries from their text are enabled too${loose.length ? ` — locked: ${loose.join(', ')}` : ''}`);
   for (const [m, role, pal, step, sec] of S4D_EDITS) {
     if (!await previewMode(page, m)) { if (deadPages.has(page)) continue s4dArm; continue; }
     const row = `[data-p3="levers-pane"] .p3-fillrow[data-role="${role}"]`;
@@ -6474,7 +6474,7 @@ s5bArm: for (const brand of BRANDS) {
 // TWO restated constants, each a deliberate duplication that turns an assertion into a comparison:
 // FAMILY_ORDER (the preview's row order: the page, then the inverse band) and PRESENTATION_ORDER (default →
 // hover → pressed → visited → focused). Both are the studio's OWN promise. And the values are checked
-// behaviorally: the engaged states are four distinct colors, and `focused` equals `default` (#1486).
+// behaviorally: the engaged states are four distinct colors, and `focused` equals `rest` (#1486).
 console.log(`\nThe Links section (#1487)\n${'='.repeat(78)}`);
 
 const LINK_ORACLE_FILE = join(ROOT, '..', '..', 'packages', 'engine', 'out', 'aurora.tokens.json');
@@ -6499,7 +6499,7 @@ ok(ORACLE_FAMILIES.length === 4,
 ok(ORACLE_FAMILIES.every((f) => emittedLinks[f].size >= 5),
   `every emitted link family carries at least 5 states (${ORACLE_FAMILIES.map((f) => `${f}:${emittedLinks[f].size}`).join(', ')})`);
 const FAMILY_ORDER = ['text', 'icon', 'inverse.text', 'inverse.icon'];
-const PRESENTATION_ORDER = ['default', 'hover', 'pressed', 'visited', 'focused'];
+const PRESENTATION_ORDER = ['rest', 'hover', 'pressed', 'visited', 'focused'];
 ok(new Set(FAMILY_ORDER).size === new Set(ORACLE_FAMILIES).size && FAMILY_ORDER.every((f) => emittedLinks[f]),
   `the four drawn families are exactly the ones the engine emits (drawn ${FAMILY_ORDER.join(', ')}; emitted ${ORACLE_FAMILIES.join(', ')})`);
 /** ACTUAL — the preview's Links section as drawn: each row's family and, per state, the role its specimen
@@ -6528,7 +6528,7 @@ for (const brand of BRANDS) {
   ok(shown !== null, `${brand}: Color › Interactive's preview carries a Links section`);
   if (!shown) { await ctx.close(); continue; }
   ok(JSON.stringify(shown.rows.map((r) => r.family)) === JSON.stringify(FAMILY_ORDER), `${brand}: the Links section draws the families in order (${shown.rows.map((r) => r.family).join(', ')})`);
-  ok(JSON.stringify(shown.levers) === JSON.stringify(['text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default']),
+  ok(JSON.stringify(shown.levers) === JSON.stringify(['text.link.rest', 'inverse.text.link.rest', 'icon.link.rest', 'inverse.icon.link.rest']),
     `${brand}: the levers carry each family's resting link as a row (${shown.levers.join(', ')})`);
   for (const fam of FAMILY_ORDER) {
     const row = shown.rows.find((r) => r.family === fam);
@@ -6542,9 +6542,9 @@ for (const brand of BRANDS) {
     ok(row.states.map((s) => s.name).join(',') === PRESENTATION_ORDER.join(','), `${where}: each cell's label names its state (${row.states.map((s) => s.name).join(', ')})`);
     const cell = Object.fromEntries(row.states.map((s) => [s.role?.split('.').pop(), s.ink]));
     for (const s of row.states) ok(rgbHex(s.ink) === emission?.role(s.role, 'light')?.hex, `${where}: ${s.role} is drawn in its emitted color (${rgbHex(s.ink)}, emitted ${emission?.role(s.role, 'light')?.hex})`);
-    const engaged = ['default', 'hover', 'pressed', 'visited'].map((k) => cell[k]);
-    ok(new Set(engaged).size === 4, `${where}: default/hover/pressed/visited are four distinct colors (${engaged.join(', ')}) (#1486)`);
-    ok(cell.focused === cell.default, `${where}: focused resolves to the same color as default — the ring carries focus, not the ink (${cell.focused}) (#1486)`);
+    const engaged = ['rest', 'hover', 'pressed', 'visited'].map((k) => cell[k]);
+    ok(new Set(engaged).size === 4, `${where}: rest/hover/pressed/visited are four distinct colors (${engaged.join(', ')}) (#1486)`);
+    ok(cell.focused === cell.rest, `${where}: focused resolves to the same color as rest — the ring carries focus, not the ink (${cell.focused}) (#1486)`);
   }
   const errs = drain();
   ok(errs.length === 0, `${brand}: reading the Links section raised 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
@@ -6574,7 +6574,7 @@ await hooks.arm('smoke arm 36 of 42', async () => {
   ok(options[0] === '' && options.includes('neutral') && options.includes('primary'), `${brand}: the Link palette offers Auto first, then 'neutral' and 'primary' (${options.join(', ')})`);
   const read = () => page.evaluate(() => ({
     warn: /1\.4\.1/.test(document.querySelector('[data-p3="link-palette-warning"]')?.textContent ?? ''),
-    ink: (() => { const n = document.querySelector('[data-p3="interactive-style-guide"] [data-sg-role="text.link.default"]'); return n ? getComputedStyle(n).color : null; })(),
+    ink: (() => { const n = document.querySelector('[data-p3="interactive-style-guide"] [data-sg-role="text.link.rest"]'); return n ? getComputedStyle(n).color : null; })(),
   }));
   const before = await read();
   await hooks.selectOption(sel, 'neutral');

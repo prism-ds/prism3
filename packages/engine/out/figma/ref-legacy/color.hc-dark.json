@@ -441,27 +441,6 @@
       }
     },
     {
-      "name": "refds/color/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.5372549295425415,
-        "g": 0.5607843399047852,
-        "b": 0.5764706134796143,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/400"
-      },
-      "codeSyntax": {
-        "WEB": "var(--refds-color-text-tertiary)"
-      }
-    },
-    {
       "name": "refds/color/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -777,12 +756,12 @@
       }
     },
     {
-      "name": "refds/color/text/link/default",
+      "name": "refds/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.9098039269447327,
         "g": 0.6392157077789307,
@@ -794,7 +773,7 @@
         "name": "refds/core/palette/red/250"
       },
       "codeSyntax": {
-        "WEB": "var(--refds-color-text-link-default)"
+        "WEB": "var(--refds-color-text-link-rest)"
       }
     },
     {
@@ -1488,13 +1467,13 @@
       }
     },
     {
-      "name": "refds/color/icon/link/default",
+      "name": "refds/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0.9098039269447327,
         "g": 0.6392157077789307,
@@ -1506,7 +1485,7 @@
         "name": "refds/core/palette/red/250"
       },
       "codeSyntax": {
-        "WEB": "var(--refds-color-icon-link-default)"
+        "WEB": "var(--refds-color-icon-link-rest)"
       }
     },
     {
@@ -4064,27 +4043,6 @@
       }
     },
     {
-      "name": "refds/color/inverse/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.43921568989753723,
-        "g": 0.4627451002597809,
-        "b": 0.48627451062202454,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/500"
-      },
-      "codeSyntax": {
-        "WEB": "var(--refds-color-inverse-text-tertiary)"
-      }
-    },
-    {
       "name": "refds/color/inverse/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -4295,12 +4253,12 @@
       }
     },
     {
-      "name": "refds/color/inverse/text/link/default",
+      "name": "refds/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.6313725709915161,
         "g": 0,
@@ -4312,7 +4270,7 @@
         "name": "refds/core/palette/red/650"
       },
       "codeSyntax": {
-        "WEB": "var(--refds-color-inverse-text-link-default)"
+        "WEB": "var(--refds-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4875,13 +4833,13 @@
       }
     },
     {
-      "name": "refds/color/inverse/icon/link/default",
+      "name": "refds/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.6313725709915161,
         "g": 0,
@@ -4893,7 +4851,7 @@
         "name": "refds/core/palette/red/650"
       },
       "codeSyntax": {
-        "WEB": "var(--refds-color-inverse-icon-link-default)"
+        "WEB": "var(--refds-color-inverse-icon-link-rest)"
       }
     },
     {

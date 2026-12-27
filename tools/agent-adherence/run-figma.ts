@@ -275,14 +275,18 @@ const openBridge = async (): Promise<Client> => {
  */
 export const send = async (c: Client, cmds: Cmd[], say: (s: string) => void, o: { keepFailed?: boolean; accept?: Record<string, (env: any) => string | null> } = {}): Promise<Record<string, any>> => {
   const t0 = Date.now();
-  while (!(await c.call('figma_status')).value?.connected) {
+  let st = (await c.call('figma_status')).value;
+  while (!st?.connected) {
     if (Date.now() - t0 > 120_000) throw new Error('the plugin did not connect within 2 minutes: is Agent link on in the scratch file?');
     await sleep(1000);
+    st = (await c.call('figma_status')).value;
   }
+  // #3299: every command names the window this job started in, so a link that moves mid-job fails the job.
+  const to = st.talkingTo ? { file: st.talkingTo.file, window: st.talkingTo.window } : {};
   const out: Record<string, any> = {};
   for (const x of cmds) {
     say(`  ${x.key} (${x.cmd})`);
-    const r = await c.call('figma_run', { cmd: x.cmd, args: x.args, timeoutMs: 900_000 });
+    const r = await c.call('figma_run', { cmd: x.cmd, args: x.args, ...to, timeoutMs: 900_000 });
     if (r.isError) throw new Error(`${x.key}: ${JSON.stringify(r.value)}`);
     out[x.key] = r.value;
     if (r.value?.ok === false && !o.keepFailed) {

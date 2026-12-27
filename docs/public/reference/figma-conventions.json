@@ -2746,10 +2746,6 @@
         ],
         "properties": [
           {
-            "name": "label",
-            "type": "TEXT"
-          },
-          {
             "name": "number",
             "type": "TEXT"
           },
@@ -3115,10 +3111,6 @@
           }
         ],
         "properties": [
-          {
-            "name": "message",
-            "type": "TEXT"
-          },
           {
             "name": "action",
             "type": "BOOLEAN"

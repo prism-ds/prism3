@@ -313,6 +313,7 @@ const NOT_A_RUNNABLE_GATE = new Set<string>([
   'Install workspace deps',
   'Resolve the Playwright version (#2323)',
   'Install Chromium for the browser gates (#2323)',
+  'Install valgrind and QuickJS for the open-speed gate (#5041)',
   "The gate runner's list and order are sound",
   // Q503 A: the `gates` job's one step. It reads the other jobs' results, asserts nothing about the tree,
   // and has no meaning outside CI — `verify.ts` runs every gate itself and reports each one.
