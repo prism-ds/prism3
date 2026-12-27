@@ -47,7 +47,7 @@ const PLACE = [
 /** What only the file or the properties panel reads, left off so a plan stays small on the plugin's message channel. */
 const UNDRAWN = [
   'propertyRef', 'visibleProp', 'visible', 'textDefault', 'swapTarget', 'nestTarget', 'nestPrefer', 'nestItemPrefer', 'nestVariant',
-  'nestExpose', 'nestOverrides', 'nestTexts', 'instanceSizing', 'aspectLock', 'fixedPaint', 'literalTint', 'descendantFills',
+  'nestExpose', 'nestOverrides', 'nestTexts', 'instanceSizing', 'aspectLock', 'fixedPaint', 'literalTint', 'descendantFills', 'nestTextInk',
   'slotSettings', 'slotPreferred', 'slotPreferredWhenBuilt', 'slotProp', 'absoluteScale', 'overflowDirection', 'textAlignVertical',
   'primaryAxisSizingMode', 'counterAxisSizingMode',
 ] as const satisfies readonly (keyof FigmaNodePlan)[];
@@ -107,7 +107,7 @@ export const pictureSource = (materialize: (def: ComponentDef) => ComponentDef):
     return plan;
   };
 
-  const expand = (n: FigmaNodePlan, dir: FigmaNodePlan['layoutMode'], set: Set_, ink: string | undefined, nests: Readonly<Record<string, PictureCoord>>): PictureNode | null => {
+  const expand = (n: FigmaNodePlan, dir: FigmaNodePlan['layoutMode'], set: Set_, ink: string | undefined, nests: Readonly<Record<string, PictureCoord>>, words?: string): PictureNode | null => {
     if (!((n.visibleProp !== undefined ? set.switches[n.visibleProp] : undefined) ?? n.visible ?? true)) return null;
     const own = ink ?? n.literalTint ?? (n.fixedPaint ? undefined : n.descendantFills);
     if (n.type === 'INSTANCE_SWAP' || n.type === 'NESTED_INSTANCE') {
@@ -132,15 +132,16 @@ export const pictureSource = (materialize: (def: ComponentDef) => ComponentDef):
         ...(fillsX ? { placementWidth: undefined } : {}), ...(fillsY ? { placementHeight: undefined } : {}),
         ...Object.fromEntries(PLACE.map((k) => [k, n[k]])),
       };
-      return expand(merged, dir, { texts, swaps, switches }, own, {});
+      return expand(merged, dir, { texts, swaps, switches }, own, {}, n.nestTextInk);
     }
     const { type, children, ...fields } = n;
-    const words = n.propertyRef?.field === 'characters' ? set.texts[n.propertyRef.prop] : undefined;
+    const copy = n.propertyRef?.field === 'characters' ? set.texts[n.propertyRef.prop] : undefined;
     const out = {
       ...fields, type: type === 'CONTENT_SLOT' ? 'FRAME' as const : type,
-      ...(words !== undefined ? { characters: words } : {}),
+      ...(copy !== undefined ? { characters: copy } : {}),
+      ...(type === 'TEXT' && words ? { paints: { ...n.paints, fills: words } } : {}),   // the host's ink (#3038)
       ...(type === 'GLYPH' && own ? { ink: own } : {}),
-      children: children.flatMap((c) => expand(c, n.layoutMode, set, ink, nests) ?? []),
+      children: children.flatMap((c) => expand(c, n.layoutMode, set, ink, nests, words) ?? []),
     } as PictureNode & Record<string, unknown>;
     for (const k of UNDRAWN) delete out[k];
     for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];

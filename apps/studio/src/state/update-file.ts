@@ -105,9 +105,16 @@ export const specRunOf = (f: Pick<FileSets, 'specs'> | null, kept: OutputChoice 
 /** #3308 (Q3308.3 A): USAGE PANELS ON A FIRST RUN. While Documentation has the panels on and the file has no
  *  `_Doc-block`, the run's sets step builds the sets the template is made from first, then the template, so every queued
  *  set gets its panel. These are the ones the queue does not hold, which To add's "Also adds" line names
- *  (`alsoAddsOf`), here in catalog order. Empty with the panels off, with nothing queued, or once the file holds the template (#3311). */
-export const docBlockAlsoOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks'> | null, queued: readonly string[], panels: boolean): string[] =>
-  panels && queued.length && f?.docBlockLacks ? catalog.filter((e) => f.docBlockLacks!.includes(e.id) && !queued.includes(e.id)).map((e) => e.id) : [];
+ *  (`alsoAddsOf`), here in list order, less the sets a queued one nests, which its own row names. Empty with the panels off, with nothing queued, or once the file holds the template (#3311). */
+export const docBlockAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[], panels: boolean): string[] =>
+  (panels && queued.length ? templateAlsoOf(catalog, f, [...queued, ...neededOf(catalog, queued, f?.present ?? []).keys()]) : []);
+/** #6631: every set a build of `_Doc-block` adds that the run doesn't list as its own (`queued`): the ones the template is made
+ *  from that the file lacks, and the ones those nest. In Components' list order. A private part is built but never named. */
+export const templateAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[]): string[] => {
+  const lacks = f?.docBlockLacks ?? [];
+  return inListOrder(catalog, new Set([...lacks, ...neededOf(catalog, lacks, f?.present ?? []).keys()])).filter((id) => !queued.includes(id) && !isPrivate(id));
+};
+type TemplateFile = Pick<FileSets, 'docBlockLacks'> & Partial<Pick<FileSets, 'present'>>;
 /** #3306 Q3306.5 A, with the owner's call on the merge with #3308: To add's ONE "Also adds" line. It names everything
  *  the run builds alongside the queued sets that the file lacks: the sets they nest (`neededOf`, derived on read, never
  *  stored) and, on a first run with the usage panels on, the sets `_Doc-block` is made from (`docBlockAlsoOf`). Each set
@@ -142,9 +149,32 @@ export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks
 /** #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run whose sets step builds the template's sets first
  *  (`panelsFirstOf` non-null, nothing queued) names them under the Usage panels group in To add's own "Also adds" line
  *  (`UPDATE_COPY.alsoAdds`), as `alsoAddsOf` names them: each as Components names it, in list order, a private part
- *  unnamed. Empty with a queue, whose To add line already names them, or with `first` null. */
-export const panelsAlsoOf = (catalog: Catalog, first: readonly string[] | null, queued: readonly string[]): string[] =>
-  first && !queued.length ? inListOrder(catalog, first.filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
+ *  unnamed, the sets those nest included (`templateAlsoOf`). Empty with a queue, whose To add line already names them, or with `first` null. */
+export const panelsAlsoOf = (catalog: Catalog, f: TemplateFile, first: readonly string[] | null, queued: readonly string[]): string[] =>
+  first && !queued.length ? templateAlsoOf(catalog, f, []).map((id) => displayNameOf(catalog, id)) : [];
+/** #6631: WHAT THE PERSON CHOSE IN THE QUEUE, held apart from the ticks drawn, so a new reading of the file never undoes it.
+ *  `own`: each row whose checkbox they pressed, by set id or `item=<row>`, whether or not the row is listed now. `cleared`:
+ *  they cleared the list, so a row they never pressed is out, one that arrives later included. `kept`: `Ticks.kept`. */
+export type Picks = { readonly cleared: boolean; readonly own: ReadonlyMap<string, boolean>; readonly kept: Ticks['kept'] };
+export const NO_PICKS: Picks = { cleared: false, own: new Map(), kept: new Map() };
+/** Whether a row is in: as the person left it, else its default, else out once they cleared the list. */
+export const pickedOf = (p: Picks, key: string, byDefault = true): boolean => p.own.get(key) ?? (byDefault && !p.cleared);
+export const withPick = (p: Picks, ids: readonly string[], on: boolean | null): Picks => {
+  const own = new Map(p.own);
+  for (const id of ids) if (on === null) own.delete(id); else own.set(id, on);
+  return { ...p, own };
+};
+/** After a run: the ticks it carried out are used up, so none writes the same row again. Every untick stays, and so does the
+ *  tick of a row the run never reached or that failed. */
+export const picksAfter = (p: Picks, done: readonly string[]): Picks =>
+  ({ ...p, own: new Map([...p.own].filter(([k, on]) => !on || !done.includes(k))), kept: new Map([...p.kept].filter(([k]) => !done.includes(k))) });
+/** The ticks a reading of the file draws: its defaults (`defaultTicks`) under the person's choices, over the sets it lists. A set
+ *  it doesn't list with a checkbox is one a hand-edit choice alone puts in (a Kept edits row), so one the person took out has none. */
+export const ticksWith = (d: Ticks, p: Picks, sets: readonly string[]): Ticks => {
+  const item = (k: 'setup' | 'theme' | 'guides' | 'panels' | 'specs' | 'cover'): boolean => pickedOf(p, `item=${k}`, d[k]);
+  return { ...d, setup: item('setup'), theme: item('theme'), guides: item('guides'), panels: item('panels'), specs: item('specs'), cover: item('cover'),
+    update: new Set(sets.filter((id) => pickedOf(p, id))), kept: new Map([...p.kept].filter(([id]) => sets.includes(id) || pickedOf(p, id))) };
+};
 /** #2956: the quiet reason line under an Updates off set: only when it turned off by itself (`auto`), else null. */
 export const offReasonOf = (d: SetDueView | undefined): string | null => (d?.state === 'off' && d.by === 'auto' ? UPDATE_COPY.offReason : null);
 /** #5510 (owner decision Q-RC11 A): why a right-to-left set waits for a later update while Theme isn't in this one, or null

@@ -3116,10 +3116,6 @@
         ],
         "properties": [
           {
-            "name": "message",
-            "type": "TEXT"
-          },
-          {
             "name": "action",
             "type": "BOOLEAN"
           },
@@ -3742,6 +3738,10 @@
         ],
         "properties": [
           {
+            "name": "icon",
+            "type": "BOOLEAN"
+          },
+          {
             "name": "title",
             "type": "BOOLEAN"
           },
@@ -3759,10 +3759,6 @@
           },
           {
             "name": "↳ link",
-            "type": "BOOLEAN"
-          },
-          {
-            "name": "icon",
             "type": "BOOLEAN"
           },
           {

@@ -65,7 +65,7 @@ import { applySizePlan, resolveComponentSizes, type SizePlan } from './component
 // A raise moves this, the schema's `$id` and `format` const, and COMPONENT_SCHEMA_VERSION together, then records the
 // version: `npx tsx packages/engine/lint-format-history.ts --accept --note "<what it adds>"`. Later rows live in
 // `schema/format-history.json` (#4458, #4330).
-export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/1.12';
+export const COMPONENT_DEFS_FORMAT = 'prism3-component-defs/2.0';
 /** The Specs schema version the projection is written against. `packages/tokens/package.json` pins the schema package
  *  `check-specs.mjs` validates with ([PIN]); `test.ts` holds this constant equal to that pin (#4145), so a bump of one
  *  without the other fails by name. */

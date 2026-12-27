@@ -380,9 +380,9 @@
     },
     "radioDot": {
       "type": "integer",
-      "enum": [50, 60, 70, 80],
+      "enum": [50, 60, 70],
       "default": 50,
-      "description": "The radio dot: the checked radio's dot as a share of the radio's box edge, in percent, at sm, md and lg alike. 50 (default) is half the edge. Snapped to the 2px sub-grid and never wider than the box minus its 2px ring. It moves the value of `control.size.{sm,md,lg}.dot` only, which the badge dot also binds; no token is added."
+      "description": "The radio dot: the checked radio's dot as a share of the radio's box edge, in percent, at sm, md and lg alike. 50 (default) is half the edge. Snapped to the 2px sub-grid and always at least 1px inside its 2px ring. It moves the value of `control.size.{sm,md,lg}.dot` only; no token is added."
     },
     "strictInteractiveContrast": {
       "type": "boolean",
@@ -765,7 +765,7 @@
     },
     "rtlComponents": {
       "type": "array",
-      "items": { "type": "string", "enum": ["text-field", "select", "textarea", "password-field", "card-number-field", "number-input", "checkbox-row", "radio-row", "checkbox-group", "radio-group"] },
+      "items": { "type": "string", "enum": ["text-field", "select", "textarea", "password-field", "card-number-field", "number-input", "checkbox-row", "radio-row", "checkbox-group", "radio-group", "choice-tile", "choice-tile-group"] },
       "description": "The components that also get a right-to-left version in Figma, each a component of its own named 'rtl/' and the component, such as 'rtl/text-field'. The parts a listed component needs come with it. Needs a right-to-left script in typography.scripts. In code nothing is added: the same component mirrors under dir=\"rtl\". Omit for none."
     },
     "icons": {

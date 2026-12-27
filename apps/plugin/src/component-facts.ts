@@ -19,7 +19,7 @@
 import { layerPart } from '@prism3/engine/components';
 import { coordinate, type ComponentFacts, type FactEffect, type FactNamed, type FactNode, type FactPaint, type FactProperty } from './component-facts-model';
 import { trimNum } from './format-px';
-import { liveMainOf, ownOverrides } from './member-baseline';
+import { inkOf, liveMainOf, ownOverrides } from './member-baseline';
 
 export type FactsHost = {
   getStyleByIdAsync?(id: string): Promise<unknown>;
@@ -201,16 +201,20 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
       const over = get(n, 'overrides'), all = (n as { findAll?: (f: (x: unknown) => boolean) => unknown[] }).findAll;
       const set = Array.isArray(over) ? new Map((over as { id?: unknown; overriddenFields?: unknown }[]).filter((o) => o.id !== get(n, 'id') && Array.isArray(o.overriddenFields)).map((o) => [str(o.id), (o.overriddenFields as unknown[]).map(String)])) : null;
       if (typeof all === 'function' && (!set || set.size)) {
-        const inner: FactPaint[] = [], inside: string[] = [];
-        for (const x of all.call(n, (c) => (set ? set.has(str(get(c, 'id'))) : str(get(c, 'type')) === 'VECTOR'))) {
+        const inner: FactPaint[] = [], words: FactPaint[] = [], inside: string[] = [];
+        // A host that lists no overrides: the words' color is set here where it isn't the one the nested component has.
+        const isText = (c: unknown): boolean => str(get(c, 'type')) === 'TEXT';
+        const own = new Set(set ? [] : ((live as { findAll?: (f: (x: unknown) => boolean) => unknown[] } | null)?.findAll?.(isText) ?? []).map((t) => inkOf(get(t, 'fills'))));
+        for (const x of all.call(n, (c) => (set ? set.has(str(get(c, 'id'))) : isText(c) ? Array.isArray(get(c, 'fills')) && !own.has(inkOf(get(c, 'fills'))) : str(get(c, 'type')) === 'VECTOR'))) {
           const fields = set?.get(str(get(x, 'id'))) ?? ['fills'];
           const paintSet = fields.includes('fills') || (fields.includes('boundVariables') && !!(get(x, 'fills') as Raw[] | undefined)?.some?.((p) => aliasOf(p, 'color')));
-          if (paintSet && str(get(x, 'type')) !== 'TEXT') inner.push(...paints(x, 'fills', unread) ?? []);
-          const rest = fields.filter((f) => !(paintSet && ['fills', 'boundVariables'].includes(f)) || str(get(x, 'type')) === 'TEXT');
+          if (paintSet) (isText(x) ? words : inner).push(...paints(x, 'fills', unread) ?? []);
+          const rest = fields.filter((f) => !(paintSet && ['fills', 'boundVariables'].includes(f)));
           if (set && rest.length) inside.push(`${str(get(x, 'name'))}: ${rest.join(', ')}`);
         }
-        const kept = [...new Map(inner.map((p) => [JSON.stringify(p), p])).values()];
-        if (kept.length) out.inner = kept;
+        const once = (l: FactPaint[]): FactPaint[] => [...new Map(l.map((p) => [JSON.stringify(p), p])).values()];
+        if (inner.length) out.inner = once(inner);
+        if (words.length) out.words = once(words);
         if (inside.length) out.inside = inside;
       }
     } else {

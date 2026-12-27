@@ -334,6 +334,7 @@ import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
 import { recordMade } from './src/made-properties';
 import { readFileSync } from 'node:fs';
+import { toastOwnText } from './toast-own-text';
 import { UPDATE_COPY } from '../studio/src/state/update-file';
 
 let failed = 0;
@@ -364,7 +365,7 @@ const planChild = (n: PlanNode, name: string): PlanNode => n.children!.find((c) 
 type World = { host: ApplyHost; api: Record<string, any>; page: Page; set: () => Node; plans: AnatomyPlan[] };
 /** A fresh file holding one set, built by the executor, with identities on. `extraVars` are variables the file
  *  holds beyond the plans', for a later plan to bind. */
-const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; looseHost?: string; mark?: string | string[] } = {}): Promise<World> => {
+const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[]; extraStyles?: string[]; extraComps?: string[]; varPx?: Record<string, number>; componentProps?: Record<string, Record<string, { type: string; defaultValue: string | boolean }>>; keyPrefix?: string; styleIdPrefix?: string; unavailableFonts?: { family: string; style: string }[]; refuseVersion?: boolean; allowMisses?: string[]; fileSets?: { name: string; variants: string[] }[]; compTexts?: Record<string, Record<string, string>>; looseHost?: string; mark?: string | string[] } = {}): Promise<World> => {
   const marks = o.mark === undefined ? [] : [o.mark].flat();
   const page: Page = { children: [] };
   const api = makeShim({
@@ -386,6 +387,7 @@ const world = async (id: string, plans = plansOf(id), o: { extraVars?: string[];
     componentProps: o.componentProps,
     looseHost: o.looseHost,
     liveComponents: marks.length > 0,
+    compTexts: { button: { label: 'Label' }, ...o.compTexts },   // Banner colors the one text in it (#3038)
   }) as any;
   // A provider logo the plans nest is a real 32×20 component: its slot locks to that proportion, which a name alone lacks.
   for (const name of marks) {
@@ -2606,15 +2608,15 @@ section('accordion side padding — a file built at the old large 24px updates i
 }
 
 // #3165 (owner request, Q3165.1 A): the Toast's message moved from body/md (16px) to body/sm (14px), the card took a
-// floor at size/md/height, and the success glyph moved into #3153's line-box cell (the #3169 review, option a). A file
-// built before holds both members with the 16px style, no floor and the glyph straight under `content`; the Update
-// rewrites both in place and inserts the cell. THE FILE is reconstructed from today's def by putting those facts back
-// (as `before3153` does), so the subject is the real def's projection on both sides. EXPECTED, typed here: the success
-// member's `content` holding [glyphCell, message] and the cell [successGlyph], the neutral member's [message].
-// Mutation: the def's message back at `type.body.md.default` → `toast 14/written`.
-section('toast 14 — a Toast built with the 16px message, no floor and no glyph cell updates in place to 14px on the ladder, the glyph moved into its cell (#3165)');
+// floor at size/md/height, and the success glyph moved into #3153's line-box cell (the #3169 review, option a). #2456 then
+// made the message a nested Title. A file built before all of it holds both members with the 16px style, no floor and the
+// glyph straight under `content`; one Update inserts the cell and puts the Title in the message's place. THE FILE is
+// today's def with those facts put back (`toast-own-text.ts`, and the four below). EXPECTED, typed here: the success
+// member's `content` holding [glyphCell, titleCell], the cells [successGlyph] and [title], the neutral member's [titleCell].
+// Mutation: the nested Title at `size: 'medium'` → `toast 14/written`.
+section('toast 14 — a Toast built with its own 16px message, no floor and no glyph cell updates in place to a nested 14px Title on the ladder, the glyph moved into its cell (#3165, #2456)');
 {
-  const now = componentDefs.find((x) => x.id === 'toast')!;
+  const now = toastOwnText;
   const { 'min-height': _mh, 'glyph-cell': _gc, ...oldTokens } = now.tokens;
   const { glyphCell: _cell, ...oldParts } = now.anatomy!.parts;
   const { minHeight: _m, ...oldContainer } = oldParts.container;
@@ -2624,6 +2626,7 @@ section('toast 14 — a Toast built with the 16px message, no floor and no glyph
     anatomy: { ...now.anatomy!, parts: { ...oldParts, container: oldContainer, content: { ...oldParts.content, children: oldParts.content.children!.map((c) => (c === 'glyphCell' ? 'successGlyph' : c)) } } },
   } as ComponentDef;
   const plans = plansOf('toast');
+  const TITLE = 'ramp=body, size=small, weight=regular, surface=inverse';
   // The shim holds the nested Button and FlushIconButton as plain components with no `label` or `swap icon` property,
   // so the two nest overrides are misses on the build, as on the corpus arm's; the update must add none.
   const builtMisses: string[] = [];
@@ -2631,13 +2634,13 @@ section('toast 14 — a Toast built with the 16px message, no floor and no glyph
     allowMisses: builtMisses,
     extraVars: plans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
     extraStyles: plans.flatMap((q) => planTextStyles(q.root)),
-    extraComps: [...new Set(plans.flatMap((p) => planComps(p.root)))],
+    extraComps: [...new Set(plans.flatMap((p) => planComps(p.root)))].filter((c) => c !== 'title'),
+    fileSets: [{ name: 'title', variants: [TITLE, TITLE.replace('small', 'medium')] }], compTexts: { title: { 'title text': 'Title' } },
   });
   const kids = (n: Node | undefined): string[] => ((n?.children as Node[] | undefined) ?? []).map((c) => String(c.name));
   const messageOf = (m: Node) => childNamed(childNamed(m, 'content'), 'message');
   const floorOf = (m: Node) => (m.boundVariables as Record<string, { id: string } | undefined>)?.minHeight?.id;
   const floor = await varIdOf(w, 'size/md/height');
-  const lineBox = await varIdOf(w, 'type/body/sm/line-box');
   const isSuccess = (m: Node) => /intent=success/.test(String(m.name));
   ok(membersOf(w.set()).length === 2 && membersOf(w.set()).every((m) => /body\/md\/default/.test(String(messageOf(m).textStyleId)) && !floorOf(m) && !kids(childNamed(m, 'content')).includes('glyphCell'))
     && membersOf(w.set()).filter(isSuccess).length === 1 && membersOf(w.set()).filter(isSuccess).every((m) => JSON.stringify(kids(childNamed(m, 'content'))) === '["successGlyph","message"]'),
@@ -2650,20 +2653,22 @@ section('toast 14 — a Toast built with the 16px message, no floor and no glyph
   const after = identityOf(w.set());
   const moved = [...before.members].filter(([name, b]) => after.members.get(name)?.key !== b.key || after.members.get(name)?.id !== b.id).map(([n]) => n);
   // KEPT, BY ID: every node a member held before is still in it, wherever it now sits; the glyph MOVED into the cell.
-  const kidsLost = [...before.members].flatMap(([name, b]) => { const ids = new Set(after.members.get(name)?.kids.values() ?? []); return [...b.kids].filter(([, id]) => !ids.has(id)).map(([path]) => `${name}/${path}`); });
+  const kidsLost = [...before.members].flatMap(([name, b]) => { const ids = new Set(after.members.get(name)?.kids.values() ?? []); return [...b.kids].filter(([path, id]) => !ids.has(id) && !/message#\d+$/.test(path)).map(([path]) => `${name}/${path}`); });
   const extra = res.outcomes[0].misses.filter((x) => !builtMisses.includes(x));
   ok(builtMisses.every((x) => /^(action\.nestOverrides -> label|close\.nestOverrides -> swap icon) /.test(x)) && extra.length === 0 && moved.length === 0 && kidsLost.length === 0 && after.members.size === 2,
-    `toast 14/in place: every member and child keeps its key and id, adding no miss to the build's (${applyVerdict(res).headline}; ${moved.length} members moved, ${kidsLost.slice(0, 2).join(', ') || 'no child lost'}; ${extra.slice(0, 1).join('')})`);
+    `toast 14/in place: every member and child but the message keeps its key and id, adding no miss to the build's (${applyVerdict(res).headline}; ${moved.length} members moved, ${kidsLost.slice(0, 2).join(', ') || 'no child lost'}; ${extra.slice(0, 1).join('')})`);
   const glyphId = (m: Node | undefined) => m && [...(before.members.get(String(m.name))?.kids ?? [])].find(([path]) => /successGlyph/.test(path))?.[1];
   const success = membersOf(w.set()).find(isSuccess)!;
   const cell = childNamed(childNamed(success, 'content'), 'glyphCell');
-  ok(JSON.stringify(kids(childNamed(success, 'content'))) === '["glyphCell","message"]' && JSON.stringify(kids(cell)) === '["successGlyph"]'
+  ok(JSON.stringify(kids(childNamed(success, 'content'))) === '["glyphCell","titleCell"]' && JSON.stringify(kids(cell)) === '["successGlyph"]'
     && String(childNamed(cell, 'successGlyph').id) === glyphId(success)
-    && (cell.boundVariables as Record<string, { id: string } | undefined>)?.minHeight?.id === lineBox && cell.counterAxisAlignItems === 'CENTER' && childNamed(success, 'content').counterAxisAlignItems === 'MIN'
-    && membersOf(w.set()).filter((m) => !isSuccess(m)).every((m) => JSON.stringify(kids(childNamed(m, 'content'))) === '["message"]'),
-    `toast 14/cell: the success member's content holds [glyphCell, message], the inserted cell centers the glyph it kept (same id) on a type/body/sm/line-box floor, content top-aligned; neutral holds [message] (${membersOf(w.set()).map((m) => `${String(m.name)}: [${kids(childNamed(m, 'content')).join(', ')}]`).join('; ')}; cell [${kids(cell).join(', ')}] ${String(cell?.counterAxisAlignItems)})`);
-  const wrong = membersOf(w.set()).filter((m) => !(/body\/sm\/default/.test(String(messageOf(m).textStyleId)) && floorOf(m) === floor)).map((m) => `${String(m.name)}: ${String(messageOf(m).textStyleId)}, floor ${floorOf(m)}`);
-  ok(wrong.length === 0, `toast 14/written: both members' message is body/sm/default and the card's minHeight binds size/md/height (${wrong.slice(0, 2).join('; ')})`);
+    && !(cell.boundVariables as Record<string, { id: string } | undefined>)?.minHeight && childNamed(success, 'content').counterAxisAlignItems === 'MIN'
+    && membersOf(w.set()).filter((m) => !isSuccess(m)).every((m) => JSON.stringify(kids(childNamed(m, 'content'))) === '["titleCell"]'),
+    `toast 14/cell: the success member's content holds [glyphCell, titleCell], the inserted cell holds the glyph it kept (same id) with no floor, content top-aligned; neutral holds [titleCell] (${membersOf(w.set()).map((m) => `${String(m.name)}: [${kids(childNamed(m, 'content')).join(', ')}]`).join('; ')}; cell [${kids(cell).join(', ')}] ${String(cell?.counterAxisAlignItems)})`);
+  const titleOf = (m: Node) => childNamed(childNamed(childNamed(m, 'content'), 'titleCell'), 'title') as unknown as { type: string; mainComponent?: { name: string }; componentProperties?: Record<string, { value: unknown }> };
+  const says = (m: Node) => `${titleOf(m)?.type} ${titleOf(m)?.mainComponent?.name} ${JSON.stringify(Object.entries(titleOf(m)?.componentProperties ?? {}).filter(([k]) => /^title text/.test(k)).map(([, v]) => v.value))}, floor ${floorOf(m)}`;
+  const wrong = membersOf(w.set()).filter((m) => says(m) !== `INSTANCE ${TITLE} ["Status message"], floor ${floor}`).map((m) => `${String(m.name)}: ${says(m)}`);
+  ok(wrong.length === 0, `toast 14/written: both members hold a Title at body, small, regular, inverse reading "Status message", and the card's minHeight binds size/md/height (${wrong.slice(0, 2).join('; ')})`);
   const post = (await previewUpdate(w.host, [{ def: 'toast', plans }])).sets[0];
   ok(post?.counts.current === 2, `toast 14/current: both members read current after (${JSON.stringify(post?.counts)})`);
 }

@@ -26,6 +26,7 @@
  * MEASURED ON THE SHIM, NOT ON A REAL HOST: `setProperties` on a placed instance after its set changed. The first run on
  * the master file is that probe, as it was for `slot-migration.ts`.
  */
+import { followsHolder } from './slot-holder';
 import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
 import { changedLine, refusedLine, type LoadFaces } from './slot-carry';
 
@@ -57,11 +58,6 @@ const pageOf = (n: TextMigNode): string => {
   let p = n.parent;
   try { while (p && p.type !== 'PAGE') p = p.parent; } catch { return ''; }
   return String(p?.name ?? '');
-};
-const insideInstance = (n: TextMigNode): boolean => {
-  let p = n.parent;
-  try { while (p) { if (p.type === 'INSTANCE') return true; p = p.parent; } } catch { return false; }
-  return false;
 };
 /** The first layer under `n` (itself excluded) that `pred` accepts, not looking inside nested instances. */
 const findOwn = (n: TextMigNode, pred: (x: TextMigNode) => boolean): TextMigNode | undefined => {
@@ -114,7 +110,7 @@ export const captureSlotText = async (set: TextMigNode, entry: SlotTextEntry, br
     } else c = { kind: 'rich', layers: kids.map((k) => String(k.name ?? k.type ?? '')) };
     if (!c) continue;
     const cap: SlotTextCapture = { id: String(inst.id), name: String(inst.name ?? ''), page: pageOf(inst), member: String(member?.name ?? ''), case: c };
-    if (insideInstance(inst)) cap.nested = true;
+    if (await followsHolder(inst)) cap.nested = true;
     instances.push(cap);
     if (!cap.nested) live.set(cap.id, inst);
   }
@@ -174,7 +170,7 @@ export const slotTextLines = (set: string, m: SlotTextMigration): string[] => {
 /** `pending`: the instances the fill could not write, whose capture stays kept on the set for the next run: the set's
  *  properties not there yet (#3761), or a value Figma refused (#5892), each a line in `refused`. `left` (#5893): a line for
  *  each instance typed into since. */
-export type SlotTextOutcome = { instances: number; moved: number; rich: number; emptied: number; misses: string[]; pending: string[]; refused: string[]; left: string[] };
+export type SlotTextOutcome = { instances: number; moved: number; rich: number; emptied: number; misses: string[]; pending: string[]; refused: string[]; left: string[]; /** #5922: a line for each instance left to the component that holds it. */ follows: string[] };
 
 /**
  * Write each captured instance's properties, after the set was updated. `live` is the capture's own node references;
@@ -182,10 +178,10 @@ export type SlotTextOutcome = { instances: number; moved: number; rich: number; 
  * read back after its write; a difference is a miss naming it.
  */
 export const fillSlotText = async (setName: string, entry: SlotTextEntry, slotNow: string, live: Map<string, TextMigNode>, captured: SlotTextMigration, breathe?: () => Promise<void>, faces?: LoadFaces): Promise<SlotTextOutcome> => {
-  const out: SlotTextOutcome = { instances: 0, moved: 0, rich: 0, emptied: 0, misses: [], pending: [], refused: [], left: [] };
+  const out: SlotTextOutcome = { instances: 0, moved: 0, rich: 0, emptied: 0, misses: [], pending: [], refused: [], left: [], follows: [] };
   let k = 0;
   for (const c of captured.instances) {
-    if (c.nested) continue;
+    if (c.nested) { out.follows.push(slotTextLine(setName, entry, c)); continue; }
     if (breathe && ++k % 24 === 0) await breathe();
     const inst = live.get(c.id);
     const where = `${setName} instance "${c.name}"`;

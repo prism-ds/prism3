@@ -334,14 +334,26 @@ for (const m of NETWORK_ONLY) {
 }
 
 // #4869: a release shortens internal names and keeps each function's own beside it, so an error's trace still says where it
-// happened. The names are typed here, one for each part of the main thread an error is read from, and `dist/`, which shortens
-// nothing, must still declare each. BY-NAME MUTATION: `keepNames` off in `build.mjs` → `[function-names]`, for each name.
-const TRACED = ['assertNever', 'applyTheme', 'figmaAnatomySet', 'resolveAllModes', 'brandTheme'];
-for (const n of TRACED) {
-  ok(new RegExp(`\\b(?:function|var|let|const)\\s+${n}\\b|\\b${n} = `).test(dev['main.js']), `[function-names] dist/main.js declares ${n}, so its name in a release means something`,
-    'the function was renamed or left the main thread: name another in TRACED');
-  for (const [name, rel] of rels) ok(rel['main.js'].includes(`"${n}")`), `[function-names] ${name}/main.js keeps the name ${n}, so an error's trace still prints it`,
+// happened. The names are typed here, for each file: one for each part an error is read from. `dist/`, which shortens nothing,
+// must still declare each. BY-NAME MUTATION: `keepNames` off in either entry of `build.mjs` → `[function-names]`, for each name in that file.
+const TRACED: Record<Bundle, readonly string[]> = {
+  'main.js': ['assertNever', 'applyTheme', 'figmaAnatomySet', 'resolveAllModes', 'brandTheme'],
+  'ui.html': ['mountFrame', 'mountUpdateFile', 'figmaCommit', 'brandTheme', 'resolveAllModes'],
+};
+for (const f of ['main.js', 'ui.html'] as const) for (const n of TRACED[f]) {
+  ok(new RegExp(`\\b(?:function|var|let|const)\\s+${n}\\b|\\b${n} = `).test(dev[f]), `[function-names] dist/${f} declares ${n}, so its name in a release means something`,
+    'the function was renamed or left this file: name another in TRACED');
+  for (const [name, rel] of rels) ok(rel[f].includes(`"${n}")`), `[function-names] ${name}/${f} keeps the name ${n}, so an error's trace still prints it`,
     'names are shortened without `keepNames` (`build.mjs`)');
+}
+
+// A function that hands out its own source gives shortened names in a release and works in `dist/`, so it would break only once
+// published (`nestVariantMatchSrc` and the paste shell's others, which no plugin build carries). BY-NAME MUTATION: a function read
+// with `.toString()` in a file a bundle reaches → `[function-text]`.
+const SELF_TEXT = /\.toString\(\)/;
+ok(SELF_TEXT.test('var src = nestVariantMatch.toString();') && !SELF_TEXT.test('n.toString(16)'), 'detector [function-text]: matches a function read as text, and not a number written in a base');
+for (const f of ['main.js', 'ui.html'] as const) for (const [name, rel] of rels) {
+  ok(rel[f].length > 0 && !SELF_TEXT.test(rel[f]), `[function-text] ${name}/${f} reads nothing as text with a bare \`.toString()\`, which would give a function's shortened source`, near(rel[f], SELF_TEXT));
 }
 
 // The paste shell (#5000): its own output carries every marker, and no plugin build carries any.

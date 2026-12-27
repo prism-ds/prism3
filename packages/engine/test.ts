@@ -4544,10 +4544,10 @@ it03: {
       .map((n) => (buildTree(t).tree as any)[Object.keys(buildTree(t).tree)[0]].control?.size?.[n]?.dot?.$extensions?.prism3?.px ?? 'x')
       .join('/');
     const dotLadders = { 'ref-legacy': dotLadder(refLegacyTheme()), compact: dotLadder(compact), harbor: dotLadder(harbor), 'ref-standard': dotLadder(refStandard) };
-    // ref-legacy is off this comparison since #3086: the reference brand sets a 70% radio dot (12/14/16), so its dot is no
+    // ref-legacy is off this comparison since #3086: the reference brand sets a 70% radio dot (10/14/16), so its dot is no
     // longer the density ladder's half. harbor and ref-standard, at the default, still are; #3086's own gates hold ref-legacy's.
-    ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders["ref-standard"] === dotLadders.harbor && dotLadders['ref-legacy'] === '12/14/16',
-      `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/ref-standard 8/10/12, and ref-legacy's 70% radio dot is 12/14/16 (#3086) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
+    ok(dotLadders.compact === '6/8/10' && dotLadders.harbor === '8/10/12' && dotLadders["ref-standard"] === dotLadders.harbor && dotLadders['ref-legacy'] === '10/14/16',
+      `#910 \`control.size.*.dot\` is a DENSITY signal, not a glyph artboard — the compact fixture's 6/8/10 sits a full rung below harbor/ref-standard 8/10/12, and ref-legacy's 70% radio dot is 10/14/16 (#3086, #6677) (${Object.entries(dotLadders).map(([k, v]) => `${k} ${v}`).join(', ')})`);
 
     // ---- AND THE CONSUMER HALF (#910): a def must READ the varying family, not the invariant one ----
     // Everything above is about the token TIER — that `control.size.*` moves with brand density and that
@@ -9229,7 +9229,7 @@ arm: {
     `badge dot: a fixed square bound to space.100, present only at type dot (${dotPart?.size} → ${badgeDef.tokens[dotPart?.size]})`);
   // #3226 (Q3226.1 A): the dot as EMITTED is 8px in every brand and at every density. The 8 is the owner's figure, typed
   // here; the px is read from each brand's built tree through whatever token the def binds, so a rebind to a token that
-  // follows the brand's radio-dot share (the reference brand's is 12px) or its density (6px at compact) fails, naming
+  // follows the brand's radio-dot share (the reference brand's is 10px) or its density (6px at compact) fails, naming
   // the brand. The emitted brands at their own density, then the example inputs rebuilt at each density.
   {
     const dotRef = String(badgeDef.tokens[dotPart?.size] ?? '');
@@ -9589,7 +9589,7 @@ arm: {
         if (find(r, t)?.paints?.fills !== 'color/text/primary') wrong.push(`${name} ${t} ink ${find(r, t)?.paints?.fills}`);
       const row = find(r, 'actions'), a = find(r, 'action'), d = find(r, 'close');
       // Q533.1: ONE action, a text Button, small, the row's only child.
-      if (a?.nestTarget !== 'button' || a?.nestPrefer !== 'button-neutral' || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}`);
+      if (a?.nestTarget !== 'button' || a?.nestPrefer !== undefined || a?.nestTextInk !== 'color/text/primary' || a?.descendantFills !== undefined || a?.nestVariant?.appearance !== 'text' || a?.nestVariant?.size !== 'small') wrong.push(`${name} action ${a?.nestTarget}/${a?.nestVariant?.appearance}/${a?.nestVariant?.size}, prefers ${a?.nestPrefer ?? 'nothing'}, in ${a?.nestTextInk ?? 'its own color'}`);
       if ((row?.children ?? []).length !== 1) wrong.push(`${name} actions row holds ${(row?.children ?? []).map((c: any) => c.name).join('+') || 'nothing'}`);
       // Q386 (#2808): the dismiss is the neutral FlushIconButton, flush, small (owner QA 2026-10-19, as Dialog's close), the close glyph fixed.
       if (d?.nestTarget !== 'flush-icon-button' || d?.nestVariant?.shape !== 'flush' || d?.nestVariant?.size !== 'small' || d?.nestOverrides?.length !== 1 || d?.nestOverrides?.[0]?.value !== 'icon/close') wrong.push(`${name} dismiss ${d?.nestTarget}/${d?.nestVariant?.shape}/${d?.nestVariant?.size}/${d?.nestOverrides?.map((o: any) => o.value).join('+')}`);
@@ -9598,7 +9598,7 @@ arm: {
       if (find(r, 'titleBox')?.visible === false) wrong.push(`${name} title hidden by default`);
     }
     ok(wrong.length === 0 && outlined.length === 10,
-      `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE primary text action (Button.Neutral preferred when built, never required: Q386) and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
+      `banner members, Tinted and Outlined (#2924, #3225): each paints foreground.<tone>-subtle (neutral: foreground.primary, #5185) at Tinted and background.primary at Outlined, with a 1px border.<tone> edge (neutral: border.tertiary), its tone's glyph in icon.<tone> (neutral: none), text.primary ink on the title and the body text, radius md contained and none full-bleed, built 480 contained and 960 full-bleed with no side edges at full-bleed, and nests ONE text action, the standard Button in the banner's text.primary on every tone (#3038, #5047), and a flush close dismiss, both off${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
 
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
@@ -9775,6 +9775,7 @@ arm: {
     // #3225: each pair measures the role the STYLED DEF binds (the subject), held to a literal floor, so a rebinding fails
     // its pair by name; the members arm above holds each binding to the decision's literal.
     const bound = (style: string, key: string): string => String((style === 'outlined' ? applyBannerStyle(bannerDef, 'outlined') : bannerDef).tokens[key] ?? '').replace(/^color\./, '');
+    const actionInk = String(find(set[0]!.root, 'action')?.nestTextInk ?? 'none').replace(/^color\//, '').replace(/\//g, '.');
     const PAIRS: [string, string, number, string][] = (['tinted', 'outlined'] as const).flatMap((style) => TONES.flatMap((t) => {
       const fill = bound(style, `${t}.fill`), edge = bound(style, `${t}.border`);
       return [
@@ -9785,10 +9786,8 @@ arm: {
         t === 'neutral' ? [edge, fill, 3, `${style}: the ${t} edge against its fill`] : [`icon.${t}`, fill, 3, `${style}: the ${t} glyph on its fill`],
         // #3225 (Q-BN4 all A): the inline link's rest ink on the fill, in every tone.
         ['text.link.default', fill, 4.5, `${style}: the inline link on the ${t} fill`],
-        // The nested neutral text action and dismiss paint their rest ink on the banner's fill.
-        ['interactive.neutral.text.rest', fill, 4.5, `${style}: the action label on the ${t} fill`],
-        // The fallback when the file has no Button.Neutral: the primary Button's text label, held to 4.5:1 by #2820's surface contract (Q419 A).
-        ['interactive.primary.text.rest', fill, 4.5, `${style}: the primary-Button action label on the ${t} fill`],
+        // #3038: the action's label, in the ink the banner's plan writes on it. One ink, so one pair, for rest, hover, focus and press.
+        [actionInk, fill, 4.5, `${style}: the action label, in every state, on the ${t} fill`],
         ['interactive.neutral.icon.rest', fill, 3, `${style}: the dismiss glyph on the ${t} fill`],
         // Q533.5: the flush dismiss has no wash, so its hover and pressed states are the glyph ink alone, and its focus is
         // the shared ring, drawn on the banner's fill. Each is held to the non-text 3:1 on every fill.
@@ -9797,7 +9796,8 @@ arm: {
         ['border.focus', fill, 3, `${style}: the dismiss focus ring on the ${t} fill`],
       ] as [string, string, number, string][];
     }));
-    ok(PAIRS.length === 100, `banner contrast covers 100 pairs, 10 per tone in each of the 2 Banner styles (got ${PAIRS.length})`);
+    ok(actionInk === 'text.primary', `#3038 banner action ink: ${actionInk}`);
+    ok(PAIRS.length === 90, `banner contrast covers 90 pairs, 9 per tone in each of the 2 Banner styles (got ${PAIRS.length})`);
     for (const [a, b, floor, what] of PAIRS) {
       const { measured, low, min } = measure(a, b, floor);
       ok(measured === CELLS && low.length === 0,
@@ -20419,24 +20419,25 @@ arm: {
 }
 
 // (19h) #3086 — THE RADIO DOT SETTING (owner decision Q816 A, no new token, 2026-10-27). `radioDot` sets
-// `control.size.{sm,md,lg}.dot` to a share of the box edge (50 default = half, then 60/70/80), snapped to the 2px
-// sub-grid and capped at the box minus its ring. The reference brand sets 70%: 14px at medium.
+// `control.size.{sm,md,lg}.dot` to a share of the box edge (50 default = half, then 60/70), snapped to the 2px
+// sub-grid and capped 1px inside the ring (#6677, owner Q-RD1 A, which also dropped 80). The reference brand sets 70%: 14px at medium.
 //
 // INDEPENDENCE (docs/34). Every expected number here is a HAND-PINNED literal or is read from a different emitted
 // node than the one under test, never from `radioDotPx` or `controlSizes`:
-//   G1 the reference brand's sm/md/lg dot px are the literals 12/14/16, read from the DTCG tree (its `$value`,
+//   G1 the reference brand's sm/md/lg dot px are the literals 10/14/16, read from the DTCG tree (its `$value`,
 //      resolved through the alias if it is one) and from the Figma `control` collection, for the legacy fixture
 //      (`refLegacyThemeFrom`) and the redesign seed (`examples/ref-legacy-redesign.design.md`) alike.
 //   G2 every brand at the default: its dot is half its box (both px read off the tree), its dot leaf carries the
 //      #910 prose and no `share`/`offScale`, and a build with `radioDot: 50` written out is byte-identical to the
 //      unset build, tree and Figma control collection both. Corpus = the token-contract corpus less ref-legacy, plus every
 //      example brand that leaves the setting unset.
-//   G3 the share reaches EVERY size: synthetic brands at 60/70/80 × compact/comfortable/spacious, each rung's dot
-//      against a table worked by hand (nearest even px of edge × share, capped at edge − 4).
-//   G4 the dot never covers the ring: dot ≤ box − 2 × ring at every share, density and rung, the ring's px read
+//   G3 the share reaches EVERY size: synthetic brands at 50/60/70 × compact/comfortable/spacious, each rung's dot
+//      against a table worked by hand (nearest even px of edge × share, capped at edge − 6).
+//   G4 the space between the dot and the inside of the ring, per side, is the px typed in a second table, never
+//      under 1, at every share, density and rung (#6677). The ring's px is read
 //      from the emitted `border-width.thick` leaf and Radio.Control's own `border-width` binding, not from scale.ts.
 //   G5 a mode with its own density (`modeLevers.dark.density`) carries the share: dark's dots, read from the leaf's
-//      `modes.dark` entry, against the same hand table, and inside dark's own box minus the ring.
+//      `modes.dark` entry, against the same hand table, and 1px or more inside dark's own ring.
 //   G6 the Figma line names the share: the reference brand's three dot lines and a default brand's, hand-written,
 //      read from the emitted Figma control collection.
 //
@@ -20448,8 +20449,8 @@ arm: {
 //      #910 prose for every default brand.
 //   M4 (G3) `controlSizes` applies the share at md only (`i === 1 ? radioDotPx(…) : height * 0.5`). G3 fails BY
 //      NAME at sm and lg for every share and density.
-//   M5 (G4) `radioDotPx` loses its cap (`Math.min(…, edge − 2 × ring)`). G4 fails BY NAME (compact 80% sm 10 > 8),
-//      and G3 too.
+//   M5 (G4) `radioDotPx` loses the 1px (`RADIO_DOT_GAP_PX = 0`, the cap before #6677). G4 fails BY NAME (compact 60% sm,
+//      0px), and G1, G3, G5 and G6 too.
 //   M6 (G5) `brandTheme`'s per-mode ladder drops the share (`controlsByMode[m] = controlSizes(lev.density)`). G5 fails
 //      BY NAME for all three mode brands (dark at the default half, e.g. 6/8/10 for compact).
 //   M7 (G6) `emit-figma-dims` stops passing `dotShare` to the Figma line. G6 fails BY NAME at sm/md/lg for the
@@ -20471,7 +20472,7 @@ arm: {
     buildFigmaDims(theme).control.variables.find((v: any) => v.name.endsWith(`control/size/${r}/dot`))?.value ?? NaN);
   const seedInput = (): BrandInput => parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input as BrandInput;
 
-  // G1 — the reference brand: 12/14/16, the owner's 14 at medium.
+  // G1 — the reference brand: 10/14/16, the owner's 14 at medium. Small was 12 until #6677, touching the ring.
   const refs: [string, Theme | undefined][] = [
     ['ref-legacy (legacy fixture)', exampleTheme('ref-legacy', refLegacyTheme)],
     ['ref-legacy-redesign (seed)', exampleTheme('ref-legacy-redesign', () => brandTheme(seedInput()))],
@@ -20479,8 +20480,8 @@ arm: {
   for (const [id, theme] of refs) {
     if (!theme) continue;
     const got = dots(theme).map((d) => d.dot).join('/'); const fig = figmaDots(theme).join('/');
-    ok(got === '12/14/16' && fig === '12/14/16',
-      `#3086 G1: ${id}: the radio dot at sm/md/lg is 12/14/16 (70% of 16/20/24, md 14 the owner's), in DTCG and in the Figma control collection (DTCG ${got}, Figma ${fig})`);
+    ok(got === '10/14/16' && fig === '10/14/16',
+      `#3086 G1: ${id}: the radio dot at sm/md/lg is 10/14/16 (70% of 16/20/24, 1px or more inside the ring, md 14 the owner's), in DTCG and in the Figma control collection (DTCG ${got}, Figma ${fig})`);
   }
 
   // G2 — every brand at the default is byte-identical: half the box, the #910 line, and 50 written out = unset.
@@ -20508,16 +20509,22 @@ arm: {
       `#3086 G2: ${id}: radioDot 50 written out is byte-identical to unset, DTCG tree and Figma control collection`);
   }
 
-  // G3 — the share reaches every size. Worked by hand: nearest even px of edge × share, at most edge − 4.
+  // G3 — the share reaches every size. Worked by hand: nearest even px of edge × share, at most edge − 6.
   //   compact 12/16/20 · comfortable 16/20/24 · spacious 20/24/28.
   const HAND: Record<string, Record<number, string>> = {
-    compact: { 60: '8/10/12', 70: '8/12/14', 80: '8/12/16' },
-    comfortable: { 60: '10/12/14', 70: '12/14/16', 80: '12/16/20' },
-    spacious: { 60: '12/14/16', 70: '14/16/20', 80: '16/20/22' },
+    compact: { 50: '6/8/10', 60: '6/10/12', 70: '6/10/14' },
+    comfortable: { 50: '8/10/12', 60: '10/12/14', 70: '10/14/16' },
+    spacious: { 50: '10/12/14', 60: '12/14/16', 70: '14/16/20' },
+  };
+  // The space between the dot and the inside of the 2px ring, per side: (edge − 4 − dot) / 2, by hand.
+  const GAP: Record<string, Record<number, string>> = {
+    compact: { 50: '1/2/3', 60: '1/1/2', 70: '1/1/1' },
+    comfortable: { 50: '2/3/4', 60: '1/2/3', 70: '1/1/2' },
+    spacious: { 50: '3/4/5', 60: '2/3/4', 70: '1/2/2' },
   };
   const BASE: BrandInput = { id: 'dotshare', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
   const synth: { id: string; share: number; density: string; theme: Theme }[] = [];
-  for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const share of [60, 70, 80] as const) {
+  for (const density of ['compact', 'comfortable', 'spacious'] as const) for (const share of [50, 60, 70] as const) {
     const id = `dot-${density}-${share}`;
     const theme = exampleTheme(id, () => brandTheme({ ...BASE, id, density, radioDot: share } as BrandInput));
     if (!theme) continue;
@@ -20530,16 +20537,19 @@ arm: {
   }
   ok(synth.length === 9, `#3086 G3: all nine share × density brands built (${synth.length})`);
 
-  // G4 — the dot never covers the ring. The ring's px from the emitted token Radio's ring binds.
+  // G4 — at least 1px between the dot and the ring (#6677). The ring's px from the emitted token Radio's ring binds.
   const ringKey = radioControl.tokens['border-width'];
   ok(ringKey === 'border-width.thick' && radioControl.anatomy.parts.control.strokeWidth === 'border-width',
     `#3086 G4: Radio.Control's ring binds border-width.thick (${ringKey})`);
-  for (const { id, theme } of [...synth, ...refs.filter(([, t]) => t).map(([id, t]) => ({ id, theme: t as Theme }))]) {
+  const inRing = [...synth.map((s) => ({ ...s, gaps: GAP[s.density][s.share] })), ...refs.filter(([, t]) => t).map(([id, t]) => ({ id, theme: t as Theme, gaps: '1/1/2' }))];
+  for (const { id, theme, gaps } of inRing) {
     const tree = buildTree(theme).tree as any;
     const ring = pxOfValue(tree, ringKey.split('.').reduce((n: any, k) => n?.[k], rootOf(tree)).$value);
-    for (const d of dots(theme))
-      ok(ring > 0 && d.dot > 0 && d.dot <= d.height - 2 * ring,
-        `#3086 G4: ${id} ${d.rung}: the dot fits inside the ring (${d.dot} ≤ ${d.height} − 2 × ${ring})`);
+    for (const [i, d] of dots(theme).entries()) {
+      const gap = (d.height - 2 * ring - d.dot) / 2;
+      ok(ring > 0 && d.dot > 0 && gap >= 1 && gap === Number(gaps.split('/')[i]),
+        `#6677 G4: ${id} ${d.rung}: ${gaps.split('/')[i]}px shows between the dot and the ring, never under 1 (${gap}px: box ${d.height}, ring ${ring}, dot ${d.dot})`);
+    }
   }
 
   // G5 — the per-mode control ladders carry the share too (review S1 on #3097). A brand whose dark mode sets its own
@@ -20547,7 +20557,7 @@ arm: {
   // the leaf's `$extensions.prism3.modes.dark.$value` (resolved through its alias), each dark box from the height
   // leaf's own mode entry, and both are held to the HAND table above, never to `controlSizes`. One brand per density
   // as the mode's, each at a different share, so the whole table's three columns are crossed.
-  for (const [base, dark, share] of [['comfortable', 'compact', 70], ['compact', 'spacious', 80], ['spacious', 'comfortable', 60]] as const) {
+  for (const [base, dark, share] of [['comfortable', 'compact', 70], ['compact', 'spacious', 70], ['spacious', 'comfortable', 60]] as const) {
     const id = `dot-modes-${base}-${dark}-${share}`;
     const theme = exampleTheme(id, () => brandTheme({ ...BASE, id, density: base, radioDot: share, modeLevers: { dark: { density: dark } } } as BrandInput));
     if (!theme) continue;
@@ -20559,8 +20569,8 @@ arm: {
     ok(modeDots.join('/') === HAND[dark][share] && baseDots === HAND[base][share],
       `#3086 G5: ${id}: dark's own density carries the share, dark ${modeDots.join('/')} (hand ${HAND[dark][share]}) and the base ${baseDots} (hand ${HAND[base][share]})`);
     for (const [i, r] of RUNGS.entries())
-      ok(modeDots[i] > 0 && modeDots[i] <= modeBoxes[i] - 2 * ring,
-        `#3086 G5: ${id} dark ${r}: the mode's dot fits inside the ring (${modeDots[i]} ≤ ${modeBoxes[i]} − 2 × ${ring})`);
+      ok(modeDots[i] > 0 && modeDots[i] <= modeBoxes[i] - 2 * ring - 2,
+        `#6677 G5: ${id} dark ${r}: the mode's dot leaves at least 1px inside the ring (${modeDots[i]} ≤ ${modeBoxes[i]} − 2 × ${ring} − 2)`);
   }
 
   // G6 — the Figma line names the share (review N1 on #3097). Before this, only the committed `figma/ref-legacy/control.json`
@@ -20571,7 +20581,7 @@ arm: {
   for (const [id, theme] of refs) {
     if (!theme) continue;
     const got = figmaDotLines(theme);
-    const want = ['Radio dot — 12px (0.7 × the 16px box, on the 2px grid)', 'Radio dot — 14px (0.7 × the 20px box, on the 2px grid)', 'Radio dot — 16px (0.7 × the 24px box, on the 2px grid)'];
+    const want = ['Radio dot — 10px (0.7 × the 16px box, on the 2px grid, at least 1px inside the ring)', 'Radio dot — 14px (0.7 × the 20px box, on the 2px grid, at least 1px inside the ring)', 'Radio dot — 16px (0.7 × the 24px box, on the 2px grid, at least 1px inside the ring)'];
     for (const [i, r] of RUNGS.entries())
       ok(got[i].startsWith(want[i]), `#3086 G6: ${id} ${r}: the Figma line names the share (${JSON.stringify(got[i])})`);
   }
@@ -20579,6 +20589,16 @@ arm: {
     const theme = exampleTheme('minimal (Figma dot line)', () => brandTheme(MINIMAL_BRAND));
     const got = theme ? figmaDotLines(theme)[1] : '';
     ok(got.startsWith('Radio dot — 10px (half the 20px box)'), `#3086 G6: minimal md: at the default the Figma line is half the box (${JSON.stringify(got)})`);
+  }
+
+  // G7 — 80 is no longer a choice (#6677): a design.md written with it opens at 70, and it is refused as new input. A brand
+  // saved in a file is `apps/plugin/test-stored-brands.ts`'s. Mutation: `currentRadioDot` not read in `parseDesignMd` → fails BY NAME.
+  {
+    const read = parseDesignMd('---\nid: dot\nprimary: { l: 0.55, c: 0.15, h: 262 }\nneutral: { hue: 262, chroma: 0.008 }\nradioDot: 80\n---\n').input as BrandInput;
+    const theme = exampleTheme('a design.md with radioDot 80', () => brandTheme(read));
+    ok(read.radioDot === 70 && !!theme && dots(theme).map((d) => d.dot).join('/') === '10/14/16', `#6677 G7: a design.md with radioDot: 80 opens, read as 70 (${read.radioDot})`);
+    let said = ''; try { brandTheme({ ...BASE, radioDot: 80 } as unknown as BrandInput); } catch (e) { said = (e as Error).message; }
+    ok(said === 'radioDot: 80 is invalid — must be one of 50/60/70', `#6677 G7: 80 is refused as new input, with the choices named (${said || 'taken'})`);
   }
 }
 
@@ -27373,8 +27393,8 @@ arm: {
       'toggle-button': 3, 'toggle-icon-button': 3,
       // Choice tile (#3102): the group loses the tiebreak to Radio.Group and Checkbox.Group; the tile is its part.
       'choice-tile-group': 3, 'choice-tile': 9,
-      // Title (#2456): supports the components that will nest it. 3 until its first host lands: 6 needs a registered host.
-      title: 3,
+      // Title (#2456): a part its hosts nest, as Field label is. Toast is the first.
+      title: 6,
       // Avatar (#4110): a top-level component that supports another, a list row, a card or a comment.
       avatar: 3,
     };
@@ -27811,7 +27831,7 @@ arm: {
     const noIcon = Object.fromEntries(Object.entries(counter.tokens).filter(([k]) => !/(^|\.)icon(\.|$)/.test(k)));
     const HOST_INK_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
       { why: 'a part that builds no instance', def: { ...counter, anatomy: { ...counter.anatomy!, parts: { ...counter.anatomy!.parts, entry: { ...counter.anatomy!.parts.entry!, hostInk: 'icon' } } } } as unknown as ComponentDef, want: /'entry' declares 'hostInk' but is kind 'box'/ },
-      { why: 'a slot other than icon', def: withStep({ hostInk: 'label' }), want: /declares hostInk 'label' — only 'icon'/ },
+      { why: 'a slot other than icon or label', def: withStep({ hostInk: 'value' }), want: /declares hostInk 'value' — only 'icon' and 'label'/ },
       { why: 'hostInk beside fixedPaint', def: withStep({ fixedPaint: true }), want: /declares both 'hostInk' and 'fixedPaint'/ },
       { why: 'a host that keys no icon ink', def: withStep({}, noIcon), want: /declares hostInk 'icon' but the def binds no 'icon' paint key/ },
     ];
@@ -27819,6 +27839,22 @@ arm: {
       const errs = validateComponentDef(c.def).errors;
       ok(errs.some((e) => c.want.test(e)), `#3554 hostInk refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
     }
+    // #3038 — THE WORDS' INK (`hostInk: 'label'`), and #5577 — THE SWITCH THE PANEL LISTS FIRST: each refusal, by name.
+    const bannerNow = componentDefs.find((d) => d.id === 'banner')!;
+    const withAction = (patch: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ ...bannerNow, ...more, anatomy: { ...bannerNow.anatomy!, parts: { ...bannerNow.anatomy!.parts, action: { ...bannerNow.anatomy!.parts.action!, ...patch } } } }) as unknown as ComponentDef;
+    const { label: _label, ...noLabel } = bannerNow.tokens;
+    const WORDS_CASES: Array<{ why: string; def: ComponentDef; want: RegExp }> = [
+      { why: "a label ink on a member a designer can switch", def: withAction({ nesting: { kind: 'nest-exposed', variant: (bannerNow.anatomy!.parts.action!.nesting as { variant: object }).variant, expose: ['appearance'] } }), want: /'action' declares hostInk 'label' with nesting 'nest-exposed'/ },
+      { why: 'a label ink the host binds no key for', def: withAction({}, { tokens: noLabel }), want: /declares hostInk 'label' but the def binds no 'label' paint key/ },
+      { why: 'a panel that leads with no switch of the set', def: { ...bannerNow, figmaProperties: { ...bannerNow.figmaProperties!, panelFirst: 'glyph' } }, want: /panelFirst: 'glyph' is not one of this def's switches/ },
+    ];
+    for (const c of WORDS_CASES) {
+      const errs = validateComponentDef(c.def).errors;
+      ok(errs.some((e) => c.want.test(e)), `#3038 #5577 refuses ${c.why} (errors: ${errs.join(' | ') || 'none'})`);
+    }
+    let severalTexts = '';
+    try { figmaAnatomySet(withAction({ nests: 'badge', nesting: { kind: 'nest-fixed', variant: {} }, overrides: undefined })); } catch (e) { severalTexts = (e as Error).message; }
+    ok(/'action' pushes its label ink into 'badge', which draws \d texts .* must draw one/.test(severalTexts), `#3038 refuses a label ink on a nest that does not draw one text (${severalTexts || 'projected'})`);
   }
 
   // ---- #4017: THE CONTROLS WITH A LABEL AND AN ICON DRAW A BUTTON'S ICON — owner decision Q-FG3 A (2026-12-22) ----
@@ -40591,7 +40627,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.12' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.0' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -49788,20 +49824,8 @@ arm: {
   ok(one.length === 28 && styleOff(one, 'default').length === 0 && none.length === 14 && !none.some((p) => /weight=/.test(planComponentName(p))),
     `#2456 title/one body weight: 28 members stay, body regular and bold sharing one style and label keeping two; one weight in both ramps drops the axis (${one.length}, ${none.length}; off: ${styleOff(one, 'default').slice(0, 2).join('; ') || 'none'})`);
 
-  // THE ROW (Q-TR1 A), over a trial Toast that is never registered: its message becomes a nested Title, body small regular
-  // inverse. No shipped def uses the helper yet.
-  const toast = componentDefs.find((d) => d.id === 'toast')!;
-  const { glyphCell: _g, message: _m, content, ...kept } = toast.anatomy!.parts as Record<string, PartDef>;
-  const { 'glyph-cell': _c, type: _t, ...tokens } = toast.tokens;
-  const { message: _x, ...texts } = toast.figmaProperties!.texts ?? {};
-  const trial = {
-    ...toast, tokens, figmaProperties: { ...toast.figmaProperties!, texts }, composition: { ...toast.composition, composesWith: [...toast.composition.composesWith, 'title'] },
-    anatomy: { ...toast.anatomy!, parts: { ...kept, ...titleRow({
-      row: { name: 'content', grow: true, gap: content!.gap!, sizing: { x: 'hug', y: 'hug' } } as never,
-      glyph: { size: 'glyph-size', children: ['successGlyph'], presentWhen: { intent: ['success'] } },
-      title: { variant: { ramp: 'body', size: 'small', weight: 'regular', surface: 'inverse' }, text: 'Saved' },
-    }) } },
-  } as ComponentDef;
+  // THE ROW (Q-TR1 A), on the shipped Toast: its message is a nested Title, body small regular inverse.
+  const trial = componentDefs.find((d) => d.id === 'toast')!;
   const errs = validateComponentDef(trial).errors;
   const row = errs.length ? undefined : figmaAnatomySet(trial, { swapTarget: 'placeholder' }).find((p) => /intent=success/.test(planComponentName(p)))?.root.children.find((c) => c.name === 'content');
   const cell = row?.children.find((c) => c.name === 'titleCell'), nested = cell?.children[0];
@@ -51825,9 +51849,17 @@ arm: {
   }).map(planComponentName);
   ok(glyphBad.length === 0, `#2668 #5483 toast glyph: success shows status-success-solid, Banner's glyph, on inverse.icon.success at icon.size.sm, 12px from the message; neutral shows no glyph (call 3 A)${glyphBad.length ? ` — WRONG: ${glyphBad.join(', ')}` : ''}`);
 
-  // THE MESSAGE: inverse.text.primary, wrapping, the "Status message" placeholder. Its size is #3165's arm, below.
-  const msgBad = plans.filter((p) => { const m = find(p.root as TN, 'message'); return !(m && m.paints?.fills === 'color/inverse/text/primary' && m.layoutGrow === 1); }).map(planComponentName);
-  ok(msgBad.length === 0, `#2668 toast message: inverse.text.primary, wrapping across the row${msgBad.length ? ` — WRONG: ${msgBad.join(', ')}` : ''}`);
+  // THE MESSAGE (#2456): a nested Title on the inverse surface, across the row, reading "Status message" and exposed nowhere
+  // (Q-TR7 A). Its ink is the Title member's own. Its size is #3165's arm, below.
+  const inks = figmaAnatomySet(componentDefs.find((d) => d.id === 'title')!, {});
+  const msgBad = plans.filter((p) => {
+    const cell = find(p.root as TN, 'titleCell'), m = find(p.root as TN, 'title');
+    const own = inks.find((t) => Object.entries(m?.nestVariant ?? { none: '' }).every(([k, v]) => ((t.coord as Record<string, string>)[k] ?? (k === 'size' ? t.size : undefined)) === v));
+    return !(m?.nestTarget === 'title' && JSON.stringify(m.nestVariant) === JSON.stringify({ ramp: 'body', size: 'small', weight: 'regular', surface: 'inverse' })
+      && (own?.root.children[0] as unknown as TN | undefined)?.paints?.fills === 'color/inverse/text/primary' && cell?.layoutGrow === 1 && (m as { layoutAlign?: string }).layoutAlign === 'STRETCH'
+      && JSON.stringify(m.nestOverrides) === JSON.stringify([{ property: 'title text', type: 'TEXT', value: 'Status message' }]) && !(m as { nestExpose?: unknown }).nestExpose);
+  }).map(planComponentName);
+  ok(msgBad.length === 0, `#2668 #2456 toast message: a nested Title in inverse.text.primary reading "Status message", wrapping across the row, not exposed (Q-TR7 A)${msgBad.length ? ` — WRONG: ${msgBad.join(', ')}` : ''}`);
 
   // THE CONTROLS (calls 7, 8, 9): the action a text Button, small, inverse, off, reading "Action"; the close an
   // the neutral FlushIconButton, flush, small, on, showing the close glyph (Q386); 4px apart, at the end edge.
@@ -51840,13 +51872,13 @@ arm: {
       && ctl?.bound?.itemSpacing === 'space/050' && JSON.stringify(ctl.children.map((c) => c.name)) === JSON.stringify(['action', 'close']));
   }).map(planComponentName);
   ok(ctlBad.length === 0, `#2668 toast controls: a text Button small inverse (off, "Action") then the neutral FlushIconButton flush small (on, close glyph), 4px apart (calls 7 A, 8 A, Q386)${ctlBad.length ? ` — WRONG: ${ctlBad.join(', ')}` : ''}`);
-  ok(JSON.stringify(td.composition?.composesWith) === JSON.stringify(['button', 'flush-icon-button']),
-    `#2668 toast nests exactly Button and the neutral FlushIconButton (got ${JSON.stringify(td.composition?.composesWith)})`);
+  ok(JSON.stringify(td.composition?.composesWith) === JSON.stringify(['button', 'flush-icon-button', 'title']),
+    `#2668 #2456 toast nests exactly Button, the neutral FlushIconButton and Title (got ${JSON.stringify(td.composition?.composesWith)})`);
 
-  // THE PROPERTIES (calls 8, 13): message "Status message"; action off; close on. Lowercase names (Q345).
+  // THE PROPERTIES (calls 8, 13): action off; close on. Lowercase names (Q345). No `message`: it is edited on the Title's layer (Q-TR7 A).
   ok(JSON.stringify(planSetProperties(plans)) === JSON.stringify([
-    { name: 'message', type: 'TEXT', default: 'Status message' }, { name: 'action', type: 'BOOLEAN', default: false }, { name: 'close', type: 'BOOLEAN', default: true },
-  ]), `#2668 toast properties: message "Status message", action off, close on, all lowercase (got ${JSON.stringify(planSetProperties(plans))})`);
+    { name: 'action', type: 'BOOLEAN', default: false }, { name: 'close', type: 'BOOLEAN', default: true },
+  ]), `#2668 #2456 toast properties: action off and close on, both lowercase, and no message (got ${JSON.stringify(planSetProperties(plans))})`);
 
   // THE CODE-SIDE BEHAVIOR (calls 4, 5, 6, 10), each stated in codeOnly and the props as literals.
   const co = codeOnlyText(td.anatomy!.codeOnly).join('\n');
@@ -52057,10 +52089,10 @@ arm: {
 // one line with no action and 52 at comfortable with the action. ACTUAL is the projected plan, its text style read as
 // the EMITTED composite and its bound variables resolved through each brand's emitted tree, never through the def's
 // tokens. Mutation: the message back to `type.body.md.default` → `#3165 toast message size`.
-// The glyph takes #3153's line-box cell (the #3169 review, option a): a cell whose floor is the message's own line box,
-// centring the glyph, inside a top-aligned `content`. EXPECTED: the cell's floor equals the line the message's emitted
-// composite resolves to, so the glyph's middle IS line one's. Mutation: the cell's floor bound to a size step instead of
-// the line box → `#3165 toast glyph`.
+// #2456: the message is a nested Title, so its style is read off the Title member the plan names. The row is `firstLine`:
+// top-aligned, naming the glyph's own size and the nested title, whose two cells the executor pads. EXPECTED: that
+// construction, with no cell floor or padding of its own. Where the glyph then sits is `test-first-line.ts`'s to measure.
+// Mutation: `glyph.size` naming another key, or the row centered → `#3165 toast glyph`.
 {
   type PN = { name: string; type?: string; children: PN[]; bound?: Record<string, string>; counterAxisAlignItems?: string; textStyle?: string; nestTarget?: string; visible?: boolean };
   const find = (n: PN, name: string): PN | undefined => (n.name === name ? n : n.children.map((c) => find(c, name)).find(Boolean));
@@ -52069,6 +52101,7 @@ arm: {
   const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
   const td = componentDefs.find((d) => d.id === 'toast')!;
   const button = componentDefs.find((d) => d.id === 'button')!;
+  const titles = figmaAnatomySet(componentDefs.find((d) => d.id === 'title')!, {});
   // The action's height is the small Button's own bound height floor, read off Button's plan (the nest's variant), not typed.
   const actionPlan = figmaAnatomySet(button, { swapTarget: 'placeholder' }).find((p) => p.size === 'small' && (p.coord as Record<string, string>).appearance === 'text');
   const actionHeightVar = (actionPlan?.root as PN | undefined)?.bound?.minHeight;
@@ -52091,7 +52124,8 @@ arm: {
   for (const density of ['compact', 'comfortable', 'spacious'] as const) {
     const plans = figmaAnatomySet(applySpacingDensity(td, density), { swapTarget: 'placeholder' });
     for (const p of plans) {
-      const r = p.root as PN, msg = find(r, 'message'), glyph = find(r, 'successGlyph'), close = find(r, 'close'), content = find(r, 'content'), cell = find(r, 'glyphCell');
+      const r = p.root as PN, nested = find(r, 'title') as (PN & { nestVariant?: Record<string, string> }) | undefined, glyph = find(r, 'successGlyph'), close = find(r, 'close'), content = find(r, 'content') as (PN & { firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string } }) | undefined, cell = find(r, 'glyphCell');
+      const msg = nested && titles.find((t) => t.size === nested.nestVariant?.size && ['ramp', 'weight', 'surface'].every((k) => (t.coord as Record<string, string>)[k] === nested.nestVariant?.[k]))?.root.children[0] as PN | undefined;
       for (const w of worlds.filter((x) => x.density === density)) {
         const v = (name: string | undefined) => (name ? num(w.root, at(w.root, name.replace(/\//g, '.'))) : 0);
         const at1 = `${planComponentName(p)} ${w.brand} ${density}`;
@@ -52100,17 +52134,16 @@ arm: {
         if (fontSize !== 14) sizeBad.push(`${at1}: ${msg?.textStyle} is ${fontSize}px`);
         // The close is a flush glyph at the small rung (the FlushIconButton plan's own box), the glyph its bound width.
         const closeH = close ? v('icon/size/sm') : 0, glyphH = glyph ? v(glyph.bound?.height) : 0;
-        // The cell hugs the glyph over its floor, so it is max(floor, glyph) tall; the glyph centers in it.
-        const cellFloor = cell ? v(cell.bound?.minHeight) : 0, cellH = cell ? Math.max(cellFloor, glyphH) : glyphH;
+        // The shorter of the glyph and the line is padded down to the other's middle, so the row's first line is the taller of them.
+        const cellH = glyph ? Math.max(line, glyphH) : 0;
         const padT = v(r.bound?.paddingTop), padB = v(r.bound?.paddingBottom), floor = v(r.bound?.minHeight);
         const height = (lines: number, controls: number) => Math.max(floor, padT + Math.max(cellH, lines * line, controls) + padB);
         measured++;
         const one = height(1, closeH);
         if (Math.abs(one - EXPECT[density]) > 0.5) offLadder.push(`${at1}: ${one.toFixed(1)} (want ${EXPECT[density]})`);
-        // The glyph sits in the line-box cell, the cell top-aligned in `content` beside line one: the cell's floor is the
-        // line, so the glyph's middle is line one's, on two lines too.
-        const inCell = !!cell && cell.children.includes(glyph!) && content?.children.includes(cell);
-        if (glyph && !(inCell && content?.counterAxisAlignItems === 'MIN' && cell?.counterAxisAlignItems === 'CENTER' && Math.abs(cellFloor - line) < 0.01 && Math.abs(cellH / 2 - line / 2) < 0.01)) offLine.push(`${at1}: glyph ${glyphH} in a ${cell ? `${cellFloor}px cell (${cell.bound?.minHeight}), ${cell.counterAxisAlignItems}` : 'no cell'} beside a ${line}px line, content ${content?.counterAxisAlignItems}`);
+        const fl = content?.firstLine, inCell = !!cell && cell.children.includes(glyph!) && content?.children.includes(cell);
+        if (glyph && !(inCell && content?.counterAxisAlignItems === 'MIN' && fl?.glyph === glyph.bound?.height && fl?.text === 'title' && fl?.glyphCell === 'glyphCell' && fl?.textCell === 'titleCell'
+          && !Object.keys(cell?.bound ?? {}).some((k) => /^(min|padding)/.test(k)))) offLine.push(`${at1}: glyph in ${cell ? `a cell binding ${Object.keys(cell.bound ?? {}).join(', ') || 'nothing'}` : 'no cell'}, content ${content?.counterAxisAlignItems}, first line ${JSON.stringify(fl)}`);
         if (!glyph && cell) offLine.push(`${at1}: a glyph cell with no glyph`);
         if (density === 'comfortable') { const a = height(1, v(actionHeightVar)); if (Math.abs(a - 52) > 0.5) withAction.push(`${at1}: ${a.toFixed(1)}`); }
       }
@@ -52120,7 +52153,7 @@ arm: {
   ok(sizeBad.length === 0, `#3165 toast message size: the message's text style is 14px (body.sm) in every brand and density${sizeBad.length ? ` — WRONG: ${sizeBad.slice(0, 4).join('; ')}` : ''}`);
   ok(offLadder.length === 0, `#3165 toast height: a one-line toast with no action measures 36/44/56 (compact/comfortable/spacious), on the ladder (Q3165.1 A)${offLadder.length ? ` — OFF: ${offLadder.slice(0, 4).join('; ')}` : ''}`);
   ok(!!actionHeightVar && withAction.length === 0, `#3165 toast height: with the action, 52 at comfortable, as built (the small Button sets it, ${actionHeightVar})${withAction.length ? ` — OFF: ${withAction.slice(0, 4).join('; ')}` : ''}`);
-  ok(offLine.length === 0, `#3165 toast glyph: the success glyph centers in a cell one message line tall (type.body.sm.line-box), top-aligned beside line one, its middle exactly the line's${offLine.length ? ` — OFF: ${offLine.slice(0, 4).join('; ')}` : ''}`);
+  ok(offLine.length === 0, `#3165 #2456 toast glyph: the success glyph centers on the nested title's first line, in a top-aligned row whose cells pad nothing of their own${offLine.length ? ` — OFF: ${offLine.slice(0, 4).join('; ')}` : ''}`);
 }
 
 // ------------------------------------------------------------------- #2877: the dialog's end placement
@@ -52533,6 +52566,39 @@ arm: {
     '    row3 -> radio-row',
     '  message -> field-message',
   ]);
+  // #6546: the control at the right edge of a tile, and the first tile at the right of a line. One column keeps its order.
+  expectTree('Choice tile', memberOf(rtlSet(defOf('choice-tile')), 'selection=unchecked', 'indicator=radio', 'status=default', 'size=medium', 'state=rest'), [
+    'container row MAX/CENTER pad space/200|space/200',
+    '  content row MAX/MIN',
+    '    textStack column MIN/MAX',
+    '      visual',
+    '      texts column MIN/MIN',
+    '        label "Choice option"',
+    '        description "Supporting text"',
+    '    controlCell row CENTER/CENTER',
+    '      radioControl -> radio-control',
+  ]);
+  expectTree('Choice tile group, three across', memberOf(rtlSet(defOf('choice-tile-group')), 'columns=3', 'selection mode=single', 'status=default', 'size=medium'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    description "Supporting text"',
+    '  items column MIN/MAX',
+    '    line row MAX/MIN',
+    '      tile3 -> choice-tile',
+    '      tile2 -> choice-tile',
+    '      tile1 -> choice-tile',
+  ]);
+  expectTree('Choice tile group, one across', memberOf(rtlSet(defOf('choice-tile-group')), 'columns=1', 'selection mode=multiple', 'status=default', 'size=large'), [
+    'container column MIN/MAX pad space/0|space/0',
+    '  label -> field-label',
+    '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    description "Supporting text"',
+    '  items column MIN/MAX',
+    '    stackedTile1 -> choice-tile',
+    '    stackedTile2 -> choice-tile',
+    '    stackedTile3 -> choice-tile',
+  ]);
   expectTree('Dialog', memberOf(rtlSet(defOf('dialog')), 'placement=center', 'footer=inline', 'title=title'), [
     'panel column MIN/MIN pad space/0|space/0',
     '  header row MAX/MIN pad space/300|space/300',
@@ -52680,8 +52746,9 @@ arm: {
     '    close -> flush-icon-button',
     '    action -> button',
     '  content row MAX/MIN',
-    '    message "Status message"',
-    '    glyphCell row CENTER/CENTER',
+    '    titleCell column MIN/MIN',
+    '      title -> title',
+    '    glyphCell row MIN/MIN',
     '      successGlyph -> icon/status-success-solid',
   ]);
   // The cells line up under their label at the right, and keep their order, because a code reads left to right.
@@ -52847,12 +52914,12 @@ arm: {
   ok(strayed.length === 0, `#5510 a part that does not say reverses keeps its order, alignment and sides${few(strayed)}`);
 
   // ---- #5510 PR 5: THE SETS A BRAND GETS, `rtlSets`, from its `rtlComponents` setting. EXPECTED is typed: the build plan's
-  // table (Q2 A, the two fields of Q-RC3 A, and Number input, #6544: 305 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
+  // table (Q2 A, the two fields of Q-RC3 A, Number input, #6544, and Choice tile and its group, Q-RC13 A: 401 variants), what each set nests, and the refusals. ACTUAL is built from the brand's own definitions.
   // Mutations, each failing by name: a nested name left as it was (`nameOf` returns `id`) → `#5510(i)`; `filled` out of
   // `RTL_STATES`, or Textarea's `cut` dropped → `#5510(h)`; `textAlignHorizontal` not set → `#5510(k)`; the incomplete check removed → `#5510(m)`;
   // any of `unstatedParts`' edge, stretched-row or slot clauses dropped → `#5510(m)`; `mirror` off a group's `items` → that group's tree and `#5510(m)`.
   {
-    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group'];
+    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'];
     const SWAP = { swapTarget: 'icon/placeholder' };
     const says = (f: () => unknown): string => { try { f(); return 'no refusal'; } catch (e) { return (e as Error).message; } };
     // One that is refused fails `#5510(m)` by name, and the rest are still built, so the refusal isn't a throw that hides the others.
@@ -52862,10 +52929,10 @@ arm: {
     const byName = new Map(full.map((x) => [x.name, x]));
     // (h) names and sizes
     const TABLE: Record<string, number> = { 'rtl/text-field': 36, 'rtl/select': 36, 'rtl/textarea': 72, 'rtl/password-field': 36, 'rtl/card-number-field': 36, 'rtl/number-input': 36, 'rtl/checkbox-row': 6, 'rtl/radio-row': 6, 'rtl/checkbox-group': 6,
-      'rtl/radio-group': 6, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
+      'rtl/radio-group': 6, 'rtl/choice-tile': 48, 'rtl/choice-tile-group': 48, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
     const counts = Object.fromEntries(full.map((x) => [x.name, x.plans.length]));
     const line = (r: Record<string, number>): string => Object.entries(r).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, v]) => `${k} ${v}`).join(', ');
-    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 305, `#5510(h) the ten components and their parts are the build plan's 305 variants (${line(counts)})`);
+    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 401, `#5510(h) the twelve components and their parts are the build plan's 401 variants (${line(counts)})`);
     const on = (name: string, axis: string): string => [...new Set(byName.get(name)!.plans.map((p) => p.coord[axis]))].join();
     ok(on('rtl/text-field', 'state') === 'rest,filled,disabled' && on('rtl/textarea', 'footer') === 'none,both' && on('_rtl/field-label', 'state') === 'rest,disabled',
       `#5510(h) fields are built at rest, filled and disabled, and Textarea with no footer or both (${on('rtl/text-field', 'state')} | ${on('rtl/textarea', 'footer')} | ${on('_rtl/field-label', 'state')})`);
@@ -52886,6 +52953,7 @@ arm: {
       'rtl/number-input': '_rtl/field-label _rtl/field-message flush-icon-button',
       'rtl/checkbox-row': 'checkbox-control', 'rtl/radio-row': 'radio-control',
       'rtl/checkbox-group': '_rtl/field-label _rtl/field-message rtl/checkbox-row', 'rtl/radio-group': '_rtl/field-label _rtl/field-message rtl/radio-row',
+      'rtl/choice-tile': 'checkbox-control radio-control', 'rtl/choice-tile-group': '_rtl/field-label _rtl/field-message rtl/choice-tile',
       '_rtl/field-label': '', '_rtl/icon/resize-grip': '' };
     const wrongNests = Object.entries(NESTS).map(([k, v]) => [k, byName.has(k) ? nestsOf(byName.get(k)!) : 'no such set', v] as const).filter(([, got, v]) => got !== v).map(([k, got]) => `${k}: ${got}`);
     ok(!wrongNests.length, `#5510(i) each set holds the right-to-left version of what it nests, and the same Checkbox control, Radio control and icons as before${few(wrongNests)}`);
@@ -52933,7 +53001,7 @@ arm: {
     }
     ok(!astray.length && nested >= 2000, `#5510(j) every nested name resolves to exactly one variant, over ${BRANDS.length} brands (${nested})${few(astray)}`);
     ok(!moved.length && compared >= 1000, `#5510(l) every member is the brand's own left-to-right one, mirrored and renamed, and nothing else (${compared})${few(moved)}`);
-    ok(sizesOf['fewer sizes']! < 305 && sizesOf.prism3 === 305, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
+    ok(sizesOf['fewer sizes']! < 401 && sizesOf.prism3 === 401, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
 
     // (k) text starts at the right
     const texts = full.flatMap((x) => x.plans.flatMap((p) => walk(p.root)).filter(([, n]) => n.type === 'TEXT').map(([, n]) => [x.name, n] as const));
@@ -52979,7 +53047,7 @@ arm: {
     const slipped = REFUSED.map(([what, f, want]) => [what, says(f), want] as const).filter(([, got, want]) => !got.includes(want)).map(([what, got]) => `${what}: ${got.slice(0, 120)}`);
     ok(!slipped.length, `#5510(m) each wrong rtlComponents setting is refused by name (${REFUSED.length})${few(slipped)}`);
     const enumOf = (JSON.parse(readFileSync(new URL('./schema/theme-schema.json', import.meta.url), 'utf8')) as any).properties.rtlComponents.items.enum as string[];
-    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the ten components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
+    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the twelve components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
 
     // (n) IT ADDS SETS AND NOTHING ELSE: no token, variable or style moves, and no left-to-right definition does.
     const emitted = (b: BrandInput): string => JSON.stringify([buildTree(brandTheme(b)).tree, figmaArtifacts(brandTheme(b)).artifacts.map((x) => [x.path, x.content])]);
@@ -60599,7 +60667,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const nests = sizeNests(componentDefs);
   ok(JSON.stringify(nests['flush-icon-button']?.small) === JSON.stringify(['Banner', 'Breadcrumb.Item', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
     `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
-  // Banner prefers Button neutral small, never needs it (owner, 2026-12-22): off, the action is the default Button.
+  // Banner nests the standard Button whatever the brand keeps of Button neutral (owner, 2026-12-22, #5047).
   const bannerAction = (cs: Record<string, string[]>): string[] => {
     const d = applySizePlan(componentDefs.find((x) => x.id === 'banner')!, resolveComponentSizes(cs, componentDefs));
     type N = { name: string; nestTarget?: string; nestPrefer?: string; nestVariant?: Record<string, string>; children?: N[] };
@@ -60608,7 +60676,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   };
   const neutralOff = bannerAction({ 'button-neutral': ['medium', 'large'] }), neutralOn = bannerAction({ 'button-neutral': ['small', 'medium'] });
   ok(neutralOff.join(' | ') === 'button/small, prefers nothing', `#5556: with Button neutral small off, Banner's action is a default Button small and prefers nothing (got ${neutralOff.join(' | ')})`);
-  ok(neutralOn.join(' | ') === 'button/small, prefers button-neutral', `#5556: with Button neutral small kept, Banner's action still prefers Button neutral (got ${neutralOn.join(' | ')})`);
+  ok(neutralOn.join(' | ') === 'button/small, prefers nothing', `#5047: with Button neutral small kept, Banner's action is still the standard Button small (got ${neutralOn.join(' | ')})`);
   // Refusals, by name.
   const refuse = (v: unknown, re: RegExp, what: string): void => {
     let e: string[] = [], threw = '';
@@ -61656,6 +61724,30 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   }
   ok(pairs >= 220 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
 
+  // #6264: a pressed label moved to clear its wash takes hover to its side of rest. Steps typed here, and read in
+  // high contrast but for the last three, where nothing may move. MUTATIONS, one each: `if (second)` never taken → the rose and navy rows; pressed left on
+  // `to` → `rose light band 150,100,100`; `isHc(m)` dropped → the last three; no wash held → `rose tinted`. Hover's own wash is measured too, and
+  // no brand was found (5,040 labels) where the first step past rest doesn't clear it.
+  const ROSE = { l: 0.84, c: 0.02, h: 15 }, tinted = { outlineInteraction: 'solid-tint' }, washed = { outlineInteraction: 'overlay-neutral' };
+  const strongWash = made('strong-wash', { l: 0.293, c: 0.131, h: 175 }, { ...tinted, neutral: { hue: 311, chroma: 0.001 }, outlineWash: { hover: 30, pressed: 40 }, customModes: [{ name: 'night', base: 'dark' }] }).theme;
+  const LABELS: Array<[string, Theme, string, string, string]> = [
+    ['rose light band', made('rose', ROSE, washed).theme, 'hc-light', 'inverse.interactive.primary.text', '150,100,50'],
+    ['rose tinted light band, wash held', made('rose-tint', ROSE, tinted).theme, 'hc-light', 'inverse.interactive.primary.text', '150,250,25'],
+    ['navy tinted dark band', made('navy-tint', { l: 0.25, c: 0.05, h: 262 }, tinted).theme, 'hc-dark', 'inverse.interactive.primary.text', '850,900,950'],
+    ['one step left, so split', made('ink-tint', { l: 0.15, c: 0.005, h: 15 }, tinted).theme, 'hc-dark', 'interactive.primary.text', '50,150,25'],
+    ['strong wash, dark keeps its hover', strongWash, 'dark', 'inverse.interactive.primary.text', '800,700,850'],
+    ['strong wash, a custom dark mode keeps its hover', strongWash, 'night', 'inverse.interactive.primary.text', '800,700,850'],
+    ['picked rest, dark keeps its hover', made('own-rest', { l: 0.15, c: 0.02, h: 15 }, { ...washed, outlineWash: { hover: 20, pressed: 30 }, overrides: { dark: { 'interactive.primary.text.rest': { palette: 'primary', step: '200' } } } }).theme, 'dark', 'interactive.primary.text', '200,250,100'],
+  ];
+  const offLabels = LABELS.map(([name, t, mode, col, want]) => [name, steps(t, mode, col).join(), want]).filter(([, got, want]) => got !== want);
+  ok(offLabels.length === 0, `#6264 pressed past rest: hover goes the same way where the ramp has room for both (off: ${offLabels.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+  // An outline button's border and mark move with its hover label. MUTATION: `twins` empty for hover → both named.
+  const rose = resolveAllModes(made('rose', ROSE, washed).theme).find((m) => m.mode === 'hc-light')!.roles;
+  const apart = ['border', 'indicator'].map((x) => `${x} ${rose[`inverse.interactive.primary.${x}.hover`]?.path.split('.').pop()}`);
+  ok(apart.join() === 'border 100,indicator 100', `#6264 pressed past rest: the hover border and mark sit on the label's step (got ${apart.join()}, want 100)`);
+  // The rose tinted brand's light and dark hover wash is not strengthened to make room for that label. MUTATION: no wash held → named.
+  const washes = ['light', 'dark'].map((mode) => resolveAllModes(made('rose-tint', ROSE, tinted).theme).find((m) => m.mode === mode)!.roles['inverse.interactive.primary.subtle-fill.hover']!.alpha);
+  ok(washes.join() === '0.1,0.1', `#6264 pressed past rest: light and dark keep their hover wash (got ${washes.join()})`);
   const light = (extra: object) => resolveAllModes(made('own', NAVY, extra).theme).find((m) => m.mode === 'light')!.roles;
   const GREEN = [{ name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
   const at = (R: ReturnType<typeof light>, k: string) => R[k]!.path.split('.').slice(-2).join('.');

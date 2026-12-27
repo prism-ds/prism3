@@ -972,6 +972,19 @@ export const FIELDS: Record<string, FieldCheck> = {
       return bad.length ? bad.join(', ') : null;
     },
   },
+  // #3038: the host's ink on the one text inside a nested instance, read through `findAll` as a snapshot answers it.
+  nestTextInk: {
+    show: (p) => `the text inside bound to ${String(p)}`,
+    check: (p, n, ports) => {
+      const texts = (n as { findAll?: (f: (x: { type?: unknown }) => boolean) => { fills?: unknown }[] }).findAll?.((x) => x.type === 'TEXT') ?? [];
+      if (texts.length !== 1) return `${texts.length} texts inside, not one`;
+      const fill = Array.isArray(texts[0]!.fills) ? (texts[0]!.fills as { boundVariables?: { color?: { id?: string } } }[])[0] : undefined;
+      const id = fill?.boundVariables?.color?.id;
+      const name = id ? ports.varName(id) : null;
+      if (!id) return 'NOT BOUND';
+      return name === p || name?.endsWith(`/${String(p)}`) ? null : name ?? `id ${id} resolves to no variable`;
+    },
+  },
   descendantFills: { reason: 'applies to nodes the SVG importer created, which this reader does not name; the executor read-back at write time is the only thing that can address them' },
 };
 

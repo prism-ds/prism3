@@ -40,11 +40,11 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "Radio dot — 12px (0.7 × the 16px box, on the 2px grid)",
-      "value": 12,
+      "description": "Radio dot — 10px (0.7 × the 16px box, on the 2px grid, at least 1px inside the ring)",
+      "value": 10,
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/core/dimension/12"
+        "name": "refds/core/dimension/10"
       },
       "codeSyntax": {
         "WEB": "var(--refds-control-size-sm-dot)"
@@ -178,7 +178,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "Radio dot — 14px (0.7 × the 20px box, on the 2px grid)",
+      "description": "Radio dot — 14px (0.7 × the 20px box, on the 2px grid, at least 1px inside the ring)",
       "value": 14,
       "alias": null,
       "codeSyntax": {
@@ -313,7 +313,7 @@
       "scopes": [
         "WIDTH_HEIGHT"
       ],
-      "description": "Radio dot — 16px (0.7 × the 24px box, on the 2px grid)",
+      "description": "Radio dot — 16px (0.7 × the 24px box, on the 2px grid, at least 1px inside the ring)",
       "value": 16,
       "alias": {
         "type": "VARIABLE_ALIAS",

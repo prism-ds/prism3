@@ -42,6 +42,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | tab-item | tabs | tabs |
 | tag | tag-group | tag-group |
 | text-field | slider | slider |
+| title | toast | toast |
 
 A component not in this table is nested by nothing; a change to it reaches only itself.
 
@@ -120,7 +121,7 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | text-field | 1 | field-label, field-message | field-label, field-message |
 | textarea | 1 | field-label, field-message | field-label, field-message |
 | title | 0 | — | — |
-| toast | 2 | button, flush-icon-button | button, flush-icon-button, focus-ring, spinner |
+| toast | 2 | button, flush-icon-button, title | button, flush-icon-button, focus-ring, spinner, title |
 | toggle-button | 1 | focus-ring | focus-ring |
 | toggle-icon-button | 1 | focus-ring | focus-ring |
 | tooltip | 0 | — | — |
@@ -295,6 +296,7 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | textarea | message | nest | field-message | nest-fixed | status=default | status | — |
 | toast | action | nest | button | nest-fixed | appearance=text, size=small, surface=inverse, inset=default, state=rest, leading icon=false, trailing icon=false | — | — |
 | toast | close | nest | flush-icon-button | nest-fixed | shape=flush, size=small, surface=inverse, tone=neutral, state=rest | — | — |
+| toast | title | nest | title | nest-fixed | ramp=body, size=small, weight=regular, surface=inverse | — | — |
 | toggle-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | toggle-icon-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | wallet-button | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
