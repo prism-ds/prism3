@@ -92,7 +92,7 @@ const answer = async (m: Msg, type: string): Promise<Msg> => {
 const A = Object.values(exampleBrands as Record<string, BrandInput>)[0];
 let brands = 0;
 /** Another brand each time, so each Theme writes, and moves the sets built before it. */
-const next = (): BrandInput => ({ ...A, density: brands % 2 ? 'compact' : 'comfortable', radiusScale: 1 + ++brands / 20 }) as BrandInput;
+const next = (): BrandInput => ({ ...A, density: brands % 2 ? 'compact' : 'comfortable', radiusScale: 1 + ++brands / 50 }) as BrandInput;
 type Part = () => Promise<Msg>;
 const setup: Part = () => answer({ type: 'file-setup' }, 'file-setup-result');
 const theme: Part = () => answer({ type: 'apply-theme', input: next() }, 'apply-result');
