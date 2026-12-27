@@ -1392,8 +1392,8 @@ async function pickBarBrand(page, label) {
   await page.waitForFunction(() => !document.querySelector('[data-p3="brand-menu"]'));
 }
 /** The brand of the default theme that holds `mode` (the file's own four, then Brand B's two custom modes, #4472), or the
- *  brand a mode added in the run is (`brand-3-light` is Brand 3's, #4472). */
-const brandOfMode = (mode) => (mode.startsWith('brand-b-') ? 'Brand B' : /^brand-\d+/.test(mode) ? `Brand ${/\d+/.exec(mode)[0]}` : 'Prism3');
+ *  brand a mode added in the run is (`brand-3-light` is Brand 3's, #4472), or an older custom mode is (`custom-3` is Custom 3). */
+const brandOfMode = (mode) => (mode.startsWith('brand-b-') ? 'Brand B' : /^brand-\d+/.test(mode) ? `Brand ${/\d+/.exec(mode)[0]}` : /^custom-\d+/.test(mode) ? `Custom ${/\d+/.exec(mode)[0]}` : 'Prism3');
 /** #5291, #5345 step 4: in a file with an added brand the segments are the picked brand's appearances; pick the brand that
  *  has `mode` in the top bar first, so its segment is drawn. A no-op where the segment is there, or in a one-brand file. */
 async function brandFor(page, mode) {
@@ -37881,6 +37881,18 @@ for (const [w, theme] of [[1280, 'light'], [760, 'dark'], [380, 'light']]) {
 }
 } // 5484-starter
 
+/** #4472: the page with an older custom mode in its saved brand, a copy of Dark as the old Add a mode made one. No button makes
+ *  one now, and a file that has one still opens. */
+const withOlderMode = async (page, name) => {
+  await page.evaluate((m) => {
+    const blob = JSON.parse(localStorage.getItem('prism3:brandInput')), b = blob.input;
+    for (const f of ['overrides', 'surfaces', 'modeLevers', 'modeAnchors']) if (b[f]?.dark) b[f][m] = structuredClone(b[f].dark);
+    b.customModes = [...(b.customModes ?? []), { name: m, base: 'dark' }];
+    localStorage.setItem('prism3:brandInput', JSON.stringify(blob));
+  }, name);
+  await page.reload({ waitUntil: 'networkidle' });
+  await hooks.need(page, '[data-p3="frame"]');
+};
 if (runs('5484-mode')) {
 console.log(`\n#5484 — a line says which mode the settings edit, with the way back to Light\n${'='.repeat(78)}`);
 // Q-CT8 A. EXPECTED: the words (DRAFT) and which pages carry them, typed here. The example brand has a second brand, whose
@@ -37937,21 +37949,26 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
       const at = await page.evaluate(() => document.querySelector('[data-p3="mode-option"][aria-checked="true"]')?.dataset.mode ?? null);
       ok(bl.text === null && bd.text?.startsWith('You’re editing Brand B Dark.') && at === 'brand-b-light', `${where}: #5484 a second brand's Dark goes back to its own Light (${JSON.stringify([bl.text, bd.text, at])})`);
       // The second brand's own sentences: the mode's name on the color pages, and the brand's on Type, whose three settings the
-      // brand holds in every mode. A mode made with Add a mode holds its own, so its Type line names the mode.
+      // brand holds in every mode. An older custom mode holds its own, so its Type line names the mode.
       step = 'a second brand’s sentences';
       await to('brand-b-dark');
       ok((await look()).text === picks('Brand B Dark'), `${where}: #5484 a second brand's color line names its mode (${JSON.stringify(await look())})`);
       await goPlace(page, 'type');
       const bt = await look();
       ok(bt.text === 'You’re editing Brand B Dark. Fonts, desktop sizes and weight numbers you set apply to every mode of Brand B.' && !bt.overhang, `${where}: #5484 a second brand's Type line names every mode of the brand (${JSON.stringify(bt)})`);
-      step = 'a mode made with Add a mode';
+      step = 'a brand made with Add a brand';
       await goPlace(page, 'brand');
-      await hooks.selectOption(page.locator('[data-p3="custom-mode-source"]'), 'dark');
-      await hooks.click(page.locator('[data-p3="custom-mode-add"]'));
+      await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+      await goPlace(page, 'type');
+      await to('brand-3-dark');
+      const b3 = await look();
+      ok(b3.text === 'You’re editing Brand 3 Dark. Fonts, desktop sizes and weight numbers you set apply to every mode of Brand 3.', `${where}: #5484 a brand made with Add a brand has a Type line naming every mode of it (${JSON.stringify(b3)})`);
+      step = 'an older custom mode';
+      await withOlderMode(page, 'custom-3');
       await goPlace(page, 'type');
       await to('custom-3');
       const at3 = await look();
-      ok(at3.text === 'You’re editing Custom 3. Fonts, desktop sizes and weight numbers you set apply to Custom 3 only.', `${where}: #5484 a mode made with Add a mode keeps its own name on Type (${JSON.stringify(at3)})`);
+      ok(at3.text === 'You’re editing Custom 3. Fonts, desktop sizes and weight numbers you set apply to Custom 3 only.', `${where}: #5484 an older custom mode keeps its own name on Type (${JSON.stringify(at3)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
@@ -37963,7 +37980,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
 if (runs('5484-scope')) {
 console.log(`\n#5484 — which modes each setting is saved for, on the four pages whose line says so\n${'='.repeat(78)}`);
 // The line (`MODE_LINE_COPY`, frame.ts; DRAFT) tells a person which modes a change applies to. This reads what the SAVED brand
-// holds after one change of each setting, in Dark, in an added brand's Dark and in a mode made with Add a mode. It never reads
+// holds after one change of each setting, in Dark, in an added brand's Dark and in an older custom mode (`withOlderMode`). It never reads
 // the sentence. EXPECTED is typed here: `mode` (under the previewed mode alone), `brand` (under every mode of its brand: both
 // of the added brand's, and the one mode elsewhere), or `every` (under no mode: the brand-wide input). A setting that starts or
 // stops applying to every mode fails under its own name. Palettes pins Light, so it has nothing to change from here.
@@ -38099,8 +38116,8 @@ for (const mode of ['dark', 'brand-b-dark', 'custom-3']) {
   ];
   let step = 'opening';
   try {
-    // Added from Dark: one added from Light is that mode's own brand's Light, so it shows no line at all.
-    if (mode === 'custom-3') { await goPlace(page, 'brand'); await hooks.selectOption(at('[data-p3="custom-mode-source"]'), 'dark'); await hooks.click(at('[data-p3="custom-mode-add"]')); }
+    // A copy of Dark: a copy of Light is that mode's own brand's Light, so it shows no line at all.
+    if (mode === 'custom-3') await withOlderMode(page, 'custom-3');
     await goPlace(page, 'color-fills');
     await chooseModeAny(page, mode);
     for (const [place, cases] of CASES) {
