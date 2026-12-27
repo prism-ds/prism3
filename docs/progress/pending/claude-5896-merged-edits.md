@@ -71,3 +71,7 @@ it merges, as before.
 - **A record can hold the edit as built.** One taken by Accept as baseline or Adopt has it already, and one from before links
   were recorded can't show a link (`cantTell`, shared with the turned-off sizes). Such a variant holds its set, unless it looks
   unlike the one it merges into, which shows the edit.
+- **With right-to-left sets and kept switches** (#6529, #4421, #5577). A merge reaches a component's right-to-left set now, so its
+  edited variants leave that set too, under its own name. A set that throws after a variant left it answers with one outcome:
+  what left, and which placed copies kept their switch. `test-merged-edits-rtl.ts` holds the three together, with every read
+  after the move failed in turn.
