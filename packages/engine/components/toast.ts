@@ -47,7 +47,7 @@ import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
 import { titleRow } from '../title-row';
-import { LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE, TOAST_OVER_DIALOG } from '../shared-rules';
+import { LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE, TOAST_CLEARS_FOCUS, TOAST_CLEARS_FOOTER, TOAST_OVER_DIALOG } from '../shared-rules';
 
 export const toast: ComponentDef = {
   id: 'toast',
@@ -324,6 +324,8 @@ export const toast: ComponentDef = {
     implementation: [
       MODAL_LIVE_REGION,
       TOAST_OVER_DIALOG,
+      TOAST_CLEARS_FOOTER,
+      TOAST_CLEARS_FOCUS,
       'While a dialog is open: call `preventDefault()` on an Escape keydown in the toast, or the dialog closes too. F6 goes to the top dialog\'s region. A press in the toast counts as inside the dialog. The main region is inert, so focus that would go there goes to the dialog (`tabindex="-1"`)',
       'Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other',
       PANEL_EDGE,
@@ -331,6 +333,7 @@ export const toast: ComponentDef = {
     ],
     dont: [
       'Show an error or a warning in a toast. Use a banner.',
+      'Use a toast for anything the user must see or act on while a dialog is open. Put it in the dialog.',
       'Put the only route to an action in a toast — the action goes when the toast does',
       'Add more than one action — a choice between actions belongs in a dialog',
       'Move focus to a toast — it would interrupt what the user is doing',
