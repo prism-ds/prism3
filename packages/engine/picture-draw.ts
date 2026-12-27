@@ -117,7 +117,7 @@ const sizeOf = (n: PictureNode, root: boolean): Css => {
     width: upTo(w, n.placementWidth, n.bound.width, '--pv-width'),
     height: upTo(h, n.placementHeight, n.bound.height, '--pv-height'),
     'min-width': n.bound.minWidth ? v(n.bound.minWidth) : n.minWidth ? `${n.minWidth}px` : undefined,
-    'min-height': n.bound.minHeight ? v(n.bound.minHeight) : undefined,
+    'min-height': n.bound.minHeight ? v(n.bound.minHeight) : n.minHeight ? `${n.minHeight}px` : undefined,
     'aspect-ratio': n.aspectRatio ? String(n.aspectRatio) : undefined,
     'border-radius': CORNERS.some((c) => n.bound[c]) ? four(CORNERS.map((c) => (n.bound[c] ? v(n.bound[c]!) : '0'))) : undefined,
     overflow: n.clipsContent ? 'hidden' : undefined,
@@ -146,7 +146,9 @@ const text = (n: PictureNode, css: Css): string => {
   const { background: _none, ...rest } = css;
   return span({
     display: 'block', ...rest,
-    font: f ? `${f.style === 'Medium' ? 500 : 400} ${f.size}px/${f.lineHeight}px "${f.family}","${f.fallback.family}",sans-serif` : type(style),
+    font: f?.sizeStyle ? type(f.sizeStyle) : f ? `${f.style === 'Medium' ? 500 : 400} ${f.size}px/${f.lineHeight}px "${f.family}","${f.fallback.family}",sans-serif` : type(style),
+    // #5730: the size is the label style's; the face, its weight and the line height's proportion are the provider's.
+    ...(f?.sizeStyle ? { 'font-family': `"${f.family}","${f.fallback.family}",sans-serif`, 'font-weight': f.style === 'Medium' ? '500' : '400', 'line-height': `calc(${f.lineHeight}/${f.size})` } : {}),
     'letter-spacing': f ? undefined : type(style, '-ls'),
     ...(link ? { 'text-decoration': type(style, '-td'), 'text-underline-offset': type(style, '-uo') } : {}),
     color: n.literalPaints?.fills?.[0] ?? (n.paints?.fills ? v(n.paints.fills) : undefined),
