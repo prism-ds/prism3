@@ -1719,6 +1719,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 2,
     "nests": [
+      "title",
       "button",
       "flush-icon-button",
       "icon"

@@ -382,7 +382,7 @@ const wrapOf = (text: string, width: number, em = 14): { lines: number; broken: 
  */
 let onWrite: ((what: string) => void) | undefined;
 let inHost = 0;
-const HOST_KEYS = new Set(['parent', 'removed', 'swapped', 'pinned', 'children']);
+const HOST_KEYS = new Set(['parent', 'removed', 'swapped', 'pinned', 'swappedIn', 'children']);
 const CHANGES = /^(appendChild|insertChild|remove|resize|createInstance|set[A-Z]\w*)$/;
 const asHost = <T>(what: string, f: () => T): T => { if (!inHost) onWrite?.(what); inHost++; try { return f(); } finally { inHost--; } };
 const counted = (n: N): N => {
@@ -622,6 +622,7 @@ const blockInstance = (type: string): N => {
         sp.children.splice(0);
         if (member) instanceOf(sp, member);
         sp.swapped = v;
+        sp.swappedIn = i.pinned;
       }
     }
   };
@@ -1020,6 +1021,8 @@ section('present/modes — the file\'s light and dark, side by side, each pinned
   await drawDocPanel(host([p]), set, def, { names });
   const theming = walk(panelsOn(p)[0]).find((c) => c.getSharedPluginData!('prism3', 'docSection') === 'theming')!;
   const pinned = walk(theming).filter((c) => c.pinned).map((c) => c.pinned);
+  const shownIn = walk(theming).filter((c) => c.name === 'specimen' && c.swapped).map((c) => c.swappedIn);
+  ok(shownIn.join() === 'M:light,M:dark', `present/modes (#6685): each example is in its mode before it takes its component (${shownIn.join(', ')})`);
   ok(pinned.join() === 'M:light,M:dark', `present/modes: Theming pins ${pinned.join(', ')}`, 'want M:light, M:dark');
   const spec = (id: string) => walk(walk(panelsOn(p)[0]).find((c) => c.getSharedPluginData!('prism3', 'docSection') === id)!).filter((c) => c.name === 'specimen' && c.swapped);
   ok(spec('theming').length === 2 && spec('theming').every((c) => c.swapped === set.children[0].id) && spec('anatomy')[0]?.swapped === set.children[0].id,
@@ -3999,7 +4002,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     'text-field': marks('control', FIELDS), 'password-field': marks('control', FIELDS), 'search-field': marks('control', FIELDS), 'card-number-field': marks('control', FIELDS), 'number-input': marks('control', FIELDS),
     counter: marks('control', HEIGHTS),
     select: marks('control', FIELDS), accordion: marks('header', SHARED),
-    toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
+    toast: marks('root', { '—': 'size/md/height' }),
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
     'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...marks('leadCell', { '—': 'icon/size/sm' }), ...rows('Trail cell', { '—': 'icon/size/sm' }), ...rows('Chevron cell', { '—': 'icon/size/sm' })],

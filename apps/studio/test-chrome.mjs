@@ -10013,7 +10013,7 @@ for (const host of ['web', 'figma']) {
   // #4647: the other browser suites, by repo path. EXEMPT names each file that launches a browser and is not held, and why.
   const SUITES = [
     'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/test-picture-paint.mjs', 'apps/studio/test-docs-search-panel.mjs', 'apps/studio/fixture-hooks-stall.mjs', 'apps/studio/fixture-live-css-sweep.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
-    'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts', 'apps/plugin/test-start-here.ts',
+    'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts', 'apps/plugin/test-start-here.ts', 'apps/plugin/test-open-speed.ts',
   ];
   const EXEMPT = {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
@@ -14887,7 +14887,7 @@ const Q59_WORDS = "is auto-derived and can't be edited here.";
       ok(d.n >= 7 && d.enabled.length === d.n && d.link, `${at}: every Button option is live (${d.enabled.length}/${d.n}), the way to Shape too (${d.link})`);
       for (const hk of ['button-icons-choice-edges', 'button-content-size-choice-smaller', 'button-label-weight-choice-default', 'button-min-width-slider']) ok(d.hooks.includes(hk), `${at}: the ${hk} control is among the Button options`);
       const chips = { field: d.field.chips, tag: d.tag.chips, search: d.search.chips, dialog: d.dialog.chips, banner: d.banner.chips, radio: d.radio.chips, shared: d.shared };
-      const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 4, shared: 4 };
+      const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 3, shared: 4 };
       ok(Object.entries(counts).every(([k, n]) => chips[k].length === n && chips[k].every((x) => !x)) && d.field.link,
         `${at}: every family's settings chips are live (Field, Tag, Search, Dialog, Banner, Radio, Control shape), the way to Control shape too (${JSON.stringify(chips)})`);
       ok(!d.frameLine && d.listN > 20 && d.listHeld === 0, `${at}: the list is usable, with no frame hold over it (${d.listHeld} of ${d.listN} held, frame line ${d.frameLine})`);
@@ -14965,7 +14965,7 @@ const Q59_WORDS = "is auto-derived and can't be edited here.";
     ok(Object.values(d.lines).every((x) => x === LINE), `${at}: every settings block carries the derived line, in the frame's words (N-3 A) (${JSON.stringify(d.lines)})`);
     ok(d.n >= 7 && d.enabled.length === 0 && d.link, `${at}: every Button option is held (${d.n - d.enabled.length}/${d.n}), the way to Shape left live (RX1 A: ${d.link})${d.enabled.length ? ` — enabled ${[...new Set(d.enabled)].join(', ')}` : ''}`);
     for (const hk of ['button-icons-choice-edges', 'button-content-size-choice-smaller', 'button-label-weight-choice-default', 'button-min-width-slider']) ok(d.hooks.includes(hk), `${at}: the ${hk} control is among the Button options held`);
-    const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 4, shared: 4 };
+    const counts = { field: 2, tag: 2, search: 3, dialog: 6, banner: 2, radio: 3, shared: 4 };
     ok(Object.entries(counts).every(([k, n]) => d.chips[k].length === n && d.chips[k].every(Boolean)),
       `${at}: every family's settings chips are held (Field, Tag, Search, Dialog, Banner, Radio, Control shape) (${JSON.stringify(d.chips)})`);
     // #2096: the write itself is refused, not only the DOM's disabled flag. A scripted `input` and its release on the
@@ -15259,8 +15259,8 @@ for (const host of ['web', 'figma']) {
       ok(!!RD && JSON.stringify(RD.ids) === JSON.stringify(['radio-control', 'radio-group', 'radio-row']) && RD.folds + RD.families === 0,
         `#3086: ${host} ${w}: the Radio section lists the Radio page's three sets in one row, with no family row and no fold (${JSON.stringify({ ids: RD?.ids, folds: RD?.folds, families: RD?.families })})`);
       // The copy is the DRAFT on #3086, held here as literals so a change to it is a decision, not drift.
-      ok(!!r.rO && r.rO.title === 'Radio options' && r.rO.desc === 'How big the dot in a selected radio is.' && JSON.stringify(r.rO.chips) === JSON.stringify(['Default', '60%', '70%', '80%']),
-        `#3086: ${host} ${w}: Radio options: its drafted title and description, and Radio dot size's chips, Default to 80% (${JSON.stringify(r.rO)})`);
+      ok(!!r.rO && r.rO.title === 'Radio options' && r.rO.desc === 'How big the dot in a selected radio is.' && JSON.stringify(r.rO.chips) === JSON.stringify(['Default', '60%', '70%']),
+        `#3086: ${host} ${w}: Radio options: its drafted title and description, and Radio dot size's chips, Default to 70% (${JSON.stringify(r.rO)})`);
       const T = r.tags;
       ok(!!T && JSON.stringify(T.ids) === JSON.stringify(['tag', 'tag-group']) && T.folds + T.families === 0,
         `#2931 Q579 A, #1739: ${host} ${w}: the Tag section lists the Tag page's two sets, Tag and Tag.Group, in one row, with no family row and no fold (${JSON.stringify({ ids: T?.ids, folds: T?.folds, families: T?.families })})`);

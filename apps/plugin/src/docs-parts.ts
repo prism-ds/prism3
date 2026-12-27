@@ -29,7 +29,7 @@
  *
  * What a shim can't verify, as for every template here, is the rendered result.
  */
-import { resolveWeightIntent } from '@prism3/engine/components';
+import { styleFor, type TypeStyle } from './brand-type';
 import { autoLayout, isTemplateSet, placeClear, solid, stackVariants } from './file-components';
 import { LISTED_TRIES, LISTED_WAIT_MS, type DNode, type DocBlockApi } from './doc-block';
 import { boundable, fontLoader, tailFinder } from './host-lookups';
@@ -99,7 +99,6 @@ const INKS = {
 } as const;
 export type DocsInk = keyof typeof INKS;
 
-type Style = { id: string; name: string; fontName?: { family: string; style: string }; fontSize?: number };
 /** Each text's style: a group of the file's text styles, the size (a tier name, or the px it sits nearest) and its weight;
  *  then the px a file without the style draws it at, in Inter. */
 const FACES = {
@@ -108,18 +107,10 @@ const FACES = {
 } as const;
 type Face = keyof typeof FACES;
 
-/** The file's text style for `face`: in its group, the tier asked for or the size nearest the px, at the heaviest (or the
- *  regular) weight that size has (`resolveWeightIntent`, the rule a panel's heading takes, #5205). */
-export const faceStyle = (styles: readonly Style[], face: Face): Style | undefined => {
+/** The file's text style for `face`. */
+export const faceStyle = (styles: readonly TypeStyle[], face: Face): TypeStyle | undefined => {
   const [group, size, weight] = FACES[face];
-  const at = styles.flatMap((s) => { const seg = s.name.split('/'), i = seg.length - 3; return i >= 0 && seg[i] === group ? [{ s, tier: seg[i + 1], role: seg[i + 2] }] : []; });
-  const off = (x: (typeof at)[number]): number => Math.abs(Number(x.s.fontSize ?? 0) - Number(size));
-  const tier = typeof size === 'string' ? size : [...at].sort((a, b) => off(a) - off(b))[0]?.tier;
-  const here = at.filter((x) => x.tier === tier);
-  try {
-    const role = resolveWeightIntent(weight, here.map((x) => x.role) as Parameters<typeof resolveWeightIntent>[1]);
-    return here.find((x) => x.role === role)?.s;
-  } catch { return here[0]?.s; }
+  return styleFor(styles, group, size, weight);
 };
 
 export interface DocsPartsResult {
@@ -136,7 +127,7 @@ export const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: st
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
   const variableAt = tailFinder(boundable(vars));
   const loadFont = fontLoader(api);
-  const styles = ((await api.getLocalTextStylesAsync?.()) ?? []) as readonly Style[];
+  const styles = ((await api.getLocalTextStylesAsync?.()) ?? []) as readonly TypeStyle[];
   const load = async (f: { family: string; style: string }): Promise<boolean> => { try { await loadFont(f); return true; } catch { miss(`${f.family} ${f.style}`); return false; } };
   /** `n`'s fill (or line) bound to a role. A file without it keeps the plain one the layer was made with. */
   const paint = (n: PartNode, ink: DocsInk, as: 'fills' | 'strokes' = 'fills'): PartNode => {
@@ -462,7 +453,7 @@ export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, wa
 
 /**
  * PIN THE ROW'S SWATCHES TO THEIR MODES, in the component: the first column's to `pins[0]`, the second's to `pins[1]`, for
- * each collection a sheet draws. An instance takes them, so no row writes a mode. Read first, so a file whose modes are the
+ * each collection a sheet draws. An instance takes them for its ground; a row pins its marks itself (#6685). Read first, so a file whose modes are the
  * same is left as it is, and one whose modes were made again is corrected.
  */
 export const pinRows = (rows: PartNode, pins: readonly { readonly collection: { readonly id: string }; readonly modes: readonly string[] }[]): void => {

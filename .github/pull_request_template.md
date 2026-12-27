@@ -152,6 +152,7 @@ npm run -w @prism3/plugin test
 npm run -w @prism3/plugin build
 npm run -w @prism3/plugin build:release
 npm run -w @prism3/plugin test:start
+npm run -w @prism3/plugin test:open-speed
 npm run -w @prism3/plugin test:roundtrip
 npm run -w @prism3/plugin test:verdict
 npx tsx apps/plugin/lint-unclaimed-defaults.ts

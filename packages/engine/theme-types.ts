@@ -831,8 +831,8 @@ export type BrandInput = {
    *  or one palette color (`palette`), at `alpha` percent. `surface` is the shipped glass and cannot be redefined. */
   glassRoles?: Record<string, GlassRoleInput>;
   /** The radio dot (#3086, owner Q816 A): the checked radio's dot as a share of the radio's size, in percent, at sm, md and
-   *  lg alike. 50 (default) is half the box edge, today's dot. Snapped to the 2px sub-grid and never wider than the box
-   *  minus its 2px ring. It moves the value of `control.size.{sm,md,lg}.dot` only; no token is added. */
+   *  lg alike. 50 (default) is half the box edge, today's dot. Snapped to the 2px sub-grid and at least 1px inside
+   *  the 2px ring. It moves the value of `control.size.{sm,md,lg}.dot` only; no token is added. */
   radioDot?: RadioDotShare;
   /** Strict interactive contrast (#1389, B4a). OPTIONAL, OPT-IN (off by default). The inverse filled
    *  button steps its fill per state; the primary and destructive labels' brand ink (#1244/#1384) clears AA at

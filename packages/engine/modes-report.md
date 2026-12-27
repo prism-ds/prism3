@@ -1614,7 +1614,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.subtle-fill.hover | primary.450 | 7.09 | 4.5 | ✅ |
 | interactive.primary.subtle-fill.pressed | primary.450 | — | — | · |
 | interactive.primary.subtle-fill.selected | primary.450 | — | — | · |
-| interactive.neutral.subtle-fill.hover | neutral.150 | 12.82 | 4.5 | ✅ |
+| interactive.neutral.subtle-fill.hover | neutral.150 | 14.01 | 4.5 | ✅ |
 | interactive.neutral.subtle-fill.pressed | neutral.150 | — | — | · |
 | interactive.neutral.subtle-fill.selected | neutral.150 | — | — | · |
 | interactive.destructive.subtle-fill.hover | danger.500 | 8.72 | 4.5 | ✅ |
@@ -1899,7 +1899,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.subtle-fill.hover | primary.450 | 8.69 | 4.5 | ✅ |
 | interactive.primary.subtle-fill.pressed | primary.450 | — | — | · |
 | interactive.primary.subtle-fill.selected | primary.450 | — | — | · |
-| interactive.neutral.subtle-fill.hover | neutral.800 | 11.54 | 4.5 | ✅ |
+| interactive.neutral.subtle-fill.hover | neutral.800 | 11.84 | 4.5 | ✅ |
 | interactive.neutral.subtle-fill.pressed | neutral.800 | — | — | · |
 | interactive.neutral.subtle-fill.selected | neutral.800 | — | — | · |
 | interactive.destructive.subtle-fill.hover | danger.500 | 7.87 | 4.5 | ✅ |
@@ -2184,7 +2184,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.subtle-fill.hover | primary.700 | 9.95 | 7 | ✅ |
 | interactive.primary.subtle-fill.pressed | primary.700 | — | — | · |
 | interactive.primary.subtle-fill.selected | primary.700 | — | — | · |
-| interactive.neutral.subtle-fill.hover | neutral.150 | 12.82 | 7 | ✅ |
+| interactive.neutral.subtle-fill.hover | neutral.150 | 14.01 | 7 | ✅ |
 | interactive.neutral.subtle-fill.pressed | neutral.150 | — | — | · |
 | interactive.neutral.subtle-fill.selected | neutral.150 | — | — | · |
 | interactive.destructive.subtle-fill.hover | danger.700 | 10.01 | 7 | ✅ |
@@ -2469,7 +2469,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.subtle-fill.hover | primary.250 | 11.61 | 7 | ✅ |
 | interactive.primary.subtle-fill.pressed | primary.250 | — | — | · |
 | interactive.primary.subtle-fill.selected | primary.250 | — | — | · |
-| interactive.neutral.subtle-fill.hover | neutral.800 | 13.06 | 7 | ✅ |
+| interactive.neutral.subtle-fill.hover | neutral.800 | 13.57 | 7 | ✅ |
 | interactive.neutral.subtle-fill.pressed | neutral.800 | — | — | · |
 | interactive.neutral.subtle-fill.selected | neutral.800 | — | — | · |
 | interactive.destructive.subtle-fill.hover | danger.250 | 11.91 | 7 | ✅ |
@@ -2754,7 +2754,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.subtle-fill.hover | brand-b-primary.550 | 7.91 | 4.5 | ✅ |
 | interactive.primary.subtle-fill.pressed | brand-b-primary.550 | — | — | · |
 | interactive.primary.subtle-fill.selected | brand-b-primary.550 | — | — | · |
-| interactive.neutral.subtle-fill.hover | neutral.150 | 12.82 | 4.5 | ✅ |
+| interactive.neutral.subtle-fill.hover | neutral.150 | 14.01 | 4.5 | ✅ |
 | interactive.neutral.subtle-fill.pressed | neutral.150 | — | — | · |
 | interactive.neutral.subtle-fill.selected | neutral.150 | — | — | · |
 | interactive.destructive.subtle-fill.hover | danger.500 | 8.72 | 4.5 | ✅ |
@@ -3039,7 +3039,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.subtle-fill.hover | brand-b-primary.500 | 7.84 | 4.5 | ✅ |
 | interactive.primary.subtle-fill.pressed | brand-b-primary.500 | — | — | · |
 | interactive.primary.subtle-fill.selected | brand-b-primary.500 | — | — | · |
-| interactive.neutral.subtle-fill.hover | neutral.800 | 11.54 | 4.5 | ✅ |
+| interactive.neutral.subtle-fill.hover | neutral.800 | 11.84 | 4.5 | ✅ |
 | interactive.neutral.subtle-fill.pressed | neutral.800 | — | — | · |
 | interactive.neutral.subtle-fill.selected | neutral.800 | — | — | · |
 | interactive.destructive.subtle-fill.hover | danger.500 | 7.87 | 4.5 | ✅ |
@@ -3324,7 +3324,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.subtle-fill.hover | brand-b-primary.650 | 9.20 | 7 | ✅ |
 | interactive.primary.subtle-fill.pressed | brand-b-primary.650 | — | — | · |
 | interactive.primary.subtle-fill.selected | brand-b-primary.650 | — | — | · |
-| interactive.neutral.subtle-fill.hover | neutral.150 | 12.82 | 7 | ✅ |
+| interactive.neutral.subtle-fill.hover | neutral.150 | 14.01 | 7 | ✅ |
 | interactive.neutral.subtle-fill.pressed | neutral.150 | — | — | · |
 | interactive.neutral.subtle-fill.selected | neutral.150 | — | — | · |
 | interactive.destructive.subtle-fill.hover | danger.700 | 10.01 | 7 | ✅ |
@@ -3609,7 +3609,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | interactive.primary.subtle-fill.hover | brand-b-primary.250 | 11.90 | 7 | ✅ |
 | interactive.primary.subtle-fill.pressed | brand-b-primary.250 | — | — | · |
 | interactive.primary.subtle-fill.selected | brand-b-primary.250 | — | — | · |
-| interactive.neutral.subtle-fill.hover | neutral.800 | 13.06 | 7 | ✅ |
+| interactive.neutral.subtle-fill.hover | neutral.800 | 13.57 | 7 | ✅ |
 | interactive.neutral.subtle-fill.pressed | neutral.800 | — | — | · |
 | interactive.neutral.subtle-fill.selected | neutral.800 | — | — | · |
 | interactive.destructive.subtle-fill.hover | danger.250 | 11.91 | 7 | ✅ |

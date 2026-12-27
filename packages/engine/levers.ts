@@ -238,7 +238,7 @@ export const leverManifest: Lever[] = [
   // it: List bullets were sized to the text (#3155, Q3155.1 A) and Badge's presence dot to `space.100` (#3226, Q3226.1 A).
   // Its home in the Studio is Components › Radio (Q578).
   { key: 'radioDot', group: 'form', kind: 'value', label: 'Radio dot size', control: 'enum', default: 50,
-    options: enumOpts([50, 'Default'], [60, '60%'], [70, '70%'], [80, '80%']),
+    options: enumOpts([50, 'Default'], [60, '60%'], [70, '70%']),
     tip: 'How big the dot in a selected radio is, as a share of the radio. Default is half.',
     description: 'How big the dot in a selected radio is, as a share of the radio, at every size. Default is half. The dot rounds to a 2px step and never covers the ring.' },
   // The button levers (#1667). Labels and option labels are the owner's exact words.

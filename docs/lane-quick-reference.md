@@ -85,7 +85,7 @@ Formats: `docs/progress/pending/README.md`, `packages/engine/changes/README.md`.
 | Engine source | `engine-test` `mcp-test` `ref-legacy-regression` `drift` `lint-emission-version` `token-contract` `lint-contract-version` |
 | A component definition | the engine row, and `component-contract` `lint-component-surface` `lint-component-renames` `lint-component-docs` `typecheck-components` `plugin-roundtrip` |
 | Studio | `typecheck-web` `studio-test` `build-web` `build-plugin` `lint-contrast` `lint-live-css` `smoke` `chrome` `chrome-shards` |
-| The plugin | `typecheck-plugin` `plugin-test` `build-plugin` `plugin-no-node-builtins` `lint-sandbox-reject` `lint-executor-revision` `plugin-verdict` `plugin-start` |
+| The plugin | `typecheck-plugin` `plugin-test` `build-plugin` `plugin-no-node-builtins` `lint-sandbox-reject` `lint-executor-revision` `plugin-verdict` `plugin-start` `plugin-open-speed` |
 | TokenPress | `tokenpress-test` `tokenpress-lint` `tokenpress-build` `exporter-comparison` `readback-parity` |
 | `packages/tokens/` | `consumability` `dtcg-shape` `token-package` `tailwind-theme` `bound-loads` |
 | A skill | `lint-skills` `lint-motion-literals` `agent-reference` |
@@ -139,6 +139,8 @@ issue fills the template's Escape review.
 
 - Anything marked `DRAFT` (voice, UI strings, brand-facing naming, copy) goes to the owner as a
   question with options and a recommendation. Flag, don't pick, and never ship a DRAFT string.
+- Prism3 hasn't shipped: recommend the correct fix, not a weaker one that protects consumers
+  (`docs/30-versioning-and-compatibility.md`, Decided 2026-12-26).
 - Design decisions are the owner's: component API or identity, visual or behavioral design, new
   shapes, public-contract changes. A fix that turns out to carry one stops and flags.
 - File what you find outside your concern as its own issue, citing where it was found.

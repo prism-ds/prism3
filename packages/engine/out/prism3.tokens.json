@@ -15750,104 +15750,108 @@
           "subtle-fill": {
             "hover": {
               "$type": "color",
-              "$value": "#cececf80",
-              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.50`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
+              "$value": "#cececf4d",
+              "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.30`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
                   "tint": {
                     "color": "{pds3.color.interactive.neutral.fill.rest}",
-                    "opacity": "{pds3.opacity.50}"
+                    "opacity": "{pds3.opacity.30}"
                   },
-                  "contrast": 12.82,
+                  "contrast": 14.01,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.neutral.text.hover",
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "#2c2c2e80",
+                      "$value": "#2c2c2e66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 11.54,
+                      "contrast": 11.84,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
-                      "min": 4.5
+                      "min": 4.5,
+                      "description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
                     },
                     "hc-light": {
-                      "$value": "#cececf80",
+                      "$value": "#cececf4d",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
+                        "opacity": "{pds3.opacity.30}"
                       },
-                      "contrast": 12.82,
+                      "contrast": 14.01,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "#2c2c2e80",
+                      "$value": "#2c2c2e66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 13.06,
+                      "contrast": 13.57,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
-                      "min": 7
+                      "min": 7,
+                      "description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
                     },
                     "brand-b-light": {
-                      "$value": "#cececf80",
+                      "$value": "#cececf4d",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
+                        "opacity": "{pds3.opacity.30}"
                       },
-                      "contrast": 12.82,
+                      "contrast": 14.01,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
                       "min": 4.5
                     },
                     "brand-b-dark": {
-                      "$value": "#2c2c2e80",
+                      "$value": "#2c2c2e66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 11.54,
+                      "contrast": 11.84,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
-                      "min": 4.5
+                      "min": 4.5,
+                      "description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
                     },
                     "brand-b-hc-light": {
-                      "$value": "#cececf80",
+                      "$value": "#cececf4d",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
+                        "opacity": "{pds3.opacity.30}"
                       },
-                      "contrast": 12.82,
+                      "contrast": 14.01,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
                       "min": 7
                     },
                     "brand-b-hc-dark": {
-                      "$value": "#2c2c2e80",
+                      "$value": "#2c2c2e66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.50}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 13.06,
+                      "contrast": 13.57,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.hover",
-                      "min": 7
+                      "min": 7,
+                      "description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.40`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)"
                     }
                   },
                   "figma": {
@@ -15864,96 +15868,100 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "#cececf99",
-              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
+              "$value": "#cececf66",
+              "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.40`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
                   "tint": {
                     "color": "{pds3.color.interactive.neutral.fill.rest}",
-                    "opacity": "{pds3.opacity.60}"
+                    "opacity": "{pds3.opacity.40}"
                   },
-                  "contrast": 9.02,
+                  "contrast": 9.88,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.neutral.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#2c2c2e99",
+                      "$value": "#2c2c2e80",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 9.9,
+                      "contrast": 10.15,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.pressed"
+                      "legibleFor": "interactive.neutral.text.pressed",
+                      "description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
                     },
                     "hc-light": {
-                      "$value": "#cececf99",
+                      "$value": "#cececf66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 9.02,
+                      "contrast": 9.88,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#2c2c2e99",
+                      "$value": "#2c2c2e80",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 9.6,
+                      "contrast": 10.02,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.pressed"
+                      "legibleFor": "interactive.neutral.text.pressed",
+                      "description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
                     },
                     "brand-b-light": {
-                      "$value": "#cececf99",
+                      "$value": "#cececf66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 9.02,
+                      "contrast": 9.88,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "brand-b-dark": {
-                      "$value": "#2c2c2e99",
+                      "$value": "#2c2c2e80",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 9.9,
+                      "contrast": 10.15,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.pressed"
+                      "legibleFor": "interactive.neutral.text.pressed",
+                      "description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
                     },
                     "brand-b-hc-light": {
-                      "$value": "#cececf99",
+                      "$value": "#cececf66",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.40}"
                       },
-                      "contrast": 9.02,
+                      "contrast": 9.88,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.neutral.text.pressed"
                     },
                     "brand-b-hc-dark": {
-                      "$value": "#2c2c2e99",
+                      "$value": "#2c2c2e80",
                       "tint": {
                         "color": "{pds3.color.interactive.neutral.fill.rest}",
-                        "opacity": "{pds3.opacity.60}"
+                        "opacity": "{pds3.opacity.50}"
                       },
-                      "contrast": 9.6,
+                      "contrast": 10.02,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
-                      "legibleFor": "interactive.neutral.text.pressed"
+                      "legibleFor": "interactive.neutral.text.pressed",
+                      "description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.50`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)"
                     }
                   },
                   "figma": {
