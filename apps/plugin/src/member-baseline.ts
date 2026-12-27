@@ -136,8 +136,8 @@
  * #1516); a genuine member whose id moved names no other member. v1 records carry no id, so they read as no
  * record, and `capture-baseline` records them again.
  */
-import { COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, keptAxisValue, sourceIdOf, type ComponentRename } from '@prism3/engine';
-import { layerPart } from '@prism3/engine/components';
+import { COMPONENT_RENAMES, coordKey, coordPairs, currentDefId, formerDefIds, keptAxisValue, renameCoordinate, sourceIdOf, type ComponentRename } from '@prism3/engine';
+import { componentDefs, figmaAnatomyMembers, layerPart, planComponentName } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH, readReactions, reactionsSignature, type ReadReaction } from './reactions';
 
@@ -327,7 +327,8 @@ const readDefaults = (holder: Record<string, unknown>): Record<string, unknown> 
   if (!defs || typeof defs !== 'object') return null;
   const out: Record<string, unknown> = {};
   for (const [k, d] of Object.entries(defs as Record<string, { type?: unknown; defaultValue?: unknown }>)) {
-    out[propId(k)] = plain(d?.defaultValue);   // a variant property's too, which `withRenamedMains` reads
+    if (d?.type === 'VARIANT') continue;
+    out[propId(k)] = plain(d?.defaultValue);
   }
   return out;
 };
@@ -1306,57 +1307,73 @@ export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, l
  * its NAME, so an update of the nested set moved the hash of every variant around it that wasn't written in the same run, and each
  * read as edited by hand.
  *
- * READ BACK WHEN ASKED, NEVER WRITTEN DOWN. The rename ledger says every name the component can have had, and a path is as
- * recorded where the instance, under one of those names and otherwise as it stands, reproduces the recorded hash. So it holds after a
- * run that stopped anywhere, in a file an older build updated, and however often the nested set updated in between. A color or a
- * value a person set reproduces nothing and stays an edit.
+ * READ BACK WHEN ASKED, NEVER WRITTEN DOWN, so it holds after a run that stopped anywhere, in a file an older build updated, and however
+ * often the nested set updated in between.
  *
- * A SWAP A PERSON MADE REPRODUCES ITS HASH TOO, under the variant it was made from. What tells the two apart: PRISM3 RENAMES AND
- * MERGES, SO ITS EARLIER NAME IS GONE FROM THE FILE, and a person switches between variants that are both there. So these are the
- * only ways the name moves by Prism3's hand, and each counts only while nothing in the file has the earlier name (`stillThere`):
+ * THE RULE: A RECORDED NAME IS PRISM3'S OWN CHANGE ONLY WHERE PRISM3 WOULD HAVE PUT IT EXACTLY WHERE THE INSTANCE STANDS (`landsOn`), by the
+ * rename ledger and today's definition of that set, and nothing read from the file. An untouched instance ends there, and an
+ * update takes it nowhere else, so nothing is lost where the two agree. Everything else is a person's change: another variant, an option
+ * they renamed or added, a set not updated to today's names yet. THE FILE CAN ONLY SAY NO: where it still has a component under
+ * the recorded name, somebody switched from the one to the other (`stillThere`).
  *
- *   · a value or an option renamed, or a value moved to another option;   · the set renamed, or two sets made one;
- *   · an option gained, where the instance is on the value every older variant took. Never one that merges: it was always there;
- *   · an option merged away, or, where a run stopped before it was taken off, on the value it merges into with the others gone.
- *
- * Any other name, or a file that can't say, is a person's change. A name in use again (`reused`), an option dropped with no
- * successor and a set stepped aside aren't read back. A swap between two variants that have since merged is none: nothing is left of it.
+ * So it can fail only toward an edit that isn't one, which costs a wait. It failed the other way twice while it read the file's
+ * defaults, and took an option a person had renamed for one Prism3 had added.
  *
  * Only an `inst` record (#4070) is read this way: it holds what was set on the instance, and nothing its main hands it.
  */
-type Main = { name?: string; parent?: { name?: string; type?: string } | null; defaults?: Record<string, unknown> };
+type Main = { name?: string; parent?: { name?: string; type?: string } | null };
 type Was = { id: string; pairs: [string, string][] };
 const spelled = (w: Was): string => (w.pairs.length === 1 && w.pairs[0][0] === '' ? `${w.id}/${w.pairs[0][1]}` : `${w.id}/${w.pairs.map(([a, v]) => `${a}=${v}`).join(', ')}`);
-/** Every name `m` can have had. A merged option is put back at each of its values, wherever it stood. `kin`: its set's variants now. */
-const formerNames = (m: Main, kin: readonly string[], ledger: readonly ComponentRename[]): Was[] => {
+/** Today's options of a set, each with the value a variant from before it took: Prism3's own definition, never the file's. */
+const plannedAxes = new Map<string, [string, string][] | null>();
+const planned = (id: string, ledger: readonly ComponentRename[]): [string, string][] | null => {
+  const at = sourceIdOf(id);
+  if (!plannedAxes.has(at)) {
+    const def = componentDefs.find((d) => d.id === at), first = def?.figmaProperties && figmaAnatomyMembers(def, {})[Symbol.iterator]().next().value;
+    plannedAxes.set(at, first ? coordPairs(planComponentName(first)) : null);
+  }
+  return plannedAxes.get(at)!?.map(([a, v]) => [a, keptAxisValue(id, a, ledger) ?? v]) ?? null;
+};
+/** Where Prism3 puts a component it once called `w`, or null where that isn't its to say. */
+const landsOn = (w: Was, ledger: readonly ComponentRename[]): string | null => {
+  const def = currentDefId(w.id, ledger), mine = ledger.filter((r) => r.def === sourceIdOf(def));
+  if (mine.some((r) => r.kind === 'value' && r.reused && w.pairs.some(([, v]) => v === r.from))) return null;
+  const lone = w.pairs[0][0] === '', value = lone && mine.find((r) => r.kind === 'value') as { axis: string } | undefined;
+  if (lone) return `${def}/${value ? renameCoordinate(def, `${value.axis}=${w.pairs[0][1]}`, ledger).key.slice(value.axis.length + 1) : w.pairs[0][1]}`;
+  const plan = planned(def, ledger), at = new Map(coordPairs(renameCoordinate(def, coordKey(spelled({ id: '', pairs: w.pairs }).slice(1)) ?? '', ledger).key));
+  if (!plan) return null;
+  for (const r of mine) {
+    if (r.kind === 'merge' && at.has(r.axis)) { if (![r.into, ...r.gone].includes(at.get(r.axis)!)) return null; at.delete(r.axis); }
+    if (r.kind === 'combine' && !at.has(r.axis) && w.id === def) at.set(r.axis, r.own);
+  }
+  for (const [a, v] of plan) if (!at.has(a)) at.set(a, v);
+  return at.size === plan.length ? `${def}/${coordKey([...at].map(([a, v]) => `${a}=${v}`).join(', '))}` : null;
+};
+/** The names worth trying for `m`: the ledger read backwards, in every order an option can have stood. Only `landsOn` says which count. */
+const formerNames = (m: Main, ledger: readonly ComponentRename[]): Was[] => {
   const name = m.name ?? '', set = m.parent?.type === 'COMPONENT_SET' ? m.parent.name ?? '' : null, cut = name.indexOf('/');
-  if (set === null && cut < 0) return [];
   const all: Was[] = [], seen = new Set<string>();
   const add = (id: string, pairs: [string, string][]): void => { const k = spelled({ id, pairs }); if (all.length < 2000 && !seen.has(k)) { seen.add(k); all.push({ id, pairs }); } };
+  if (set === null && cut < 0) return [];
   add(set ?? name.slice(0, cut), set === null ? [['', name.slice(cut + 1)]] : coordPairs(name));
+  const plan = new Map(set === null ? [] : planned(set, ledger) ?? []);
   for (let i = 0; i < all.length; i++) {
-    const { id, pairs } = all[i], mine = ledger.filter((r) => r.def === sourceIdOf(id));
-    const at = (axis: string): number => (set === null ? 0 : pairs.findIndex(([a]) => a === axis)), without = (n: number): [string, string][] => pairs.filter((_p, j) => j !== n);
-    const joined = mine.find((r): r is Extract<ComponentRename, { kind: 'combine' }> => r.kind === 'combine');
-    if (joined) {
-      // Which of the two sets it was in: the one that held this id, or the one renamed into it. Not joined yet, it was in neither.
-      const n = at(joined.axis), rest = without(n);
-      if (n >= 0 && pairs[n][1] === joined.own) add(id, rest); else if (n >= 0 && pairs[n][1] === m.defaults?.[joined.axis]) for (const was of formerDefIds(id, ledger)) add(was, rest);
-    } else for (const was of formerDefIds(id, ledger)) add(was, pairs);
-    for (const r of mine) {
-      if (r.kind === 'value' && !r.reused && at(r.axis) >= 0 && pairs[at(r.axis)][1] === r.to) add(id, pairs.map(([a, v], j) => [a, j === at(r.axis) ? r.from : v]));
+    const { id, pairs } = all[i], at = (axis: string): number => (set === null ? 0 : pairs.findIndex(([a]) => a === axis)), without = (n: number): [string, string][] => pairs.filter((_p, j) => j !== n);
+    for (const was of formerDefIds(id, ledger)) add(was, pairs);
+    for (const r of ledger) {
+      if (r.def !== sourceIdOf(id)) continue;
+      if (r.kind === 'value' && at(r.axis) >= 0 && pairs[at(r.axis)][1] === r.to) add(id, pairs.map(([a, v], j) => [a, j === at(r.axis) ? r.from : v]));
       else if (set === null) continue;
       else if (r.kind === 'axis' && at(r.to) >= 0) add(id, pairs.map(([a, v]) => [a === r.to ? r.from : a, v]));
       else if (r.kind === 'merge' && at(r.axis) < 0) for (const v of [r.into, ...r.gone]) for (let n = 0; n <= pairs.length; n++) add(id, [...pairs.slice(0, n), [r.axis, v], ...pairs.slice(n)]);
-      else if (r.kind === 'merge' && pairs[at(r.axis)][1] === r.into && !kin.some((k) => coordPairs(k).some(([a, v]) => a === r.axis && v !== r.into))) for (const v of r.gone) add(id, pairs.map(([a, x]) => [a, a === r.axis ? v : x]));
       else if (r.kind === 'move' && Object.entries(r.to).every(([a, v]) => pairs[at(a)]?.[1] === v)) add(id, pairs.flatMap(([a, v]): [string, string][] => (a === r.axis ? [[a, r.from]] : a in r.to ? [] : [[a, v]])));
+      else if (r.kind === 'combine' && at(r.axis) >= 0) add(id, without(at(r.axis)));
     }
-    if (set !== null) for (const [n, [a, v]] of pairs.entries()) if (a !== joined?.axis && !mine.some((r) => r.kind === 'merge' && r.axis === a) && v === (keptAxisValue(id, a, ledger) ?? m.defaults?.[a])) add(id, without(n));
+    for (const [n, [a, v]] of pairs.entries()) if (pairs.length > 1 && v === plan.get(a)) add(id, without(n));
   }
   return all.slice(1);
 };
 type Up = { name?: unknown; type?: unknown; parent?: unknown; children?: readonly { name?: unknown }[]; findAllWithCriteria?(c: { types: string[] }): readonly { name?: unknown }[] };
-const kinOf = (live: Up): string[] => { const s = live.parent as Up; return s.type === 'COMPONENT_SET' ? s.children!.map((c) => String(c.name)) : []; };
 /** Every component's name in the file, read again after two seconds: only a path about to be read back asks. */
 const fileNames = new WeakMap<object, { at: number; names: Set<string> }>();
 /** Does the file still hold a component, or its set, under this earlier name? Throws where it can't say. */
@@ -1377,8 +1394,9 @@ export const withRenamedMains = <B extends Baseline | null | undefined>(stored: 
     const was = stored.inst?.[p];
     if (n.type !== 'INSTANCE' || was === undefined || now.inst?.[p] === undefined || n.turned || !hashDiffers(stored, now, p) || inkDiffers(stored, now, p)) continue;
     const under = [instSignature(n), instTwin(n)].flatMap((s) => (s === null ? [] : [JSON.parse(s) as Record<string, unknown>]));
+    const m = n.mainComponent as Main ?? {}, set = m.parent?.type === 'COMPONENT_SET', here = set ? `${m.parent!.name}/${coordKey(m.name ?? '')}` : m.name;
     try {
-      const live = n.main as Up, is = formerNames(n.mainComponent as Main ?? {}, kinOf(live), ledger).find((w) => under.some((s) => fnv(JSON.stringify({ ...s, main: spelled(w) })) === was) && !stillThere(live, w));
+      const is = formerNames(m, ledger).find((w) => under.some((s) => fnv(JSON.stringify({ ...s, main: spelled(w) })) === was) && landsOn(w, ledger) === here && !stillThere(n.main as Up, w));
       if (is) out = { ...out, inst: { ...out!.inst, [p]: now.inst[p] } } as B;
     } catch { /* the file can't say, so it stays an edit */ }
   }

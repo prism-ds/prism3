@@ -48,12 +48,15 @@ Q-HE5 A).
   waiting current item lost its bar, though the set itself was never written. Read off the whole file, because a set left out of
   the run waits all the same, and again right before the merge. Overwrite for the outer set lets both go. The cost: one edited
   Nav item holds all of Link.
-- **An earlier name isn't enough to clear a variant.** A switch by hand between two variants reproduces the record too, and the first
-  version merged away a nav item somebody had switched to the plain Link. Prism3 renames and merges, so its earlier name is gone from
-  the file; a person switches between variants that are both there. So a name is read back only while nothing in the file has it
-  (`stillThere`), and an option that merges is never taken for one gained since. `class/…` in `test-merged-edits-nested` lists every
-  way a name changes by Prism3's hand, and holds every other switch to read as an edit. The same rule covers two sets made one.
+- **The rule for that works forward, from Prism3's side only.** Two versions of it read the recorded name back and then tried to prove
+  nobody had switched the instance. Each used something from the file (its defaults, its option names), and each merged away a switch
+  by hand: once to the plain Link, once in a Link whose option somebody had renamed. Now `landsOn` works out where Prism3 puts a
+  component it once called by the recorded name, from the rename ledger and today's definition. It counts only where the instance
+  stands exactly there, which is where an untouched one ends, so nothing is lost where they agree. The file can only say no.
+  **What waits now that didn't:** variants around a set a stopped run left half merged, or one not on today's names yet.
+  `class/…` in `test-merged-edits-nested` holds it over every way a name changes, and over sets a person renamed or reordered.
 - **One question for an edit made during a run** (`ownSince`): asked of a set before its own write, and of the sets around it before
-  the ones they nest merge. Two versions of it disagreed, over Overwrite and over an edit no hash holds.
+  the ones they nest merge. Two versions of it disagreed, over Overwrite and over an edit no hash holds. A variant the check had listed is compared whole there
+  too: a switch of what it nests was missed.
 - **The stand-in** now lists the instances other sets nest of a Link variant, so a merge re-points them, and gives a variant
   property its default, as Figma does. Without the first, neither fault could show.

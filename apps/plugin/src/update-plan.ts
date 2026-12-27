@@ -920,12 +920,6 @@ const unlikeTwin = (gone: HostMember, into: HostMember): string[] => {
   };
   return [...a.keys()].filter((p) => a.get(p)!.type !== 'INSTANCE' && look(a.get(p)) !== look(b.get(p)));
 };
-/** #5896: has a nested component of a variant been given another value since the run's check? A property on one side only is one
- *  this run added to the nested set, or took off it. */
-export const retypedSince = (was: AsRead | undefined, snap: SnapNode): boolean => {
-  const now = asRead('', snap).nests;
-  return [...was?.nests ?? []].some(([p, a]) => Object.entries(a.props).some(([k, x]) => { const y = now.get(p)?.props[k]; return !!y && (x.set || y.set) && x.value !== y.value; }));
-};
 /** `ownWork`, read afresh off the live variants, before the update's first write to their set. `late`: the plan whose links
  *  the check found missing from its record (#5984), so they are not read as an edit here either. `since`: how the run's own
  *  check read it, so a nested part already edited on the variant that stays (`other`) is passed over only while nobody has

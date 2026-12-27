@@ -16,7 +16,7 @@
  *   · a layer only the merging one has never compared → `host's own/one`; always counted → `host's own/every layer`;
  *   · the set not refused before it is written (`waitsFor` left out beside `preflight`) → `keep/waits`, `accept/waits`;
  *   · the read inside the run dropped → `during/waits`; its last look alone → the same, for an edit made as the instances are read;
- *   · Overwrite taking what no one was shown (`faceMark` not compared) → `during/edited again`; `retypedSince` dropped → `during/nested`;
+ *   · Overwrite taking what no one was shown (`faceMark` not compared) → `during/edited again`; `changedSince` not asked → `during/nested`;
  *   · its measures and nested parts left in `faceMark` → `overwrite/redrawn since`; `face` left out of the preview hash → `overwrite/noted since`;
  *   · `unlikeTwin` always empty → `doubt/waits`; `builtWith` always true → `accepted earlier, both edited/waits`, always false → `…/merged`;
  *   · `sameNested` always false → `whole run/link`, `split run/link`; `insideOdd` always empty → `inside/…`;
@@ -179,7 +179,7 @@ console.log('edits made after the check, Overwrite included');
   const { member } = await fresh();
   const small = member(SMALL); red(small);
   const nested = below(small).filter((n) => n.type === 'INSTANCE') as any[];
-  during.onSave = () => { small.resize(small.width + 7, small.height); for (const i of nested) { i.name = 'size=medium'; i.fills = []; } };
+  during.onSave = () => { small.resize(small.width + 7, small.height); for (const i of nested) i.resize(i.width + 7, i.height); };
   await run('overwrite');
   ok(nested.length > 0 && merges(small), 'overwrite/redrawn since: what an earlier set of the run redraws in it is no edit, and Overwrite merges it');
 }
