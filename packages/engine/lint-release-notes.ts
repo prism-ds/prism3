@@ -238,7 +238,12 @@ const recordsAt = async (at: string | null): Promise<Recs> => {
   const src = fileAt(at, 'packages/engine/component-renames.ts');
   if (src) {
     const d = mkdtempSync(join(realpathSync(tmpdir()), 'p3-lint-release-'));
-    try { const f = join(d, 'ledger.ts'); writeFileSync(f, src); ledger = [...(((await import(pathToFileURL(f).href)) as { COMPONENT_RENAMES?: Recs['ledger'] }).COMPONENT_RENAMES ?? [])]; }
+    try {
+      const f = join(d, 'ledger.ts'); writeFileSync(f, src);
+      // The one file the ledger imports, beside it (none at a commit older than it). Named here, not read from `release-notes.ts`.
+      const dep = fileAt(at, 'packages/engine/rtl-source-id.ts');
+      if (dep !== null) writeFileSync(join(d, 'rtl-source-id.ts'), dep);
+      ledger = [...(((await import(pathToFileURL(f).href)) as { COMPONENT_RENAMES?: Recs['ledger'] }).COMPONENT_RENAMES ?? [])]; }
     finally { rmSync(d, { recursive: true, force: true }); }
   }
   return {
