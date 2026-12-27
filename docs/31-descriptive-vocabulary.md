@@ -64,6 +64,9 @@ That is the same seam `standardToBrandInput` already draws between a loose input
 adjectives. Harbor's brief opens "Trustworthy, calm, maritime" and only `calm` is a trait — an agent
 maps the other two onto `restrained`. That is the seam working, not a gap in it.
 
+Studio and the plugin have no control for the words (#6715): they arrive in a brand file. Each setting a word fills
+says so on its own control (#6062), and picking a value there overrides it.
+
 ## Where the words came from
 
 Not invented. Read off the three example briefs, which annotate their own mapping. Every trait cites

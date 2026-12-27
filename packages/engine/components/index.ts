@@ -321,7 +321,7 @@ export const componentDefs: readonly ComponentDef[] = [
   menuItem,
   menuGroup,
   menu,
-  // `title` (#2456) — one run of text at a type style, for hosts to nest. Nests nothing; Toast and List.Item nest it.
+  // `title` (#2456) — one run of text at a type style, for hosts to nest. Nests nothing; Toast, List.Item and Banner nest it.
   title,
   // `tooltip` (#4009, owner Q-FL2) — a short label or description on the inverse surface, shown on hover and keyboard
   // focus. It nests nothing; its arrow is a component-owned glyph.
