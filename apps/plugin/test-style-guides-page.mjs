@@ -292,8 +292,8 @@ console.log('\nChosen\'s one list, and the options, saved in the file (Q-DX1 A, 
   await press(page, 'docs-guides-choice-chosen');
   await posted(page, 'doc-settings-save', 1);
   let st = await read(page);
-  ok(canon(st.rows.guides.picks) === canon(['Palettes', 'Dimensions', 'Color', 'Interactive color', 'Fonts (Primitive tokens)', 'Fonts (Semantic tokens)']) && st.rows.guides.picked === 'None chosen yet',
-    `one list: pressing Chosen opens it, a sheet each, two of one name told apart by page (${JSON.stringify(st.rows.guides)})`);
+  ok(canon(st.rows.guides.picks) === canon(['Palettes', 'Dimensions', 'Color', 'Interactive color', 'Fonts', 'Type']) && st.rows.guides.picked === 'None chosen yet',
+    `one list: pressing Chosen opens it, a sheet each, by its title (${JSON.stringify(st.rows.guides)})`);
   await hooks.click(page.locator('[data-p3="docs-guides-pick"][data-id="palettes"]'));
   await posted(page, 'doc-settings-save', 2);
   st = await read(page);
@@ -304,7 +304,7 @@ console.log('\nChosen\'s one list, and the options, saved in the file (Q-DX1 A, 
   await page.locator('[data-p3="docs-guides-find"]').focus();
   await page.keyboard.type('font');
   await settle(page);
-  ok(canon((await read(page)).rows.guides.picks) === canon(['Fonts (Primitive tokens)', 'Fonts (Semantic tokens)']), `one list: the search narrows it (${JSON.stringify((await read(page)).rows.guides.picks)})`);
+  ok(canon((await read(page)).rows.guides.picks) === canon(['Fonts']), `one list: the search narrows it (${JSON.stringify((await read(page)).rows.guides.picks)})`);
   await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
   await posted(page, 'doc-settings-save', 3);
