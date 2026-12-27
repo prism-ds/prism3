@@ -3082,7 +3082,7 @@ section('banner title/… — Banner\'s own title layer goes, so Banner waits wh
   const d = componentDefs.find((x) => x.id === 'banner')!, HOLDS = ['button', 'flush-icon-button', 'link', 'title', ...['info', 'success', 'warning', 'danger'].map((t) => `icon/status-${t}-solid`)];
   const examples = (panel: N): N[] => walk(panel).filter((n) => n.type === 'INSTANCE' && n.name === 'specimen');
   const titleIn = (sp: N): N => walk(sp).find((n) => n.name === 'title')!;
-  const run = async (label: string, edit: (panel: N, p: N) => void, reset?: (panel: N, p: N) => void) => {
+  const run = async (label: string, edit: (panel: N, p: N) => void, reset?: (panel: N, p: N) => void, during?: (panel: N) => void) => {
     const p = page(`↳ banner title ${label}`);
     const { api, sets: [set] } = await buildAll(p, ['banner'], { banner: figmaAnatomySet(bannerOwnText, { swapTarget: SWAP_TARGET }) }, HOLDS);
     for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', ...HOLDS].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24, createInstance: () => mk('INSTANCE', name) }));
@@ -3105,7 +3105,8 @@ section('banner title/… — Banner\'s own title layer goes, so Banner waits wh
     const once = async () => {
       const pre = await previewUpdate(uh, target);
       const furnish = async (def: string) => { rebuilt(); return furnishUpdate(uh, { outcomes: [{ def }] }, target, (s0, id) => drawDocPanel(uh, s0 as unknown as PNode, componentDefs.find((x) => x.id === id)!, { names })); };
-      const res = await applyUpdate(uh as never, uh as never, target, previewHashOf(pre), { furnish });
+      let late = during;
+      const res = await applyUpdate(uh as never, uh as never, target, previewHashOf(pre), { furnish, ...(during ? { stop: () => { late?.(old); late = undefined; return false; } } : {}) } as never);
       rebuilt();
       return { blocked: pre.sets[0].blockers.join('; '), said: res.outcomes[0]?.refused ?? res.refusedAll ?? '', titled: titled() };
     };
@@ -3136,6 +3137,11 @@ section('banner title/… — Banner\'s own title layer goes, so Banner waits wh
   {
     const x = await run('a line alone', (o) => { walk(o).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!.characters = 'Our own line.'; });
     ok(x.runs[0].titled === 10 && x.runs[0].said === '' && x.all.length === 2 && x.old.name === 'Banner usage (edited)' && texts(x.old).includes('Our own line.'), 'banner title/a line alone: Prism3 types nothing on an example, so a sheet with another line edited is set aside with that line, and Banner is updated', what(x));
+  }
+  {
+    // Edited once the check has read the sheet, before Banner is written. Mutation: the read in `applyUpdate` dropped → this arm.
+    const x = await run('while it starts', () => undefined, undefined, (o) => { titleIn(examples(o)[0]).characters = 'Our own title'; });
+    ok(x.runs[0].blocked === '' && x.runs[0].said.includes('on the banners in "Banner usage". ') && x.runs[1].titled === 0 && titleIn(examples(x.old)[0]).characters === 'Our own title', 'banner title/while it starts: an edit made after the check holds Banner too, and stays', what(x));
   }
   {
     // A sheet set aside earlier, and a copy on another frame's tag: each is read, and the copy is named as one with its page.
