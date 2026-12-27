@@ -600,9 +600,10 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'saved-input': case 'kept-edits': case 'edits-kept': case 'version-saved':
       return s;
     case 'docs-state': {
-      // An answer older than the one held is dropped. While a write holds the file it reads nothing, so the last one stands.
+      // An answer older than the one held is dropped. While a write holds the file it reads nothing, so the last one stands; with
+      // none yet, the rows go on reading, and the host answers once the write is over.
       const was = s.docsState;
-      if ((was && m.seq < was.seq) || (m.busy && was)) return s;
+      if ((was && m.seq < was.seq) || m.busy) return s;
       return { ...s, docsState: { seq: m.seq, state: m.state ?? was?.state ?? null, error: m.error } };
     }
     case 'doc-settings':

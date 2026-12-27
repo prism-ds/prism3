@@ -1233,6 +1233,11 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'build-components', def: 'spinner' });
   const during = await state();
   ok(during?.busy === true && during.state === null, `state: during a run: it says the file is held, and reads nothing (${JSON.stringify(during)})`);
+  // The run posts nothing that has the panel ask again on its own, so the host sends the answer it owes. (mutation:
+  // `docsAgain` dropped from `guarded` → `state: after a run`)
+  const t0 = Date.now(), owed = (m: any): boolean => m?.type === 'docs-state' && m.seq === stateSeq && !!m.state;
+  while (!posted.some(owed) && Date.now() - t0 < 60_000) await new Promise((res) => realTimeout(res, 2));
+  ok(posted.some(owed), 'state: after a run: the answer it put off is sent, with nothing asked again');
 }
 
 console.log(failed ? `\n\u274c ${failed} FAILED \u2014 ${executed} assertions executed` : `\n\u2705 ALL PASS \u2014 ${executed} assertions executed`);

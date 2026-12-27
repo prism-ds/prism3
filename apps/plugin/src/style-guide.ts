@@ -44,6 +44,7 @@ import { LOOK_KEY, SHEET_GAP, columnSets, columnWidth, asWritten, contrastLine, 
 import type { NotKept } from './style-guide-notes';
 import { within } from './agent-writes';
 import { realYield } from './write-components';
+import { pacer } from './pace';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
 import type { YieldFn } from './write-components';
 
@@ -1766,11 +1767,45 @@ export const SKIP_REASON = (t: { page: string }, reason: 'no-page' | 'no-cells')
   : `this file has no ${t.page.replace(/^↳\s*/, '')} page, and Set up file adds it`;
 
 
+/** How a catalog read shares the thread (#4882). `tick` is offered after each variable and style, and throws to end the read;
+ *  `turns` counts the hand-backs taken, so a read made in one turn is known to be whole. */
+export interface CatalogPace { readonly tick: () => Promise<void>; readonly turns: () => number }
+export const catalogPace = (yieldTo: YieldFn = realYield, check?: () => void): CatalogPace => {
+  let n = 0;
+  const paced = pacer(async () => { n++; await yieldTo(); });
+  return { turns: () => n, tick: async () => { await paced(); check?.(); } };
+};
+/** How many paced reads may each find the file changed before it is read in one turn instead. */
+const CATALOG_READS = 4;
+
 /** Read the file's collections, variables and text styles into the plan's catalog, keeping the host objects by id.
  *  Every variable, not only COLOR: phase 2 reads FLOAT and STRING ones (the #146 lesson — a type-filtered fetch
- *  misses the font family and size variables). The effect and paint styles too (#2353 batch 2a), when asked for. */
+ *  misses the font family and size variables). The effect and paint styles too (#2353 batch 2a), when asked for.
+ *
+ *  #4882: PACED, AND NEVER TORN. A full theme is about 16,000 host reads, so with `pace` the thread is handed back between
+ *  batches, and a person can change a variable between two of them. Figma reports no event for that. So a read that handed
+ *  the thread back is made again, and stands only when both hold the same: nothing changed from the end of the first to the
+ *  start of the second, so it is the file as it was then. If they differ, the later one is checked by another, up to
+ *  `CATALOG_READS`; a file still changing then is read in one turn, which holds the thread but can't be torn. A variable
+ *  deleted between batches throws as it is read, and counts as a change. */
 export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?: () => Promise<readonly unknown[]>,
-  styles: { effect?: () => Promise<readonly unknown[]>; paint?: () => Promise<readonly unknown[]>; grid?: () => Promise<readonly unknown[]>; animation?: () => Promise<readonly unknown[]> } = {}): Promise<{ catalog: SgCatalog; collectionById: Map<string, unknown>; variableById: Map<string, unknown> }> => {
+  styles: Parameters<typeof readCatalogOnce>[2] = {}, pace?: CatalogPace): ReturnType<typeof readCatalogOnce> => {
+  let ended = false, was: string | null = null;
+  const tick = async (): Promise<void> => { try { await pace!.tick(); } catch (e) { ended = true; throw e; } };
+  for (let i = 0; pace && i < CATALOG_READS; i++) {
+    const from = pace.turns();
+    try {
+      const read = await readCatalogOnce(vars, textStyles, styles, tick);
+      if (pace.turns() === from) return read;
+      const now = JSON.stringify(read.catalog);
+      if (now === was) return read;
+      was = now;
+    } catch (e) { if (ended) throw e; was = null; }
+  }
+  return readCatalogOnce(vars, textStyles, styles);
+};
+const readCatalogOnce = async (vars: StyleGuideApi['variables'], textStyles?: () => Promise<readonly unknown[]>,
+  styles: { effect?: () => Promise<readonly unknown[]>; paint?: () => Promise<readonly unknown[]>; grid?: () => Promise<readonly unknown[]>; animation?: () => Promise<readonly unknown[]> } = {}, tick?: () => Promise<void>): Promise<{ catalog: SgCatalog; collectionById: Map<string, unknown>; variableById: Map<string, unknown> }> => {
   const cols = (await vars.getLocalVariableCollectionsAsync()) as readonly (SgCollection & { id: string })[];
   const vs = (await vars.getLocalVariablesAsync()) as readonly (SgVariable & { hiddenFromPublishing?: boolean })[];
   const ts = (textStyles ? await textStyles() : []) as readonly SgTextStyle[];
@@ -1778,39 +1813,47 @@ export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?:
   const ps = (styles.paint ? await styles.paint() : []) as readonly SgPaintStyle[];
   const gs = (styles.grid ? await styles.grid() : []) as readonly SgGridStyle[];
   const as = (styles.animation ? await styles.animation() : []) as readonly { id: string; name: string; description?: string; animationEntries?: readonly { styleId?: string; name: string; props?: Readonly<Record<string, unknown>> }[]; getSharedPluginData?(ns: string, key: string): string }[];
+  // With no `tick` nothing below waits, so the whole of it is one turn.
+  const each = async <T, R>(xs: readonly T[], read: (x: T) => R): Promise<R[]> => { const out: R[] = []; for (const x of xs) { out.push(read(x)); if (tick) await tick(); } return out; };
+  const hidden: { variableCollectionId: string; hiddenFromPublishing?: boolean }[] = [];
+  const variables = await each(vs, (v) => {
+    const scopes = v.scopes, row = { id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, valuesByMode: v.valuesByMode, scopes: scopes ? [...scopes] : undefined };
+    hidden.push({ variableCollectionId: row.variableCollectionId, hiddenFromPublishing: v.hiddenFromPublishing });
+    return row;
+  });
+  const collections = await each(cols, (c) => { const row = { id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId }; return { ...row, ...(isBrandLayer(row, hidden) ? { internal: true as const } : {}) }; });
   const catalog: SgCatalog = {
-    collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId, ...(isBrandLayer(c, vs) ? { internal: true as const } : {}) })),
-    variables: vs.map((v) => ({ id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, valuesByMode: v.valuesByMode, scopes: v.scopes ? [...v.scopes] : undefined })),
-    textStyles: ts.map((t) => ({
+    collections, variables,
+    textStyles: await each(ts, (t) => ({
       id: t.id, name: t.name, description: t.description, fontName: { family: t.fontName?.family, style: t.fontName?.style }, fontSize: t.fontSize,
       lineHeight: t.lineHeight, letterSpacing: t.letterSpacing, paragraphSpacing: t.paragraphSpacing, textDecoration: t.textDecoration, boundVariables: t.boundVariables,
     })),
-    effectStyles: es.map((t) => ({
+    effectStyles: await each(es, (t) => ({
       id: t.id, name: t.name, description: t.description,
       effects: (t.effects ?? []).map((e) => ({ type: e.type, color: e.color, offset: e.offset, radius: e.radius, spread: e.spread, visible: e.visible })),
     })),
-    paintStyles: ps.map((t) => ({
+    paintStyles: await each(ps, (t) => ({
       id: t.id, name: t.name, description: t.description,
       paints: (t.paints ?? []).map((p) => ({ type: p.type, gradientStops: p.gradientStops?.map((st) => ({ position: st.position, color: st.color, boundVariables: st.boundVariables })) })),
     })),
-    gridStyles: gs.map((t) => ({
+    gridStyles: await each(gs, (t) => ({
       id: t.id, name: t.name, description: t.description,
       layoutGrids: (t.layoutGrids ?? []).map((g) => ({ pattern: g.pattern, count: g.count, gutterSize: g.gutterSize, offset: g.offset, color: g.color })),
     })),
-    animationStyles: as.map((t) => {
+    animationStyles: await each(as, (t) => {
       // What the style doesn't carry yet, as the animation writer stamps it (#4608 review, finding 3).
       let notCarried: string[] = [];
       try { const raw = t.getSharedPluginData?.('prism3', 'animation-not-carried'); if (raw) notCarried = JSON.parse(raw) as string[]; } catch { /* unreadable: none said */ }
       return { id: t.id, name: t.name, description: t.description, entries: (t.animationEntries ?? []).map(animationKindLabel), ...(notCarried.length ? { notCarried } : {}) };
     }),
   };
-  return { catalog: latinOf(catalog), collectionById: new Map(cols.map((c) => [c.id, c])), variableById: new Map(vs.map((v) => [v.id, v])) };
+  return { catalog: latinOf(catalog), collectionById: new Map(collections.map((c, i) => [c.id, cols[i]])), variableById: new Map(variables.map((v, i) => [v.id, vs[i]])) };
 };
 
-/** The file's catalog, with every kind of style this host has a read for. */
-const catalogOf = (api: StyleGuideApi): ReturnType<typeof readCatalog> => readCatalog(api.variables, api.getLocalTextStylesAsync?.bind(api), {
+/** The file's catalog, with every kind of style this host has a read for, handing the thread back as it reads. */
+const catalogOf = (api: StyleGuideApi, yieldTo?: YieldFn): ReturnType<typeof readCatalog> => readCatalog(api.variables, api.getLocalTextStylesAsync?.bind(api), {
   effect: api.getLocalEffectStylesAsync?.bind(api), paint: api.getLocalPaintStylesAsync?.bind(api), grid: api.getLocalGridStylesAsync?.bind(api), animation: api.getLocalCustomAnimationStylesAsync?.bind(api),
-});
+}, catalogPace(yieldTo));
 
 const fontKeyOf = (f: { family: string; style: string }): string => `${f.family} ${f.style}`;
 const PLACEHOLDER_PAINT = { type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0, g: 0, b: 0 } };
@@ -2595,7 +2638,7 @@ export const relocateTables = async (api: { root: { readonly children: readonly 
 export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | null, options: StyleGuideOptions = {}, run: StyleGuideRun = {}): Promise<StyleGuideResult> => {
   const yieldTo = run.yieldTo ?? realYield;
   await api.loadAllPagesAsync();
-  const { catalog, collectionById, variableById } = await catalogOf(api);
+  const { catalog, collectionById, variableById } = await catalogOf(api, yieldTo);
   const plan = planStyleGuide(catalog, contract, options);
   const misses: string[] = [];
   const out: TableOutcome[] = [];

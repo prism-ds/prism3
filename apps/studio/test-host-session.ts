@@ -524,6 +524,8 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(same(a.next.docsState, { seq: 2, state, error: null }) && same(a.topics, ['host:docstate']), 'docs-state: it lands in its slot and moves only its own topic');
   const held = step(a.next, { kind: 'docs-state', seq: 3, state: null, busy: true, error: null });
   ok(held.next === a.next && same(held.topics, []), 'docs-state: held: while a write holds the file the last answer stands');
+  const first = step(init, { kind: 'docs-state', seq: 1, state: null, busy: true, error: null });
+  ok(first.next === init && same(first.topics, []), 'docs-state: held first: a busy answer before any other is not kept, so no row says the file could not be read');
   ok(step(a.next, { kind: 'docs-state', seq: 1, state: { ...state, cover: { ...row, drawn: [] } }, busy: false, error: null }).next === a.next, 'docs-state: late: an older answer is dropped');
   const failed = step(a.next, { kind: 'docs-state', seq: 4, state: null, busy: false, error: 'no read' });
   ok(same(failed.next.docsState, { seq: 4, state, error: 'no read' }), 'docs-state: a failed read keeps the last answer, with why');
