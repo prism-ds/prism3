@@ -220,12 +220,13 @@ const knotsOf = (opts: RampOpts, extras: Anchor[], labelOf: (o: OKLCH) => string
       knots.push({ i: i500, L: L500 });
     }
     // 050 sits at the lightness its name says, CIE L* 95 (#3928, owner Q-VB2 B), and the steps after it space out evenly to
-    // the next knot. A base color on 025 that is itself nearer 050's lightness would make the two steps one color, so
-    // there 050 stays on the even line from 025.
+    // the next knot. It gives way to a base color it would not fit beside: one on 025 that is itself nearer 050's lightness,
+    // which would make the two steps one color, or one on a later step that is lighter than 050.
     const i050 = STEP_NUMS.indexOf(50);
-    const baseTaken = ai === 0 && snapStep(lstar(oklchToRgb(anchor!.oklch))) === 50;
-    if (i050 !== ai && !pinned.has(i050) && !baseTaken)
-      knots.push({ i: i050, L: solveLForLuminance(yOfLstar(targetOf(50)), hue, cFor, lMax, lMin) });
+    if (i050 !== ai && !pinned.has(i050)) {
+      const L050 = solveLForLuminance(yOfLstar(targetOf(50)), hue, cFor, lMax, lMin);
+      if (!anchor || (ai === 0 ? snapStep(lstar(oklchToRgb(anchor.oklch))) !== 50 : anchor.oklch.l < L050)) knots.push({ i: i050, L: L050 });
+    }
   }
   return [...knots].sort((a, b) => a.i - b.i);
 };
