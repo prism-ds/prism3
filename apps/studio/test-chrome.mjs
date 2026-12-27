@@ -22827,6 +22827,11 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-check-request'), null, { timeout: 5000 }).catch(() => {});
       await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+      // Theme's untick above is kept through the close (#6631), so it's ticked first, for the toggle under test to untick.
+      await hooks.click(itemToggle(page, 'theme'));
+      await postMsg(page, FILE);
+      await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
+      await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(itemToggle(page, 'theme'));
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
@@ -24102,6 +24107,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     // #5198 slice 4: the master, pressed while every row is checked, holds every one, and Remove has nothing to take.
     step = 'Clean up, the master';
     await page.keyboard.press('Escape');
+    await settle(page);
+    // Its own brand: the rows held above are kept through a close (#6631).
+    await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: 'clean-master' } });
     await settle(page);
     await hooks.click(page.locator('[data-p3="update-file"]'));
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
