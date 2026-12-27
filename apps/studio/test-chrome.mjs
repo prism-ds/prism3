@@ -15884,6 +15884,13 @@ for (const { w, h } of WIDTHS) {
             `${where}: #5068 a stored brand with only caption in its link list loads, and the strip names the change with a Close (${JSON.stringify({ ...ll, line: ll.line.slice(0, 120) })})`);
           await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          // #4165: a brand saved with its own resting link color, under the old name, loads with it, and nothing is said, since
+          // nothing looks different. Mutation: `main.ts` taking a repaired brand only when there is a line to show → this fails.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'old-link-name', overrides: { light: { 'text.link.default': { palette: 'neutral', step: '900' } } } });
+          await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').includes('old-link-name'), null, { timeout: 5000 }).catch(() => {});
+          await goPlace(page, 'color-interactive');
+          const ol = await page.evaluate(() => ({ pick: document.querySelector('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="text.link.rest"]')?.textContent ?? null, quiet: document.querySelector('[data-p3="error-bar"]')?.hidden ?? null }));
+          ok(ol.pick?.includes('Neutral 900') && ol.quiet === true, `${where}: #4165 a color saved for a resting link under its old name shows on the link's row, with no note (${JSON.stringify(ol)})`);
           // #5729: a brand stored with an icon name #5131 removed loads, and the strip names the move and what saves it.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-icons', overrides: undefined, icons: { map: { home: 'eye' } } });
           await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
