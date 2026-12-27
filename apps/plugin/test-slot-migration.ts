@@ -294,6 +294,7 @@ const world = async (oldDef: ComponentDef, newPlans: AnatomyPlan[], extra: { com
   const all = [...oldPlans, ...newPlans];
   const page: Page = { children: [] };
   const api = makeShim({
+    compTexts: { button: { label: 'Label' } },   // Banner colors the one text in it (#3038)
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],

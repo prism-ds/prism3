@@ -294,6 +294,11 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
     const id = first?.boundVariables?.color?.id;
     return typeof id === 'string' ? ports.varName(id) : null;
   };
+  /** The color of the words inside an instance, where the host wrote one (#3038). */
+  const wordsInk = (n: HostNode): string | null => {
+    const texts = (n as { findAll?: (f: (x: HostNode) => boolean) => HostNode[] }).findAll?.((x) => String(x.type) === 'TEXT') ?? [];
+    return texts.map((t) => paintVar(t.fills)).find((v) => v !== null) ?? null;
+  };
   /** The ink on the first VECTOR inside an instance: another component's insides, which the walk does not enter. */
   const instanceInk = (n: HostNode): string | null => {
     const findAll = (n as { findAll?: (f: (x: HostNode) => boolean) => HostNode[] }).findAll;
@@ -464,7 +469,7 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
     for (const [k, t] of [['fill', want.fill], ['ink', want.ink], ['stroke', want.stroke]] as const) {
       if (!t) continue;
       facts.claimed++;
-      const host = paintVar(k === 'stroke' ? n.strokes : n.fills);
+      const host = k === 'ink' && String(n.type) === 'INSTANCE' ? wordsInk(n) : paintVar(k === 'stroke' ? n.strokes : n.fills);
       if (!varIs(host, t)) miss(h.name, part.part, k, t, `host ${k === 'stroke' ? 'strokes' : 'fills'} ${host}`);
     }
     // A drawn glyph's fill is on the geometry the importer made inside it; an instance's is on the VECTORs inside
