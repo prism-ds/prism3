@@ -913,6 +913,11 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   const tookNone = (await posts('brand-taken')).length;
   ok(JSON.stringify(un) === JSON.stringify(['Cancel', 'Replace it']) && still === v1 && tookNone === 0, `#6009 panel: an unreadable brand loads nothing, and the choice stays without Load (${JSON.stringify(un)}, slider ${v1} → ${still}, ${tookNone} taken)`);
   if (un.length) await hooks.click(page.locator('[data-p3="brand-moved-cancel"]'));
+  await post(page, { ...REFUSED, brandMoved: { loadable: false, variables: true } });
+  await page.waitForSelector(DLG, { timeout: 4000 }).catch(() => {});
+  const vm = await page.evaluate((sel) => ({ text: document.querySelector(sel)?.textContent ?? '', b: [...document.querySelectorAll(`${sel} .p3-bardlg-foot button`)].map((x) => x.textContent) }), DLG);
+  ok(JSON.stringify(vm.b) === JSON.stringify(['Cancel', 'Replace it']) && vm.text.includes("in the file's variables") && !vm.text.includes("can't read"), `#6009 panel: a change only the variables show says so, and offers no Load (${JSON.stringify(vm.b)}, "${vm.text.slice(0, 160)}")`);
+  if (vm.b.length) await hooks.click(page.locator('[data-p3="brand-moved-cancel"]'));
   await post(page, REFUSED);
   await hooks.click(page.locator('[data-p3="brand-moved-load"]'));
   await post(page, { type: 'saved-input', input: TEAM, sent: 7 });

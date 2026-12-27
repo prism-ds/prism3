@@ -26,8 +26,9 @@ import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugi
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
-/** #6009: a refused apply whose file holds another brand by now; `loadable` when this build can read that one. */
-export type BrandMoved = { readonly loadable: boolean };
+/** #6009: a refused apply whose file holds another brand by now; `loadable` when this build can read that one, `variables`
+ *  when only the file's variables show the change, so there is no brand to load. */
+export type BrandMoved = { readonly loadable: boolean; readonly variables?: true };
 /** The person's choice for each collision, by key (#1909, Q112 A). */
 export type CollisionChoices = Readonly<Record<string, 'skip' | 'rename'>>;
 
@@ -745,7 +746,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
     return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null,
-      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}) };
+      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true, ...((m.brandMoved as { variables?: unknown }).variables === true ? { variables: true as const } : {}) } : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.

@@ -606,8 +606,9 @@ export type MainToUi =
      *  asks the earlier list again. Absent when the apply used none. */
     chosen?: Record<string, 'skip' | 'rename'>;
     /** #6009: refused because the file's brand changed since this panel last read or wrote it, so the panel can offer to
-     *  load that brand (`loadable`: this build can read it) or replace it. The panel's refusal only. */
-    brandMoved?: { loadable: boolean } }
+     *  load that brand (`loadable`: this build can read it) or replace it. The panel's refusal only. `variables`: the
+     *  variables moved and the saved brand didn't, so there is no brand to load. */
+    brandMoved?: { loadable: boolean; variables?: true } }
   /** #3394: the agent link's `set-override`. `preview`: a `confirm: false` call, which writes nothing (`ok` when no change is
    *  refused). Otherwise a write, `applied` when the Theme write ran and stored the brand. Its own kind and its own Activity
    *  row, "Color override" (Q3394.7 A), never Theme's `apply-result`. `lines`: one per change, before → after, or one per

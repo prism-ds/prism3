@@ -5,19 +5,20 @@
  *
  * The panel reads the file's brand once, as it opens. When a teammate or an agent then wrote another one, the next Update
  * file wrote the panel's old brand over it and answered "✓ applied". Now `main.ts` keeps the brand the FILE held when this
- * panel last read or wrote it. A Theme write from the panel stops when the file holds another one, before the version is
+ * panel last read or wrote it, and the values its variables had. A Theme write from the panel stops when the file holds another one, before the version is
  * saved and again before the first write, and the panel offers to load the file's brand or replace it. An agent's
  * `apply-theme` is refused while the panel has unsaved edits, and sends the panel its brand once written.
  *
  * THE HOST is the shared file model (`file-shim.ts`). The teammate is `runApplyTheme` run straight on that model, which is
  * what a second person's copy of Prism3 does to the file, with nothing said to this panel. The agent goes through the
- * plugin's own dispatcher, over the panel's bridge message.
+ * plugin's own dispatcher, over the panel's bridge message. In Figma a second window's variables were there and its saved brand
+ * was not, as far as this panel could tell, so `otherWindow` in the shim holds the root's data back.
  *
  * INDEPENDENCE (docs/34): what the file holds is read from its shared data and its variables, never from the plugin's
  * verdict. The hues are typed here.
  *
  * Mutations this fails by name:
- *   · `stopIfMoved(sink)` dropped from the start of `applyTheme` AND from its `beforeWrite` → `#6009 teammate/stopped`;
+ *   · `stopTheme` dropped from the start of `applyTheme` AND from its `beforeWrite` → `#6009 teammate/stopped`;
  *   · dropped from `beforeWrite` alone → `#6009 moved during the version/stopped`;
  *   · the panel's brand compared in place of the file's last-read one → `#6009 import/written`;
  *   · `replace` not reading the brand the panel was told about → `#6009 replace/moved again`;
@@ -25,6 +26,8 @@
  *   · the `restore-input` after an agent's write dropped → `#6009 agent/panel is sent the brand`;
  *   · the brand marked known when it is sent, not when the panel takes it → `#6009 load/not taken`, `#6009 agent/not taken`;
  *   · an answer to any number counted, not only the last brand sent → `#6009 load/late answer`;
+ *   · the file's variables not compared (`valuesMoved` false) → `#6009 other window/stopped`;
+ *   · the colors not held against the record at open (`recordAgrees` true) → `#6009 other window/opened after`;
  *   · a file that already holds the brand being written stopped too → `#6009 same brand/written`;
  *   · a stop's answer sent as a run that failed part-way → `#6009 #5828 moved during the version/modes`.
  */
@@ -174,8 +177,52 @@ file.root.setSharedPluginData(NS, 'brandInput', JSON.stringify({ v: 9999, input:
 const r9 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
 ok(r9?.ok === false && r9?.brandMoved?.loadable === false && !/Load the file/.test(r9.summary), `#6009 unreadable/not loadable: a changed brand this build can't read stops too, with no offer to load it (${r9?.ok}, ${JSON.stringify(r9?.brandMoved)})`);
 file.root.setSharedPluginData(NS, 'brandInput', '');
+const r9b = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+ok(r9b?.ok === false && r9b?.brandMoved?.variables === true, `#6009 no brand/variables moved: with no saved brand, variables someone else wrote are still theirs, so it asks (${r9b?.ok}, ${JSON.stringify(r9b?.brandMoved)})`);
+await send({ type: 'apply-theme', input: withHue(312), replace: true }, 'apply-result');
+file.root.setSharedPluginData(NS, 'brandInput', '');
 const r10 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
 ok(good !== '' && r10?.ok === true && hueIn(held()) === 312, `#6009 no brand/written: a file whose brand is gone holds nothing to replace, so the panel's applies (${r10?.ok}, hue ${hueIn(held())})`);
+
+/* ── another window, whose saved brand has not reached this one (the live check at d5308b9b) ── */
+console.log('\nanother window writes a brand, and only its variables reach this one');
+const inWindow = async (h: number): Promise<{ deliver(): void }> => {
+  const w = file.otherWindow();
+  const r = await runApplyTheme(withHue(h), w.host as any);
+  if (!r.guarded.ok || hueIn(storedInput(w.host.root)) !== h) throw new Error('premise: the other window wrote its brand');
+  return w;
+};
+const kept312 = hueIn(held());
+const other2 = await inWindow(140);
+const theirs = values();
+versions = 0;
+const w1 = await send({ type: 'apply-theme', input: withHue(312, { density: 'compact' }) }, 'apply-result');
+ok(kept312 === 312 && hueIn(held()) === 312 && w1?.ok === false && values() === theirs && versions === 0,
+  `#6009 other window/stopped: with the saved brand here still the old one, the variables show the change, and nothing is written over them (${w1?.ok}, "${w1?.headline}", ${versions} versions)`);
+ok(w1?.brandMoved?.loadable === false && w1?.brandMoved?.variables === true && !/Load the file/.test(String(w1?.summary)),
+  `#6009 other window/not offered to load: the saved brand here is the old one (${JSON.stringify(w1?.brandMoved)})`);
+const stale = await send({ type: 'saved-input-request' }, 'saved-input');
+toMain({ type: 'brand-taken', sent: stale?.sent });
+const w2 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+ok(hueIn(stale?.input) === 312 && w2?.ok === false && values() === theirs, `#6009 other window/reset: Reset to the old saved brand does not make the other window's variables known (${w2?.ok})`);
+toMain({ type: 'ui-ready' });
+await until(() => posted.find((m) => m?.type === 'restore-input'));
+const w3 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+ok(w3?.ok === false && values() === theirs, `#6009 other window/opened after: a panel opened on the old saved brand beside the new variables asks too (${w3?.ok})`);
+other2.deliver();
+const w4 = await send({ type: 'apply-theme', input: withHue(312) }, 'apply-result');
+ok(w4?.ok === false && w4?.brandMoved?.loadable === true, `#6009 other window/arrived: once the saved brand is here, it can be loaded (${JSON.stringify(w4?.brandMoved)})`);
+const w5 = await send({ type: 'apply-theme', input: withHue(312), replace: true }, 'apply-result');
+ok(w5?.ok === true && hueIn(held()) === 312, `#6009 other window/replace: Replace it writes the panel's brand (${w5?.ok}, hue ${hueIn(held())})`);
+await inWindow(150);
+const w6 = await send({ type: 'apply-theme', input: withHue(313) }, 'apply-result');
+const w7 = await send({ type: 'apply-theme', input: withHue(313), replace: true }, 'apply-result');
+const w8 = await send({ type: 'apply-theme', input: withHue(314) }, 'apply-result');
+ok(w6?.ok === false && w7?.ok === true && w8?.ok === true && hueIn(held()) === 314, `#6009 other window/replace unread: Replace works with no saved brand to go by, and the next write does not ask (${w6?.ok}, ${w7?.ok}, ${w8?.ok}, hue ${hueIn(held())})`);
+onVersion = async () => { await inWindow(160); };
+const w9 = await send({ type: 'apply-theme', input: withHue(315) }, 'apply-result');
+ok(w9?.ok === false && !('modes' in w9) && w9?.brandMoved?.variables === true, `#6009 other window/during the version: variables that arrive while the version saves stop the write (${w9?.ok})`);
+await send({ type: 'apply-theme', input: withHue(312), replace: true }, 'apply-result');
 
 /* ── an agent ── */
 console.log('\nan agent applies a theme while the panel is open');

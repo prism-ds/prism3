@@ -89,6 +89,8 @@ ok(same(withEarlier(null, mixed), mixed), 'the review of #3518: with none alread
 // ── #6009: the file's brand changed, on the same wire and in the same session ──
 const moved = wire({ brandMoved: { loadable: true } });
 ok(!!moved && moved.kind === 'apply-result' && same(moved.brandMoved, { loadable: true }) && same(reduce(initialHostSession(), moved).brandMoved, { loadable: true }), '#6009 wire: a refusal that says the file\'s brand changed opens the choice');
+const vars = wire({ brandMoved: { loadable: false, variables: true } });
+ok(vars?.kind === 'apply-result' && same(vars.brandMoved, { loadable: false, variables: true }), '#6009 wire: a change only the variables show arrives as one');
 const odd = wire({ brandMoved: 'yes' }), oddLoad = wire({ brandMoved: { loadable: 'yes' } });
 ok(odd?.kind === 'apply-result' && odd.brandMoved === null && oddLoad?.kind === 'apply-result' && same(oddLoad.brandMoved, { loadable: false }), '#6009 wire: a malformed one opens nothing, and only `true` offers Load');
 const landed = toHostMessage({ pluginMessage: { type: 'apply-result', ok: true, headline: '✓', summary: 's', lines: ['s'], brandMoved: { loadable: true } } })!;
