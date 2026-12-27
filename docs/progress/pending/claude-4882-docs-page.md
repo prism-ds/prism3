@@ -18,3 +18,11 @@ The style guides' tree, kinds, collection filter and "Add N tables to file" are 
 **Arms retired, each with what it held.** In `test-style-guides-page.mjs`: #2155 (the fixed Mode select), #2561 (the verdict pill), #3553 Q-UI5 (the kinds' summary), #4809 (the panels add) and #5404 (no field for a typed title). None of those controls exist now. The Chosen list, the choice and the options have their own arms.
 
 **From #6345's review.** The strip's "Adding sets" is "Adding components", and the Queue's own step is "Update components in place", so every step uses the same word.
+
+**Ported onto a later `main`.** `main` had moved the same files, so three things were carried into the new page rather than the old one:
+- **A pick from an out-of-date panel keeps another's (#5948).** It was guarded on "Add ... to file", which is gone. A sheet picked under Chosen now sends the list the panel knew beside the one it holds, and the host reads what the list gained off the list, since a pick queues nothing.
+- **The "Type" sheet** is what `main` now calls the text styles' sheet, so no two sheets share a title. The page still tells two apart by page if they ever do.
+- **#6330's arm retired.** It held that the sticky add bar never covered the focused control, and there is no bar now. PR 4 puts Update file at the foot and owes the rule again.
+
+`docs/superpowers/notes/4882-docs-page/` holds the pictures: `main`'s four tabs beside the one page, at 1280 and 380, light and dark.
+
