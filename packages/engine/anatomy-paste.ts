@@ -862,7 +862,8 @@ ${PLACEMENT_SLOT}
   // loop bind the SINGLE nominal dimension — Figma derives the other axis from the lock. Ordered after
   // layoutMode and before the bind loop for that reason: a lock captured from the resized box, and a
   // single dimension bound afterward, so there is no second binding for the lock to evict.
-  /*<ASPECT*/if(n.aspectRatio){node.resize(n.aspectRatio,1);node.lockAspectRatio();}
+  // A root built at a set width and height (#4392) already has its proportion, and binds neither: locked as it stands.
+  /*<ASPECT*/if(n.aspectRatio){if(!n.placementHeight)node.resize(n.aspectRatio,1);node.lockAspectRatio();}
   // A HOSTED INSTANCE'S OWN PROPORTION (#2343 PR 2): the main's ratio, locked, before the height binds.
   if(n.aspectLock){const m=await node.getMainComponentAsync();if(m&&m.height){node.resize(m.width/m.height,1);node.lockAspectRatio();}else misses.push(n.name+'.aspectLock -> no main component to read a proportion from');}/*ASPECT>*/
   // \`wrote\` is what was ACTUALLY set, which is not the same as what the plan declared — a name that
