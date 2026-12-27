@@ -2128,7 +2128,7 @@ const pageViews = (found: readonly PageSet[], reach: PanelReach = 0) => {
 };
 
 /** Why a set waits when its check threw (#6758). DRAFT. */
-const unreadWhy = (e: unknown): string => `It waits, because Prism3 couldn't read all of it (${failureDetail(e)})`;
+const unreadWhy = (e: unknown): string => `It waits, because Prism3 couldn't read it (${failureDetail(e)})`;
 
 /** The component name a target's set goes by: its def's first plan's, else the def id. */
 const targetName = (t: UpdateTarget): string => t.plans[0]?.component ?? t.def;

@@ -89,14 +89,14 @@ ok(j(overrideTypes([{ get type() { throw new Error('no'); } }])) === '["UNKNOWN"
 {
   const bad = await sheet('Broken usage', strings(...LINKED), (f, text) => unreadable(text, 'name'));
   const r = await read(bad, await sheet('Tag usage', strings('SEMANTIC_WEIGHT')));
-  ok(!r.error && r.item?.blocked === true && r.why.includes(`It waits, because Prism3 couldn't read "Broken usage" (Error: in get_name: not now)`), `sheet unread/named: List item waits, with the sheet and the reason (${r.error || r.why})`);
+  ok(!r.error && r.item?.blocked === true && r.why.includes(`It waits for "Broken usage", because Prism3 couldn't read it (Error: in get_name: not now)`), `sheet unread/named: List item waits, with the sheet and the reason (${r.error || r.why})`);
   ok(r.tag?.blocked === false && r.why.includes(EDITED), `sheet unread/others still read: the edited sheet beside it is named too, and Tag is checked (${r.why})`);
 }
 {
   const m = set('tag').children[3];
   const id = m.id; unreadable(m, 'id');
   const r = await read();
-  ok(!r.error && r.refused === j([{ def: 'tag', reason: `It waits, because Prism3 couldn't read all of it (Error: in get_id: not now)` }]) && !r.tag, `set unread/named: Tag waits, with its reason (${r.error || r.refused})`);
+  ok(!r.error && r.refused === j([{ def: 'tag', reason: `It waits, because Prism3 couldn't read it (Error: in get_id: not now)` }]) && !r.tag, `set unread/named: Tag waits, with its reason (${r.error || r.refused})`);
   ok(r.item?.blocked === false && r.item?.update === 12, `set unread/the rest: List item is checked as ever (${j(r.item)})`);
   Object.defineProperty(m, 'id', { configurable: true, enumerable: true, writable: true, value: id });
 }
@@ -108,7 +108,7 @@ ok(j(overrideTypes([{ get type() { throw new Error('no'); } }])) === '["UNKNOWN"
   ok(!r.error && !r.tag && r.c.sets.length === 1 && JSON.parse(r.refused).length === 1, `set half read/once: Tag is named once, as waiting, and is in no other list (${r.error || r.refused}, ${r.c.sets.map((x: any) => x.def)})`);
   // Ticked together: List item is updated, and Tag is left whole and named with why.
   const u = await update(r.c, null, BOTH), first = set(ITEM).children[0];
-  ok(flat(first).some((n: any) => n.type === 'INSTANCE' && n.name === 'title') && u.lines.includes(`tag: not updated. It waits, because Prism3 couldn't read all of it (Error: in get_description: not now).`), `set unread/updated: a run with both ticked updates List item and names Tag (${j(u.lines).slice(0, 400)})`);
+  ok(flat(first).some((n: any) => n.type === 'INSTANCE' && n.name === 'title') && u.lines.includes(`tag: not updated. It waits, because Prism3 couldn't read it (Error: in get_description: not now).`), `set unread/updated: a run with both ticked updates List item and names Tag (${j(u.lines).slice(0, 400)})`);
   if (was) Object.defineProperty(st, 'description', was); else delete st.description;
 }
 {

@@ -71,7 +71,7 @@ export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: 
   if (!own.size) return [];
   const sets: string[] = [], panels: string[] = [], unread: string[] = [];
   const edited = async (name: () => string, read: () => Promise<boolean>): Promise<boolean> => {
-    try { return await read(); } catch (e) { unread.push(`It waits, because Prism3 couldn't read ${name()} (${failureDetail(e)})`); return false; }
+    try { return await read(); } catch (e) { unread.push(`It waits for ${name()}, because Prism3 couldn't read it (${failureDetail(e)})`); return false; }
   };
   if (def === 'banner') {
     for (const [ns, key] of [[SPEC_PANEL_NS, SPEC_PANEL_KEY], [DOC_PANEL_NS, DOC_PANEL_KEY]]) for (const n of framesOf(api, ns, key)) {
