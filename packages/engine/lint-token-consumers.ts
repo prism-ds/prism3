@@ -85,16 +85,16 @@ export const UNREAD_BY_DESIGN: readonly Unread[] = [
     reason: 'The destructive selection mark at rest, hover and pressed. The matrix is kept whole: every role carries every state, for consumers. No Prism3 control selects in the destructive intent (Q-TC3 A).' },
   { match: 'color.interactive.*.fill.selected', count: 2,
     reason: 'The selected fill of the neutral and destructive intents (primary\'s is read). The matrix is kept whole: every role carries every state, for consumers (Q-TC3 A).' },
-  { match: 'color.*.tertiary', count: 2,
-    reason: '`color.text.tertiary` and `color.foreground.tertiary`, the third step of the text and fill ladders. Kept for consumers; Prism3\'s muted parts stay on secondary (Q-TC4 A).' },
+  { match: 'color.background.tertiary', count: 1,
+    reason: 'The third step of the page ladder, kept for consumers: components take the surface steps, `color.foreground.*` (#5185). Q-TC4 A kept `color.text.tertiary` here too, until Q-VB4 C removed it (#6693).' },
   { match: 'control.size.lg.*', count: 3,
     reason: 'The large selection-control rung (`inset`, `track`, `width`). Rungs kept for consumers\' own controls; the checkbox, radio and switch controls add no large size (Q-TC5 A).' },
   { match: 'size.xs.height', count: 1,
     reason: 'The extra-small control height. Rungs kept for consumers\' own controls; no Prism3 control adds an extra-small size (Q-TC5 A).' },
 
   // ── BY DESIGN: a family emitted whole, so a consumer finds every member of it. ──
-  { match: 'color.inverse.**', count: 108,
-    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface; 108 since #5564 added the caret\'s inverse twin.)' },
+  { match: 'color.inverse.**', count: 107,
+    reason: 'The inverse ladder mirrors every role (`docs/06`: "the inverse form of any role is `inverse.` + its name"), so a consumer\'s own content on an inverse band has the same vocabulary as on the page. Components read the few inverse roles they place on an inverse surface; the rest are the mirror. (120 until #5185 slice E put the house brand on the solid-tint wash, whose inverse fills are read, which made it 117; 107 since #5185 slice B made the ten inverse subtle inks opt-in, off the guaranteed surface; 108 since #5564 added the caret\'s inverse twin; 107 since #6693 removed the tertiary text ink.)' },
   // The subtle inks, `color.text.*-subtle` and `color.icon.*-subtle`, had entries here until #5185 slice B: they are
   // opt-in now, so they are not guaranteed and this register does not see them.
   { match: 'color.icon.on-*', count: 4,
@@ -154,8 +154,8 @@ export const matches = (pattern: string, path: string): boolean => {
 // The matcher's own cases, so a broken `*` or `**` cannot pass every entry or none.
 const selfFails: string[] = [];
 for (const [pat, path, want] of [
-  ['color.text.tertiary', 'color.text.tertiary', true],
-  ['color.text.tertiary', 'color.text.tertiary.x', false],
+  ['color.icon.tertiary', 'color.icon.tertiary', true],
+  ['color.icon.tertiary', 'color.icon.tertiary.x', false],
   ['color.*.on-info', 'color.icon.on-info', true],
   ['color.*.on-info', 'color.inverse.icon.on-info', false],
   ['color.inverse.**', 'color.inverse.icon.on-info', true],

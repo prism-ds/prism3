@@ -12,7 +12,7 @@
  * BOUND, SO A THEME MOVES IT LIVE (Q?3 A). The frame's fill binds `<root>/color/background/primary`; the name's ink
  * `<root>/color/text/brand`, the subtitle's and the version's `<root>/color/text/secondary`. Every one holds 4.5:1 on
  * that ground in every example brand and mode (`test-cover-frame.ts` measures it), though the name, at 120 px, would
- * need only 3:1. `text/tertiary` measures 3.5–3.9:1, so it is not used. The name's family and style bind
+ * need only 3:1. The name's family and style bind
  * `<root>/core/font/family/display` and `…/style/display/strong`, the other two texts' the body pair. No text style:
  * the largest is 120 px, 20 px on a 320 px card. A file with no such variable yet gets placeholders, bound by the
  * first Update that finds the variable, and only while the placeholder is still there (`furniture-templates.ts`'s
