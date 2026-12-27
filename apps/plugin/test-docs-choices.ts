@@ -35,6 +35,7 @@
  * `… set up: no part`; the style-guide run given no `buildCells`, or the update's `templateNow` dropped -> `… everything due`; `tagIsOwn` answering true -> `copy, tagged with an id: …`; `surelyOwn` answering
  * true -> `copy, tagged from before: …`.
  */
+import { catalogWith, writtenBy } from './run-builds';
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles } from '@prism3/engine/components';
@@ -232,7 +233,11 @@ await build('divider');
   // (Its verdict carries notes here: the shim's instances have no layers to write the text on, as in `test-build-completed.ts` 8a.)
   ok(d?.completed === true && names(specs()) === 'badge', `chosen: the step draws Badge's spec, in a file with no usage panels (${said(d)}; ${names(specs())}; ${JSON.stringify(d?.lines).slice(0, 600)})`);
   ok(setNamed('_Doc-block') && names(usagePanels()) === '' && record()?.panels === false, `chosen: #5412 the template is built and no usage panel is added (${names(usagePanels())})`);
-  ok((await fileRead())?.specs === undefined, 'chosen: with it drawn, Update file lists no specs');
+  const after = await fileRead();
+  ok(after?.specs === undefined, 'chosen: with it drawn, Update file lists no specs');
+  // `run-builds.ts` tells Updates' random check (Chrome section 6631-any) what this step builds. It has to say what `main.ts` did.
+  const says = writtenBy(catalogWith(null), { present: f?.present, template: false, panels: false }, [{ type: 'draw-specs' }]).map((x) => x.id);
+  ok(says.length > 0 && eq([...(f?.present ?? []), ...says].sort(), [...(after?.present ?? [])].sort()), `chosen: #6631 run-builds.ts says what the step built (${says.join(', ')}; the file held ${f?.present}, and holds ${after?.present})`);
 }
 const stood = { x: specs().badge?.x, y: specs().badge?.y };
 

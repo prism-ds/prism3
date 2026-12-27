@@ -80,6 +80,7 @@ import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-ca
 import { displayNameOf, groupsOf, toggleSets } from '../studio/src/state/component-groups';
 import { badgeCount, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, panelSetsOf, panelsFirstOf, queuedOf, recheckHolds, runOrderOf, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
 import { panelFamily, readPanelTag, type PNode } from './src/doc-panel';
+import { catalogWith, writtenBy } from './run-builds';
 import { leafForDef } from './src/file-taxonomy';
 import { themePlans } from './src/apply-theme';
 
@@ -406,6 +407,11 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     `#4892 unthemed: and that sets step builds _Doc-block (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
 }
 
+/** #6631: `run-builds.ts` names the sets the real `main.ts` just built for this message, in its order. */
+const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, r: any): void => {
+  const said6631 = writtenBy(catalogWith(brand), file, [{ type: 'build-components', def, docBlock: true }]).map((x) => x.id);
+  ok(JSON.stringify(said6631) === JSON.stringify([...(r?.alsoBuilt ?? []), def]), `#6631 ${at}: run-builds.ts says what main.ts built for ${def} (${said6631.join(', ')}; built ${[...(r?.alsoBuilt ?? []), def].join(', ')})`);
+};
 /* ── 1. panels on ─────────────────────────────────────────────────────────────────────────────────────────────── */
 {
   freshFile();
@@ -415,10 +421,10 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const f = await fileRead();
   ok(JSON.stringify(f?.docBlockLacks) === JSON.stringify(['badge', 'tag', 'list-item', 'divider']),
     `panels/on: the file's read names the four sets _Doc-block is built from, all lacking (${JSON.stringify(f?.docBlockLacks)})`);
-  const fileSets = { docBlockLacks: f?.docBlockLacks as string[] | undefined };
+  const fileSets = { present: (f?.present ?? []) as string[], docBlockLacks: f?.docBlockLacks as string[] | undefined };
   const also = docBlockAlsoOf(catalog, fileSets, queued, true);
-  ok(JSON.stringify(also) === JSON.stringify(['tag', 'divider', 'list-item']) && JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item']),
-    `panels/on: also builds: Tag, Divider and List Item, the three the queue does not hold, in Components' order (${JSON.stringify(also)} → ${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
+  ok(JSON.stringify(also) === JSON.stringify(['tag', 'divider', 'list-item', 'focus-ring']) && JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item', 'Focus ring']),
+    `panels/on: also builds: Tag, Divider, List Item and the Focus ring Tag nests, which the queue does not hold, in Components' order (${JSON.stringify(also)} → ${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
   const order = runOrderOf(fileSets, queued, true);
   ok(JSON.stringify(order) === JSON.stringify(['badge', 'button', 'button-destructive', 'button-group', 'button-neutral', 'link', 'checkbox-group', 'checkbox-row', 'icon']),
     `panels/on: run order: the queued Badge first, then the queue's order (${order.join(', ')})`);
@@ -438,6 +444,8 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     // `alsoBuilt` → `panels/on: sets/badge: also built as data`)
     if (i === 0) ok(JSON.stringify(r?.alsoBuilt) === JSON.stringify(['icon', 'focus-ring', 'tag', 'list-item', 'divider']),
       `panels/on: sets/${id}: also built as data: the result carries the ids it built first (${JSON.stringify(r?.alsoBuilt ?? null)})`);
+    // #6631: `run-builds.ts` tells Updates' random check (Chrome section 6631-any) what a run builds. It has to say what `main.ts` did.
+    if (i === 0) heldTo('panels/on', { present: [], template: false, panels: true }, id, r);
     // #4900: main's queued path draws the same waiting panels, Tag's first, so the same holds. Literal, as in `0b`.
     // (mutation: as `#4900 panels-only` → this arm)
     if (i === 0) {
@@ -516,15 +524,16 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const f = await fileRead();
   ok(JSON.stringify(f?.docBlockLacks) === JSON.stringify(['tag', 'list-item', 'divider']),
     `some held: the file's read names only the three the file lacks, not the Badge it holds (${JSON.stringify(f?.docBlockLacks)})`);
-  const fileSets = { docBlockLacks: f?.docBlockLacks as string[] | undefined };
+  const fileSets = { present: (f?.present ?? []) as string[], docBlockLacks: f?.docBlockLacks as string[] | undefined };
   const also = docBlockAlsoOf(catalog, fileSets, ['link'], true);
-  ok(JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item']),
-    `some held: also builds: Tag, Divider and List Item, not Badge (${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
+  ok(JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item', 'Focus ring', 'Icon']),
+    `some held: also builds: Tag, Divider, List Item, and the Focus ring and Icon they nest, not Badge (${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
   const r = await build('link', true);
   const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
   ok(r?.type === 'component-result' && r.completed === true && r.ok === true, `some held: sets/link: completed, clean (${said(r)})`);
   ok(lines.includes('Also built: icon, focus-ring, tag, list-item, divider') && lines.includes('Built _Doc-block'),
     `some held: sets/link: builds the three the file lacks (with the sets they nest), then _Doc-block, and not Badge (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
+  heldTo('some held', { present: ['badge'], template: false, panels: true }, 'link', r);
   ok(badgeBefore.length === 1 && JSON.stringify(badgeSets()) === JSON.stringify(badgeBefore),
     `some held: Badge is not rebuilt: the file's one Badge set is the one it held (${JSON.stringify(badgeBefore)} → ${JSON.stringify(badgeSets())})`);
   ok(setNamed('_Doc-block') && livePanels().includes('link'), `some held: _Doc-block is in the file and Link has its usage panel (${[...new Set(livePanels())].join(', ')})`);
