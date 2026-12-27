@@ -274,7 +274,7 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  * fill (#4803) and Prism3's own disabled fill (#6025) are both neutral 750 in dark.
  */
 export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
-const TOP_TAB = '.p3-tab[aria-selected="true"]';
+const SEL_TAB = '.p3-tab[aria-selected="true"]';
 /** #5825 (owner decision, 2026-12-22): the progress fills, a bar's in each engine's pseudo-element and the run ring's arc. */
 const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-op-prog::-moz-progress-bar', 'background'], ['.p3-upd-ringfill', 'stroke'],
   // #5867 (approved as drawn, 2026-12-22): the ring on the row an update is writing.
@@ -291,8 +291,8 @@ const CHOICE_READS = [['.p3-btn.p3-chip[aria-pressed="true"]', 'border-color'], 
 /** #5484: the dot before a value or a choice a person changed. */
 const CHANGED_DOT = '.p3-pick:is([data-changed="true"], [data-set="true"]) > .p3-btn-label::before, :is(.p3-lever-name, .p3-lsec-title)[data-changed="true"]::before, .p3-titalic[data-changed="true"] .p3-fill-label::before';
 export const SCOPED_ALLOW = [
-  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color'], ...PROGRESS_FILLS],
-    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline; Q5484.4 A, the owner, 2026-12-23: every page\'s tabs in that row; #5484, Q-CT15 A, the owner, 2026-12-24: Updates\' tabs too; #5825, the owner, 2026-12-22: the progress fills'],
+  ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[SEL_TAB, 'border-bottom-color'], ...PROGRESS_FILLS],
+    '#4810, the owner\'s option B, 2026-12-03: a tab row\'s selected underline; Q5484.4 A, the owner, 2026-12-23: every page\'s tabs in that row; #5484, Q-CT15 A, the owner, 2026-12-24: Updates\' tabs too; #5825, the owner, 2026-12-22: the progress fills'],
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.750' }, [[HELD_SELECTED, 'background-color']],
     '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment (dark one step lighter with its track, #5792); Prism3\'s disabled fill is neutral 750 in dark by a decision of its own (#6025, owner Q6025.1 A, 2026-12-26)', ['disabled-fill']],
   ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
@@ -386,7 +386,7 @@ export function scopedPathFindings(rows, trees, [name, paths, , , shares = []]) 
 const ACCENT_BARS = '.p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); } .p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); }';
 const ACCENT_RING = '.p3-upd-ringfill { stroke: var(--p3-tool-accent); }';
 const ACCENT_ROW = '.p3-upd-lead-mark > .p3-spin::before { border-top-color: var(--p3-tool-accent); }';
-const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); } ${ACCENT_BARS} ${ACCENT_RING} ${ACCENT_ROW}`;
+const ACCENT_ONE = `${SEL_TAB} { border-bottom-color: var(--p3-tool-accent); } ${ACCENT_BARS} ${ACCENT_RING} ${ACCENT_ROW}`;
 const HELD_ONE = `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`;
 const RAIL_FILL_ONE = `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); }`;
 const RAIL_ICO_RULE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); }`;
@@ -401,13 +401,13 @@ export const SCOPED_CANARIES = [
   ['the accent on a second rule', 'tool-accent', `${ACCENT_ONE} .p3-seg-tab[aria-pressed="true"] { border-color: var(--p3-tool-accent); }`, '.p3-seg-tab[aria-pressed="true"]'],
   ['a tab that is not selected taking the underline', 'tool-accent', '.p3-tab { border-bottom-color: var(--p3-tool-accent); }', '.p3-tab'],
   ['the top row and another tab row both reading the accent', 'tool-accent', `${ACCENT_ONE} .p3-docs-tabs .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }`, '.p3-docs-tabs .p3-tab[aria-selected="true"]'],
-  ['the selected tab reading the accent on a second property', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }`, TOP_TAB],
+  ['the selected tab reading the accent on a second property', 'tool-accent', `${SEL_TAB} { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }`, SEL_TAB],
   ['a nested rule reading the accent', 'tool-accent', `${ACCENT_ONE} .p3-nav { & .p3-tab { color: var(--p3-tool-accent) } }`, '.p3-nav » & .p3-tab'],
-  ['the accent\'s selector inside an at-rule', 'tool-accent', `${ACCENT_ONE} @media (min-width: 1px) { ${ACCENT_ONE} }`, `@media (min-width: 1px) » ${TOP_TAB}`],
+  ['the accent\'s selector inside an at-rule', 'tool-accent', `${ACCENT_ONE} @media (min-width: 1px) { ${ACCENT_ONE} }`, `@media (min-width: 1px) » ${SEL_TAB}`],
   ['another custom property carrying the accent', 'tool-accent', `${ACCENT_ONE} .p3-frame { --p3-x: var(--p3-tool-accent); }`, '.p3-frame'],
-  ['a selector list that includes the tab', 'tool-accent', `${TOP_TAB}, .p3-step { border-bottom-color: var(--p3-tool-accent); }`, `${TOP_TAB}, .p3-step`],
-  ['the underline dropped', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-text); }`, TOP_TAB],
-  ['the accent read twice in its one declaration', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent, var(--p3-tool-accent)); }`, TOP_TAB],
+  ['a selector list that includes the tab', 'tool-accent', `${SEL_TAB}, .p3-step { border-bottom-color: var(--p3-tool-accent); }`, `${SEL_TAB}, .p3-step`],
+  ['the underline dropped', 'tool-accent', `${SEL_TAB} { border-bottom-color: var(--p3-text); }`, SEL_TAB],
+  ['the accent read twice in its one declaration', 'tool-accent', `${SEL_TAB} { border-bottom-color: var(--p3-tool-accent, var(--p3-tool-accent)); }`, SEL_TAB],
   ['the accent at the top level', 'tool-accent', `${ACCENT_ONE} --p3-x: var(--p3-tool-accent);`, null],
   // #5825's cases, on the progress fills.
   ['the ring\'s arc back in another ink', 'tool-accent', ACCENT_ONE.replace(ACCENT_RING, '.p3-upd-ringfill { stroke: var(--p3-icon); }'), '.p3-upd-ringfill'],

@@ -28149,11 +28149,11 @@ if (runs('3977')) {
 //   · the levers header's selected tab draws its underline in the accent, solid and at least 2px, and keeps it under
 //     keyboard focus, where the focus ring stays Prism3's focus color (#2144), so the two read apart;
 //   · the loaded brand does not move it: Aurora draws the same two values as Prism3;
-//   · Docs' and Export's tabs are that same top row since Q5484.4 A, so they draw it too; the other tab rows do not take
-//     it ("top tab underline only"): Update file's in the plugin, open with its selected tab underlined in its text ink;
+//   · Docs' and Export's tabs are that same top row since Q5484.4 A, so they draw it too, and since #5484's Q-CT15 A (owner,
+//     2026-12-24, "to match the main tabs") so does every other tab row: Update file's in the plugin, open;
 //   · no other chrome rule reads it: in the stylesheets the page runs, every declaration whose value reads
 //     `var(--p3-tool-accent)` is one of those below, at the top level; and no chrome element outside brand content draws the
-//     accent anywhere but the top tab row's selected underline.
+//     accent anywhere but a selected tab's underline.
 // EXPECTED, typed here from the owner's decision (docs/34): the two hex values as computed colors, and the one rule.
 // Nothing is read from `chrome/spec.mjs`, `chrome/tokens.mjs` or the emission, so a row pointed elsewhere fails here.
 // Mutations, each failing by name (#4810):
@@ -28162,15 +28162,15 @@ if (runs('3977')) {
 //   · the accent on a second rule (`.p3-seg-tab[aria-selected="true"] { border-color: var(--p3-tool-accent) }`) → the
 //     build's `[scoped] apps/studio/src/chrome.css:<line>: ".p3-seg-tab[aria-selected="true"]" reads --p3-tool-accent …`, and,
 //     with that check removed, here: `#4810 … no other chrome rule reads the tool accent …`;
-//   · the rule widened back to every tab row (`.p3-tab[aria-selected="true"]`, with SCOPED_ALLOW widened to match)
-//     → `#4810 … Update file's selected tab keeps its underline in its text ink, not the tool accent …`, and the rule's own arm by name.
+//   · the rule narrowed back to the title rows (`:is(.p3-nav, .p3-pagehead) .p3-tab…`, with SCOPED_ALLOW to match)
+//     → `#4810 … Update file's selected tab draws the tool accent …`, and the rule's own arm by name.
 // The values follow Prism3's accent (owner decision 7, 2026-12-09, #5205): violet #6028d0 / #a495f9 until #5185 slice E
 // moved the accent to sky; teal since, typed from the owner's accepted values.
 const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(51, 182, 236)' };   // #006387, #33b6ec (#3eb5ea until accent 300 held its strength, #5976)
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
 // The tab's rule, then #5825's progress fills (owner decision, 2026-12-22). A bar's `background` shorthand holds a `var()`, and
 // Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read. #5867: and the ring on the row an update is writing.
-const TOOL_ACCENT_RULES = [[':is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke'], ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
+const TOOL_ACCENT_RULES = [['.p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke'], ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
 // #5095 S2: Inspect's tab row went with Inspect.
@@ -28243,7 +28243,7 @@ if (runs('4810')) {
             const cs = getComputedStyle(el, pseudo);
             for (const p of PROPS) {
               if (cs[p] !== want) continue;
-              const allowed = pseudo === null && p === 'borderBottomColor' && el.matches('.p3-nav .p3-tab[aria-selected="true"]');
+              const allowed = pseudo === null && p === 'borderBottomColor' && el.matches('.p3-tab[aria-selected="true"]');
               if (!allowed) out.push(`${el.dataset.p3 ?? el.className ?? el.tagName}${pseudo ?? ''} ${p}`);
             }
           }
@@ -28251,8 +28251,8 @@ if (runs('4810')) {
         return { n, out };
       }, TOOL_ACCENT[theme]);
       ok(drawn.n > 100 && drawn.out.length === 0,
-        `${where}: no chrome element outside brand content draws the tool accent but the top tab row's selected underline (${drawn.n} read${drawn.out.length ? `; also on ${drawn.out.slice(0, 6).join(', ')}` : ''})`);
-      // Docs' and Export's rows draw it as Theme's does (Q5484.4 A), and the other tab rows keep the text ink: each opened, its selected tab read, then closed again.
+        `${where}: no chrome element outside brand content draws the tool accent but a selected tab's underline (${drawn.n} read${drawn.out.length ? `; also on ${drawn.out.slice(0, 6).join(', ')}` : ''})`);
+      // Docs' and Export's rows draw it as Theme's does (Q5484.4 A), and so does every other tab row (Q-CT15 A): each opened, its selected tab read, then closed again.
       for (const row of OTHER_TAB_ROWS[host]) {
         step = `${row.name}'s tab row`;
         await row.open(page);
@@ -28261,11 +28261,9 @@ if (runs('4810')) {
           const tab = [...document.querySelectorAll(sel)].find((t) => t.checkVisibility());
           if (!tab) return null;
           const cs = getComputedStyle(tab);
-          return { hook: tab.dataset.p3 ?? null, top: !!tab.closest('.p3-pagehead'), under: cs.borderBottomColor, ink: cs.color, style: cs.borderBottomStyle };
+          return { hook: tab.dataset.p3 ?? null, under: cs.borderBottomColor, style: cs.borderBottomStyle };
         }, row.selected);
-        if (row.top) ok(!!got && got.top && got.under === TOOL_ACCENT[theme] && got.style === 'solid', `${where}: ${row.name}'s selected tab, in its page's title row, draws the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
-        else ok(!!got && !got.top && got.under !== TOOL_ACCENT[theme] && got.under === got.ink && got.style === 'solid',
-          `${where}: ${row.name}'s selected tab keeps its underline in its text ink, not the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
+        ok(!!got && got.under === TOOL_ACCENT[theme] && got.style === 'solid', `${where}: ${row.name}'s selected tab draws the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
         await row.close(page);
         await settle(page);
       }
