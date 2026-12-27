@@ -514,7 +514,7 @@
     },
     "choice-tile-group": {
       "members": 48,
-      "sha256": "a349712b1518bc4eb3875c5b1b6f2fa8343c82c3d37e153f5303ad4e69533e2a",
+      "sha256": "74c0af0eb602aebc7764bd41a6ded1a442c19b63b4f414f58ecb78828ad19654",
       "properties": [
         "description:BOOLEAN",
         "items:SLOT",
@@ -691,9 +691,8 @@
     },
     "list-item": {
       "members": 12,
-      "sha256": "b558150cb28c806ebbe644c623c27607dbfef24f684f4f32578ccb5be1a0d71c",
+      "sha256": "7a61d837f9e067d03a14b03f3081ad5767dd9f9ba8ed349b510763ea3dac5578",
       "properties": [
-        "label:TEXT",
         "number:TEXT",
         "swap icon:INSTANCE_SWAP"
       ]
@@ -770,7 +769,7 @@
     },
     "dialog": {
       "members": 64,
-      "sha256": "2334f9dfcc1a6f6a2b59f87d38c0b7a437d4cb8595ef4a964afebe246a08a09d",
+      "sha256": "ca5cf625080afccc4bf9e048df3cfe5a26df76a087b8dc538a996089c8824340",
       "properties": [
         "body:SLOT",
         "dividers:BOOLEAN",

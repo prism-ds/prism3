@@ -1698,7 +1698,8 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
     // read for the reason in the header — and when there is no auto-layout there is no gap and no
     // padding to see, so this is an inapplicable property rather than an unclaimed one.
     if (n?.layoutMode) {
-      if (!('itemSpacing' in bound)) set('itemSpacing', 0);
+      // A gap the plan writes as literal px (#6509's overlap) is claimed where the sides are, below.
+      if (!('itemSpacing' in bound) && n.paddingPx?.itemSpacing === undefined) set('itemSpacing', 0);
       for (const pad of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom'] as const)
         // A side the plan writes as literal px (#1667's reserve beside a pinned icon) is claimed there.
         if (!(pad in bound) && n.paddingPx?.[pad as 'paddingLeft'] === undefined) set(pad as keyof CompNode, 0);

@@ -62,12 +62,12 @@ import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from 
 import { rereadAfter } from './run-read';
 import { onVersion, saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, fallbackLine, updateLog, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type ApplyResult, type UpdateChoices } from './update-apply';
-import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
+import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf, removeFirstPageOnBuild } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
 import { ensureDocsParts } from './docs-parts';
 import type { DocsPartsApi, DocsPartsPage, DocsPartsResult } from './docs-parts';
-import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, behindSections, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
+import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogPace, behindSections, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -1237,6 +1237,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // #6121: the run's own way to ask for a font, handed to the executor in place of the host's: once per face over every set
     // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
     const once = facade(figma, { loadFontAsync: fontLoader(figma) });
+    let firstPageGone = false;
     const buildOne = async (target: ComponentDef, reports: ComponentProgress[], landed: Landed, deferPanel = false) => {
       // A right-to-left set goes on its component's page (#5510).
       const page = await resolveComponentPage(figma, sourceIdOf(target.id));
@@ -1250,6 +1251,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         // lands on the set they just built rather than watching an empty current page.
         await figma.setCurrentPageAsync(page as unknown as PageNode);
         targetPage = page as unknown as CompPageTarget;
+        // #6686: a first build in a file Set up file never ran on. The person is already on `page`.
+        if (await removeFirstPageOnBuild(figma, page)) firstPageGone = true;
         if (!stood.has(page.name)) stood.set(page.name, stoodOver(page as unknown as HeaderPage));
         // This def's earlier labels and backdrop come off FIRST, so the build's placement of a new set never measures
         // furniture left behind by a set someone deleted. Redrawn below once the set has landed.
@@ -1347,6 +1350,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // The real `PageNode` (same #1561 reasoning as `targetPage` above), which satisfies `HeaderPage`.
       // Keyed by the header it labels (#3172): a block with its own header is labeled beside its page's.
       if (page) landed(headerOver(target.id, page.name, componentDefs)?.key ?? page.name, { page: page as unknown as PageNode, defId: target.id });
+      // #2456: Figma lists a property a set just gained on its instances only from its next turn (JOB 128), so the thread goes
+      // back before a set that nests this one writes it: List item sets the text of the Title built just before it.
+      await hand.every();
       return built;
     };
     // NESTED COMPONENTS FIRST (#1633) — every def this one nests or swaps to that the file does not hold yet
@@ -1460,6 +1466,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         ...fromClauses([
           ...head.map((x) => [', ', x] as const), [', ', missNote], ['. ', staleItem],
           ['. ', alsoBuiltItem(alsoBuilt)], ['. ', builtDocBlockItem(docBlock)], ...pageHeaderItems(headers).map((x) => ['. ', x] as const),
+          ['. ', firstPageGone ? FIRST_PAGE_GONE.replace('r', 'R') : ''],
           ...furnitureItems(furniture, 'build').map((x) => ['. ', x] as const), ['. ', docBlockLine(furniture, 'build', fix)],
           ...fontLines.map((x, i) => [i ? ' ' : '. ', x] as const),
         ]),
@@ -2400,10 +2407,21 @@ const noteCover = (o: CoverOutcome): void => { docsFailed.note('cover', o.did ==
  *  count from, so the two never disagree. With that read cached it loads no page. `edits`: then the layers of every drawn sheet
  *  against what was drawn, handing the thread back as it goes; a newer request or a write ends that. */
 let docsPass = 0;
+/** The answer a write put off (`busy`), sent once it is over: not every write has the panel ask again. */
+let docsOwed: (() => Promise<void>) | null = null;
+const docsAgain = (): void => { const owed = docsOwed; docsOwed = null; if (owed) void owed(); };
 const docsState = async (input: BrandInput | undefined, seq: number, edits: boolean): Promise<void> => {
-  const mine = ++docsPass, over = (): boolean => mine !== docsPass || !!guard.held();
+  // A write that started since is over it, one already finished included.
+  const mine = ++docsPass, runs = guard.runs(), over = (): boolean => mine !== docsPass || guard.runs() !== runs;
+  let told = false;
+  docsOwed = null;
   const answer = (m: { state: DocsState | null; busy?: true; error?: string }): void => { postToUi({ type: 'docs-state', seq, ...m }); };
-  const busy = (): void => answer({ state: null, busy: true });
+  const busy = (): void => {
+    answer({ state: null, busy: true });
+    if (mine !== docsPass) return;   // the newer request answers
+    docsOwed = () => docsState(input, seq, edits);
+    if (!guard.held()) docsAgain();
+  };
   try {
     if (guard.held()) return busy();
     const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
@@ -2418,7 +2436,8 @@ const docsState = async (input: BrandInput | undefined, seq: number, edits: bool
     const docs = docSettingsNow(), usage = usageOf(docs), leads = read.ids.filter(leadsPanel);
     const now = ledgerNow(input, withDrawn(usage, read.paneled));
     await nowYielding(now, read.paneled);
-    const cat = await readStyleGuideCatalog(read);
+    // The theme's variables and styles, across turns: a newer request or a write ends the read where it is.
+    const cat = await readStyleGuideCatalog(read, () => { if (over()) throw OVER; });
     if (over()) return busy();
     const rows: DocsState = {
       guides: guidesRow(cat, guidesNow()),
@@ -2429,6 +2448,7 @@ const docsState = async (input: BrandInput | undefined, seq: number, edits: bool
     const outputs = ['guides', 'usage', 'specs', 'cover'] as const;
     const state = Object.fromEntries(outputs.map((o) => { const failed = docsFailed.of(o, rows[o]); return [o, failed.length ? { ...rows[o], failed } : rows[o]]; })) as unknown as DocsState;
     answer({ state });
+    told = true;
     if (!edits) return;
     // Half a slice: the thread is handed back between sheets only, and the largest usage panel is most of a slice by itself.
     const pace = pacer(breathe, PACE_MS / 2), tick = async (): Promise<void> => { await pace(); if (over()) throw OVER; };
@@ -2439,9 +2459,12 @@ const docsState = async (input: BrandInput | undefined, seq: number, edits: bool
       specs: { ...state.specs, edited: await editedPanels(api, frames, { read: readSpecTag, recorded: (n) => !!n.getSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT), unedited: SPECS.unedited }, tick) },
       cover: { ...state.cover, edited: own ? [{ ...own, id: 'cover' }] : [] },
     } });
-  } catch (e) { if (e !== OVER) answer({ state: null, error: (e as Error)?.message ?? String(e) }); }
+  } catch (e) {
+    if (e !== OVER) answer({ state: null, error: (e as Error)?.message ?? String(e) });
+    else if (!told) busy();
+  }
 };
-/** A pass a newer request or a write has overtaken: its first answer stands. */
+/** A pass a newer request or a write has overtaken: its first answer stands, or is `busy` when it had none yet. */
 const OVER = {};
 
 /**
@@ -2489,12 +2512,12 @@ const handEditsPass = async (): Promise<void> => {
       if (!t) { await breathe(); continue; }
       await breathe();
       if (stale()) return;
-      let r: { members: number; edited: number } | null = null;
+      let r: Awaited<ReturnType<typeof handEditsOf>> = null;
       // #3313: the set's read kept for the Update check, unless the file changed while it was read.
       const since = viewEpoch();
       try { r = await handEditsOf(host, t, breathe, (view) => keepView(view, since)); } catch { r = null; }
       if (stale()) return;
-      if (r) postToUi({ type: 'hand-edits', def: t.def, members: r.members, edited: r.edited });
+      if (r) postToUi({ type: 'hand-edits', def: t.def, members: r.members, edited: r.edited, edits: r.edits });
       await breathe();
     }
     if (!stale()) postToUi({ type: 'hand-edits', done: true });
@@ -3020,6 +3043,9 @@ const exportManifest = (): void => {
   } catch { postToUi({ type: 'component-manifest', text: null, error: 'the file\'s plugin data could not be read' }); }
 };
 
+/** DRAFT wording for the owner (#6686): Figma's own "Page 1" went, in Set up file's summary and a first build's. */
+const FIRST_PAGE_GONE = 'removed the empty Page 1';
+
 const fileSetup = async (sink: ActionSink): Promise<void> => {
   const held = holdCover;
   try {
@@ -3090,8 +3116,8 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     const coverNote = coverLine(cover);
     // #4469: the component manifest, written so a set-up file holds one, its sets that are gone dropped.
     await noteManifest(() => []);
-    const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
-    sink.data({ fileSetup: { pagesCreated: scaffold.created, fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
+    const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${scaffold.removedFirstPage ? `, ${FIRST_PAGE_GONE}` : ''}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
+    sink.data({ fileSetup: { pagesCreated: scaffold.created, ...(scaffold.removedFirstPage ? { firstPageRemoved: true } : {}), fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
     // #6016: a part Figma refused is a warning, and the setup is still complete, so Update file's run goes on. DRAFT headline.
     const partly = movesRefused || !!cover.refused;
     sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });
@@ -3311,13 +3337,24 @@ const styleGuideCatalog = async (): Promise<void> => {
 const guidesNow = (): SavedStyleGuide | null => readSaved(docSettingsNow().styleGuide);
 const guidesNone = (): boolean => guidesNow()?.choice === 'none';
 /** #4994 PR B: the catalog itself, what Docs › Style guides lists: posted by `styleGuideCatalog`, and read by the agent's
- *  `style-guide-select`, so both choose tables from one read. Throws as the read does. */
-const readStyleGuideCatalog = async (known?: FileRead) => {
+ *  `style-guide-select`, so both choose tables from one read. Throws as the read does.
+ *  #4882: the variables and styles are read in batches, the thread handed back between them (`readCatalog`). `check` throws to
+ *  end that read. A caller without one needs its answer whatever happens, so a write starting between two batches ends the
+ *  batches, and the whole is read again in one turn, as every read was before. */
+const readStyleGuideCatalog = async (known?: FileRead, check?: () => void) => {
   {
     // #3170: whether Set up file has run, from the file's read a page per turn (shared with one already going), never a
     // search of the whole file in one turn. #4882: Docs' state hands in the read it has.
     const read = known ?? await readPresent();
-    const { catalog } = await readCatalog(figma.variables, () => figma.getLocalTextStylesAsync(), { effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync(), animation: typeof figma.getLocalCustomAnimationStylesAsync === 'function' ? () => figma.getLocalCustomAnimationStylesAsync() : undefined });
+    const hand = handBack(), runs = guard.runs();
+    // Handed back before and after too, so neither the read above nor the plan below shares a turn with a batch. The pace is
+    // made after it: one that started before would ask `hand` too early, be let past, and make a batch twice as long.
+    await hand.every();
+    const pace = catalogPace(hand, check ?? (() => { if (guard.runs() !== runs) throw OVER; }));
+    const readWith = (p?: ReturnType<typeof catalogPace>) => readCatalog(figma.variables, () => figma.getLocalTextStylesAsync(), { effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync(), animation: typeof figma.getLocalCustomAnimationStylesAsync === 'function' ? () => figma.getLocalCustomAnimationStylesAsync() : undefined }, p);
+    const { catalog } = await readWith(pace).catch((e: unknown) => { if (check || e !== OVER) throw e; return readWith(); });
+    await hand.every();
+    check?.();
     return catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
       // #4762: the token pages too, every one loaded by the read above, so each table says whether the file holds it and
       // whether a run would redraw it (Update file offers Style guides from that).
@@ -3495,7 +3532,7 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     // #4158: Figma keeps a plugin's actions in one undo step until `commitUndo`, so with the panel open across runs (or an
     // agent's command after one) a single undo would also take back the run before. Committing as a write starts closes
     // what came before it as its own step, and the run itself stays one step, as `write-components.ts` intends.
-    return guard.run(cmd, () => { commitUndo(); return fn(...a); }).finally(() => { presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
+    return guard.run(cmd, () => { commitUndo(); return fn(...a); }).finally(() => { presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
   };
 
 /**
@@ -4213,7 +4250,7 @@ onUiMessage((msg: UiToMain) => {
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
       { const newer = newerRefusal('style-guide', false); if (newer) { uiSink.post(newer); return; } }
-      void guard.run('style-guide', () => styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink));
+      void guard.run('style-guide', () => styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink)).finally(docsAgain);
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.

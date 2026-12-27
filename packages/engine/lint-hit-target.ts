@@ -1166,7 +1166,7 @@ const drawnHeight = (n: PlanBox, px: (name: string) => number): number => {
   if (n.type === 'TEXT') { const [group, rung] = (n.textStyle ?? '').split('/'); return group && rung ? px(`type/${group}/${rung}/line-box`) : NaN; }
   const kids = (n.children ?? []).map((c) => drawnHeight(c, px));
   const along = n.layoutMode === 'VERTICAL'
-    ? kids.reduce((a, h) => a + h, 0) + (b.itemSpacing ? px(b.itemSpacing) : 0) * Math.max(kids.length - 1, 0)
+    ? kids.reduce((a, h) => a + h, 0) + (n.paddingPx?.itemSpacing ?? (b.itemSpacing ? px(b.itemSpacing) : 0)) * Math.max(kids.length - 1, 0)
     : Math.max(0, ...kids);
   // As Figma lays it out (#5906): a literal padding stands for the bound one, and a border in layout adds its weight.
   const side = (p: 'paddingTop' | 'paddingBottom') => n.paddingPx?.[p] ?? (b[p] ? px(b[p]!) : 0);

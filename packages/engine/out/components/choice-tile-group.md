@@ -21,7 +21,7 @@ Shown on the default member: columns `3`, selectionMode `single`, size `medium`,
 
 1. **Container** — The group: the question, the tiles, and the message at error. It fills the width it is given.
 2. **Label** — The question and the group's accessible name. Its text, required marker, emphasis and weight are set on the group.
-3. **Description cell** (optional) — Holds the optional description and the space under it, so both hide together. Hidden by default.
+3. **Description cell** (optional) — Holds the optional description and the space around it, so both hide together. Hidden by default. The text starts 4px above this box, so it sits 4px under the question; in code, a negative top margin of 4px does the same.
 4. **Description** — The optional description under the question, in the secondary text color, one type step smaller. Fills the group's width, so a long one wraps.
 5. **Items** — The tiles: a native slot. At one column it holds the tiles, one under another. At two, three and four it holds one line of tiles; duplicate the line to add more.
 6. **Line** — One line of equal-width tiles, as many as the columns setting. One column has no line.
@@ -151,6 +151,7 @@ The token names and px values here are the ones the default brand settings give.
 | `container` | frame | every member |
 | `container/label` | instance | every member |
 | `container/descriptionCell` | frame | every member |
+| `container/descriptionCell/descriptionLift` | frame | every member |
 | `container/descriptionCell/description` | text | every member |
 | `container/items` | slot | every member |
 | `container/items/line` | frame | columns=3 or 2 or 4 |
@@ -174,7 +175,8 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
-| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
+| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | computed: minus space.100, so the layers overlap | — | — | — | — |
+| `container/descriptionCell/descriptionLift` | — | — | `space.050` | — | — | — |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
@@ -183,7 +185,8 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
-| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
+| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | computed: minus space.100, so the layers overlap | — | — | — | — |
+| `container/descriptionCell/descriptionLift` | — | — | `space.050` | — | — | — |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
@@ -192,7 +195,8 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
-| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | — | — | — | — | — |
+| `container/descriptionCell` | `space.0` / `space.0` / `space.100` / `space.0` | computed: minus space.100, so the layers overlap | — | — | — | — |
+| `container/descriptionCell/descriptionLift` | — | — | `space.050` | — | — | — |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 

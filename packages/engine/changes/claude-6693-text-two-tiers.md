@@ -1,0 +1,5 @@
+---
+engine: minor
+token-contract: breaking
+---
+The tertiary text color is gone (#6693, owner decision Q-VB4 C). `color.text.tertiary` and `color.inverse.text.tertiary` leave every output: the token files, the Figma variables, the CSS, the agent metadata and the MCP. They reached 3:1, which WCAG allows for large text only, and no component used them for text. The quietest text color is `color.text.secondary`. `color.icon.tertiary` and `color.inverse.icon.tertiary` stay, with the same values. No other color moves. Nothing takes the old names' place, so there is no deprecation entry, and the older entries that pointed at them go too. A brand that saved its own color on the old name still opens: the color draws nothing, and it no longer carries to the tertiary icon. The CLI, the MCP and Studio's import refuse the old name. Asked for a tertiary text color, the MCP's suggestions answer `color.text.secondary`. In a Figma file, an update deletes neither variable and unbinds no layer. Clean up lists both, unticked.

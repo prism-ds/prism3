@@ -337,6 +337,12 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
         if (want?.source === 'computed') continue;
         if (want?.token !== undefined || want?.px !== v) miss(h.name, path, key, want ? JSON.stringify(want) : 'in the model', `host holds ${v}px, unbound`);
       }
+      // An overlap (#6509): the one gap no variable holds, so the model has to claim it.
+      if (typeof n.itemSpacing === 'number' && n.itemSpacing < 0 && typeof bv.itemSpacing?.id !== 'string') {
+        facts.redlines++;
+        const want = (values as Record<string, { source?: string }>).gap;
+        if (want?.source !== 'computed') miss(h.name, path, 'gap', want ? JSON.stringify(want) : 'in the model', `host holds ${n.itemSpacing}px, unbound`);
+      }
       // Type.
       if (typeof n.textStyleId === 'string' && n.textStyleId) {
         facts.type++;
@@ -441,8 +447,9 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
       facts.claimed++;
       const key = Object.entries(HOST_GEOMETRY).find(([, p]) => p === prop)?.[0] ?? prop;
       // COMPUTED at paste (#3360): the host must hold an unbound number there; its value is the row read-back's to check.
+      // A padding is never negative; a computed gap always is (#6509): it is an overlap.
       if (v.source === 'computed') {
-        if (typeof n[key] !== 'number' || (n[key] as number) < 0 || typeof bv[key]?.id === 'string') miss(h.name, part.part, prop, 'a computed unbound number', `host ${key} ${String(n[key])}${typeof bv[key]?.id === 'string' ? ', bound' : ''}`);
+        if (typeof n[key] !== 'number' || (n[key] as number) < 0 !== (key === 'itemSpacing') || typeof bv[key]?.id === 'string') miss(h.name, part.part, prop, 'a computed unbound number', `host ${key} ${String(n[key])}${typeof bv[key]?.id === 'string' ? ', bound' : ''}`);
         continue;
       }
       if (v.token !== undefined && EDGE_KEYS[prop]) {
@@ -1083,9 +1090,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // #3153 (owner Q852, Q3153.1 A): the option rows' label is one body step below the row's size, 12/14/16.
     'checkbox-row':  { parts: ['label'], style: (c) => ({ small: 'body/xs/default', medium: 'body/sm/default', large: 'body/md/default' } as Record<string, string>)[c.size!] },
     'radio-row':     { parts: ['label'], style: (c) => ({ small: 'body/xs/default', medium: 'body/sm/default', large: 'body/md/default' } as Record<string, string>)[c.size!] },
-    // #2715: List.Item's text, and an ordered item's number, read in the body style of the item's size (body small,
-    // medium or large, its brief's size prop; body extra-small at x-small, #3330).
-    'list-item':     { parts: (c) => (c.type === 'ordered' ? ['number', 'label'] : ['label']), style: (c) => ({ 'x-small': 'body/xs/default', small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
+    // #2715: an ordered List.Item's number reads in the body style of the item's size (body small, medium or large, its
+    // brief's size prop; body extra-small at x-small, #3330). Its text is a nested Title (#2456), whose styles `test-first-line.ts` holds.
+    'list-item':     { parts: (c) => (c.type === 'ordered' ? ['number'] : []), style: (c) => ({ 'x-small': 'body/xs/default', small: 'body/sm/default', medium: 'body/md/default', large: 'body/lg/default' } as Record<string, string>)[c.size!] },
     'field-label':   { parts: ['label', 'indicator'], style: (c) => (({
       // #2266: re-laddered 12 / 14 / 16.
       'small/regular': 'body/xs/default', 'small/bold': 'body/xs/strong',
