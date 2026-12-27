@@ -1316,8 +1316,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         const page = rowsAll.find((x) => x.ids.includes(id))?.page ?? null;
         const where = page && sentenceCase(page) !== name ? hook(h('span', 'p3-cp-where p3-upd-where', GROUPS_COPY.page(page)), 'update-add-page') : null;
         // #3306 Q3306.5 A, board B1: the sets this one nests that the file lacks and no ticked row adds, "+ Badge". #6631: one
-        // whose own row is unticked is built with this one all the same, so it's named.
-        const needs = inListOrder(r.catalog, [...neededOf(r.catalog, [id], f.present).keys()].filter((n) => !isPrivate(n) && !runQueue.includes(n))).map(nameOf);
+        // whose own row is unticked is built with this one all the same, so it's named, a private part with a row included.
+        const needs = inListOrder(r.catalog, [...neededOf(r.catalog, [id], f.present).keys()].filter((n) => queue.includes(n) ? !runQueue.includes(n) : !isPrivate(n))).map(nameOf);
         const key = `pick-add=${id}`;
         // The ⋯ menu's Remove from queue is a queue write, as Components' boxes are, so a teammate sees it.
         const menu = more(id, name, [{ role: 'update-remove', key: `remove=${id}`, label: UPDATE_COPY.removeFromQueue, desc: UPDATE_COPY.removeFromQueueSub, act: () => {
@@ -1371,8 +1371,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (!shown && chk === 'pending') pending.add(id);
       const extra: HTMLElement[] = [];
       // #5016 (owner decision 2026-12-06): its update also draws the set's usage panel, which the Usage panels row leaves
-      // out because this row covers it (`panelSetsOf`): the set has none while Docs has the usage panels on.
-      if (r.panels && f.unpaneled?.includes(id)) extra.push(line('update-due-panel', UPDATE_COPY.duePanel));
+      // out because this row covers it (`panelSetsOf`): the set has none while Docs has the usage panels on. #6631: with that
+      // row out, in a file that lacks the template's sets, the run doesn't build the template, so no panel is drawn.
+      if (r.panels && f.unpaneled?.includes(id) && (t.panels || !f.docBlockLacks?.length)) extra.push(line('update-due-panel', UPDATE_COPY.duePanel));
       // #2831: on a published set, what the update breaks for library consumers, under the set.
       if (shown?.breaks && !shown.blocked) extra.push(hook(h('p', 'p3-sub p3-upd-setline p3-upd-breaks', shown.breaks), 'update-set-breaks'));
       // #5466 (owner decision C): the layers its update rebuilds with a new id, on any set.

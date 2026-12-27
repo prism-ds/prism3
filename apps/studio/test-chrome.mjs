@@ -30845,14 +30845,14 @@ const CASES = [
   // Queued.
   { name: 'a queued set, unticked, is not built', file: { due: { button: DUE }, queued: ['badge', 'divider'] }, act: ['badge'], sent: ['update button', 'build divider'] },
   { name: 'a queued set, unticked, that a ticked one nests is named on that row', file: { due: { button: DUE }, queued: ['icon', 'tag'] }, act: ['icon'], rows: [['[data-id="tag"] [data-p3="update-add-needs"]', '+ Focus ring, Icon']], sent: ['update button', 'build tag'] },
-  { name: 'a queued set, unticked, that the usage panel template needs is named under Usage panels', file: { due: { button: CUR, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
+  { name: 'a queued set, unticked, that the usage panel template needs is named under Usage panels', file: { due: { button: CUR, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
   { name: 'and with Usage panels unticked too, it is not built', file: { due: { button: DUE, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge', 'panels'], sent: ['update button'] },
   // What the template's own sets nest: Tag nests Icon and Focus ring, List item Icon.
-  { name: 'a queued set, unticked, that only the template\'s sets nest is named under the sets to add', file: { due: { button: CUR }, queued: ['icon', 'divider'], extra: { docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-add-also"]', 'Also adds: Icon, Focus Ring, Tag, Badge, List Item.']], sent: ['build divider'] },
-  { name: 'and under Usage panels, with nothing to add', file: { due: { button: CUR, link: CUR }, queued: ['icon'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Icon, Focus Ring, Tag, Badge, Divider, List Item.']], sent: ['build tag', 'build badge', 'build divider', 'build list-item', 'update link'] },
-  { name: 'and under Specs', file: { due: { button: CUR }, queued: ['icon'], extra: { specs: ['button'], docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-specs-also"]', 'Also adds: Icon, Focus Ring, Tag, Badge, Divider, List Item.']], sent: ['draw-specs'] },
+  { name: 'a queued set, unticked, that only the template\'s sets nest is named under the sets to add', file: { due: { button: CUR }, queued: ['icon', 'divider'], extra: { docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-add-also"]', 'Also adds: Tag, Badge, List Item, Focus ring, Icon.']], sent: ['build divider'] },
+  { name: 'and under Usage panels, with nothing to add', file: { due: { button: CUR, link: CUR }, queued: ['icon'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
+  { name: 'and under Specs', file: { due: { button: CUR }, queued: ['icon'], extra: { specs: ['button'], docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-specs-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon.']], sent: ['draw-specs'] },
   { name: 'Usage panels unticked, with a ticked set the check found: the template isn\'t built for it, and its row promises no sheet', file: { due: { avatar: NEW, tag: CUR }, queued: ['divider'], extra: { unpaneled: ['avatar'], panelLeads: 2, docBlockLacks: ['divider'] } }, act: ['divider', 'panels'], rows: [['[data-id="avatar"] [data-p3="update-due-panel"]', null]], sent: ['update avatar'] },
-  { name: 'a queued part, unticked, that a ticked set nests is named on that row', file: { due: { button: DUE, icon: CUR, 'focus-ring': CUR, 'breadcrumb-item': CUR }, queued: ['breadcrumbs', '_breadcrumb-separator'] }, act: ['_breadcrumb-separator'], rows: [['[data-id="breadcrumbs"] [data-p3="update-add-needs"]', '+ Breadcrumb Separator']], sent: ['update button', 'build breadcrumbs'] },
+  { name: 'a queued part, unticked, that a ticked set nests is named on that row', file: { due: { button: DUE, 'focus-ring': CUR, 'text-field': CUR, 'field-message': CUR, 'field-label': CUR }, queued: ['slider', '_slider-thumb'] }, act: ['_slider-thumb'], rows: [['[data-id="slider"] [data-p3="update-add-needs"]', '+ Slider Thumb']], sent: ['update button', 'build slider'] },
   // Found after a clear.
   { name: 'a set the check finds after the list is cleared arrives unticked', file: { due: { button: DUE, tag: NEW } }, act: ['master', 'unrecorded', 'button'], rows: [['[data-id="tag"] [aria-checked="false"] ', '']], sent: ['update button'] },
   // Docs.
@@ -30935,7 +30935,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
 if (runs('6631-any')) {
 console.log(`\n#6631 — in any state of the list, what is written is ticked or named\n${'='.repeat(78)}`);
 const SEEDS = { light: 6631, dark: 1366 }, OPENINGS = 60;
-const POOL = ['icon', 'focus-ring', 'spinner', 'badge', 'tag', 'list-item', 'divider', 'link', 'button', 'avatar', 'flush-icon-button', 'button-group', 'banner', 'dialog', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'breadcrumbs', '_breadcrumb-separator'];
+const POOL = ['icon', 'focus-ring', 'spinner', 'badge', 'tag', 'list-item', 'divider', 'link', 'button', 'avatar', 'flush-icon-button', 'button-group', 'banner', 'dialog', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'breadcrumbs'];
 const TEMPLATE = ['badge', 'tag', 'list-item', 'divider'];
 const RTL_INPUT = { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['checkbox-group', 'text-field'] };
 const all = [];
@@ -30961,10 +30961,10 @@ await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
   for (let n = 0; n < OPENINGS; n++) {
     const rtl = n >= OPENINGS * 0.8;
     // A few sets each time, so a list often comes down to one or two ticked rows, and the template's sets half the time.
-    const pool = [...new Set([...some(TEMPLATE, 0.5), ...Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => pick(POOL)), ...(maybe(0.15) ? ['breadcrumbs', '_breadcrumb-separator'] : []), ...(rtl ? some(['rtl/checkbox-group', 'rtl/text-field'], 0.8) : [])])];
+    const pool = [...new Set([...some([...TEMPLATE, 'icon', 'focus-ring'], 0.45), ...Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => pick(POOL)), ...(maybe(0.2) ? ['slider', '_slider-thumb'] : []), ...(rtl ? some(['rtl/checkbox-group', 'rtl/text-field'], 0.8) : [])])];
     const due = {}, stored = {}, queued = [];
     for (const id of pool) {
-      const s = pick(['absent', 'absent', 'queued', 'queued', 'due', 'current', 'current', 'unrecorded', 'kept', 'off']);
+      const s = pick(['absent', 'absent', 'queued', 'queued', 'queued', 'queued', 'due', 'current', 'current', 'unrecorded', 'kept', 'off']);
       if (s === 'queued') queued.push(id);
       else if (s !== 'absent') due[id] = s === 'due' ? { state: s, reason: 'definition' } : s === 'kept' ? { state: s, held: { members: 1, changes: ['padding-x → space/3'] } } : s === 'off' ? { state: s, by: 'designer' } : { state: s };
       if (s === 'due' && maybe(0.3)) stored[id] = { state: 'current' };
@@ -30989,7 +30989,7 @@ await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
         const can = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-pick [role="checkbox"]:not([disabled]), [data-p3="update-master"], [data-p3="update-check-unrecorded"], [data-p3="update-drawer"] .p3-upd-keptsel select')].map((x) => x.dataset.key));
         if (!can.length) break;
         // Half the presses are on a row that isn't a set, which are few beside the sets.
-        const few = can.filter((x) => /item=|^master$|^unrecorded$/.test(x)), key = pick(few.length && maybe(0.5) ? few : can), choice = pick(['keep', 'overwrite', 'accept']);
+        const few = can.filter((x) => /item=|^master$|^unrecorded$/.test(x)), key = pick(few.length && maybe(0.3) ? few : can), choice = pick(['keep', 'overwrite', 'accept']);
         acts.push(/^(hand|kept)=/.test(key) ? `${key} ${choice}` : key);
         step = acts.at(-1);
         const at = page.locator(`[data-p3="update-drawer"] [data-key="${key}"]`);
@@ -31030,9 +31030,10 @@ for (const [i, run] of all.entries()) {
     if (!lines.length && !(id.startsWith('_') && !row)) faults.push(`${run.where}: ${id}, ${run.seen.out.includes(id) ? 'unticked' : 'no row'}, written by "${by}" (${JSON.stringify({ acts: run.acts, sent: run.sent.map((m) => `${m.type} ${m.def ?? m.defs ?? ''}`), said: run.seen.said, state: run.state })})`);
   }
 }
-ok(faults.length === 0, `6631 any: every set a run writes is ticked or named, over ${all.length} runs (${faults.length} not)${faults.length ? `:\n      ${faults.slice(0, 4).join('\n      ')}` : ''}`);
-if (process.env.FAULTS) for (const f of faults) console.log('FAULT', f.slice(0, 160));
-console.log(JSON.stringify(how));
+ok(faults.length === 0, `6631 any: every set a run writes is ticked or named, over ${all.length} runs (${faults.length} not)${faults.length ? `:\n      ${faults.slice(0, 6).join('\n      ')}` : ''}`);
+// Floors, so a driver that stops reaching a way in can't pass by finding nothing. A fixed seed gives the same counts each time.
+const FLOORS = { ticked: 150, untickedNamed: 15, 'update-add-needs': 80, 'update-add-also': 60, 'update-panels-also': 15, 'update-specs-also': 15, 'update-panels-row': 20 };
+ok(all.length >= 80 && Object.entries(FLOORS).every(([k, n]) => how[k] >= n), `6631 any: the runs reach every way a set is ticked or named (${JSON.stringify(how)})`);
 } // 6631-any
 // #6631 with #6646: NO BRAND, THEN ONE. The host's answer that the file has no brand can land after the person has edited the
 // placeholder and changed the Queue, whose choices were for no brand they picked. From then on nothing is listed, ticked, asked or
