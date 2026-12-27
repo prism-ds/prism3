@@ -354,6 +354,13 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // The same for List.Item's text: the nested Title's own `title text` shows in the item's panel instead (Q-TR3 A).
   { def: 'list-item', kind: 'property', property: 'label', issue: 2456 },
   { def: 'list-item', kind: 'property', property: 'text', issue: 2456 },   // its name before #3554
+  // #4204 (owner decision 2026-12-27) — helper text has one name: `description` is `helpText` on the choice rows, groups and
+  // tiles. In Figma the switch is `help` and its text `↳ help text`, renamed in place, so a placed copy keeps its switch and
+  // its words. The layers keep the names they had: renaming one writes over a variant's own edit on it under Keep (#6652).
+  ...(['checkbox-row', 'radio-row', 'switch-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'] as const).flatMap((def) => [
+    { def, kind: 'property-rename', from: 'description', to: 'help', issue: 4204 },
+    { def, kind: 'property-rename', from: '↳ description text', to: '↳ help text', issue: 4204 },
+  ] as const),
 ];
 
 /**

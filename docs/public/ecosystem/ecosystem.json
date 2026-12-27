@@ -1813,14 +1813,13 @@
       "lanes": {
         "figma": {
           "status": "partial",
-          "via": "Docs, Specs tab: the components to keep specs for, drawn by Update file, or Draw specs for the current page",
+          "via": "Docs, Specs row: the components to keep specs for, drawn by Update file at the foot of the page",
           "sources": [
             "apps/plugin/src/spec-panel.ts",
             "apps/studio/src/shell/documentation.ts"
           ],
           "messages": [
-            "draw-specs",
-            "spec-page-request"
+            "draw-specs"
           ]
         },
         "agent": {

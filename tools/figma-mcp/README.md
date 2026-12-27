@@ -299,7 +299,8 @@ Rules:
   build the state you need in a new scratch file with `apply-theme`, `file-setup` and `build-components`.
 - **Undo has no command.** Figma doesn't say whose step the next undo takes, so an agent could undo a person's edit. In a
   scratch file nobody else has open, on a development build, `run-code` with `figma.triggerUndo()` straight after a run
-  undoes that run (each write starts its own undo step, #4158). Anywhere else, ask the person to press undo.
+  undoes that run (each write is its own undo step, #4158, #6717). Send it through the desktop bridge: through the file
+  mailbox the undo takes back the command's own records and leaves the run. Anywhere else, ask the person to press undo.
 - **No `cleanup` command exists**, because no panel action removes components. Use §4's scripts.
 - **Read each result once, whole, or finish with `done`.** A result is cleared about a second after a full read
   (#4747). One you never read stays until 20 newer results push it out, so read each before sending 20 more commands.

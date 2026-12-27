@@ -156,10 +156,12 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   // executor reads the proportion off the main component, and a bare catalog name has no size to read, so the built
   // standalone components answer as themselves (`liveComponents`), as Figma's do.
   const locks = plans.some((p) => JSON.stringify(p.root).includes('"aspectLock"'));
+  // And one that sets a text on what its nested component nests (#2781): each nested instance then holds its own.
+  const deeper = plans.some((p) => JSON.stringify(p.root).includes('"part":'));
   const overrides = marks || locks || plans.some((p) => JSON.stringify(p.root).includes('"nestOverrides"'));
   // Only the FPO swap target is a catalog name then: a nested def's own name must answer as the set built here, never as
   // a bare component of that name, which a plain-component lookup would find first.
-  const shim = makeShim({ ...fullFor(overrides ? [...plans, ...ALL_PLANS()] : plans), ...(overrides ? { comps: [SWAP_TARGET], liveRoot: true } : {}), ...(marks || locks ? { liveComponents: true } : {}), page, ...extra });
+  const shim = makeShim({ ...fullFor(overrides ? [...plans, ...ALL_PLANS()] : plans), ...(overrides ? { comps: [SWAP_TARGET], liveRoot: true } : {}), ...(marks || locks ? { liveComponents: true } : {}), ...(deeper ? { nestedItems: true } : {}), page, ...extra });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   // `nested` materializes each dependency as the plugin's own `project` does (`main.ts`, `materializeForBrand`): a brand's
   // icon map reaches the icon set a mapped Counter nests (#3076). The identity everywhere else.
@@ -3080,7 +3082,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const set = page.children.find((c) => c.name === id && c.type === 'COMPONENT_SET') as Node | undefined;
     const defs = (set?.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>;
     const props = Object.entries(defs).filter(([, d]) => d.type !== 'VARIANT').map(([k, d]) => `${k.split('#')[0]}:${d.type}`);
-    ok(JSON.stringify(props) === JSON.stringify(['items:SLOT', 'description:BOOLEAN', '↳ description text:TEXT']), `#2649 ${id}: the set carries one SLOT property, items, the description and its switch (#5843), and no row toggle (${props.join(', ')})`);
+    ok(JSON.stringify(props) === JSON.stringify(['items:SLOT', 'help:BOOLEAN', '↳ help text:TEXT']), `#2649 ${id}: the set carries one SLOT property, items, the helper text and its switch (#5843), and no row toggle (${props.join(', ')})`);
     const off: string[] = [];
     for (const m of members) {
       const slot = find(m, 'items');

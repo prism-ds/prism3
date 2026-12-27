@@ -33,6 +33,7 @@ import { restorePlacement, stripPlacement } from './window-place';
 import type { Point, WindowAt } from './window-place';
 import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold, DocsState } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
+import { createUndoStep } from './undo-step';
 import { announces, agentDoneNotice } from './agent-run-notice';
 import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
@@ -88,7 +89,7 @@ import { readRecords } from './component-records';
 import { SheetStopped, drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelBehind, SPEC_PANEL_PRINT, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
-import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, type SpecState } from './docs-state';
+import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, usageWaits, type SpecState } from './docs-state';
 import { USAGE_EDITS, editedPanels, livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, planDocPanel, readPanelTag, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
@@ -217,7 +218,7 @@ const sendHistory = (): void => { postToUi({ type: 'history-kept', runs: keptHis
 const keepHistory = (run: unknown): void => {
   try {
     const next = keepRun(readRecord(figma.root, HISTORY_KEY), run, runner(), ENGINE_VERSION);
-    if (next !== null) writeRecord(figma.root, HISTORY_KEY, next);
+    if (next !== null) { writeRecord(figma.root, HISTORY_KEY, next); undo.wrote(); }
   } catch { /* not written: History keeps it for this session only */ }
 };
 const DEFAULT_SIZE = { width: 1280, height: 900 };
@@ -269,6 +270,7 @@ const fileId = (make: boolean): string | null => {
     if (was || !make) return was || null;
     const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     writeRecord(figma.root, FILE_ID_KEY, id);
+    undo.wrote();
     return id;
   } catch { return null; }
 };
@@ -356,29 +358,8 @@ figma.showUI(__html__, { ...DEFAULT_SIZE, themeColors: true });
  */
 const postVerdict = (m: Extract<MainToUi, { type: 'apply-result' | 'component-result' | 'component-update-result' }>, sink: ActionSink): void => {
   sink.post({ ...m, summary: appendBuildNote(m.summary, PRISM3_BUILD), lines: withBuildLine(m.lines) });
-  // #4881: a components write can land a set on the page in view, so Docs › Specs hears the page again after each one.
-  if (m.type !== 'apply-result') postSpecPage();
 };
 
-/**
- * #4881 (owner decision A): WHAT DRAW SPECS WOULD DRAW, SAID BEFORE THE PRESS. The family leads whose set is on the
- * current page (`specTargets`, the draw's own reading, scoped to that page), so Docs › Specs names them beside Draw specs,
- * or holds the button off on a page with none, where the draw could only fail. The current page is always loaded, so
- * this reads it alone, never every page (`documentAccess: dynamic-page`). A second set of one name on another page is not
- * seen from here; the draw itself still skips that family and says why. A read that throws posts nothing: the panel
- * keeps what it knew, and the draw still answers for itself.
- */
-const postSpecPage = (): void => {
-  let defs: string[];
-  try { defs = specTargets({ root: figma.currentPage } as unknown as SpecApi).targets.map((t) => t.def.id); } catch { return; }
-  postToUi({ type: 'spec-page', defs, leads: componentDefs.filter((d) => d.figmaProperties && leadsPanel(d.id)).map((d) => d.id) });
-};
-let watchingPage = false;
-/** #4881: Figma's page change re-posts `spec-page`, so the line beside Draw specs follows the page in view. Once. */
-const watchPage = (): void => {
-  if (watchingPage) return;
-  try { figma.on('currentpagechange', postSpecPage); watchingPage = true; } catch { /* a host without the event: the panel asks on each open of the tab */ }
-};
 /** The build clause as the last of a verdict's lines (#2177): the note `appendBuildNote` adds to the summary, whole, so
  *  the two say the same words. */
 const withBuildLine = (lines: string[]): string[] => {
@@ -1409,6 +1390,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // ordering is `verdictBeforeSettle`'s, and its header says why it is a named function with a test.
     // #3467 Q5 A: read here, before the settle, because the verdict below is posted synchronously.
     const fix = await docBlockFixOf(furniture);
+    restampQuiet();   // #6717: here, not after the probe: it writes, and the undo step closes with the verdict
     const settleMs = await verdictBeforeSettle(measureSettle, () => {
       // #4185 B: the screen gets a count, never the list: a starved file can produce one miss per binding per
       // member. The lines go to the console (every one) and the in-memory run log (at most REASONS_MAX).
@@ -1493,6 +1475,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // console telemetry) writes nothing. The panel posts its next set the moment this verdict lands (#2700), and
       // Update file its update step; held through the probe, that post was refused and the run never ended.
       guard.release('build-components');
+      undo.end();   // #6717: the probe can run for seconds, and an edit made meanwhile is the person's own
     });
     // BOTH CONSOLE BLOCKS RUN AFTER THE AWAIT, deliberately. They are the only two things left that need
     // the settle number, and keeping them out of the sampling window matters: a `console.log` is
@@ -1579,6 +1562,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           [(e as Error)?.message ?? String(e), ...(partial ? [partialWriteItem(partial)] : [])])],
       }, sink);
     }
+  } finally {
+    if (!verdictPosted) restampQuiet();   // a build that landed no set still records the others, as every write does
   }
 };
 
@@ -1838,25 +1823,34 @@ let legacySpecs: OutputChoice | null = null;
 /** #4876: per present set that leads a family, how its spec stands, as the last full read left it: none drawn, drawn from an
  *  older plan, or current. A choice made in Docs recounts from it with no page load. */
 let specStates: ReadonlyMap<string, SpecState> = new Map();
-/** #4882: the read `specStates` came from, so Docs' state reads them again only for a newer one. */
-let specsOf: unknown = null;
+/** #4882: the specs measured against the file's own brand, for Docs' state, and the read they came from. Apart from
+ *  `specStates`, which Update file measures against the brand its Theme row picks. */
+let docsSpecs: { read: unknown; brand: string; states: ReadonlyMap<string, SpecState> } | null = null;
 type LiveSpec = { node: PNode; tag: { def: string; set: string } };
 const liveSpecsOf = (nodes: readonly PNode[]): LiveSpec[] => nodes.flatMap((node) => { const tag = readSpecTag(node); return tag?.state === 'live' && !node.removed ? [{ node, tag }] : []; });
-/** Read every lead's spec state from a full read; only a drawn spec's plan is laid, a component at a time. CAUGHT: nothing due. */
-const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frames'>, input?: BrandInput): Promise<void> => {
-  try {
-    const live = liveSpecsOf(read.frames as readonly PNode[]).filter(({ node, tag }, _i, all) => ownSpec(node, tag, false, all));
-    legacySpecs = live.length ? { choice: 'chosen', list: [...new Set(live.map((x) => x.tag.def))] } : NONE_KEPT;
-    const setIds = new Set(read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
-    const materialize = materializerFor(brandOf(input)), tick = handBack();
-    const out = new Map<string, SpecState>();
-    for (const id of read.ids.filter(leadsPanel)) {
-      const at = live.find((x) => x.tag.def === id && setIds.has(x.tag.set));
-      out.set(id, !at ? 'missing' : specPanelBehind(at.node, planSpecPanel(componentDefs.find((d) => d.id === id)!, { materialize })) ?? 'current');
-      if (at) await tick();
-    }
-    specStates = out; specsOf = read;
-  } catch { specStates = new Map(); specsOf = null; }
+/** Read every lead's spec state from a full read; only a drawn spec's plan is laid, a component at a time.
+ *  CAUGHT: nothing due. */
+const readSpecs = async (read: SpecRead, input?: BrandInput): Promise<void> => {
+  try { specStates = await specStatesOf(read, input); } catch { specStates = new Map(); }
+};
+type SpecRead = Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frames'>;
+const docsSpecsOf = async (read: SpecRead): Promise<ReadonlyMap<string, SpecState>> => {
+  const own = brandOf(undefined), brand = own ? serializeBrandInput(own) : '';
+  if (docsSpecs?.read !== read || docsSpecs.brand !== brand) docsSpecs = { read, brand, states: await specStatesOf(read) };
+  return docsSpecs.states;
+};
+const specStatesOf = async (read: SpecRead, input?: BrandInput): Promise<ReadonlyMap<string, SpecState>> => {
+  const live = liveSpecsOf(read.frames as readonly PNode[]).filter(({ node, tag }, _i, all) => ownSpec(node, tag, false, all));
+  legacySpecs = live.length ? { choice: 'chosen', list: [...new Set(live.map((x) => x.tag.def))] } : NONE_KEPT;
+  const setIds = new Set(read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
+  const materialize = materializerFor(brandOf(input)), tick = handBack();
+  const out = new Map<string, SpecState>();
+  for (const id of read.ids.filter(leadsPanel)) {
+    const at = live.find((x) => x.tag.def === id && setIds.has(x.tag.set));
+    out.set(id, !at ? 'missing' : specPanelBehind(at.node, planSpecPanel(componentDefs.find((d) => d.id === id)!, { materialize })) ?? 'current');
+    if (at) await tick();
+  }
+  return out;
 };
 /** The components whose spec is kept and is to draw, or drawn and behind, outside Chosen too (#5411): Update file's Specs row, and
  *  what its step draws. */
@@ -1905,7 +1899,7 @@ const panelsAddedNow = async (): Promise<OutputChoice> => {
   if (newerFileMessage(figma.root)) return usageOf(docSettingsNow());
   // #4809 review must-fix 1: and Docs is told, so it never holds a stale "not added" for a file whose record now says added
   // (its next save could not lower it, `saveDocSettings`, but it would show the add meanwhile).
-  try { writeDocSettings(figma.root, docsBase()); postToUi({ type: 'doc-settings', settings: docSettingsNow() }); } catch { /* decided again by the next run */ }
+  try { writeDocSettings(figma.root, docsBase()); undo.wrote(); postToUi({ type: 'doc-settings', settings: docSettingsNow() }); } catch { /* decided again by the next run */ }
   return usageOf(docSettingsNow());
 };
 /** #3137 Q3137.3 A: the sets Update file offers a usage panel for, sent only while usage panels are added (#4809). While
@@ -2067,11 +2061,12 @@ const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: 
   // names, else "new" (#4926's rule: new means the queue changed). Read before the write; a refused write shows none.
   const was = readQueue(queueRoot());
   const kind = ids.some((id) => !was.includes(id)) ? 'new' : 'again';
-  try { setQueued(queueRoot(), on ? ids.filter(queueable) : ids, on); if (add && on) addNoticeOf(kind); } catch (e) { error = (e as Error)?.message ?? String(e); }
+  try { setQueued(queueRoot(), on ? ids.filter(queueable) : ids, on); if (ids.length) undo.wrote(); if (add && on) addNoticeOf(kind); } catch (e) { error = (e as Error)?.message ?? String(e); }
   let present: readonly string[] = [];
   try {
     present = presentCache ?? await presentDefs();
-    clearQueued(queueRoot(), staleOf(readQueue(queueRoot()), queueable, present));
+    const stale = staleOf(readQueue(queueRoot()), queueable, present);
+    if (stale.length) { clearQueued(queueRoot(), stale); undo.wrote(); }
   } catch { /* the next write clears them */ }
   // #4994 PR B: through the caller's sink: the panel's channel, or an agent's `add-queue`, whose verdict it is.
   // A refused write fails an agent's `add-queue` (review of #5005, S4): the dispatcher reads only `ok`. The panel ignores it.
@@ -2410,12 +2405,13 @@ const docsFailed = docsFailures();
 const noteCover = (o: CoverOutcome): void => { docsFailed.note('cover', o.did === 'none' ? [] : ['cover'], o.did === 'none' && o.skipped ? { cover: o.skipped } : {}); };
 /** #4882: what each Docs output is in this file, for Docs' rows: the rules in `docs-state.ts` over the read Update file's rows
  *  count from, so the two never disagree. With that read cached it loads no page. `edits`: then the layers of every drawn sheet
- *  against what was drawn, handing the thread back as it goes; a newer request or a write ends that. */
+ *  against what was drawn, handing the thread back as it goes; a newer request or a write ends that. Everything is measured against
+ *  the brand in the file, not the one on the panel's screen: Docs' Update file writes no Theme, so it draws from what the file has. */
 let docsPass = 0;
 /** The answer a write put off (`busy`), sent once it is over: not every write has the panel ask again. */
 let docsOwed: (() => Promise<void>) | null = null;
 const docsAgain = (): void => { const owed = docsOwed; docsOwed = null; if (owed) void owed(); };
-const docsState = async (input: BrandInput | undefined, seq: number, edits: boolean): Promise<void> => {
+const docsState = async (seq: number, edits: boolean): Promise<void> => {
   // A write that started since is over it, one already finished included.
   const mine = ++docsPass, runs = guard.runs(), over = (): boolean => mine !== docsPass || guard.runs() !== runs;
   let told = false;
@@ -2424,7 +2420,7 @@ const docsState = async (input: BrandInput | undefined, seq: number, edits: bool
   const busy = (): void => {
     answer({ state: null, busy: true });
     if (mine !== docsPass) return;   // the newer request answers
-    docsOwed = () => docsState(input, seq, edits);
+    docsOwed = () => docsState(seq, edits);
     if (!guard.held()) docsAgain();
   };
   try {
@@ -2432,22 +2428,28 @@ const docsState = async (input: BrandInput | undefined, seq: number, edits: bool
     const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
     if (newer) return answer({ state: null, error: newer });
     const read = lastRead ?? await readPresent();
-    if (specsOf !== read) await readSpecs(read, input);
+    const specs = await docsSpecsOf(read);
     const setUp = isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]);
     const root = figma.root as unknown as CoverRoot;
     await figma.root.children.find((p) => p.name.trim() === TAXONOMY.cover)?.loadAsync?.();
     legacyHasCover = holdsCover(root);
     const cover = await coverDue(root, { api: figma as unknown as CoverApi }), moved = await movedNow(read);
     const docs = docSettingsNow(), usage = usageOf(docs), leads = read.ids.filter(leadsPanel);
-    const now = ledgerNow(input, withDrawn(usage, read.paneled));
+    const now = ledgerNow(undefined, withDrawn(usage, read.paneled)), ledger = readLedger(figma.root);
     await nowYielding(now, read.paneled);
+    const usageNow = usageRow({ choice: usage, leads, paneled: read.paneled, moved, off: read.off, was: ledger, now });
+    // Which of the due ones wait for their component: Update file draws a usage sheet on its component's own update.
+    const owed = [...usageNow.toDraw, ...usageNow.stale.map((s) => s.id)], print = printNow();
+    await nowYielding(now, owed);
+    await printYielding(print, needsPrint(ledger, owed, now));
+    const waits = usageWaits(usageNow, dueOf(ledger, owed, now, print, read.off, usageNow.toDraw, moved));
     // The theme's variables and styles, across turns: a newer request or a write ends the read where it is.
     const cat = await readStyleGuideCatalog(read, () => { if (over()) throw OVER; });
     if (over()) return busy();
     const rows: DocsState = {
       guides: guidesRow(cat, guidesNow()),
-      usage: usageRow({ choice: usage, leads, paneled: read.paneled, moved, off: read.off, was: readLedger(figma.root), now }),
-      specs: specsDocsRow(docs.specs ?? NONE_KEPT, specStates),
+      usage: waits.length ? { ...usageNow, waits } : usageNow,
+      specs: specsDocsRow(docs.specs ?? NONE_KEPT, specs),
       cover: coverRow(!!docs.cover, cover, setUp),
     };
     const outputs = ['guides', 'usage', 'specs', 'cover'] as const;
@@ -2534,18 +2536,19 @@ const handEditsPass = async (): Promise<void> => {
  * `update-components` check runs it, over only the sets Update file's checklist lists as due, so its counts and the
  * `previewHash` an apply must echo stay exact. A read: never guarded, never a verdict in Activity.
  */
-const checkSets = async (defs: readonly string[], input?: BrandInput): Promise<void> => {
+const checkSets = async (defs: readonly string[], input?: BrandInput, seq?: number): Promise<void> => {
+  const of = seq === undefined ? {} : { seq };
   try {
     // #3302 Q3302.1–.3 A: how far the check has got, for the dialog's foot and its rows: once every set is found, then as
     // each is checked. A def the engine could not plan is checked already. Each set's line is its own preview's, ahead of
     // what the answer works out over every set (`CheckProgress`); the answer below replaces it.
     const { check } = await checkScoped(defs, input, (p, total, before) => postToUi({
-      type: 'update-check-progress', done: before + p.done, total, next: p.next,
+      type: 'update-check-progress', ...of, done: before + p.done, total, next: p.next,
       ...(p.set?.preview ? { set: checkedSetOf({ ...p.set.preview, breaking: breakingOf(p.set.preview) }, p.set.def) } : {}),
     }));
-    postToUi({ type: 'update-check', ...check });
+    postToUi({ type: 'update-check', ...of, ...check });
   } catch (e) {
-    postToUi({ type: 'update-check', previewHash: '', missing: [], refused: [], sets: [], error: (e as Error)?.message ?? String(e) });
+    postToUi({ type: 'update-check', ...of, previewHash: '', missing: [], refused: [], sets: [], error: (e as Error)?.message ?? String(e) });
   }
 };
 /** #5622: the hashes the checks have given since the plugin opened, so a confirm's refusal says "the file changed" only of
@@ -2927,8 +2930,8 @@ const adoptMembers = async (defId: string | undefined, sink: ActionSink): Promis
 
 /**
  * DRAW SPECS (#2830 phase 2, Q2830.3 A) — the spec panel beside each family's usage panel, on request only: Build and
- * Update never draw one. Every family whose lead's set is in the file, or `defId`'s family; `scope: 'page'`, the panel's
- * Draw specs (Documentation › Specs), only the families whose lead's set is on the current page. The def each panel names is
+ * Update never draw one. Every family whose lead's set is in the file, or `defId`'s family; `scope: 'due'`,
+ * Update file's step, only the kept ones that are missing or behind. The def each panel names is
  * the def as this file builds it (`materializeForBrand` with the saved brand), so its tokens are the ones the sets bind.
  * A panel's failure is CAUGHT per family and reported: the others still draw.
  */
@@ -2950,7 +2953,7 @@ const templateNow = async (): Promise<unknown> => {
   if (page) try { await ensureDocBlock(figma as unknown as DocBlockApi, page as unknown as Parameters<typeof ensureDocBlock>[1]); await docBlockListed(figma as unknown as DocBlockApi, () => handBack()(LISTED_WAIT_MS)); } catch { /* the draw names it as missing */ }
   return page;
 };
-const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'due', outer: ActionSink): Promise<void> => {
+const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer: ActionSink): Promise<void> => {
   // #4893: its verdict is a `component-update-result`, the components operation's kind, but the drawer shows it under
   // Specs (#2830 Q713 A); each post is logged as Specs' run, the panel's and an agent's alike (`activity-log.ts`).
   const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
@@ -2968,7 +2971,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     await loadPagesYielding();
     const api = figma as unknown as SpecApi;
     const pick = (): ReturnType<typeof specTargets> => {
-      const all = specTargets(api, defId, scope === 'page' ? figma.currentPage : undefined), due = scope === 'due' ? specsDue() : null;
+      const all = specTargets(api, defId), due = scope === 'due' ? specsDue() : null;
       return { targets: all.targets.filter(({ def }) => (due ? due.includes(def.id) : keeps(kept, def.id))), skipped: all.skipped };
     };
     let { targets, skipped } = pick();
@@ -2992,7 +2995,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     // DRAFT wording (Q2830.7).
     const ok = drawn.length > 0 && drawn.length === targets.length && !skipped.length;
     const headline = !targets.length ? '✗ no sets to spec' : ok ? `${items.length ? '⚠' : '✓'} drew ${drawn.length} specs sheet${drawn.length === 1 ? '' : 's'}` : `⚠ drew ${drawn.length} of ${targets.length} specs sheets`;
-    const summary = !targets.length ? `No family's lead set is ${scope === 'page' ? 'on this page' : 'in this file'}${defId ? ` for ${defId}` : ''}.` : [`Drew ${drawn.length} of ${targets.length}.`, ...items].join(' ');
+    const summary = !targets.length ? `No family's lead set is in this file${defId ? ` for ${defId}` : ''}.` : [`Drew ${drawn.length} of ${targets.length}.`, ...items].join(' ');
     // #3404: a verdict that is not ok says why (#3326 PR 1's invariant). No new words: the run's own cause, worded by its
     // headline without the mark, and its kind from that mark, as `runCause` does (Q89 A: ⚠ → warn, never ✗ under ⚠); its
     // reasons the items the lines already print (or, with no set to spec, the summary). Q90 A: a run that drew every
@@ -3592,6 +3595,8 @@ const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refus
 };
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
 const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).commitUndo?.(); } catch { /* no undo history to close */ } };
+/** #6717: and the step a write leaves, so a person's next edit is its own (`undo-step.ts`). */
+const undo = createUndoStep(commitUndo, () => guard.busy());
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
     if (!writes(cmd, confirm ? confirm(...a) : undefined)) return fn(...a);
@@ -3607,7 +3612,8 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     // #4158: Figma keeps a plugin's actions in one undo step until `commitUndo`, so with the panel open across runs (or an
     // agent's command after one) a single undo would also take back the run before. Committing as a write starts closes
     // what came before it as its own step, and the run itself stays one step, as `write-components.ts` intends.
-    return guard.run(cmd, () => { commitUndo(); return fn(...a); }).finally(() => { presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
+    // #6717: and its end closes its own, however it ended.
+    return guard.run(cmd, () => { undo.start(); return fn(...a); }).finally(() => { undo.end(); presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
   };
 
 /**
@@ -3801,6 +3807,7 @@ const saveDocs = (settings: unknown, add: AddKind | undefined, sink: ActionSink)
   }
   try {
     saveDocSettings(figma.root, settings, legacyHasPanels ?? false, legacyHasCover);
+    undo.wrote();
     // Read back, so choices the save left undecided still show as the file's own specs and cover decide them (#5410, #5414).
     sink.post({ type: 'doc-settings', settings: docSettingsNow() });
     // #4864: a Docs add, kept, is confirmed by the add notice; View updates opens Update file. One at a time.
@@ -3894,7 +3901,7 @@ const drawSheetGuarded = guarded('build-components', drawSelectedSheet);
 
 export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
-  buildComponents: thenTellSet(guarded('build-components', thenRestamp(buildComponents))),
+  buildComponents: thenTellSet(guarded('build-components', buildComponents)),
   fileSetup: guarded('file-setup', fileSetup),
   styleGuide: guarded('style-guide', styleGuide),
   prune: guarded('prune', prune, (confirm) => confirm),
@@ -3930,6 +3937,8 @@ export const ACTIONS: AgentActions = {
 let agentCmd: string | null = null;
 /** Whether that command is an update's check: it writes nothing, reads no Stop and runs to its end (#4994). */
 let agentCheck = false;
+/** #6717: whether the last agent command was one that writes, so its stored result closes with the run or, late, by itself. */
+let agentWrote = false;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: { cancel: () => void } | null } | null = null;
 /** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
@@ -3965,9 +3974,10 @@ const dispatch = createDispatcher({
   // notice says it is running and that closing Prism3 stops it; the notice stays up until its result is written.
   onStart: (id, cmd, apply, def, confirm) => {
     agentCmd = cmd;
+    if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && cmd === 'run-code' && !guard.busy()) undo.start();   // #6717: its code may write
     agentCheck = (cmd === 'update-file' || cmd === 'update-components') && confirm !== true;
     agentStop.start(id);
-    const busy = announces(cmd, confirm === true);
+    const busy = agentWrote = announces(cmd, confirm === true);
     postToUi({ type: 'agent-started', id, cmd, ...(apply ? { apply: true as const } : {}), ...(cmd === 'build-components' ? { def: def ?? button.id } : {}),
       ...(busy ? { busy: true as const } : {}) });
     if (busy) {
@@ -3975,7 +3985,7 @@ const dispatch = createDispatcher({
       announced = { id, cmd, notice: sayNotice('agent-running', [cmd]) };
     }
   },
-  onFinish: (id, cmd) => { agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
+  onFinish: (id, cmd) => { if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && cmd === 'run-code') undo.end(); agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
   // #4992 S5 (B9): a run a person stopped short from the drawer answers `stopped: { by: 'person', at }`.
   stopped: (id) => agentStop.result(id),
   // #1957, #3697 R7: an agent's write is declined before it starts while any write holds the file.
@@ -4075,6 +4085,7 @@ export const agentLink = createAgentLink({
   commands: () => acceptedCommands(),
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+  onStored: () => { if (agentWrote) undo.wrote(); },
   onState: (state) => {
     postToUi({ type: 'agent-link-state', state });
     // #2368: the announced run's result is written once the link publishes it as its last command: its start notice
@@ -4088,7 +4099,7 @@ export const agentLink = createAgentLink({
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
 // nobody is listening rather than waiting on a poll that will never come.
-figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } });
+figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } undo.flush(); });
 
 onUiMessage((msg: UiToMain) => {
   switch (msg.type) {
@@ -4165,8 +4176,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'docs-state-request':
       // #4882: what each Docs output is in this file. A read: never guarded.
-      if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
-      void docsState(msg.input, msg.seq, msg.edits === true);
+      void docsState(msg.seq, msg.edits === true);
       return;
     case 'add-queue':
       // #3129 Q833 A: Components' boxes and Update file's Remove, Remove all and Add all. Writes no layer and takes no hold; refused while a run holds the file (#4541).
@@ -4214,7 +4224,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'update-check-request':
       // #2909 Q2909.8 A: the full check, scoped to the sets the checklist flags. A read: never guarded.
-      void checkSets(msg.defs, msg.input);
+      void checkSets(msg.defs, msg.input, msg.seq);
       return;
     case 'update-sets':
       // #2909: Update file's in-place update of the sets its checklist ticked, under the check's hash. Guarded, as the
@@ -4231,10 +4241,9 @@ onUiMessage((msg: UiToMain) => {
       // #4469: a read of the file's component manifest, to download. Never guarded.
       exportManifest();
       return;
-    case 'spec-page-request':
-      // #4881: which lead sets are on the current page, for Docs › Specs' line beside Draw specs. A read; never guarded.
-      watchPage();
-      postSpecPage();
+    case 'docs-leads-request':
+      // #5410: what Docs' lists of components hold. A read of the engine alone; never guarded.
+      postToUi({ type: 'docs-leads', leads: componentDefs.filter((d) => d.figmaProperties && leadsPanel(d.id)).map((d) => d.id) });
       return;
     case 'keep-edits':
       // Q5976.4.5: the panel's unsaved work, as it changes. Kept per person and per computer, never in the file.
@@ -4252,9 +4261,8 @@ onUiMessage((msg: UiToMain) => {
       sheetPlans.get(msg.id)?.(msg);
       return;
     case 'draw-specs':
-      // #2830 Q2830.3 A: Documentation › Specs, the panel's Draw specs, for the sets on the current page. The agent's
-      // `draw-specs` through the same action and guard.
-      void ACTIONS.drawSpecs(undefined, msg.due === true ? 'due' : 'page', uiSink);
+      // #4876: Update file's Specs step, through the agent's `draw-specs` action and guard.
+      void ACTIONS.drawSpecs(undefined, 'due', uiSink);
       return;
     case 'doc-settings-save':
       // #2909 (Q2909.23 A): Documentation's settings, kept in the file. Takes no hold; refused while a run holds the file (#4541).
@@ -4334,7 +4342,7 @@ onUiMessage((msg: UiToMain) => {
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
       { const newer = newerRefusal('style-guide', false); if (newer) { uiSink.post(newer); return; } }
-      void guard.run('style-guide', () => styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink)).finally(docsAgain);
+      void guard.run('style-guide', () => { undo.start(); return styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink); }).finally(() => { undo.end(); docsAgain(); });
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.

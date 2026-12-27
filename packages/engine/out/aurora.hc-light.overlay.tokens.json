@@ -41,22 +41,22 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{ads.core.palette.success.700}",
+          "$value": "{ads.core.palette.success.650}",
           "$description": "Bold success fill — clears 7:1 on `background.secondary`"
         },
         "warning": {
           "$type": "color",
-          "$value": "{ads.core.palette.warning.700}",
+          "$value": "{ads.core.palette.warning.650}",
           "$description": "Bold warning fill — clears 7:1 on `background.secondary`"
         },
         "danger": {
           "$type": "color",
-          "$value": "{ads.core.palette.danger.700}",
+          "$value": "{ads.core.palette.danger.650}",
           "$description": "Bold danger fill — clears 7:1 on `background.secondary`"
         },
         "info": {
           "$type": "color",
-          "$value": "{ads.core.palette.info.700}",
+          "$value": "{ads.core.palette.info.650}",
           "$description": "Bold info fill — clears 7:1 on `background.secondary`"
         }
       },
@@ -68,7 +68,7 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.700}",
+          "$value": "{ads.core.palette.neutral.650}",
           "$description": "Secondary text — 7:1 on `background.secondary`"
         },
         "brand": {
@@ -78,33 +78,33 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{ads.core.palette.success.700}",
+          "$value": "{ads.core.palette.success.650}",
           "$description": "success text — 7:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{ads.core.palette.warning.700}",
+          "$value": "{ads.core.palette.warning.650}",
           "$description": "warning text — 7:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{ads.core.palette.danger.700}",
+          "$value": "{ads.core.palette.danger.650}",
           "$description": "danger text — 7:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{ads.core.palette.info.700}",
+          "$value": "{ads.core.palette.info.650}",
           "$description": "info text — 7:1 on `background.secondary` and on its own tint"
         },
         "link": {
           "rest": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.700}",
+            "$value": "{ads.core.palette.accent.650}",
             "$description": "Link text — rest, 7:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.800}",
+            "$value": "{ads.core.palette.accent.750}",
             "$description": "Link text — hover, 7:1 on `background.secondary`"
           },
           "visited": {
@@ -114,12 +114,12 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.700}",
+            "$value": "{ads.core.palette.accent.650}",
             "$description": "Link text — focused, 7:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{ads.core.palette.accent.900}",
+            "$value": "{ads.core.palette.accent.850}",
             "$description": "Link text — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -138,7 +138,7 @@
         "tertiary": {
           "$type": "color",
           "$value": "{ads.core.palette.neutral.950}",
-          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on every page and surface tier"
+          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on the surfaces a form field's border does"
         },
         "brand": {
           "$type": "color",
@@ -167,7 +167,7 @@
         },
         "focus": {
           "$type": "color",
-          "$value": "{ads.core.palette.accent.700}",
+          "$value": "{ads.core.palette.accent.650}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
         }
       },
@@ -245,27 +245,27 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.700}",
+              "$value": "{ads.core.palette.accent.650}",
               "$description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.800}",
+              "$value": "{ads.core.palette.accent.750}",
               "$description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.900}",
+              "$value": "{ads.core.palette.accent.850}",
               "$description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.700}",
+              "$value": "{ads.core.palette.accent.650}",
               "$description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
             },
             "selected": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.700}",
+              "$value": "{ads.core.palette.accent.650}",
               "$description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
             }
           },
@@ -344,11 +344,11 @@
                 "colorSpace": "srgb",
                 "components": [
                   0,
-                  0.2824,
-                  0.4353
+                  0.3294,
+                  0.5059
                 ],
                 "alpha": 0.102,
-                "hex": "#00486f"
+                "hex": "#005481"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -358,27 +358,27 @@
           "fill": {
             "rest": {
               "$type": "color",
-              "$value": "{ads.core.palette.danger.700}",
+              "$value": "{ads.core.palette.danger.650}",
               "$description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{ads.core.palette.danger.800}",
+              "$value": "{ads.core.palette.danger.750}",
               "$description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{ads.core.palette.danger.900}",
+              "$value": "{ads.core.palette.danger.850}",
               "$description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{ads.core.palette.danger.700}",
+              "$value": "{ads.core.palette.danger.650}",
               "$description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
             },
             "selected": {
               "$type": "color",
-              "$value": "{ads.core.palette.danger.700}",
+              "$value": "{ads.core.palette.danger.650}",
               "$description": "destructive interactive fill — selected, clears 7:1 on `background.secondary`"
             }
           },
@@ -568,7 +568,7 @@
         },
         "placeholder": {
           "$type": "color",
-          "$value": "{ads.core.palette.neutral.700}",
+          "$value": "{ads.core.palette.neutral.650}",
           "$description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
         },
         "caret": {

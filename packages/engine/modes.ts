@@ -58,7 +58,6 @@
  */
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
-import { RED_CHROMA_FLOOR } from './theme-color';
 import { Step } from './ramp';
 import { Theme, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS, OUTLINE_WASH_DEFAULTS } from './theme';
 
@@ -178,7 +177,7 @@ export type ModeCfg = {
   kind: 'standard' | 'hc' | 'wireframe';
   primaryMin: number; secondaryMin: number; tertiaryMin: number; actionMin: number;
   // The neutral edge ladder's three targets (#2569): `borderTarget` is `border.primary`'s, the other two
-  // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on every page and surface ground.
+  // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on the surfaces a field's border is.
   borderTarget: number; borderSecondaryTarget: number; borderTertiaryTarget: number; nonTextMin: number;
   // The step a subtle status tint sits on (#5185 rule 2, owner #5194 2026-12-09): the first ramp step past the
   // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 900 page: 850. High contrast
@@ -400,11 +399,12 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   const stepsPast = (pal: string, baseNum: number, dir: number): number[] =>
     (stepsByPalette.get(pal) ?? neutral).map((st) => st.num).filter((x) => dir * (x - baseNum) > 0).sort((a, b) => dir * (a - b));
   // Foreground ladder (#5185 rule 1, owner #5194 2026-12-09): surfaces placed on the canvas start from the FIRST ramp
-  // step past the page in the mode's tonal direction, then take the next two. On a White page that is 025 / 050 / 100
-  // (it was base + 50: 050 / 100 / 150); on a 950 or 050 page it is the same 50-step ladder as before, because the
-  // ramp's steps there are 50 apart. A ramp end with fewer than three steps left keeps the old arithmetic.
+  // step past the page in the mode's tonal direction, then take the next two. On a White page that is 025 / 100 / 150:
+  // 050 is passed over (#6691, owner 2B, 2026-12-27), because at the lightness its name says it is too close to 025 for a
+  // selected segment to show on its track. On a 950 or 050 page it is a plain 50-step ladder.
+  // A ramp end with fewer than three steps left keeps the old arithmetic.
   const fgLadder = (pal: string, baseNum: number, dir: number): SurfSet => {
-    const [p1, p2, p3] = stepsPast(pal, baseNum, dir);
+    const [p1, p2, p3] = stepsPast(pal, baseNum, dir).filter((x) => baseNum > 0 || x !== 50);
     return p1 !== undefined && p2 !== undefined && p3 !== undefined
       ? { primary: surfAtP(pal, p1), secondary: surfAtP(pal, p2), tertiary: surfAtP(pal, p3) }
       : { primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) };
@@ -1273,15 +1273,17 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // DELETE STAYS APART FROM SAVE (#5976, owner Q-R10.5 B). A red brand's Delete is the standard red, and it steps darker until
   // it is `DANGER_APART` ΔE (CIEDE2000) from the main button. On a dark ground (`d` -1), where it can't go darker, it steps
   // lighter; where neither side reaches the distance, it takes the furthest color that still holds its minimum. It never
-  // stops reading as red: no step under `RED_CHROMA_FLOOR`, and none past 750, where the standard red turns near-black. `undefined` where the two are already apart, or where
+  // stops reading as red: no step under `DELETE_RED_FLOOR`, and none past 750, where the standard red turns near-black. `undefined` where the two are already apart, or where
   // the brand places danger itself (`dangerPlaced`), so nothing moves there. Everything drawn in danger follows the step.
-  const DANGER_APART = 15, DANGER_DARKEST = 750;
+  // `DELETE_RED_FLOOR` lets the standard red's 250 through, as before #3928: on the lighter step its chroma is 0.079, where it was 0.086.
+  // Delete can still land elsewhere than it did, since every pale step moved: a few muted reds in dark go from 500 to 250.
+  const DANGER_APART = 15, DANGER_DARKEST = 750, DELETE_RED_FLOOR = 0.075;
   const apartFrom = (from: number, other: RGB, holds: (c: RGB) => boolean, d = dir): number | undefined => {
     const ramp = must(ramps.get(r2p.danger), `palette '${r2p.danger}'`);
     const gap = (x: Step): number => deltaE2000(x.rgb, other);
     const now = ramp.find((x) => x.num === from);
     if (!now || gap(now) >= DANGER_APART) return undefined;
-    const open = ramp.filter((x) => x.num <= DANGER_DARKEST && holds(x.rgb) && rgbToOklch(x.rgb).c >= RED_CHROMA_FLOOR);
+    const open = ramp.filter((x) => x.num <= DANGER_DARKEST && holds(x.rgb) && rgbToOklch(x.rgb).c >= DELETE_RED_FLOOR);
     const darker = open.filter((x) => x.num > from).sort((a, b) => a.num - b.num), lighter = open.filter((x) => d < 0 && x.num < from).sort((a, b) => b.num - a.num);
     const far = [...darker, ...lighter].find((x) => gap(x) >= DANGER_APART) ?? [...darker, ...lighter].sort((a, b) => gap(b) - gap(a))[0];
     return far && gap(far) > gap(now) ? far.num : undefined;
@@ -3083,7 +3085,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // set is `inverse.border.*` below. In HC the border targets escalate — borders
   // carry structure when surfaces flatten.
   // On a tinted page (#5976) never under the target: a cyan tint's nearest step was 1.31:1, too faint beside a white card.
-  put('border.primary', pickClosest(ramp, baseRgb, cfg.borderTarget, cfg.tintedPage ? cfg.borderTarget : 0), `Default border — decorative, ~${cfg.borderTarget}:1`, 'background.primary', 0);
+  put('border.primary', pickClosest(ramp, baseRgb, cfg.borderTarget, cfg.tintedPage ? cfg.borderTarget : 0), `Default border — decorative, ${cfg.tintedPage ? 'at least ' : '~'}${cfg.borderTarget}:1`, 'background.primary', 0);
   // THE LADDER IS TWO DECORATIVE RUNGS, THEN THE FIRST ACCESSIBLE ONE (#2569, owner decision Q259 C).
   //
   // `secondary` is decorative and UNFLOORED: ~2:1 against the page in light and ~2.4:1 in dark, around step 300 on
@@ -3093,20 +3095,21 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // target (`borderTarget * 2.2`), clamped to what the ramp offers, and its description drops "decorative"
   // there (owner Q270.6): at ~9.9:1 the word misdescribes the edge.
   put('border.secondary', pickClosest(ramp, baseRgb, cfg.borderSecondaryTarget), `Stronger border / divider — ${cfg.kind === 'hc' ? '' : 'decorative, '}~${+cfg.borderSecondaryTarget.toFixed(2)}:1`, 'background.primary', 0);
-  // `tertiary` is the FIRST ACCESSIBLE BORDER: it clears `nonTextMin` (3:1, HC's own 4.5:1) against EVERY
-  // ground it can sit on — the three page tiers and the three surface tiers — so a boundary that has to be
-  // perceived (SC 1.4.11) has a role that holds on a tinted surface too (#2498). In the standard modes the
-  // target IS the floor, so the pick is the quietest step that clears it everywhere; HC keeps its escalated
-  // target and clamps to the strongest step, which clears the floor on HC's flat grounds trivially.
+  // `tertiary` is the FIRST ACCESSIBLE BORDER: it clears `nonTextMin` (3:1, HC's own 4.5:1) on the surfaces a form
+  // field's resting border does (#6691, owner Q-BT1 A), so a boundary that has to be perceived (SC 1.4.11) and a field
+  // beside it read as one weight. Those are the page and `background.secondary` (the page alone where a brand measures its
+  // controls there), and in dark the second and third card surfaces and a lifted panel too. It cleared all six page
+  // and card surfaces before (#2498), and in light the darkest, step 100, made it heavier than a field.
+  // In the standard modes the target IS the floor, so the pick is the quietest step that clears it on each; HC keeps its
+  // escalated target and clamps to the strongest step, which clears the floor on HC's flat grounds trivially.
   //
-  // Contracted twice, because one pair cannot say "every ground": against the page (the `against` every
-  // border names), and — as `alsoAgainst` — against whichever of the other five grounds it measures LOWEST
-  // on, the binding one. A brand whose ramp cannot clear every ground is named by the contrast sweep there.
-  // `test.ts` (#2569) measures all six grounds from the emitted hexes, never from this list.
-  const edgeGrounds = (['background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary', 'foreground.raised'] as const)
+  // Contracted twice, because one pair cannot name every surface: against the page (the `against` every border names),
+  // and, as `alsoAgainst`, against whichever of the others it measures LOWEST on. A brand whose ramp cannot clear one
+  // is named by the contrast sweep there. `test.ts` (#6691) types the surfaces out, never reading this list.
+  const edgeGrounds = [fieldGroundName, ...(cfg.family === 'dark' ? ['foreground.secondary', 'foreground.tertiary'] : []), ...(cfg.raised ? ['foreground.raised'] : [])]
     .map((k) => ({ k, rgb: asGround(k, rgbByRole.get(k)!) }));
   const borderTertiary = pickClosest(ramp, baseRgb, cfg.borderTertiaryTarget, cfg.nonTextMin, edgeGrounds.map((g) => g.rgb));
-  put('border.tertiary', borderTertiary, `Accessible border — the first edge that clears ${cfg.nonTextMin}:1 (SC 1.4.11) on every page and surface tier`, 'background.primary', cfg.nonTextMin);
+  put('border.tertiary', borderTertiary, `Accessible border — the first edge that clears ${cfg.nonTextMin}:1 (SC 1.4.11) on the surfaces a form field's border does`, 'background.primary', cfg.nonTextMin);
   roleAt('border.tertiary').alsoAgainst = {
     against: must(edgeGrounds.map((g) => ({ k: g.k, r: contrast(borderTertiary.rgb, g.rgb) })).sort((a, b) => a.r - b.r)[0], 'border.tertiary: an edge ground').k,
     min: cfg.nonTextMin,

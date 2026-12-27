@@ -44,4 +44,10 @@
 - `RedlineMark` moved to `component-sheet-model.ts`: a type import from `spec-panel.ts` in `messages.ts` pulled that whole file into the studio's stricter typecheck.
 - Two missing values that never meet are one rule. Without it, Button's 288 missing combinations were a wall of rows.
 
+**On the one Docs page (#4882, PR 4).** Docs has one button for the file, Update file, and Draw specs is gone, with the state and the result line the sheet shared. The sheet keeps its button on the Specs row, since Update file draws what the file keeps and can't draw a selection.
+- It has its own `sheetState` and result line. Read from `specsState`, Update file's specs would show there as the sheet's result, and its button would read "Drawing the sheet".
+- `specsState` still moves with it, so History's Specs row, the rail and what holds other component writes are as they were.
+- The two buttons hold each other. A sheet counts as a person's own write (`ownWriteView`), which turns the foot's button off, and any run turns Draw sheet off (`sheetHeld`). The draw asks again when it's pressed, so a stale paint can't start one.
+- "Run again" on a sheet's result in History draws the sheet. It would have drawn Update file's specs.
+
 **Not measured in Figma:** drawing time, and where the measurements land. `tools/docs-sheets/component-sheet.ts` lays the sheet out in a browser, for pictures.

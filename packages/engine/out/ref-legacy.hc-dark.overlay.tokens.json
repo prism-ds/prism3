@@ -56,7 +56,7 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{refds.core.palette.amber.250}",
+          "$value": "{refds.core.palette.amber.300}",
           "$description": "Bold warning fill — clears 7:1 on `background.secondary`"
         },
         "danger": {
@@ -118,7 +118,7 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{refds.core.palette.amber.250}",
+          "$value": "{refds.core.palette.amber.300}",
           "$description": "warning text — 7:1 on `background.secondary` and on its own tint"
         },
         "danger": {
@@ -223,7 +223,7 @@
         "tertiary": {
           "$type": "color",
           "$value": "{refds.core.palette.neutral.025}",
-          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on every page and surface tier"
+          "$description": "Accessible border — the first edge that clears 4.5:1 (SC 1.4.11) on the surfaces a form field's border does"
         },
         "brand": {
           "$type": "color",
@@ -284,7 +284,7 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{refds.core.palette.amber.250}",
+          "$value": "{refds.core.palette.amber.300}",
           "$description": "warning icon — 7:1 on `background.secondary` and on its own tint"
         },
         "danger": {
@@ -512,12 +512,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.9098,
-                  0.6392,
-                  0.6235
+                  0.9137,
+                  0.6627,
+                  0.6471
                 ],
                 "alpha": 0.1,
-                "hex": "#e8a39f"
+                "hex": "#e9a9a5"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -700,7 +700,7 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.neutral.150}",
+              "$value": "{refds.core.palette.neutral.200}",
               "$description": "neutral interactive ink — pressed (outline / text appearance)"
             }
           },
@@ -717,7 +717,7 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.neutral.150}",
+              "$value": "{refds.core.palette.neutral.200}",
               "$description": "neutral interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
@@ -734,7 +734,7 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.neutral.150}",
+              "$value": "{refds.core.palette.neutral.200}",
               "$description": "neutral interactive border — pressed (the outline edge; follows the ink)"
             }
           },
@@ -751,7 +751,7 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.neutral.150}",
+              "$value": "{refds.core.palette.neutral.200}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
             },
             "halo": {
