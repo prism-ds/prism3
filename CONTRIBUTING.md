@@ -386,6 +386,8 @@ npm run test      -w @prism3/plugin      # write / readback / persist / float / 
 npm run build     -w @prism3/plugin      # dist/main.js must contain 0 `node:` builtins — asserted by
 npm run build:release -w @prism3/plugin  # THE RELEASE BUILD (#2530, owner Q239 A): release/, with PRISM3_DEV
 npm run test:start -w @prism3/plugin     # the plugin's START MOMENT (#1197): "+ New brand" and a
+npm run test:open-speed -w @prism3/plugin # THE PLUGIN DOESN'T GET SLOWER TO OPEN (#5041): this release build
+                                          # against main's, built again; needs valgrind and QuickJS
 npm run test:roundtrip -w @prism3/plugin # THE COMPONENT ROUND-TRIP (#874): build every projected def,
 npm run test:verdict -w @prism3/plugin   # every terminating condition of a component build reaches a
 npx tsx apps/plugin/lint-unclaimed-defaults.ts
