@@ -332,6 +332,12 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
         if (want?.source === 'computed') continue;
         if (want?.token !== undefined || want?.px !== v) miss(h.name, path, key, want ? JSON.stringify(want) : 'in the model', `host holds ${v}px, unbound`);
       }
+      // An overlap (#6509): the one gap no variable holds, so the model has to claim it.
+      if (typeof n.itemSpacing === 'number' && n.itemSpacing < 0 && typeof bv.itemSpacing?.id !== 'string') {
+        facts.redlines++;
+        const want = (values as Record<string, { source?: string }>).gap;
+        if (want?.source !== 'computed') miss(h.name, path, 'gap', want ? JSON.stringify(want) : 'in the model', `host holds ${n.itemSpacing}px, unbound`);
+      }
       // Type.
       if (typeof n.textStyleId === 'string' && n.textStyleId) {
         facts.type++;
@@ -436,8 +442,9 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
       facts.claimed++;
       const key = Object.entries(HOST_GEOMETRY).find(([, p]) => p === prop)?.[0] ?? prop;
       // COMPUTED at paste (#3360): the host must hold an unbound number there; its value is the row read-back's to check.
+      // A padding is never negative; a computed gap always is (#6509): it is an overlap.
       if (v.source === 'computed') {
-        if (typeof n[key] !== 'number' || (n[key] as number) < 0 || typeof bv[key]?.id === 'string') miss(h.name, part.part, prop, 'a computed unbound number', `host ${key} ${String(n[key])}${typeof bv[key]?.id === 'string' ? ', bound' : ''}`);
+        if (typeof n[key] !== 'number' || (n[key] as number) < 0 !== (key === 'itemSpacing') || typeof bv[key]?.id === 'string') miss(h.name, part.part, prop, 'a computed unbound number', `host ${key} ${String(n[key])}${typeof bv[key]?.id === 'string' ? ', bound' : ''}`);
         continue;
       }
       if (v.token !== undefined && EDGE_KEYS[prop]) {
