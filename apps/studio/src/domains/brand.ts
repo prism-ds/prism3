@@ -3,10 +3,10 @@
  *
  * WHAT IT DRAWS, in v6's order, from the page's sections in `shell/pages.ts`: the page intro; Identity, with
  * Brand name and Token namespace side by side at every width (v5 answer 4) and the namespace notes spanning
- * both; Personality, the engine's words as chips with what each sets; Modes, Light always on, a check per
+ * both; Modes, Light always on, a check per
  * mode the brand can turn on or off, and the brands in this file (#4472, `state/file-brands.ts`); Languages, Latin always on and a check for Arabic, whose font
  * follows (`domains/languages.ts`, #5510). Each schema input homed here draws its `lever-*`
- * block exactly once (`lever-name`, `lever-root`, `lever-personality`, `lever-modes`, `lever-custom-modes`).
+ * block exactly once (`lever-name`, `lever-root`, `lever-modes`, `lever-custom-modes`).
  *
  * THE NAMESPACE (T2, F5, Q9). The field holds a draft. A reserved or placeholder namespace (`prism`, `pds3`)
  * warns before export, whether it is the brand's or the draft's. A draft that differs says what a rename
@@ -27,8 +27,8 @@
  */
 import { currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
-  MODE_NAME, MODE_ROWS, PERSONALITY_ORDER_LINE, PERSONALITY_WORDS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
-  personality, planModeOff, renameNamespace, setModeOff, setModeOn, setName, setPersonality, shownName, takeIdFromName, traitLevers,
+  MODE_NAME, MODE_ROWS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
+  planModeOff, renameNamespace, setModeOff, setModeOn, setName, shownName, takeIdFromName,
 } from '../state/brand-input';
 import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand } from '../state/file-brands';
 import { customModeLabel } from '../state/mode-label';
@@ -40,7 +40,7 @@ import { scrollToStart } from '../preview/follow-edit';
 import { afterFrame } from '../ui/next-task';
 import { DOMAINS, LANGUAGES_TITLE, type PageData, type Section } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
-import { addRowButton, checkRow, inlineConfirm, leverBlock, leverOf, setText, stateLine, subLine, textField, toggleChip, type LeverBlock, keepFocus } from '../ui/lever-kit';
+import { addRowButton, checkRow, inlineConfirm, leverBlock, setText, stateLine, textField, type LeverBlock, keepFocus } from '../ui/lever-kit';
 
 const PAGE = DOMAINS.find((d) => d.id === 'brand') as PageData;
 const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -152,31 +152,6 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
           paintNotes();
         } },
       ],
-    };
-  };
-
-  // ── Personality: the engine's words, and what each fills ─────────────────────────────────────────
-  const personalityRow = (): Built => {
-    const b = leverBlock('personality', { label: 'Personality words', group: true });
-    const chips = hook(h('div', 'p3-chips'), 'personality-words');
-    const set = PERSONALITY_WORDS.map((w) => {
-      const c = toggleChip('personality-word', w, (on) => edit('personality', () => setPersonality(w, on)));
-      chips.append(c.el);
-      return c;
-    });
-    const sub = hook(subLine(''), 'personality-fills');
-    // #3976: the order rule, said once and always; the words on, below it, are listed in the order they were picked.
-    const order = hook(subLine(PERSONALITY_ORDER_LINE), 'personality-order');
-    b.ctl.append(chips, order, sub);
-    return {
-      nodes: [b.el],
-      drawn: [{ block: b, keys: ['personality'], sync: () => {
-        const on = personality();
-        set.forEach((c, i) => c.set(on.includes(PERSONALITY_WORDS[i])));
-        // Concept v6: each word on, with the settings it fills. The section's own line says the rule.
-        setText(sub, on.map((w) => `${w}: ${traitLevers(w).map(([k, v]) => `${leverOf(k)?.label ?? k} → ${v}`).join(', ')}`).join('. ') + (on.length ? '.' : ''));
-        sub.hidden = !on.length;
-      } }],
     };
   };
 
@@ -349,7 +324,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     back: () => focusHook('language-arabic'),
   });
 
-  const ROWS: Record<string, () => Built> = { identity, personality: personalityRow, modes: modesRow, languages };
+  const ROWS: Record<string, () => Built> = { identity, modes: modesRow, languages };
 
   // ── the page ──────────────────────────────────────────────────────────────────────────────────
   const section = (s: Section, i: number): { el: HTMLElement; drawn: Drawn[] } => {
