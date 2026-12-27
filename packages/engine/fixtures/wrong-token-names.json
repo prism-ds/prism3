@@ -179,7 +179,7 @@
     {"name": "--pds3-color-on-primary", "intent": "the text color on top of a filled primary button at rest", "ok": ["color.interactive.primary.on-fill"], "set": "seen"},
     {"name": "color.outline.variant", "intent": "a subtle divider line color between list rows", "ok": ["color.border.primary"], "set": "seen"},
     {"name": "--pds3-color-layer-01", "intent": "the background of a first-level panel sitting on the page", "ok": ["color.foreground.primary"], "set": "seen"},
-    {"name": "color.text.subtlest", "intent": "the faintest readable text color, used for metadata and timestamps", "ok": ["color.text.tertiary", "color.text.secondary"], "set": "seen"},
+    {"name": "color.text.subtlest", "intent": "the faintest readable text color, used for metadata and timestamps", "ok": ["color.text.secondary"], "set": "seen"},
     {"name": "--pds3-color-text-placeholder", "intent": "the placeholder text color inside an empty input", "ok": ["color.field.placeholder"], "set": "seen"},
     {"name": "color.link.default", "intent": "the color of a text link at rest", "ok": ["color.text.link.default"], "set": "seen"},
     {"name": "--pds3-color-link-visited", "intent": "the color of a text link the user has already visited", "ok": ["color.text.link.visited"], "set": "seen"},

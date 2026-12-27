@@ -259,7 +259,6 @@ const TIER_WHEN: Record<string, Record<string, string>> = {
   text: {
     primary: 'Body copy, headings and any text the reader must read.',
     secondary: 'Supporting text beside primary text, such as a description or a line of metadata.',
-    tertiary: 'Quiet text the reader can skip.',
   },
   icon: {
     primary: 'An icon the reader must notice, such as the icon before a list item.',
