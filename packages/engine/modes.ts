@@ -3658,18 +3658,19 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
   settleExactFill(theme, results);
-  const settled = (all: ModeResult[]): ModeResult[] => all.filter((m) => { const c = must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`); return c.family === 'dark' || c.kind === 'hc'; });
+  const isHc = (m: ModeResult): boolean => must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`).kind === 'hc';
+  const settled = (all: ModeResult[]): ModeResult[] => all.filter((m) => isHc(m) || cfgs[m.mode as ModeName]!.family === 'dark');
   // The tinted wash is one step in every mode, as strong as its hover label can take, so a hover label moved to more contrast
   // could strengthen light and dark's wash to make room for high contrast. A trial on copies finds those washes, and their
   // hover stays where it is (#6264).
   const held = new Set<string>();
   if (theme.outlineInteraction === 'solid-tint') {
     const trial = results.map((m) => ({ ...m, roles: { ...m.roles } }));
-    settlePressedLabels(theme, settled(trial), ramps, held);
+    settlePressedLabels(theme, settled(trial), ramps, isHc, held);
     settleSolidTint(theme, trial);
     trial.forEach((m, i) => Object.entries(m.roles).forEach(([k, r]) => { if (k.endsWith('.subtle-fill.hover') && r.alpha !== results[i]!.roles[k]?.alpha) held.add(k); }));
   }
-  settlePressedLabels(theme, settled(results), ramps, held);
+  settlePressedLabels(theme, settled(results), ramps, isHc, held);
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
   refuseUnreadableWash(theme, results);
@@ -3742,7 +3743,7 @@ export const exactColorSets = (theme: Theme | null | undefined): readonly string
  *
  * Not in light, where the owner kept these labels exempt (#1387, #1281) and no value may move under #5792.
  */
-const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<string, Step[]>, held: ReadonlySet<string>): void => {
+const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<string, Step[]>, isHc: (m: ModeResult) => boolean, held: ReadonlySet<string>): void => {
   const ns = theme.namespace;
   for (const m of results) for (const prefix of ['', 'inverse.'] as const) {
     const page = m.roles[`${prefix}background.primary`];
@@ -3784,14 +3785,15 @@ const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<str
           if (r?.legibleFor === key) m.roles[k] = { ...r, ratio: contrast(step.rgb, composite(hexToRgb(page.hex), hexToRgb(r.hex), emittedAlpha(must(r.alpha, `${k} alpha`), theme.colorFormat))) };
         }
       };
-      // HOVER GOES THE SAME WAY (#6264, the rule of Q-R10.11 B): where that step is on the far side of rest from hover, both
-      // take steps past rest on pressed's side, each clearing its own wash. With one such step or none, contrast wins and
-      // the two stay split, as they do where the brand set the hover color or the wash is `held`.
+      // HOVER GOES THE SAME WAY, IN HIGH CONTRAST ONLY (#6264, the rule of Q-R10.11 B): where that step is on the far side of
+      // rest from hover, both take steps past rest on pressed's side, each clearing its own wash. With one such step or none,
+      // contrast wins and the two stay split, as they do where the wash is `held`. Dark and a custom mode keep their hover: the
+      // base modes don't move for high contrast. A brand can't set a color in a high contrast mode, so no pick is overridden.
       const hoverKey = `${column}.${at[3]}.hover`, hover = m.roles[hoverKey], hoverWash = m.roles[washKey.replace(/pressed$/, 'hover')];
       const [rest, over] = [m.roles[`${column}.${at[3]}.rest`], hover].map((r) => ramp!.findIndex((x) => `${ns}.${pal}.${x.key}` === r?.path)) as [number, number];
       const side = Math.sign(ramp!.indexOf(to) - rest);
       let pressed = to;
-      if (hover && hoverWash && rest >= 0 && over >= 0 && Math.sign(over - rest) === -side && !own?.[hoverKey] && !own?.[`${column}.text.hover`] && !held.has(`${column}.subtle-fill.hover`)) {
+      if (isHc(m) && hover && hoverWash && rest >= 0 && over >= 0 && Math.sign(over - rest) === -side && !held.has(`${column}.subtle-fill.hover`)) {
         const past = side > 0 ? ramp!.slice(rest + 1) : ramp!.slice(0, rest).reverse();
         const hoverShown = composite(hexToRgb(page.hex), hexToRgb(hoverWash.hex), emittedAlpha(must(hoverWash.alpha, `${washKey} hover alpha`), theme.colorFormat));
         const first = past.findIndex((x) => contrast(x.rgb, hoverShown) >= hover.min && contrast(x.rgb, ground) >= hover.min);

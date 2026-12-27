@@ -61691,20 +61691,27 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(pairs >= 220 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
 
   // #6264: a pressed label moved to clear its wash takes hover to its side of rest. Steps typed here, and read in
-  // high contrast but for the last. MUTATIONS, one each: `if (second)` never taken → the rose and navy rows; pressed left on
-  // `to` → `rose light band 150,100,100`; a brand's hover not left alone → `own hover`; no wash held → `rose tinted`. Hover's own wash is measured too, and
+  // high contrast but for the last three, where nothing may move. MUTATIONS, one each: `if (second)` never taken → the rose and navy rows; pressed left on
+  // `to` → `rose light band 150,100,100`; `isHc(m)` dropped → the last three; no wash held → `rose tinted`. Hover's own wash is measured too, and
   // no brand was found (5,040 labels) where the first step past rest doesn't clear it.
   const ROSE = { l: 0.84, c: 0.02, h: 15 }, tinted = { outlineInteraction: 'solid-tint' }, washed = { outlineInteraction: 'overlay-neutral' };
+  const strongWash = made('strong-wash', { l: 0.293, c: 0.131, h: 175 }, { ...tinted, neutral: { hue: 311, chroma: 0.001 }, outlineWash: { hover: 30, pressed: 40 }, customModes: [{ name: 'night', base: 'dark' }] }).theme;
   const LABELS: Array<[string, Theme, string, string, string]> = [
     ['rose light band', made('rose', ROSE, washed).theme, 'hc-light', 'inverse.interactive.primary.text', '150,100,50'],
     ['rose tinted light band, wash held', made('rose-tint', ROSE, tinted).theme, 'hc-light', 'inverse.interactive.primary.text', '150,250,25'],
     ['navy tinted dark band', made('navy-tint', { l: 0.25, c: 0.05, h: 262 }, tinted).theme, 'hc-dark', 'inverse.interactive.primary.text', '850,900,950'],
     ['one step left, so split', made('ink-tint', { l: 0.15, c: 0.005, h: 15 }, tinted).theme, 'hc-dark', 'interactive.primary.text', '50,150,25'],
-['own hover', made('own-hover', { l: 0.15, c: 0.02, h: 15 }, { ...washed, outlineWash: { hover: 20, pressed: 30 }, overrides: { dark: { 'interactive.primary.text.hover': { palette: 'primary', step: '700' } } } }).theme, 'dark', 'interactive.primary.text', '350,700,100'],
+    ['strong wash, dark keeps its hover', strongWash, 'dark', 'inverse.interactive.primary.text', '800,700,850'],
+    ['strong wash, a custom dark mode keeps its hover', strongWash, 'night', 'inverse.interactive.primary.text', '800,700,850'],
+    ['picked rest, dark keeps its hover', made('own-rest', { l: 0.15, c: 0.02, h: 15 }, { ...washed, outlineWash: { hover: 20, pressed: 30 }, overrides: { dark: { 'interactive.primary.text.rest': { palette: 'primary', step: '200' } } } }).theme, 'dark', 'interactive.primary.text', '200,250,100'],
   ];
   const offLabels = LABELS.map(([name, t, mode, col, want]) => [name, steps(t, mode, col).join(), want]).filter(([, got, want]) => got !== want);
   ok(offLabels.length === 0, `#6264 pressed past rest: hover goes the same way where the ramp has room for both (off: ${offLabels.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
-  // The same brand's light and dark hover wash is not strengthened to make room for that label. MUTATION: no wash held → named.
+  // An outline button's border and mark move with its hover label. MUTATION: `twins` empty for hover → both named.
+  const rose = resolveAllModes(made('rose', ROSE, washed).theme).find((m) => m.mode === 'hc-light')!.roles;
+  const apart = ['border', 'indicator'].map((x) => `${x} ${rose[`inverse.interactive.primary.${x}.hover`]?.path.split('.').pop()}`);
+  ok(apart.join() === 'border 100,indicator 100', `#6264 pressed past rest: the hover border and mark sit on the label's step (got ${apart.join()}, want 100)`);
+  // The rose tinted brand's light and dark hover wash is not strengthened to make room for that label. MUTATION: no wash held → named.
   const washes = ['light', 'dark'].map((mode) => resolveAllModes(made('rose-tint', ROSE, tinted).theme).find((m) => m.mode === mode)!.roles['inverse.interactive.primary.subtle-fill.hover']!.alpha);
   ok(washes.join() === '0.1,0.1', `#6264 pressed past rest: light and dark keep their hover wash (got ${washes.join()})`);
   const light = (extra: object) => resolveAllModes(made('own', NAVY, extra).theme).find((m) => m.mode === 'light')!.roles;
