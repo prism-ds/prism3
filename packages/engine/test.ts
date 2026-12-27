@@ -2615,7 +2615,8 @@ it03: {
 
 // #4165 (owner, 2026-12-27) — A LINK'S RESTING STATE IS `rest`, as every other state family names it. The names are typed here.
 // BY-NAME MUTATIONS: `'default'` put back in `LINK_STATES` (`modes.ts`) → the first arm; the `map` that ends `DEPRECATIONS` dropped → the
-// second; the `link-rest` step dropped from `repairStoredBrand` → the third.
+// second; the `link-rest` step dropped from `repairStoredBrand` → the third, once per link family; `OLD_LINK_REST` narrowed to one family → the third, for
+// each of the other three.
 {
   const LINKS = ['text.link', 'icon.link', 'inverse.text.link', 'inverse.icon.link'];
   const off: string[] = [];
@@ -2631,11 +2632,15 @@ it03: {
   ok(wrong.length === 0 && stale.length === 0, `#4165 each old name is recorded as renamed to rest, older spellings included (${wrong.map(([a]) => `${a} → ${to(a)}`).join('; ') || 'all'}; ${stale.length} still point at the old name)`);
   const inp = { id: 't4165', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const own = (name: string, step: string) => ({ [name]: { palette: 'neutral', step } });
-  const linkOf = (b: unknown) => resolveAllModes(brandTheme(b as any)).find((m) => m.mode === 'light')!.roles['text.link.rest']?.path;
-  const old = { ...inp, overrides: { light: own('text.link.default', '900') } }, both = { ...inp, overrides: { light: { ...own('text.link.default', '900'), ...own('text.link.rest', '700') } } };
-  const now = (step: string): string => linkOf({ ...inp, overrides: { light: own('text.link.rest', step) } });
-  ok(now('900') !== linkOf(inp) && linkOf(repairStoredBrand(old).input) === now('900') && linkOf(repairStoredBrand(both).input) === now('700') && !JSON.stringify(repairStoredBrand(both).input).includes('link.default'),
-    `#4165 a saved brand's own resting link color opens under the new name, and one already on the new name wins (${linkOf(repairStoredBrand(old).input)}, ${linkOf(repairStoredBrand(both).input)})`);
+  const linkOf = (b: unknown, f = 'text.link') => resolveAllModes(brandTheme(b as any)).find((m) => m.mode === 'light')!.roles[`${f}.rest`]?.path;
+  const saved = (f: string) => ({ ...inp, overrides: { light: own(`${f}.default`, '900') } });
+  for (const f of LINKS) {
+    const old = saved(f), both = { ...inp, overrides: { light: { ...own(`${f}.default`, '900'), ...own(`${f}.rest`, '700') } } };
+    const now = (step: string): string => linkOf({ ...inp, overrides: { light: own(`${f}.rest`, step) } }, f);
+    ok(now('900') !== linkOf(inp, f) && linkOf(repairStoredBrand(old).input, f) === now('900') && linkOf(repairStoredBrand(both).input, f) === now('700') && !JSON.stringify(repairStoredBrand(both).input).includes('link.default'),
+      `#4165 a saved brand's own resting ${f} color opens under the new name, and one already on the new name wins (${linkOf(repairStoredBrand(old).input, f)}, ${linkOf(repairStoredBrand(both).input, f)})`);
+  }
+  const old = saved('text.link');
   const said = overrideNameErrors(old as any);
   ok(linkOf(old) === linkOf(inp) && said.length === 1 && said[0]!.startsWith('overrides.light.text.link.default: this brand has no color by this name'), `#4165 a brand someone brings in is refused on the old name (${said.join(' ')})`);
 }
