@@ -198,6 +198,8 @@ export const DETAIL_HEADS: readonly string[] = [
   'not cleared (', 'could not be neutralized (', "after the foot pin's resize (", 'after the #865 defaults (',
   'on the combine-time handle (', 'on a freshly-resolved one (', 'marking the leftovers also failed (',
   "slot content on the set (", 'The saved brand did not resolve (', 'Saved brand not restored — ',
+  // #6758: a set, or a sheet it waits for, that Update file's check couldn't read.
+  "because Prism3 couldn't read it (",
 ];
 const HEAD_DETAIL = new RegExp(`(${DETAIL_HEADS.map((h) => escapeRe(h)).join('|')})(${CLASS}): [\\s\\S]*$`);
 /** The apply's variable-write note names the variable, then the host's reason as `write-figma.ts` records it, with no
