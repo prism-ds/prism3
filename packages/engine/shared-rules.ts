@@ -15,7 +15,7 @@ export const TOAST_OVER_DIALOG = 'A toast shows above an open dialog\'s scrim, i
 
 /** #6638 (owner, 2026-12-27, A): a toast clears an open dialog's pinned footer. Raised, it lies over the end of the body, where
  *  scroll padding alone can't move the last field clear, so the second half goes with the first. */
-export const TOAST_CLEARS_FOOTER = 'Where a toast in its usual place would overlap the open dialog\'s pinned footer, set its region\'s `offset` to the distance from the footer\'s top edge to the bottom of the window, so it sits one margin above the footer, in the same corner. Where the two wouldn\'t overlap, leave it. Check again when the window, the footer or the toast changes size';
+export const TOAST_CLEARS_FOOTER = 'Where a toast in its usual place would overlap the open dialog\'s pinned footer, raise its region by the distance from the footer\'s top edge to the bottom of the window, so it sits one margin above the footer, in the same corner. Where the two wouldn\'t overlap, leave it. Check again when the window, the footer or the toast changes size';
 export const TOAST_CLEARS_FOCUS = 'While a toast covers part of a dialog that scrolls (the body, or the whole panel in a window 480px tall or less), hold that part at its current height, and give its end the same padding and `scroll-padding-bottom`: what the toast covers, plus 16px. A control with focus can then scroll clear of the toast. If it was under the toast already, scroll it into view. Undo both when the toast closes';
 
 /** #6035: which region a message goes to while a modal dialog is open. Every page that sends one to the app's region says it. */

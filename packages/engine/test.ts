@@ -44875,7 +44875,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6035 toast-over-dialog-entrance', ['dialog', 'toast'], 'and on again when that dialog closes or is removed, without playing its entrance again'],
     ['#6035 two-regions', ['banner', 'dialog', 'toast'], "It is the dialog's message region, not the toast's"],
     ['#6035 toast-over-dialog-reopen', ['dialog', 'toast'], 'hidden with hidePopover() when it closes'],
-    ['#6638 toast-clears-footer', ['dialog', 'toast'], "Where a toast in its usual place would overlap the open dialog's pinned footer, set its region's offset to the distance from the footer's top edge to the bottom of the window"],
+    ['#6638 toast-clears-footer', ['dialog', 'toast'], "Where a toast in its usual place would overlap the open dialog's pinned footer, raise its region by the distance from the footer's top edge to the bottom of the window"],
     ['#6638 toast-stays-put', ['dialog', 'toast'], "Where the two wouldn't overlap, leave it"],
     ['#6638 toast-clears-focus', ['dialog', 'toast'], 'hold that part at its current height, and give its end the same padding and scroll-padding-bottom: what the toast covers, plus 16px'],
     ['#6638 must-see-in-dialog', ['dialog'], 'Put anything the user must see or act on while the dialog is open in the dialog itself, not in a toast'],
