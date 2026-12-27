@@ -441,27 +441,6 @@
       }
     },
     {
-      "name": "refds/color/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.4901960790157318,
-        "g": 0.5137255191802979,
-        "b": 0.5333333611488342,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/450"
-      },
-      "codeSyntax": {
-        "WEB": "var(--refds-color-text-tertiary)"
-      }
-    },
-    {
       "name": "refds/color/text/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -4061,27 +4040,6 @@
       },
       "codeSyntax": {
         "WEB": "var(--refds-color-inverse-text-secondary)"
-      }
-    },
-    {
-      "name": "refds/color/inverse/text/tertiary",
-      "resolvedType": "COLOR",
-      "scopes": [
-        "TEXT_FILL"
-      ],
-      "description": "Tertiary text — 3:1; large text (≥24px, or ≥18.67px bold) or non-essential text only.",
-      "value": {
-        "r": 0.38823530077934265,
-        "g": 0.4156862795352936,
-        "b": 0.43529412150382996,
-        "a": 1
-      },
-      "alias": {
-        "type": "VARIABLE_ALIAS",
-        "name": "refds/core/palette/neutral/550"
-      },
-      "codeSyntax": {
-        "WEB": "var(--refds-color-inverse-text-tertiary)"
       }
     },
     {

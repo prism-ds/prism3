@@ -106,10 +106,6 @@
           "$type": "color",
           "$value": "{pds3.core.palette.neutral.550}"
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{pds3.core.palette.neutral.450}"
-        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.550}"
@@ -843,10 +839,6 @@
           "secondary": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.450}"
-          },
-          "tertiary": {
-            "$type": "color",
-            "$value": "{pds3.core.palette.neutral.550}"
           },
           "brand": {
             "$type": "color",

@@ -137,6 +137,8 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     const brandish = !has('interactive', 'button', ...STATES) && (has('accent') && !has('foreground') && w.size > 1 || pale && has('primary', 'accent') && (has('on') || !has('text', 'icon', 'border')));
     const status = STATUSES.find((s) => w.has(s)) ?? (brandish ? 'brand' : undefined);
     const rank = RANKS.find((r) => w.has(r));
+    // Text has two tiers (#6693): a third or quieter one is `secondary`, the quietest that is still readable at body size.
+    const inkRank = rank === 'tertiary' ? 'secondary' : rank;
     const inverse = has('inverse');
     const at = (p: string): string => (inverse && !p.startsWith('color.inverse.') ? `color.inverse.${p.slice('color.'.length)}` : p);
     const pick = (...xs: string[]): string[] => first(...xs.map(at));
@@ -196,7 +198,7 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       return real(['text', 'icon', 'border', 'foreground'].map((k) => at(`color.${k}.${status}`)));
     }
     // Material's `on-surface`, `on-background`: the text on a plain surface.
-    if (has('on') && has('surface', 'card', 'raised', 'page', 'background')) return pick(`color.text.${rank ?? 'primary'}`);
+    if (has('on') && has('surface', 'card', 'raised', 'page', 'background')) return pick(`color.text.${inkRank ?? 'primary'}`);
     // A solid accent is the bold brand fill, so its text is that fill's, not a button's.
     const solid = has('solid', 'bold', 'strong') && has('accent');
     if (has('on')) return has('primary', 'accent') ? pick(kind === 'icon' ? 'color.icon.on-brand' : solid ? 'color.text.on-brand' : 'color.interactive.primary.on-fill') : [];
@@ -207,7 +209,8 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     if (has('card')) return kind === 'text' || kind === 'foreground' ? pick('color.text.primary') : pick(kind === 'border' ? 'color.border.primary' : `color.foreground.${rank ?? 'primary'}`);
     if (has('page', 'body') && kind !== 'text') return pick(`color.background.${rank ?? 'primary'}`);
     if (has('divider')) return rank ? pick(`color.border.${rank}`) : has('subtle') ? pick('color.border.primary') : has('strong', 'bold') ? pick('color.border.secondary') : real([at('color.border.primary'), at('color.border.secondary')]);
-    if (kind === 'text' || kind === 'icon') return pick(`color.${kind}.${rank ?? (has('subtle') ? 'secondary' : has('subtlest', 'disabled') ? 'tertiary' : 'primary')}`);
+    if (kind === 'text') return pick(`color.text.${inkRank ?? (has('subtle', 'subtlest') ? 'secondary' : 'primary')}`);
+    if (kind === 'icon') return pick(`color.${kind}.${rank ?? (has('subtle') ? 'secondary' : has('subtlest', 'disabled') ? 'tertiary' : 'primary')}`);
     if (kind === 'border') return has('strong', 'bold', 'heavy') ? pick('color.border.tertiary') : pick(`color.border.${has('subtle') ? 'primary' : rank ?? 'primary'}`);
     if (kind === 'background') return has('surface') ? pick(`color.foreground.${rank ?? 'primary'}`) : pick(`color.background.${rank ?? (has('subtle') ? 'secondary' : 'primary')}`);
     if (kind === 'surface') return pick(`color.foreground.${rank ?? (has('subtle') ? 'secondary' : 'primary')}`);
@@ -217,6 +220,8 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       // picked to be read on the button, and can fall under its floor on `foreground.brand`.
       if (has('accent') && has('solid', 'bold', 'strong')) return pick('color.text.on-brand');
       if (has('primary', 'accent')) return pick('color.interactive.primary.on-fill');
+      // `tertiary-foreground` is the text on a third step, too deep for quiet text; `fg.tertiary` is a third text. The words don't say which.
+      if (rank === 'tertiary') return real([at('color.text.secondary'), at('color.text.primary')]);
       return pick(`color.text.${rank ?? (has('subtle') ? 'secondary' : 'primary')}`);
     }
     // `color.primary`, alone: the brand's action color.

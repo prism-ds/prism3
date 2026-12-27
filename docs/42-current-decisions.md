@@ -227,6 +227,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a brand ramp holds its brand color's strength through the middle, at the same lightness step for step; one hue per ramp; `rampStrength: classic` keeps the ramp as it was (Q-R10.1, Q-R10.3 B, Q-BL1 C, Q-BL2 A, Q-BL3 B) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6c | #5976 |
 | on a white page the second and third surfaces are 100 and 150 | 2026-12-27 | `docs/06-surface-and-content-color-model.md` | #6691 |
 | 050 is at the lightness its name says, and the steps after it space out evenly | 2026-12-26 | `docs/06-surface-and-content-color-model.md` | #3928 |
+| text has two tiers, and the third is for icons only (Q-VB4 C) | 2026-12-26 | `docs/06-surface-and-content-color-model.md` | #6693 |
 
 ## Known gaps, named rather than silent
 

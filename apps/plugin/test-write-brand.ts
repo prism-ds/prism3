@@ -56,6 +56,9 @@
  *      `SemiBold` where the engine writes `Semi Bold`: every write of a cut twin names a style the font has, with and
  *      without Arabic, and the file ends as the agent paste leaves it. Mutation: either `writeBrandTwins` or
  *      `bindBrandTwins` given `brandPlan` → `#5974 O: … writes`.
+ *   P  A FILE THAT STILL HOLDS THE TERTIARY TEXT COLOR (#6693) — an update keeps both old variables and their twins, ids and
+ *      colors, and names them. Mutation: `read.has(v.id)` dropped from `removeOrphanTwins` → `#6693 P: an update keeps …, two
+ *      brands`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -917,6 +920,39 @@ const main = async () => {
       const p = fileOf();
       for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(p);
       ok(Object.keys(twinsOf(f)).length > 0 && JSON.stringify(twinsOf(f)) === JSON.stringify(twinsOf(p)), `#5974 O: and every cut a brand moves is what the agent paste writes${what} (${J(twinsOf(f))} / ${J(twinsOf(p))})`);
+    }
+  }
+
+  // ── P  A FILE THAT STILL HOLDS THE TERTIARY TEXT COLOR ─────────────────────────────────────────────────────────
+  console.log('P — a file themed before the tertiary text color was removed (#6693)');
+  for (const [what, input, brands] of [['one brand', prism3Alone(), false], ['two brands', prism3, true]] as const) {
+    const f = fileFor([input]);
+    await apply(input, f);
+    // The two names as the engine before #6693 wrote them: a color row, and in a two-brand file a hidden twin per appearance.
+    // Built from the tertiary icon beside each, which held the same colors.
+    const APPEARANCES = ['light', 'dark', 'hc-light', 'hc-dark'], OLD = ['color/text/tertiary', 'color/inverse/text/tertiary'];
+    const copyOf = (from: string, to: string): any => {
+      const src = v(f, from), made = f.createVariable(to, f.collections.find((c: any) => c.id === src.variableCollectionId), 'COLOR');
+      for (const [m, value] of Object.entries(src.valuesByMode)) made.setValueForMode(m, value);
+      return made;
+    };
+    for (const n of OLD) {
+      const icon = n.replace('/text/', '/icon/').replace('color/text', 'color/icon');
+      const row = copyOf(`pds3/${icon}`, `pds3/${n}`);
+      if (brands) for (const m of APPEARANCES) row.setValueForMode(modeId(col(f, 'color'), m)!, f.createVariableAlias(copyOf(`pds3/brand/${m}/${icon}`, `pds3/brand/${m}/${n}`)));
+    }
+    const held = (): string => JSON.stringify(f.vars.filter((x: any) => OLD.some((n) => x.name.endsWith(`/${n}`))).map((x: any) => [x.id, x.name, x.valuesByMode]));
+    const before = held(), count = JSON.parse(before).length;
+    ok(count === (brands ? 10 : 2), `#6693 P premise: the file holds the two old colors${brands ? ' and their eight hidden twins' : ''}, ${what} (${count})`);
+    const g = (await apply(input, f)).guarded;
+    ok(g.ok && held() === before, `#6693 P: an update keeps every one of the ${count}, with its id, so a layer bound to one stays bound, and with its colors, ${what}`);
+    const orphans = g.ok ? g.result.r.orphans.flatMap((o: any) => o.names).filter((n: string) => OLD.some((o) => n === `pds3/${o}`)) : [];
+    ok(orphans.length === 2, `#6693 P: and names both among the variables the brand no longer writes, ${what} (${J(orphans)})`);
+    if (brands) {
+      ok(g.ok && g.result.bl?.kept.length === 8 && g.result.bl.removed.length === 0, `#6693 P: the run log says the eight twins are kept because a variable uses them (${J(g.ok ? brandLayerChangeNotes(g.result.bl) : g)})`);
+      for (const n of OLD) v(f, `pds3/${n}`).remove();
+      const after = (await apply(input, f)).guarded;
+      ok(after.ok && after.result.bl?.removed.length === 8 && held() === '[]', `#6693 P: once a person removes the two in Clean up, the next update removes the eight twins nothing reads (${J(after.ok ? after.result.bl?.removed.length : after)})`);
     }
   }
 

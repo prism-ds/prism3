@@ -441,6 +441,17 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
       + 'brand-dependent, so it is unmoved.',
     domain: (collection, name) => collection === 'core' && name === 'refds/core/palette/neutral-900-alpha/70',
   },
+  {
+    id: 'text-tertiary-removed-6693',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'Text has two tiers (owner, Q-VB4 C, 2026-12-26, #6693). The third reached 3:1, too little for body text, so '
+      + '`color/text/tertiary` and `color/inverse/text/tertiary` leave every brand, with their hidden twins in a file that '
+      + 'holds two brands. Nothing replaces them. An update deletes neither: Clean up lists the two, and a twin goes only once '
+      + 'no variable reads it. `color/icon/tertiary` stays.',
+    domain: (collection, name) => (collection === 'color' && /^[^/]+\/color\/(?:inverse\/)?text\/tertiary$/.test(name))
+      || (collection === 'brand' && /^[^/]+\/brand\/[^/]+\/color\/(?:inverse\/)?text\/tertiary$/.test(name)),
+  },
 ];
 
 // ---- the accounting ---------------------------------------------------------------------------

@@ -71,11 +71,6 @@
           "$value": "{rsds.core.palette.neutral.650}",
           "$description": "Secondary text — 7:1 on `background.secondary`"
         },
-        "tertiary": {
-          "$type": "color",
-          "$value": "{rsds.core.palette.neutral.550}",
-          "$description": "Tertiary text — 4.5:1 on `background.secondary`"
-        },
         "brand": {
           "$type": "color",
           "$value": "{rsds.core.palette.primary.600}",
@@ -659,11 +654,6 @@
             "$type": "color",
             "$value": "{rsds.core.palette.neutral.350}",
             "$description": "Secondary text on an inverse surface — 7:1 on `inverse.background.secondary`"
-          },
-          "tertiary": {
-            "$type": "color",
-            "$value": "{rsds.core.palette.neutral.500}",
-            "$description": "Tertiary text on an inverse surface — 4.5:1 on `inverse.background.secondary`"
           },
           "brand": {
             "$type": "color",

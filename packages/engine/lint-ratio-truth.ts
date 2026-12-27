@@ -201,7 +201,7 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
   { label: 'overrides.light[inverse.interactive.primary.on-fill, .fill.rest], ink first', input: { ...MINIMAL_BRAND, overrides: { light: { 'inverse.interactive.primary.on-fill': { palette: 'primary', step: '600' }, 'inverse.interactive.primary.fill.rest': { palette: 'primary', step: '500' } } } } as BrandInput },
   // A PLAIN WHITE OR BLACK SECOND TIER (#6104): the floor is then named `white` or `black`, a ground no other case has, and
   // the override layer measured the pick on the page instead.
-  { label: 'surfaces.light.secondary=white, overrides.light[text.tertiary]', input: { ...MINIMAL_BRAND, surfaces: { light: { base: 100, secondary: 'white' } }, overrides: { light: { 'text.tertiary': { palette: 'neutral', step: '400' } } } } as BrandInput },
+  { label: 'surfaces.light.secondary=white, overrides.light[icon.tertiary]', input: { ...MINIMAL_BRAND, surfaces: { light: { base: 100, secondary: 'white' } }, overrides: { light: { 'icon.tertiary': { palette: 'neutral', step: '400' } } } } as BrandInput },
   { label: 'surfaces.dark.secondary=black, overrides.dark[text.secondary]', input: { ...MINIMAL_BRAND, surfaces: { dark: { base: 900, secondary: 'black' } }, overrides: { dark: { 'text.secondary': { palette: 'neutral', step: '100' } } } } as BrandInput },
   // A second-pair shortfall reached through `surfaces`, the route a client brand takes (#1745): a band where
   // `inverse.text.primary` still clears its OWN 7:1 on the band (7.56) but only 4.25 on the band's third

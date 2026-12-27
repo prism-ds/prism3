@@ -4887,46 +4887,6 @@
         }
       ]
     },
-    "text.tertiary": {
-      "$description": "Tertiary text — 3:1 on `background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Content hierarchy / reading emphasis",
-      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 3:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode — use `text.primary` there.",
-      "avoid_when": "Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `text.secondary` (4.5:1). Do not use on solid or vivid fills. Use the `text.on-*` ink paired with the fill. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
-      "mode_overrides": {
-        "light": "{refds.core.palette.neutral.450}",
-        "dark": "{refds.core.palette.neutral.500}",
-        "hc-light": "{refds.core.palette.neutral.550}",
-        "hc-dark": "{refds.core.palette.neutral.400}"
-      },
-      "sits_on": [
-        "background.primary",
-        "background.secondary",
-        "foreground.primary",
-        "foreground.raised"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "text.secondary"
-      },
-      "contrast_with": [
-        {
-          "token": "background.secondary",
-          "min": "3:1",
-          "ratio": 3.36,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
     "text.brand": {
       "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
@@ -6391,45 +6351,6 @@
           "min": "4.5:1",
           "ratio": 4.68,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
-        }
-      ]
-    },
-    "inverse.text.tertiary": {
-      "$description": "Tertiary text on an inverse surface — 3:1 on `inverse.background.secondary`; large text (≥24px, or ≥18.67px bold) or non-essential text only, below the 4.5:1 body floor",
-      "meaning": "Content hierarchy / reading emphasis (inverse band)",
-      "when_to_use": "Quiet text the reader can skip. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary` and `inverse.foreground.primary`. Below 3:1 on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` in at least one mode — use `inverse.text.primary` there. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `text.tertiary`. Large text (24px and up, or 18.67px bold), icons and non-essential text only — 3:1 is below the 4.5:1 floor for body text; for body-size text use `inverse.text.secondary` (4.5:1). Do not use on solid or vivid fills. No contrast promise on `inverse.background.tertiary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary` — they sit below the contrast floor. Text there needs `inverse.text.primary`, or a brand change that moves the contrast floor to include them.",
-      "mode_overrides": {
-        "light": "{refds.core.palette.neutral.550}",
-        "dark": "{refds.core.palette.neutral.450}",
-        "hc-light": "{refds.core.palette.neutral.500}",
-        "hc-dark": "{refds.core.palette.neutral.500}"
-      },
-      "sits_on": [
-        "inverse.background.primary",
-        "inverse.background.secondary",
-        "inverse.foreground.primary"
-      ],
-      "usage_limit": {
-        "use_for": [
-          "large-text",
-          "icons",
-          "non-essential-text"
-        ],
-        "floor": "3:1",
-        "body_text_floor": "4.5:1",
-        "large_text": {
-          "min_px": 24,
-          "bold_min_px": 18.67
-        },
-        "body_text_alternative": "inverse.text.secondary"
-      },
-      "contrast_with": [
-        {
-          "token": "inverse.background.secondary",
-          "min": "3:1",
-          "ratio": 3.27,
-          "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
     },
@@ -12681,7 +12602,6 @@
         "color.disabled.text",
         "color.field.border.rest",
         "color.icon.tertiary",
-        "color.text.tertiary",
         "color.track.fill"
       ]
     },
@@ -12706,9 +12626,7 @@
         "color.inverse.field.placeholder",
         "color.inverse.icon.secondary",
         "color.inverse.icon.tertiary",
-        "color.inverse.text.secondary",
-        "color.inverse.text.tertiary",
-        "color.text.tertiary"
+        "color.inverse.text.secondary"
       ]
     },
     "core.palette.neutral.500": {
@@ -12734,9 +12652,7 @@
         "color.inverse.disabled.text",
         "color.inverse.field.border.rest",
         "color.inverse.icon.tertiary",
-        "color.inverse.text.tertiary",
         "color.text.secondary",
-        "color.text.tertiary",
         "color.track.fill"
       ]
     },
@@ -12759,9 +12675,7 @@
         "color.inverse.field.placeholder",
         "color.inverse.icon.secondary",
         "color.inverse.icon.tertiary",
-        "color.inverse.text.secondary",
-        "color.inverse.text.tertiary",
-        "color.text.tertiary"
+        "color.inverse.text.secondary"
       ]
     },
     "core.palette.neutral.600": {

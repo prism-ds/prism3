@@ -5112,7 +5112,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "right-to-left — the layout mirrors through logical properties: the close button moves to the start edge and the footer order mirrors. An end panel sits at the left edge and slides in from it (`inset-inline-end: 0`)."
+          "description": "right-to-left — the layout mirrors through logical properties: the close button stays at the end edge, which is the left, and the footer order mirrors. An end panel sits at the left edge and slides in from it (`inset-inline-end: 0`)."
         },
         {
           "class": "brand-setting",
