@@ -329,6 +329,7 @@ import { setUpToDate, adoptMembers, causeSink, breakingClause, breakingLine, bre
 import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember, writeBaseline } from './src/member-baseline';
 import { READBACK_FIELDS as FIELDS, uncelled } from '@prism3/engine/harness';
+import { bannerOwnText } from './banner-own-text';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
@@ -6881,6 +6882,8 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 
 /* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
 section('banner placement — a Banner built before #5047 moves its action and fills its body text in place, its typed text and its slot kept');
+// Its title was its own text, which the same update replaces with the nested Title (#2456): that layer and `↳ title text` go, by the
+// owner's decision of 2026-12-26, and nothing else does.
 // THE FILE: Banner as main built it before #5047, its parts typed here: one column holding the title, a body row that wraps
 // on the baseline around a text hugging up to a frozen max width, the slot, and the action's row with its own space above.
 // EXPECTED, from the owner's decisions: the same 10 members; every layer keeps its id, the title, the body row and the slot
@@ -6892,7 +6895,7 @@ section('banner placement — a Banner built before #5047 moves its action and f
 // `#5047 update/body text`; its move of a kept child into a frame the plan inserts (`adoptions`, #2595) skipped, or a slot
 // matched by its layer's name (`layerPart`, #5839) → `#5047 update/ids kept`.
 {
-  const DEF = 'banner', def = uncelled(componentDefs.find((x) => x.id === DEF)!), P = def.anatomy!.parts;
+  const DEF = 'banner', def = uncelled(bannerOwnText), P = def.anatomy!.parts;
   const { textColumn: _column, ...keep } = P;
   const box = (direction: 'row' | 'column', more: object) => ({ kind: 'box', role: 'presentation', ...more, layout: { direction, align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' }, ...((more as { layout?: object }).layout ?? {}) } });
   const old = { ...def, anatomy: { ...def.anatomy!, parts: {
@@ -6906,7 +6909,7 @@ section('banner placement — a Banner built before #5047 moves its action and f
   // The nested Link, Button and close declare the properties the plans override on them, as a real file's do, so the build
   // and the update must land every one.
   const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
-  const opts = { extraVars: planned.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
+  const opts = { fileSets: [{ name: 'title', variants: ['ramp=body, weight=bold, surface=default, size=medium'] }], extraVars: planned.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
     componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } };
   const w = await world(DEF, oldPlans, opts);
   // Figma names the slot's layer for its property, `↳ body content` (#5839); these arms spell it as the part.
@@ -6918,29 +6921,30 @@ section('banner placement — a Banner built before #5047 moves its action and f
   const count0 = layers0.reduce((n, m) => n + m.size, 0);
   ok(membersOf(w.set()).length === 10 && membersOf(w.set()).every((m) => !under(m, 'textColumn') && under(m, 'bodyRow')?.layoutWrap === 'WRAP' && typeof under(m, 'bodyText')?.maxWidth === 'number'),
     `premise: #5047 update: the file holds the 10 members as built before, no text column, the body row wrapping around a text with a max width (${membersOf(w.set()).map((m) => String(under(m, 'bodyText')?.maxWidth)).join(', ')})`);
-  // The designer's placed banner: a typed title and body, the action, the close and the rich body slot on.
+  // The designer's placed banner: a typed body, the action, the close and the rich body slot on.
   const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
   const keyOf = (name: string): string => Object.keys(defsOf()).find((k) => k.split('#')[0] === name) ?? '';
   const inst = (w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; createInstance: () => Node }[]).find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
-  const typed: Record<string, string | boolean> = { '↳ title text': 'Payment failed', '↳ body text': 'Update your card to keep your plan.', actions: true, close: true, 'rich body': true };
+  const typed: Record<string, string | boolean> = { '↳ body text': 'Update your card to keep your plan.', actions: true, close: true, 'rich body': true };
   (inst.setProperties as (p: Record<string, unknown>) => void)(Object.fromEntries(Object.entries(typed).map(([k, v]) => [keyOf(k), v])));
   const values = (): Record<string, unknown> => Object.fromEntries(Object.entries(inst.componentProperties as Record<string, { value: unknown }>).map(([k, v]) => [k.split('#')[0], v.value]));
   const keptValues = (): string[] => Object.entries(typed).filter(([k, v]) => values()[k] !== v).map(([k]) => k);
   /** The ids of the SLOT property and the switch a member's slot points at (`103:4 103:9`), the part a rename leaves alone. */
   const slotProp = (m: Node): string => { const x = (under(m, 'body content')?.componentPropertyReferences ?? {}) as Record<string, string>; return x.slotContentId && x.visible ? `${x.slotContentId.split('#')[1]} ${x.visible.split('#')[1]}` : 'none'; };
-  const slots0 = membersOf(w.set()).map(slotProp), keys0 = Object.keys(defsOf()).join();
+  const slots0 = membersOf(w.set()).map(slotProp), keys0 = Object.keys(defsOf()).filter((k) => !k.startsWith('↳ title text#')).join();
   ok(keptValues().length === 0 && !slots0.includes('none') && new Set(slots0).size === 1, `premise: #5047 update: the placed banner holds its typed values, and all 10 slots point at one property (${keptValues().join(', ') || 'all held'})`);
 
   const { pre, res } = await confirm(w, [{ def: DEF, plans: planned }]);
   const p0 = pre.sets[0];
-  ok(p0.counts.update === 10 && p0.counts.add === 0 && p0.counts.drop === 0 && p0.counts.handEdited === 0 && !p0.replacements.length && !p0.blockers.length && !p0.properties.add.length && !p0.properties.remove.length && !p0.properties.rename.length && !p0.properties.retype.length,
-    `#5047 update/dry run: 10 members updated in place, no layer replaced, no property moved, nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
+  ok(p0.counts.update === 10 && p0.counts.add === 0 && p0.counts.drop === 0 && p0.counts.handEdited === 0 && p0.replacements.length === 10 && !p0.blockers.length && !p0.properties.add.length && p0.properties.remove.length === 1 && !p0.properties.rename.length && !p0.properties.retype.length,
+    `#5047 update/dry run: 10 members updated in place, only the title text property removed, nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
   ok(applyVerdict(res).ok, `#5047 update/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
   const after = identityOf(w.set()), layers1 = idName();
-  const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
+  const titles = layers0.flatMap((m, i) => [...m].filter(([id, name]) => name === 'title' && !layers1[i]?.has(id)));
+  const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => name !== 'title' && layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
   const added = layers1.flatMap((m, i) => [...m].filter(([id]) => !layers0[i]?.has(id)).map(([, name]) => name));
-  ok(count0 === 118 && lost.length === 0 && [...new Set(added)].sort().map((n) => `${n} ${added.filter((x) => x === n).length}`).join() === 'closeCell 10,closeLine 10,iconCell 8,iconLine 8,textColumn 10' && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
-    `#5047 update/ids kept: the set, its members and all ${count0} of its layers keep their ids, the 10 slots included, and the new layers are the text column and the two cells with their lines (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
+  ok(count0 === 118 && titles.length === 10 && lost.length === 0 && [...new Set(added)].sort().map((n) => `${n} ${added.filter((x) => x === n).length}`).join() === 'closeCell 10,closeLine 10,iconCell 8,iconLine 8,textColumn 10,title 10' && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
+    `#5047 update/ids kept: the set, its members and all ${count0} of its layers but the 10 titles keep their ids, the 10 slots included, and the new layers are the nested Titles, the text column and the two cells with their lines (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
   const kids = (n: Node | undefined): string => ((n?.children as Node[] | undefined) ?? []).map(spelled).join('+');
   const order = (m: Node): string => `${kids(m)} / ${kids(under(m, 'bodyRow'))}`;
   const misplaced = membersOf(w.set()).filter((m) => { const c = under(m, 'content'), t = under(m, 'textColumn'); return !(kids(c) === 'textColumn+actions' && c?.layoutMode === 'HORIZONTAL' && c.layoutWrap === 'WRAP' && c.counterAxisAlignItems === 'CENTER' && t?.minWidth === 200 && t.layoutGrow === 1 && kids(t) === 'titleBox+bodyRow+body content' && !(under(m, 'actions')?.boundVariables as Record<string, unknown> | undefined)?.paddingTop && !under(m, 'actions')?.paddingTop); });
@@ -6958,7 +6962,7 @@ section('banner placement — a Banner built before #5047 moves its action and f
   ok(uncentered.length === 0, `#5047 update/first line: on all 10 members the row aligns on the baseline, and the glyph and the close button sit in cells on the same switches (${uncentered.map((m) => String(m.name)).slice(0, 3).join('; ') || 'none off'})`);
   const narrow = membersOf(w.set()).filter((m) => { const t = under(m, 'bodyText'), r = under(m, 'bodyRow'); return typeof t?.maxWidth === 'number' || t?.textAutoResize !== 'HEIGHT' || t?.layoutAlign !== 'STRETCH' || r?.layoutMode !== 'VERTICAL' || r?.layoutWrap === 'WRAP'; });
   ok(narrow.length === 0, `#5047 update/body text: on all 10 members the body text lost its old max width and fills the column, in a row that no longer wraps (${narrow.map((m) => `${String(m.name)}: ${String(under(m, 'bodyText')?.maxWidth)}`).slice(0, 2).join('; ') || 'none off'})`);
-  ok(keptValues().length === 0 && Object.keys(defsOf()).join() === keys0, `#5047 update/overrides kept: the placed banner keeps its typed title and body, and its action, close and rich body stay on (moved: ${keptValues().join(', ') || 'none'})`);
+  ok(keptValues().length === 0 && Object.keys(defsOf()).join() === keys0, `#5047 update/overrides kept: the placed banner keeps its typed body, and its action, close and rich body stay on (moved: ${keptValues().join(', ') || 'none'})`);
   const slots1 = membersOf(w.set()).map(slotProp);
   ok(slots1.join() === slots0.join(), `#5047 update/slot property kept: every member's slot still points at the SLOT property and the switch it had, by id (${slots1.filter((s, i) => s !== slots0[i]).length} moved)`);
   const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
