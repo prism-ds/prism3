@@ -1792,7 +1792,9 @@ export const applyUpdate = async (
         return mg ? !!into && ownSince(r.t, mg, c, into, { ...since, renamed }, opts.ledger) : !was || !!changedSince(was, await snapshotMember(c), renamed);
       } };
     });
-    return holders(now, opts.ledger)(now.find((g) => g.p === p)!);
+    // A component with no set (Spinner) merges only onto the same drawing at the same size, so nothing that uses one changes.
+    const row = now.find((g) => g.p === p);
+    return row ? holders(now, opts.ledger)(row) : { by: [], frees: [] };
   };
   // #3803: A KEPT CARRY THIS VERSION CAN'T READ, on a set with no write to clear it. A set the build writes clears it
   // there (#3796 review B2); a set with nothing else to do kept it, so the dry run named it on every check. It is cleared
