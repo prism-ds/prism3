@@ -30333,7 +30333,7 @@ const pHost = (page, due) => page.evaluate((ids) => {
     else if (m?.type === 'due-request') { H.seq = m.seq; if (H.count) post({ type: 'file-due', seq: m.seq, theme: H.theme, ...file() }); }
     else if (m?.type === 'update-check-request') {
       H.checks++;
-      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: H.hands.includes(def) ? 1 : 0, noBaseline: 0, blocked: false, upToDate: false })), ...(H.retire ? { retire: H.retire } : {}) };
+      const a = { type: 'update-check', previewHash: `H-${H.checks}`, missing: [], refused: [], sets: m.defs.map((def) => ({ def, hash: def, members: 9, update: 3, add: 0, drop: 0, handEdited: H.hands.includes(def) ? 1 : 0, noBaseline: 0, blocked: (H.blocked ?? []).includes(def), upToDate: false })), ...(H.retire ? { retire: H.retire } : {}) };
       if (H.hold) H.held.push(a); else post(a);
     } else if (m?.type === 'updates-off' && !m.ok) { H.due[m.def] = m.off ? { state: 'off', by: 'designer' } : { state: 'due', reason: 'definition' }; post({ ...m, ok: true }); }
     else if (['update-sets', 'apply-theme', 'update-stop'].includes(m?.type)) H.writes.push(m);
@@ -30914,6 +30914,114 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
   await ctx.close();
 }
 } // 6631-sent
+// #6631: NO SET IS WRITTEN THAT THE PANEL NEITHER TICKS NOR NAMES, in any state of the list. The cases above are the ways in somebody
+// thought of; here the file and the presses are random, from a fixed seed. What a run writes isn't the panel's word: the messages it posts go
+// to `apps/plugin/run-builds.ts`, which works out every set the plugin builds or updates for them from the plugin's own code. Each has to be a ticked row,
+// or named on one that's in: "+ …", "Also adds: …", or Usage panels' own list, open or closed. A private part with no row is
+// built unnamed (the owner's decision on #3306).
+// Drawn: sets due, up to date, unrecorded, with kept edits, with updates off, blocked, queued and absent; Theme due or not, and a
+// second reading against the file's own brand; usage panels on or off in Docs, sets without one, the template there or not; specs; a cover; a new
+// file; right-to-left copies, with Arabic type or none. Pressed: any row's checkbox, the box over the list, a hand-edit choice, the check of unrecorded sets.
+// Not drawn: a set that's in the file with a part missing; a run that's stopped or fails; the file moving under the open list
+// (section 6631); an agent's write. Mutations are in the PR.
+if (runs('6631-any')) {
+console.log(`\n#6631 — in any state of the list, what is written is ticked or named\n${'='.repeat(78)}`);
+const SEEDS = { light: 6631, dark: 1366 }, OPENINGS = 60;
+const POOL = ['icon', 'focus-ring', 'spinner', 'badge', 'tag', 'list-item', 'divider', 'link', 'button', 'avatar', 'flush-icon-button', 'button-group', 'banner', 'dialog', 'checkbox-control', 'checkbox-row', 'checkbox-group', 'breadcrumbs', '_breadcrumb-separator'];
+const TEMPLATE = ['badge', 'tag', 'list-item', 'divider'];
+const RTL_INPUT = { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['checkbox-group', 'text-field'] };
+const all = [];
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6631 any ${theme} ${w}`;
+  // A fixed sequence (mulberry32), so a failure is the same one every time.
+  let a = SEEDS[theme];
+  const rnd = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const maybe = (p) => rnd() < p, pick = (l) => l[Math.floor(rnd() * l.length)], some = (l, p) => l.filter(() => maybe(p));
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  await pHost(page, ['button']);
+  await page.evaluate(() => {
+    const H = window.__h;
+    H.sent = [];
+    const says = { 'apply-theme': 'apply-result', 'build-components': 'component-result', 'update-sets': 'component-update-result', 'draw-specs': 'component-update-result', 'file-setup': 'file-setup-result', 'style-guide': 'style-guide-result' };
+    window.addEventListener('message', (e) => {
+      const m = e.data?.pluginMessage;
+      if (!says[m?.type]) return;
+      H.sent.push({ type: m.type, def: m.def, defs: m.defs, docBlock: m.docBlock });
+      setTimeout(() => H.post({ type: says[m.type], ok: true, completed: true, headline: '✓ done', summary: 's', lines: ['done'], ...(m.type === 'update-sets' ? { sets: m.defs.length, results: m.defs.map((def) => ({ def, did: 'updated' })) } : {}) }), 0);
+    });
+  });
+  for (let n = 0; n < OPENINGS; n++) {
+    const rtl = n >= OPENINGS * 0.75, pool = rtl ? [...POOL, 'rtl/checkbox-group', 'rtl/text-field'] : POOL;
+    const due = {}, stored = {}, queued = [];
+    for (const id of pool) {
+      const s = pick(['absent', 'absent', 'queued', 'queued', 'due', 'current', 'current', 'unrecorded', 'kept', 'off']);
+      if (s === 'queued') queued.push(id);
+      else if (s !== 'absent') due[id] = s === 'due' ? { state: s, reason: 'definition' } : s === 'kept' ? { state: s, held: { members: 1, changes: ['padding-x → space/3'] } } : s === 'off' ? { state: s, by: 'designer' } : { state: s };
+      if (s === 'due' && maybe(0.3)) stored[id] = { state: 'current' };
+    }
+    const present = Object.keys(due), lacks = TEMPLATE.filter((id) => !present.includes(id)), panels = maybe(0.8), template = maybe(0.3), themeDue = maybe(0.4);
+    // `docBlockLacks` is there only while the template isn't, as the plugin's read sends it.
+    const extra = { ...(template ? {} : { docBlockLacks: lacks }), ...(panels ? { unpaneled: some(present, 0.4), panelLeads: 40 } : {}), ...(maybe(0.3) ? { specs: some(present, 0.3) } : {}), ...(maybe(0.2) ? { cover: 'stale' } : {}),
+      ...(maybe(0.1) ? { setUp: false } : {}), ...(rtl ? (maybe(0.5) ? { noArabicType: true } : { rtlSets: some(['rtl/checkbox-group', 'rtl/text-field'], 0.7) }) : {}) };
+    const file = { due, stored, queued, hands: some(present, 0.2), blocked: some(present, 0.1), extra, theme: themeDue }, acts = [];
+    let step = 'open';
+    try {
+      if (await page.locator('[data-p3="update-drawer"]').count()) { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT); }
+      if (rtl && n - 1 < OPENINGS * 0.75) await postMsg(page, { type: 'restore-input', input: RTL_INPUT });
+      await postMsg(page, { type: 'doc-settings', settings: { panels, cover: true, styleGuide: null, specs: { choice: 'all', chosen: [] } } });
+      await page.evaluate((x) => { const h = window.__h; Object.assign(h, x); h.sent.length = 0; h.counted(); }, file);
+      await settle(page);
+      await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+      await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+      const rest = async () => { await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"], [data-p3="update-check-progress"]'), null, WAIT); await settle(page); };
+      await rest();
+      for (let k = Math.floor(rnd() * 7); k > 0; k--) {
+        const can = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-pick [role="checkbox"]:not([disabled]), [data-p3="update-master"], [data-p3="update-check-unrecorded"], [data-p3="update-drawer"] .p3-upd-keptsel select')].map((x) => x.dataset.key));
+        if (!can.length) break;
+        const key = pick(can), choice = pick(['keep', 'overwrite', 'accept']);
+        acts.push(/^(hand|kept)=/.test(key) ? `${key} ${choice}` : key);
+        step = acts.at(-1);
+        await page.evaluate(([k2, c]) => { const el = [...document.querySelectorAll('[data-p3="update-drawer"] [data-key]')].find((x) => x.dataset.key === k2); if (el.tagName === 'SELECT') { el.value = c; el.dispatchEvent(new Event('change', { bubbles: true })); } else el.click(); }, [key, choice]);
+        await rest();
+      }
+      step = 'Update file';
+      const seen = await page.evaluate(() => {
+        const D = document.querySelector('[data-p3="update-drawer"]'), rows = [...D.querySelectorAll('.p3-upd-pick')];
+        const inRun = (r) => { const b = r.querySelector('[role="checkbox"]'), c = r.querySelector('.p3-upd-keptsel select'); return b ? b.getAttribute('aria-checked') === 'true' : !!c && c.value !== 'keep'; };
+        const said = (hook) => [...D.querySelectorAll(`[data-p3="${hook}"]`)].filter((x) => { const r = x.closest('.p3-upd-pick'); return !r || inRun(r); }).flatMap((x) => x.textContent.replace(/^(\+ |Also adds: )/, '').replace(/\.$/, '').split(', '));
+        const nameOf = (r) => r.querySelector('.p3-upd-setname').textContent;
+        return { ticked: rows.filter(inRun).map((r) => r.dataset.id), out: rows.filter((r) => !inRun(r) && r.querySelector('[role="checkbox"], select')).map((r) => r.dataset.id), names: Object.fromEntries(rows.map((r) => [r.dataset.id, nameOf(r)])),
+          said: Object.fromEntries(['update-add-needs', 'update-add-also', 'update-panels-also', 'update-specs-also', 'update-panels-row'].map((x) => [x, said(x)])), go: D.querySelector('[data-p3="update-go"]')?.disabled === false };
+      });
+      if (seen.go) {
+        await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+        await page.waitForFunction(() => document.querySelector('[data-p3="update-receipt-done"]'), null, WAIT);
+        all.push({ where: `${where} opening ${n}`, seen, brand: rtl ? RTL_INPUT : BOOT_INPUT, file: { present, template, panels }, acts, sent: await page.evaluate(() => window.__h.sent), state: file });
+        await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+      }
+    } catch (e) { ok(false, `${where} opening ${n}: stopped at ${step} after ${acts.join(', ')} — ${stopped(e)}`); }
+  }
+  ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+const r = spawnSync('npx', ['tsx', 'run-builds.ts'], { cwd: join(REPO, 'apps/plugin'), encoding: 'utf8', maxBuffer: 1 << 26, input: JSON.stringify(all.map(({ brand, file, sent }) => ({ brand, file, sent }))) });
+ok(r.status === 0, `6631 any: the plugin's own code says what each run writes${r.status === 0 ? '' : ` — ${r.stderr.slice(-300)}`}`);
+const { runs: wrote, names } = r.status === 0 ? JSON.parse(r.stdout) : { runs: [], names: {} };
+/** How each written set shows: how many are ticked, and how many are only named, by the line that names them. */
+const how = { ticked: 0, untickedNamed: 0 }, faults = [];
+for (const [i, run] of all.entries()) {
+  for (const { id, by } of wrote[i] ?? []) {
+    if (run.seen.ticked.includes(id)) { how.ticked++; continue; }
+    const row = run.seen.names[id], lines = Object.entries(run.seen.said).filter(([, l]) => l.includes(row ?? names[id])).map(([k]) => k);
+    for (const l of lines) how[l] = (how[l] ?? 0) + 1;
+    if (lines.length && run.seen.out.includes(id)) how.untickedNamed++;
+    if (!lines.length && !(id.startsWith('_') && !row)) faults.push(`${run.where}: ${id}, ${run.seen.out.includes(id) ? 'unticked' : 'no row'}, written by "${by}" (${JSON.stringify({ acts: run.acts, sent: run.sent.map((m) => `${m.type} ${m.def ?? m.defs ?? ''}`), said: run.seen.said, state: run.state })})`);
+  }
+}
+ok(faults.length === 0, `6631 any: every set a run writes is ticked or named, over ${all.length} runs (${faults.length} not)${faults.length ? `:\n      ${faults.slice(0, 4).join('\n      ')}` : ''}`);
+if (process.env.FAULTS) for (const f of faults) console.log('FAULT', f.slice(0, 160));
+console.log(JSON.stringify(how));
+} // 6631-any
 // #6631 with #6646: NO BRAND, THEN ONE. The host's answer that the file has no brand can land after the person has edited the
 // placeholder and changed the Queue, whose choices were for no brand they picked. From then on nothing is listed, ticked, asked or
 // sent, over a file that gives every row that adds a set; and the brand that comes starts from its own defaults. The five ways one
