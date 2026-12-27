@@ -145,6 +145,9 @@ export interface HostSession {
    *  The panel posts no other components write while it is pending (`componentBusy`), so the next one is its own.
    *  An agent's `draw-specs` verdict lands here too, as an agent's style guide lands in `styleGuideState`. */
   readonly specsState: ActionState;
+  /** #4365 PR 3: Docs › Specs' Draw sheet, the panel's own: `pending` from its post to its verdict or refusal, then that. It
+   *  runs as a specs operation, so `specsState` moves with it, and holds the same verdict until other specs are drawn. */
+  readonly sheetState: ActionState;
   /** #4469: Docs › Spec drawings' Export manifest: `pending` from its request to its answer; then whether the file held a
    *  manifest (`done`, downloaded by `main.ts`), held none (`empty`), or could not be read (`error`). */
   readonly manifestExport: 'pending' | 'done' | 'empty' | 'error' | null;
@@ -338,7 +341,7 @@ export interface HostSession {
 }
 
 /** Documentation's settings as the panel holds them (#2909). */
-export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly error: string | null };
+export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly sheetLeaveOut?: boolean; readonly error: string | null };
 
 /** The session before the host has said anything — and, on web, forever. */
 export const initialHostSession = (): HostSession => ({
@@ -353,6 +356,7 @@ export const initialHostSession = (): HostSession => ({
   componentUpdate: null,
   componentLatest: null,
   specsState: null,
+  sheetState: null,
   manifestExport: null,
   specLeads: [],
   specsClean: { busy: false, count: null, verdict: null },
@@ -398,6 +402,8 @@ export const initialHostSession = (): HostSession => ({
 /** The panel's own slot for `op`, out of `pending` (#1957). The slot's last verdict was replaced by
  *  `pending` when the panel posted, so it goes back to never-run rather than to a verdict it no longer has;
  *  the agent's run, which holds the operation, fills it when its verdict lands. */
+/** A specs run's end: its verdict, and the sheet's too where the run was a sheet (#4365), so no other run's reads as one. */
+const specsEnd = (s: HostSession, v: Verdict): Partial<HostSession> => ({ specsState: v, ...(s.sheetState === 'pending' ? { sheetState: v } : {}) });
 const unpend = (op: OpKey, s: HostSession): Partial<HostSession> => {
   switch (op) {
     case 'apply': return s.applyState === 'pending' ? { applyState: null } : {};
@@ -481,7 +487,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       const op = AGENT_OP[m.cmd];
       if (!op || op === 'readback') return s;
       // Draw specs, declined: it gets no verdict, so the host's words are its result.
-      const specs = op === 'components' && !m.agent && s.specsState === 'pending' ? { specsState: { ok: false, headline: '✗ not drawn', summary: m.message } } : {};
+      const specs = op === 'components' && !m.agent && s.specsState === 'pending' ? specsEnd(s, { ok: false, headline: '✗ not drawn', summary: m.message }) : {};
       const holder = m.held ? AGENT_OP[m.held] : undefined;
       const next = { ...s, ...specs, refused: { op, ...(holder ? { held: holder } : {}), ...(m.code === 'newer-file' ? { newer: true as const } : {}), message: m.message, agent: m.agent, n: (s.refused?.n ?? 0) + 1 } };
       // The panel's own request, declined: it posted, set `pending`, and will get no verdict. Only a panel request
@@ -523,7 +529,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'component-update-result':
       // Draw specs' verdict, the panel's or an agent's, is Specs' alone (Q713 A): the components row never shows it.
       if (s.specsState === 'pending' || (prev.agentRun?.op === 'specs' && !prev.agentRun.settled))
-        return { ...s, specsState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, causes: m.causes } };
+        return { ...s, ...specsEnd(s, { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, causes: m.causes }) };
       // The build's slot, its progress and its set record are left alone: a check is not a build.
       return { ...s, componentUpdate: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines, publish: m.publish, causes: m.causes }, componentLatest: 'update' };
     case 'override-result':
@@ -606,7 +612,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, docsState: { seq: m.seq, state: m.state ?? was?.state ?? null, error: m.error } };
     }
     case 'doc-settings':
-      return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), error: m.error } };
+      return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), ...(m.sheetLeaveOut ? { sheetLeaveOut: true } : {}), error: m.error } };
     case 'file-sets':
       // The main thread starts the hand-edit pass after its first answer at load, so the pass is out from here.
       // #3110: the host's reads after open (the ledger's, then the file's) never replace a read the panel asked for, nor

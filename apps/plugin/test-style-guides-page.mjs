@@ -17,6 +17,7 @@
  *   · #5410, #5411, #5413, #5416: None, All and Chosen for each output, from an older file too.
  *   · #5414: the cover's add and its switch. #2995: two saves before the host answers both stick.
  *   · Q-DX2 A: the button at the foot, and #6330: a focused control is never under it.
+ *   · #4365: Draw sheet for selection, on the Specs row: its state and result, and that it and Update file hold each other.
  *   · 380 and forced colors.
  * RETIRED with the tabs (#4882): the tree, its kinds, Collection and Mode (P2 to P5, #4480), the "Add ... to file" buttons
  * (#4762's add, #4809's) and the narrow select (Q2909.21 A).
@@ -171,7 +172,7 @@ const openPage = async (width = 1280, height = 820, record = RECORD) => {
     window.__file = file;
     window.addEventListener('message', (e) => {
       const m = e.data && e.data.pluginMessage;
-      if (m && /^(style-guide|docs-state|file-setup|doc-settings-save|file-sets|apply-theme|build-components|draw-specs|panels-clean|update-check|update-sets|add-queue)/.test(m.type)) window.__sent.push(m);
+      if (m && /^(style-guide|docs-state|file-setup|doc-settings-save|file-sets|apply-theme|build-components|draw-specs|draw-sheet|panels-clean|update-check|update-sets|add-queue)/.test(m.type)) window.__sent.push(m);
       if (!m || m.type !== 'doc-settings-save') return;
       const { guidesDrawn, guidesOver, ...sent } = m.settings, was = window.__file, own = was.styleGuide, sg = sent.styleGuide;
       const styleGuide = guidesDrawn ? { ...sg, ...own, added: ((own ?? sg).added ?? []).filter((k) => !guidesDrawn.includes(k)) } : sg ? { ...own, ...sg, ...(own?.opt && sg.opt ? { opt: { ...own.opt, ...sg.opt } } : {}) } : own;
@@ -719,6 +720,11 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   await until(page, 'the components to choose drawn', () => document.querySelectorAll('[data-p3="docs-specs-pick"]').length === 3);
   let c = (await read(page)).rows.specs;
   ok(canon(c.choice) === canon(['None', 'All', 'Chosen*']) && c.picked === '1 chosen: Badge' && c.picks === null && c.line === 'Others already drawn stay, and are kept up to date.', `#5410 specs: the row has the file's choice, its list closed (${JSON.stringify(c)})`);
+  // #4365 PR 3: and one sheet for any component, with whether it shows the sections nobody has written (Q4365.4 A). DRAFT.
+  const sheetWords = await page.evaluate(() => document.querySelector('[data-p3="docs-specs"]')?.textContent ?? '');
+  ok(sheetWords.endsWith('Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.'
+    + 'Show sections that need an authorTurned off, the sheet says how many it leaves out. Anything somebody wrote stays.Draw sheet for selection… Drawing the sheet'),
+    `#4365: the row ends with Draw sheet, its words DRAFT (${JSON.stringify(sheetWords)})`);
   await press(page, 'docs-specs-change');
   await hooks.click(page.locator('[data-p3="docs-specs-pick"][data-id="divider"]'));
   let s1 = await saves(1);
@@ -900,6 +906,77 @@ console.log('\nthe file\'s choice: None, All, Chosen (#5410, #5411, #5413)');
   ok(canon(lastSave(await read(page))?.guidesDrawn) === canon([ALL_KEYS[1]]), `#5817 panel: a run's save names the table it drew, so the file takes only that off its queue (${JSON.stringify(lastSave(await read(page))?.guidesDrawn)})`);
   ok(g?.choice === 'chosen' && canon(g.list) === canon([ALL_KEYS[1], ALL_KEYS[3]]) && canon(g.tables) === canon(SAVED.tables) && canon(g.opt) === canon(SAVED.opt),
     `#5413 panel: older file: its next run records the two tables it holds, its settings untouched (${JSON.stringify({ choice: g?.choice, list: g?.list })})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+
+// ── #4365: Draw sheet and the foot's Update file hold each other ──────────────────────────────────
+// Two buttons on one page, each a write. MUTATIONS, each failing by name: a sheet left out of `ownWriteView` → `sheet/holds
+// Update file`; `scopeLend.held` left out of `sheetHeld` → `sheet/held by an agent`; `sheetHeld` painted but not asked by the
+// draw → `sheet/once`; the row's state read from `specsState` → `sheet/held by a run` and `sheet/a run's specs`.
+console.log('\nDraw sheet for selection, beside Update file (#4365)');
+{
+  const DUE = { guides: N, usage: N, specs: { ...N, choice: 'all', toDraw: ['badge'] }, cover: N };
+  const { page, errors } = await openPage(1280, 820, { panels: false, cover: null, styleGuide: null, specs: { choice: 'all', list: [] } });
+  await post(page, { type: 'docs-leads', leads: ['badge'] });
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await ready(page);
+  await answer(page, DUE);
+  const at = () => page.evaluate(() => { const g = (r) => document.querySelector(`[data-p3="${r}"]`), b = g('docs-sheet-draw'), go = g('docs-update'), res = g('docs-sheet-result');
+    return { sheet: b.getAttribute('aria-busy') === 'true' ? 'busy' : b.getAttribute('aria-disabled') === 'true' ? 'off' : 'on', go: go.checkVisibility() ? (go.disabled ? 'off' : 'on') : 'gone', line: g('docs-foot-line').textContent, result: res.checkVisibility() ? res.textContent.trim() : null }; });
+  /** Pressed as a stale paint would leave them: whatever the attributes say, the press reaches the control's own guard. */
+  const force = async (hook) => { await page.evaluate((r) => { const b = document.querySelector(`[data-p3="${r}"]`); b.removeAttribute('aria-disabled'); b.disabled = false; HTMLElement.prototype.click.call(b); }, hook); await settle(page); };
+  const drew = async () => sentOf(await read(page), 'draw-sheet').length;
+  let s = await at();
+  ok(canon(s) === canon({ sheet: 'on', go: 'on', line: '1 to draw: Specs. Saves a version first.', result: null }), `#4365 sheet/idle: both buttons are on, with no result (${JSON.stringify(s)})`);
+  await press(page, 'docs-sheet-draw');
+  await posted(page, 'draw-sheet', 1);
+  await settle(page);
+  s = await at();
+  ok(canon(s) === canon({ sheet: 'busy', go: 'off', line: 'Another run is writing to this file.', result: null }), `#4365 sheet/holds Update file: while a sheet draws the foot's button is off and says why (${JSON.stringify(s)})`);
+  await force('docs-sheet-draw');
+  ok(await drew() === 1, `#4365 sheet/once: a second press while it draws posts nothing (${await drew()})`);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 sheet', summary: 'Drew a sheet for the selected component.', lines: ['Drew a sheet for the selected component.'] });
+  await until(page, "the sheet's result", () => document.querySelector('[data-p3="docs-sheet-result"]')?.checkVisibility() === true);
+  s = await at();
+  const DREW = 'drew 1 sheet. Drew a sheet for the selected component.';
+  ok(s.sheet === 'on' && s.go === 'on' && s.result === DREW, `#4365 sheet/ends: its result is the row's line, and both buttons are back (${JSON.stringify(s)})`);
+  // Another write of the person's or an agent's holds it too, and so does every step of Update file.
+  await post(page, { type: 'agent-started', id: 's1', cmd: 'style-guide', busy: true });
+  await until(page, 'the sheet held', () => document.querySelector('[data-p3="docs-sheet-draw"]')?.getAttribute('aria-disabled') === 'true');
+  s = await at();
+  await force('docs-sheet-draw');
+  ok(s.sheet === 'off' && await drew() === 1, `#4365 sheet/held by an agent: while an agent draws style guides it is off, and a press posts nothing (${JSON.stringify(s)}, ${await drew()})`);
+  await post(page, { type: 'agent-finished', id: 's1', cmd: 'style-guide' });
+  await until(page, 'the button back', () => document.querySelector('[data-p3="docs-update"]')?.disabled === false);
+  await press(page, 'docs-update');
+  await posted(page, 'file-sets-request', 1);
+  await post(page, { type: 'style-guide-catalog', catalog: { ...CAT } });
+  await post(page, { type: 'file-sets', present: ['badge'], setUp: true, queued: [], due: { badge: { state: 'current' } }, specs: ['badge'] });
+  await posted(page, 'draw-specs', 1);
+  await press(page, 'update-collapse');
+  await settle(page);
+  s = await at();
+  await force('docs-sheet-draw');
+  ok(s.sheet === 'off' && s.go === 'gone' && await drew() === 1, `#4365 sheet/held by a run: while Update file draws the specs, Draw sheet is off, not drawing, and a press posts nothing (${JSON.stringify(s)}, ${await drew()})`);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 specs sheet', summary: 'Drew 1 of 1.', lines: ['Drew 1 of 1.'] });
+  await until(page, 'the run over', () => !!document.querySelector('[data-p3="docs-update"]')?.checkVisibility());
+  s = await at();
+  ok(s.sheet === 'on' && s.result === DREW, `#4365 sheet/a run's specs are not its result: the line still says what the sheet did (${JSON.stringify(s)})`);
+  // Declined by the host, which sends no verdict: its words are the result, and the hold ends.
+  await press(page, 'docs-sheet-draw');
+  await posted(page, 'draw-sheet', 2);
+  await post(page, { type: 'refused', code: 'busy', cmd: 'build-components', agent: false, held: 'apply-theme', message: 'Apply Theme is running.' });
+  await until(page, 'the refusal said', () => document.querySelector('[data-p3="docs-sheet-result"]')?.textContent.includes('not drawn') === true);
+  s = await at();
+  ok(s.sheet === 'on' && s.result === 'not drawn. Apply Theme is running.', `#4365 sheet/refused: a sheet the host declines ends with its words (${JSON.stringify(s)})`);
+  // History's "Run again" on that result draws the sheet, not Update file's specs. (mutation: `sheetLast` left out → this)
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await hooks.click(page.locator('[data-p3="update-tab-history"]'));
+  await hooks.click(page.locator('[data-p3="activity-op"][data-op="specs"] [data-p3="op-head"]').first());
+  await hooks.click(page.locator('[data-p3="activity-op"][data-op="specs"] [data-p3="op-again"]').first());
+  await posted(page, 'draw-sheet', 3);
+  ok(await drew() === 3 && sentOf(await read(page), 'draw-specs').length === 1, `#4365 sheet/again: Run again on a sheet's result draws the sheet, not the file's specs (${await drew()}, ${sentOf(await read(page), 'draw-specs').length})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
