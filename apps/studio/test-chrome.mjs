@@ -30847,6 +30847,14 @@ const CASES = [
   { name: 'a queued set, unticked, that a ticked one nests is named on that row', file: { due: { button: DUE }, queued: ['icon', 'tag'] }, act: ['icon'], rows: [['[data-id="tag"] [data-p3="update-add-needs"]', '+ Focus ring, Icon']], sent: ['update button', 'build tag'] },
   { name: 'a queued set, unticked, that the usage panel template needs is named under Usage panels', file: { due: { button: CUR, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
   { name: 'and with Usage panels unticked too, it is not built', file: { due: { button: DUE, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge', 'panels'], sent: ['update button'] },
+  // What the template's own sets nest: Tag nests Icon and Focus ring, List item Icon.
+  { name: 'a queued set, unticked, that only the template\'s sets nest is named under the sets to add', file: { due: { button: CUR }, queued: ['icon', 'divider'], extra: { docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-add-also"]', 'Also adds: Icon, Focus Ring, Tag, Badge, List Item.']], sent: ['build divider'] },
+  { name: 'and under Usage panels, with nothing to add', file: { due: { button: CUR, link: CUR }, queued: ['icon'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Icon, Focus Ring, Tag, Badge, Divider, List Item.']], sent: ['build tag', 'build badge', 'build divider', 'build list-item', 'update link'] },
+  { name: 'and under Specs', file: { due: { button: CUR }, queued: ['icon'], extra: { specs: ['button'], docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-specs-also"]', 'Also adds: Icon, Focus Ring, Tag, Badge, Divider, List Item.']], sent: ['draw-specs'] },
+  { name: 'Usage panels unticked, with a ticked set the check found: the template isn\'t built for it, and its row promises no sheet', file: { due: { avatar: NEW, tag: CUR }, queued: ['divider'], extra: { unpaneled: ['avatar'], panelLeads: 2, docBlockLacks: ['divider'] } }, act: ['divider', 'panels'], rows: [['[data-id="avatar"] [data-p3="update-due-panel"]', null]], sent: ['update avatar'] },
+  { name: 'a queued part, unticked, that a ticked set nests is named on that row', file: { due: { button: DUE, icon: CUR, 'focus-ring': CUR, 'breadcrumb-item': CUR }, queued: ['breadcrumbs', '_breadcrumb-separator'] }, act: ['_breadcrumb-separator'], rows: [['[data-id="breadcrumbs"] [data-p3="update-add-needs"]', '+ Breadcrumb Separator']], sent: ['update button', 'build breadcrumbs'] },
+  // Found after a clear.
+  { name: 'a set the check finds after the list is cleared arrives unticked', file: { due: { button: DUE, tag: NEW } }, act: ['master', 'unrecorded', 'button'], rows: [['[data-id="tag"] [aria-checked="false"] ', '']], sent: ['update button'] },
   // Docs.
   { name: 'Cover unticked: the update is told to leave it', file: { due: { button: DUE }, extra: { cover: 'stale' } }, act: ['cover'], sent: ['update button holdCover'] },
   { name: 'Cover unticked on a new file: Set up file and the last step are told to leave it', theme: true, file: { due: {}, extra: { setUp: false, cover: 'missing' } }, act: ['cover'], sent: ['file-setup holdCover', 'apply-theme', 'update  holdCover'] },
@@ -30892,7 +30900,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
         if (Array.isArray(a)) await hooks.selectOption(page.locator(`[data-key="hand=${a[0]}"], [data-key="kept=${a[0]}"]`), a[1]);
         else {
           const k = await page.evaluate(() => window.__h.reads);
-          await hooks.click(a === 'master' ? page.locator('[data-p3="update-master"]') : pBox(page, a), WAIT);
+          await hooks.click(a === 'master' ? page.locator('[data-p3="update-master"]') : a === 'unrecorded' ? page.locator('[data-p3="update-check-unrecorded"]') : pBox(page, a), WAIT);
           if (a === 'theme') await page.waitForFunction((x) => window.__h.reads > x, k, WAIT);
         }
         await pRest(page);
@@ -30953,7 +30961,7 @@ await Promise.all([['light', 1280], ['dark', 380]].map(async ([theme, w]) => {
   for (let n = 0; n < OPENINGS; n++) {
     const rtl = n >= OPENINGS * 0.8;
     // A few sets each time, so a list often comes down to one or two ticked rows, and the template's sets half the time.
-    const pool = [...new Set([...some(TEMPLATE, 0.5), ...Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => pick(POOL)), ...(rtl ? some(['rtl/checkbox-group', 'rtl/text-field'], 0.8) : [])])];
+    const pool = [...new Set([...some(TEMPLATE, 0.5), ...Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => pick(POOL)), ...(maybe(0.15) ? ['breadcrumbs', '_breadcrumb-separator'] : []), ...(rtl ? some(['rtl/checkbox-group', 'rtl/text-field'], 0.8) : [])])];
     const due = {}, stored = {}, queued = [];
     for (const id of pool) {
       const s = pick(['absent', 'absent', 'queued', 'queued', 'due', 'current', 'current', 'unrecorded', 'kept', 'off']);
