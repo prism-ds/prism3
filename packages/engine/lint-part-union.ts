@@ -90,6 +90,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   type: ['text'],
   paintSlot: ['text', 'vector'],
   verticalAlign: ['text'],
+  textAlign: ['text'],
   wrap: ['text'],
   lines: ['text'],
   crossAxisFill: ['box', 'nest'],
@@ -167,7 +168,7 @@ const legal = (kind: string, body: string[]): Probe => ({ kind, legal: true, fie
 const PROBES: readonly Probe[] = [
   // One realistic part per kind, with literal values (the pair probes below use typed values).
   legal('box', ["role: 'target',", "children: ['label'],", "layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'fixed' } },", "gap: 'size.{size}.gap',", "strokeWidth: 'border-width',", "paintSlots: ['fill', 'border'],", 'clipsContent: true,', "foot: true,", 'footShare: 0.5,']),
-  legal('text', ["type: 'size.{size}.type',", "wrap: 'hug',", "characters: 'Title',", "paintSlot: 'label',", "verticalAlign: 'top',", "literal: 'label',"]),
+  legal('text', ["type: 'size.{size}.type',", "wrap: 'half',", "textAlign: 'end',", "characters: 'Title',", "paintSlot: 'label',", "verticalAlign: 'top',", "literal: 'label',"]),
   legal('slot', ["size: 'size.{size}.icon',", 'optional: true,', "nesting: { kind: 'swap' },", "swapDefault: 'check',", "pin: { edge: 'end', inset: { md: 12 }, reserve: { md: 32 } },"]),
   legal('overlay', ["replaces: ['leadingVisual', 'label'],", "when: 'loading',", "nests: 'spinner',", "nesting: { kind: 'swap' },", "size: 'size.{size}.icon',", 'fixedPaint: true,']),
   legal('absolute', ["when: ['focus-visible'],", "nests: 'focus-ring',", "inset: 'ring-offset',", "strokeInset: 'ring-width',", 'drawnInside: true,', "nesting: { kind: 'nest-fixed', variant: { surface: 'default' } },"]),

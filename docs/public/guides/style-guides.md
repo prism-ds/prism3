@@ -41,7 +41,7 @@ The drawer's receipt says "Style guides drawn" when the run ends, and History li
 
 ## What you get
 
-Each sheet is 2200px wide, on the brand's own page color, and the sheets sit side by side on their page. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#a9f0eef3 -->
+Each sheet is 1720px wide, on the brand's own page color, and the sheets sit side by side on their page. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#a9f0eef3 -->
 
 | Page | Sheets |
 |---|---|
@@ -49,20 +49,24 @@ Each sheet is 2200px wide, on the brand's own page color, and the sheets sit sid
 | `↳ Semantic tokens` | Color, Interactive color, Inverse color, Overlays, Modes, Type, Space and size, Shape and depth, Motion |
 | `↳ Grids & layouts` | Grids and layouts |
 
+Under each sheet's header are two short notes, **How to choose** and **Watch for**, about what is on that sheet. <!-- src: apps/plugin/src/style-guide-sheet.ts@"[['How to choose', choose]" --> A card called "How to read these" comes first on `↳ Semantic tokens`. It explains the names, swatches and contrast lines once, for every sheet. <!-- src: apps/plugin/src/style-guide-sheet.ts@"['How to read these', 'Every swatch" -->
+
 - The color sheets have a row for each role: its short name, then its value in Light and in Dark, with a swatch, the palette step it comes from, and its contrast, such as "6.79:1, needs 4.5". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine" --> Overlays holds the scrim and veil.
 - Modes shows every color role in every mode, such as high contrast. With more than one brand, the roles that change with the brand come first, with each brand's modes side by side. A file with Light and Dark alone, and one brand, doesn't need this sheet and doesn't get it. <!-- src: apps/plugin/src/style-guide.ts@"const planModes = (".."return [];"#6bb779e8 -->
 - Palettes shows each palette as a line of swatches in the order of its steps.
 - Type shows each text style in its own font, with its size and line height. In a file with Arabic, the Arabic sits in the same row. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const ledeOf".."};"#f3a113cb -->
-- Space and size draws bars at four times their size, so small steps can be told apart. A long set of steps is drawn at a smaller scale, and its first line says so.
+- Space and size draws bars at four times their size, so small steps can be told apart. A long set of steps is drawn at a smaller scale. The line under each title says which.
 - Shape and depth, Motion, and Grids and layouts show each corner, line, shadow, animation and grid on a stage, with its name and value under it.
 
 Samples are bound to the brand's variables and styles, so a new brand repaints the sheets without a rerun. A rerun refreshes the values.
 
-Words you change stay. A title or a text you retype on a sheet is kept by every rerun.
+Words you change stay. A title or a note you retype on a sheet is kept by every rerun, and so is a text on the card. If you delete the card, it stays deleted.
 
 Rows are drawn again each time, and keep the notes and links people put on them: annotations, web links on a row's text, prototype links, and links added in Dev Mode. Each one follows its token, so it stays with the row when the row moves. If the token, mode or brand it was on is gone, the run's result names the note or link it couldn't keep. <!-- src: apps/plugin/src/style-guide-notes.ts@"export const writeCarried".."return lost;"#e1deece4 --> A lock, a color or a layer of your own on a row isn't kept.
 
 If your file has tables drawn by an earlier version, nothing changes until you run **Update file**, which lists them as ready to draw again. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," --> The run draws the sheets where the tables were and removes each table nobody changed. A table someone edited, moved or renamed rows in is kept whole in a frame called "Earlier docs", at the bottom of the page. <!-- src: packages/engine/style-guide-groups.ts@"title: 'Earlier docs'" --> The Updates drawer's **Clean up** tab then offers to remove it. <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" --> If the run stops partway, the tables it didn't reach stay, and the next one finishes.
+
+If your file has sheets with a column of text at their left, the next **Update file** lists some of their sections as ready to draw again. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," --> That run replaces the column with the two notes on every sheet of the page. Anything you wrote, changed or added in the column is kept under the notes, and the result names the sheet. A section you changed by hand isn't drawn again. If every section on a page was changed by hand, its sheets keep the column until one is drawn again. If the run stops partway, the next one finishes.
 
 ## Options
 

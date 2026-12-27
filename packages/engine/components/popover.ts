@@ -107,7 +107,7 @@ export const popover: ComponentDef = {
         note: 'The panel: the raised surface, its edge, its shadow and its corners. It pads all four sides.',
       },
       header: {
-        kind: 'box', mirror: 'reverses',   // as Dialog's header (#3986): the close button moves to the start edge in RTL
+        kind: 'box', mirror: 'reverses',   // as Dialog's header (#3986): the close button stays at the end edge, the left in RTL
         role: 'presentation',
         // Dialog's and the accordion's title row (Q262 A): the title beside the close button, top-aligned, so a wrapped
         // title keeps the close button beside its first line.
@@ -260,7 +260,7 @@ export const popover: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'right-to-left — the layout mirrors through logical properties: the close button moves to the start edge and the footer order mirrors; start and end placements swap sides.',
+          'right-to-left — the layout mirrors through logical properties: the close button stays at the end edge, which is the left, and the footer order mirrors; start and end placements swap sides.',
       },
       {
         class: 'deferred',
