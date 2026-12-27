@@ -37,14 +37,20 @@ const SECOND = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i))
  *  more, too much of the text itself starts a code and needs one of its own. */
 const LEADS = 18;
 
-/** The parts of a definition that hold its text. Its `summary` and `description` aren't here: a getter for one sentence costs
- *  launch more than it saves. */
+/** The parts of a definition that hold its text. Its `summary` and `description` aren't here: in the main thread, a getter for
+ *  one sentence costs launch more than it saves. */
 const SECTIONS = new Set(['props', 'anatomy', 'content', 'accessibility', 'motion', 'docs', 'ai', 'composition', 'evolution']);
+/** What each bundle packs. The main thread's engine compiles every function at launch and unpacks slowly, so there the files
+ *  launch reads whole, and each `description`, stay as written. The panel runs in a browser, where packing those too adds about
+ *  1.5 ms to a launch of about 465, and takes 43 KB off the file (#5041). A `summary` stays as written in both: the panel lists
+ *  every one at launch. */
+const MAIN = { sections: SECTIONS, plain: READ_AT_LAUNCH };
+const PANEL = { sections: new Set([...SECTIONS, 'description']), plain: new Set() };
 
 const packable = (n) => ts.isStringLiteralLike(n) && n.text.length >= LONG;
 const holdsText = (n) => packable(n) || !!ts.forEachChild(n, (c) => holdsText(c) || undefined);
 /** A section with text to pack. An outer section holds the ones inside it. */
-const isSection = (n) => ts.isPropertyAssignment(n) && SECTIONS.has(n.name.text) && holdsText(n.initializer);
+const isSection = (n, sections) => ts.isPropertyAssignment(n) && sections.has(n.name.text) && holdsText(n.initializer);
 /** A part of a definition that is data alone, as the value it stands for: nothing in it is worked out, named or shared.
  *  `NOT_DATA` for anything else, and for what JSON would change (`undefined`, `-0`, a number it can't spell). */
 const NOT_DATA = Symbol('not data');
@@ -80,7 +86,7 @@ const jsonOf = (n) => {
 const parse = (code, fileName) => ts.createSourceFile(fileName, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 
 /** Every text `packDefText` packs in one definition file. */
-const textsIn = (code, fileName) => {
+const textsIn = (code, fileName, sections) => {
   const texts = [];
   const inside = (n) => {
     const json = jsonOf(n);
@@ -88,7 +94,7 @@ const textsIn = (code, fileName) => {
     if (packable(n)) texts.push(n.text);
     ts.forEachChild(n, inside);
   };
-  const visit = (n) => (isSection(n) ? inside(n.initializer) : ts.forEachChild(n, visit));
+  const visit = (n) => (isSection(n, sections) ? inside(n.initializer) : ts.forEachChild(n, visit));
   visit(parse(code, fileName));
   return texts;
 };
@@ -151,7 +157,7 @@ export const defTextPacker = (texts) => {
 };
 
 /** One definition file, its maintainer text already gone, with each section a getter and the long texts in it packed. */
-export const packDefText = (code, fileName, pack) => {
+export const packDefText = (code, fileName, pack, named = SECTIONS) => {
   const f = ts.factory;
   const $ = f.createIdentifier('$');
   // The unpacker under a local name. The engine looks an outer name up through every name in the bundle, for each use.
@@ -164,7 +170,7 @@ export const packDefText = (code, fileName, pack) => {
       return packable(n) ? f.createCallExpression($, undefined, [f.createStringLiteral(pack(n.text))]) : ts.visitEachChild(n, inside, ctx);
     };
     const visit = (n) => {
-      if (!isSection(n)) return ts.visitEachChild(n, visit, ctx);
+      if (!isSection(n, named)) return ts.visitEachChild(n, visit, ctx);
       sections++;
       const value = f.createCallExpression(f.createPropertyAccessExpression($, 'keep'), undefined, [f.createThis(), f.createStringLiteral(n.name.text), ts.visitNode(n.initializer, inside)]);
       return f.createGetAccessorDeclaration(undefined, n.name, [], undefined, f.createBlock([alias, f.createReturnStatement(value)]));
@@ -204,9 +210,9 @@ unpackDefText.keep = (def, name, value) => {
   return value;
 };`;
 
-/** The esbuild plugin, for both bundles of a release build. It strips the maintainer text too, since esbuild gives a file to
+/** The esbuild plugin, for one bundle of a release build. It strips the maintainer text too, since esbuild gives a file to
  *  one plugin only. */
-export const packDefTextPlugin = {
+const packDefs = ({ sections, plain }) => ({
   name: 'pack-def-text',
   setup(b) {
     let files, packer;
@@ -216,11 +222,14 @@ export const packDefTextPlugin = {
         const path = resolve(DEFS, name);
         files.set(path, stripMaintainerProse(await readFile(path, 'utf8'), path).code);
       }
-      packer = defTextPacker([...files].flatMap(([path, code]) => (READ_AT_LAUNCH.has(basename(path)) ? [] : textsIn(code, path))));
+      packer = defTextPacker([...files].flatMap(([path, code]) => (plain.has(basename(path)) ? [] : textsIn(code, path, sections))));
     });
     b.onLoad({ filter: /[\\/]packages[\\/]engine[\\/]components[\\/][^\\/]+\.ts$/ }, ({ path }) => (files.has(path)
-      ? { contents: READ_AT_LAUNCH.has(basename(path)) ? files.get(path) : packDefText(files.get(path), path, packer.pack), loader: 'ts' } : undefined));
+      ? { contents: plain.has(basename(path)) ? files.get(path) : packDefText(files.get(path), path, packer.pack, sections), loader: 'ts' } : undefined));
     b.onResolve({ filter: /^p3:def-phrases$/ }, () => ({ path: PHRASES_MODULE, namespace: 'p3-def-text' }));
     b.onLoad({ filter: /.*/, namespace: 'p3-def-text' }, () => ({ contents: phrasesModule(packer), loader: 'js' }));
   },
-};
+});
+/** The main thread's step, and the panel's. */
+export const packDefTextPlugin = packDefs(MAIN);
+export const packPanelDefTextPlugin = packDefs(PANEL);
