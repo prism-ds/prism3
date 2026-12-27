@@ -5127,7 +5127,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Checkbox box with check/dash glyph and focus ring. Nested by a checkbox row; no label.",
-      "description": "The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.",
+      "description": "The atomic checkbox control — the painted square with its check or dash glyph and its focus ring, and nothing else. Nested by the labeled Checkbox.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. Carries the three-value selection axis (unchecked / checked / indeterminate) whose mark is a real part gated on the coordinate, a corner limited to suit each size, and the 2px control border.",
       "props": [
         {
           "name": "checked",
@@ -5244,7 +5244,7 @@
           "Let the host row expose selection and state and follow its size, so the nested control tracks the row",
           "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
         ],
-        "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it."
+        "contentGuidelines": "The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it."
       },
       "ai": {
         "primaryPurpose": "Render the atomic checkbox control — the painted square with its check or dash glyph and focus ring — for a host row to nest.",
@@ -5865,7 +5865,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Outlined radio ring; dot and action color on select. Nested by a radio row; no label.",
-      "description": "The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring's diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.",
+      "description": "The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring's diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.",
       "props": [
         {
           "name": "checked",
@@ -5973,7 +5973,7 @@
           "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas",
           "Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select"
         ],
-        "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it."
+        "contentGuidelines": "The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it."
       },
       "ai": {
         "primaryPurpose": "Render the atomic radio control — the outlined circle, its inner selection dot and its focus ring — for a host row to nest.",
@@ -7115,7 +7115,7 @@
       "category": "form",
       "status": "draft",
       "summary": "Switch track, thumb and focus ring. Nested by a switch row; no label.",
-      "description": "The atomic switch control — the painted pill track, its traveling thumb and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies (off and on differ by thumb position, track color and stroke; in the error status, by thumb position and track color; when disabled, by thumb position and stroke), the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.",
+      "description": "The atomic switch control — the painted pill track, its traveling thumb and the focus ring, and nothing else. Nested by the labeled Switch.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. Carries the two-value selection axis (off / on) whose thumb position is the part that varies (off and on differ by thumb position, track color and stroke; in the error status, by thumb position and track color; when disabled, by thumb position and stroke), the off-track border that is load-bearing for WCAG 1.4.11, and the 1px control border.",
       "props": [
         {
           "name": "checked",
@@ -7221,7 +7221,7 @@
           "Let the host row pass selection and state through, and follow its size, so the nested control tracks the row",
           "A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas"
         ],
-        "contentGuidelines": "The atom has no copy of its own; all label, description and error text belongs to the row that composes it."
+        "contentGuidelines": "The atom has no copy of its own; all label, helper and error text belongs to the row that composes it."
       },
       "ai": {
         "primaryPurpose": "Render the atomic switch control — the painted pill, its traveling thumb and the focus ring — for a host row to nest.",
