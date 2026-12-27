@@ -147,7 +147,7 @@
           "$value": "{pds3.core.palette.white}"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.primary.550}"
           },
@@ -261,7 +261,7 @@
           "$value": "{pds3.core.palette.white}"
         },
         "link": {
-          "default": {
+          "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.primary.550}"
           },
@@ -861,7 +861,7 @@
             "$value": "{pds3.core.palette.info.450}"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.primary.400}"
             },
@@ -955,7 +955,7 @@
             "$value": "{pds3.core.palette.info.450}"
           },
           "link": {
-            "default": {
+            "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.primary.400}"
             },

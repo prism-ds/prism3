@@ -671,12 +671,12 @@
       }
     },
     {
-      "name": "rsds/color/text/link/default",
+      "name": "rsds/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 1,
         "g": 0.46666666865348816,
@@ -688,7 +688,7 @@
         "name": "rsds/core/palette/primary/300"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-text-link-default)"
+        "WEB": "var(--rsds-color-text-link-rest)"
       }
     },
     {
@@ -1272,13 +1272,13 @@
       }
     },
     {
-      "name": "rsds/color/icon/link/default",
+      "name": "rsds/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 1,
         "g": 0.46666666865348816,
@@ -1290,7 +1290,7 @@
         "name": "rsds/core/palette/primary/300"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-icon-link-default)"
+        "WEB": "var(--rsds-color-icon-link-rest)"
       }
     },
     {
@@ -3799,12 +3799,12 @@
       }
     },
     {
-      "name": "rsds/color/inverse/text/link/default",
+      "name": "rsds/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.7843137383460999,
         "g": 0.062745101749897,
@@ -3816,7 +3816,7 @@
         "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-inverse-text-link-default)"
+        "WEB": "var(--rsds-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4269,13 +4269,13 @@
       }
     },
     {
-      "name": "rsds/color/inverse/icon/link/default",
+      "name": "rsds/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.7843137383460999,
         "g": 0.062745101749897,
@@ -4287,7 +4287,7 @@
         "name": "rsds/core/palette/primary/500"
       },
       "codeSyntax": {
-        "WEB": "var(--rsds-color-inverse-icon-link-default)"
+        "WEB": "var(--rsds-color-inverse-icon-link-rest)"
       }
     },
     {

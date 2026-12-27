@@ -651,12 +651,12 @@
       }
     },
     {
-      "name": "ads/color/text/link/default",
+      "name": "ads/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
         "g": 0.3294117748737335,
@@ -668,7 +668,7 @@
         "name": "ads/core/palette/accent/650"
       },
       "codeSyntax": {
-        "WEB": "var(--ads-color-text-link-default)"
+        "WEB": "var(--ads-color-text-link-rest)"
       }
     },
     {
@@ -1252,13 +1252,13 @@
       }
     },
     {
-      "name": "ads/color/icon/link/default",
+      "name": "ads/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 3:1 on background/secondary",
+      "description": "Link icon, rest — 3:1 on background/secondary",
       "value": {
         "r": 0,
         "g": 0.4313725531101227,
@@ -1270,7 +1270,7 @@
         "name": "ads/core/palette/accent/550"
       },
       "codeSyntax": {
-        "WEB": "var(--ads-color-icon-link-default)"
+        "WEB": "var(--ads-color-icon-link-rest)"
       }
     },
     {
@@ -3779,12 +3779,12 @@
       }
     },
     {
-      "name": "ads/color/inverse/text/link/default",
+      "name": "ads/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.250980406999588,
         "g": 0.6470588445663452,
@@ -3796,7 +3796,7 @@
         "name": "ads/core/palette/accent/350"
       },
       "codeSyntax": {
-        "WEB": "var(--ads-color-inverse-text-link-default)"
+        "WEB": "var(--ads-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4249,13 +4249,13 @@
       }
     },
     {
-      "name": "ads/color/inverse/icon/link/default",
+      "name": "ads/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 3:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 3:1 on inverse/background/secondary",
       "value": {
         "r": 0,
         "g": 0.48627451062202454,
@@ -4267,7 +4267,7 @@
         "name": "ads/core/palette/accent/500"
       },
       "codeSyntax": {
-        "WEB": "var(--ads-color-inverse-icon-link-default)"
+        "WEB": "var(--ads-color-inverse-icon-link-rest)"
       }
     },
     {

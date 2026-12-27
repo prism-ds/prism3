@@ -160,6 +160,17 @@ const edit = (path: string, f: (text: string) => string): Edit => (dir) => {
 const addNote: Edit = (dir) => writeFileSync(join(dir, NOTE), NOTE_TEXT);
 const json = (path: string, f: (v: any) => void): Edit => edit(path, (t) => { const v = JSON.parse(t); f(v); return `${JSON.stringify(v, null, 2)}\n`; });
 
+/** Number the token deprecations no fold has numbered yet (`{{CONTRACT_VERSION}}`), at the tree's own number. The fold cases
+ *  replay a fold about the COMPONENT number: a pending token stamp in the tree they start from is a different fold's work,
+ *  and left there it is refused before the number is read (#4165, the first PR to land one). */
+const settleStamps: Edit = (dir) => {
+  const now = CONTRACT_RE.exec(readFileSync(join(dir, VERSION), 'utf8'))!.slice(1, 4).join('.');
+  for (const file of [VERSION, CONTRACT]) {
+    const t = readFileSync(join(dir, file), 'utf8');
+    writeFileSync(join(dir, file), t.replace(/("?since"?: ?)(['"])\{\{CONTRACT_VERSION\}\}\2/g, `$1$2${now}$2`));
+  }
+};
+
 /** `CONTRACT_VERSION` with its MAJOR moved by `by`, the rest kept: a lowered or raised number. */
 const contractMajor = (by: number): Edit => edit(VERSION, (t) => {
   if (!CONTRACT_RE.test(t)) return die([`${VERSION} has no \`export const CONTRACT_VERSION = 'M.m.p';\` — this check CANNOT RUN.`]);
@@ -362,12 +373,12 @@ const CASES: Case[] = [
   },
   {
     gate: 'lint-contract-version', label: 'a fold raises the number by less than its notes declare (#5976)',
-    parent: [declare('component-contract: breaking\n')], squash: [foldNote, raiseComponents('minor'), recordNumber],
+    parent: [settleStamps, declare('component-contract: breaking\n')], squash: [foldNote, raiseComponents('minor'), recordNumber],
     expect: { fails: 'FOLD NUMBER — COMPONENT_CONTRACT_VERSION is' },
   },
   {
     gate: 'lint-contract-version', label: 'a fold raises the number once, by the highest class declared (#5976)',
-    parent: [declare('component-contract: breaking\n'), declare('component-contract: additive\n', 'replay-second')],
+    parent: [settleStamps, declare('component-contract: breaking\n'), declare('component-contract: additive\n', 'replay-second')],
     squash: [foldNote, (dir) => rmSync(join(dir, 'packages/engine/changes/replay-second.md')), raiseComponents('major'), recordNumber],
     expect: 'passes',
   },

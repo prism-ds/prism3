@@ -59,6 +59,9 @@
  *   P  A FILE THAT STILL HOLDS THE TERTIARY TEXT COLOR (#6693) — an update keeps both old variables and their twins, ids and
  *      colors, and names them. Mutation: `read.has(v.id)` dropped from `removeOrphanTwins` → `#6693 P: an update keeps …, two
  *      brands`.
+ *   Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES (#4165) — an update and the agent paste rename the four variables, and a
+ *      two-brand file's sixteen twins, in place. Mutations: every `DEPRECATIONS` row onto a `link.rest` dropped from
+ *      `deriveVariableRenames` → `#4165 Q: … four link variables`; `link-rest-brand-twins-4165` dropped → `#4165 Q: … hidden twins`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -961,6 +964,30 @@ const main = async () => {
       for (const n of OLD) v(f, `pds3/${n}`).remove();
       const after = (await apply(input, f)).guarded;
       ok(after.ok && after.result.bl?.removed.length === 8 && held() === '[]', `#6693 P: once a person removes the two in Clean up, the next update removes the eight twins nothing reads (${J(after.ok ? after.result.bl?.removed.length : after)})`);
+    }
+  }
+
+  // ── Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES ─────────────────────────────────────────────────────────────
+  console.log('Q — a file themed before the resting link was named rest (#4165)');
+  const { themeScripts, number } = await import('./mcp-paste');
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  const PASTE = async (input: BrandInput, f: FileShim): Promise<void> => { for (const st of number(themeScripts(input))) await new AsyncFunction('figma', st.js)(f); };
+  for (const [what, input, twins] of [['one brand', prism3Alone(), 0], ['two brands', prism3, 16]] as const) {
+    for (const [path, run] of [['Update file', async (f: FileShim) => { await apply(input, f); }], ['the agent paste', (f: FileShim) => PASTE(input, f)]] as const) {
+      const f = fileFor([input]);
+      await run(f);
+      const REST = /\/color\/(?:inverse\/)?(?:text|icon)\/link\/rest$/, isTwin = (x: any): boolean => x.name.startsWith('pds3/brand/');
+      // Followed by id: a removed variable is dead, and any other read of it throws.
+      const held = (ids: string[]): any[] => ids.map((id) => f.vars.find((x: any) => x.id === id) ?? { id, name: 'gone' });
+      const snap = (ids: string[]): string => JSON.stringify(held(ids).map((x: any) => [x.id, x.name, x.valuesByMode]));
+      const names = (ids: string[]): string => J(held(ids).map((x: any) => x.name));
+      const links = f.vars.filter((x: any) => REST.test(x.name)), rows = links.filter((x: any) => !isTwin(x)).map((x: any) => x.id), hidden = links.filter(isTwin).map((x: any) => x.id);
+      const want = [snap(rows), snap(hidden)], count = f.vars.length;
+      ok(rows.length === 4 && hidden.length === twins, `#4165 Q premise: ${what}, ${path}: the file holds four link variables and ${twins} hidden twins (${rows.length}, ${hidden.length})`);
+      for (const x of links) x.name = x.name.replace(/rest$/, 'default');
+      await run(f);
+      ok(snap(rows) === want[0], `#4165 Q: ${what}, ${path}: the four link variables are renamed with the same ids and colors, so a layer bound to one stays bound (${names(rows)})`);
+      ok(snap(hidden) === want[1] && f.vars.length === count, `#4165 Q: ${what}, ${path}: so are the ${twins} hidden twins, and nothing is added or removed (${count} → ${f.vars.length} variables; ${names(hidden)})`);
     }
   }
 

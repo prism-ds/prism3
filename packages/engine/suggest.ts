@@ -155,7 +155,7 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       return pick(`color.disabled.${kind === 'background' || kind === 'surface' ? 'fill' : kind}`);
     }
     const state = STATES.find((s) => w.has(s)) ?? (has('bold') && has('link') ? 'pressed' : undefined);
-    if (has('link')) return pick(`color.${kind === 'icon' ? 'icon' : 'text'}.link.${!state || state === 'rest' ? 'default' : state === 'focus' ? 'focused' : state}`);
+    if (has('link')) return pick(`color.${kind === 'icon' ? 'icon' : 'text'}.link.${state === 'focus' ? 'focused' : state ?? 'rest'}`);
     if (has('field')) {
       if (status) return pick(`color.${kind === 'text' ? 'text' : kind === 'icon' ? 'icon' : 'border'}.${status}`);
       if (kind === 'border') return pick(`color.field.border.${state ?? 'rest'}`);

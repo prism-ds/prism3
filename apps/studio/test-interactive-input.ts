@@ -148,12 +148,12 @@ console.log('\n3b. #3406: an override row\'s picker offers the palette its overr
 console.log('\n4. Links: the rungs and the family pin');
 reset();
 // The derived walk, from the ENGINE: what the expected pins below are worked out from.
-const walk = (prefix: string, mode: string): string => ['default', 'hover', 'pressed', 'visited', 'focused'].map((s) => resolvedStep(`${prefix}.link.${s}`, mode)).join(' ');
+const walk = (prefix: string, mode: string): string => ['rest', 'hover', 'pressed', 'visited', 'focused'].map((s) => resolvedStep(`${prefix}.link.${s}`, mode)).join(' ');
 // Re-measured on the #026DFD primary (#5185 slice E); on #1E1EFF the walks were 600 700 800 900 and 450 350 250 150.
 ok(walk('text', 'light') === '550 650 750 850 550', `prism3's Light text link walks 550 650 750 850, focused 550 (${walk('text', 'light')})`);
 ok(walk('text', 'dark') === '300 200 100 025 300', `prism3's Dark text link walks 300 200 100 025 since #5792, focused 300 (${walk('text', 'dark')})`);
 const pins = (prefix: string, mode: string): string =>
-  ['default', 'hover', 'pressed', 'visited', 'focused'].map((s) => { const o = store.brandState.overrides?.[mode]?.[`${prefix}.link.${s}`]; return o ? `${o.palette} ${o.step}` : '-'; }).join(', ');
+  ['rest', 'hover', 'pressed', 'visited', 'focused'].map((s) => { const o = store.brandState.overrides?.[mode]?.[`${prefix}.link.${s}`]; return o ? `${o.palette} ${o.step}` : '-'; }).join(', ');
 I.setLinkFamilyOverride('light', 'text', '500');
 ok(pins('text', 'light') === 'primary 500, primary 600, primary 700, primary 800, primary 500',
   `setLinkFamilyOverride(light, text, 500) writes all five states at the derived distances: ${pins('text', 'light')}`);
@@ -167,12 +167,12 @@ ok(pins('text', 'dark') === 'primary 400, primary 300, primary 200, primary 100,
 I.setLinkFamilyOverride('light', 'text', undefined);
 I.setLinkFamilyOverride('dark', 'text', undefined);
 ok(pristine(), 'Auto clears all five in each mode: the brand is byte-identical to the one loaded');
-I.writeInteractiveRow('light', row('inverse.text.link.default'), '450');
+I.writeInteractiveRow('light', row('inverse.text.link.rest'), '450');
 ok(pins('inverse.text', 'light').split(', ').length === 5 && !pins('inverse.text', 'light').includes('-'), `the Text link · inverse row pins its family's five states (${pins('inverse.text', 'light')})`);
-I.writeInteractiveRow('light', row('inverse.text.link.default'), undefined);
+I.writeInteractiveRow('light', row('inverse.text.link.rest'), undefined);
 ok(pristine(), 'and its Auto clears them');
 // #5484: a link row is held by its resting link's override, so it takes the dot, the count and a Reset.
-for (const role of ['text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default']) {
+for (const role of ['text.link.rest', 'inverse.text.link.rest', 'icon.link.rest', 'inverse.icon.link.rest']) {
   for (const mode of ['light', 'dark']) {
     const before = I.overrideHeldOf(mode, row(role));
     I.writeInteractiveRow(mode, row(role), '800');
@@ -183,8 +183,8 @@ for (const role of ['text.link.default', 'inverse.text.link.default', 'icon.link
   }
 }
 // A link held on another palette (the link palette moved since) offers the link ramp only: the pick takes a step alone.
-store.brandState.overrides = { light: { 'text.link.default': { palette: 'neutral', step: '700' } } };
-ok(same(I.pickerPalettesOf('light', row('text.link.default')), ['primary']), `#5484: a link row's picker offers the link ramp only (${JSON.stringify(I.pickerPalettesOf('light', row('text.link.default')))})`);
+store.brandState.overrides = { light: { 'text.link.rest': { palette: 'neutral', step: '700' } } };
+ok(same(I.pickerPalettesOf('light', row('text.link.rest')), ['primary']), `#5484: a link row's picker offers the link ramp only (${JSON.stringify(I.pickerPalettesOf('light', row('text.link.rest')))})`);
 reset();
 I.setLinkRung('hover', 3);
 I.setLinkRung('visited', 1);
@@ -253,7 +253,7 @@ for (const col of ['neutral', 'destructive']) {
   const have = I.INTERACTIVE_ROWS.filter((r) => r.column === col).map((r) => r.role);
   ok(same(have, want), `the ${col} column carries the same ${want.length} roles`);
 }
-const LINKS = ['text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default'];
+const LINKS = ['text.link.rest', 'inverse.text.link.rest', 'icon.link.rest', 'inverse.icon.link.rest'];
 ok(same(I.INTERACTIVE_ROWS.filter((r) => r.write === 'link-family').map((r) => r.role), LINKS), 'the four link families, in the Links section\'s order');
 ok(I.INTERACTIVE_ROWS.length === 3 * PRIMARY.length + LINKS.length, `${I.INTERACTIVE_ROWS.length} rows in all (${3 * PRIMARY.length + LINKS.length} expected)`);
 const kind = (role: string): string | undefined => I.INTERACTIVE_ROWS.find((r) => r.role === role)?.write;

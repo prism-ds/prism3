@@ -1388,7 +1388,11 @@ export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
     replacedBy: `color.veil.${pol}.${newR}`,
     since: '10.0.0',
   })),
-])();
+  // #4165: a link's resting state is `rest`, as every other state family names it. A pure name change. These four, and
+  // the 9.0.0 ones that follow them, rename the Figma variables in place, so a layer bound to one stays bound. The `map` below is the "renamed out from under
+  // them" rule for the eight older entries that pointed at a `link.default`: `path` is history, `replacedBy` is the live name.
+  ...['text', 'icon', 'inverse.text', 'inverse.icon'].map((fam) => ({ path: `color.${fam}.link.default`, replacedBy: `color.${fam}.link.rest`, since: '{{CONTRACT_VERSION}}' })),
+].map((d) => ({ ...d, replacedBy: d.replacedBy.replace(/link\.default$/, 'link.rest') })))();
 
 /** Semver levels, ordered — `LEVELS.indexOf` is the comparison. */
 export const LEVELS = ['none', 'patch', 'minor', 'major'] as const;

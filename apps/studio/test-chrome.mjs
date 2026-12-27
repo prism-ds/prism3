@@ -227,7 +227,7 @@
  *   · Q24: every section container in the preview is the levers panel's gray, EXPECTED from the emission's
  *     `core.palette.neutral.025` (IA-2's light levers ground; the preview's host is pinned light), in both
  *     chrome themes and every mode, and the light levers panel itself renders that value.
- *   · One set of surface controls (Q22); no link row (Q28: a `text.link.default` row is an unlisted row);
+ *   · One set of surface controls (Q22); no link row (Q28: a `text.link.rest` row is an unlisted row);
  *     the Fields rows, one per field role the EMISSION names, page and inverse (Q29).
  *   S4a mutations: a fill row not rendered or rendered twice (`… renders the foreground.info row once — rendered
  *   0 / 2`); the preview following focus (`V1 focus: … color-fills control …`); a section's ground on the
@@ -6439,7 +6439,7 @@ const SURFACE_ROW_ROLES = ['background.primary', 'background.secondary', 'backgr
   'inverse.background.primary', 'inverse.background.secondary', 'inverse.background.tertiary'];
 /** The override rows, by role: concept v6's five bold fills, then what the legacy page carried (the surface
  *  tiers and the text inks). Literal; each must render its row once. No link row (S4c, owner decision Q28:
- *  links are edited on Interactive only), so a `text.link.default` row fails below as an unlisted row. */
+ *  links are edited on Interactive only), so a `text.link.rest` row fails below as an unlisted row. */
 const SEM_FILL = ['brand', 'success', 'warning', 'info', 'danger'];
 const SEM_INK = ['brand', 'success', 'warning', 'danger', 'info'];
 const TIERS3 = ['primary', 'secondary', 'tertiary'];
@@ -8076,7 +8076,7 @@ const COLUMN_ROWS = (c) => [
 /** #5428: the Disabled colors rows, by role and label, in the owner's section below Links. Literal. */
 const DISABLED_COLOR_ROLES = [['disabled.fill', 'Fill'], ['disabled.on-fill', 'Label or mark on fill'], ['disabled.text', 'Text'], ['disabled.icon', 'Icon'], ['disabled.border', 'Border']];
 const INTERACTIVE_ROW_ROLES = [...INTERACTIVE_COLUMNS.flatMap(([c]) => COLUMN_ROWS(c)),
-  'text.link.default', 'inverse.text.link.default', 'icon.link.default', 'inverse.icon.link.default'];
+  'text.link.rest', 'inverse.text.link.rest', 'icon.link.rest', 'inverse.icon.link.rest'];
 if (runs('19')) ok(INTERACTIVE_ROW_ROLES.length === 3 * (DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 22 : 20) + 4, `the literal row list names ${INTERACTIVE_ROW_ROLES.length} rows (3 columns × ${DEFAULT_WASH || DEFAULT_SUBTLE_FILL ? 22 : 20}, and 4 link families)`);
 /** THE ORACLE for a role in a mode, from the committed emission, never from the page: its hex (an 8-digit hex
  *  for a wash), the contrast the engine measured, and what it measured it against. */
@@ -8362,7 +8362,7 @@ for (const host of ['web', 'plugin']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   try {
     await goPlace(page, 'color-interactive');
-    const ROLES = ['text.link.default', 'inverse.text.link.default'];
+    const ROLES = ['text.link.rest', 'inverse.text.link.rest'];
     const lines = await page.evaluate((roles) => roles.map((r) => {
       const wrap = document.querySelector(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${r}"]`)?.closest('.p3-fillrow-wrap');
       return { role: r, modes: wrap ? [...wrap.querySelectorAll('[data-p3="link-mode"]')].map((c) => c.dataset.mode) : null,
@@ -8372,7 +8372,7 @@ for (const host of ['web', 'plugin']) {
     ok(lines.every((l) => l.modes?.length === 8 && l.below === 0 && /hover \d+.*visited \d+.*pressed \d+/.test(l.follow ?? '')),
       `${host} #2990: each text-link row shows its contrast in all eight modes (four built-in and Brand B's four, #1729, #4472), none below floor, and the steps its states follow (${JSON.stringify(lines)})`);
     if (host === 'web') {
-      const role = 'inverse.text.link.default';
+      const role = 'inverse.text.link.rest';
       await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="int-pick"][data-role="${role}"]`));
       await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
       const grid = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="step-picker-step"]')]
@@ -8386,8 +8386,8 @@ for (const host of ['web', 'plugin']) {
       ok(before === after, `web #2990: clicking a below-floor link step (${blocked[0].step}) writes nothing (${before} → ${after})`);
       const open1 = grid.find((g) => !g.blocked);
       await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="step-picker-step"][data-step="${open1.step}"]`));
-      await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}')?.input?.overrides?.light?.['inverse.text.link.default'], null, { timeout: 5000 }).catch(() => {});
-      const pinned = (await persisted(page))?.overrides?.light?.['inverse.text.link.default']?.step;
+      await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('prism3:brandInput') ?? '{}')?.input?.overrides?.light?.['inverse.text.link.rest'], null, { timeout: 5000 }).catch(() => {});
+      const pinned = (await persisted(page))?.overrides?.light?.['inverse.text.link.rest']?.step;
       // What the engine EMITS, not only what was stored: the row's swatch is painted from the resolved role, so after the
       // rebuild it is the clicked step's own chip color (a clamp would land a different step and a different color).
       const paint = await page.evaluate(([r, st]) => {
@@ -8398,7 +8398,7 @@ for (const host of ['web', 'plugin']) {
       ok(pinned === open1.step && !!paint.row && paint.row === paint.chip, `web #2990: a clearing link step pins exactly, stored and emitted (${open1.step} → stored ${pinned}, row ${paint.row}, step ${paint.chip})`);
       // An icon-link row keeps today's picker (Q2990.5 scope is the two text links): its below-floor steps stay pickable.
       await page.keyboard.press('Escape');
-      await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="icon.link.default"]'));
+      await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="icon.link.rest"]'));
       await hooks.need(page, '[data-p3="levers-pane"] [data-p3="step-picker"]');
       const iconBlocked = await page.evaluate(() => document.querySelectorAll('[data-p3="levers-pane"] [data-p3="step-picker-step"][aria-disabled="true"]').length);
       ok(iconBlocked === 0, `web #2990: the icon link's picker blocks nothing (${iconBlocked} blocked)`);
@@ -15887,6 +15887,13 @@ for (const { w, h } of WIDTHS) {
             `${where}: #5068 a stored brand with only caption in its link list loads, and the strip names the change with a Close (${JSON.stringify({ ...ll, line: ll.line.slice(0, 120) })})`);
           await hooks.click(page.locator('[data-p3="restore-migrated-close"]'));
           await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden === true, null, { timeout: 5000 }).catch(() => {});
+          // #4165: a brand saved with its own resting link color, under the old name, loads with it, and nothing is said, since
+          // nothing looks different. Mutation: `main.ts` taking a repaired brand only when there is a line to show → this fails.
+          await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'old-link-name', overrides: { light: { 'text.link.default': { palette: 'neutral', step: '900' } } } });
+          await page.waitForFunction(() => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').includes('old-link-name'), null, { timeout: 5000 }).catch(() => {});
+          await goPlace(page, 'color-interactive');
+          const ol = await page.evaluate(() => ({ pick: document.querySelector('[data-p3="levers-pane"] [data-p3="int-pick"][data-role="text.link.rest"]')?.textContent ?? null, quiet: document.querySelector('[data-p3="error-bar"]')?.hidden ?? null }));
+          ok(ol.pick?.includes('Neutral 900') && ol.quiet === true, `${where}: #4165 a color saved for a resting link under its old name shows on the link's row, with no note (${JSON.stringify(ol)})`);
           // #5729: a brand stored with an icon name #5131 removed loads, and the strip names the move and what saves it.
           await page.evaluate((i) => window.postMessage({ pluginMessage: { type: 'restore-input', input: i } }, '*'), { ...S131_REFUSED, id: 'legacy-icons', overrides: undefined, icons: { map: { home: 'eye' } } });
           await page.waitForFunction(() => /updated to load/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
@@ -37659,7 +37666,7 @@ for (const [host, theme] of [['web', 'light'], ['figma', 'dark']]) {
     for (const [mode, links, picks] of [['light', ['Primary 550', 'Primary 400'], ['800', '300']], ['dark', ['Primary 300', 'Primary 550'], ['200', '800']], ['brand-b-light', ['Brand-b-primary 550', 'Brand-b-primary 450'], ['800', '300']]]) {
       await goPlace(page, 'color-interactive');
       await pickMode(page, mode);
-      for (const [role, auto, to] of [['text.link.default', links[0], picks[0]], ['inverse.text.link.default', links[1], picks[1]], ['icon.link.default', links[0], picks[0]], ['inverse.icon.link.default', links[1], picks[1]]]) {
+      for (const [role, auto, to] of [['text.link.rest', links[0], picks[0]], ['inverse.text.link.rest', links[1], picks[1]], ['icon.link.rest', links[0], picks[0]], ['inverse.icon.link.rest', links[1], picks[1]]]) {
         at = `${mode}, ${role}`;
         const before = await persisted(page), a = await row(role);
         ok(a.text === 'Automatic' && !a.marked && !a.dot && a.title === `Automatic, ${auto}`, `${where}: #5484 ${at} starts Automatic on ${auto} (${JSON.stringify([a.text, a.title, a.dot])})`);
@@ -37976,10 +37983,10 @@ for (const mode of ['dark', 'brand-b-dark', 'custom-3']) {
     ['color-interactive', [
       // The line names the link palette and link steps as applying to every mode (below). These four picks are not those: each is
       // saved for the one mode (Q7 A).
-      ['Text link color', 'mode', pick('[data-p3="int-pick"][data-role="text.link.default"]')],
-      ['Inverse text link color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.text.link.default"]')],
-      ['Icon link color', 'mode', pick('[data-p3="int-pick"][data-role="icon.link.default"]')],
-      ['Inverse icon link color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.icon.link.default"]')],
+      ['Text link color', 'mode', pick('[data-p3="int-pick"][data-role="text.link.rest"]')],
+      ['Inverse text link color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.text.link.rest"]')],
+      ['Icon link color', 'mode', pick('[data-p3="int-pick"][data-role="icon.link.rest"]')],
+      ['Inverse icon link color', 'mode', pick('[data-p3="int-pick"][data-role="inverse.icon.link.rest"]')],
     ]],
     ['color-contrast', [
       ['Contrast background', 'mode', pick('[data-p3="surface-floor-pick"]')],
