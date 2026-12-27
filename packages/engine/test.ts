@@ -44146,10 +44146,11 @@ const bannerWithHuggingBody = (): ComponentDef => {
 // `description.medium.text` on `type.body.sm.default` → `#5843 size`; the description after `items` → `#5843 order`.
 //
 // #6509 (owner decision 12 A on #5905): the choice tile group takes the same one, at 48 members. The same mutations fail
-// there as `#6509 …`. Its own 8px gap sits between its parts, where the row groups' is 0, so the text has 8px above it
-// and the 8px it adds comes on top of the 8px already before the tiles. That gap may not move: every placed group has it.
+// there as `#6509 …`. Its own 8px gap sits between its parts, where the row groups' is 0, and may not move: every placed
+// group has it. So the text starts 4px above its box (decision B, 2026-12-26), 4px under the question, and the 8px it adds
+// comes on top of the 8px already before the tiles. Mutation: the overlap dropped from the def → `#6509 spacing`.
 {
-  type PN = { name: string; type?: string; children: PN[]; bound?: Record<string, string>; visible?: boolean; visibleProp?: string; textStyle?: string; textAutoResize?: string; layoutAlign?: string; paints?: { fills?: string } };
+  type PN = { name: string; type?: string; children: PN[]; bound?: Record<string, string>; visible?: boolean; visibleProp?: string; textStyle?: string; textAutoResize?: string; layoutAlign?: string; paints?: { fills?: string }; paddingPx?: { itemSpacing?: number } };
   const treeOf = (t: any) => t[Object.keys(t).find((k) => !k.startsWith('$'))!];
   const at = (root: any, path: string): any => path.split('.').reduce((n: any, k) => n?.[k], root);
   const px = (root: any, v: any): number => {
@@ -44159,8 +44160,8 @@ const bannerWithHuggingBody = (): ComponentDef => {
   };
   const SIZE_PX: Record<string, number> = { small: 12, medium: 12, large: 14 };
   const BELOW_PX = 8;
-  // Def, issue, members, the group's own gap, and the padding above the text.
-  const GROUPS = [['checkbox-group', '#5843', 6, 0, 4], ['radio-group', '#5843', 6, 0, 4], ['choice-tile-group', '#6509', 48, 8, 0]] as const;
+  // Def, issue, members, the group's own gap, and where the text starts in its box: under a 4px padding, or 4px above it.
+  const GROUPS = [['checkbox-group', '#5843', 6, 0, 4], ['radio-group', '#5843', 6, 0, 4], ['choice-tile-group', '#6509', 48, 8, -4]] as const;
   const brands = readdirSync(resolve(HERE, 'out')).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f));
   const trees = brands.map((f) => [f.replace('.tokens.json', ''), treeOf(JSON.parse(readFileSync(resolve(HERE, 'out', f), 'utf8')))] as const);
   for (const [id, ISSUE, MEMBERS, GAP_PX, PAD_PX] of GROUPS) {
@@ -44185,8 +44186,10 @@ const bannerWithHuggingBody = (): ComponentDef => {
           const type = px(tree, at(tree, `type.${(text?.textStyle ?? '').replace(/\//g, '.')}`)?.$value?.fontSize);
           if (type !== SIZE_PX[size]) offSize.push(`${brand} ${where}: ${type}px, want ${SIZE_PX[size]}`);
           // The group's own gap adds to both spaces, so it is held too.
-          if (v(cell, 'paddingTop') !== PAD_PX || v(cell, 'paddingBottom') !== BELOW_PX || v(cell, 'paddingLeft') !== 0 || v(root, 'itemSpacing') !== GAP_PX)
-            offSpace.push(`${brand} ${where}: ${v(cell, 'paddingTop')}px above, ${v(cell, 'paddingBottom')}px below, ${v(cell, 'paddingLeft')}px in, group gap ${v(root, 'itemSpacing')}; want ${PAD_PX} / ${BELOW_PX} / 0 / ${GAP_PX}`);
+          const lift = cell?.children.find((c) => c.name === 'descriptionLift');
+          const starts = v(cell, 'paddingTop') + (lift ? v(lift, 'height') + (cell?.paddingPx?.itemSpacing ?? 0) : 0);
+          if (starts !== PAD_PX || v(cell, 'paddingBottom') !== BELOW_PX || v(cell, 'paddingLeft') !== 0 || v(root, 'itemSpacing') !== GAP_PX)
+            offSpace.push(`${brand} ${where}: the text starts ${starts}px into its box, ${v(cell, 'paddingBottom')}px below, ${v(cell, 'paddingLeft')}px in, group gap ${v(root, 'itemSpacing')}; want ${PAD_PX} / ${BELOW_PX} / 0 / ${GAP_PX}`);
         }
         if (text?.textAutoResize !== 'HEIGHT' || text?.layoutAlign !== 'STRETCH' || cell?.layoutAlign !== 'STRETCH') offOrder.push(`${where}: the description does not fill the group and wrap (${text?.textAutoResize}, ${text?.layoutAlign}, ${cell?.layoutAlign})`);
       }
@@ -44200,6 +44203,13 @@ const bannerWithHuggingBody = (): ComponentDef => {
     ok(offOrder.length === 0, `${ISSUE} order: ${id} holds the label, the description, the options, then the message, and the description wraps${say(offOrder)}`);
     ok(/lists the description first, then the message/.test(def.accessibility.aria ?? ''), `${ISSUE} aria: ${id} says the description comes before the error in aria-describedby`);
   }
+  // AN OVERLAP THAT CANNOT MEAN ANYTHING IS REFUSED (#6509): beside a gap, with no layout, or with one child.
+  const tiles = componentDefs.find((d) => d.id === 'choice-tile-group')!;
+  const refusals = (patch: object): string[] => validateComponentDef({ ...tiles, anatomy: { ...tiles.anatomy!, parts: { ...tiles.anatomy!.parts, descriptionCell: { ...tiles.anatomy!.parts.descriptionCell, ...patch } } } } as unknown as ComponentDef).errors.filter((m) => /binds 'overlap'/.test(m));
+  ok(refusals({}).length === 0, `#6509 overlap: the group's own definition is admitted (${refusals({}).join('; ') || 'no refusal'})`);
+  for (const [what, patch] of [['beside a gap', { gap: 'description-overlap' }], ['with no layout', { layout: undefined }], ['on one child', { children: ['description'] }]] as const)
+    ok(refusals(patch).length === 1, `#6509 overlap: ${what} is refused by name (${refusals(patch).join('; ') || 'no refusal'})`);
+
   // ONLY THE GROUPS: the label every field nests offers no description, so none of its hosts can show one.
   const label = componentDefs.find((d) => d.id === 'field-label')!;
   const labelProps = planSetProperties(figmaAnatomySet(label, { swapTarget: 'FPO' })).map((p) => p.name);
@@ -52622,6 +52632,7 @@ arm: {
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
     '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    descriptionLift',
     '    description "Supporting text"',
     '  items column MIN/MAX',
     '    line row MAX/MIN',
@@ -52633,6 +52644,7 @@ arm: {
     'container column MIN/MAX pad space/0|space/0',
     '  label -> field-label',
     '  descriptionCell column MIN/MAX pad space/0|space/0',
+    '    descriptionLift',
     '    description "Supporting text"',
     '  items column MIN/MAX',
     '    stackedTile1 -> choice-tile',

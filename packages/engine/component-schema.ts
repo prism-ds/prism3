@@ -556,6 +556,11 @@ export type PartFields = {
    *  no executor change. `box` only, and refused on a box whose layout does not wrap: Figma reads the line gap on a
    *  wrapping frame only. Tag.Group binds it to the same step as `gap`, so tags sit as far apart down as across. */
   rowGap?: string;
+  /** THE STEP THIS BOX'S CHILDREN OVERLAP BY (#6509), in place of `gap`: Figma's negative gap, and a negative margin in
+   *  code. PROJECTS a literal `itemSpacing` of minus that step (`FigmaNodePlan.paddingPx`), because no variable holds a
+   *  negative space. Choice tile group's description starts above its own box this way, so the group's gap stays as every
+   *  placed group has it. `box` only, and refused without a `layout`, beside `gap`, and on fewer than two children. */
+  overlap?: string;
   height?: string;
   /** The binding key for the four corner radii. `box` only (#3698 Q-PU1 A): the projector binds it only in the box
    *  branch. Refused on every other kind (a vector's corners are `tileEdge.radius`). */
@@ -1789,7 +1794,7 @@ type PartOf<K extends PartKind, F extends Exclude<keyof PartFields, 'kind' | Par
 /** The fields a box admits — the one kind that lays out, paints a surface and becomes a frame. */
 export type BoxKey =
   | 'innerTarget' | 'children' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'crossAxisFill' | 'grow' | 'literal'
-  | 'radius' | 'layout' | 'padding' | 'gap' | 'rowGap' | 'strokeWidth' | 'strokeEdges' | 'width' | 'paddingTop' | 'firstLine'
+  | 'radius' | 'layout' | 'padding' | 'gap' | 'rowGap' | 'overlap' | 'strokeWidth' | 'strokeEdges' | 'width' | 'paddingTop' | 'firstLine'
   | 'contentSlot' | 'slotSettings' | 'preferred' | 'preferredWhenBuilt' | 'paintSlots' | 'paintGroup' | 'gradient'
   | 'clipsContent' | 'scroll' | 'minWidth' | 'placementWidth' | 'placementHeight' | 'directionWhen' | 'sizingWhen'
   | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'leastHeight' | 'minHeightPx' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
@@ -5265,7 +5270,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
   // half-filled strings, none of which any def binds, and the failure read as "not a slot in tokens"
   // — a true statement about a key nobody wrote, pointing away from the actual gap (the expansion).
   const bindingKeys = (p: PartFields): string[] =>
-    [p.gap, p.rowGap, p.height, p.minHeight, p.minWidthKey, p.radius, p.strokeWidth, p.tileEdge?.radius, p.tileEdge?.strokeWidth, p.strokeEdges?.top, p.strokeEdges?.right, p.strokeEdges?.bottom, p.strokeEdges?.left, p.size, p.width, p.type, p.inset, p.padding?.block, p.padding?.blockEnd, p.padding?.inlineLabel, p.padding?.inlineVisual, p.padding?.inlineEnd, p.paddingTop, p.flush?.key, p.firstLine?.glyph, p.nestPaddingBlock]
+    [p.gap, p.rowGap, p.overlap, p.height, p.minHeight, p.minWidthKey, p.radius, p.strokeWidth, p.tileEdge?.radius, p.tileEdge?.strokeWidth, p.strokeEdges?.top, p.strokeEdges?.right, p.strokeEdges?.bottom, p.strokeEdges?.left, p.size, p.width, p.type, p.inset, p.padding?.block, p.padding?.blockEnd, p.padding?.inlineLabel, p.padding?.inlineVisual, p.padding?.inlineEnd, p.paddingTop, p.flush?.key, p.firstLine?.glyph, p.nestPaddingBlock]
       .filter((k): k is string => typeof k === 'string');
   // A TYPE KEY MAY ALSO NAME `{state}` (#2580): a standalone Link sets its label in the underlined style at hover,
   // pressed and focus-visible and the plain one at rest, so its text style moves with the interaction state while
@@ -5652,6 +5657,9 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     // THE LINE GAP (#1739) needs lines: Figma reads `counterAxisSpacing` on a wrapping frame only.
     if (p.kind === 'box' && p.rowGap !== undefined && !p.layout?.wrap)
       e.push(`anatomy part '${n}' binds 'rowGap' but its layout does not wrap — the space between lines exists only on a row that wraps (layout.wrap)`);
+    // THE OVERLAP (#6509) is the gap, negative: one of the two, on a box that lays out something to overlap.
+    if (p.overlap !== undefined && (p.kind !== 'box' || !p.layout || p.gap !== undefined || (p.children ?? []).length < 2))
+      e.push(`anatomy part '${n}' binds 'overlap' — only a 'box' with a layout, two or more children and no 'gap' can overlap them`);
     // ---- THE WRAPPING LABEL (#1424) ----
     // `wrap` fills the parent's main axis and reflows (`layoutGrow: 1` + `textAutoResize: 'HEIGHT'`), which
     // is a TEXT-only capability — a box sizes with `sizing`, a slot/vector by its artboard.
