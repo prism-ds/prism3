@@ -121,7 +121,7 @@
  *     `X4 A derived: … no disabled chrome control draws a dashed edge (438 read) — …` (884 failures).
  *   · the outline edge on `disabled.border` → `X4 A: web light: the disabled Import (start-import) draws Prism3's
  *     disabled outline button: … drew {"fill":"none","edge":"#c0c1c2",…}` (820 failures).
- *   · a chip hover rule after the skin → `Q28 a: web light: a pointer over a disabled chip (personality-word, on brand)
+ *   · a chip hover rule after the skin → `Q28 a: web light: a pointer over a disabled chip
  *     changes nothing (Q28 a)`, on both hosts and both themes, and nothing else (4 failures).
  *   · the select's hover rule without its limit → `Q28 a: web light: a pointer over a disabled select (family-select,
  *     on type) changes nothing (Q28 a)`, on both hosts and both themes, and nothing else (4 failures).
@@ -322,32 +322,28 @@
  *   · SPECIMEN GROUND: the Style guide's grounds, lent into Brand's preview, sit on the brand's background.primary
  *     for the previewed mode (section 11).
  *   · CONTROLS REPRESENTED: the five schema inputs v6 homes on Brand (`BRAND_LEVERS`, literal) each render once,
- *     and no other lever block does; Personality offers the engine's nine words (literal) in its order.
+ *     and no other lever block does (so a personality row put back fails here, #6715).
  *   · v5 answer 4: Brand name and Token namespace side by side at 1280, 640 and 380, both hosts.
  *   · T2: the placeholder (`pds3`) and the reserved (`prism`) namespaces warn in v6's words; a draft reaches
  *     nothing until Rename namespace and its confirm; Escape closes the confirm back to the field.
  *   · Q3: dark off asks first, naming high contrast dark and the verdict's new count (482 of 964, from Health's
  *     literal 241 per mode); Cancel keeps it; confirming drops both; high contrast dark stays locked off with
  *     its reason until dark is back, and dark back does not bring it back.
- *   · The name reaches the bar per keystroke (the `identity` topic) and the persisted brand; personality and the
+ *   · The name reaches the bar per keystroke (the `identity` topic) and the persisted brand; the
  *     custom modes reach the brand; the Style guide's own select redraws it inside the preview (the lent repaint).
  *
  *   S3 mutations, each after a `wip:` commit, each failing by name (the studio rebuilt; the plugin bundle not):
  *   · the namespace lever not rendered → `web 1280: Brand lever root renders its hook lever-root once — rendered 0`.
- *   · the personality lever rendered twice → `web 1280: Brand lever personality renders its hook lever-personality once — rendered 2`.
  *   · the preview following focus in Brand's levers → `V1 focus: web brand control 0 took focus and the preview stayed guide (now palettes)`.
  *   · a Style guide ground drawn on the card → `specimen ground: brand web light 1280, previewing dark: every specimen root sits
  *     on background.primary #0d0d0e — Background is the chrome card (#ffffff) | …`.
  *   · Brand's preview title row moved 4px → `Q2 light 1280 / brand: the tab row's divider and the preview title row's divider
  *     are 4.00px apart (tolerance 0.5px)`.
  *
- * S3 REVIEW ROUND (orchestrator's review of #1939): the Style guide's roots by name (`STYLE_GUIDE_ROOTS`); each
- * personality chip's word against the engine's vocabulary; a refused Dark off (a custom mode based on Dark)
+ * S3 REVIEW ROUND (orchestrator's review of #1939): the Style guide's roots by name (`STYLE_GUIDE_ROOTS`); a refused Dark off (a custom mode based on Dark)
  * named in the confirm, marked refused, the saved brand unchanged; and section 17, the mode control at 4, 5 and
  * 6 modes at every width, no option clipped. Mutations: Border drawn off its ground → `specimen ground: brand …
- * Border is a specimen root on background.primary … — not a specimen root, on the chrome card (#ffffff)`; the
- * soft chip labeled "gentle" → `web 1280: personality chip 7 reads "gentle" and writes "soft"; the engine's word
- * is "soft"`; no fallback to the select → `web light 1280 / brand, 5 modes: every mode is choosable in the
+ * Border is a specimen root on background.primary … — not a specimen root, on the chrome card (#ffffff)`; no fallback to the select → `web light 1280 / brand, 5 modes: every mode is choosable in the
  * preview header, none clipped — {…"clipped":["custom-1"]…}`.
  *
  * S7 ADDS (section 24; Shape moved to the two panes, so it left LEGACY_PAGES and EXPECT_LEGACY): its levers represented
@@ -974,9 +970,9 @@ const INTERACTIVE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="intera
  *  Interactive, and the way on to Type. */
 const CONTRAST_LEVERS_CONTROLS = ['[data-p3="surface-floor-pick"]', '[data-p3="strict-contrast-switch"]', '[data-p3="subtle-inks-switch"]', '[data-p3="disabled-full-switch"]',
   '[data-p3="contrast-continue"]'];
-/** Brand in the two panes (S3): the levers it must render, by hook (v6's Identity, Personality and Modes, and
+/** Brand in the two panes (S3): the levers it must render, by hook (v6's Identity and Modes, and
  *  the way on to Color). */
-const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="lever-info"]', '[data-p3="personality-word"]',
+const BRAND_LEVERS_CONTROLS = ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="lever-info"]',
   '[data-p3="mode-on-dark"]', '[data-p3="mode-on-hc-light"]', '[data-p3="mode-on-hc-dark"]', '[data-p3="mode-on-wireframe"]',
   '[data-p3="custom-mode-add"]', '[data-p3="language-arabic"]', '[data-p3="brand-continue"]'];
 /** Type in the two panes (S6.2): the controls its levers must render, by hook (Faces: the library's Add face, the
@@ -2577,7 +2573,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
       }
       const brandRings = await page.evaluate(() => { document.querySelector('[data-p3="levers-pane"]').scrollTop = 0; return true; }) && await focusRings(page);
       const brandReached = new Set(brandRings.map((r) => r.hook));
-      for (const want of ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]', '[data-p3="personality-word"]']) ok(brandReached.has(hooks.role(want)), `${where} / brand: Tab reaches ${want} and its ring was measured`);
+      for (const want of ['[data-p3="brand-name"]', '[data-p3="brand-namespace"]']) ok(brandReached.has(hooks.role(want)), `${where} / brand: Tab reaches ${want} and its ring was measured`);
       const badBrandRing = brandRings.filter((r) => r.width < FOCUS_WIDTH_MIN || r.r < NONTEXT_MIN);
       ok(badBrandRing.length === 0, `${where} / brand: every focused control draws a ring at least ${FOCUS_WIDTH_MIN}px wide at ${NONTEXT_MIN}:1${badBrandRing.length ? ` — ${badBrandRing.slice(0, 4).map((r) => `focus ${r.hook} ${r.width}px ${r.r}:1`).join(' | ')}` : ''}`);
       for (const r of brandRings) lows.focus = Math.min(lows.focus, r.r);
@@ -5760,21 +5756,17 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
 } // 15
 
 // =============================================================================================
-// 16. S3: Brand — its levers represented, Identity side by side, the namespace warning, Personality, the
+// 16. S3: Brand — its levers represented, Identity side by side, the namespace warning, the
 //     modes (Q3), and the Style guide lent into the preview
 // =============================================================================================
 if (runs('16')) console.log(`\nBrand — the levers, the namespace, the modes (S3)\n${'='.repeat(78)}`);
 /** The schema inputs v6 homes on Brand, with the hook each lever block must render once. Literal: the
- *  decision (IA-1: Brand holds identity, personality and modes), never read from `pages.ts`. None is a
+ *  decision (IA-1: Brand holds identity and modes; #6715 took the personality words off), never read from `pages.ts`. None is a
  *  manifest lever, so the hook rule is `leverHook`'s, applied here by hand. */
-const BRAND_LEVERS = [['name', '[data-p3="lever-name"]'], ['root', '[data-p3="lever-root"]'], ['personality', '[data-p3="lever-personality"]'],
+const BRAND_LEVERS = [['name', '[data-p3="lever-name"]'], ['root', '[data-p3="lever-root"]'], 
   ['modes', '[data-p3="lever-modes"]'], ['customModes', '[data-p3="lever-custom-modes"]'],
   // #5510: Languages, below Modes (owner decision 2026-12-22). Its font lever draws only while Arabic is on.
   ['typography.scripts', '[data-p3="lever-typography-scripts"]']];
-/** The engine's personality words, in its order (`TRAITS`, `packages/engine/vocabulary.ts`), typed here. */
-const PERSONALITY = ['energetic', 'calm', 'premium', 'restrained', 'bold', 'generous', 'dense', 'soft', 'sharp'];
-/** What one word fills, by manifest key: `soft` sets radiusScale and shadow.softness to "soft" (vocabulary.ts). */
-const SOFT_SETS = [['radiusScale', 'soft'], ['shadow.softness', 'soft']];
 /** T2 (v4 review) in concept v6's words: the namespace warning for each reserved or placeholder value. */
 const NS_WARN = { pds3: 'pds3 is the default theme’s placeholder. Set your brand’s namespace before you export.',
   prism: 'prism is reserved for the shipped catalog. Set your brand’s namespace before you export.' };
@@ -5804,16 +5796,7 @@ const removeBrandB = async (page) => {
 };
 const checkState = (page, sel) => page.evaluate((x) => { const b = document.querySelector(x); return b ? { checked: b.getAttribute('aria-checked'), locked: b.getAttribute('aria-disabled') === 'true', note: b.querySelector('.p3-check-note')?.textContent } : null; }, sel);
 
-/** The engine's own vocabulary, bundled for Node from its source (as section 14 bundles `color.ts`): each chip's
- *  visible word must be the word the engine knows, the one it writes (orchestrator review of #1939). */
-const VOCAB = await (async () => {
-  const esbuild = await import('esbuild');
-  const out = await esbuild.build({ stdin: { contents: "export { TRAITS } from '@prism3/engine';", resolveDir: join(HERE, 'src'), loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', write: false });
-  return import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
-})();
-const ENGINE_WORDS = Object.keys(VOCAB.TRAITS ?? {});
 if (runs('16')) {
-ok(ENGINE_WORDS.length === PERSONALITY.length, `the engine's vocabulary carries ${ENGINE_WORDS.length} personality words (the decision lists ${PERSONALITY.length})`);
 // Represented, and side by side (v5 answer 4) at every width, on both hosts.
 for (const host of ['web', 'figma']) {
   for (const { w, h } of WIDTHS) {
@@ -5824,13 +5807,6 @@ for (const host of ['web', 'figma']) {
     for (const [key, hk] of BRAND_LEVERS) ok(counts[hk] === 1, `${where}: Brand lever ${key} renders its hook ${hooks.role(hk)} once — rendered ${counts[hk]}`);
     const strays = await page.evaluate((hs) => [...document.querySelectorAll('[data-p3="levers-pane"] .p3-lever')].map((n) => n.getAttribute('data-p3')).filter((r) => !hs.includes(`[data-p3="${r}"]`)), BRAND_LEVERS.map(([, hk]) => hk));
     ok(strays.length === 0, `${where}: every lever block on Brand is one of its ${BRAND_LEVERS.length} inputs${strays.length ? ` — unclassified lever ${strays.join(', ')}` : ''}`);
-    const words = await page.locator('[data-p3="personality-word"]').evaluateAll((ns) => ns.map((n) => n.dataset.word));
-    ok(JSON.stringify(words) === JSON.stringify(PERSONALITY), `${where}: Personality offers the engine's ${PERSONALITY.length} words in its order — offers ${JSON.stringify(words)}`);
-    // What each chip SAYS, against what the engine calls the word it writes: a chip labeled one word and
-    // writing another passes the `data-word` check above.
-    const chipText = await page.locator('[data-p3="personality-word"]').evaluateAll((ns) => ns.map((n) => [n.dataset.word, n.textContent.trim()]));
-    chipText.forEach(([w, t], i) => ok(t === ENGINE_WORDS[i] && w === ENGINE_WORDS[i], `${where}: personality chip ${i} reads "${t}" and writes "${w}"; the engine's word is "${ENGINE_WORDS[i]}"`));
-    ok(chipText.length === ENGINE_WORDS.length, `${where}: one chip per engine word (${chipText.length} of ${ENGINE_WORDS.length})`);
     const id = await page.evaluate(() => {
       const r = (sel) => { const n = document.querySelector(sel); if (!n) return null; const b = n.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width }; };
       return { name: r('[data-p3="brand-name"]'), ns: r('[data-p3="brand-namespace"]') };
@@ -5893,16 +5869,6 @@ for (const host of ['web', 'figma']) {
   // #2915: the field is the display name; the id, the export slug, does not move with it.
   const saved = await persisted(page);
   ok(saved?.name === 'acme-brand' && saved?.id === 'prism3', `name: the name reaches the persisted brand's display name without a rebuild (#1196, #2915), the id kept — name "${saved?.name}", id "${saved?.id}"`);
-
-  // Personality: a word turns on, says what it fills, and reaches the brand.
-  const soft = page.locator('[data-p3="personality-word"][data-word="soft"]');
-  await hooks.click(soft);
-  const want = `soft: ${SOFT_SETS.map(([k, v]) => `${labelOf(k)} → ${v}`).join(', ')}.`;
-  const ps = await page.evaluate(() => ({ pressed: document.querySelector('[data-p3="personality-word"][data-word="soft"]')?.getAttribute('aria-pressed'), sub: document.querySelector('[data-p3="lever-personality"] [data-p3="personality-fills"]')?.textContent }));
-  ok(ps.pressed === 'true' && ps.sub === want, `personality: choosing soft presses it and says "${want}" (${JSON.stringify(ps)})`);
-  ok(JSON.stringify((await persisted(page))?.personality) === '["soft"]', `personality: soft reaches the brand (${JSON.stringify((await persisted(page))?.personality)})`);
-  await hooks.click(soft);
-  ok((await persisted(page))?.personality === undefined, `personality: unpressing the last word clears it (${JSON.stringify((await persisted(page))?.personality)})`);
 
   // Q3: dark off takes high contrast dark with it, after a confirm that says what goes and what the verdict becomes.
   ok(JSON.stringify(await modeRadios(page)) === '["light","dark","hc-light","hc-dark"]', `Q3: the default theme's own brand draws four appearance segments, and Brand B's light and dark are chosen through the brand select (#1729, #4472, #5291) (${await modeRadios(page)})`);
@@ -17073,8 +17039,8 @@ const LEVEL_TYPE = {
  *  from its start, so a value carried in a label ("Angle · 135°") does not tie the list to one brand's value. */
 const EXPECT_HEADINGS = {
   brand: {
-    L1: ['Identity', 'Personality', 'Modes'],
-    L2: ['Brand name', 'Token namespace', 'Personality words', 'Modes on', 'Custom modes'],
+    L1: ['Identity', 'Modes'],
+    L2: ['Brand name', 'Token namespace', 'Modes on', 'Custom modes'],
   },
   'color-palettes': {
     // #2175 (PN1 B) folded the Pinned neutral section and its Pin a neutral lever into Neutrals' source choice.
@@ -17957,7 +17923,7 @@ for (const theme of ['light', 'dark']) {
 // Each of the seven rows holds one `role="group"` of three `.p3-btn.p3-chip` buttons with `aria-pressed`, and nothing of
 // the segmented control (`.p3-seg`, `.p3-choice`, a radio or radiogroup). Exactly one chip is pressed in each row, the
 // one prism3's brand as loaded calls for, and only that chip draws its check. The keyboard is KB1 A (owner, decided
-// 2026-10-06), as Personality's chips: each chip is a Tab stop, Space or Enter presses the focused one, which keeps focus
+// 2026-10-06), each chip is a Tab stop, Space or Enter presses the focused one, which keeps focus
 // through the redraw, and arrow keys do nothing (focus, the pressed chip and the saved brand all unchanged). Every write is read back
 // from the SAVED brand: on the web host the persisted `prism3:brandInput`, on the figma host the `input` Apply posts.
 //
@@ -18252,7 +18218,7 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
 //   · the pressed chip's edge against an unpressed chip's edge, at least 3:1 (WCAG 1.4.11), read from computed style, so
 //     the edge alone tells them apart, and the label ink the same on both (the ink is not the cue);
 //   · under forced colors (CDP `forced-colors: active`), the pressed chip filled `Highlight` and its neighbor not, so the
-//     state is still drawn with no glyph (section 46 reads the Personality chip's label pixels under the same rule).
+//     state is still drawn with no glyph (no glyph is read as state).
 // ACTUAL: the drawn chips.
 // Mutation, failing here by name: the glyph restored (`chipChoice` appends `glyph('check')` again) → `#3117 web light:
 // each chip keeps its width whatever is picked — upright 88/68/68, both 109/129/109, only 80/80/100` and `… no chip
@@ -18438,140 +18404,6 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 3119
-
-// =============================================================================================
-// #3263 (owner decision 2026-11-18, A): a pressed Personality chip (`toggleChip`, Brand) draws no check glyph, and shows
-// it is pressed through its edge, and its `Highlight` fill under forced colors, so a press never changes the chip's
-// width. Before, the pressed chip drew a 16px check plus its 4px gap, 20px wider than unpressed, and the words are
-// multi-select in a wrapping row: the row's width grew with each word pressed, so a press where the row only just fitted
-// could push the last word onto a new row (the #3117 shape, on the chips that decision did not cover).
-// Single- vs multi-select is a separate owner question: this section presses several words because the chips allow it
-// today, not to assert that they must.
-// Both hosts, both chrome themes, at two widths:
-//   · 1280, the #3115 shape: the row held at its `max-content` width, read once with no word pressed (prism3 opens with
-//     none), then each word pressed in turn, every pressed word kept pressed but the one its press's opposite turns off
-//     (#3976: soft/sharp, dense/generous, calm/energetic, bold/restrained);
-//   · 380, the row at its real narrow width, wrapped over several rows, pressed the same way.
-// After each press the chips' rows (distinct tops) and each chip's own width are read. EXPECTED (literal rules, typed
-// here): every chip as wide as it was with no word pressed, whatever is pressed; one row count for every press (one row
-// at 1280); no chip draws a glyph. Then the state cue, as rendered, read after every press but the last (so both states
-// are drawn: at most one word of each pair is on):
-//   · the pressed chip's edge against an unpressed chip's edge, at least 3:1 (WCAG 1.4.11), and the label ink the same
-//     on both, so the edge is the cue;
-//   · under forced colors (CDP `forced-colors: active`), the pressed chip filled `Highlight` and its neighbor not.
-// ACTUAL: the drawn chips.
-// Mutations, failing here by name (measured 2026-11-18):
-//   · main before the fix restored (`toggleChip` appends `glyph('check')` again, with the two `.p3-btn.p3-chip … >
-//     .p3-ico` rules that hid it unpressed and showed it pressed) → 24 of 72, every host, theme and width: `#3263 web
-//     light 1280: each Personality chip keeps its unpressed width whatever is pressed — energetic 80/100/100/…, calm
-//     54/54/74/…`, `… no Personality chip draws a check, pressed or not`, and the row arm, at 1280 `… keeps one row at its
-//     max-content width (653px) … none pressed 1, then 2, 2, …` and at 380 the bug as filed, `… keeps its 3 rows …
-//     none pressed 3, then 3, 4, 4, …`; plus section 39's `#3263: a Personality chip draws no check`;
-//   · the glyph line alone restored, the rules left removed → 8 of 72, `… no Personality chip draws a check, pressed or
-//     not — none pressed ["energetic", …]`: the glyph then draws on every chip, so the widths hold and only this arm
-//     sees it;
-//   · #3976's opposite turn-off removed from `setPersonality` → 8 of 8, every host, theme and width: `#3263 web light
-//     1280: each press adds its word, keeps the earlier ones and turns its opposite off — … calm: ["energetic","calm"]
-//     (expected ["calm"])`; and this arm's expected set not dropping the opposite → the same 8, `… calm: ["calm"]
-//     (expected ["calm","energetic"])` (measured 2026-11-18).
-if (runs('3263')) {
-console.log(`\nA pressed Personality chip keeps its width (#3263)\n${'='.repeat(78)}`);
-const ROW_3263 = '[data-p3="levers-pane"] [data-p3="lever-personality"] [data-p3="personality-words"]';
-const CHIP_3263 = '[data-p3="personality-word"]';
-/** The owner's four opposite pairs (#3976, Q-PW1 A), typed here and never read from the engine. */
-const OPPOSITES_3263 = [['soft', 'sharp'], ['dense', 'generous'], ['calm', 'energetic'], ['bold', 'restrained']];
-const lum3263 = (hx) => { const f = (v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; const n = (i) => parseInt(hx.slice(i, i + 2), 16); return 0.2126 * f(n(1)) + 0.7152 * f(n(3)) + 0.0722 * f(n(5)); };
-const ratio3263 = (a, b) => { if (!a || !b) return NaN; const [x, y] = [lum3263(a), lum3263(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-for (const { w, h, hold } of [{ w: 1280, h: 900, hold: true }, { w: 380, h: 420, hold: false }]) for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
-  const where = `#3263 ${host} ${theme} ${w}`;
-  const { ctx, page, errors } = await open({ host, theme, w, h });
-  try {
-    await goPlace(page, 'brand');
-    await hooks.need(page, ROW_3263);
-    /** One read of the row: rows, each chip's width and pressed state, the glyphs drawn, the edges and inks. */
-    const read = (px) => page.evaluate(([s, c, px]) => {
-      const g = document.querySelector(s);
-      if (!g) return null;
-      if (px === 'max-content') { g.style.width = 'max-content'; px = g.getBoundingClientRect().width; }
-      if (typeof px === 'number') g.style.width = `${px}px`;
-      const chips = [...g.querySelectorAll(c)];
-      const on = chips.filter((b) => b.getAttribute('aria-pressed') === 'true'), off = chips.filter((b) => b.getAttribute('aria-pressed') !== 'true');
-      const label = (b) => b?.querySelector('.p3-btn-label');
-      return {
-        px: typeof px === 'number' ? px : null,
-        pressed: on.map((b) => b.dataset.word),
-        rows: new Set(chips.map((b) => Math.round(b.getBoundingClientRect().top))).size,
-        widths: Object.fromEntries(chips.map((b) => [b.dataset.word, Math.round(b.getBoundingClientRect().width * 10) / 10])),
-        glyphs: chips.filter((b) => [...b.querySelectorAll('svg, .p3-ico')].some((i) => i.getClientRects().length > 0 && getComputedStyle(i).display !== 'none')).map((b) => b.dataset.word),
-        edgeOn: on[0] && getComputedStyle(on[0]).borderTopColor, edgeOff: off[0] && getComputedStyle(off[0]).borderTopColor,
-        inkOn: label(on[0]) && getComputedStyle(label(on[0])).color, inkOff: label(off[0]) && getComputedStyle(label(off[0])).color,
-      };
-    }, [ROW_3263, CHIP_3263, px]);
-    const base = await read(hold ? 'max-content' : null);
-    const words = Object.keys(base?.widths ?? {});
-    ok(!!base && base.pressed.length === 0 && words.length === PERSONALITY.length,
-      `${where}: the Personality row opens with no word pressed and draws every word (${words.length} of ${PERSONALITY.length}) — pressed ${JSON.stringify(base?.pressed)}`);
-    const reads = [];
-    for (const word of words) {
-      const chip = `${ROW_3263} ${CHIP_3263}[data-word="${word}"]`;
-      await hooks.scrollIntoView(page.locator(chip));
-      await hooks.click(page.locator(chip));
-      // A press redraws the row's state, so the chip reading pressed is the redraw having landed.
-      await page.waitForFunction((s) => document.querySelector(s)?.getAttribute('aria-pressed') === 'true', chip, { timeout: 5000 }).catch(() => {});
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      reads.push({ word, r: await read(hold ? base.px : null) });
-    }
-    // #3976: a press turns its word's direct opposite off, so the expected set is built press by press: drop the word's
-    // opposite (the owner's four pairs, typed here), then add the word. Compared as sets, since `pressed` reads in chip order.
-    const expected = [];
-    let held = [];
-    for (const { word } of reads) {
-      const opposite = OPPOSITES_3263.find((p) => p.includes(word))?.find((x) => x !== word);
-      held = [...held.filter((x) => x !== opposite), word];
-      expected.push([...held].sort());
-    }
-    const pressedAsExpected = reads.every(({ r }, i) => JSON.stringify([...(r?.pressed ?? [])].sort()) === JSON.stringify(expected[i]));
-    ok(pressedAsExpected, `${where}: each press adds its word, keeps the earlier ones and turns its opposite off — ${reads.map(({ word, r }, i) => `${word}: ${JSON.stringify(r?.pressed)}${JSON.stringify([...(r?.pressed ?? [])].sort()) === JSON.stringify(expected[i]) ? '' : ` (expected ${JSON.stringify(expected[i])})`}`).join('; ')}`);
-    const counts = reads.map(({ r }) => r?.rows);
-    ok(counts.every((n) => n === base?.rows) && (!hold || base?.rows === 1),
-      `${where}: the Personality row keeps ${hold ? `one row at its max-content width (${base?.px}px)` : `its ${base?.rows} rows`} whatever is pressed — none pressed ${base?.rows}, then ${counts.join(', ')}`);
-    const widthsOf = (c) => [base?.widths?.[c], ...reads.map(({ r }) => r?.widths?.[c])];
-    ok(words.every((c) => { const ws = widthsOf(c); return ws.every((x) => typeof x === 'number' && Math.abs(x - ws[0]) < 0.5); }),
-      `${where}: each Personality chip keeps its unpressed width whatever is pressed — ${words.map((c) => `${c} ${widthsOf(c).join('/')}`).join(', ')}`);
-    ok(base?.glyphs?.length === 0 && reads.every(({ r }) => r?.glyphs?.length === 0),
-      `${where}: no Personality chip draws a check, pressed or not — none pressed ${JSON.stringify(base?.glyphs)}, then ${reads.map(({ word, r }) => `${word}: ${JSON.stringify(r?.glyphs)}`).join(', ')}`);
-    // The cue, read after every press but the last, so both states are drawn side by side.
-    const cue = reads[reads.length - 2]?.r ?? {};
-    ok(cue.pressed?.length > 0 && cue.pressed.length < words.length,
-      `${where}: premise, the cue read draws both states, a pressed and an unpressed Personality chip — ${cue.pressed?.length} of ${words.length} pressed`);
-    const [eOn, eOff, iOn, iOff] = [cue.edgeOn, cue.edgeOff, cue.inkOn, cue.inkOff].map(hexOfRgb);
-    const edgeRatio = ratio3263(eOn, eOff);
-    ok(edgeRatio >= 3, `${where}: a pressed Personality chip's edge reads at least 3:1 against an unpressed chip's — ${eOn} against ${eOff}, ${Number.isFinite(edgeRatio) ? `${(Math.floor(edgeRatio * 100) / 100).toFixed(2)}:1` : 'unreadable'}`);
-    ok(!!iOn && iOn === iOff, `${where}: the pressed and unpressed Personality chips' labels share one ink, so the edge is the cue — ${iOn} and ${iOff}`);
-    // Unpress the last word, then forced colors: the pressed chip filled Highlight, its neighbor not.
-    const lastChip = `${ROW_3263} ${CHIP_3263}[data-word="${words[words.length - 1]}"]`;
-    await hooks.click(page.locator(lastChip));
-    await page.waitForFunction((s) => document.querySelector(s)?.getAttribute('aria-pressed') === 'false', lastChip, { timeout: 5000 }).catch(() => {});
-    const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
-    const fc = await page.evaluate(([s, c]) => {
-      const g = document.querySelector(s);
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:absolute;width:1px;height:1px;background-color:Highlight;forced-color-adjust:none';
-      document.body.append(probe);
-      const highlight = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      const on = g?.querySelector(`${c}[aria-pressed="true"]`), off = g?.querySelector(`${c}[aria-pressed="false"]`);
-      return { active: matchMedia('(forced-colors: active)').matches, highlight, on: on && getComputedStyle(on).backgroundColor, off: off && getComputedStyle(off).backgroundColor };
-    }, [ROW_3263, CHIP_3263]);
-    ok(fc.active && fc.on === fc.highlight && fc.off !== fc.highlight,
-      `${where}: under forced colors a pressed Personality chip is filled Highlight and an unpressed one is not — active ${fc.active}, Highlight ${fc.highlight}, pressed ${fc.on}, unpressed ${fc.off}`);
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-} // 3263
 
 // =============================================================================================
 // Section 2232 once held #2232, a click on blank space inside the start window keeping focus in it; the window and that arm
@@ -20344,7 +20176,7 @@ for (const host of ['web', 'figma']) {
 // Both hosts, both chrome themes, at 1280, under Chromium's forced-colors emulation (CDP `Emulation.setEmulatedMedia`,
 // `forced-colors: active`), held for the whole case. For each state, its control is read against its unselected
 // neighbor, so a state that draws the same as its neighbor fails by name:
-//   · selected, pressed or checked (the Personality chip, the Color sub-page segment, a live mode radio, Brand's mode
+//   · selected, pressed or checked (a chip, the Color sub-page segment, a live mode radio, Brand's mode
 //     check box, the switch, the step picker's step, the value picker's value, the weights matrix's check): the fill is
 //     `Highlight` and the ink `HighlightText`, its neighbor's fill is not `Highlight`; the switch's knob is drawn in both
 //     states, apart from its track;
@@ -20384,7 +20216,7 @@ for (const host of ['web', 'figma']) {
 if (runs('39')) {
 const FC_KEYS = ['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'GrayText'];
 /** Each case, by name; every one must run on every host and theme (Agent and Activity on the plugin only). */
-const FC_CASES = ['oracle', 'segment', 'tab', 'held modes', 'palettes specimens', 'controls opt in', 'chip', 'mode check', 'focus rings',
+const FC_CASES = ['oracle', 'segment', 'tab', 'held modes', 'palettes specimens', 'controls opt in', 'mode check', 'focus rings',
   'live modes', 'switch', 'step picker', 'fills specimens', 'contrast samples', 'held switch', 'disabled field', 'value picker', 'weights check', 'verdict',
   'type value picker', 'layout value picker'];
 /** The plugin only: its Agent toggle, and the font type-ahead, which lists the host's fonts (the web has none to list). */
@@ -20594,22 +20426,9 @@ for (const host of ['web', 'figma']) {
       await shot('palettes');
       await shot('topbar', { x: 0, y: 0, width: w, height: 64 });
 
-      // ── Brand: the chip, the mode check box, focus rings ─────────────────────────────────────────────────────
+      // ── Brand: the mode check box, focus rings ─────────────────────────────────────────────────────
       step = 'Brand';
       await goPlace(page, 'brand');
-      const chipOn = '[data-p3="personality-word"][aria-pressed="true"]', chipOff = '[data-p3="personality-word"][aria-pressed="false"]';
-      // prism3 opens with no word chosen: one is pressed here, so both states are drawn.
-      if (!(await page.locator(chipOn).count())) {
-        await hooks.click(page.locator(chipOff).first());
-        await page.waitForFunction((s) => !!document.querySelector(s), chipOn, { timeout: 5000 }).catch(() => {});
-      }
-      const cOn = await page.evaluate(FC_LOOK, chipOn), cOff = await page.evaluate(FC_LOOK, chipOff);
-      selected(cOn, cOff, 'a Personality chip');
-      await drawn(chipOn, 'a Personality chip');
-      // #3263 (owner decision 2026-11-18 A): a Personality chip draws no check, pressed or not; the Highlight fill above
-      // is what shows it pressed here (section 3263 holds the width).
-      ok(cOn?.glyph === null && cOff?.glyph === null, `${where}: #3263: a Personality chip draws no check, pressed or not (pressed read ${cOn?.glyph}, unpressed read ${cOff?.glyph})`);
-      ran.add('chip');
       const modeHooks = ['mode-on-dark', 'mode-on-hc-light', 'mode-on-hc-dark', 'mode-on-wireframe'];
       const boxes = await page.evaluate((hs) => hs.map((hk) => { const n = document.querySelector(`[data-p3="${hk}"]`); const b = n?.querySelector('.p3-check-box');
         return n && b ? { hk, on: n.getAttribute('aria-checked'), bg: getComputedStyle(b).backgroundColor, edge: getComputedStyle(b).borderTopColor } : null; }).filter(Boolean), modeHooks);
@@ -20617,12 +20436,19 @@ for (const host of ['web', 'figma']) {
       ok(!!bOn && !!bOff && bOn.bg === H && bOn.edge === H && bOff.bg !== H,
         `${where}: a checked mode's box fills with Highlight ${H}, an unchecked one's does not (${JSON.stringify(boxes)})`);
       ran.add('mode check');
-      const fOn = await fcKeyFocus(page, chipOn), fOff = await fcKeyFocus(page, chipOff);
       const fSeg = await fcKeyFocus(page, '[data-p3="tab-brand"]');
       const ringOk = (f) => !!f && f.fv && f.olStyle === 'solid' && f.olWidth >= FOCUS_WIDTH_MIN && f.ol === CT;
+      // The chips: Type's italic choice on the body row, one pressed (Brand draws none since #6715).
+      step = 'Type chips';
+      await goPlace(page, 'type');
+      await openTypeAdvanced(page);
+      const italic = '[data-p3="italic-row"][data-group="body"] .p3-chip';
+      const fOn = await fcKeyFocus(page, `${italic}[aria-pressed="true"]`), fOff = await fcKeyFocus(page, `${italic}[aria-pressed="false"]`);
       ok(ringOk(fOn) && ringOk(fOff), `${where}: focus rings: a chip's ring, pressed or not, is solid, at least ${FOCUS_WIDTH_MIN}px, in CanvasText ${CT}, apart from the Highlight fill (pressed ${JSON.stringify(fOn && [fOn.fv, fOn.olStyle, fOn.olWidth, fOn.ol])}, not pressed ${JSON.stringify(fOff && [fOff.fv, fOff.olStyle, fOff.olWidth, fOff.ol])})`);
       ok(!!fSeg && fSeg.fv && fSeg.ringWidth >= FOCUS_WIDTH_MIN && fSeg.ring === CT, `${where}: focus rings: the selected tab's ring is at least ${FOCUS_WIDTH_MIN}px, in CanvasText ${CT} (${JSON.stringify(fSeg && [fSeg.fv, fSeg.ringWidth, fSeg.ring])})`);
       await page.evaluate(() => document.activeElement?.blur?.());
+      step = 'Brand controls';
+      await goPlace(page, 'brand');
       await controlsOptIn('brand');
       await shot('brand');
 
@@ -27450,71 +27276,6 @@ if (runs('3911')) {
     } finally { await ctx.close(); }
   }
 } // 3911
-// #3976 (owner decision 2026-11-18, Q-PW1 A): OPPOSITE PERSONALITY WORDS CANCEL EACH OTHER, AND THE ORDER RULE IS SAID.
-// The engine reads `personality` first-listed-wins, so the order Studio stores decides any setting two words share, and
-// of a direct opposite pair only one can take effect. Held on both hosts, both themes, at 1280, on Brand › Personality:
-//   · one quiet line under the chips says the order rule, in the chrome's secondary ink (a `.p3-sub` probe's);
-//   · for each of the owner's four pairs, typed here and never read from the engine, picking one word and then its
-//     opposite leaves only the second pressed: the two are never on together;
-//   · the words on are kept in the order they were picked, against the chips' own order: bold, then premium (premium is
-//     the earlier chip) reads back bold first, in the words-on line on both hosts and, on the web, in the saved brand.
-// Mutations, each failing by name: the opposite turn-off removed → `#3976 … picking sharp after soft turns soft off`;
-// the stored list sorted to the chips' order again → `#3976 … keeps the pick order`.
-const ORDER_LINE = 'Where two words fill the same setting, the first one picked wins.';
-const OPPOSITE_PAIRS = [['soft', 'sharp'], ['dense', 'generous'], ['calm', 'energetic'], ['bold', 'restrained']];
-if (runs('3976')) {
-  console.log(`\nOpposite personality words cancel each other, and the first pick wins (#3976)\n${'='.repeat(78)}`);
-  const chipState = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="personality-word"]')]
-    .map((c) => [c.dataset.word, c.getAttribute('aria-pressed') === 'true'])));
-  const fills = (page) => page.evaluate(() => document.querySelector('[data-p3="lever-personality"] [data-p3="personality-fills"]')?.textContent ?? null);
-  const word = (page, w) => page.locator(`[data-p3="personality-word"][data-word="${w}"]`);
-  for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
-    const where = `3976 ${host} ${theme} 1280`;
-    const { ctx, page, errors } = await open({ host, theme, w: 1280, h: 900 });
-    let step = 'brand';
-    try {
-      await goPlace(page, 'brand');
-      await hooks.need(page, '[data-p3="personality-order"]');
-      const line = await page.evaluate(() => {
-        const n = document.querySelector('[data-p3="lever-personality"] [data-p3="personality-order"]');
-        const chips = document.querySelector('[data-p3="personality-words"]');
-        if (!n || !chips) return null;
-        const probe = document.createElement('p');
-        probe.className = 'p3-sub';
-        n.parentElement.append(probe);
-        const secondary = getComputedStyle(probe).color;
-        probe.remove();
-        return { text: n.textContent, below: n.getBoundingClientRect().top >= chips.getBoundingClientRect().bottom - 0.5, shown: n.getClientRects().length > 0, ink: getComputedStyle(n).color, secondary };
-      });
-      ok(!!line && line.shown && line.text === ORDER_LINE, `#3976 ${where}: one line under the words says "${ORDER_LINE}" — ${JSON.stringify(line)}`);
-      ok(!!line && line.below && line.ink === line.secondary, `#3976 ${where}: the order line sits under the chips, in the secondary ink (${line?.secondary}) — ${JSON.stringify(line)}`);
-      for (const [a, b] of OPPOSITE_PAIRS) {
-        for (const [first, second] of [[a, b], [b, a]]) {
-          step = `${first} then ${second}`;
-          await hooks.click(word(page, first));
-          await hooks.click(word(page, second));
-          const st = await chipState(page);
-          ok(st[second] === true && st[first] === false, `#3976 ${where}: picking ${second} after ${first} turns ${first} off — ${first} ${st[first] ? 'on' : 'off'}, ${second} ${st[second] ? 'on' : 'off'}`);
-          const both = OPPOSITE_PAIRS.filter(([x, y]) => st[x] && st[y]).map((p) => p.join('/'));
-          ok(both.length === 0, `#3976 ${where}: after ${first} then ${second}, no opposite pair is on together${both.length ? ` — on together: ${both.join(', ')}` : ''}`);
-          await hooks.click(word(page, second));
-        }
-      }
-      step = 'pick order';
-      await hooks.click(word(page, 'bold'));
-      await hooks.click(word(page, 'premium'));
-      const f = await fills(page);
-      ok(!!f && f.startsWith('bold: ') && f.includes('. premium: '), `#3976 ${where}: the words on are listed in the pick order, bold then premium, not the chips' order — "${f}"`);
-      if (host === 'web') {
-        const saved = (await persisted(page))?.personality;
-        ok(JSON.stringify(saved) === '["bold","premium"]', `#3976 ${where}: the saved brand keeps the pick order, bold then premium — ${JSON.stringify(saved)}`);
-      }
-      ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-    } catch (e) {
-      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
-    } finally { await ctx.close(); }
-  }
-} // 3976
 // =============================================================================================
 // 3079. #3079 (owner decision 2026-11-18 A): the Type view laid out around the text types. Light, prism3, at 1280.
 //   · (a) both hosts: one Show advanced settings switch, off on arrival, and no Show advanced fold; the levers' sections
@@ -39511,9 +39272,13 @@ console.log(`\n#6057, #6062, #6041 — the verdict, the levers and the file name
 //   · the verdict counting each role's own ground alone → `#6057 … neutral text at 500: the verdict reads …`;
 //   · `brandDensity` reading the brand's field → `#6062 web … Density shows Spacious …`;
 //   · `choice` ignoring a press on the option shown → `#6062 web … pressing Spacious stores it …`;
+//   · #6715: the line naming a control for the words again → `#6062 web … says the brand file's word generous sets it`.
 //   · `takeIdFromName` never moving the id → `#6041 … every file is named acme …`.
 const SLIDER_LINE = '1 of 1976 below floor, 1 mode';
-const FROM_GENEROUS = 'Auto · set by the personality word “generous”', FROM_BOLD = 'Auto · set by the personality word “bold”';
+const FROM_WORD = (w) => `Auto · from the word “${w}” in the brand file. Pick another value to change it.`;
+const FROM_GENEROUS = FROM_WORD('generous'), FROM_BOLD = FROM_WORD('bold');
+/** A brand with words, as an agent writes one (#6715): Studio has no control that adds them. */
+const WORDS_BRIEF = '---\nid: untitled\nroot: prism\nmodes: [light]\nprimary: { l: 0.5, c: 0.03, h: 250 }\nneutral: { hue: 250, chroma: 0.004, auto: true }\npersonality: [generous, bold]\n---\n';
 for (const host of ['web', 'figma']) {
   const where = `${host} light 1280`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
@@ -39540,17 +39305,18 @@ for (const host of ['web', 'figma']) {
       track: document.querySelectorAll('[data-p3="contrast-role-row"][data-role="track.fill"]').length }));
     ok(JSON.stringify(pairs) === JSON.stringify({ below: '1', first: 'track.fill@second', track: 2 }), `#6057 ${where}: All pairs says 1 below floor and leads with it, beside the track's own row (${JSON.stringify(pairs)})`);
 
-    step = 'a blank brand, generous and bold';
+    step = 'a brand file with generous and bold';
     await hooks.click(page.locator('[data-p3="rail-start"]'));
-    await hooks.click(page.locator('[data-p3="start-blank"]'));
+    await openPaste(hooks, page);
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), WORDS_BRIEF);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForTimeout(150);
     if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
-    await goPlace(page, 'brand');
-    for (const w of ['generous', 'bold']) await hooks.click(page.locator(`[data-p3="personality-word"][data-word="${w}"]`));
     await goPlace(page, 'shape');
     const lever = (hk) => page.evaluate((k) => { const l = document.querySelector(`[data-p3="${k}"]`); const s = l?.closest('.p3-lsec');
       return { on: l?.querySelector('[aria-checked="true"]')?.textContent ?? null, read: (s ?? l)?.querySelector('.p3-readout:not([hidden])')?.textContent ?? null, from: l?.querySelector('[data-p3="personality-source"]')?.textContent ?? null }; }, hk);
     const before = [await lever('lever-density'), await lever('lever-radius-scale')];
-    ok(before[0].on === 'Spacious' && before[0].from === FROM_GENEROUS, `#6062 ${where}: Density shows Spacious, and says generous sets it (${JSON.stringify(before[0])})`);
+    ok(before[0].on === 'Spacious' && before[0].from === FROM_GENEROUS, `#6062 ${where}: Density shows Spacious, and says the brand file's word generous sets it (${JSON.stringify(before[0])})`);
     ok(/^2\.0.*round$/.test(before[1].read ?? '') && before[1].from === FROM_GENEROUS, `#6062 ${where}: Radius softness reads 2.0 · round, and says so too (${JSON.stringify(before[1])})`);
     await hooks.click(page.locator('[data-p3="density-choice-spacious"]'));
     const after = await lever('lever-density');
@@ -39561,13 +39327,13 @@ for (const host of ['web', 'figma']) {
     ok((await lever('lever-radius-scale')).from === null, `#6062 ${where}: moving Radius softness stores it, and its line goes while the slider stays`);
     await goPlace(page, 'type');
     const scale = await lever('lever-typography-type-scale');
-    ok(scale.on === 'Expressive' && scale.from === FROM_BOLD, `#6062 ${where}: Type scale shows Expressive, and says bold sets it (${JSON.stringify(scale)})`);
+    ok(scale.on === 'Expressive' && scale.from === FROM_BOLD, `#6062 ${where}: Type scale shows Expressive, and says the brand file's word bold sets it (${JSON.stringify(scale)})`);
     await hooks.click(page.locator('[data-p3="type-scale-default"]'));
     const plain = await lever('lever-typography-type-scale');
     ok(plain.on === 'Default' && plain.from === null, `#6062 ${where}: choosing Default holds it under bold (${JSON.stringify(plain)})`);
     await goPlace(page, 'color-interactive');
     const emph = await lever('lever-neutral-emphasis');
-    ok(/^Strong/.test(emph.on ?? '') && emph.from === FROM_BOLD, `#6062 ${where}: Neutral emphasis shows Strong, and says bold sets it (${JSON.stringify(emph)})`);
+    ok(/^Strong/.test(emph.on ?? '') && emph.from === FROM_BOLD, `#6062 ${where}: Neutral emphasis shows Strong, and says the brand file's word bold sets it (${JSON.stringify(emph)})`);
 
     step = 'the brand named Acme';
     await goPlace(page, 'brand');
