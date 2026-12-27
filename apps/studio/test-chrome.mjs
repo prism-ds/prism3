@@ -4172,6 +4172,9 @@ for (const host of ['web', 'figma']) {
         // (one drawn table stale), which lists the row, ticked. The panel keeps the last catalog it heard, so each opening
         // replaces it.
         const openUpdate = async (sets, catalog = SG_RING_CATALOG) => {
+          // Another brand, then the boot's again, so nothing chosen in the case before is held (#6631) and what is posted
+          // is still the brand the page loaded.
+          for (const input of [{ ...BOOT_INPUT, id: 'between-cases' }, BOOT_INPUT]) { await postMsg(page, { type: 'restore-input', input }); await settle(page); }
           await updatesOpen(page);
           if (catalog) await postMsg(page, { type: 'style-guide-catalog', catalog });
           if (sets) {
@@ -4517,8 +4520,6 @@ for (const host of ['web', 'figma']) {
           await updatesClosed(page);
           await postMsg(page, { type: 'doc-settings', settings: { panels, cover: true, styleGuide: null } });
           const lacks = { present: [], setUp: true, queued: ['link', 'badge'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
-          // Its own brand, so Theme arrives ticked, whatever the case before left.
-          await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: `lacks-${panels}` } });
           await openUpdate(lacks);
           await hooks.click(itemToggle(page, 'theme'), WAIT);
           await postMsg(page, { type: 'file-sets', ...lacks });
