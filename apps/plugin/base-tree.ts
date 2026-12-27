@@ -59,7 +59,7 @@ export const run = (cmd: string, args: string[], cwd: string, env: NodeJS.Proces
 
 /** `sha`'s tree in a new folder, installed and ready to build. Removed when this process exits, however it exits. */
 export const treeAt = async (repo: string, sha: string): Promise<string> => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'prism3-main-')));
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-main-'));
   process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
   const tree = join(dir, 'tree'), tar = join(dir, 'main.tar');
   mkdirSync(tree);

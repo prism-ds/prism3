@@ -12,7 +12,7 @@
  * The same file gives the same count to within a few hundred in 2,190,000,000, whatever else the machine is doing, two
  * builds of the same code are within 0.1%, and in an engine with no JIT the count follows the time. More than 10% over main's fails.
  *
- * THE PANEL needs two readings, because no count alone is right. Two counts are steady to the last digit up to the first
+ * THE PANEL needs two readings, because no count alone is right. Two counts are steady to under 1% up to the first
  * paint: the characters of script run (V8's block coverage: each block's length times its runs) and the elements made.
  * But V8 compiles hot code, so they don't follow the time: builds of a few weeks before ran 55% more script and painted
  * at the same moment, and 25% more in a regular expression cost 56 ms. So a rise of over 10% in either count only starts
@@ -30,7 +30,7 @@
  * more than 10% …`; a regular expression run over a long string 10,000 times at the end of `src/ui/entry.ts` → `panel: its
  * first paint is …`. And one it must pass: 60,000 small strings built there raise the script count 13% and the paint 2%.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -145,7 +145,7 @@ const release = async (tree: string, whose: string): Promise<{ main: string; ui:
 // 1. Each comparison can fail.
 ok(noticeable(100, 111) && !noticeable(100, 110) && !noticeable(100, 50), 'self-check: 11% more is noticeable, and 10% more or half as much is not');
 
-const dir = mkdtempSync(join(tmpdir(), 'prism3-open-'));
+const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-open-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'host.js'), HOST);
 writeFileSync(join(dir, 'launched.js'), LAUNCHED);
