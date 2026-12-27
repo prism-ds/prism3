@@ -47,8 +47,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type DroppedChoice, type UpdateRun } from './state/update-file';
-import { keeps } from '../../plugin/src/output-choice';
+import { brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type DroppedChoice, type UpdateRun } from './state/update-file';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
 import type { BarActions, BarView, ExportRow, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
@@ -73,6 +72,7 @@ import {
 import { componentCatalog, readRtlListedFrom } from './state/component-catalog';
 import { rtlListed } from './state/languages-input';
 import { currentOf, positionOf, record, runCauses, runVerdict, RUN_COPY, startRun, stopRun, type BuildRun, type RunKind } from './state/build-queue';
+import { usageSheetsOf } from './state/docs-page';
 import { CAUSE_WHAT } from '../../plugin/src/causes';
 import { AGENT_RUN_WORDS } from '../../plugin/src/agent-run-notice';
 import { STOPPABLE } from '../../plugin/src/agent-stop';
@@ -448,8 +448,12 @@ const startLend = (): StartLend => ({
  *  asked with, so an answer to an earlier one is passed over: the last one asked is the one the panel shows. */
 let setsSeq = 0;
 const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(theme), ++setsSeq);
+/** The same for the update's check, whose answer carries the hash a run sends: an earlier one's is never this one's. */
+let checkSeq = 0;
+const askCheck = (defs: readonly string[], theme: boolean): void => commit.requestUpdateCheck(defs, panelBrand(theme), ++checkSeq);
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
+  if ((raw.kind === 'update-check' || raw.kind === 'update-check-progress') && raw.seq !== undefined && raw.seq !== checkSeq) return;
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
@@ -1994,8 +1998,8 @@ const activityReading = (): ActivityReading => {
           : pp ? { state: 'ok', quiet: true, ref: pp, verdict: pruneShort({ ok: true, applied: false, count: pp.count }), summary: pp.summary } : null,
         fixed(host.pruneBusy === 'delete' ? 'Removing…' : host.pruneBusy === 'preview' ? 'Checking…' : null)),
       readback: opReading('readback', false, readbackOf(), fixed(null)),
-      // #2830 Q713 A: Documentation › Specs' Draw specs has a row of its own, like Style guides: "Drawing specs…" while
-      // it is out, the panel's or an agent's, then its verdict. The Build set row never shows it.
+      // #2830 Q713 A: the specs have a row of their own, like Style guides: "Drawing specs…" while
+      // they are drawn, by Update file, an agent or Docs' Draw sheet (#4365), then its verdict. The Build set row never shows it.
       specs: opReading('specs', host.specsState === 'pending', verdictOf(host.specsState), fixed(PENDING_TEXT.specs)),
       // #3394 Q3394.7 A: the agent link's color overrides. Only an agent runs them, so the row is never the panel's pending.
       override: opReading('override', false, verdictOf(host.overrideState), fixed(null)),
@@ -2242,6 +2246,8 @@ const cleanUpGuides = (ids: readonly string[]): void => {
   commit.cleanUpStyleGuide(ids);
 };
 
+/** #4365: whether a write holds the file, so no sheet can be drawn: any run, a person's or an agent's, a sheet's own included. */
+const sheetHeld = (): boolean => componentBusy() || scopeLend.held();
 /** #2909: Documentation's reads and writes, plugin only: the file's settings, kept in the file through the host. */
 const documentationLend: DocumentationLend = {
   read: () => host.docSettings,
@@ -2251,17 +2257,25 @@ const documentationLend: DocumentationLend = {
   // The style guides' tables, which their sheets, choice and options are read from.
   guides: { read: () => host.styleGuideCatalog, ask: () => commit.requestStyleGuideCatalog() },
   leads: () => host.specLeads.map((id) => ({ id, name: setName(id) })),
-  // #2830 Q2830.3 A: Draw specs, for the current page, under the build's guard: never beside another components write.
-  specs: {
-    // #4881 (owner decision A): `sets`, the page's lead sets by name, as the host last said; an empty list holds the draw off.
-    read: () => ({ state: host.specsState, busy: componentBusy() || !!updateRun, off: writeOff(), sets: host.specPage && host.specPage.filter((id) => !host.docSettings?.specs || keeps(host.docSettings.specs, id)).map(setName), here: host.specPage?.length ?? 0 }),
-    ask: () => commit.requestSpecPage(),
+  // #4365 PR 3: one sheet for the component selected in Figma, never beside another write. It needs no brand: the file may hold none.
+  sheet: {
+    read: () => ({ state: host.sheetState, busy: sheetHeld() }),
     draw: () => {
-      if (componentBusy() || updateRun || restoreFailure || documentationLend.specs.read().sets?.length === 0) return;
-      setHost({ specsState: 'pending' });
+      if (sheetHeld()) return;
+      setHost({ specsState: 'pending', sheetState: 'pending' });
       hostChanged();
-      commit.postDrawSpecs();
+      commit.postDrawSheet();
     },
+  },
+  askLeads: () => commit.requestDocsLeads(),
+  // #4882 (Q-DX2 A): the button at the foot. Update file is the one write, so it starts there; `run` here says how that goes.
+  update: {
+    open: () => openUpdateFile(host.styleGuideCatalog?.catalog.setUp !== false),
+    busy: () => !updateRun && (!!host.agentWrite || !!ownWriteView()),
+    run: () => { const v = updateRun ? statusLend.read() : null; return v?.kind === 'running' ? { what: v.what, stop: v.stop } : null; },
+    stop: () => updateFileLend.stop(),
+    themeDue: () => liveShown() && themeDueOf(host.liveDue),
+    adds: () => (host.fileSets ? templateAlsoOf(componentCatalog(), host.fileSets, []).map(setName) : []),
   },
   // #4469: Export manifest, a read of the file's component manifest, downloaded when it answers (`handleHostMessage`).
   manifest: {
@@ -2381,17 +2395,17 @@ const startStep = (): void => {
     if (!u || componentBusy()) { endStep(false, busy); return; }
     // The check's own hash when the update covers exactly the sets it read; else those sets are checked again first.
     if (u.previewHash) postUpdate(u, u.previewHash);
-    else { updatePhase = 'recheck'; setHost({ updateCheck: 'pending', updateProgress: null }); commit.requestUpdateCheck(u.defs, panelBrand(runTheme(updateRun.steps))); }
+    else { updatePhase = 'recheck'; setHost({ updateCheck: 'pending', updateProgress: null }); askCheck(u.defs, runTheme(updateRun.steps)); }
   }
   else if (step === 'sets') { runSets('selection', updateRun.sets); if (!run) { endStep(false, busy); return; } }
   else if (step === 'specs') {
     if (componentBusy()) { endStep(false, busy); return; }
-    setHost({ specsState: 'pending' }); commit.postDrawSpecs(true);
+    setHost({ specsState: 'pending' }); commit.postDrawSpecs();
   }
   else if (step === 'cover') {
     // #3308 (Q3308.4 A): checked first, for the hash the apply echoes, as an update the checklist did not check is.
     if (componentBusy()) { endStep(false, busy); return; }
-    updatePhase = 'recheck'; setHost({ updateCheck: 'pending' }); commit.requestUpdateCheck(COVER_UPDATE.defs, panelBrand(runTheme(updateRun.steps)));
+    updatePhase = 'recheck'; setHost({ updateCheck: 'pending' }); askCheck(COVER_UPDATE.defs, runTheme(updateRun.steps));
   }
   else if (agentRunning('styleguide') || host.styleGuideState === 'pending') { endStep(false, busy); return; }
   else { guidesWait = true; commit.requestStyleGuideCatalog(); }
@@ -2478,7 +2492,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
 let dueSeq = 0;
 /** #4882: whether Docs is on screen, which asks what each output is in the file as it opens and with each recount. */
 let docsOpen = false, docsSeq = 0;
-const askDocsState = (): void => { if (commit.isFigma) commit.requestDocsState(panelBrand(liveShown()), ++docsSeq); };
+const askDocsState = (): void => { if (commit.isFigma) commit.requestDocsState(++docsSeq); };
 let dueTimer: ReturnType<typeof setTimeout> | null = null;
 // #3137: and Documentation's answer (the panels switch moves the Usage panels item) and Clean up's panels removal.
 const DUE_AFTER: ReadonlySet<string> = new Set(['file-sets', 'apply-result', 'component-result', 'component-update-result', 'file-setup-result', 'agent-finished', 'doc-settings', 'panels-clean-result', 'updates-off']);
@@ -2596,12 +2610,12 @@ const agentWriteView = (): AgentRunView | null => {
   return { id: w.id, title: AGENT_RUN_WORDS[w.cmd] ?? w.cmd, progress: n ? { done: n.done, total: n.total } : null, item: p?.item ? setName(p.item) : null, clock: soloClock(w.id),
     stopsAfter: STOPPABLE.has(w.cmd) ? (w.cmd === 'style-guide' || p?.phase === 'table' ? 'table' : 'set') : null };
 };
-/** #5823: a person's write out now that is not Update file's run: Draw specs, a removal in Clean up, a style guide or a
+/** #5823: a person's write out now that is not Update file's run: a sheet for the selected component (#4365), a removal in Clean up, a style guide or a
  *  build run again. The rail and the Queue show it as they show an agent's, untagged. Its id starts `own:`. */
 const ownWriteView = (): AgentRunView | null => {
   if (!commit.isFigma || updateRun || host.agentWrite) return null;
   const view = (k: OpKey, more: Partial<AgentRunView> = {}): AgentRunView => ({ id: `own:${k}`, title: OP_TITLE[k], own: true, progress: null, item: null, clock: soloClock(`own:${k}`), stopsAfter: null, ...more });
-  if (host.specsState === 'pending') return view('specs');
+  if (host.sheetState === 'pending') return view('specs');
   if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && host.remapState === 'pending') return view('remap', { progress: host.remapProgress, stopsAfter: 'layer', ...(remapShowing() ? { onPage: true as const } : {}) });
   if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
   if (host.styleGuideState === 'pending') return view('styleguide', { progress: host.styleGuideProgress, stopsAfter: 'table' });
@@ -2645,6 +2659,8 @@ const updateFileLend: UpdateFileLend = {
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
+    guidesRead: host.styleGuideCatalog,
+    usageSheets: usageSheetsOf(host.docsState?.state?.usage),
     guidesOff: guidesNone() ? host.styleGuideCatalog?.catalog.removable ?? [] : [],
     // #4992 S4 (B4): the run that ended, for the drawer's Done receipt: History's reading of it, and each set the build
     // queue added (`lastRun`, this run's queue once its sets step has run).
@@ -2660,7 +2676,7 @@ const updateFileLend: UpdateFileLend = {
   queueSets,
   // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
   check: (theme) => { if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },
-  checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); commit.requestUpdateCheck(defs, panelBrand(theme)); },
+  checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); askCheck(defs, theme); },
   run: (steps, sets, update, holdCover) => {
     if (updateRun || restoreFailure || noBrand()) return;
     updateStopped = null;
@@ -2696,15 +2712,17 @@ const activityShowSet: NonNullable<ActivityLend['showSet']> = {
   can: () => !(restoreFailure || updateRun || Object.values(activityReading().ops).some((o) => o.state === 'running')),
   show: (def) => { if (commit.isFigma) commit.postShowSet(def); },
 };
+/** #4365: whether the Specs row's result is a sheet's, which its "Run again" then draws, not Update file's specs. */
+const sheetLast = (): boolean => host.sheetState !== null && host.specsState === host.sheetState;
 /** #3113 (Q3113.4 A): a bad result's "… again" in the Activity drawer, through the write call the panel already makes for
- *  it: Update file's run for the theme, Set up file and the style guides, the Components page's run for the sets the last
- *  panel build asked for, Clean up's dry run for Prune stale, and Documentation's Draw specs. It may start only while
+ *  it: Update file's run for the theme, Set up file, the style guides and the specs, the Components page's run for the sets the last
+ *  panel build asked for, and Clean up's dry run for Prune stale. It may start only while
  *  nothing runs, panel or agent, and never after a failed restore (#1989); each call keeps its own guard as well. */
 const activityAgain: NonNullable<ActivityLend['again']> = {
   can: (k) => {
     if (restoreFailure || updateRun || Object.values(activityReading().ops).some((o) => o.state === 'running')) return false;
     if (k === 'components') return !!lastRun;
-    return ((k === 'apply' || k === 'filesetup' || k === 'styleguide') && !noBrand()) || k === 'prune' || k === 'specs' || k === 'update';
+    return ((k === 'apply' || k === 'filesetup' || k === 'styleguide') && !noBrand()) || k === 'prune' || (k === 'specs' && (sheetLast() || !!host.fileSets?.specs?.length)) || k === 'update';
   },
   run: (k) => {
     if (!activityAgain.can(k)) return;
@@ -2719,7 +2737,7 @@ const activityAgain: NonNullable<ActivityLend['again']> = {
     else if (k === 'styleguide') updateFileLend.run(['guides'], [], null);
     else if (k === 'components' && lastRun) runSets(lastRun.run.kind, lastRun.run.ids);
     else if (k === 'prune') runPrune();
-    else if (k === 'specs') documentationLend.specs.draw();
+    else if (k === 'specs') { if (sheetLast()) documentationLend.sheet.draw(); else updateFileLend.run(['specs'], [], null); }
   },
 };
 

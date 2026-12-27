@@ -142,12 +142,12 @@ export type HostMessage =
   // #2909 — the file's Documentation settings (`apps/plugin/src/doc-settings.ts`): the usage-panel and cover switches,
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
   | { kind: 'docs-state'; seq: number; state: DocsState | null; busy: boolean; error: string | null }
-  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; error: string | null }
+  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; sheetLeaveOut?: boolean; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
   | { kind: 'component-manifest'; text: string | null; error: string | null }
-  // #4881 — the family leads whose set is on the current Figma page, by def id: what Docs › Specs' Draw specs would draw.
-  | { kind: 'spec-page'; defs: readonly string[]; leads: readonly string[] }
+  // #5410 — every component a usage or a specs sheet can be drawn for, by def id.
+  | { kind: 'docs-leads'; leads: readonly string[] }
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
   | { kind: 'saved-input'; input: unknown; error: string | null }
@@ -182,11 +182,11 @@ export type HostMessage =
   | { kind: 'hand-edits-done' }
   // #2909 Q2909.8 A — the full check scoped to the flagged sets: each set's counts and the hash its update must echo.
   // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
-  | { kind: 'update-check'; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null;
+  | { kind: 'update-check'; seq?: number; previewHash: string; sets: readonly CheckedSetView[]; missing: readonly string[]; refused?: readonly { readonly def: string; readonly reason: string }[]; error: string | null;
       /** #4100: the icons nothing builds any more. */ retire?: IconOfferView;
       /** #5556: the sizes the brand turned off that the file still holds. */ sizes?: SizesOfferView }
   // #3302 Q3302.1–.3 A — how far that check has got: `done` of `total` sets, the one being checked now, and the one just checked.
-  | { kind: 'update-check-progress'; done: number; total: number; next: string | null; set: CheckedSetView | null };
+  | { kind: 'update-check-progress'; seq?: number; done: number; total: number; next: string | null; set: CheckedSetView | null };
 
 /** A set as the as-built ledger reads it (#2909 Q2909.8 A, `apps/plugin/src/as-built-ledger.ts`). */
 export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
@@ -320,15 +320,15 @@ export interface HostCommit {
    *  `postTheme` is — to keep this DOM layer free of the engine type import. A delete echoes `previewHash`, the hash
    *  its preview's `prune-result` carried (#3697 R6); the host refuses one that does not match the file now. */
   postPrune(input: unknown, confirm: boolean, previewHash?: string, hold?: PruneHold): void;
-  /** #2830 Q2830.3 A: Documentation › Specs' Draw specs, the spec panels for the current page (`draw-specs`). Figma
-   *  only; inert on the web. */
-  postDrawSpecs(due?: boolean): void;
+  /** #4876: Update file's Specs step (`draw-specs`). Figma only; inert on the web. */
+  postDrawSpecs(): void;
+  /** #4365 PR 3: Docs › Specs' Draw sheet, for the component selected in Figma (`draw-sheet`). Figma only; inert on the web. */
+  postDrawSheet(): void;
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
   requestManifest(): void;
-  /** #4881: Docs › Spec drawings asks which lead sets are on the current page (`spec-page-request`), answered with
-   *  `spec-page`; the host then says it again on each page change. Figma only; inert on the web. */
-  requestSpecPage(): void;
+  /** #5410: Docs asks which components its lists hold (`docs-leads-request`). Figma only; inert on the web. */
+  requestDocsLeads(): void;
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
@@ -346,7 +346,7 @@ export interface HostCommit {
    *  the same `seq`. Figma only; inert on the web. */
   requestDue(input: unknown, seq: number, modesWere?: ModesWere): void;
   /** #4882: ask what each Docs output is in the file (`docs-state-request`). Figma only; inert on the web. */
-  requestDocsState(input: unknown, seq: number): void;
+  requestDocsState(seq: number): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
    *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
   postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
@@ -370,7 +370,7 @@ export interface HostCommit {
   requestHandEdits(): void;
   /** #2909 Q2909.8 A: the full check, scoped to `defs` (`update-check-request`), against the panel's brand `input`
    *  (`undefined`: the file's stored brand, as `requestFileSets`'). Figma only; inert on the web. */
-  requestUpdateCheck(defs: readonly string[], input: unknown): void;
+  requestUpdateCheck(defs: readonly string[], input: unknown, seq: number): void;
   /** #3170 Q3170.4 A: "Stop after <set>": the running update stops at its next set boundary (`update-stop`). Figma only;
    *  inert on the web. */
   postUpdateStop(): void;
@@ -540,6 +540,7 @@ const causesOf = (x: unknown): readonly Cause[] | null => {
   return out;
 };
 
+const seqOf = (x: unknown): { seq?: number } => (count(x) === null ? {} : { seq: count(x)! });
 const count = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : null);
 /** A build's progress reading, from the panel's own build or an agent's: `null` when the numbers are
  *  unusable. `phase` is checked against the union rather than cast: it selects a label the UI shows, and an
@@ -746,7 +747,7 @@ const docsStateOf = (v: unknown): DocsState | null => {
     return {
       ...(r.choice === 'none' || r.choice === 'all' || r.choice === 'chosen' ? { choice: r.choice } : {}), drawn: ids(r.drawn), toDraw: ids(r.toDraw),
       stale: rows(r.stale).flatMap((y) => (str(y.id) ? [{ id: y.id, why: (Array.isArray(y.why) ? y.why : []).filter((w): w is DocsWhy => DOCS_WHY.has(w)) }] : [])),
-      ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}),
+      ...(r.unknown ? { unknown: ids(r.unknown) } : {}), ...(r.off ? { off: ids(r.off) } : {}), ...(r.waits ? { waits: ids(r.waits) } : {}),
       ...(r.failed ? { failed: rows(r.failed).flatMap((y) => (str(y.reason) ? [{ ...(str(y.id) ? { id: y.id } : {}), reason: y.reason }] : [])) } : {}),
       ...(Array.isArray(r.edited) ? { edited: rows(r.edited).flatMap((y) => (str(y.layer) && str(y.id) ? [{ layer: y.layer, name: str(y.name) ? y.name : '', id: y.id, ...(y.aside === true ? { aside: true as const } : {}) }] : [])) } : {}),
     };
@@ -958,17 +959,19 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'open-update-file': null,
   // #5176: the file's kept History: read by the plugin's UI entry, which hands it to History (`shell/activity.ts`), not here.
   'history-kept': null,
+  // #4365 PR 3: the panel's own planner answers it (`apps/plugin/src/ui/component-sheet.ts`).
+  'sheet-facts': null,
   // #2909. A record with a switch that is not a boolean reads that switch as on, the main thread's own default.
   'doc-settings': (m) => {
     const x = (m.settings ?? {}) as Record<string, unknown>;
     const sg = x.styleGuide && typeof x.styleGuide === 'object' && !Array.isArray(x.styleGuide) ? x.styleGuide as Record<string, unknown> : null;
     const specs = outputChoiceOf(x.specs), usage = outputChoiceOf(x.usage);
-    return { kind: 'doc-settings', ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
+    return { kind: 'doc-settings', ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), ...(x.sheetLeaveOut === true ? { sheetLeaveOut: true } : {}), panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
   },
   // #4469. A text that is not a string reads as no manifest.
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
-  'spec-page': (m) => (Array.isArray(m.defs) ? { kind: 'spec-page', defs: (m.defs as unknown[]).filter(str), leads: Array.isArray(m.leads) ? (m.leads as unknown[]).filter(str) : [] } : null),
+  'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
   // Q5976.4.5. The panel checks each set before it offers it (`state/kept-work.ts`).
@@ -1002,7 +1005,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const members = count(x.members), edited = count(x.edited);
     return isId(x.def) && members !== null && edited !== null ? { kind: 'hand-edits', def: x.def, members, edited, edits: str(x.edits) ? x.edits : `${edited}` } : null;
   },
-  'update-check': (m) => ({ kind: 'update-check', previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
+  'update-check': (m) => ({ kind: 'update-check', ...seqOf(m.seq), previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
     sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
     // #5011: only when the check refused a set, so a check that refused none reads as it did before.
     ...((refused) => (refused.length ? { refused } : {}))(Array.isArray(m.refused) ? (m.refused as unknown[]).flatMap((x) => { const r = x as { def?: unknown; reason?: unknown } | null; return r && isId(r.def) && str(r.reason) && r.reason ? [{ def: r.def, reason: r.reason }] : []; }) : []), ...iconOfferOf(m.retire), ...sizesOfferOf(m.sizes) }),
@@ -1010,7 +1013,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'update-check-progress': (m) => {
     const done = count(m.done), total = count(m.total);
     if (done === null || total === null || done > total) return null;
-    return { kind: 'update-check-progress', done, total, next: isId(m.next) ? m.next : null, set: checkedSet(m.set)[0] ?? null };
+    return { kind: 'update-check-progress', ...seqOf(m.seq), done, total, next: isId(m.next) ? m.next : null, set: checkedSet(m.set)[0] ?? null };
   },
   'agent-result': null,
   'agent-progress': (m) => {
@@ -1130,8 +1133,8 @@ const figmaCommit = (): HostCommit => ({
   requestDue(input, seq, modesWere) {
     post({ type: 'due-request', input: input as ApplyTheme['input'], seq, ...(modesWere ? { modesWere } : {}) });
   },
-  requestDocsState(input, seq) {
-    post({ type: 'docs-state-request', input: input as ApplyTheme['input'], seq });
+  requestDocsState(seq) {
+    post({ type: 'docs-state-request', seq });
   },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
@@ -1154,8 +1157,8 @@ const figmaCommit = (): HostCommit => ({
   noteRunEnded(line) {
     post({ type: 'run-ended', line });
   },
-  requestUpdateCheck(defs, input) {
-    post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'] });
+  requestUpdateCheck(defs, input, seq) {
+    post({ type: 'update-check-request', defs: [...defs], input: input as ApplyTheme['input'], seq });
   },
   postUpdateSets(defs, previewHash, handEdits, input, sets, retire, holdCover, dropSizes) {
     post({ type: 'update-sets', defs: [...defs], previewHash, handEdits, input: input as ApplyTheme['input'], ...(sets && Object.keys(sets).length ? { sets: { ...sets } } : {}), ...(retire?.length ? { retire: [...retire] } : {}), ...(dropSizes?.length ? { dropSizes: [...dropSizes] } : {}), ...(holdCover ? { holdCover: true } : {}) });
@@ -1172,14 +1175,17 @@ const figmaCommit = (): HostCommit => ({
   saveDocSettings(settings, add) {
     post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });
   },
-  postDrawSpecs(due) {
-    post({ type: 'draw-specs', ...(due ? { due: true } : {}) });
+  postDrawSpecs() {
+    post({ type: 'draw-specs' });
+  },
+  postDrawSheet() {
+    post({ type: 'draw-sheet' });
   },
   requestManifest() {
     post({ type: 'manifest-export' });
   },
-  requestSpecPage() {
-    post({ type: 'spec-page-request' });
+  requestDocsLeads() {
+    post({ type: 'docs-leads-request' });
   },
   requestSavedInput() {
     post({ type: 'saved-input-request' });
@@ -1226,8 +1232,9 @@ const webCommit = (): HostCommit => ({
   postPrune() {/* no figma.variables on web — CSS custom properties have no stale-item problem (#1521) */},
   saveDocSettings() {/* no file on web (#2909) */},
   postDrawSpecs() {/* no canvas on web (#2830) */},
+  postDrawSheet() {/* no canvas on web (#4365) */},
   requestManifest() {/* no file on web (#4469) */},
-  requestSpecPage() {/* no file on web (#4881) */},
+  requestDocsLeads() {/* no Docs on web (#5410) */},
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
   keepEdits() {/* the browser keeps the brand (`saving.ts`) */},
   requestFileSets() {/* no file on web (#2909) */},
