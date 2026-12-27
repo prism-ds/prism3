@@ -243,7 +243,7 @@ Before it removes a usage sheet, a spec or a style guide, the tab saves a named 
 ### When a custom mode becomes a brand
 
 Every custom mode is a brand of its own. In a file an earlier version wrote, a custom mode was one of the modes of `color`. The next Update file with **Theme** adds it to the `brand` collection, under the mode's own name, with every appearance the file has on. <!-- src: packages/engine/brand-mode.ts@"export const modesAsBrands".."return { ...c, brand };\n  });\n};" -->
-The old mode stays where it was, with the values it had, and frames set to it look as they did. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#f61ff2df -->
+The old mode stays where it was, with the values it had, and frames set to it look as they did. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#24de2057 -->
 The run log names it. <!-- src: apps/plugin/src/prune-figma.ts@"export const supersededBrandModesItem".."offers to remove"#4d0064d5 -->
 
 To move a frame, set its `brand` mode to the brand and its `color` mode to Light or Dark. Then remove the old mode in **Clean up**.
@@ -271,7 +271,7 @@ A brand you remove, and another you add, are two brands, whatever you call the s
 
 An older file with a custom mode named like an added brand's generated high contrast works like a rename. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file. It also becomes a brand, a mode of the `brand` collection. <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 --> <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
 
-Prism3 only knows about a change made in this panel. If a mode's name changed outside it, such as in a design.md you then open here, the mode arrives as a new one, and the old mode stays. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#f61ff2df -->
+Prism3 only knows about a change made in this panel. If a mode's name changed outside it, such as in a design.md you then open here, the mode arrives as a new one, and the old mode stays. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#24de2057 -->
 
 To move frames off an old mode, then remove it. Removing a mode removes its values from every variable in the collection, so move the frames first: <!-- src: apps/plugin/src/prune-figma.ts@"*   • MODES of a plan".."*     guarantees a survivor, since Figma refuses to remove a collection's last mode.\n *"#979f9c19 -->
 

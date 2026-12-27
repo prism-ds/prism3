@@ -324,14 +324,16 @@ export type ModeAside = { modeId: string; from: string; to: string };
  * who wanted a compact Dark made a `dark` mode on `size` by hand, and claiming it by name would write over its values. Each
  * steps aside to the first free `‹name›-2`, under its own id, so its values and the layers set to it hold (as #5828 does).
  *
- * With no stamp there is no knowledge, so nothing steps aside. `reconcileModes` stamps each mode as it adds it, so a run
- * that stops part-way leaves none of Prism3's own unlisted. Read-only.
+ * With no stamp there is no knowledge, so nothing steps aside. `reconcileModes` stamps what it added even when Figma
+ * refuses the next mode, so a run that stops part-way leaves none of Prism3's own unlisted. Read-only.
  */
 export const modesAsideOf = (collection: VarCollection, planned: readonly string[]): ModeAside[] => {
+  const modes = collection.modes;
+  if (modes.length < 2) return [];   // its one mode is the default one
   const owned = new Set(ownedModeIds(collection));
   if (!owned.size) return [];
-  const used = new Set([...collection.modes.map((m) => m.name), ...planned]);
-  return [...claimModes(collection.modes, planned)].filter(([, id]) => !owned.has(id)).map(([from, modeId]) => {
+  const used = new Set([...modes.map((m) => m.name), ...planned]);
+  return [...claimModes(modes, planned)].filter(([, id]) => !owned.has(id)).map(([from, modeId]) => {
     let n = 2;
     while (used.has(`${from}-${n}`)) n++;
     used.add(`${from}-${n}`);
@@ -427,15 +429,19 @@ export const reconcileModes = (collection: VarCollection, planned: readonly stri
     modeIds[unmatched[0]] = only.modeId;
   }
   // Step 3 — add the rest.
-  for (const name of planned) {
-    if (!(name in modeIds)) { modeIds[name] = collection.addMode(name); stampOwnedModes(collection, [modeIds[name]!]); }
+  try {
+    for (const name of planned) {
+      if (!(name in modeIds)) modeIds[name] = collection.addMode(name);
+    }
+  } finally {
+    // Step 4 — RECORD what we just wrote (#1581). Here rather than in each executor because all three
+    // (`applyWritePlan`, `applyFloatPlan`, `applyVarCollectionPlan`) reach their modes through this function,
+    // so one call site covers every apply and no executor can be added later that writes modes without
+    // stamping them. The ids are the ones this apply ended up using — claimed, renamed and added alike, which
+    // is exactly "the modes the engine wrote here".
+    // In a `finally` (#5279): a mode added before a refused one is stamped too, or the next run would read it as a person's.
+    stampOwnedModes(collection, Object.values(modeIds));
   }
-  // Step 4 — RECORD what we just wrote (#1581). Here rather than in each executor because all three
-  // (`applyWritePlan`, `applyFloatPlan`, `applyVarCollectionPlan`) reach their modes through this function,
-  // so one call site covers every apply and no executor can be added later that writes modes without
-  // stamping them. The ids are the ones this apply ended up using — claimed, renamed and added alike, which
-  // is exactly "the modes the engine wrote here".
-  stampOwnedModes(collection, Object.values(modeIds));
   return modeIds;
 };
 

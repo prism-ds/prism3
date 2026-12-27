@@ -69,7 +69,8 @@
  *   S  A MODE'S OWN DENSITY (#5279) — over a file that exists, Dark's heights land in a new `dark` mode and Brand B's in its
  *      twins; every id holds, and so do a mode and a variable a person added. A `dark` mode a person made steps aside. Mutations: `size` left
  *      out of `figmaLayered` → `#5279 S: … Brand B's spacious`; the step aside dropped from `reconcileModes` → `#5279 S: … keeps
- *      its id and values`; `runStepAside` not run, or `baked` not set → the same, with a ledger.
+ *      its id and values`; `runStepAside` renaming nothing → the same, with a ledger; `baked`
+ *      not set → `#5279 S: the paste with a ledger: … once`; the stamp taken out of its `finally` → `#5279 S: a run stopped …`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -1119,6 +1120,19 @@ const main = async () => {
       ok(J(said?.map((m: any) => `${m.collection}:${m.from}→${m.to}`).sort()) === '["control:dark→dark-2","radius:dark→dark-2","size:dark→dark-2"]', `#5279 S: ${path}: the run names each one (${J(said)})`);
       await run(DARK, r.ledger);
       ok(HAND.every(([c]) => col(f, c).modes.length === 3), `#5279 S: ${path}: a second run renames nothing more`);
+    }
+    // A run Figma stops between two modes: the one it added is Prism3's on the next run, not a person's.
+    {
+      const { reconcileModes } = await import('./src/write-figma');
+      const f = fileFor([prism3Alone()]);
+      await apply(prism3Alone(), f);
+      const size = col(f, 'size'), add = size.addMode.bind(size);
+      size.addMode = (n: string) => { if (n === 'late') throw new Error('in addMode: refused'); return add(n); };
+      let threw = '';
+      try { reconcileModes(size, ['Default', 'dark', 'late']); } catch (e) { threw = (e as Error).message; }
+      size.addMode = add;
+      reconcileModes(size, ['Default', 'dark', 'late']);
+      ok(threw.includes('refused') && J(size.modes.map((m: any) => m.name)) === '["Default","dark","late"]', `#5279 S: a run stopped between two modes: the next one finishes it, and takes neither for a person's (${J(size.modes.map((m: any) => m.name))})`);
     }
     // At the plan's mode limit: the mode Prism3 needs beside the person's is counted first, so nothing is written.
     const f = fileFor([prism3Alone()]);
