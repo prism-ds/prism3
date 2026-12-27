@@ -1,7 +1,0 @@
-## (2026-12-21) — Nav item label carry: the refused and not-kept writes are tested (#5106)
-
-Test-only follow-up to #5099 (#5106 items 1 and 2). `apps/plugin/src` and `EXECUTOR_REVISION` are untouched.
-
-- **Refused and not-kept writes.** Two arms in `test-update-apply.ts` (`nav-item label carry/refused`, `/not kept`): a host whose `setProperties` throws, and one that returns without keeping the value. Each is one named miss, counts nothing as carried, leaves the item on the default label and is never a ✓. Expectations are typed from the miss wording, not read off the executor. Mutations: the read-back in `fillNestText` turned off fails `/not kept`; the `try`/`catch` around `setProperties` removed fails `/refused`.
-- **The old nested Link is typed from its def.** The old PageNav.Item (`7656882`, the parent of c693a8a8) nested Link at `selection: 'unselected'` with `variantWhen` mapping the item's `selection=selected`; the test's old plans now carry the member's own `selection` instead of `tone: 'interactive'`, which Link only gained in #5004. No gate reads that field in the shim world (nothing fails if it is reverted), so it is a typing fix, not a new check.
-- **Not built: item 3** (keep chevron-only items in the saved capture). It needs a change in `update-apply.ts`'s `keepCarry` call (the kept set filters on `Object.keys(c.values).length`), which this lane may not make. It stays open on #5106.

@@ -1,4 +1,0 @@
----
-engine: minor
----
-The reference brand runs with no brief (#4637, owner decision B). `score_consumption` and `get_component` take `brand: "ref-legacy"` as well as a BrandInput, and `cli.ts ref-legacy --component-specs` writes its component specs; any other `cli.ts` output for it is refused, because its tokens are committed. The reference brand has no BrandInput, so each builds it from its committed measurement and scores and resolves it from those tokens alone. Its component specs take the settings its theme carries (density, outline interaction, weights, sizes, radio dot, raised surface) and the defaults for the levers only a BrandInput sets. `exportComponentDefs` takes `theme` for such a brand. Any other string `brand` is refused as a missing brand is, and the refusal now names both shapes `brand` takes. `CONTRACT_VERSION` is unchanged.
