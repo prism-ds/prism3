@@ -651,12 +651,12 @@
       }
     },
     {
-      "name": "pds3/color/text/link/default",
+      "name": "pds3/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on background/secondary",
+      "description": "Link text, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
         "g": 0.239215686917305,
@@ -665,10 +665,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/hc-light/color/text/link/default"
+        "name": "pds3/brand/hc-light/color/text/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-text-link-default)"
+        "WEB": "var(--pds3-color-text-link-rest)"
       }
     },
     {
@@ -1252,13 +1252,13 @@
       }
     },
     {
-      "name": "pds3/color/icon/link/default",
+      "name": "pds3/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on background/secondary",
+      "description": "Link icon, rest — 4.5:1 on background/secondary",
       "value": {
         "r": 0,
         "g": 0.239215686917305,
@@ -1267,10 +1267,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/hc-light/color/icon/link/default"
+        "name": "pds3/brand/hc-light/color/icon/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-icon-link-default)"
+        "WEB": "var(--pds3-color-icon-link-rest)"
       }
     },
     {
@@ -3855,12 +3855,12 @@
       }
     },
     {
-      "name": "pds3/color/inverse/text/link/default",
+      "name": "pds3/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "TEXT_FILL"
       ],
-      "description": "Link text, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link text, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.4000000059604645,
         "g": 0.6313725709915161,
@@ -3869,10 +3869,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/hc-light/color/inverse/text/link/default"
+        "name": "pds3/brand/hc-light/color/inverse/text/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-text-link-default)"
+        "WEB": "var(--pds3-color-inverse-text-link-rest)"
       }
     },
     {
@@ -4325,13 +4325,13 @@
       }
     },
     {
-      "name": "pds3/color/inverse/icon/link/default",
+      "name": "pds3/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Link icon, default — 4.5:1 on inverse/background/secondary",
+      "description": "Link icon, rest — 4.5:1 on inverse/background/secondary",
       "value": {
         "r": 0.4000000059604645,
         "g": 0.6313725709915161,
@@ -4340,10 +4340,10 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "pds3/brand/hc-light/color/inverse/icon/link/default"
+        "name": "pds3/brand/hc-light/color/inverse/icon/link/rest"
       },
       "codeSyntax": {
-        "WEB": "var(--pds3-color-inverse-icon-link-default)"
+        "WEB": "var(--pds3-color-inverse-icon-link-rest)"
       }
     },
     {

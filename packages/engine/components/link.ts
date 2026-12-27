@@ -135,11 +135,11 @@ export const link: ComponentDef = {
     ...typeKeys,
 
     // INTERACTIVE: the link ink, stepped by state. `focus-visible` takes the `focused` rung.
-    'interactive.label': 'color.text.link.default',
+    'interactive.label': 'color.text.link.rest',
     'interactive.label.hover': 'color.text.link.hover',
     'interactive.label.pressed': 'color.text.link.pressed',
     'interactive.label.focus-visible': 'color.text.link.focused',
-    'interactive.icon': 'color.icon.link.default',
+    'interactive.icon': 'color.icon.link.rest',
     'interactive.icon.hover': 'color.icon.link.hover',
     'interactive.icon.pressed': 'color.icon.link.pressed',
     'interactive.icon.focus-visible': 'color.icon.link.focused',

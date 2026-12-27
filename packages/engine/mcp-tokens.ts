@@ -73,7 +73,7 @@ export const tokenLookup = (theme: Theme, tree: unknown): ((name: string) => Tok
       return { name: group, total: under.length, ...css, ...(shared ? { use: uses[0] } : {}), tokens: under.map((p, i) => ({ name: p, value: value(p), ...(shared ? {} : { use: uses[i] }) })) };
     }
     const { suggestions, alternatives } = scoreConsumption([name], tree, root) as ReturnType<typeof scoreConsumption> & { alternatives?: Record<string, string[]> };
-    // A real group with a wrong last part (`color.text.link.rest`): what the group does hold, so none is picked by spelling.
+    // A real group with a wrong last part (`color.text.link.default`): what the group does hold, so none is picked by spelling.
     const parent = ref.slice(0, ref.lastIndexOf('.')), siblings = parent.includes('.') ? [...paths].filter((p) => p.startsWith(`${parent}.`)) : [];
     const near = siblings.length && siblings.length <= TOKEN_GROUP_MAX ? siblings : [...Object.values(suggestions), ...Object.values(alternatives ?? {}).flat()];
     return { name, error: `no token or group is named ${name}`, ...(near.length ? { nearest: near } : { groups: [...new Set([...paths].map((p) => p.split('.')[0]!))] }) };
