@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Style Dictionary 3.x configs with DTCG parser shim for Token Press per-mode output.",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "build:dark": "node build.js dark",
     "build:light": "node build.js light",

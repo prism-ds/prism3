@@ -40,7 +40,7 @@ import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
 import type { DocsPart, DocsPartsResult, ModeColumn, PartDef } from './docs-parts';
 import { examplePart, headerPart, modesPart, pinModes, pinRows, pinScript, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from './docs-parts';
-import { LOOK_KEY, SECTION_LOOK, SHEET_GAP, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, partsFor, sheetModes, sheetWriter, stepOf } from './style-guide-sheet';
+import { CARD_W, LOOK_KEY, SHEET_GAP, SHEET_LOOK, cardOf, columnSets, columnWidth, asWritten, contrastLine, isSheet, isSheetLook, lookOf, partsFor, sheetModes, sheetWriter, stepOf, textsAsLeft } from './style-guide-sheet';
 import type { NotKept } from './style-guide-notes';
 import { within } from './agent-writes';
 import { realYield } from './write-components';
@@ -1892,6 +1892,9 @@ const GROUP_AT_KEY = 'prism3-style-guide-group-at';
  *  the page was dragged out of its group by a designer, and stays loose (Q5 A). A loose guide without it was drawn
  *  before groups existed, and joins its group. */
 const IN_GROUP_KEY = 'prism3-style-guide-in-group';
+/** #3928: on the card at the start of the semantic page, `<page id>|<frame id>` as `MARK_KEY` is; on each sheet beside it,
+ *  that the page was given one, so a card a designer deleted isn't drawn again. */
+const CARD_KEY = 'prism3-style-guide-card';
 const PART_KEY = 'prism3-style-guide-part';
 /** The header text a run wrote, so the next run can tell its own words from a designer's. */
 const TITLE_KEY = 'prism3-style-guide-title';
@@ -2441,15 +2444,27 @@ const DRAWN_ON: ReadonlySet<string> = new Set([PRIMITIVE_PAGE, SEMANTIC_PAGE, GR
  * THE SECTIONS AN EARLIER BUILD DREW THAT NOBODY HAS CHANGED (#6683, #6685), by table key: their rows say what they did, and
  * their samples may not show it, so they are due whatever their rows say. One changed by hand is left out, and stays as it is.
  * A note or a link on a row is not a change here: a redraw carries it over (#6524).
+ * A SHEET LAID OUT BY AN EARLIER BUILD (#3928), or by a run closed before it was done, has its first unchanged section due, and
+ * the run that draws it lays out every sheet on the page. One whose every section was changed by hand waits for that.
  */
 export const behindSections = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<Set<string>> => {
   const out = new Set<string>();
   for (const p of pages.filter((x) => DRAWN_ON.has(x.name))) for (const f of (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [LOOK_KEY] } }) ?? framesIn(p)) as readonly SgNode[]) {
     const key = readRecord(f, TABLE_KEY);
-    if (!key || !isSheetLook(f) || readRecord(f, LOOK_KEY) === SECTION_LOOK || !markedOwn(f, MARK_KEY)) continue;
+    if (!key || !isSheetLook(f) || readRecord(f, LOOK_KEY) === lookOf(key) || !markedOwn(f, MARK_KEY)) continue;
     // Without the hidden rows a run closed partway left in it: the next run takes those out, and nobody changed the rest.
     if (await tablePrint(f, false) === readRecord(f, PRINT_KEY)) out.add(key);
     await tick();
+  }
+  for (const p of pages.filter((x) => DRAWN_ON.has(x.name))) for (const g of p.children as readonly SgNode[]) {
+    if (!isOurGroup(g) || !isSheetLook(g) || readRecord(g, LOOK_KEY) === SHEET_LOOK) continue;
+    const mine = ((guidesGridOf(g)?.children ?? []) as SgNode[]).filter((f) => readRecord(f, TABLE_KEY) && markedOwn(f, MARK_KEY));
+    if (mine.some((f) => out.has(readRecord(f, TABLE_KEY)))) continue;
+    for (const f of mine) {
+      const same = await tablePrint(f, false) === readRecord(f, PRINT_KEY);
+      await tick();
+      if (same) { out.add(readRecord(f, TABLE_KEY)); break; }
+    }
   }
   return out;
 };
@@ -2470,16 +2485,16 @@ const topOf = (n: SgNode, p: SgPage): SgNode | null => {
 };
 /** A group Prism3 drew, and not a designer's copy of it. */
 const isOurGroup = (n: SgNode): boolean => n.type === 'FRAME' && !!readRecord(n, GROUP_KEY) && markedOwn(n, GROUP_MARK_KEY);
-/** A group's own layers; a sheet's body gives its column and its sections. */
+/** A group's own layers; a sheet's body gives its sections. */
 const layersOf = (g: SgNode): SgNode[] => ((g.children ?? []) as SgNode[]).flatMap((c) => (readRecord(c, PART_KEY) === 'body' ? (c.children ?? []) as SgNode[] : [c]));
 const guidesGridOf = (g: SgNode): SgNode | null => (layersOf(g).find((c) => readRecord(c, PART_KEY) === 'guides') ?? null);
-/** A group Prism3 drew that holds no guide, and nothing a designer put or typed there: a sheet's own header and narrow
- *  column count only while they read as Prism3 wrote them. */
+/** A group Prism3 drew that holds no guide, and nothing a designer put or typed there: a sheet's own header and notes
+ *  count only while they read as Prism3 wrote them. */
 const emptyGroup = (g: SgNode): boolean => {
   const grid = guidesGridOf(g);
   const ours = (n: SgNode): boolean => {
     const part = readRecord(n, PART_KEY);
-    return part === 'group-header' ? asWritten(n) : part === 'column' && ((n.children ?? []) as SgNode[]).every((k) => readRecord(k, PART_KEY) === 'text' && asWritten(k));
+    return part === 'group-header' ? asWritten(n) : (part === 'notes' || part === 'column') && textsAsLeft(n, part === 'column');
   };
   if (g.findOne?.((n) => !!readRecord(n as SgNode, TABLE_KEY)) || !layersOf(g).every((n) => ours(n) || (n === grid && !(grid.children ?? []).length))) return false;
   // A title retyped, a layer renamed, the description Prism3 switched off turned on, or a note, link or lock on it is a person's.
@@ -2492,6 +2507,14 @@ const emptyGroup = (g: SgNode): boolean => {
   const id = readRecord(g, GROUP_KEY), names = [groupName(id, wrote), formerGroupName(wrote), groupName(id, styleGuideGroup(id)?.title ?? wrote)];
   return (title === undefined || title === wrote) && names.includes(String(g.name)) && !shown && !carriesNotes(g);
 };
+/** The card on page `p`, and not a designer's copy of it. */
+const cardOn = (p: SgPage): SgNode | null => (p.children as readonly SgNode[]).find((n) => n.type === 'FRAME' && markedOwn(n, CARD_KEY)) ?? null;
+/** The card goes with the page's last sheet, unless somebody has written on it or put something in it. */
+const dropCard = (p: SgPage): void => {
+  const card = cardOn(p);
+  if (!card || (p.children as readonly SgNode[]).some((n) => isOurGroup(n) && isSheetLook(n))) return;
+  if (!carriesNotes(card) && textsAsLeft(card)) card.remove?.();
+};
 /** Where the generator last put `n`, or null with no record. */
 const recordOf = (n: SgNode): { x: number; y: number } | null => {
   const s = readRecord(n, AT_KEY);
@@ -2503,13 +2526,13 @@ const recordOf = (n: SgNode): { x: number; y: number } | null => {
  *  strikethrough on text with no style (the print reads one set over a style). Prism3 writes none of them on a table, so one is
  *  proof enough, on a table drawn before this too. A turn inside an instance is its component's own: `_Docs-` parts draw one.
  *  What can't be read counts as one. */
-const carriesNotes = (f: SgNode): boolean => {
+const carriesNotes = (f: SgNode, alone = false): boolean => {
   const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
   const has = (n: SgNode, inside: boolean): boolean => {
     const x = n as unknown as Record<string, unknown>;
     return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true || !!x.hyperlink || some(x.dashPattern) || x.isMask === true
       || (!inside && !!x.rotation) || (n.type === 'TEXT' && !x.textStyleId && x.textDecoration !== undefined && x.textDecoration !== 'NONE')
-      || ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE'));
+      || (!alone && ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE')));
   };
   try { return has(f, false); } catch { return true; }
 };
@@ -2877,7 +2900,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const kids = (p.children as readonly SgNode[]).filter((n) => n.type === 'FRAME' && n.visible !== false);
     const ours = kids.filter((n) => isOurGroup(n));
     for (const g of ours) groupsBefore.set(g, { y: num(g.y), h: num(g.height) });
-    const placed = ours.filter(groupAt);
+    // The card stands where the row starts, so the page's groups stack from it.
+    const card = cardOn(p), placed = [...ours.filter(groupAt), ...(card && groupAt(card) ? [card] : [])];
     const loose = kids.filter((n) => !!readRecord(n, TABLE_KEY) && !readRecord(n, IN_GROUP_KEY));
     const from = placed.length ? placed : loose;
     if (from.length) origins.set(p, { x: Math.min(...from.map((n) => num(n.x))), y: Math.min(...from.map((n) => num(n.y))) });
@@ -2991,7 +3015,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     createFrame: () => keep(api.createFrame()), made: keep, whole: () => { made.length = 0; }, parts: parts?.parts ?? {}, ensureFont, paint: colorPaint,
     groundOf: (row, i) => { const g = (groundFor(row, row.cells[i], catalog.variables.find((v) => v.id === row.variableId)!.variableCollectionId) as { id?: string } | undefined)?.id; return g && g !== pageColor?.id ? g : null; },
     page: pageColor ? [colorPaint(pageColor.id)] : WHITE,
-    record: (n, part) => writeRecord(n, PART_KEY, part), part: (n) => readRecord(n, PART_KEY),
+    record: (n, part) => writeRecord(n, PART_KEY, part), part: (n) => readRecord(n, PART_KEY), noted: carriesNotes,
     yieldTo: async () => { await yieldTo(); }, miss: (m) => { if (!misses.includes(m)) misses.push(m); },
     spent,
     unbound: (member) => { unboundIn.set(member, (unboundIn.get(member) ?? 0) + 1); },
@@ -3034,15 +3058,34 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   /** The sheets on a page, in the order they sit side by side. */
   const rankOf = (g: SgNode): number => STYLE_GUIDE_GROUPS.findIndex((x) => x.id === readRecord(g, GROUP_KEY));
   const sheetsOn = (p: SgPage): SgNode[] => (p.children as readonly SgNode[]).filter((n) => isOurGroup(n) && isSheetLook(n)).sort((a, b) => rankOf(a) - rankOf(b));
-  /** The modes a sheet draws, where its file has more, or more brands: what its "Other modes" text names. */
+  /** The modes a sheet draws, where its file has more, or more brands: what the card names. */
   const shownIn = (group: string): readonly SgMode[] | null => plan.tables.find((x) => x.group === group && x.kind === 'semantic' && x.type === 'color' && !x.columns && fullPlan.tables.some((m) => m.columns && m.collectionId === x.collectionId))?.modes ?? null;
+  /** The space the card takes at the start of the row. */
+  const CARD_STEP = CARD_W + SHEET_GAP;
+  /** The sheets whose side column held something of a person's, now under the notes. */
+  const movedNotes: string[] = [];
+  /** The semantic page's card, drawn once and refreshed on each run that draws there. */
+  const cardFor = async (p: SgPage): Promise<void> => {
+    const row = sheetsOn(p), had = cardOn(p);
+    if (p.name !== SEMANTIC_PAGE || !row.length || (!had && row.some((g) => !!readRecord(g, CARD_KEY)))) return;
+    const groups = row.map((g) => readRecord(g, GROUP_KEY)), shown = groups.map(shownIn).find(Boolean) ?? null;
+    await sheet.card(had, cardOf(groups.flatMap(tablesOf), shown, groups.includes('modes')), (f) => {
+      const at = belowPage(p);
+      p.appendChild(f);
+      placeAt(f, at.x, at.y, unplaced); // until `layRow` gives it its place
+      writeRecord(f, CARD_KEY, `${String(p.id)}|${String(f.id)}`);
+    });
+    // Whole, so nothing refused from here on takes it back.
+    made.length = 0;
+    for (const g of row) if (!readRecord(g, CARD_KEY)) writeRecord(g, CARD_KEY, 'drawn');
+  };
   /** Every table a sheet holds, drawn in this run or not. */
   const tablesOf = (group: string): SgTable[] => fullPlan.tables.filter((x) => x.group === group);
   const sheetFor = async (p: SgPage, t: SgTable): Promise<SgNode> => {
     const had = sheetsOn(p).find((n) => readRecord(n, GROUP_KEY) === t.group);
     if (had) return had;
     const at = belowPage(p);
-    const { frame: f } = await sheet.build(t.group!, tablesOf(t.group!), shownIn(t.group!));
+    const { frame: f } = await sheet.build(t.group!, tablesOf(t.group!));
     const title = styleGuideGroup(t.group!)!.title;
     f.name = groupName(t.group!, title);
     writeRecord(f, GROUP_KEY, t.group!);
@@ -3089,7 +3132,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const was = (() => { try { return JSON.parse(readRecord(wrap, ROWS_KEY) || '{}') as RowsSnapshot; } catch { return {}; } })();
     if (!await sheet.section(wrap, t, { ...around, names: was })) return false;
     writeRecord(wrap, TITLE_KEY, t.title);
-    writeRecord(wrap, LOOK_KEY, SECTION_LOOK);
+    writeRecord(wrap, LOOK_KEY, lookOf(t.key));
     const after = snapshotOf(t);
     writeRecord(wrap, ROWS_KEY, JSON.stringify(after));
     writeRecord(wrap, MARK_KEY, `${String(page.id)}|${String(wrap.id)}`);
@@ -3252,13 +3295,35 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       g.remove?.();
       groupsBefore.delete(g);
     }
-    // Every sheet's header names the sheets that are there.
+    // Every sheet's header names the sheets that are there. The card comes first, so a run closed here leaves a sheet due.
+    // What Figma refuses here is taken back too, and that sheet's section stays due.
     const row = sheetsOn(p), titles = row.map((g) => styleGuideGroup(readRecord(g, GROUP_KEY))!.title);
-    for (const [i, g] of row.entries()) await sheet.head(g, titles[i], readRecord(g, GROUP_KEY), run.brand ?? '', titles, tablesOf(readRecord(g, GROUP_KEY)), shownIn(readRecord(g, GROUP_KEY)));
+    try {
+      await cardFor(p);
+      for (const [i, g] of row.entries()) {
+        if (await sheet.head(g, titles[i], readRecord(g, GROUP_KEY), run.brand ?? '', titles, tablesOf(readRecord(g, GROUP_KEY)))) movedNotes.push(titles[i]);
+        made.length = 0;
+      }
+    } catch (e) { takeBack(); throw e; }
   }
   /** The sheets side by side, right of the first: each new one, and each still where Prism3 put it. */
   const layRow = (p: SgPage): void => {
-    const [lead, ...rest] = sheetsOn(p);
+    const [lead, ...rest] = sheetsOn(p), card = cardOn(p);
+    // THE CARD STANDS WHERE THE ROW STARTS (#3928): one new to the page, or beside a first sheet that is, takes that sheet's
+    // place, and the sheet moves over; then it follows the sheet. It goes only where nothing else stands, as beside a sheet
+    // somebody moved. Read off where the two are, so a run Figma refused halfway is finished by the next.
+    const seat = card ? readRecord(card, GROUP_AT_KEY) : '';
+    if (lead && card && (!seat || groupAt(card))) {
+      const free = newGroups.has(lead) || groupAt(lead), at = (x: number): boolean => near(num(card.x), x) && near(num(card.y), num(lead.y));
+      const put = (x: number): void => {
+        const y = num(lead.y), to = { ...boxOf(card), x, y };
+        if ((p.children as readonly SgNode[]).some((n) => n !== card && n.visible !== false && !(isOurGroup(n) && isSheetLook(n)) && intersects(to, boxOf(n)))) return;
+        if (placeAt(card, x, y, unplaced)) writeRecord(card, GROUP_AT_KEY, `${x},${y}`);
+      };
+      if (free && !at(num(lead.x) - CARD_STEP) && (!seat || newGroups.has(lead))) put(num(lead.x));
+      if (free && at(num(lead.x)) && placeAt(lead, num(lead.x) + CARD_STEP, num(lead.y), unplaced)) writeRecord(lead, GROUP_AT_KEY, `${num(lead.x)},${num(lead.y)}`);
+      if (!at(num(lead.x) - CARD_STEP)) put(num(lead.x) - CARD_STEP);
+    }
     let x = lead ? num(lead.x) + num(lead.width) + SHEET_GAP : 0;
     for (const g of rest) {
       if ((newGroups.has(g) || groupAt(g)) && placeAt(g, x, num(lead.y), unplaced)) writeRecord(g, GROUP_AT_KEY, `${x},${num(lead.y)}`);
@@ -3296,6 +3361,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     g.strokeAlign = 'INSIDE';
     if (g.cornerRadius === undefined || g.cornerRadius === 0) g.cornerRadius = GROUP_RADIUS;
   };
+  // DRAFT (#3928).
+  if (movedNotes.length) notes.push(`What you wrote or changed beside a sheet is kept, now under its notes: ${movedNotes.join(', ')}`);
   const groupsRemoved: string[] = [];
   const pagesWithGroups = new Set<SgPage>([...drawnOn, ...[...groupsBefore.keys()].map((g) => [...pages.values()].find((p) => onPage(g, p))).filter((p): p is SgPage => !!p)]);
   // A GROUP'S TITLE IS REFRESHED ONLY WHILE IT READS WHAT PRISM3 WROTE (the rule guides follow, `TITLE_KEY`): a group a
@@ -3327,6 +3394,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
       }
       if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
+    dropCard(p);
   }
 
   /** The pages this run lays out: every page with groups on a full run, only the pages it drew on otherwise (#1778). */
@@ -3358,16 +3426,21 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const x = Math.min(o.x, ...freedGroups.map((f) => f.x));
     let y = Math.min(o.y, ...freedGroups.map((f) => f.y));
     for (const g of stack) {
-      if (placeAt(g, x, y, unplaced)) writeRecord(g, GROUP_AT_KEY, `${x},${y}`);
+      // The first sheet stands past the card, where Prism3's own is at the start of the row.
+      const card = isSheetLook(g) ? cardOn(p) : null, at = card && groupAt(card) ? x + CARD_STEP : x;
+      if (placeAt(g, at, y, unplaced)) writeRecord(g, GROUP_AT_KEY, `${at},${y}`);
       y += Math.max(num(g.height), ...(isSheetLook(g) ? beside.filter(groupAt).map((n) => num(n.height)) : [])) + GROUP_GAP;
     }
   }
   // A PARTIAL RUN KEEPS GROUPS FROM OVERLAPPING, as it does rows (#1778): a group that grew or shrank moves what sits
   // below it, where the generator left it, by exactly its change in height. Nothing else moves.
   // A group removed this run is never read again (#2704): `groupsBefore` drops it as it goes.
-  if (partial) for (const [g, b] of groupsBefore) {
+  // The sheets are one row: what is below moves once, by the change in the tallest (#3928), not by the sum of them all.
+  if (partial) for (const [g, b0] of groupsBefore) {
     const p = [...pages.values()].find((q) => onPage(g, q));
-    const dh = num(g.height) - b.h;
+    const row = p && isSheetLook(g) ? sheetsOn(p).filter((n) => groupsBefore.has(n) && near(groupsBefore.get(n)!.y, b0.y)) : [g];
+    if (row[0] !== g) continue;
+    const b = { y: b0.y, h: Math.max(...row.map((n) => groupsBefore.get(n)!.h)) }, dh = Math.max(...row.map((n) => num(n.height))) - b.h;
     if (!p || near(dh, 0)) continue;
     for (const n of p.children as readonly SgNode[]) {
       if (n === g || !(num(n.y) > b.y)) continue;
@@ -3376,7 +3449,11 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
   }
 
-  for (const p of drawnOn) layRow(p);
+  for (const p of drawnOn) {
+    layRow(p);
+    // Last, so a run closed or refused before the row is whole leaves each of its sheets due (`behindSections`).
+    for (const g of sheetsOn(p)) if (readRecord(g, LOOK_KEY) !== SHEET_LOOK) writeRecord(g, LOOK_KEY, SHEET_LOOK);
+  }
 
   const leftAt = (n: SgNode): boolean => { const a = recordOf(n); return !!a && near(num(n.x), a.x) && near(num(n.y), a.y); };
   // NEVER OVERLAP (owner decision, 2026-10-19; live: a hand-made Semantic colors frame grew from about 4,700 to 9,175
@@ -3510,6 +3587,7 @@ export const removeRetiredTables = async (api: StyleGuideApi, contract: SgContra
       if (emptyGroup(g)) g.remove?.();
       else if (grid?.layoutMode === 'GRID') closeGrid(grid);
     }
+    if (from.size) dropCard(p);
   }
   return { removed, left: [...want] };
 };

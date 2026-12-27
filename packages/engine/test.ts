@@ -7771,7 +7771,7 @@ arm: {
     primaryPins: [{ l: 0.7, c: 0.1, h: 200 }] });   // #5534: held, so a real pin list (it goes with the primary into its palette)
   probe.motionPersonality = { ...probe.motionPersonality, tempo: 'snappy', easingRoles: { emphasized: 'calm' } };
   probe.typography = { ...probe.typography, sizes: { display: { '3xl': 96 }, caption: { sm: 12 } },
-    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' },
+    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'IBM Plex Serif', label: 'IBM Plex Sans', code: 'IBM Plex Mono' },   // caption's own: body's would be what an unnamed one follows (#5997)
     italicDefault: ['display'] };   // #5348: held, so a real list (neither host sets one, or pairs or pins display)
   for (const k of Object.keys(schema.properties)) if (k !== 'personality' && probe[k] === undefined) probe[k] = sentinel(k);
   for (const parent of ['typography', 'motionPersonality'])
@@ -11975,6 +11975,53 @@ arm: {
 // a group, monotonic per group, count inside the KB's 15–25 (12 floor when a brand
 // caps display), and the floor/ceiling levers behave.
 const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: ty });
+// #5997 (owner decision 2026-12-27, A): CAPTIONS FOLLOW THE BODY FONT AND EYEBROWS THE LABEL FONT, when the brand names those
+// and not these. Every expectation is a literal typed from the decision and the inputs, never read from `followedGroup`.
+// BY-NAME MUTATIONS: `caption` dropped from `FOLLOWS` (theme-type.ts) → (a); its `fam?.[group] !== undefined` guard → (b);
+// its `fam?.[to] == null` guard → (i); the mode's families left out of `follows` or `baseFam` for the merge → (d); the
+// pin check → (f); the `skip` passed to `faceLacks` (theme-brand.ts) → (e); `drawsIn` back to the default (brand-mode.ts) → (g).
+{
+  const { buildBrandCss } = await import('./brand-css');
+  const NAMED = { display: 'Source Serif 4', title: 'Source Serif 4', body: 'Source Sans 3', label: 'Lora' };
+  const facesOf = (t: Theme, mode?: string): string => (['body', 'label', 'caption', 'eyebrow'] as const)
+    .map((g) => (mode ? t.typography.familiesByMode?.[mode] ?? t.typography.families : t.typography.families).find((f) => f.group === g)?.stack[0]).join(' / ');
+  const got = (ty: any): string => { try { return facesOf(tBrand('follow', ty)); } catch (e) { return `refused: ${(e as Error).message}`; } };
+  const css = buildBrandCss(buildTree(tBrand('follow', { families: NAMED })).tree);
+  ok(got({ families: NAMED }) === 'Source Sans 3 / Lora / Source Sans 3 / Lora'
+    && /-core-font-family-caption: var\(--[\w-]+-typeface-source-sans-3\)/.test(css) && /-core-font-family-eyebrow: var\(--[\w-]+-typeface-lora\)/.test(css) && !/typeface-inter\b/.test(css),
+    `#5997 (a): a brand that names body and label sets captions in the body font and eyebrows in the label font, and its token CSS loads no Inter (${got({ families: NAMED })})`);
+  ok(got({ families: { ...NAMED, caption: 'Inter', eyebrow: 'Roboto' } }) === 'Source Sans 3 / Lora / Inter / Roboto',
+    `#5997 (b): a brand that names caption and eyebrow keeps them (${got({ families: { ...NAMED, caption: 'Inter', eyebrow: 'Roboto' } })})`);
+  ok(got({}) === 'Inter / Inter / Inter / Inter' && got({ families: { display: 'Lora', title: 'Lora' } }) === 'Inter / Inter / Inter / Inter' && got({ families: { body: 'Lora' } }) === 'Lora / Inter / Lora / Inter',
+    `#5997 (c): a brand that names no font, or neither of these two, keeps Inter, and each follows on its own (${got({ families: { body: 'Lora' } })})`);
+  // (d) A second look in the file: a mode that changes the body font moves its captions, unless the brand names a caption font.
+  const inMode = (families: any, lever: any): string => facesOf(brandTheme({ id: 'follow', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: { families }, modeLevers: { dark: { families: lever } } } as BrandInput), 'dark');
+  ok(inMode(NAMED, { body: 'Roboto' }) === 'Roboto / Lora / Roboto / Lora' && inMode(undefined, { label: 'Roboto' }) === 'Inter / Roboto / Inter / Roboto' && inMode({ ...NAMED, caption: 'Inter' }, { body: 'Roboto' }) === 'Roboto / Lora / Inter / Lora',
+    `#5997 (d): in a mode with its own body or label font, captions and eyebrows follow that one, and a caption font the brand names stays (${inMode(NAMED, { body: 'Roboto' })}; ${inMode({ ...NAMED, caption: 'Inter' }, { body: 'Roboto' })})`);
+  // (e) Lato has 100, 300, 400, 700 and 900. A followed font moves a weight to the nearest and says so, a listed weight included.
+  const lato = (ty: any): { to: unknown; notes: string[]; refused?: string } => { let t: Theme; try { t = tBrand('follow', ty); } catch (e) { return { to: null, notes: [], refused: (e as Error).message }; } return { to: (t.typography.composites.find((c: any) => c.group === 'caption' && c.weightRole === 'emphasis') as any)?.weightTarget, notes: t.notes.filter((n) => n.includes("so caption 'emphasis' uses 700")) }; };
+  const listed = { weights: { caption: ['default', 'emphasis'] } }, moved = lato({ families: { body: 'Lato', label: 'Lato' }, ...listed });
+  const refused = lato({ families: { body: 'Lato', label: 'Lato', caption: 'Lato' }, ...listed }).refused ?? '';
+  ok(JSON.stringify(moved.to) === '{"role":"strong"}' && moved.notes.length === 1 && /^typography\.weights\.caption: 'emphasis' is 600, and Lato has no 600 weight/.test(refused),
+    `#5997 (e): a caption weight the followed font lacks moves to the nearest and is noted, so a saved brand still opens; with the caption font named it is refused as before (${JSON.stringify(moved)}; ${refused.slice(0, 60)})`);
+  // (f) A style pinned in Inter names the caption's font, so it stays; a variable font stays variable; a stack comes whole.
+  const pinned = got({ families: NAMED, faces: { caption: { default: { family: 'Inter', style: 'Regular' } } } });
+  const more = tBrand('follow', { families: { body: ['Foo', 'Bar', 'serif'], label: 'Lora', variable: { body: true } } }).typography.families.filter((f) => f.group === 'caption' || f.group === 'eyebrow');
+  ok(pinned === 'Source Sans 3 / Lora / Inter / Lora' && more[0]!.stack.join() === 'Foo,Bar,serif' && more[0]!.variable && !more[1]!.variable,
+    `#5997 (f): a caption style pinned in Inter keeps Inter, and a followed font brings its fallback list and its variable flag (${pinned}; ${JSON.stringify(more)})`);
+  // (g) A brand added to another as its modes draws the fonts it draws alone, and writes no lever its own rule already gives.
+  const file = (typography?: object): BrandInput => ({ id: 'one', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, ...(typography ? { typography } : {}) }) as BrandInput;
+  const added = (host?: object, own?: object): [string, string] => { const { input } = addBrandAsModes(file(host), { ...file(own), id: 'two', primary: { l: 0.55, c: 0.18, h: 20 } }); return [facesOf(brandTheme(input), 'two-light'), Object.keys(input.modeLevers?.['two-light']?.families ?? {}).join()]; };
+  const both = added({ families: NAMED }, { families: { body: 'Roboto', label: 'Roboto' } }), plain = added({ families: NAMED }), over = added({ families: { ...NAMED, caption: 'Inter' } }, { families: { body: 'Roboto' } });
+  ok(both.join(' | ') === 'Roboto / Roboto / Roboto / Roboto | display,title,body,label' && plain[0] === 'Inter / Inter / Inter / Inter' && over[0] === 'Roboto / Inter / Roboto / Inter',
+    `#5997 (g): a second brand's captions and eyebrows draw in the fonts they have in its own file (${both.join(' | ')}; ${plain[0]}; ${over[0]})`);
+  // (h) Arabic has its own font for every text type, so the followed fonts change Latin alone.
+  const arabic = (caption?: string): string => buildBrandCss(buildTree(tBrand('follow', { families: { ...NAMED, ...(caption ? { caption } : {}) }, scripts: { arabic: { font: 'Noto Sans Arabic' } } })).tree).split('}').filter((r) => r.includes(':lang(ar)')).join('\n');
+  ok(arabic().includes('type-caption') && arabic() === arabic('Inter'), `#5997 (h): Arabic text is the same whether captions follow the body font or not (${arabic().length} characters of Arabic rules)`);
+  // The command line's note says where a followed font comes from.
+  ok(tBrand('follow', { families: NAMED }).notes.some((n) => n.includes('label Lora, caption Source Sans 3 (follows body), eyebrow Lora (follows label)')) && !tBrand('follow', {}).notes.some((n) => n.includes('(follows')),
+    '#5997 (i): the note that lists the fonts says which one a caption and an eyebrow follow');
+}
 // #5224 (owner decision 2026-12-10, option 1, A): A WEIGHT A KNOWN FACE LACKS. `face-weights.ts` holds the one list
 // (Instrument Serif [400], Lato [100, 300, 400, 700, 900], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
 // name; a DERIVED one (the default set, or a lock) moves to the nearest weight the face has, a tie to the heavier, by
@@ -12026,7 +12073,7 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
 
   // THE TIE: label's locked `emphasis` at 800 on Lato (no 800): 700 and 900 are both 100 away; heavier wins. Lato's list is
   // Google Fonts' own. The face was DM Sans, then Roboto: each turned out to ship the weight it was picked for lacking.
-  const tie = tryBrand('w5224-tie', { families: { label: 'Lato' }, weightRoles: { emphasis: 800 } });
+  const tie = tryBrand('w5224-tie', { families: { label: 'Lato', eyebrow: 'Inter' }, weightRoles: { emphasis: 800 } });
   ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.max}'
     && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: Lato has no 800 weight, so label 'emphasis' uses 900, the nearest weight it has ('max' is 900)."]),
     `#5224 tie: 800 on Lato goes to 900, the heavier of 700 and 900 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
@@ -12068,7 +12115,7 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     `#5370 no italic: Manrope (7 weights) and Space Grotesk (5) report upright cuts only (got ${mr?.length}, ${sg?.length}, italic ${[...(mr ?? []), ...(sg ?? [])].filter((c) => c.italic).length})`);
 
   // THE LITERAL: label's `emphasis` (600) on Helvetica (400, 700) moves to 700; with `strong` at 800 no role is 700.
-  const lit = tryBrand('w5224-literal', { families: { label: 'Helvetica' }, weightRoles: { strong: 800 } });
+  const lit = tryBrand('w5224-literal', { families: { label: 'Helvetica', eyebrow: 'Inter' }, weightRoles: { strong: 800 } });
   ok(fw(lit, ['label', 'md', 'emphasis']) === 700
     && JSON.stringify(notesOf(lit)) === JSON.stringify(["typography: Helvetica has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has; no weight role is 700, so the style sets the number."])
     && cutOf(lit, 'Default', 'font/style/label/emphasis') === 'Bold',
@@ -13343,10 +13390,10 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(fam.body.$value === `{${root}.core.font.typeface.inter}`, 'a category semantic aliases its typeface primitive');
   ok(fam.display.$value === `{${root}.core.font.typeface.poppins}`, 'each category aliases the face it binds');
   ok(fam.body.$extensions.prism3.aliasOf === `${root}.core.font.typeface.inter`, 'the semantic records aliasOf, like every other semantic');
-  // Unset categories take the default face rather than disappearing — the tier is complete by
+  // Unset categories take a face rather than disappearing (caption follows body's here, #5997) — the tier is complete by
   // construction, so every composite has a `font.family.<its group>` to point at.
   ok(Object.keys(fam).length === 7 && fam.caption.$value === `{${root}.core.font.typeface.inter}`,
-    `[#415] every category gets a semantic; an unset one (caption) takes the default face (${Object.keys(fam).join('/')})`);
+    `[#415] every category gets a semantic; an unset one (caption) takes the body's face (${Object.keys(fam).join('/')})`);
 
   // the invariant that matters downstream: resolution is unchanged.
   const full = familyOf(tree, fam.body);
@@ -44059,10 +44106,10 @@ const bannerWithHuggingBody = (): ComponentDef => {
     // block to float against.
     'code-input-cell.content':
       "a code cell holds one character on one line, or the caret alone on the active empty cell (the two are gated on state and never present together), so centring places the only line in the middle of the cell.",
-    // `progress` (#2670): the ring and its value. The value is one short line ("50%") in a row that hugs it, so it never
-    // wraps, and the approved wireframe centers it on the ring.
+    // `progress` (#2670): the ring and its value. The value is one short line ("50%"), and the approved wireframe centers it
+    // on the ring. Since #6432 a long one wraps, and the two stay centered: the ring is the amount, not a line's icon.
     'progress.ringRow':
-      "the ring's value is one short line in a row that hugs it, so it never wraps; the approved wireframe centers it on the ring.",
+      "the ring stands beside its whole value, not at a line of it: the approved wireframe centers the two, and a long value wraps (#6432) as one block centered on the ring.",
     // `breadcrumb-item` (#2666): the separator sits only beside an ancestor or the overflow button, each drawn on one
     // line. In code an ancestor's label wraps only when its one link is wider than the container (#1758). The
     // current page's label wraps in code (#1758, B1), and its member holds that label alone, so nothing centers on it.
@@ -44884,6 +44931,11 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6035 toast-over-dialog-entrance', ['dialog', 'toast'], 'and on again when that dialog closes or is removed, without playing its entrance again'],
     ['#6035 two-regions', ['banner', 'dialog', 'toast'], "It is the dialog's message region, not the toast's"],
     ['#6035 toast-over-dialog-reopen', ['dialog', 'toast'], 'hidden with hidePopover() when it closes'],
+    ['#6638 toast-clears-footer', ['dialog', 'toast'], "Where a toast in its usual place would overlap the open dialog's pinned footer, raise its region by the distance from the footer's top edge to the bottom of the window"],
+    ['#6638 toast-stays-put', ['dialog', 'toast'], "Where the two wouldn't overlap, leave it"],
+    ['#6638 toast-clears-focus', ['dialog', 'toast'], 'hold that part at its current height, and give its end the same padding and scroll-padding-bottom: what the toast covers, plus 16px'],
+    ['#6638 must-see-in-dialog', ['dialog'], 'Put anything the user must see or act on while the dialog is open in the dialog itself, not in a toast'],
+    ['#6638 must-see-not-toast', ['toast'], 'Use a toast for anything the user must see or act on while a dialog is open. Put it in the dialog'],
     ['#6035 toast-over-dialog-escape', ['toast'], 'call preventDefault() on an Escape keydown in the toast, or the dialog closes too'],
     ['#3943 shared-status-region', ['code-input', 'switch-row'], 'Announce through the one polite role="status" region the whole app shares'],
     ['#3943 region-ready', ['code-input', 'switch-row'], 'It is on the page and empty from app start; clear your message when it no longer applies'],
@@ -49681,6 +49733,45 @@ console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites'
       `#5483 progress label: every linear member's label fills the room the value leaves and wraps, and the value keeps its width (got ${heads.map((h) => h.map((c) => `${c.name} grow=${c.layoutGrow ?? 0} ${c.textAutoResize ?? 'hug'}`).join(' + ')).join(' | ')})`);
   }
 
+  // #6432 (owner decision A, 2026-12-26): a value wraps at half its row, so the label keeps the other half. A bar's lines
+  // end at the end edge, and a ring's start beside the ring (owner decision B, 2026-12-27). The widths are typed: a bar is built at 360 and a ring at 320, less the 8px gap, halved. How it
+  // lays out, the pasted script and the update are `apps/plugin/test-progress-value.ts`'s. Mutations: either field off a
+  // value part, or `halfRowWidth`'s gap not subtracted → the first; the side not turned in `mirrorPlan`, or `rtlSets`
+  // writing over it → the second; a refusal dropped → its row in the third.
+  {
+    type TNode = PNode & { maxWidth?: number; textAlignHorizontal?: string; layoutGrow?: number };
+    const set = figmaAnatomySet(progress, { swapTarget: 'placeholder' });
+    const flat = (n: TNode): TNode[] => [n, ...(n.children as TNode[]).flatMap(flat)];
+    const textsOf = (root: unknown): string => flat(root as TNode).filter((n) => n.type === 'TEXT').map((n) => `${n.name} ${n.maxWidth ?? '-'} ${n.textAlignHorizontal ?? '-'}`).join(', ');
+    const tally = (roots: unknown[]): string => [...roots.map(textsOf).reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>())].map(([t, n]) => `${n}x[${t}]`).sort().join(' ');
+    const got = tally(set.map((p) => p.root));
+    ok(got === '1x[label - -, valueComplete 176 RIGHT] 1x[label - -] 2x[] 2x[label - -, value 176 RIGHT] 2x[ringValueComplete 156 -] 4x[ringValue 156 -]',
+      `#6432 progress value: every value stops at half its row (176 of 360, 156 of 320), "100%" included; a bar's ends at the end edge, a ring's starts beside the ring, and the label has neither (${got})`);
+    const back = set.filter((p) => JSON.stringify(mirrorPlan(progress, mirrorPlan(progress, p))) !== JSON.stringify(p)).length, turned = tally(set.map((p) => mirrorPlan(progress, p).root));
+    const field = componentDefs.find((d) => d.id === 'field-message')!, fp = field.anatomy!.parts, words = Object.keys(fp).find((n) => fp[n]!.kind === 'text')!;
+    const ended = { ...field, anatomy: { ...field.anatomy!, parts: { ...fp, [words]: { ...fp[words]!, textAlign: 'end' } } } } as ComponentDef;
+    const listed = rtlSets(['text-field'], componentDefs.map((d) => (d.id === 'field-message' ? ended : d))).find((x) => x.name === '_rtl/field-message')!;
+    const kept = [...new Set(listed.plans.flatMap((p) => flat(p.root as unknown as TNode)).filter((n) => n.name === words).map((n) => n.textAlignHorizontal))].join();
+    ok(back === 0 && turned.includes('2x[value 176 LEFT, label - -]') && turned.includes('4x[ringValue 156 -]') && !turned.includes('RIGHT') && kept === 'LEFT',
+      `#6432 right to left: the value comes first and its lines end at the left, mirroring twice gives the bar back, and a set a brand builds keeps that side (${turned}; ${back} not given back; built ${kept})`);
+
+    const P = progress.anatomy!.parts;
+    const says = (patch: Record<string, object>, tokens: Record<string, string> = {}): string => validateComponentDef({ ...progress, tokens: { ...progress.tokens, ...tokens }, anatomy: { ...progress.anatomy!, parts: { ...P, ...Object.fromEntries(Object.entries(patch).map(([n, x]) => [n, { ...P[n]!, ...x }])) } } } as unknown as ComponentDef).errors.join(' | ');
+    const REFUSED: [string, string, RegExp][] = [
+      ['a column', says({ header: { layout: { ...P.header!.layout!, direction: 'column' } } }), /'value' declares wrap 'half' but its parent 'header' is not a row below the root/],
+      ['a row that wraps', says({ header: { layout: { ...P.header!.layout!, wrap: true } } }), /'value' declares wrap 'half' but its parent 'header' is not a row below the root/],
+      ['a row nothing fills', says({ label: { wrap: undefined } }), /'value' declares wrap 'half' but nothing beside it in 'header' fills the row/],
+      ['a row with no width to halve', says({ header: { crossAxisFill: undefined } }), /'value' declares wrap 'half' under 'header', whose width cannot be derived from the root's build width/],
+      ['a gap off the space ladder', says({}, { 'header-gap': 'icon.size.md' }), /'value' declares wrap 'half' but its parent 'header' has the gap 'header-gap', which does not bind a step of the space ladder \(icon\.size\.md\)/],
+      ['a hugging row inside a row', says({ container: { layout: { ...P.container!.layout!, direction: 'row' } } }), /'ringValue' declares wrap 'half' but its row 'ringRow' hugs inside the row 'container'/],
+      ['a side on a box', says({ header: { textAlign: 'end' } }), /'header' is kind 'box' but declares 'textAlign'/],
+      ['a side that is not the end', says({ value: { textAlign: 'right' } }), /'value': textAlign is "right" — the field is 'end' or absent/],
+      ['a side on one line', says({ value: { wrap: undefined } }), /'value' declares 'textAlign' but does not wrap/],
+    ];
+    const open = REFUSED.filter(([, e, re]) => !re.test(e)).map(([what, e]) => `${what}: ${e.slice(0, 160) || 'accepted'}`);
+    ok(open.length === 0 && says({}) === '', `#6432 schema: a wrap at half the row, and a side for its lines, are each refused by name where they mean nothing (${REFUSED.length} cases; ${open.join(' / ') || 'all refused'})`);
+  }
+
   // Call 3: the ring's value text sits beside the ring, on by default.
   const ringRow = part(MEMBERS[4], 'ringRow');
   ok(JSON.stringify((ringRow?.children ?? []).map((c) => c.name)) === JSON.stringify(['ring', 'ringValue']) && progress.figmaProperties?.booleans?.showValue !== undefined
@@ -53157,8 +53248,8 @@ arm: {
   const sorted = (r: Record<string, unknown> | undefined): string => JSON.stringify(Object.entries(r ?? {}).map(([k, v]) => `${k.replace(/Left|Right/, 'Side')}=${v}`).sort());
   // A node without what mirroring may change; padding, corners and strokes keep their values, whichever side they are on.
   const kept = ([path, n]: [string, N]): string => {
-    const { children: _c, primaryAxisAlignItems: _p, counterAxisAlignItems: _a, cornerEdge: _e, nextEdge: _n, loneSpaceBetween: _l, bound, paddingPx, glyphSvg, pin, ...rest } = n;
-    return JSON.stringify([path, rest, sorted(bound), sorted(paddingPx), glyphSvg?.replace(/ d="[^"]*"/g, ''), pin?.inset]);
+    const { children: _c, primaryAxisAlignItems: _p, counterAxisAlignItems: _a, cornerEdge: _e, nextEdge: _n, loneSpaceBetween: _l, textAlignHorizontal: side, bound, paddingPx, glyphSvg, pin, ...rest } = n;
+    return JSON.stringify([path, rest, side !== undefined, sorted(bound), sorted(paddingPx), glyphSvg?.replace(/ d="[^"]*"/g, ''), pin?.inset]);
   };
   const notBack: string[] = [], lost: string[] = [], strayed: string[] = [], unturned: string[] = [];
   const flowOf = (n: N): string[] => n.children.filter((c) => !c.pin && !c.absoluteInset && !c.absoluteCenter && !c.cornerInset && !c.footPin && !c.atNextStart).map((c) => c.name);
@@ -53172,6 +53263,7 @@ arm: {
     const was = new Map(a);
     for (const [path, n] of b) {
       const o = was.get(path)!, says = d.anatomy?.parts[n.name]?.mirror;
+      if (o.textAlignHorizontal && n.textAlignHorizontal === o.textAlignHorizontal) unturned.push(`${where} ${n.name}'s lines`);   // #6432
       if (says === 'reverses') { if (n.layoutMode === 'HORIZONTAL' && flowOf(o).length > 1) { turned++; if (flowOf(n).join() !== flowOf(o).reverse().join()) unturned.push(`${where} ${n.name}`); } }
       else if (JSON.stringify([n.bound, n.paddingPx, n.primaryAxisAlignItems, n.counterAxisAlignItems, flowOf(n)]) !== JSON.stringify([o.bound, o.paddingPx, o.primaryAxisAlignItems, o.counterAxisAlignItems, flowOf(o)])
         || (says === undefined && n.glyphSvg !== o.glyphSvg)) strayed.push(`${where} ${n.name}`);
@@ -53241,8 +53333,8 @@ arm: {
       ['own icons', { ...own, icons: { map: { 'resize-grip': 'corner' }, glyphs: { corner: { path: 'M20 20H10L20 10Z' } } } } as BrandInput]];
     const PREFIX = /^_?rtl\//, bare = (t: string): string => t.replace(PREFIX, '');
     const undo = (n: RtlNodePlan): RtlNodePlan => {
-      const { textAlignHorizontal: _t, ...r } = n;
-      return { ...r, ...(n.nestTarget ? { nestTarget: bare(n.nestTarget) } : {}), ...(n.nestPrefer ? { nestPrefer: bare(n.nestPrefer) } : {}), ...(n.slotPreferred ? { slotPreferred: n.slotPreferred.map(bare) } : {}),
+      const { textAlignHorizontal: at, ...r } = n;   // `LEFT` is a text that ends at the end edge (#6432), which the mirror turns back
+      return { ...r, ...(at === 'LEFT' ? { textAlignHorizontal: at } : {}), ...(n.nestTarget ? { nestTarget: bare(n.nestTarget) } : {}), ...(n.nestPrefer ? { nestPrefer: bare(n.nestPrefer) } : {}), ...(n.slotPreferred ? { slotPreferred: n.slotPreferred.map(bare) } : {}),
         ...(n.slotPreferredWhenBuilt ? { slotPreferredWhenBuilt: n.slotPreferredWhenBuilt.map(bare) } : {}), children: n.children.map(undo) };
     };
     const astray: string[] = [], moved: string[] = [], sizesOf: Record<string, number> = {};
@@ -59881,7 +59973,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'nav-item.label': 'a vertical label wraps to two lines in code, and a horizontal one when it is wider than its row; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'pagination-item.previousLabel': 'a long word wraps in code; the design file holds one line (owner decision 2026-12-24)',
     'pagination-item.nextLabel': 'as pagination-item.previousLabel',
-    'progress.valueText': 'a long value wraps in code (owner decision 2026-12-24); the design file holds one line until its drawing changes, which makes this admission stale',
     'step-item.label': 'a step name wraps onto a second line in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'tooltip.label': 'the text wraps at 240px in code; the design file draws the bubble hugging one line (codeOnly: the maximum width)',
   };

@@ -2,6 +2,7 @@
   "name": "@prism3/tokens",
   "version": "0.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "Prism3 design tokens as CSS custom properties: the light defaults on :root, each theme mode on [data-theme].",
   "type": "module",
   "style": "./dist/prism3.css",

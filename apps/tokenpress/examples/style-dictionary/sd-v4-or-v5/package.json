@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Drop-in Style Dictionary 4.x/5.x configs for Token Press per-mode DTCG output.",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "build:dark": "style-dictionary build --config sd.dark.json",
     "build:light": "style-dictionary build --config sd.light.json",

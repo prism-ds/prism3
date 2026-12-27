@@ -135,6 +135,26 @@ ok(JSON.stringify(store.brandState.modeLevers) === '{"dark":{"families":{"body":
   `setFamily(dark, body) wrote modeLevers.dark.families.body and not the brand value (${JSON.stringify(store.brandState.modeLevers)})`);
 T.setFamily('dark', 'body', '');
 ok(pristine(), 'setFamily(dark, body, Auto) prunes the mode and modeLevers: byte-identical to the brand as loaded');
+// #5997: Auto for a caption and an eyebrow names the text type it follows. Fonts and answers typed here. BY-NAME MUTATIONS:
+// `followedFamily` returning null → (a); its `own !== undefined` line dropped → (b); `setFamily`'s `undefined` line dropped → (c).
+{
+  const said = (mode: string, cat: string): string => { const f = T.followedFamily(mode, cat); return f ? `${f.group} ${f.face}` : 'none'; };
+  const face = (g: string, mode?: string): string | undefined => { const t = engine(); return (mode ? t.familiesByMode?.[mode] ?? t.families : t.families).find((f) => f.group === g)?.stack[0]; };
+  reset();
+  for (const g of ['caption', 'eyebrow']) T.setFamily('light', g, undefined);
+  T.setFamily('light', 'body', 'Lora'); T.setFamily('light', 'label', 'Roboto');
+  store.initSession(structuredClone(store.brandState), { kind: 'example', id: 'prism3' });
+  ok(said('light', 'caption') === 'body Lora' && said('light', 'eyebrow') === 'label Roboto' && ['display', 'title', 'body', 'label', 'code'].every((g) => said('light', g) === 'none') && face('caption') === 'Lora' && face('eyebrow') === 'Roboto',
+    `#5997 (a): in Light, Auto for a caption says it follows body and for an eyebrow label, with the font, and no other text type follows one (${said('light', 'caption')}; ${said('light', 'eyebrow')})`);
+  T.setFamily('dark', 'body', 'Inter');
+  store.initSession(structuredClone(store.brandState), { kind: 'example', id: 'prism3' });
+  const inDark = said('dark', 'caption');
+  T.setFamily('light', 'caption', 'DM Sans');
+  ok(inDark === 'body Inter' && face('caption', 'dark') === 'DM Sans' && said('dark', 'caption') === 'none' && said('light', 'caption') === 'body Lora',
+    `#5997 (b): in Dark a caption follows Dark's own body font, until the brand names a caption font, whose Auto is Light's (${inDark}; then ${said('dark', 'caption')})`);
+  T.setFamily('light', 'caption', undefined);
+  ok(!('caption' in (store.brandState.typography as any).families) && face('caption') === 'Lora' && takes(), `#5997 (c): choosing Auto in Light removes the caption font, and it follows body again (${face('caption')})`);
+}
 reset();
 T.setAllFamilies('Inter');
 ok(JSON.stringify((store.brandState.typography as any).families) === '{"display":"Inter","title":"Inter","body":"Inter","label":"Inter","caption":"Inter","eyebrow":"Inter","code":"JetBrains Mono"}' && takes(),

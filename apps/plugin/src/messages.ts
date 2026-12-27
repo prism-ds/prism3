@@ -301,6 +301,8 @@ export type UiToMain =
   /** #3170 Q3170.4 A: "Stop after <set>". The panel's running `update-sets` finishes the set it is on and stops at the
    *  next set boundary; the sets already done keep their changes. Nothing running, nothing to stop. */
   | { type: 'update-stop' }
+  /** #6722: Update file's run `n` starts (`on`) or has ended, each part of it posted in between: one undo step. */
+  | { type: 'update-run'; n: number; on: boolean }
   /** #4992 S5 (board B9): a person's Stop on the agent's run `id`, from the Updates drawer. The run stops at its next safe
    *  place (`agent-stop.ts` `STOPPABLE`), and the agent's result says a person stopped it. A Stop for a run that is no
    *  longer out, or one with no safe place to stop, is dropped. */
@@ -957,6 +959,9 @@ export type MainToUi =
       /** #5198 slice 2: what Theme would change, from the value record Apply Theme last stamped (`theme-record.ts`); null
        *  while `theme` is false and for a file with no whole record. */
       themeDetail?: ThemeDetail | null;
+      /** #4472 (Q-AM1): the added brands in the brand the file holds, by slug, so Update file can name each one Theme adds
+       *  or stops writing. Absent for a file with no brand this build reads. */
+      brands?: string[];
       /** #6017: the fonts the last Theme run lacked, when nothing else makes Theme due. With `theme` false, still
        *  missing here; with it true, here now, and the reason Theme is due. */
       themeFonts?: string[];

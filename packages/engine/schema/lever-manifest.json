@@ -710,7 +710,7 @@
       "label": "Font families",
       "control": "object",
       "tip": "The font family each text type uses, and whether it is a variable font.",
-      "description": "The font family each text type uses, and whether it is a variable font. A single family name gets a system fallback stack added. Setting code to none ships no code styles."
+      "description": "The font family each text type uses, and whether it is a variable font. A single family name gets a system fallback stack added. With no font of its own, caption follows body and eyebrow follows label. Setting code to none ships no code styles."
     },
     {
       "key": "typography.weightRoles",

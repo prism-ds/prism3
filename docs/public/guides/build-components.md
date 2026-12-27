@@ -27,7 +27,7 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#8ffacb86 -->
 
-- builds any set the chosen one contains first, such as the icon and focus ring inside a button;
+- builds any set the chosen one contains first, such as the icon and focus ring inside a button, and Scrim before Dialog, whose examples are drawn on one;
 - creates the set's page if the file does not have it, and switches Figma to that page;
 - builds the set, its properties and its prototype interactions;
 - adds the page header and the labels beside the set;

@@ -117,7 +117,9 @@ Two smaller traps worth inheriting rather than rediscovering:
   against `^[a-z][a-z0-9-]*$`), and its **Modes**
   (`src/domains/brand.ts`). Personality words have no control here (#6715): a brand file may still carry them, and each
   setting a word fills says so on its own control (#6062). Light is always generated. Dark, High contrast light, High contrast
-  dark and Wireframe are each a checkbox, and the brand can add custom modes. The checked modes
+  dark and Wireframe are each a checkbox. **Brands in this file** lists the main brand, then a row per added brand with its
+  name and **Remove**; **Add a brand** copies the main brand's Light (`src/state/file-brands.ts`, docs/47 §4.12). The top
+  bar's **Add a brand…** is the way in from a design.md or a scan. The checked modes
   set the preview's mode selector (`MODE_ROWS`, `src/state/brand-input.ts`).
 - ✅ **Export**, a rail area since #2909, is one list (#5484 Q-EX1 A): a card for each reader and a row for
   each download. **shadcn/ui theme**, **Tailwind theme** and **Token files** are for a developer; then **Brand brief** (the
@@ -331,7 +333,7 @@ user asks for reduced motion, each `duration-` utility holds the preset's reduce
 `--motion-duration-<preset>` and `--motion-duration-<preset>-exit` on `:root`, and a
 `@media (prefers-reduced-motion: reduce)` rule sets them to the reduced values. Neither pair carries the preset's delay.
 
-The registry item carries rules beyond shadcn's own variables, for focus, the destructive Button and text in the brand's
+The registry item carries rules beyond shadcn's own variables, for focus, solid Buttons and text in the brand's
 colors. The plain `out/shadcn/<brand>.css` carries none of them. The item's `docs` field points here.
 
 *Focus.* Stock shadcn/ui draws the focus outline (`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at
@@ -339,16 +341,27 @@ colors. The plain `out/shadcn/<brand>.css` carries none of them. The item's `doc
 `destructive` at 20%, or 40% in dark, about 1.3:1 and 1.6:1. The rules draw all of them at the full `--ring`, 4.5:1 or more
 on the hosted brands. The ring takes several forms: `focus-visible:` (Button, Input, Select, Checkbox, Switch, Badge, Tabs,
 Textarea and others), the Slider thumb, the Calendar and its focused day, the Input OTP slot, `focus-within:` (Combobox,
-Attachment), Input Group and Bubble, and in nova also a Field drawn as a card, Code Block, Questionnaire and Trace. A ring on
-an invalid field keeps its stock `destructive` color. Where a brand's primary sits within 30 degrees of hue of its
-destructive color, `--ring` comes from its info palette instead (#4604), so a focused Cancel under a red Delete never reads
-as a second warning.
+Attachment), Input Group and Bubble, and in nova also a Field drawn as a card, Code Block, Questionnaire and Trace. Where a brand's
+primary sits within 30 degrees of hue of its destructive color, `--ring` comes from its info palette instead (#4604), so a
+focused Cancel under a red Delete never reads as a second warning.
+
+*A field with an error.* Stock shadcn/ui gives it a faint red ring, about 1.3:1 in light and 1.5:1 in dark, and in nova the ring is
+the same whether or not you are in the field. The rules leave that ring at rest and draw it at full strength when the field has focus:
+`--destructive` in light, and in dark the lighter red that error text uses, since `--destructive` is too close to the
+resting ring there. It is 4:1 or more against the page and 3:1 or more against the resting ring on the hosted brands. It covers every
+stock field, and the ones drawn by a wrapper: Combobox, Input Group, Input OTP, a Field drawn as a card and Questionnaire.
+
+*Solid Buttons, hovered.* Stock shadcn/ui fades the fill, and the label fades with it: down to 3.3:1 in nova and 3.9:1 in
+`new-york-v4`. The rules draw the default Button of both styles and the `new-york-v4` destructive Button in the brand's own hover
+fill instead: 5.5:1 or more on the hosted brands, in light and dark. The destructive Button's label is `--destructive-foreground` there, so with
+a red brand in dark it turns dark on hover. The fill stays as it is where a brand's own hover color
+would take the label under 4.5:1.
 
 *Destructive Button.* nova draws it as red text on a pale tint of the same red, 4.0:1 in light and 3.2:1 in dark. The rules
 draw it solid, with `--destructive-foreground` on `--destructive`, as Prism3's own destructive button is: 4.56:1 or more on the hosted
-brands. It hovers in the brand's own hover fill, or keeps its fill where the label would drop under 4.5:1. To keep nova's tint on one button, give it its own classes, such as
+brands. It hovers like the other solid Buttons. To keep nova's tint on one button, give it its own classes, such as
 `className="bg-destructive/15 text-foreground"`: the rule reaches only the stock ones. The `new-york-v4` Button is already
-solid, so only its focus ring changes.
+solid, so only its hover and its focus ring change.
 
 *Links and errors.* `--primary` and `--destructive` are fills under a label, and as text on the page they are too faint:
 3.9:1 in dark on the hosted brands, and under 4.5:1 in light too with a vivid primary. Both themes give `text-primary` and
@@ -356,17 +369,20 @@ solid, so only its focus ring changes.
 `border-*` and `ring-*` keep the fill. So a link button, a form error, an Alert, a menu's Delete item and nova's destructive
 Badge read at 4.6:1 or more in light and 5.4:1 or more in dark, with no edit to a component. The exception is a surface that
 inverts the button's colors, such as `bg-primary-foreground text-primary`: there, set the text with `text-(--primary)`.
-A theme for a brand with no Dark mode leaves the project's own dark mode alone: with `.dark` on, links, errors and the
-destructive Button are drawn in the project's colors.
+A theme for a brand with no Dark mode leaves the project's own dark mode alone: with `.dark` on, links, errors and solid
+Buttons are drawn in the project's colors.
 
-One kind of stock class still draws text under 4.5:1: a solid Button fades its fill when hovered, and the label fades with
-it. Measured on the three hosted brands, in light:
+Some stock classes still draw text under 4.5:1. A Badge that is a link, and a Bubble that is a button or a link, fade their fill
+when hovered. Lowest measured on the example brands:
 
-| Component | Style | Stock class | Measured | Edit | After the edit |
-|---|---|---|---|---|---|
-| Button, default variant, hovered | nova | `hover:bg-primary/80` | 3.30–4.59:1 | remove it | 4.55:1 or more |
-| Button, default variant, hovered | `new-york-v4` | `hover:bg-primary/90` | 3.89–5.62:1 | remove it | 4.55:1 or more |
-| Button, `destructive` variant, hovered | `new-york-v4` | `hover:bg-destructive/90` | 3.91–4.83:1 | remove it | 4.56:1 or more |
+| Component, hovered | Style | Stock class | Light | Dark | Edit | After the edit |
+|---|---|---|---|---|---|---|
+| Badge as a link, default | nova | `[a]:hover:bg-primary/80` | 3.30:1 | 3.62:1 | remove it | 4.55:1 or more |
+| Badge as a link, default | `new-york-v4` | `[a&]:hover:bg-primary/90` | 3.89:1 | 4.32:1 | remove it | 4.55:1 or more |
+| Badge as a link, `destructive` | nova | `[a]:hover:bg-destructive/20` | 3.92:1 | 6.37:1 | remove it | 4.69:1 or more |
+| Badge as a link, `destructive` | `new-york-v4` | `[a&]:hover:bg-destructive/90` | 3.91:1 | 5.26:1 | remove it | 4.56:1 or more |
+| Bubble as a button, default | both | `[&>[data-slot=bubble-content]:is(button,a):hover]:bg-primary/80` | 3.30:1 | 3.62:1 | remove it | 4.55:1 or more |
+| Bubble as a button, `destructive` | both | `[&>[data-slot=bubble-content]:is(button,a):hover]:bg-destructive/20` | 3.92:1 | 5.55:1 | remove it | 4.69:1 or more |
 
 Only some of the engine's `.ts` files are actually imported by that bundle, so the script names the
 others as exclusions rather than naming the imported ones as inclusions. That direction is the point: a new

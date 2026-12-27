@@ -44,9 +44,10 @@
  * Darken ref-legacy's light `muted` and it fails `ref-legacy light: muted-foreground on muted … — BELOW ACCEPTED 3.77` by name.
  * Delete the ring rule from `shadcnBaseCss` (`web-themes.ts`) and it fails `<brand> <mode>: ring/50 <form> on
  * background … < 3` by name, for every form in every brand; drop one form from `SHADCN_RING_FORMS` and it fails that
- * form's rows alone (`prism3 light: ring/50 slider on background 2.81 < 3`). Drop the rule's invalid exclusion and it
- * fails `<brand> <mode>: an invalid field lost its destructive/20 ring with the rule …` by name. Lower
- * `KNOWN`'s floor in a commit (4.22 → 4.00) and its `lowered.from` to a number the base never held, and it fails `ref-legacy dark: muted-foreground on input/30 over background … —
+ * form's rows alone (`prism3 light: ring/50 slider on background 2.81 < 3`). Delete the primary hover rule and it fails
+ * `prism3 light: base-nova default button, label hovered 3.38 < 4.5` by name; delete the invalid ring rule and it fails `prism3
+ * light: invalid field, focus ring on background 1.31 < 3`, or its dark twin and it fails `prism3 dark: invalid field, focus ring
+ * against its resting ring on background 2.49 < 3`. Lower `KNOWN`'s floor in a commit (4.22 → 4.00) and its `lowered.from` to a number the base never held, and it fails `ref-legacy dark: muted-foreground on input/30 over background … —
  * FLOOR LOWERED KNOWN: floor 4, the base's floor …` by name (#4587); `test.ts` holds `judgeBelowFloor`'s other arms. Run it with no base ref (`GITHUB_BASE_REF`
  * naming a branch that does not exist) and it fails `no base ref — the floor-against-base arm CANNOT RUN …`.
  */
@@ -111,8 +112,7 @@ const WCAG: Record<Kind, number> = { 'text': 4.5, 'non-text': 3 };
  *     Its ink is not typed here: it is the `--tw-ring-color` Chromium computes on the probe in its focused or active
  *     state, under `STOCK_UTILITIES` plus the emitted registry item's own `css`. So each row measures whatever the
  *     registry item's rule (`emit-shadcn.ts`, decision A, extended to every form on #4575) actually does to that form,
- *     and dropping a form from the rule fails that form's rows here. Two more probes hold the rule off an invalid
- *     field, flagged on the element or on a field inside it: its ring stays the stock `destructive` at 20%.
+ *     and dropping a form from the rule fails that form's rows here. An invalid field has rows of its own (`INVALID_PROBES`).
  *     The forms are the ones pinned per style in `schema/shadcn-classes.json` (#5989), and `uncoveredRings` fails by name
  *     on a pinned form no probe carries. The destructive Button and Badge fade `ring-destructive` instead (#5988).
  *   · `muted-foreground` on `input/30` over `background` — the dark field's placeholder over `dark:bg-input/30`, so dark
@@ -145,18 +145,38 @@ export const RING_PROBES: Readonly<Record<string, RingProbe>> = {
 /** The alpha each probe's stock classes paint its ring at: the premise that the rule has something to undo. */
 const STOCK_ALPHA = (form: string, mode: Mode): number => (form === 'destructive' ? { light: 0.2, dark: 0.4 }[mode] : 0.5);
 /** The faded focus rings a style's components carry that no probe above draws: `UNPROBED RING <style> <class> (<components>)`.
- *  A class for an invalid field is not a focus ring; the rule leaves those alone. */
+ *  A class for an invalid field is `uncoveredInvalid`'s. */
 export const uncoveredRings = (pin: ShadcnClasses, probes: Readonly<Record<string, RingProbe>> = RING_PROBES): string[] => {
   const drawn = new Set(Object.values(probes).flatMap((p) => [...p.html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1]!.split(/\s+/))));
   return Object.entries(pin.styles).flatMap(([style, { tokens }]) => Object.entries(tokens)
     .filter(([t]) => /(?:^|:)ring-(?:ring|destructive)\/\d+$/.test(t) && !/invalid/.test(t) && !drawn.has(t))
     .map(([t, used]) => `UNPROBED RING ${style} ${t} (${used.join(', ')}) — add its probe to RING_PROBES and its selector to SHADCN_RING_FORMS`));
 };
-/** Invalid fields, whose stock ring is `destructive` at 20% and must stay so under the rule: flagged on the field itself
- *  (Input, `aria-invalid:`) and on a field inside a wrapper (Combobox, `has-aria-invalid:`). */
-export const INVALID_PROBES: Readonly<Record<string, RingProbe>> = {
-  'invalid field': { html: '<input id="p" aria-invalid="true" class="focus-visible:ring-ring/50 aria-invalid:ring-destructive/20">', focus: '#p', read: '#p' },
-  'invalid field inside a wrapper': { html: '<div id="p" class="focus-within:ring-ring/50 has-aria-invalid:ring-destructive/20"><input id="f" aria-invalid="true"></div>', focus: '#f', read: '#p' },
+/**
+ * INVALID FIELDS (#6164; owner decision 2026-12-27 A). At rest a field with an error keeps stock's faint `destructive` ring,
+ * 20% in light and 40% in dark. When you are in it the ring is red at full strength: 3:1 on every ground, and 3:1 from the
+ * resting ring over the same ground, which is what makes focus visible in nova, where the field wears that ring at rest.
+ * An `unringed` one wears no invalid ring at rest.
+ */
+type InvalidProbe = RingProbe & { unringed?: true };
+const OTP_SLOT = '<div id="p" data-active="true" aria-invalid="true" class="data-[active=true]:ring-ring/50 data-[active=true]:aria-invalid:ring-destructive/20 dark:data-[active=true]:aria-invalid:ring-destructive/40">1</div>';
+export const INVALID_PROBES: Readonly<Record<string, InvalidProbe>> = {
+  'field': { html: '<input id="p" aria-invalid="true" class="focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40">', focus: '#p', read: '#p' },
+  'checkbox': { html: '<button id="p" role="checkbox" aria-invalid="true" class="focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40"></button>', focus: '#p', read: '#p' },
+  'Combobox': { html: '<div id="p" class="focus-within:ring-ring/50 has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40"><input id="f" aria-invalid="true"></div>', focus: '#f', read: '#p' },
+  'Input Group new-york-v4': { html: '<div id="p" class="has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:ring-destructive/20 dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40"><input id="f" data-slot="input-group-control" aria-invalid="true"></div>', focus: '#f', read: '#p' },
+  'Input Group nova': { html: '<div id="p" class="has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-ring/50 has-[[data-slot][aria-invalid=true]]:[&:not(:has([popover]_[data-slot][aria-invalid=true]))]:ring-destructive/20 dark:has-[[data-slot][aria-invalid=true]]:[&:not(:has([popover]_[data-slot][aria-invalid=true]))]:ring-destructive/40"><input id="f" data-slot="input-group-control" aria-invalid="true"></div>', focus: '#f', read: '#p' },
+  'Switch new-york-v4': { html: '<button id="p" role="switch" aria-invalid="true" class="focus-visible:ring-ring/50"></button>', focus: '#p', read: '#p', unringed: true },
+  'Input OTP slot': { html: OTP_SLOT, read: '#p', unringed: true },
+  'Field drawn as a card': { html: '<label id="p" class="has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50"><div data-slot="field"><input id="f" aria-invalid="true"></div></label>', focus: '#f', read: '#p', unringed: true },
+  'Questionnaire choice': { html: '<label id="p" class="has-[>input:focus-visible]:ring-ring/50"><input id="f" aria-invalid="true"></label>', focus: '#f', read: '#p', unringed: true },
+};
+/** An invalid ring class a style's components carry that no probe above draws, by name. */
+export const uncoveredInvalid = (pin: ShadcnClasses, probes: Readonly<Record<string, RingProbe>> = INVALID_PROBES): string[] => {
+  const drawn = new Set(Object.values(probes).flatMap((p) => [...p.html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1]!.split(/\s+/))));
+  return Object.entries(pin.styles).flatMap(([style, { tokens }]) => Object.entries(tokens)
+    .filter(([t]) => /invalid.*:ring-destructive\/\d+$/.test(t) && !drawn.has(t))
+    .map(([t, used]) => `UNPROBED INVALID RING ${style} ${t} (${used.join(', ')}) — add its probe to INVALID_PROBES and its selector to SHADCN_INVALID_RING_FORMS`));
 };
 export const FADED: readonly Faded[] = [
   ...Object.keys(RING_PROBES).flatMap((form) => ['background', 'card', 'muted', 'sidebar'].map((g): Faded => ({ ink: `ring/50 ${form}`,
@@ -207,13 +227,13 @@ export const textUses = (pin: ShadcnClasses): Readonly<Record<string, TextUse>> 
 export const RADIO_PROBE = '<button id="p" role="radio" class="text-primary">x</button>';
 
 /**
- * THE DESTRUCTIVE BUTTON (#5988), drawn from each pinned style's own class attribute with the registry item's `css` applied.
- * Its label holds 4.5:1 at rest and hovered on every ground, and its focus border 3:1.
- *   · nova: solid, as Prism3's destructive button is. The fill is held to the emitted roles too, at rest and hovered, so
- *     a rule that reached the Button with another color fails by name. Hovered, it is `fill.hover` wherever that role carries
- *     the label at 4.5:1, by this file's own ratio, and `fill.rest` where it doesn't.
- *   · `new-york-v4`: the stock solid button, which no rule here changes; `UNCHANGED` holds it to what stock paints. Its
- *     stock hover fades the fill to 90% (3.9:1 in light), as every stock solid button's does; that is not this rule's.
+ * THE SOLID BUTTONS (#5988, #6071; owner decision 2026-12-27 A), drawn from each pinned style's own class attribute with the
+ * registry item's `css` applied: the default and the destructive Button of every style. Each label holds 4.5:1 at rest and
+ * hovered on every ground. The hovered fill is held to the emitted role, so a fade, or a rule that reached the Button with
+ * another color, fails by name: `fill.hover` wherever that role carries the label at 4.5:1, by this file's own ratio, and
+ * `fill.rest` where it doesn't, which no committed brand may need (`KEEPS ITS REST FILL`).
+ *   · nova's destructive Button is also held at rest: solid, as Prism3's destructive button is, with a 3:1 focus border.
+ *   · Every other one is stock's at rest, and `UNCHANGED` holds it to what stock paints there.
  */
 export const buttonHtml = (classes: string): string => `<button id="p" class="${classes}">Delete</button>`;
 
@@ -393,10 +413,13 @@ export const baseFloors = (): { floors: Record<string, number>; label: string } 
 };
 
 /** #5992: brands no committed example stands in for, built in memory and measured beside them: a hot pink primary, whose
- *  button takes a black label and whose fill is 4.39:1 as text on the page in light, a yellow and a near-black. */
+ *  button takes a black label and whose fill is 4.39:1 as text on the page in light, a yellow and a near-black. `own-hover`
+ *  (#6071) sets a pale hover color of its own, which its white label can't be read on, so its button keeps its rest fill. `red`
+ *  has a pale red delete button with a dark label in dark, where the older style's label is stock's white. */
 const MADE_UP: Readonly<Record<string, { l: number; c: number; h: number }>> = {
-  vivid: { l: 0.62, c: 0.27, h: 350 }, bright: { l: 0.88, c: 0.18, h: 98 }, deep: { l: 0.24, c: 0.06, h: 265 },
+  vivid: { l: 0.62, c: 0.27, h: 350 }, bright: { l: 0.88, c: 0.18, h: 98 }, deep: { l: 0.24, c: 0.06, h: 265 }, 'own-hover': { l: 0.45, c: 0.15, h: 265 }, red: { l: 0.55, c: 0.2, h: 25 },
 };
+const PALE_HOVER = { 'interactive.primary.fill.hover': { palette: 'primary', step: '300' } };
 
 /** The engine's own floor for `role` in `mode`, from the brand's full tree. */
 const engineMin = (tree: Record<string, unknown>, role: string, mode: string): number => {
@@ -465,17 +488,19 @@ if (isEntry(import.meta.url)) {
     const map = join(OUT, `${s.brand}.brands.json`);
     if (existsSync(map)) for (const b of (JSON.parse(readFileSync(map, 'utf8')) as Array<{ name: string; modes: Record<Mode, string> }>).slice(1)) samples.push({ ...s, brand: `${s.brand} ${b.name}`, on: b.name, modeOf: b.modes });
   }
+  let kept = 0;
   if (!samples.some((s) => s.on === 'brand-b')) failures.push('premise: Brand B is not among the brands measured');
   for (const [brand, primary] of Object.entries(MADE_UP)) {
-    const { tree } = buildTree(brandTheme({ id: brand, primary, neutral: { hue: 260, chroma: 0.01 } }));
+    const { tree } = buildTree(brandTheme({ id: brand, primary, neutral: { hue: 260, chroma: 0.01 }, ...(brand === 'own-hover' ? { overrides: { light: PALE_HOVER, dark: PALE_HOVER } } : {}) }));
     const h = webThemeHandoff(tree, brand);
     samples.push({ brand, modeOf: OWN, tree: Object.values(tree)[0] as Record<string, unknown>, css: shadcnCss(h), item: shadcnRegistryItem(h) as RegistryItem });
   }
   const pin = readClasses();
-  failures.push(...uncoveredRings(pin), ...readmeSizes(pin, readFileSync(join(REPO, 'apps/studio/README.md'), 'utf8')));
-  const button = Object.entries(pin.styles).map(([style, c]) => [style, buttonHtml(c.button.variant.destructive!)] as const);
+  failures.push(...uncoveredRings(pin), ...uncoveredInvalid(pin), ...readmeSizes(pin, readFileSync(join(REPO, 'apps/studio/README.md'), 'utf8')));
+  const button = Object.entries(pin.styles).flatMap(([style, c]) => ([['default', 'primary'], ['destructive', 'destructive']] as const)
+    .map(([variant, color]) => ({ style, variant, color, html: buttonHtml(c.button.variant[variant]!), redrawn: NOVA.test(style) && variant === 'destructive' })));
   const uses = Object.entries(textUses(pin));
-  const markup = [...Object.values(RING_PROBES), ...Object.values(INVALID_PROBES), ...uses.map(([, u]) => u)].map((p) => p.html).concat(button.map(([, h]) => h), RADIO_PROBE);
+  const markup = [...Object.values(RING_PROBES), ...Object.values(INVALID_PROBES), ...uses.map(([, u]) => u)].map((p) => p.html).concat(button.map((b) => b.html), RADIO_PROBE);
   const STOCK = await stockCss(markup);
   for (const { brand, on, modeOf, tree, css, item } of samples) {
     const page = await openShadcnPage(css, on);
@@ -492,12 +517,25 @@ if (isEntry(import.meta.url)) {
           if (!a || Math.abs(a[3] - want * 255) > 2) failures.push(`${brand} ${mode}: premise — the stock ring/50 ${form} probe painted alpha ${a?.[3]}, not ${want * 100}%`);
           ring[form] = (await page.ringColor(mode, withRule, probe)).value || 'transparent';
         }
-        // An invalid field keeps the stock destructive ring at 20%, with and without the rule.
+        // An invalid field: stock's faint ring at rest, whatever the rules do, and red at full strength when you are in it.
+        const RESTING = `color-mix(in oklab, var(--destructive) ${{ light: 20, dark: 40 }[mode]}%, transparent)`;
         for (const [what, probe] of Object.entries(INVALID_PROBES)) {
-          for (const [css, label] of [[STOCK, 'stock'], [withRule, 'with the rule']] as const) {
-            const v = (await page.ringColor(mode, css, probe)).value || 'transparent';
-            const [got, want] = await page.read(mode, [v, 'color-mix(in oklab, var(--destructive) 20%, transparent)']);
-            if (!got || !want || got.some((c, i) => Math.abs(c - want[i]!) > 2)) failures.push(`${brand} ${mode}: an ${what} lost its destructive/20 ring ${label} (painted ${got?.join(',')}, not ${want?.join(',')})`);
+          const name = `${brand} ${mode}: invalid ${what}`;
+          if (!probe.unringed) {
+            const [stock, got, want] = await page.read(mode, [(await page.ringColor(mode, STOCK, probe)).value || 'transparent',
+              (await page.ringColor(mode, withRule, { html: probe.html, read: probe.read })).value || 'transparent', RESTING]);
+            const off = (c: Rgba): boolean => c.some((v, i) => Math.abs(v - want![i]!) > 2);
+            if (off(stock!)) failures.push(`${name}: premise — stock painted the ring ${stock!.join(',')} in focus, not the resting ${want!.join(',')}`);
+            if (off(got!)) failures.push(`${name} lost its faint resting ring (painted ${got!.join(',')}, not ${want!.join(',')})`);
+          }
+          const ringed = (await page.ringColor(mode, withRule, probe)).value || 'transparent';
+          for (const g of ['background', 'card', 'popover', 'muted', 'sidebar']) {
+            const [on, resting] = await page.over(mode, [[ringed, `var(--${g})`], [RESTING, `var(--${g})`]]);
+            measured += 2;
+            const [r, apart] = [wcagRatio(on!.ink, on!.ground), wcagRatio(on!.ink, resting!.ink)];
+            if (r < WCAG['non-text']) failures.push(`${name}, focus ring on ${g} ${floor2(r)} < ${WCAG['non-text']}`);
+            if (apart < WCAG['non-text']) failures.push(`${name}, focus ring against its resting ring on ${g} ${floor2(apart)} < ${WCAG['non-text']}`);
+            if (!(on!.ink[0] > on!.ink[1] && on!.ink[0] > on!.ink[2])) failures.push(`${name}, focus ring painted rgb(${on!.ink.slice(0, 3).join(', ')}), not a red`);
           }
         }
         /** Whether an opaque painted color is the role's emitted one, within a rounding step. */
@@ -514,33 +552,35 @@ if (isEntry(import.meta.url)) {
         }
         const [dot] = await page.over(mode, [[(await page.drawn(mode, withRule, { html: RADIO_PROBE, read: '#p' })).color, 'var(--background)']]);
         if (!painted(dot!.ink, 'color.interactive.primary.fill.rest', mode)) failures.push(`${brand} ${mode}: new-york-v4 radio, the dot's edge painted rgb(${dot!.ink.slice(0, 3).join(', ')}), not its fill`);
-        // The destructive Button of each pinned style, at rest, hovered and focused.
+        // The solid Buttons of each pinned style, at rest, hovered and focused.
         const paint = async (css: string, html: string, state?: 'hover' | 'focus') => {
           const d = await page.drawn(mode, css, { html, read: '#p' }, state);
           return page.over(mode, [[d.color, d.background, 'var(--background)'], [d.border, 'var(--background)']]);
         };
-        for (const [style, html] of button) {
-          const name = `${brand} ${mode}: ${style} destructive button`;
+        for (const { style, variant, color, html, redrawn } of button) {
+          const name = `${brand} ${mode}: ${style} ${variant} button`;
           const need = (what: string, { ink, ground }: { ink: Rgba; ground: Rgba }, floor: number): void => {
             measured++;
             const r = wcagRatio(ink, ground);
             if (r < floor) failures.push(`${name}, ${what} ${floor2(r)} < ${floor}`);
           };
-          const [rest] = await paint(withRule, html), [, border] = await paint(withRule, html, 'focus');
+          const holds = (what: string, got: Rgba, role: string): void => {
+            if (!painted(got, `color.interactive.${color}.${role}`, mode)) failures.push(`${name}, ${what} painted rgb(${got.slice(0, 3).join(', ')}), not ${role}`);
+          };
+          const [rest] = await paint(withRule, html), [hover] = await paint(withRule, html, 'hover');
           need('label at rest', rest!, 4.5);
-          need('focus border', border!, 3);
-          if (NOVA.test(style)) {
-            const [hover] = await paint(withRule, html, 'hover');
-            need('label hovered', hover!, 4.5);
-            const role = (r: string): number[] => hexOf(tree, `color.interactive.destructive.${r}`, modeOf[mode]);
-            const hovered = wcagRatio(role('fill.hover'), role('on-fill')) >= 4.5 ? 'fill.hover' : 'fill.rest';
-            for (const [what, got, role] of [['fill at rest', rest!, 'fill.rest'], ['fill hovered', hover!, hovered]] as const) {
-              if (!painted(got.ground, `color.interactive.destructive.${role}`, mode)) failures.push(`${name}, ${what} painted rgb(${got.ground.slice(0, 3).join(', ')}), not ${role}`);
-            }
-          } else {
+          need('label hovered', hover!, 4.5);
+          const of = (r: string): number[] => hexOf(tree, `color.interactive.${color}.${r}`, modeOf[mode]);
+          const carries = wcagRatio(of('fill.hover'), of('on-fill')) >= 4.5;
+          if (!carries && !(brand in MADE_UP)) failures.push(`${name} KEEPS ITS REST FILL hovered: the brand's own hover fill can't carry the label`);
+          if (!carries) kept++;
+          holds('fill hovered', hover!.ground, carries ? 'fill.hover' : 'fill.rest');
+          if (redrawn) holds('fill at rest', rest!.ground, 'fill.rest');
+          else {
             const [stock] = await paint(STOCK, html);
             if (JSON.stringify(stock) !== JSON.stringify(rest)) failures.push(`${name}, UNCHANGED at rest: the rules moved it (${JSON.stringify(stock)} → ${JSON.stringify(rest)})`);
           }
+          if (variant === 'destructive') need('focus border', (await paint(withRule, html, 'focus'))[1]!, 3);
         }
         const rows: Array<{ ink: string; ground: string; kind: Kind; role: string; css: readonly [string, string, string?] }> = [
           ...PAIRS.map(([ink, ground, kind]) => ({ ink, ground, kind, role: ink, css: [`var(--${ink})`, `var(--${ground})`] as const })),
@@ -567,6 +607,26 @@ if (isEntry(import.meta.url)) {
       }
     } finally { await page.close(); }
   }
+  if (!kept) failures.push('premise: no measured button has a hover fill its label can\'t sit on, so keeping the rest fill is untested');
+  // A BRAND THAT KEEPS ITS EXACT COLOR (#5976, #6071): its Button component and a link drawn with `buttonVariants()`, which has
+  // no `data-slot`, wear different fills, and each hovers in its own.
+  {
+    const { tree } = buildTree(brandTheme({ id: 'exact', primary: '#fff516', neutral: { hue: 260, chroma: 0.01 }, exactBrandColor: true }));
+    const h = webThemeHandoff(tree, 'exact'), page = await openShadcnPage(shadcnCss(h));
+    const drawn = Object.entries(pin.styles).flatMap(([style, c]) => ([['Button', 'fill.hover'], ['buttonVariants link', 'selected-fill.hover']] as const)
+      .map(([what, role]) => ({ name: `${style} ${what}`, role, html: buttonHtml(c.button.variant.default!).replace('<button', what === 'Button' ? '<button data-slot="button"' : '<button') })));
+    const css = await installedCss(drawn.map((d) => d.html), shadcnRegistryItem(h) as RegistryItem);
+    try {
+      for (const mode of ['light', 'dark'] as const) for (const { name, role, html } of drawn) {
+        const d = await page.drawn(mode, css, { html, read: '#p' }, 'hover');
+        const [{ ink, ground }] = await page.over(mode, [[d.color, d.background, 'var(--background)']]) as [{ ink: Rgba; ground: Rgba }];
+        measured++;
+        const want = hexOf(Object.values(tree)[0] as Record<string, unknown>, `color.interactive.primary.${role}`, mode), r = wcagRatio(ink, ground);
+        if (r < 4.5) failures.push(`exact color ${mode}: ${name}, label hovered ${floor2(r)} < 4.5`);
+        if (want.some((c, i) => Math.abs(c - ground[i]!) > 1)) failures.push(`exact color ${mode}: ${name}, fill hovered painted rgb(${ground.slice(0, 3).join(', ')}), not ${role}`);
+      }
+    } finally { await page.close(); }
+  }
   // A LIGHT-ONLY THEME IN A PROJECT WITH ITS OWN DARK (#6079 review): the project keeps its dark colors, so links, error text
   // and the destructive Button must paint there exactly what stock paints with them.
   {
@@ -575,7 +635,7 @@ if (isEntry(import.meta.url)) {
     const withRule = `${await installedCss(markup, shadcnRegistryItem(h) as RegistryItem)}\n${PROJECT_DARK}`;
     try {
       const own = uses.filter(([, u]) => u.role).map(([use, u]) => [use, u.html, undefined] as const);
-      const buttons = button.filter(([s]) => NOVA.test(s)).flatMap(([s, html]) => ([undefined, 'hover'] as const).map((state) => [`${s} destructive button${state ? ', hovered' : ''}`, html, state] as const));
+      const buttons = button.flatMap(({ style, variant, html }) => ([undefined, 'hover'] as const).map((state) => [`${style} ${variant} button${state ? ', hovered' : ''}`, html, state] as const));
       for (const [what, html, state] of [...own, ...buttons]) {
         const [stock, got] = [await page.drawn('dark', STOCK, { html, read: '#p' }, state), await page.drawn('dark', withRule, { html, read: '#p' }, state)];
         if (stock.color !== got.color || stock.background !== got.background) failures.push(`light-only theme in a project's own dark: ${what} painted ${got.color} on ${got.background}, not the project's ${stock.color} on ${stock.background}`);
@@ -596,5 +656,5 @@ if (isEntry(import.meta.url)) {
     process.exit(1);
   }
   console.log(`✓ shadcn contrast — ${measured} pairs measured in Chromium over ${samples.length} brands × 2 modes (${Object.keys(MADE_UP).length} made up) (${PAIRS.length} pairs each, plus ${FADED.length} faded by a stock class: ` +
-    `${Object.keys(RING_PROBES).length} stock forms of the faded ring with the registry item's rule, every form ${Object.keys(pin.styles).join(', ')} use; each style's destructive button; ${Object.keys(INVALID_PROBES).length} invalid fields left destructive); ${uses.length} stock uses of text in a fill's color; ${known.length} known (owner decision 2026-11-24 C), ${accepted.length} accepted as a legacy fixture (owner decision 2026-11-19 A), 0 failing.`);
+    `${Object.keys(RING_PROBES).length} stock forms of the faded ring with the registry item's rule, every form ${Object.keys(pin.styles).join(', ')} use; each style's default and destructive button, at rest and hovered; ${Object.keys(INVALID_PROBES).length} invalid fields, red at full strength in focus); ${uses.length} stock uses of text in a fill's color; ${known.length} known (owner decision 2026-11-24 C), ${accepted.length} accepted as a legacy fixture (owner decision 2026-11-19 A), 0 failing.`);
 }
