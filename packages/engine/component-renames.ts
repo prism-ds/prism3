@@ -354,6 +354,8 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // The same for List.Item's text: the nested Title's own `title text` shows in the item's panel instead (Q-TR3 A).
   { def: 'list-item', kind: 'property', property: 'label', issue: 2456 },
   { def: 'list-item', kind: 'property', property: 'text', issue: 2456 },   // its name before #3554
+  // And Banner's title, edited on the nested Title's layer as Toast's message is (Q-TR7 A).
+  { def: 'banner', kind: 'property', property: '↳ title text', issue: 2456 },
 ];
 
 /**

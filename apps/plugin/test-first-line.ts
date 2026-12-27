@@ -19,7 +19,7 @@
  * `first line through a nest (<executor>)`; its column lookup dropped → the same; the pad put on the column →
  * `title off (<executor>)`; the kept-ids check dropped → `update/hand edit kept`; the snapshot's TEXT layers dropped →
  * `snapshot reads as live` and `update/file built before`; Toast's message back to a text of its own → `toast/drawn`;
- * the nested Title not following List item's size, or nested bold → `list item/drawn`; `itemEditsHeld` answering none →
+ * the nested Title not following List item's size, or nested bold → `list item/drawn`; `editsHeld` answering none →
  * `list item/edited in List`.
  *
  * Run: `npx tsx apps/plugin/test-first-line.ts`
@@ -426,7 +426,7 @@ const stampBefore = (f: File, set: Node): void => { for (const m of set.children
   }
   // EDITED BY HAND ON AN ITEM INSIDE THE LIST SET. The text layer the item inherits is the one List item's update takes away, so
   // List item waits, the run names the List variant, and the words stay. Expected: nothing in List item is written, however
-  // often it runs, until the text is reset. Mutation: `itemEditsHeld` not asked in the check and the apply → `edited in List`.
+  // often it runs, until the text is reset. Mutation: `editsHeld` not asked in the check and the apply → `edited in List`.
   const textOf = (f: File, n = 0): Node => ((at((f.set('list').children as Node[])[n], 'items', 'item1')!.findAll as (p: (x: Node) => boolean) => Node[])((x) => x.type === 'TEXT' && x.name === 'label'))[0];
   const titledIn = (f: File): number => (f.set('list-item').children as Node[]).filter((m) => at(m, 'textCell', 'title')).length;
   for (const [what, write, reads, undo] of [
