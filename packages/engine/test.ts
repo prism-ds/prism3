@@ -7771,7 +7771,7 @@ arm: {
     primaryPins: [{ l: 0.7, c: 0.1, h: 200 }] });   // #5534: held, so a real pin list (it goes with the primary into its palette)
   probe.motionPersonality = { ...probe.motionPersonality, tempo: 'snappy', easingRoles: { emphasized: 'calm' } };
   probe.typography = { ...probe.typography, sizes: { display: { '3xl': 96 }, caption: { sm: 12 } },
-    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'Source Serif 4', label: 'IBM Plex Sans', code: 'IBM Plex Mono' },
+    families: { ...probe.typography.families, body: 'Source Serif 4', caption: 'IBM Plex Serif', label: 'IBM Plex Sans', code: 'IBM Plex Mono' },   // caption's own: body's would be what an unnamed one follows (#5997)
     italicDefault: ['display'] };   // #5348: held, so a real list (neither host sets one, or pairs or pins display)
   for (const k of Object.keys(schema.properties)) if (k !== 'personality' && probe[k] === undefined) probe[k] = sentinel(k);
   for (const parent of ['typography', 'motionPersonality'])
@@ -12073,7 +12073,7 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
 
   // THE TIE: label's locked `emphasis` at 800 on Lato (no 800): 700 and 900 are both 100 away; heavier wins. Lato's list is
   // Google Fonts' own. The face was DM Sans, then Roboto: each turned out to ship the weight it was picked for lacking.
-  const tie = tryBrand('w5224-tie', { families: { label: 'Lato' }, weightRoles: { emphasis: 800 } });
+  const tie = tryBrand('w5224-tie', { families: { label: 'Lato', eyebrow: 'Inter' }, weightRoles: { emphasis: 800 } });
   ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.max}'
     && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: Lato has no 800 weight, so label 'emphasis' uses 900, the nearest weight it has ('max' is 900)."]),
     `#5224 tie: 800 on Lato goes to 900, the heavier of 700 and 900 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
@@ -12115,7 +12115,7 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     `#5370 no italic: Manrope (7 weights) and Space Grotesk (5) report upright cuts only (got ${mr?.length}, ${sg?.length}, italic ${[...(mr ?? []), ...(sg ?? [])].filter((c) => c.italic).length})`);
 
   // THE LITERAL: label's `emphasis` (600) on Helvetica (400, 700) moves to 700; with `strong` at 800 no role is 700.
-  const lit = tryBrand('w5224-literal', { families: { label: 'Helvetica' }, weightRoles: { strong: 800 } });
+  const lit = tryBrand('w5224-literal', { families: { label: 'Helvetica', eyebrow: 'Inter' }, weightRoles: { strong: 800 } });
   ok(fw(lit, ['label', 'md', 'emphasis']) === 700
     && JSON.stringify(notesOf(lit)) === JSON.stringify(["typography: Helvetica has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has; no weight role is 700, so the style sets the number."])
     && cutOf(lit, 'Default', 'font/style/label/emphasis') === 'Bold',

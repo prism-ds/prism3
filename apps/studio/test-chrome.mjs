@@ -10054,7 +10054,9 @@ for (const host of ['web', 'figma']) {
     // #5997 (owner decision 2026-12-27, A): a caption with no font of its own follows body, and its Auto says so, with the font,
     // in Light and in a mode with its own body font. BY-NAME MUTATION: the `follows` option dropped in domains/type.ts → here.
     {
-      const pick = (g, v) => hooks.selectOption(page.locator(`[data-p3="family-select"][data-group="${g}"]`), v);
+      // An option that isn't offered is left unpicked, so a missing Auto fails the check below by name and not by a timeout.
+      const offers = (g, v) => page.evaluate(([g, v]) => [...(document.querySelector(`[data-p3="family-select"][data-group="${g}"]`)?.options ?? [])].some((o) => o.value === v), [g, v]);
+      const pick = async (g, v) => { if (await offers(g, v)) await hooks.selectOption(page.locator(`[data-p3="family-select"][data-group="${g}"]`), v); };
       const reads = async (g, t) => {
         await page.waitForFunction(([g, t]) => document.querySelector(`[data-p3="family-select"][data-group="${g}"]`)?.selectedOptions[0]?.textContent === t, [g, t], { timeout: 5000 }).catch(() => {});
         return page.evaluate((g) => document.querySelector(`[data-p3="family-select"][data-group="${g}"]`)?.selectedOptions[0]?.textContent, g);
