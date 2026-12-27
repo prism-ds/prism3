@@ -423,8 +423,8 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
     `panels/on: the file's read names the four sets _Doc-block is built from, all lacking (${JSON.stringify(f?.docBlockLacks)})`);
   const fileSets = { present: (f?.present ?? []) as string[], docBlockLacks: f?.docBlockLacks as string[] | undefined };
   const also = docBlockAlsoOf(catalog, fileSets, queued, true);
-  ok(JSON.stringify(also) === JSON.stringify(['tag', 'divider', 'list-item', 'focus-ring']) && JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item', 'Focus ring']),
-    `panels/on: also builds: Tag, Divider, List Item and the Focus ring Tag nests, which the queue does not hold, in Components' order (${JSON.stringify(also)} → ${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
+  ok(JSON.stringify(also) === JSON.stringify(['tag', 'divider', 'list-item']) && JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item']),
+    `panels/on: also builds: Tag, Divider and List Item, the three the queue does not hold, in Components' order (${JSON.stringify(also)} → ${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
   const order = runOrderOf(fileSets, queued, true);
   ok(JSON.stringify(order) === JSON.stringify(['badge', 'button', 'button-destructive', 'button-group', 'button-neutral', 'link', 'checkbox-group', 'checkbox-row', 'icon']),
     `panels/on: run order: the queued Badge first, then the queue's order (${order.join(', ')})`);
@@ -526,8 +526,8 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
     `some held: the file's read names only the three the file lacks, not the Badge it holds (${JSON.stringify(f?.docBlockLacks)})`);
   const fileSets = { present: (f?.present ?? []) as string[], docBlockLacks: f?.docBlockLacks as string[] | undefined };
   const also = docBlockAlsoOf(catalog, fileSets, ['link'], true);
-  ok(JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item', 'Focus ring', 'Icon']),
-    `some held: also builds: Tag, Divider, List Item, and the Focus ring and Icon they nest, not Badge (${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
+  ok(JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item']),
+    `some held: also builds: Tag, Divider and List Item, not Badge (${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
   const r = await build('link', true);
   const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
   ok(r?.type === 'component-result' && r.completed === true && r.ok === true, `some held: sets/link: completed, clean (${said(r)})`);

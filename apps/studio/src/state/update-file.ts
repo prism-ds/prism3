@@ -105,8 +105,9 @@ export const specRunOf = (f: Pick<FileSets, 'specs'> | null, kept: OutputChoice 
 /** #3308 (Q3308.3 A): USAGE PANELS ON A FIRST RUN. While Documentation has the panels on and the file has no
  *  `_Doc-block`, the run's sets step builds the sets the template is made from first, then the template, so every queued
  *  set gets its panel. These are the ones the queue does not hold, which To add's "Also adds" line names
- *  (`alsoAddsOf`), here in catalog order. Empty with the panels off, with nothing queued, or once the file holds the template (#3311). */
-export const docBlockAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[], panels: boolean): string[] => (panels && queued.length ? templateAlsoOf(catalog, f, queued) : []);
+ *  (`alsoAddsOf`), here in list order, less the sets a queued one nests, which its own row names. Empty with the panels off, with nothing queued, or once the file holds the template (#3311). */
+export const docBlockAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[], panels: boolean): string[] =>
+  (panels && queued.length ? templateAlsoOf(catalog, f, [...queued, ...neededOf(catalog, queued, f?.present ?? []).keys()]) : []);
 /** #6631: every set a build of `_Doc-block` adds that the run doesn't list as its own (`queued`): the ones the template is made
  *  from that the file lacks, and the ones those nest. In Components' list order. A private part is built but never named. */
 export const templateAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[]): string[] => {
