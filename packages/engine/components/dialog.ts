@@ -71,7 +71,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
-import { ESCAPE_ALREADY_USED, LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE, TOAST_OVER_DIALOG } from '../shared-rules';
+import { ESCAPE_ALREADY_USED, LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE, TOAST_CLEARS_FOCUS, TOAST_CLEARS_FOOTER, TOAST_OVER_DIALOG } from '../shared-rules';
 
 export const dialog: ComponentDef = {
   id: 'dialog',
@@ -526,6 +526,7 @@ export const dialog: ComponentDef = {
       'Keep the close button on a standard dialog',
       'Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked',
       'Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels',
+      'Put anything the user must see or act on while the dialog is open in the dialog itself, not in a toast',
       'Let only the body scroll, and keep the footer in view, in a window taller than 480px',
       'Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.',
     ],
@@ -537,6 +538,8 @@ export const dialog: ComponentDef = {
       'Keep the close button at the end edge when the header shows no title and no description, with justify-content: flex-end on the header row: nothing beside the button pushes it there',
       MODAL_LIVE_REGION,
       TOAST_OVER_DIALOG,
+      TOAST_CLEARS_FOOTER,
+      TOAST_CLEARS_FOCUS,
       PANEL_EDGE,
       ESCAPE_ALREADY_USED,
       LONG_WORDS_BREAK,

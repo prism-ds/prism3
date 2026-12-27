@@ -6189,12 +6189,12 @@
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "number formatting — the value text defaults to a percentage through Intl.NumberFormat (\"45%\", \"%45\", \"45 %\"), and a concrete amount (\"45 MB of 100 MB\", \"Step 3 of 5\") is localized with its word order. The value text is never truncated; the label wraps instead."
+          "description": "number formatting — the value text defaults to a percentage through Intl.NumberFormat (\"45%\", \"%45\", \"45 %\"), and a concrete amount (\"45 MB of 100 MB\", \"Step 3 of 5\") is localized with its word order. The value text and the label are never truncated: both wrap."
         },
         {
           "class": "localization",
           "disposition": "UNSUPPORTED",
-          "description": "text expansion — the label wraps rather than truncating, and the value keeps its full text at the end of the header."
+          "description": "text expansion — the label and the value wrap rather than truncating. The value takes up to half the row, less the gap. On a bar each of its lines ends at the end edge, and the label keeps the other half. Beside a ring its lines start beside the ring. In code that is half the row at any width. In Figma it is a fixed width, half of what the bar is built at, so on an instance made much narrower or wider the value text's max width is set by hand."
         },
         {
           "class": "runtime-behavior",
@@ -7748,7 +7748,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "right-to-left — the layout mirrors through logical properties: the close button moves to the start edge and the footer order mirrors; start and end placements swap sides."
+          "description": "right-to-left — the layout mirrors through logical properties: the close button stays at the end edge, which is the left, and the footer order mirrors; start and end placements swap sides."
         },
         {
           "class": "deferred",

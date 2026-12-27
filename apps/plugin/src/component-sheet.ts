@@ -32,7 +32,7 @@
  * all it holds, whether the sheet is still there or not (`put`): it is theirs. The parts stay, as any run leaves them.
  */
 import type { SheetCell, SheetPlan, SheetTable } from './component-sheet-model';
-import { COLUMN_W, SECTION_W, SHEET_PAD, SHEET_W, ensureDocsParts, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
+import { SECTION_W, SHEET_PAD, ensureDocsParts, followWidth, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
 import { panelPrint, printMatches, type PNode, type PanelVariable } from './doc-panel';
 import { placeClear } from './file-components';
 import { facade } from './host-facade';
@@ -131,6 +131,10 @@ export const breakName = (name: string, width: number): string => {
   }).join(' ');
 };
 
+/** This sheet keeps its side column (#4488's Specs sheet), so it's wider than a style guide's (#3928). */
+const COLUMN_W = 400;
+const SHEET_W = SECTION_W + COLUMN_W + 3 * SHEET_PAD;
+
 /** `member`: the variant the measurements are drawn over, and `variable`: one by its id, a library's too. `pause` is offered
  *  after each row and before the measurements, when the host has laid the sheet out. `left` is told, before the failure is
  *  thrown, where a failed draw leaves a sheet somebody changed. */
@@ -155,6 +159,13 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
   let open: { row: PNode; has: string[] } | null = null;
   const api = facade(host, { createFrame: () => add(host.createFrame()), createText: () => add(host.createText()) });
   const k = await kitOf(api, page, miss);
+  // The header and Text parts are a style guide's too, and narrower or wider there: each follows the width it's put at.
+  // Their fonts are loaded first, and one whose fonts won't load is left as built.
+  for (const part of [got.parts.header, got.parts.text]) {
+    if (!part) continue;
+    try { for (const t of part.findAll?.((x) => x.type === 'TEXT') ?? []) await host.loadFontAsync(t.fontName as never); } catch { continue; }
+    followWidth(part);
+  }
   const earlier = sheetsOf(page, plan.component);
   /** Each section people write: the section it's in, and its frame as drawn, until somebody's takes its place. */
   const homes = new Map<string, Home>();
@@ -224,6 +235,7 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
       return i;
     };
     const header = place(got.parts.header, sheet, { Path: plan.path, Here: plan.title, Brand: plan.path.includes(' / ') ? plan.path.split(' / ')[0] : ' ', Title: plan.title, Description: plan.lede });
+    if (header) header.layoutSizingHorizontal = 'FILL';
     // One sheet, so no tabs: a header part that is an instance can hide its row and not lose it.
     const tabs = header?.findAll?.((n) => n.name === 'Tabs')[0];
     if (tabs) tabs.visible = false;
@@ -234,7 +246,11 @@ export const drawSheet = async (host: SheetApi, page: SheetPage, parts: DocsPart
     put(sheet, body); put(body, column); put(body, main);
     k.wide(body, SHEET_W); k.wide(column, COLUMN_W); k.wide(main, SECTION_W);
     for (const h of [body, column, main]) await seal(h, true);
-    for (const c of plan.column) await seal(place(got.parts.text, column, { Title: c.title, Description: c.text }));
+    for (const c of plan.column) {
+      const note = place(got.parts.text, column, { Title: c.title, Description: c.text });
+      if (note) note.layoutSizingHorizontal = 'FILL';
+      await seal(note);
+    }
 
     const plainRow = got.parts.row?.children?.find((v) => v.name === 'Type=plain');
     for (const s of plan.sections) await go(main, async () => {

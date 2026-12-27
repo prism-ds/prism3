@@ -229,9 +229,9 @@ export const leverManifest: Lever[] = [
     tip: 'The sizes each component keeps. Medium is always kept; every size token stays.',
     description: 'The sizes each component keeps, as a list per component. A component not listed keeps every size, and medium is always kept. The other sizes build no design-file member and leave the brand\u2019s component docs; every size token stays. A size another component nests is kept for it.' },
   // #5510 (owner decision 2026-12-21, Q3 A: the name). A `value` lever: in code one component serves both directions. Its
-  // control in the Studio is a later step of the plan. The label, tip and description are DRAFT.
+  // control is Brand › Languages. The label and tip are the approved wireframe's (2026-12-22); the description is DRAFT.
   { key: 'rtlComponents', group: 'form', kind: 'value', label: 'Right-to-left components', control: 'list', itemLabel: 'component id',
-    tip: 'The components that also get a right-to-left version in Figma.',
+    tip: 'Mirrored form components for Figma. In code, one component does both.',
     description: 'The components that also get a right-to-left version in Figma, for Arabic. Text field, Select, Textarea, Password field, Card number field, Number input, Choice tile and its group, and the Checkbox and Radio rows and groups can have one. The parts each needs come with it. It needs Arabic type to be set first. Code uses the same component for both directions.' },
   // #3086 (owner Q816 A, no new token) — label, option labels and description are a DRAFT for the owner. It moves token
   // values, not a binding: Radio binds `control.size.{sm,md,lg}.dot`, and this sets what those hold. Nothing else follows
@@ -288,7 +288,7 @@ export const leverManifest: Lever[] = [
     description: 'Moves every heading size one step up or down the size ladder. Body, label, caption and code stay put.' },
   { key: 'typography.families', group: 'type', kind: 'value', label: 'Font families', control: 'object',
     tip: 'The font family each text type uses, and whether it is a variable font.',
-    description: 'The font family each text type uses, and whether it is a variable font. A single family name gets a system fallback stack added. Setting code to none ships no code styles.' },
+    description: 'The font family each text type uses, and whether it is a variable font. A single family name gets a system fallback stack added. With no font of its own, caption follows body and eyebrow follows label. Setting code to none ships no code styles.' },
   { key: 'typography.weightRoles', group: 'type', kind: 'value', label: 'Weights', control: 'object', advanced: true,
     tip: 'The weight number behind each weight name, from subtle to max.',
     description: 'The weight number behind each name. The names read in order, from subtle to max. The defaults are 300, 400, 600, 700 and 900.' },

@@ -35,6 +35,7 @@ import * as store from './src/state/store';
 import * as P from './src/state/palette-input';
 import * as I from './src/state/interactive-input';
 import * as B from './src/state/brand-input';
+import * as FB from './src/state/file-brands';
 
 let executed = 0, failed = 0;
 /** Whether a rename was taken (`renameBrandColor` returns why not, #6145). */
@@ -252,10 +253,10 @@ for (const s of scenarios) {
 
   // Rename and remove the custom mode, and turn Dark off.
   seeded(s);
-  ok(B.renameCustomMode(0, 'prx'), `${s.field}: renaming promo to prx is taken`);
+  ok(FB.renameBrand('promo', 'prx', 'x').slug === 'prx', `${s.field}: renaming promo to prx is taken`);
   ok(resolves() === null && !survivors('promo', 'all').length, `${s.field}: after the mode's rename the brand resolves and nothing names promo (${resolves() ?? survivors('promo', 'all').join(', ') ?? ''})`);
   seeded(s);
-  ok(B.removeCustomMode(0) === null, `${s.field}: removing promo is taken`);
+  ok(FB.removeBrand('promo') === null, `${s.field}: removing promo is taken`);
   ok(resolves() === null && !survivors('promo', 'all').length, `${s.field}: after the mode's removal the brand resolves and nothing names promo (${resolves() ?? survivors('promo', 'all').join(', ') ?? ''})`);
   seeded(s);
   ok(B.setModeOff('dark') === null, `${s.field}: turning Dark off is taken`);

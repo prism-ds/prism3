@@ -273,6 +273,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `paddingTop` | the space above a part a boolean hides, so the space hides with it |
 | `firstLine` | a glyph beside a text that can wrap, centered on the text's first line |
 | `verticalAlign` | where the glyphs sit in a text's own box, when it isn't centered |
+| `textAlign` | `end`: the lines of a text that wraps end at the row's end edge (a progress bar's value) |
 | **Edges and surface** | |
 | `strokeEdges` | a stroke that differs by side: one key per side, never beside `strokeWidth` |
 | `radiusEdges` | corners that differ top and bottom, or start and end, never beside `radius` |

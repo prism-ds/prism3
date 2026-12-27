@@ -13,7 +13,8 @@ import { FileShim } from './file-shim';
 import { SWAP_TARGET } from './src/build-deps';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export const emptyFile = async () => {
+/** `more`: anything else a suite asks of the component shim. */
+export const emptyFile = async (more: Parameters<typeof makeShim>[0] = {}) => {
   const pages: any[] = [];
   const leave = (c: any): void => { const kids = c.parent?.children; const i = kids ? kids.indexOf(c) : -1; if (i >= 0) kids.splice(i, 1); };
   const mkPage = (divider: boolean): any => {
@@ -33,7 +34,7 @@ export const emptyFile = async () => {
     vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
     styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-    page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true,
+    page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true, nestedItems: true, ...more,
   });
   Object.assign(nodes.currentPage, { name: 'Page 1', selection: [] });   // an empty file has nothing selected, which Start's scan row reads
   const file: any = new FileShim();

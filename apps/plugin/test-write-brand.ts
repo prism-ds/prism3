@@ -62,6 +62,10 @@
  *   Q  A FILE THAT HOLDS THE OLD RESTING LINK NAMES (#4165) — an update and the agent paste rename the four variables, and a
  *      two-brand file's sixteen twins, in place. Mutations: every `DEPRECATIONS` row onto a `link.rest` dropped from
  *      `deriveVariableRenames` → `#4165 Q: … four link variables`; `link-rest-brand-twins-4165` dropped → `#4165 Q: … hidden twins`.
+ *   R  A BRAND REMOVED IN STUDIO (#4472, Q-AM1 A) — what the Theme line in Update file says, held against the file: the last
+ *      added brand's frames show the file's own; one of several keeps its colors and fonts; its mode is named in the log
+ *      and taken back by name; and Clean up keeps a pinned mode's colors. Mutation: `keepUsedByKeptModes` returning the plan
+ *      → `#4472 R: while a layer pins …`.
  *   S  A MODE'S OWN DENSITY (#5279) — over a file that exists, Dark's heights land in a new `dark` mode and Brand B's in its
  *      twins; every id holds, and so do a mode and a variable a person added. Mutation: `size` left out of
  *      `figmaLayered` → `#5279 S: … Brand B's spacious`.
@@ -76,7 +80,7 @@ import { ownedModeIds } from './src/write-figma';
 import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
 import { brandLayerItem, brandLayerChangeNotes, removeOrphanTwins } from './src/write-brand';
-import { supersededBrandModesItem } from './src/prune-figma';
+import { keepUsedByKeptModes, leftoverCoreModesItem, supersededBrandModesItem } from './src/prune-figma';
 import { plansOfTheme } from './src/apply-theme';
 import { plainTheme, writeOld } from './plain-modes';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
@@ -994,6 +998,71 @@ const main = async () => {
     }
   }
 
+  // ── R  A BRAND REMOVED IN STUDIO (#4472, Q-AM1 A) ────────────────────────────────────────────────
+  // What Update file's Theme line says, held against the file: the wording is `file-brands.ts`'s, the facts are these.
+  console.log('R — a brand removed from the theme');
+  {
+    const APPS = ['light', 'dark', 'hc-light', 'hc-dark'];
+    /** Every color role, font family, corner and motion value as a frame set to `mode` of `brand` (by id) shows it. */
+    const seenBy = (f: FileShim, mode: string): Map<string, string> => {
+      const byId = new Map<string, any>(f.vars.map((x: any) => [x.id, x])), out = new Map<string, string>();
+      for (const x of f.vars as any[]) for (const a of /^pds3\/color\//.test(x.name) ? APPS : /^pds3\/(core\/font\/family|radius|motion)\//.test(x.name) ? ['light'] : []) {
+        let at: any = x, val: any;
+        for (let i = 0; at && i < 9; i++) {
+          const c: any = f.collections.find((k: any) => k.id === at.variableCollectionId), first = c.modes[0].modeId;
+          val = at.valuesByMode[c.name === 'brand' ? mode : c.name === 'color' ? modeId(c, a)! : first] ?? at.valuesByMode[first];
+          if (val?.type !== 'VARIABLE_ALIAS') break;
+          at = byId.get(val.id);
+        }
+        out.set(`${x.name} @${a}`, JSON.stringify(val));
+      }
+      return out;
+    };
+    const moved = (a: Map<string, string>, b: Map<string, string>): string[] => [...a].filter(([k, x]) => b.get(k) !== x).map(([k]) => k);
+    // The last added brand goes: its frames show the file's own brand, and the file's own look holds.
+    const one = fileFor([prism3, prism3Alone()]);
+    await apply(prism3, one);
+    const own = modeId(col(one, 'brand'), 'prism3')!, b = modeId(col(one, 'brand'), 'brand-b')!;
+    const ownWas = seenBy(one, own), bWas = seenBy(one, b);
+    const r1 = (await apply(prism3Alone(), one)).guarded;
+    ok(r1.ok && moved(ownWas, seenBy(one, own)).length === 0 && moved(bWas, seenBy(one, b)).length > 100 && !moved(seenBy(one, own), seenBy(one, b)).length,
+      `#4472 R: with the last added brand gone, frames set to it show prism3, and prism3 doesn't move (${moved(bWas, seenBy(one, b)).length} values)`);
+    // Undone and applied again: the mode is claimed by its name, so the same frames show Brand B again.
+    const r1b = (await apply(prism3, one)).guarded;
+    ok(r1b.ok && modeId(col(one, 'brand'), 'brand-b') === b && !moved(bWas, seenBy(one, b)).length, '#4472 R: added back, the brand takes its own mode again, and those frames look as they did');
+    // One of several goes: its frames keep every color and font, the others don't move, and the log names the mode left.
+    const h = addBrandAsModes(structuredClone(prism3), structuredClone(aurora)).input;
+    const two = fileFor([h, prism3]);
+    await apply(h, two);
+    const m = (n: string): string => modeId(col(two, 'brand'), n)!;
+    const [pId, bId, aId] = [m('prism3'), m('brand-b'), m('aurora')];
+    const was = [seenBy(two, pId), seenBy(two, bId), seenBy(two, aId)] as const;
+    const r2 = (await apply(prism3, two)).guarded;
+    const auroraMoved = moved(was[2], seenBy(two, aId));
+    ok(r2.ok && !moved(was[0], seenBy(two, pId)).length && !moved(was[1], seenBy(two, bId)).length, '#4472 R: with one of two added brands gone, the brands that stay look as they did');
+    ok(auroraMoved.length > 0 && auroraMoved.every((k) => /^pds3\/(radius|motion)\//.test(k)), `#4472 R: frames set to it keep every color and font family, and only corners and motion move (${J(auroraMoved.slice(0, 4))})`);
+    ok(r2.ok && J(r2.result.lb) === '["aurora"]' && leftoverCoreModesItem('brand', r2.result.lb) === "Leftover mode on brand: aurora. This theme doesn't write it. Nothing was removed — Update file › Clean up lists it",
+      `#4472 R: the run log names the mode it left (${J(r2.ok ? r2.result.lb : r2)})`);
+    // Renamed in the panel (#5828, owner decision A): its mode is renamed in place, so frames set to it stay on it.
+    const ren = fileFor([prism3]);
+    await apply(prism3, ren);
+    const renId = modeId(col(ren, 'brand'), 'brand-b')!, renWas = seenBy(ren, renId);
+    const summer = JSON.parse(JSON.stringify(prism3).replaceAll('brand-b', 'summer')) as BrandInput;
+    const rr = (await runApplyTheme(summer, ren as any, undefined, undefined, undefined, { summer: ['brand-b'] })).guarded;
+    const looks = (x: Map<string, string>): string => J([...x].filter(([k]) => /^pds3\/color\//.test(k)).map(([, v]) => v));
+    ok(rr.ok && modeId(col(ren, 'brand'), 'summer') === renId && modeId(col(ren, 'brand'), 'brand-b') === undefined && col(ren, 'brand').modes.length === 2 && looks(renWas) === looks(seenBy(ren, renId)),
+      `#5828 R: a recorded brand renamed in the panel keeps its mode, under the new name, and looks as it did (${J(rr.ok ? col(ren, 'brand').modes : rr)})`);
+    // Clean up keeps a mode a layer still pins, and with it the colors that mode shows.
+    const cols = two.collections as any[], vars = two.vars.filter((x: any) => !x.removed) as any[];
+    const palette = vars.filter((x) => x.name.startsWith('pds3/core/palette/aurora-primary/')).map((x) => x.name);
+    const plan = { variables: [{ collection: 'core', names: [...palette, 'pds3/core/palette/unused/500'] }], collections: [], modes: [], styles: [], keptModes: [{ collection: 'brand', mode: 'aurora', layers: ['Hero'] }] };
+    const kept = keepUsedByKeptModes(plan, cols, vars).variables[0]?.names ?? [];
+    const shown = palette.filter((n) => !kept.includes(n));
+    ok(palette.length === 20 && shown.length > 3 && kept.includes('pds3/core/palette/unused/500')
+      && keepUsedByKeptModes({ ...plan, keptModes: [] }, cols, vars).variables[0]!.names.length === 21,
+      `#4472 R: while a layer pins the removed brand's mode, Clean up leaves the ${shown.length} of its colors that mode shows`);
+  }
+
   // ── S  A MODE'S OWN DENSITY ───────────────────────────────────────────────────────────────────────────────────────
   console.log("S — a mode's and a brand's own density, over a file that already exists (#5279)");
   for (const [path, run] of [['Update file', async (f: FileShim, i: BrandInput) => { await apply(i, f); }], ['the agent paste', (f: FileShim, i: BrandInput) => PASTE(i, f)]] as const) {
@@ -1024,6 +1093,29 @@ const main = async () => {
       `#5279 S: ${path}: Brand B's spacious 56px comes through brand, prism3's stays 44px, and every id holds (${J(at(f, 'pds3/brand/size/md/height', 'brand-b'))})`);
     await run(f, prism3);
     ok(!v(f, 'pds3/brand/size/md/height') && px(H, 'Default') === 44 && kept(), `#5279 S: ${path}: with Brand B back on the file's density its twin goes and the height stays 44px`);
+  }
+
+  // SEVERAL BRANDS, each with its own density, and the file's Dark with one too: the brand mode picks the height, a brand on the
+  // file's density keeps it, and Dark's own mode stays the file's. Then one brand goes, as Studio's Remove does (#6091).
+  {
+    const three = addBrandAsModes(structuredClone(prism3), structuredClone(aurora)).input as BrandInput & Record<string, any>;
+    const at_ = (d: Record<string, string>): BrandInput => ({ ...three, modeLevers: { ...three.modeLevers, dark: { density: 'compact' },
+      ...Object.fromEntries((three.customModes ?? []).filter((c: any) => d[c.brand]).map((c: any) => [c.name, { ...three.modeLevers?.[c.name], density: d[c.brand] }])) } }) as BrandInput;
+    const H = 'pds3/size/md/height', T = 'pds3/brand/size/md/height', K = 'pds3/brand/control/size/md/track';
+    const f = fileFor([three, prism3]);
+    const heights = (n: string): string => ['prism3', 'brand-b', 'aurora'].map((m) => { const t = at(f, n, m); return typeof t === 'string' ? at(f, t, 'Default') : t; }).join();
+    const all = (await apply(at_({ 'brand-b': 'spacious', aurora: 'compact' }), f)).guarded;
+    ok(all.ok && heights(T) === '44,56,36' && heights(K) === '32,40,24' && at(f, H, 'Default') === T && at(f, H, 'dark') === 'pds3/core/dimension/36' && J(col(f, 'size').modes.map((m: any) => m.name)) === '["Default","dark"]',
+      `#5279 S: three brands: a medium button is 44, 56 and 36px and a switch 32, 40 and 24px by brand, and size has Dark's mode and no brand's (${J(all.ok ? [heights(T), heights(K), col(f, 'size').modes.map((m: any) => m.name)] : all)})`);
+    const id = v(f, T).id, aId = modeId(col(f, 'brand'), 'aurora')!;
+    const some = (await apply(at_({ 'brand-b': 'spacious' }), f)).guarded;
+    ok(some.ok && heights(T) === '44,56,44' && v(f, T).id === id, `#5279 S: three brands: aurora back on the file's density is 44px, Brand B stays 56px (${heights(T)})`);
+    // Aurora is set to compact again and removed. Brand B still differs, so the twin and Aurora's mode stay, holding 36px.
+    await apply(at_({ 'brand-b': 'spacious', aurora: 'compact' }), f);
+    const gone = (await apply({ ...prism3, modeLevers: { ...(prism3 as any).modeLevers, dark: { density: 'compact' }, ...Object.fromEntries(['brand-b-light', 'brand-b-dark'].map((m) => [m, { ...(prism3 as any).modeLevers?.[m], density: 'spacious' }])) } } as BrandInput, f)).guarded;
+    ok(gone.ok && heights(T) === '44,56,36' && modeId(col(f, 'brand'), 'aurora') === aId, `#5279 S: three brands: with aurora removed the others hold, and its frames keep 36px while Brand B still differs there (${heights(T)})`);
+    const last = (await apply({ ...prism3, modeLevers: { ...(prism3 as any).modeLevers, dark: { density: 'compact' } } } as BrandInput, f)).guarded;
+    ok(last.ok && !v(f, T) && at(f, H, 'Default') === 'pds3/core/dimension/44' && at(f, H, 'dark') === 'pds3/core/dimension/36', '#5279 S: three brands: once no brand left differs, the height is the file\'s own for every frame, 44px, and Dark keeps 36px');
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Style Dictionary 4.x/5.x example: add CSS font-family fallback stacks to Token Press fontFamily tokens at build time.",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "build": "node build.js"

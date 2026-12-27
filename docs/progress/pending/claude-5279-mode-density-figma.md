@@ -8,3 +8,4 @@
 - **Heights only**, by the older decision in `docs/28` §5.4.3: padding and gaps stay at the brand's density.
 - **Dark's heights need the frame's `size` and `control` modes set**, since a Figma collection doesn't follow another's mode. Radius works the same way.
 - **A control's corner still ignores a mode that sets only its own radius** in Figma. It was so before, and carrying it would have moved files this change must not. Filed as #6768. The CLI paste path writes `radius` in fewer modes than Apply Theme does: #6769.
+- **Removing one of several brands** (#6091) can now also move that brand's control heights, once no brand left differs there. Update file's Theme line and the guide listed weights, corners and motion; both now name control heights.

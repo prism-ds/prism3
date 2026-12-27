@@ -171,14 +171,19 @@ export const progress: ComponentDef = {
       value: {
         kind: 'text',
         type: 'value-type',
+        // Up to half the row, then it wraps, each line ending at the end edge (#6432, owner decision A, 2026-12-26).
+        wrap: 'half',
+        textAlign: 'end',
         paintSlot: 'body',
         optional: true,
         presentWhen: { shape: ['linear'], type: ['determinate'], status: ['active', 'error'] },
-        note: 'The amount, end-aligned: a percentage, or a concrete amount such as "45 MB of 100 MB". The same text a screen reader gets as the value.',
+        note: 'The amount, end-aligned: a percentage, or a concrete amount such as "45 MB of 100 MB". A long one wraps at half the row, so the label keeps the other half. The same text a screen reader gets as the value.',
       },
       valueComplete: {
         kind: 'text',
         type: 'value-type',
+        wrap: 'half',
+        textAlign: 'end',
         paintSlot: 'body',
         optional: true,
         presentWhen: { shape: ['linear'], type: ['determinate'], status: ['complete'] },
@@ -272,14 +277,17 @@ export const progress: ComponentDef = {
       ringValue: {
         kind: 'text',
         type: 'value-type',
+        // As the bar's, and its lines start beside the ring (owner decision B, 2026-12-27): there is no far edge to end at.
+        wrap: 'half',
         paintSlot: 'body',
         optional: true,
         presentWhen: { shape: ['circular'], type: ['determinate'], status: ['active', 'error'] },
-        note: 'The ring\'s value, beside it. On by default: a ring has no end to mark, so the value is how its amount reads. An indeterminate ring has none.',
+        note: 'The ring\'s value, beside it. On by default: a ring has no end to mark, so the value is how its amount reads. A long one wraps at half the row, and its lines start beside the ring. An indeterminate ring has none.',
       },
       ringValueComplete: {
         kind: 'text',
         type: 'value-type',
+        wrap: 'half',
         paintSlot: 'body',
         optional: true,
         presentWhen: { shape: ['circular'], status: ['complete'] },
@@ -344,20 +352,17 @@ export const progress: ComponentDef = {
         description:
           'right-to-left — the linear fill grows from the inline-start edge (the right) through logical properties, and the label and value swap sides. The ring runs counterclockwise from twelve o\'clock. The sweep moves from right to left.',
       },
-      // #5072 (owner decision 2026-12-24): a long value wraps too, as `docs.implementation` says, so the next two entries are out
-      // of date on that. A comment, not an edit: this text is in the plan digest, so changing it would mark the built set out of
-      // date with nothing drawn changed. Correct them with the drawing.
       {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'number formatting — the value text defaults to a percentage through Intl.NumberFormat ("45%", "%45", "45 %"), and a concrete amount ("45 MB of 100 MB", "Step 3 of 5") is localized with its word order. The value text is never truncated; the label wraps instead.',
+          'number formatting — the value text defaults to a percentage through Intl.NumberFormat ("45%", "%45", "45 %"), and a concrete amount ("45 MB of 100 MB", "Step 3 of 5") is localized with its word order. The value text and the label are never truncated: both wrap.',
       },
       {
         class: 'localization',
         disposition: 'unsupported',
         description:
-          'text expansion — the label wraps rather than truncating, and the value keeps its full text at the end of the header.',
+          'text expansion — the label and the value wrap rather than truncating. The value takes up to half the row, less the gap. On a bar each of its lines ends at the end edge, and the label keeps the other half. Beside a ring its lines start beside the ring. In code that is half the row at any width. In Figma it is a fixed width, half of what the bar is built at, so on an instance made much narrower or wider the value text\'s max width is set by hand.',
       },
       {
         class: 'runtime-behavior',
@@ -433,8 +438,8 @@ export const progress: ComponentDef = {
     errorPattern: 'Name what failed and the next step: "Upload failed. The connection dropped. Try again." Not a bare "Error".',
   },
 
-  // #5072 (names approved 2026-12-07 on #5078). Both texts wrap (owner decision 2026-12-24, Progress B). The design file holds
-  // the value on one line until its drawing changes. No length is stated, so no budget. The message is the nested field message's.
+  // #5072 (names approved 2026-12-07 on #5078). Both texts wrap (owner decision 2026-12-24, Progress B), in the
+  // design file too (#6432). No length is stated, so no budget. The message is the nested field message's.
   contentModel: {
     value: { kind: 'number' },
     label: { kind: 'text', overflow: 'wrap' },

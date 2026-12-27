@@ -150,6 +150,12 @@
       ":is(.focus-visible\\:ring-ring\\/50:focus-visible, .ring-ring\\/50, .has-focus\\:ring-ring\\/50:has(:focus), .group-data-\\[focused\\=true\\]\\/day\\:ring-ring\\/50:is(:where(.group\\/day)[data-focused=\"true\"] *), .data-\\[active\\=true\\]\\:ring-ring\\/50[data-active=\"true\"], .focus-within\\:ring-ring\\/50:focus-within, .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:ring-ring\\/50:has(:is([data-slot=input-group-control]:focus-visible)), .\\[button\\,a\\]\\:focus-visible\\:ring-ring\\/50:is(button, a):focus-visible, .has-\\[\\>\\[data-slot\\=field\\]\\]\\:has-\\[\\:focus-visible\\]\\:ring-ring\\/50:has(> [data-slot=field]):has(:focus-visible), .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:\\[\\&\\:not\\(\\:has\\(\\[popover\\]_\\[data-slot\\=input-group-control\\]\\:focus-visible\\)\\)\\]\\:ring-ring\\/50:has([data-slot=input-group-control]:focus-visible):not(:has([popover] [data-slot=input-group-control]:focus-visible)), .has-\\[\\>\\[data-slot\\=code-block-content\\]\\:focus-visible\\]\\:ring-ring\\/50:has(> [data-slot=code-block-content]:focus-visible), .has-\\[\\>input\\:focus-visible\\]\\:ring-ring\\/50:has(> input:focus-visible), .\\*\\:has-\\[\\>\\[data-slot\\=trace-line\\]\\]\\:focus-visible\\:ring-ring\\/50 > :has(> [data-slot=trace-line]):focus-visible, .focus-visible\\:ring-destructive\\/20:focus-visible):not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
         "--tw-ring-color": "var(--ring) !important"
       },
+      ":is(.aria-invalid\\:ring-destructive\\/20[aria-invalid=\"true\"]:focus-visible, .focus-visible\\:ring-ring\\/50[aria-invalid=\"true\"]:focus-visible, .data-\\[active\\=true\\]\\:aria-invalid\\:ring-destructive\\/20[data-active=\"true\"][aria-invalid=\"true\"], .has-aria-invalid\\:ring-destructive\\/20:has([aria-invalid=\"true\"]):focus-within, .has-\\[\\[data-slot\\]\\[aria-invalid\\=true\\]\\]\\:ring-destructive\\/20:has([data-slot][aria-invalid=true]):has([data-slot=input-group-control]:focus-visible), .has-\\[\\[data-slot\\]\\[aria-invalid\\=true\\]\\]\\:\\[\\&\\:not\\(\\:has\\(\\[popover\\]_\\[data-slot\\]\\[aria-invalid\\=true\\]\\)\\)\\]\\:ring-destructive\\/20:has([data-slot][aria-invalid=true]):has([data-slot=input-group-control]:focus-visible):not(:has([popover] [data-slot][aria-invalid=true])), .has-\\[\\>\\[data-slot\\=field\\]\\]\\:has-\\[\\:focus-visible\\]\\:ring-ring\\/50:has([aria-invalid=\"true\"]:focus-visible), .has-\\[\\>input\\:focus-visible\\]\\:ring-ring\\/50:has(> input[aria-invalid=\"true\"]:focus-visible))": {
+        "--tw-ring-color": "var(--destructive) !important"
+      },
+      ".dark :is(.aria-invalid\\:ring-destructive\\/20[aria-invalid=\"true\"]:focus-visible, .focus-visible\\:ring-ring\\/50[aria-invalid=\"true\"]:focus-visible, .data-\\[active\\=true\\]\\:aria-invalid\\:ring-destructive\\/20[data-active=\"true\"][aria-invalid=\"true\"], .has-aria-invalid\\:ring-destructive\\/20:has([aria-invalid=\"true\"]):focus-within, .has-\\[\\[data-slot\\]\\[aria-invalid\\=true\\]\\]\\:ring-destructive\\/20:has([data-slot][aria-invalid=true]):has([data-slot=input-group-control]:focus-visible), .has-\\[\\[data-slot\\]\\[aria-invalid\\=true\\]\\]\\:\\[\\&\\:not\\(\\:has\\(\\[popover\\]_\\[data-slot\\]\\[aria-invalid\\=true\\]\\)\\)\\]\\:ring-destructive\\/20:has([data-slot][aria-invalid=true]):has([data-slot=input-group-control]:focus-visible):not(:has([popover] [data-slot][aria-invalid=true])), .has-\\[\\>\\[data-slot\\=field\\]\\]\\:has-\\[\\:focus-visible\\]\\:ring-ring\\/50:has([aria-invalid=\"true\"]:focus-visible), .has-\\[\\>input\\:focus-visible\\]\\:ring-ring\\/50:has(> input[aria-invalid=\"true\"]:focus-visible))": {
+        "--tw-ring-color": "var(--text-color-destructive-value) !important"
+      },
       ".focus-visible\\:border-destructive\\/40:focus-visible:not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
         "border-color": "var(--ring) !important"
       },
@@ -161,11 +167,19 @@
         "color": "var(--destructive-foreground) !important"
       },
       "@media (hover: hover)": {
-        ".bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
-          "background-color": "oklch(0.4896 0.1439 22.15) !important"
+        ":is(.bg-primary.hover\\:bg-primary\\/80, .bg-primary.hover\\:bg-primary\\/90):hover": {
+          "background-color": "oklch(0.4476 0.1805 22.46) !important"
         },
-        ".dark .bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
-          "background-color": "oklch(0.5368 0.1541 22.06) !important"
+        ".dark :is(.bg-primary.hover\\:bg-primary\\/80, .bg-primary.hover\\:bg-primary\\/90):hover": {
+          "background-color": "oklch(0.7295 0.1666 22.92) !important"
+        },
+        ":is(.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20, .bg-destructive.hover\\:bg-destructive\\/90):hover": {
+          "background-color": "oklch(0.4896 0.1439 22.15) !important",
+          "color": "var(--destructive-foreground) !important"
+        },
+        ".dark :is(.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20, .bg-destructive.hover\\:bg-destructive\\/90):hover": {
+          "background-color": "oklch(0.5368 0.1541 22.06) !important",
+          "color": "var(--destructive-foreground) !important"
         }
       }
     },

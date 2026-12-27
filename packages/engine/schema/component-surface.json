@@ -862,7 +862,7 @@
     },
     "progress": {
       "members": 12,
-      "sha256": "1d96643d7f55fe488b44fac85264d4b69412a6e1e008175c92d5100bdcdc64e3",
+      "sha256": "63acc1bf1b210d24b0cf6cf12ec3dbd7cf6d271168369066cd8a8173b3723a72",
       "properties": [
         "label text:TEXT",
         "message:BOOLEAN",
@@ -994,7 +994,7 @@
     },
     "popover": {
       "members": 1,
-      "sha256": "b65c323034419337ddaaf0ec4cdf7d5b7a22ec2da48c84c42e194ed46e90ebb0",
+      "sha256": "e1e929c59abe5aa6c0ccf9f60d5d41f97aa010c80a52207ec6bf4d1e8f3b8763",
       "properties": [
         "body:SLOT",
         "footer:BOOLEAN",

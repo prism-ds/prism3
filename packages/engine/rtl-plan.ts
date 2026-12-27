@@ -133,6 +133,8 @@ export const mirrorPlan = (def: ComponentDef, plan: RtlPlan): RtlPlan => {
       const glyph = (part?.glyph ?? '').replace(/\{([^}]+)\}/g, (_, axis: string) => plan.coord[axis] ?? '');
       if (flips(part, glyph)) out.glyphSvg = mirrorSvg(n.glyphSvg, n.glyphViewBox[0]);
     }
+    // A text whose lines keep the end edge (#6432) keeps the other side.
+    if (n.type === 'TEXT' && n.textAlignHorizontal) out.textAlignHorizontal = n.textAlignHorizontal === 'RIGHT' ? 'LEFT' : 'RIGHT';
     if (part?.mirror !== 'reverses') return out;
 
     out.bound = swapSides(n.bound);
@@ -246,7 +248,7 @@ export const rtlSets = (ids: readonly string[] | undefined, defs: readonly Compo
     const point = (n: RtlNodePlan): RtlNodePlan => {
       const out: RtlNodePlan = { ...n, children: n.children.map(point) };
       const glyph = iconOf(n);
-      if (n.type === 'TEXT') out.textAlignHorizontal = 'RIGHT';
+      if (n.type === 'TEXT') out.textAlignHorizontal ??= 'RIGHT';
       if (glyph !== undefined) { if (flips(parts[n.name], glyph)) out.nestTarget = icon(glyph); }
       else if (n.nestTarget) out.nestTarget = nameOf(n.nestTarget);
       if (n.nestPrefer) out.nestPrefer = nameOf(n.nestPrefer);
