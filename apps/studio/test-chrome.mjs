@@ -36231,8 +36231,8 @@ if (runs('5484-blue')) {
 console.log(`\n#5484 — one blue for the one choice picked among several\n${'='.repeat(78)}`);
 // Q-CT13 to Q-CT15 A: the edge and a filled check in the rail's blue, the name in bold; a checkbox, a switch and a slider in
 // ink. EXPECTED is typed: which controls each page draws, and the blue as the rail's own icon paints it, not its variable.
-// MUTATIONS → by name: the edge back in ink on `.p3-step[aria-pressed="true"]` (chrome.css) → `step: edge, check and name`;
-// `pickedMark()` dropped from the step picker (step-picker.ts) → the same; a chip has the edge alone (#3117, section 3117); the checked box in the blue is
+// MUTATIONS → by name: the edge back in ink on `.p3-step[aria-pressed="true"]` (chrome.css) is refused by the build, as a typed reader gone;
+// `pickedMark()` dropped from the step picker (step-picker.ts) → `step: edge, check and name`; a chip has the edge alone (#3117, section 3117); the checked box in the blue is
 // refused by the build itself (`SCOPED_CANARIES`).
 const PICKED = { step: '[data-p3="step-picker-step"]', vpick: '.p3-vpick', chip: '.p3-chip', tile: '.p3-mo-tile' };
 for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
