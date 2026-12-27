@@ -40115,6 +40115,24 @@ for (const place of ['drawer', 'rail']) {
     await page.waitForTimeout(60);
     const got = await page.evaluate(() => [document.querySelector('[data-p3="update-agent-stop"]') === window.__stop, document.querySelector('[data-p3="update-agent-bar"]')?.value ?? null]);
     ok(got[0] && got[1] === 6, `${where}: #6712: an agent's Stop is the same button through six progress messages, its bar at the last ([same button, bar]: ${JSON.stringify(got)})`);
+    // The rail stays up a moment as a run ends, and the next run takes it over: its Stop, the same button, is then that run's.
+    // MUTATION: `drawInto` not copying `onclick` → this arm, by name.
+    step = 'one run after another in the rail';
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-rail-stop"]', WAIT);
+    const kept = await page.evaluate(async () => {
+      const say = (m) => window.postMessage({ pluginMessage: m }, '*'), wait = () => new Promise((r) => setTimeout(r, 80));
+      const q = () => document.querySelector('[data-p3="update-rail-stop"]'), was = q();
+      window.__sent = [];
+      window.addEventListener('message', (e) => { if (e.data?.pluginMessage?.type === 'agent-stop') window.__sent.push(e.data.pluginMessage.id); });
+      say({ type: 'agent-finished', id: 'ag-1', cmd: 'update-file' }); await wait();
+      say({ type: 'agent-started', id: 'ag-2', cmd: 'update-file', apply: true, busy: true }); await wait();
+      return q() === was;
+    });
+    await hooks.click(page.locator('[data-p3="update-rail-stop"]'), WAIT);
+    await page.waitForTimeout(80);
+    const taken = [kept, await page.evaluate(() => window.__sent)];
+    ok(JSON.stringify(taken) === '[true,["ag-2"]]', `${where}: #6712: when one agent's run follows another in the rail, Stop stops the one running ([same button, runs stopped]: ${JSON.stringify(taken)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6712 the case stopped at "${step}" — ${stopped(e)}`);
