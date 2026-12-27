@@ -37,7 +37,7 @@
  * the catalog's `nests`, never listed by hand. A private part (`_` id) never gets a box.
  *   A box is three-state (call 8 A, `boxOfSets`): on while every set it could add (buildable and not in the file,
  * `addableOf`) is chosen or needed, off while none is, mixed between. A NEEDED set (#3306 Q3306.2–3 A, `neededOf`) is one
- * a chosen set nests, transitively, that the file lacks and that was not chosen itself, walked as `build-deps.ts` walks:
+ * a chosen set nests (or is drawn over, #6744), transitively, that the file lacks and that was not chosen itself, walked as `build-deps.ts` walks:
  * a set the file holds is not descended into. It is derived on read from the queue, never stored, so unticking the set
  * that needs one drops it. A needed set's box is ticked and held (`heldBy`), and a tick on it does nothing.
  *   A tick on a box that is off or mixed queues the sets it could add that are neither chosen nor needed; on one that is
@@ -51,6 +51,8 @@
  * the copy off. US English, `docs/voice-standard.md`.
  */
 import type { Catalog, CatalogEntry } from './component-catalog';
+// #6744: the plugin's own entries for which sets it draws a Scrim behind, as `build-queue.ts` reads them.
+import { drawnOver } from '../../../plugin/src/scrim-backdrops';
 import { must } from '../must';
 
 export type GroupKind = 'components' | 'subcomponents';
@@ -273,16 +275,23 @@ export const rootsOf = (catalog: Catalog, ids: readonly string[]): string[] =>
 /** #3306 Q3306.1 A: whether a row gets a box per set: a family with two or more roots. Computed, never listed. */
 export const splitsOf = (catalog: Catalog, row: GroupRow): boolean => row.family && rootsOf(catalog, row.ids).length >= 2;
 
+/** What a build of `id` adds first when the file lacks it: the sets it nests, and a Scrim the canvas draws behind it (#6744,
+ *  `drawnOver`). `nests` alone is what a set contains. */
+export const addsFirst = (catalog: Catalog, id: string): readonly string[] => {
+  const e = entryOf(catalog, id);
+  return e ? [...drawnOver(id), ...e.nests] : [];
+};
+
 /** #3306 Q3306.3 A: the needed sets, derived on read: each set a chosen set (queued, and one the file could add) nests,
  *  transitively, that the file lacks, is buildable, and was not chosen itself, mapped to the chosen sets that need it, in
- *  the list's order. A set the file holds is not descended into, as `build-deps.ts`' `missingDependencies` does not. */
+ *  the list's order. A set drawn over Scrim needs Scrim in the same way (#6744, `addsFirst`). A set the file holds is not descended into, as `build-deps.ts`' `missingDependencies` does not. */
 export const neededOf = (catalog: Catalog, queue: Iterable<string>, present: readonly string[]): Map<string, string[]> => {
   const chosen = new Set(addableOf(catalog, [...queue], present));
   const out = new Map<string, string[]>();
   for (const root of inListOrder(catalog, chosen)) {
     const seen = new Set<string>();
     const walk = (id: string): void => {
-      for (const n of entryOf(catalog, id)?.nests ?? []) {
+      for (const n of addsFirst(catalog, id)) {
         if (seen.has(n) || chosen.has(n) || present.includes(n) || entryOf(catalog, n)?.buildable !== true) continue;
         seen.add(n);
         out.set(n, [...(out.get(n) ?? []), root]);
@@ -394,7 +403,7 @@ export const alsoBuilds = (catalog: Catalog, sel: Iterable<string>): string[] =>
   const chosen = new Set(sel);
   const out: string[] = [];
   const walk = (id: string): void => {
-    for (const n of entryOf(catalog, id)?.nests ?? []) {
+    for (const n of addsFirst(catalog, id)) {
       if (chosen.has(n) || out.includes(n)) continue;
       out.push(n);
       walk(n);

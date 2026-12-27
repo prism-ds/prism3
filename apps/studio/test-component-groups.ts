@@ -367,6 +367,23 @@ ok(UPDATE_COPY.status.needed === 'Needed' && GROUPS_COPY.neededBy('Button', ['Bu
 // Q3306.5 A: the badge counts chosen sets only; To add's Also line names the needed ones, in and out of the family.
 const sampleQueue = ['button-group', 'tag', 'icon-button'];
 const bp = badgeParts(catalog, { present: has, setUp: true, error: null, due: {} }, null, sampleQueue);
+// #6744 (owner decision 2026-12-27, A): Dialog brings Scrim, which the canvas draws behind it, though it doesn't nest it.
+// Typed: the pair, and the words a needed set already has. Mutation: `addsFirst` without `drawnOver` → every `#6744` line.
+const forDialog = neededOf(catalog, ['dialog'], []);
+ok(JSON.stringify(forDialog.get('scrim')) === '["dialog"]' && !catalog.find((e) => e.id === 'dialog')!.nests.includes('scrim'),
+  `#6744 needed: Dialog needs Scrim, and doesn't list it among what it contains (${JSON.stringify(forDialog.get('scrim'))})`);
+ok(neededOf(catalog, ['dialog', 'button'], []).has('scrim') && !neededOf(catalog, ['button'], []).has('scrim'), '#6744 others: Scrim comes with Dialog among other sets, and with none of the others');
+ok(!neededOf(catalog, ['dialog'], ['scrim']).has('scrim') && !alsoAddsOf(catalog, { present: ['scrim'] }, ['dialog'], false).includes('Scrim'), '#6744 held: a file that has Scrim is offered no second one');
+ok(alsoAddsOf(catalog, { present: [] }, ['dialog'], false).includes('Scrim') && GROUPS_COPY.neededBy('Scrim', heldBy(catalog, ['scrim'], new Set(['dialog']), []) ?? []) === 'Scrim, needed by dialog',
+  '#6744 words: Also adds names Scrim, and its held box reads "needed by" Dialog');
+// A person unticks Scrim while Dialog is ticked: a held box writes nothing; one they had ticked themselves is taken out of the
+// queue and stays held, since Dialog still needs it; and unticking Dialog lets it go.
+const heldTick = toggleSets(catalog, ['scrim'], new Set(['dialog']), []), ownTick = toggleSets(catalog, ['scrim'], new Set(['dialog', 'scrim']), []);
+const afterOwn = apply(new Set(['dialog', 'scrim']), ownTick);
+ok(heldTick.ids.length === 0 && JSON.stringify(ownTick) === JSON.stringify({ ids: ['scrim'], on: false }) && JSON.stringify(heldBy(catalog, ['scrim'], afterOwn, [])) === '["dialog"]'
+  && heldBy(catalog, ['scrim'], apply(afterOwn, toggleSets(catalog, ['dialog'], afterOwn, [])), []) === null,
+  `#6744 untick: Scrim can't be unticked away from a ticked Dialog, and goes with it (${JSON.stringify([heldTick, ownTick, [...afterOwn]])})`);
+
 const also = alsoAddsOf(catalog, { present: has }, sampleQueue, true);
 ok(bp.add === 3 && queuedOf(catalog, { present: has }, sampleQueue).length === 3 && JSON.stringify(also) === JSON.stringify(['Button', 'Spinner'])
   && UPDATE_COPY.alsoAdds(also) === 'Also adds: Button, Spinner.' && alsoAddsOf(catalog, { present: has }, ['tag'], true).length === 0,
@@ -444,7 +461,7 @@ const c4 = costOf(catalog, four);
 ok(c4.sets === 4 && c4.variants === 576 + 576 + 64 + 84 && c4.components === 0, `four sets cost ${c4.variants} variants (Dialog's 64: its end placement, #2877, and fill footer, #2880, with the width-only size off the variants since #3392 A, and its four titles since #5475)`);
 const ci = costOf(catalog, ['icon', 'badge']);
 ok(ci.variants === 50 && ci.components === 63, `a set built as separate components counts as components, not variants (Icon: ${ci.components}, 63 since the additions, #5123 slice 2; Badge's 50 members, its contained status label at two sizes and three emphases since #2983 and its inline style since #3199: ${ci.variants})`);
-ok(JSON.stringify(alsoBuilds(catalog, four)) === JSON.stringify(['Icon', 'Spinner', 'Focus ring', 'Flush icon button', 'Divider', 'Button Group', 'Field label', 'Field message']),
+ok(JSON.stringify(alsoBuilds(catalog, four)) === JSON.stringify(['Icon', 'Spinner', 'Focus ring', 'Scrim', 'Flush icon button', 'Divider', 'Button Group', 'Field label', 'Field message']),
   `idea 7: the sets a build makes first, transitively, minus the selection, named as the list names them (Q392 on #2812) (${alsoBuilds(catalog, four).join(', ')})`);
 ok(displayNameOf(catalog, 'button-destructive') === 'Button Destructive' && displayNameOf(catalog, 'tab-item') === 'Tab Item' && displayNameOf(catalog, 'image') === 'Image',
   `a part set reads as its base and its part, a set alone on its row as the row (${displayNameOf(catalog, 'button-destructive')}, ${displayNameOf(catalog, 'tab-item')}, ${displayNameOf(catalog, 'image')})`);
