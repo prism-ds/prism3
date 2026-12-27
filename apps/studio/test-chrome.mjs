@@ -6102,6 +6102,19 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       await hooks.click(q('language-off-confirm-go'));
       ok(await posted(1) === '-rtl/text-field,rtl/password-field,rtl/textarea', `${where}: turning Arabic off takes the queue with it`);
       ok(await q('rtl-set').count() === 0 && await q('language-rtl-left').textContent() === '2 right-to-left components are still in this file. Update file leaves them as they are.', `${where}: and says what is still in the file`);
+      // A run of Update file, left unanswered: a tick now would list a set the queue doesn't take.
+      await hooks.click(q('language-arabic'));
+      await updatesOpen(page);
+      await postMsg(page, { type: 'file-sets', present: ['button', 'rtl/text-field', 'rtl/select'], setUp: true, due: {}, queued: [] });
+      await tickTheme(page, { present: ['button', 'rtl/text-field', 'rtl/select'], setUp: true, due: {}, queued: [] });
+      await hooks.click(q('update-go'), WAIT);
+      await updatesClosed(page);
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="rtl-set"]')].every((n) => n.getAttribute('aria-disabled') === 'true' && n.title), null, { timeout: 5000 }).catch(() => {});
+      await posted(0);
+      await rowOf('textarea').focus();
+      await page.keyboard.press('Space');
+      const off = await page.evaluate(() => { const n = document.getElementById('p3-rtl-textarea'); return { rows: document.querySelectorAll('[data-p3="rtl-set"][aria-disabled="true"]').length, all: document.querySelector('[data-p3="rtl-all"]').disabled, title: n.title }; });
+      ok(off.rows === 12 && off.all && !!off.title && await posted(0) === '' && (await rows())['Textarea'] === 'off, held: 72 variants', `${where}: while a write runs every box waits, and says why (${JSON.stringify(off)})`);
     }
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
