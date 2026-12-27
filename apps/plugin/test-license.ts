@@ -54,7 +54,7 @@ for (const f of packages.filter((p) => p !== NOT_OURS)) {
 const terms = tracked.filter((f) => /(^|\/)(LICEN[CS]E|NOTICE|COPYING|OFL)([-.][^/]*)?$/i.test(f) && !/\.[mc]?[jt]sx?$/.test(f) && f !== 'LICENSE' && f !== 'NOTICE.md');
 ok(terms.length >= 6, `notice/found the license files of others (${terms.length})`);
 for (const f of terms) ok(notice.includes(`\`${f}\``), `notice/${f} is listed in NOTICE.md`);
-for (const [, f] of notice.matchAll(/`((?:apps|packages|docs|licenses)\/[^`]+)`/g)) ok(existsSync(join(REPO, f)), `notice/NOTICE.md names ${f}, which exists`);
+for (const [, f] of notice.matchAll(/`((?:apps|packages|docs)\/[^`]+)`/g)) ok(existsSync(join(REPO, f)), `notice/NOTICE.md names ${f}, which exists`);
 
 /** A font held whole inside a page: its file name says nothing, so it is found by its bytes. */
 const holdsFont = tracked.filter((f) => /\.(html|css|svg)$/.test(f) && /data:(font|application)\/[\w.+-]*(woff2?|ttf|otf|opentype|truetype)[^,]{0,40};base64,[\w+/]{1000}/.test(read(f)));

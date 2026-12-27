@@ -21,11 +21,11 @@ owner and keeps its own license.
 
 | What | Where | License | Its notice |
 |---|---|---|---|
-| shadcn/ui component source | `docs/superpowers/notes/4617-build-screens-rerun/app/src/components/ui/`, a test run | MIT | `licenses/LICENSE-shadcn-ui.txt` |
+| shadcn/ui component source | `docs/superpowers/notes/4617-build-screens-rerun/app/src/components/ui/`, a test run | MIT | `docs/licenses/LICENSE-shadcn-ui.txt` |
 | shadcn/ui component markup | `packages/tokens/qa/shadcn-components.html`, a page a check draws | MIT | the same file |
 | Class names read from shadcn/ui | `packages/engine/schema/shadcn-classes.json`, which a check compares with | MIT | the same file |
-| Lucide icons | `packages/tokens/qa/shadcn-components.html` | ISC, and MIT for the icons it took from Feather | `licenses/LICENSE-lucide.txt` |
-| Feather icons | `apps/tokenpress/design/ui-sketch.html` and `apps/tokenpress/design/ui-sketch-v2.html`, two design sketches | MIT | `licenses/LICENSE-feather.txt` |
+| Lucide icons | `packages/tokens/qa/shadcn-components.html` | ISC, and MIT for the icons it took from Feather | `docs/licenses/LICENSE-lucide.txt` |
+| Feather icons | `apps/tokenpress/design/ui-sketch.html` and `apps/tokenpress/design/ui-sketch-v2.html`, two design sketches | MIT | `docs/licenses/LICENSE-feather.txt` |
 | Inter and JetBrains Mono, whole, inside the page | `docs/superpowers/ui-redesign/concept-v6.html` and `docs/superpowers/ui-redesign/style-tiles/style-tiles.html`, two design pages | SIL Open Font License 1.1 | The two font files in the table above |
 | Remix icons | `docs/superpowers/ui-redesign/concept-v6.html` | Remix Icon License 1.0 | `packages/engine/icons/LICENSE` |
 | Vite's starter files | `docs/superpowers/notes/4617-build-screens-rerun/app/` | CC0 1.0: Vite gives up its rights in them | None needed |
