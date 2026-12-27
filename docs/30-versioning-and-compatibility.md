@@ -493,6 +493,21 @@ derives both, and states the sampling density, the settle threshold and the erro
 to. `linearEasing` is a custom type, because DTCG has none for a `linear()` function, so the curves are not in the
 conforming projection; the CSS build reads them from a CSS-only source (`packages/tokens/README.md`).
 
+## Decided (2026-12-26): Prism3 hasn't shipped, so build the correct fix and protect no consumer it doesn't have
+
+Owner decision. Prism3 has not shipped and has no real consumers: no coded components beyond a proof of concept, and
+the design work that runs alongside it has not been handed off.
+
+> **A breaking change costs nothing today. Recommend and build the correct fix now.** Don't choose a weaker design, add
+> a compatibility step, keep a second copy of a component or deprecate a name only to protect consumers.
+
+After Prism3 ships and has real consumers, their cost may weigh in more. Even then, Prism3 is a white-label template:
+a team will more likely than not disconnect from the source at some point and run it as its own design system.
+
+**The orchestrator's reading, not the owner's words.** The decision is about consumers and compatibility. It doesn't
+permit an update to destroy hand-made work in a file silently, and the contract versions and change notes still record
+what moved.
+
 ## Change classification
 
 | change to the guaranteed set | level | why |

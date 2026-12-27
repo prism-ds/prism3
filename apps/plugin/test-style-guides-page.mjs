@@ -759,7 +759,7 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   await post(page, { ...file, specs: ['badge', 'divider'], docBlockLacks: ['tag', 'list-item'] });
   await until(page, 'the Specs row drawn', () => !!document.querySelector('[data-p3="update-row-specs"]'));
   const row = await page.evaluate(() => ({ text: document.querySelector('[data-p3="update-row-specs"] .p3-upd-setname')?.textContent ?? null, count: document.querySelector('[data-p3="update-specs-count"]')?.textContent ?? null, also: document.querySelector('[data-p3="update-specs-also"]')?.textContent ?? null }));
-  ok(row.text === 'Specs' && row.count === '2 components' && row.also === 'Also adds: Tag, List Item.', `#4876 row: the Queue lists Specs, two components, and the sets built with them (${JSON.stringify(row)})`);
+  ok(row.text === 'Specs' && row.count === '2 components' && row.also === 'Also adds: Tag, List Item, Focus ring, Icon.', `#4876 row: the Queue lists Specs, two components, and the sets built with them (${JSON.stringify(row)})`);
   await hooks.click(page.locator('[data-key="remove-item=specs"]'));
   await until(page, 'the Specs row held', () => !!document.querySelector('[data-p3="update-left-row"][data-id="specs"]'));
   ok(await page.locator('[data-p3="update-row-specs"]').count() === 0, '#4876 row: it can be left out of this update');
