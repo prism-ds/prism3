@@ -30,6 +30,7 @@
  * BY-NAME MUTATIONS (each proven red, then restored; the PR body lists them):
  *   - `lastChangedIn` not capped at the engine → `last/capped at the engine`;
  *   - `publishDescription`'s range taking every release → `publish/range`;
+ *   - a styled text's print reading the size its font measures (`measured` off in `aboutPrint`) → `type/a new theme is not an edit`;
  *   - `drawAbout` ignoring the thumbnail → `draw/beside the thumbnail`;
  *   - the fingerprint check dropped (every old frame removed) → `redraw/edited kept`;
  *   - `aboutDue` ignoring the engine → `redraw/stale`;
@@ -197,8 +198,8 @@ const pageOf = (name: string): CoverPage => {
 const textsOf = (n: Node): string[] => n.type === 'TEXT' ? [String(n.characters ?? '')] : ((n.children as Node[] | undefined) ?? []).flatMap(textsOf);
 const recordOf = (n: Node): Record<string, string> => { const raw = (n.getSharedPluginData as (a: string, b: string) => string)(ABOUT_NS, ABOUT_KEY); return raw ? JSON.parse(raw) : {}; };
 const tagged = (p: CoverPage): Node[] => p.children.filter((n) => (n.getSharedPluginData as (a: string, b: string) => string)?.(ABOUT_NS, ABOUT_KEY));
-const fileWithCover = (thumb = true) => {
-  const api = makeShim({}) as Record<string, any>;
+const fileWithCover = (thumb = true, opts: Parameters<typeof makeShim>[0] = {}) => {
+  const api = makeShim(opts) as Record<string, any>;
   const cover = pageOf('Cover');
   let t: Node | null = null;
   if (thumb) { t = api.createFrame(); t!.name = 'Thumbnail'; (t!.resize as (w: number, h: number) => void)(1920, 1080); cover.appendChild(t!); t!.x = 100; t!.y = 50; }
@@ -271,6 +272,51 @@ section('redraw — a new engine; a frame left alone is replaced, an edited one 
   await drawAbout(f.api as AboutApi, f.root, { updated: '2026-10-23', engine: '0.238.0', contract: '14.7.0' });
   const copies = f.cover.children.filter((n) => n.name === 'About this library (edited)').sort((a, b) => (a.y as number) - (b.y as number));
   ok(copies.length === 2 && (copies[1].y as number) >= (copies[0].y as number) + (copies[0].height as number) + 40, `redraw/edited copies stack, never overlap (${copies.map((c) => c.y)})`);
+}
+
+/* ── type ────────────────────────────────────────────────────────────────────────────────────────────── */
+section('type — the brand\'s text styles, then its font by its variables, then Inter (#6684)');
+{
+  const px = (fontSize: number) => ({ fontSize, lineHeight: { unit: 'PERCENT' as const, value: 120 } });
+  const SIZES = { 'title/xl/max': px(32), 'title/sm/max': px(20), 'body/lg/default': px(18), 'body/md/default': px(16), 'body/md/strong': px(16), 'body/sm/default': px(14), 'body/xs/default': px(12) };
+  const styled = { styles: Object.keys(SIZES), styleMetrics: SIZES, styleFont: { family: 'DM Sans', style: 'Bold' } };
+  const nodes = (n: Node): Node[] => n.type === 'TEXT' ? [n] : ((n.children as Node[] | undefined) ?? []).flatMap(nodes);
+  const draw = (f: ReturnType<typeof fileWithCover>, engine = '0.237.0') => drawAbout(f.api as AboutApi, f.root, { updated: '2026-10-20', engine, contract: '14.7.0' });
+  const f = fileWithCover(true, styled);
+  const o = await draw(f);
+  const styles = nodes(tagged(f.cover)[0]).map((t) => `${String(t.characters).slice(0, 12)}=${t.textStyleId}`);
+  ok(eq(styles.slice(0, 4), ['About this l=S:title/xl/max', 'Engine=S:body/sm/default', '0.237.0=S:title/sm/max', 'Released 202=S:body/sm/default']) && styles.at(-1)!.endsWith('=S:body/sm/default') && !styles.some((x) => x.endsWith('=') || x.endsWith('=undefined')) && !o.fontMisses.length,
+    `type/every text is in the nearest title or body style (${styles.join(', ')})`);
+  ok(eq(await aboutDue(f.root, '0.237.0', '14.7.0'), { state: 'current' }), 'type/current after drawing');
+  // A new theme moves what the styles resolve to: the font, the size, the line height and so each text's height.
+  for (const t of nodes(tagged(f.cover)[0])) Object.assign(t, { fontName: { family: 'Proof Serif', style: 'Bold' }, fontSize: (t.fontSize as number) + 4, lineHeight: { unit: 'PERCENT', value: 140 }, letterSpacing: { unit: 'PERCENT', value: 3 } });
+  for (const t of nodes(tagged(f.cover)[0])) Object.defineProperty(t, 'height', { configurable: true, get: () => 77 });
+  ok(eq(await aboutDue(f.root, '0.237.0', '14.7.0'), { state: 'current' }), `type/a new theme is not an edit (${JSON.stringify(await aboutDue(f.root, '0.237.0', '14.7.0'))})`);
+  const title = nodes(tagged(f.cover)[0])[0];
+  // An underline keeps the style on in Figma (#1567), so it is read beside it.
+  title.textDecoration = 'UNDERLINE';
+  ok(eq(await aboutDue(f.root, '0.237.0', '14.7.0'), { state: 'current', edited: true }), 'type/an underline on a styled text is an edit');
+  title.textDecoration = undefined;
+  title.textStyleId = 'S:title/sm/max';
+  ok(eq(await aboutDue(f.root, '0.237.0', '14.7.0'), { state: 'current', edited: true }), 'type/another style given by hand is an edit');
+  // No text style yet: the title font by its variables, at the weight the brand has.
+  const VARS = [['family/title', 'DM Sans'], ['style/title/max', 'Bold']].map(([k, value]) => ({ id: `V:${k}`, name: `pds3/core/font/${k}`, resolveForConsumer: (n: unknown) => { if (!n) throw new Error('Expected a SceneNode'); return { value }; } }));
+  const bare = fileWithCover();
+  bare.api.variables = { ...bare.api.variables, getLocalVariablesAsync: async () => VARS };
+  await draw(bare);
+  const [head, label] = nodes(tagged(bare.cover)[0]);
+  ok(eq(head.fontName, { family: 'DM Sans', style: 'Bold' }) && head.fontSize === 32 && eq(label.fontName, { family: 'Inter', style: 'Regular' }), `type/no text style: the title font by its variables, Inter where there is none (${JSON.stringify([head.fontName, label.fontName])})`);
+  // Its font isn't installed: Inter, and the font is named.
+  const away = fileWithCover(true, styled);
+  const load = away.api.loadFontAsync;
+  away.api = { ...away.api, loadFontAsync: async (x: { family: string }) => { if (x.family === 'DM Sans') throw new Error('no font'); return load(x); } };
+  const m = await draw(away);
+  ok(nodes(tagged(away.cover)[0]).every((t) => (t.fontName as { family: string }).family === 'Inter' && !t.textStyleId) && eq(m.fontMisses, ['DM Sans Bold unavailable']), `type/the brand's font isn't installed: Inter, and it is named once (${m.fontMisses.join('; ')})`);
+  // A Cover page with nothing on it has no layer to read a variable on.
+  const empty = fileWithCover(false);
+  empty.cover.children.length = 0;
+  empty.api.variables = { ...empty.api.variables, getLocalVariablesAsync: async () => VARS };
+  ok((await draw(empty)).drawn, 'type/an empty Cover page: drawn');
 }
 
 /* ── cover ───────────────────────────────────────────────────────────────────────────────────────────── */
