@@ -55,7 +55,7 @@
  * text in no style.
  */
 import { ENGINE_VERSION } from '@prism3/engine';
-import { attach, brandType, byTail, loadLooks, looksFor, wear, type BrandType, type Face, type Look, type TypeApi, type Want } from './brand-type';
+import { attach, brandType, byTail, layerKey, loadLooks, looksFor, stylesOf, wear, type BrandType, type Face, type Look, type Styles, type TypeApi, type Want } from './brand-type';
 import { REGULAR, SEMIBOLD, fontKey, solid, type FNode, type FileComponentsApi } from './file-components';
 import { fnv } from './style-guide';
 import { ABOUT_NAME, ABOUT_ONLY_CHECK, ABOUT_ONLY_DONE, coverPage as aboutCoverPage } from './about-frame';
@@ -238,9 +238,9 @@ const font = (n: CNode): string => {
  * text style, or in none its size and font (a bound family or style by its variable's id). Not in it: the frame's own place (a designer may move it),
  * a text's size on the canvas (a new display face moves it), the version's characters (the Update writes them), and
  * the logo slot, itself or anything in it (Q4 A: a logo pasted there is not an edit). `byFace` reads every font by its
- * face, as each cover drawn before #6185 was recorded, and one whose styles aren't on yet. `going` are layers about to be removed, left out. A text of mixed fonts reads as mixed, whatever its runs still bind.
+ * face, as each cover drawn before #6185 was recorded, and one whose styles aren't on yet. `going` are layers about to be removed, left out. `as`: texts read as in these styles. A text of mixed fonts reads as mixed, whatever its runs still bind.
  */
-export const coverPrint = (frame: CNode, byFace = false, going: readonly CNode[] = []): string => {
+export const coverPrint = (frame: CNode, byFace = false, going: readonly CNode[] = [], as?: Styles): string => {
   const parts: string[] = [];
   const walk = (n: CNode, depth: number): void => {
     if (depth > 0 && isSlot(n)) return;
@@ -248,7 +248,7 @@ export const coverPrint = (frame: CNode, byFace = false, going: readonly CNode[]
     const at = depth === 0 ? `${Math.round(n.width ?? 0)}x${Math.round(n.height ?? 0)}`
       : text ? `${Math.round(n.x ?? 0)},${Math.round(n.y ?? 0)}` : `${Math.round(n.x ?? 0)},${Math.round(n.y ?? 0)},${Math.round(n.width ?? 0)}x${Math.round(n.height ?? 0)}`;
     const by = (field: string, face: string): string => { const id = byFace || typeof n.fontName === 'symbol' ? '' : boundId(n, field); return id ? `@${id}` : face; };
-    const typeface = !text ? '' : styleId(n) && !byFace ? `style:${styleId(n)}` : [by('fontFamily', font(n).split(' ')[0]), by('fontStyle', font(n)), String(n.fontSize ?? '')].join('/');
+    const style = as?.get(layerKey(n)) ?? styleId(n), typeface = !text ? '' : style && !byFace ? `style:${style}` : [by('fontFamily', font(n).split(' ')[0]), by('fontStyle', font(n)), String(n.fontSize ?? '')].join('/');
     const chars = text && partOf(n) !== 'version' ? String(n.characters ?? '') : '';
     parts.push(JSON.stringify([depth, n.type, n.name, n.visible === false ? 'hidden' : '', partOf(n), at, chars, typeface, paintKey(n.fills), paintKey(n.strokes)]));
     for (const c of n.children ?? []) if (!going.includes(c)) walk(c, depth + 1);
@@ -522,10 +522,11 @@ const addText = (api: CoverApi, frame: CNode, type: BrandType, loaded: Set<strin
 /** Record the cover: by its texts' faces while their styles aren't on yet (`byFace`), else as it stands. */
 const keepRecord = (frame: CNode, r: Omit<CoverRecord, 'print'>, byFace = false, going: readonly CNode[] = []): void =>
   frame.setSharedPluginData?.(COVER_NS, COVER_KEY, JSON.stringify({ ...r, print: coverPrint(frame, byFace, going) } satisfies CoverRecord));
-/** Give the texts their styles, then record the cover with them on. A record Figma refuses leaves the one by faces. */
+/** Give the texts their styles, then record the cover with them on, only if it reads as it did before the waits: a change
+ *  made meanwhile is somebody's. Then, or where Figma refuses the record, the one by faces stays. */
 const finish = async (frame: CNode, r: Omit<CoverRecord, 'print'>, worn: ReadonlyMap<CNode, Look>): Promise<void> => {
-  await attach(worn);
-  try { keepRecord(frame, r); } catch { /* the next run finds the texts in their styles and records them */ }
+  const whole = coverPrint(frame, false, [], stylesOf(worn)), refused = await attach(worn);
+  try { if (coverPrint(frame, false, [], refused) === whole) keepRecord(frame, r); } catch { /* the next run finds the texts in their styles and records them */ }
 };
 
 /**
@@ -631,8 +632,13 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
   }
   const misses: string[] = [];
   const out: CoverOutcome = { did: edited ? 'version' : 'refreshed', fontMisses: misses };
+  const type = await brandType(api), vars = type.vars as readonly CoverVariable[];
+  const loaded = edited ? new Set<string>() : await loadFaces(api, type, frame), ready = new Set<CNode>();
+  for (const part of PART_ORDER) { const t = findPart(frame, part); if (t && (!edited || t === version) && await loadOwn(api, t)) ready.add(t); }
+  // Someone edited it while the fonts loaded: it's theirs now. From here to its record, an unedited cover's refresh never waits.
+  if (!edited && isEdited(frame, record)) return drawCover(api, root, o);
   if (version.characters !== coverVersion(engine)) {
-    if (await loadOwn(api, version)) { version.characters = coverVersion(engine); out.engine = engine; }
+    if (ready.has(version)) { version.characters = coverVersion(engine); out.engine = engine; }
     else misses.push(`the version text's font ${font(version) || '(mixed)'} would not load, so it still shows ${String(version.characters ?? '')}`);
   }
   if (edited) {
@@ -642,12 +648,10 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
     if (typeof thumb === 'object') out.thumbnail = thumb;
     return out;
   }
-  const type = await brandType(api), vars = type.vars as readonly CoverVariable[];
-  const loaded = await loadFaces(api, type, frame);
   const wordmark = findPart(frame, 'brand');
   // A name whose own font isn't here is left whole: set again, it would lose the brand's face.
   let rename = !!wordmark && brand !== null && wordmark.characters !== brand;
-  if (rename && !(await loadOwn(api, wordmark!))) {
+  if (rename && !ready.has(wordmark!)) {
     rename = false;
     misses.push(`the brand text's font ${font(wordmark!) || '(mixed)'} would not load, so it still shows ${String(wordmark!.characters ?? '')}`);
   }
@@ -667,7 +671,7 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
       const wanted = looksOf(type, frame, part).filter((l) => betters(t, l)), better = wanted.some((l) => loaded.has(fontKey(l.font)));
       if (better || renamed) {
         const look = dress(type, frame, t, part, chars, loaded, misses);
-        if (look) worn.set(t, look);
+        if (look) { worn.set(t, look); ready.add(t); }
         if (better) bound = true;
       } else if (wanted.length) misses.push(`${fontKey(wanted[0].font)} unavailable — kept ${font(t)}`);
     }
@@ -676,8 +680,6 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
   // A new name or face can change the block's height: centered again, as drawn, each text resized only on a face
   // that loads.
   if ((out.name || bound) && record.design === COVER_DESIGN) {
-    const ready = new Set<CNode>();
-    for (const part of PART_ORDER) { const t = findPart(frame, part); if (t && await loadOwn(api, t)) ready.add(t); }
     place((p) => findPart(frame, p), (t) => ready.has(t));
   }
   // The design stays what it was: a first-design cover reaches here only while the file holds no brand to redraw it for.

@@ -30,6 +30,8 @@
  * BY-NAME MUTATIONS (each proven red, then restored; the PR body lists them):
  *   - `lastChangedIn` not capped at the engine → `last/capped at the engine`;
  *   - `publishDescription`'s range taking every release → `publish/range`;
+ *   - the record made whatever changed in `drawAbout` → `type/an edit made while the styles go on`; no record by faces
+ *     → `type/closed while the styles go on`;
  *   - a styled text's print reading the size its font measures (`measured` off in `aboutPrint`) → `type/a new theme is not an edit`;
  *   - `drawAbout` ignoring the thumbnail → `draw/beside the thumbnail`;
  *   - the fingerprint check dropped (every old frame removed) → `redraw/edited kept`;
@@ -299,6 +301,36 @@ section('type — the brand\'s text styles, then its font by its variables, then
   title.textDecoration = undefined;
   title.textStyleId = 'S:title/sm/max';
   ok(eq(await aboutDue(f.root, '0.237.0', '14.7.0'), { state: 'current', edited: true }), 'type/another style given by hand is an edit');
+  // SOMEONE EDITS THE PANEL WHILE ITS STYLES GO ON (#6690 review), or closes the plugin: at each wait. `each` runs once a
+  // style is on. A style gives its line height, and a new text reads `NONE` for its
+  // trim, as in Figma; the stand-in leaves both out.
+  const during = (each: (n: number, fr: Node) => unknown) => {
+    const g = fileWithCover(true, styled), base = g.api;
+    let n = 0;
+    g.api = { ...base, getLocalTextStylesAsync: async () => (await base.getLocalTextStylesAsync()).map((x: { name: keyof typeof SIZES }) => ({ ...x, lineHeight: SIZES[x.name].lineHeight })), createText: () => { const t = base.createText(), give = t.setTextStyleIdAsync; t.leadingTrim = 'NONE'; t.setTextStyleIdAsync = async (id: string) => { await give(id); await each(++n, tagged(g.cover)[0]); }; return t; } };
+    return g;
+  };
+  const kept = (g: ReturnType<typeof fileWithCover>) => g.cover.children.filter((n) => n.name === 'About this library (edited)');
+  const waits = nodes(tagged(f.cover)[0]).length, lost: string[] = [], stray: string[] = [];
+  for (let at = 1; at <= waits; at++) {
+    const g = during((n, fr) => { if (n === at) nodes(fr)[0].characters = 'About our library'; });
+    await draw(g);
+    const due = await aboutDue(g.root, '0.237.0', '14.7.0');
+    await draw(g);
+    if (!(due as { edited?: true }).edited || !kept(g).some((k) => textsOf(k).includes('About our library'))) lost.push(`${at} (${JSON.stringify(due)})`);
+    // Closed: the draw never comes back from that wait.
+    let closed: () => void = () => undefined;
+    const end = new Promise<void>((done) => { closed = done; });
+    const c = during((n) => { if (n === at) { closed(); return new Promise(() => undefined); } });
+    void draw(c);
+    await end;
+    const left = await aboutDue(c.root, '0.237.0', '14.7.0');
+    const again = fileWithCover(true, styled).api;
+    await drawAbout(again as AboutApi, c.root, { updated: '2026-10-21', engine: '0.237.0', contract: '14.7.0' });
+    if (!eq(left, { state: 'current' }) || kept(c).length || tagged(c.cover).length !== 1) stray.push(`${at} (${JSON.stringify(left)})`);
+  }
+  ok(waits > 10 && !lost.length, `type/an edit made while the styles go on, at any of ${waits} waits: reads as edited and is kept (lost: ${lost.join(', ') || 'none'})`);
+  ok(waits > 10 && !stray.length, `type/closed while the styles go on, at any of ${waits} waits: not an edit, and the next run leaves one frame (${stray.join(', ') || 'none left over'})`);
   // No text style yet: the title font by its variables, at the weight the brand has.
   const VARS = [['family/title', 'DM Sans'], ['style/title/max', 'Bold']].map(([k, value]) => ({ id: `V:${k}`, name: `pds3/core/font/${k}`, resolveForConsumer: (n: unknown) => { if (!n) throw new Error('Expected a SceneNode'); return { value }; } }));
   const bare = fileWithCover();

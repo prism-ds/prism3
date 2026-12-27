@@ -25,7 +25,7 @@ export interface TypeApi {
   variables?: { getLocalVariablesAsync(): Promise<readonly TypeVariable[]> };
   getLocalTextStylesAsync?(): Promise<readonly unknown[]>;
 }
-type TypeNode = FNode & { textCase?: unknown; setBoundVariable?(field: string, variable: unknown): void; setTextStyleIdAsync?(id: string): Promise<void> };
+type TypeNode = FNode & { readonly id?: unknown; textCase?: unknown; readonly textStyleId?: unknown; setBoundVariable?(field: string, variable: unknown): void; setTextStyleIdAsync?(id: string): Promise<void> };
 type Weight = 'bold' | 'regular';
 /** What a text asks for: a group, the size it wants and the weight. */
 export interface Want { readonly group: 'display' | 'title' | 'body'; readonly px: number; readonly weight: Weight }
@@ -88,7 +88,20 @@ export const wear = (t: TypeNode, look: Look): void => {
   if (look.bind) try { t.setBoundVariable?.('fontFamily', look.bind[0]); t.setBoundVariable?.('fontStyle', look.bind[1]); } catch { /* the face stays, unbound */ }
 };
 
-/** Give each text the style it was drawn in. One Figma refuses keeps the style's values, and the next run tries again. */
-export const attach = async (worn: ReadonlyMap<TypeNode, Look>): Promise<void> => {
-  for (const [t, look] of worn) if (look.style) try { await t.setTextStyleIdAsync?.(look.style); } catch { /* as drawn */ }
+/** Text styles by layer id, for a print that reads each layer as already in its style. */
+export type Styles = ReadonlyMap<unknown, string>;
+export const layerKey = (n: { readonly id?: unknown }): unknown => n.id ?? n;
+export const stylesOf = (worn: ReadonlyMap<TypeNode, Look>): Styles => new Map([...worn].flatMap(([t, l]) => (l.style ? [[layerKey(t), l.style] as const] : [])));
+
+/**
+ * GIVE EACH TEXT THE STYLE IT WAS DRAWN IN, a wait each. A text somebody set differently meanwhile is theirs and is passed
+ * over. Returns the ones Figma refused, still as drawn: the next run tries them again.
+ */
+export const attach = async (worn: ReadonlyMap<TypeNode, Look>): Promise<Styles> => {
+  const type = (t: TypeNode): string => { try { return JSON.stringify([t.fontName, t.fontSize, t.lineHeight, t.letterSpacing, t.textCase, t.textStyleId || '']); } catch { return ''; } };
+  const drawn = new Map([...worn.keys()].map((t) => [t, type(t)])), refused = new Map<unknown, string>();
+  for (const [t, look] of worn) if (look.style && type(t) === drawn.get(t)) {
+    try { await t.setTextStyleIdAsync?.(look.style); } catch { if (type(t) === drawn.get(t)) refused.set(layerKey(t), look.style); }
+  }
+  return refused;
 };

@@ -6,7 +6,8 @@
 
 **What a diff can't show.**
 - Figma gives a layer a text style only through a call that waits, and the cover must be whole at every wait (#5815). So the texts are drawn in their styles' values and recorded by those, then given the styles. Closed in between, the cover still reads as unedited and the next run finishes it.
-- "About this library" isn't as strict: closed in between, its frame reads as edited, so the next run keeps it aside and draws a new one. Nothing is lost.
+- "About this library" does the same: closed in between, its frame reads as unedited and the next run replaces it.
+- An edit made while the styles go on is somebody's (found in review). What the finished frame should read as is worked out before the first wait, and the frame is recorded only if it still reads that way. Recording whatever stood there after the waits took the edit for Prism3's own, and the next run wrote over it. A refresh also checks for an edit once its fonts are loaded, and doesn't wait again until it has recorded.
 - Both fingerprints now read a styled text by its style. Read by its values, every new theme would look like a hand edit. An underline doesn't take the style off in Figma (#1567), so the panel's print still reads it.
 - A display size as far above 128 as another is below takes the larger, the order `faceStyle` already gave.
 - The version goes from 28 px to 18, the largest body size any example brand has.

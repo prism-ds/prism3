@@ -41,7 +41,8 @@
  * not read off the engine's own `ratio`. The first design's fingerprint is a literal, computed once by #2859's own
  * `coverPrint` on the fixture below, so a change to how the print reads an old cover fails here.
  *
- * BY-NAME MUTATIONS (the PR body lists them): the display weight taken as `strong` (`brand-type.ts`) → `type/the default
+ * BY-NAME MUTATIONS (the PR body lists them): the record made whatever changed (`finish`) → `type/an edit made while the
+ * styles go on`; the display weight taken as `strong` (`brand-type.ts`) → `type/the default
  * brand's one display weight`; `fits` always true → `type/a name too long`; the draw recorded as it stands, not by its
  * faces → `type/closed before a style is on`; one paint written as a literal (`addText`'s `paint`) → `bound/every paint
  * on the cover is bound`; the version write skipped on an unedited cover → `update/version refreshed`; `coverPrint`
@@ -412,6 +413,53 @@ section('type — the brand\'s text styles, then its font by its variables, then
     await draw(g);
     ok(eq(left, { state: 'stale', bind: true }) && eq(type(g).slice(0, body ? 3 : 2), WANT.prism3.slice(0, body ? 3 : 2)) && eq(await due(g), { state: 'current' }), `type/closed before a style is on (${at}${body ? '' : ', no body styles'}): not an edit, and the next run finishes it (${JSON.stringify(left)}; ${show(g)})`);
   }
+}
+
+{
+  // SOMEONE EDITS THE COVER WHILE ITS STYLES GO ON (#6690 review), each a wait: the edit is theirs, on a first draw and on a
+  // refresh, and the next run leaves it. A style they give a text not reached yet isn't written over.
+  const EDITS: [string, (fr: N) => unknown, (fr: N) => unknown][] = [
+    ['the name retyped', (fr) => { part(fr, 'brand')!.characters = 'Our library'; }, (fr) => part(fr, 'brand')!.characters === 'Our library'],
+    ['the subtitle moved', (fr) => { part(fr, 'subtitle')!.y = 900; }, (fr) => part(fr, 'subtitle')!.y === 900],
+    ['another style on the version', (fr) => { const t = part(fr, 'version')!; Object.assign(t, { _font: { family: 'Inter', style: 'Regular' }, _fontSize: 12 }); t.textStyleId = 'S:body/xs/default'; }, (fr) => part(fr, 'version')!.textStyleId === 'S:body/xs/default' && part(fr, 'version')!.fontSize === 12],
+  ];
+  const run = (f: ReturnType<typeof host>, engine = '0.237.0') => drawCover(f.api, f.root, { brand: 'Harbor', engine });
+  for (const first of [true, false]) {
+    const lost: string[] = []; let tried = 0;
+    for (const [what, edit, there] of EDITS) for (const at of [1, 2, 3]) {
+      if (what.startsWith('another') && at === 3) continue;   // the version's own style lands with that wait
+      const f = first ? host(brandFile('prism3')) : host({ vars: brandFile('prism3').vars });
+      let n = 0;
+      const make = f.api.createText;
+      f.api.createText = (() => { const t = make() as N, give = t.setTextStyleIdAsync; t.setTextStyleIdAsync = async (id: string) => { await give(id); if (++n === at) edit(tagged(f.cover)[0]); }; return t; }) as never;
+      await run(f);
+      if (!first) { f.styles.push(...brandFile('prism3').styles); await run(f); }
+      const due = await coverDue(f.root, { brand: 'Harbor', engine: '0.237.0', api: f.api });
+      await run(f); await run(f, '0.238.0');
+      tried++;
+      if (n < at || !(due as N).edited || !there(tagged(f.cover)[0])) lost.push(`${what}, wait ${at} (${JSON.stringify(due)})`);
+    }
+    ok(tried === 8 && !lost.length, `type/an edit made while the styles go on, ${first ? 'a first draw' : 'a refresh'}: reads as edited and is kept, ${tried} ways (lost: ${lost.join('; ') || 'none'})`);
+  }
+  // On a refresh, an edit made while the fonts load too.
+  const g = host({ vars: brandFile('prism3').vars });
+  await run(g);
+  const load = g.api.loadFontAsync, fr = tagged(g.cover)[0];
+  g.styles.push(...brandFile('prism3').styles);
+  g.api.loadFontAsync = async (x) => { if (fr) part(fr, 'subtitle')!.characters = 'Component library'; return load(x); };
+  const o = await run(g, '0.238.0');
+  ok(o.did === 'version' && part(fr, 'subtitle')!.characters === 'Component library' && !part(fr, 'brand')!.textStyleId && part(fr, 'version')!.characters === 'v0.238.0',
+    `type/an edit made while a refresh loads its fonts is kept (${o.did}; ${JSON.stringify(chars(fr))})`);
+  // A style Figma refuses is no edit: the rest are on, and the next run gives it.
+  const r = host(brandFile('prism3'));
+  let refuse = true;
+  const make = r.api.createText;
+  r.api.createText = (() => { const t = make() as N, give = t.setTextStyleIdAsync; t.setTextStyleIdAsync = async (id: string) => { if (refuse && id.startsWith('S:title/')) throw new Error('refused'); return give(id); }; return t; }) as never;
+  await run(r);
+  const after = await coverDue(r.root, { brand: 'Harbor', engine: '0.237.0', api: r.api });
+  refuse = false;
+  await run(r);
+  ok(eq(after, { state: 'stale', bind: true }) && part(tagged(r.cover)[0], 'subtitle')!.textStyleId === 'S:title/2xl/max', `type/a style Figma refuses is no edit, and the next run gives it (${JSON.stringify(after)})`);
 }
 
 /* ── fit ─────────────────────────────────────────────────────────────────────────────────────────────── */

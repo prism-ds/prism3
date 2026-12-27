@@ -26,7 +26,7 @@
 import { ENGINE_VERSION, CONTRACT_VERSION } from '@prism3/engine';
 import { TAXONOMY } from './file-taxonomy';
 import { BOLD, REGULAR, SEMIBOLD, autoLayout, fontKey, makeText, solid, type FNode, type FileComponentsApi } from './file-components';
-import { attach, brandType, loadLooks, looksFor, wear, type Look, type TypeApi } from './brand-type';
+import { attach, brandType, layerKey, loadLooks, looksFor, stylesOf, wear, type Look, type Styles, type TypeApi } from './brand-type';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { aboutContent, type ReleaseIndex } from './library-about';
 
@@ -51,6 +51,7 @@ export type ANode = FNode & {
   readonly width?: number;
   readonly height?: number;
   readonly parent?: unknown;
+  readonly textStyleId?: unknown;
   readonly children?: readonly ANode[];
   getSharedPluginData?(ns: string, key: string): string;
   setSharedPluginData?(ns: string, key: string, value: string): void;
@@ -78,6 +79,8 @@ export type AboutApi = Pick<FileComponentsApi, 'createFrame' | 'createText' | 'l
  * one by hand takes the style off in Figma, which the print reads; an underline doesn't (#1567), so it is still read.
  */
 const PRINT_V2 = '2:', PRINT_V3 = '3:';
+/** The third form's stand-in while the styles go on: the second, with every text read by its face, in a style or not. */
+const PRINT_FACES = 'f:';
 const OF_STYLE: ReadonlySet<string> = new Set(['textCase', 'letterSpacing', 'lineHeight', 'paragraphSpacing', 'paragraphIndent', 'listSpacing',
   'hangingPunctuation', 'hangingList', 'leadingTrim', 'openTypeFeatures', 'fontFamily', 'fontStyle', 'fontSize', 'fontWeight']);
 const ABOUT_FIELDS = [
@@ -102,7 +105,27 @@ const listsOf = (n: ANode): { listOptions?: { type?: unknown }; indentation?: un
 };
 const everyLayer = (n: ANode, root = true): { n: ANode; root: boolean }[] => [{ n, root }, ...(n.children ?? []).flatMap((c) => everyLayer(c, false))];
 
-const aboutPrint = async (frame: ANode, form = PRINT_V3): Promise<string> => {
+/** The frame with its texts in other styles than they are: `style` answers for each layer. */
+const viewOf = (frame: ANode, style: (n: ANode) => string | undefined): ANode => {
+  const seen = new Map<unknown, ANode>();
+  const view = (n: ANode): ANode => {
+    const had = seen.get(layerKey(n));
+    if (had) return had;
+    const v = new Proxy({} as ANode, { get: (_t, k) => {
+      if (k === 'textStyleId') return style(n) ?? n.textStyleId;
+      if (k === 'children') return n.children?.map(view);
+      if (k === 'parent') return n.parent && n !== frame ? view(n.parent as ANode) : n.parent;
+      const x = (n as Record<PropertyKey, unknown>)[k];
+      if (k === 'boundVariables' && style(n) === '') return Object.fromEntries(Object.entries(x ?? {}).filter(([f]) => !OF_STYLE.has(f)));
+      return typeof x === 'function' ? x.bind(n) : x;
+    } });
+    seen.set(layerKey(n), v);
+    return v;
+  };
+  return view(frame);
+};
+const aboutPrint = async (layer: ANode, form = PRINT_V3, as?: Styles): Promise<string> => {
+  const frame = form === PRINT_FACES ? viewOf(layer, (n) => (n.type === 'TEXT' ? '' : undefined)) : as?.size ? viewOf(layer, (n) => as.get(layerKey(n))) : layer;
   const third = form === PRINT_V3;
   const field = (n: ANode, k: string): unknown => {
     const v = read(n, k), style = third && read(n, 'textStyleId');
@@ -132,7 +155,7 @@ const asDrawn = (frame: ANode): boolean => everyLayer(frame).every(({ n, root })
 
 /** Whether a person changed the frame since Prism3 drew it. */
 const editedBy = async (frame: ANode, print: string): Promise<boolean> =>
-  print.startsWith(PRINT_V3) || print.startsWith(PRINT_V2) ? (await aboutPrint(frame, print.slice(0, 2))) !== print : (await fingerprintOf(frame as unknown as SgNode)) !== print || !asDrawn(frame);
+  [PRINT_V3, PRINT_V2, PRINT_FACES].some((f) => print.startsWith(f)) ? (await aboutPrint(frame, print.slice(0, 2))) !== print : (await fingerprintOf(frame as unknown as SgNode)) !== print || !asDrawn(frame);
 
 /** The Cover page, by the taxonomy's name: a page whose children can be read. */
 export const coverPage = (root: AboutRoot): AboutPage | null =>
@@ -346,10 +369,12 @@ export const drawAbout = async (
     own.frame.y = Math.max(at.y + (frame.height ?? ABOUT_HEIGHT), ...kept) + ABOUT_GAP;
     out.kept = ABOUT_EDITED;
   } else if (own) own.frame.remove?.();
-  const keep = async (): Promise<void> => frame.setSharedPluginData?.(ABOUT_NS, ABOUT_KEY, JSON.stringify({ engine, contract, updated: o.updated, print: await aboutPrint(frame) } satisfies AboutRecord));
-  // Recorded before the styles go on, a wait each: closed in between, the next run finds this frame and draws no second one.
-  if (worn.size) await keep();
-  await attach(worn);
-  await keep();
+  const keep = (print: string): void => frame.setSharedPluginData?.(ABOUT_NS, ABOUT_KEY, JSON.stringify({ engine, contract, updated: o.updated, print } satisfies AboutRecord));
+  // Recorded by faces before the styles go on, a wait each: closed in between, the next run finds this frame, unedited, and
+  // replaces it. Then as it stands, only if it reads as it did before the waits: a change made meanwhile is somebody's.
+  const whole = await aboutPrint(frame, PRINT_V3, stylesOf(worn));
+  keep(await aboutPrint(frame, PRINT_FACES));
+  const refused = await attach(worn);
+  try { if ((await aboutPrint(frame, PRINT_V3, refused)) === whole) keep(await aboutPrint(frame)); } catch { /* the one by faces stays */ }
   return out;
 };
