@@ -288,7 +288,7 @@ export const leverManifest: Lever[] = [
     description: 'Moves every heading size one step up or down the size ladder. Body, label, caption and code stay put.' },
   { key: 'typography.families', group: 'type', kind: 'value', label: 'Font families', control: 'object',
     tip: 'The font family each text type uses, and whether it is a variable font.',
-    description: 'The font family each text type uses, and whether it is a variable font. A single family name gets a system fallback stack added. Setting code to none ships no code styles.' },
+    description: 'The font family each text type uses, and whether it is a variable font. A single family name gets a system fallback stack added. With no font of its own, caption follows body and eyebrow follows label. Setting code to none ships no code styles.' },
   { key: 'typography.weightRoles', group: 'type', kind: 'value', label: 'Weights', control: 'object', advanced: true,
     tip: 'The weight number behind each weight name, from subtle to max.',
     description: 'The weight number behind each name. The names read in order, from subtle to max. The defaults are 300, 400, 600, 700 and 900.' },

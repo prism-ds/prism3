@@ -53,7 +53,7 @@ import {
 } from '../state/store';
 import { isDerived } from '../state/verdict';
 import {
-  TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices, modeFamilyChoices,
+  TYPE_GROUP_ORDER, addLibraryFace, inLibrary, removeLibraryFace, setAllFamilies, setFamily, familyChoices, modeFamilyChoices, followedFamily,
   setTypeScale, shapeBlocked, releasePinnedSizes, pinnedSizeCount, rowsOf, widestRowsOf, brandSizePin, modeSizePin, viewportPin,
   setSizePin, setMobileSize, setFluid, setResponsiveViewport, viewportRefusal, setDisplayCeiling, ceilingPx, ceilingBlocked, titleFloorBlocked, fluidBlocked, setTitleFloor, setCaptionFloor, setSizeFloor,
   setWeightRole, toggleCategoryWeight, categoryWeightLock, setLink, linkLock, linkEntries, linkSizesOf, setLinkSizes, setItalicStyle, italicStyleOf, addedBrandItalics, setAddedBrandItalic, resetAddedBrandItalic, setFacePin,
@@ -88,6 +88,8 @@ const NEXT = { label: 'Shape & depth', page: 'shape' } as const;
 export const CODE_NONE = 'None — no code styles';
 /** A select's or a picker's Auto in a mode other than Light (owner decision Q62, APPROVED). */
 export const familyAuto = (face: string): string => `Auto · follows Light (${face})`;
+/** #5997: Auto for a text type that takes another's font, naming it. DRAFT, listed in the PR. */
+export const familyFollows = (type: string, face: string): string => `Auto · follows ${type} (${face})`;
 /** The page's own copy (S6.2). APPROVED by the owner on 2026-10-02 unless marked otherwise. */
 export const TYPE_COPY = {
   libraryLabel: 'Typeface library',
@@ -411,7 +413,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       const s = selectField(id, `${FACE_NAME[g]}, ${modeLabel(mode)}`, 'family-select', (v) => {
         if (mode === 'light') {
           if (v === NONE) edit('typography.families', () => setFamily('light', g, null));
-          else if (v) edit('typography.families', () => setFamily('light', g, v));
+          else edit('typography.families', () => setFamily('light', g, v || undefined));
           return;
         }
         edit('typography.families', () => setFamily(mode, g, v));
@@ -419,13 +421,17 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       s.select.dataset.group = g;
       const line = h('div', 'p3-famrow');
       line.append(s.el);
+      // #5997: a caption or an eyebrow the brand gives no font follows another text type's, and its Auto says which.
+      const from = followedFamily(derived ? 'light' : mode, g);
+      const follows = from && familyFollows(S63.groupName(from.group), from.face);
       if (mode === 'light' || derived) {
         // Light writes the brand value. A derived mode carries no families of its own: it shows the brand
         // value, read-only (the legacy page's #423 rule).
         // #4852: code also offers the built-in code face, so a brand turns code styles on without a library face.
         const opts = familyChoices(g, ty.typefaces.map((t) => t.name), base).map((v) => ({ v, l: v }));
         if (g === 'code') opts.push({ v: NONE, l: CODE_NONE });
-        s.set(opts, unbound ? NONE : base);
+        if (follows) opts.unshift({ v: '', l: follows });
+        s.set(opts, unbound ? NONE : follows && getPath(brandState, `typography.families.${g}`) === undefined ? '' : base);
       } else if (unbound) {
         // Nothing to override: code ships no styles in any mode.
         s.set([{ v: '', l: familyAuto(CODE_NONE) }], '');
@@ -433,10 +439,11 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
       } else {
         const raw = getModeLever(mode, `families.${g}`);
         const ov = Array.isArray(raw) ? raw[0] as string | undefined : raw as string | undefined;
-        // An override equal to the brand value is inert (the engine drops it), so it reads as Auto.
-        const name = ov && ov !== base ? ov : undefined;
+        // An override equal to what Auto gives is inert (the engine drops it), so it reads as Auto.
+        const auto = from?.face ?? base;
+        const name = ov && ov !== auto ? ov : undefined;
         // #4852 (owner decision 2026-12-04): any mode may override the code face, the built-in one included.
-        const opts = [{ v: '', l: familyAuto(base) }, ...modeFamilyChoices(g, ty.typefaces.map((t) => t.name), base, name).map((v) => ({ v, l: v }))];
+        const opts = [{ v: '', l: follows || familyAuto(base) }, ...modeFamilyChoices(g, ty.typefaces.map((t) => t.name), auto, name).map((v) => ({ v, l: v }))];
         s.set(opts, name ?? '');
         if (name) {
           s.select.dataset.set = 'true';

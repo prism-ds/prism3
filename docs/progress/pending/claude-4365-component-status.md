@@ -2,7 +2,7 @@
 
 **What it adds.** Read-only, and called by nothing until PR 3:
 - `component-records.ts` reads Prism3's stamps and as-built records off a component, with the update check's own reading of a variant and of a hand edit (`readMember`, `editsLeft`), so a sheet and Update file can't disagree. `editsLeft` is lifted out of `dryRunSet`: links Prism3 added late, damaged parts and links to a deleted variant are nobody's edit in either.
-- `component-status.ts` lays what was read against the definition and the records, and gives a status and one fingerprint for each block. It runs in the panel.
+- `component-status.ts` lays what was read against the definition and the records, and gives a status and one fingerprint for each block. It is pure, so either thread can run it.
 
 **Why both the records and a comparison.** A comparison finds the exact old and new value and can't say who changed it. A record says a layer was edited and can't say from what. "Matches" needs every variant stamped, recorded and unedited, none older or missing, and no value that differs. Anything short of that is "can't tell", with why.
 

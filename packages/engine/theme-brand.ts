@@ -20,7 +20,7 @@ import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep
 import { resolvePatterns } from './motion-patterns';
 import { fontNameError } from './font-name';
 import { faceLacks, knownWeightsOf, NAMED_WEIGHTS, nearestWeight } from './face-weights';
-import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, ARABIC_LABEL_MIN, arabicLabelUnder, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
+import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, followedGroup, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, ARABIC_LABEL_MIN, arabicLabelUnder, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, DARK_SHADOW_RGB, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
@@ -827,7 +827,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // No-diff suppression (mirrors the tempo/radius levers): only a mode whose re-derived families /
   // weight-roles DIFFER from the global baseline gets an entry — an override that resolves to the
   // global stack/weights stays byte-identical (and adds no font.weight.<num> leaves).
-  const baseFamJson = JSON.stringify(deriveFamilies(baseFam));
+  const pins = input.typography?.faces;
+  const baseFamJson = JSON.stringify(deriveFamilies(baseFam, undefined, pins));
   const baseWrJson = JSON.stringify(WEIGHT_ROLE_ORDER.map((role) => ({ role, value: baseWr[role] })));
   // A per-mode `families` may only name a category the BRAND binds. `code` is the live case: with
   // `families.code: null` the brand ships no code category, and a dark override for it would derive a
@@ -869,7 +870,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     for (const g of Object.keys(lev?.families ?? {}))
       if (!boundGroups.has(g as TypeGroup))
         throw new Error(`modeLevers.${m}.families.${g}: '${g}' is not a category this brand binds a face for (${[...boundGroups].join('/')}) — a mode re-points the categories the brand has; it can never add one.`);
-    if (lev?.families) diffAssign(familiesByMode, m, deriveFamilies({ ...baseFam, ...lev.families }, `modeLevers.${m}.families`), baseFamJson);
+    if (lev?.families) diffAssign(familiesByMode, m, deriveFamilies({ ...baseFam, ...lev.families }, `modeLevers.${m}.families`, pins), baseFamJson);
     if (lev?.weights) {
       const wrMode = { ...baseWr, ...lev.weights };
       const cand = WEIGHT_ROLE_ORDER.map((role) => ({ role, value: wrMode[role] }));
@@ -908,7 +909,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
       ...(REQUIRED_WEIGHT_ROLES[g] ? [REQUIRED_WEIGHT_ROLES[g]!.role] : []),
       ...(g === 'label' ? [BUTTON_LABEL_DEFAULT_ROLE] : []),
     ]);
-    const isDerived = (g: TypeGroup, r: WeightRoleName): boolean => authored[g] === undefined || locksOf(g).has(r);
+    // #5997: a font a category follows is not one the author set beside its weights, so there the pick moves to the nearest
+    // weight and is noted, as a derived one is. A brand that opened before its captions followed its body font still opens.
+    const follows = (g: TypeGroup, m: string | null): boolean => !!followedGroup({ ...baseFam, ...(m ? modeLevers[m]?.families : {}) }, g, pins);
+    const isDerived = (g: TypeGroup, r: WeightRoleName): boolean => authored[g] === undefined || locksOf(g).has(r) || ctxs.some((cx) => follows(g, cx.mode));
     type Ctx = { mode: string | null; families: FontFamilyBinding[]; roles: WeightRole[] };
     const ctxs: Ctx[] = [
       { mode: null, families: typography.families, roles: typography.weightRoles },
@@ -927,7 +931,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     for (const [g, roles] of Object.entries(authored) as [TypeGroup, WeightRoleName[] | undefined][]) {
       if (!Array.isArray(roles)) continue;
       for (const r of roles) {
-        const gap = locksOf(g).has(r) ? null : faceLacks(typography, g, r);
+        const gap = locksOf(g).has(r) ? null : faceLacks(typography, g, r, (m) => follows(g, m));
         if (gap)
           throw new Error(`typography.weights.${g}: '${r}' is ${gap.weight}${gap.mode ? ` in ${gap.mode}` : ''}, and ${gap.face} has no ${gap.weight} weight (it has ${listOf(gap.has)}). Pick a weight role ${gap.face} has, or change what '${r}' is worth.`);
       }
@@ -1086,7 +1090,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // The mobile shrink follows the fluid-display curve researched for the type ladder (docs record the
   // source); the line-height ratio and its Figma px materialization are format facts, not decisions,
   // so the note leaves them out.
-  notes.push(`typography: ${typography.sizesPx.length}-step size ladder (${n2(must(typography.sizesPx[0], 'the first type size'))}–${n2(must(typography.sizesPx[typography.sizesPx.length - 1], 'the last type size'))}px), a fixed set rather than a ratio; weights ${typography.weightRoles.map((w) => w.role).join('/')} → ${typography.weightRoles.map((w) => w.value).join('/')}; families ${typography.families.map((f) => `${f.group} ${f.stack[0]}`).join(', ')}${varFams.length ? ` (variable: ${varFams.join('/')})` : ''}; '${typography.typeScale}' type scale. ${typography.composites.length} text styles: title and display sizes follow the type scale, display tops out at '${reqCeiling}' (${n2(effCap)}px), title.2xs is ${(input.typography?.titleFloor ?? 18) === 16 ? 'included' : 'left out'}${(input.typography?.captionFloor ?? 11) === 10 || (input.typography?.sizeFloor ?? 10) === 8 ? `, caption adds ${[(input.typography?.sizeFloor ?? 10) === 8 ? 'caption.xs (8px)' : '', (input.typography?.captionFloor ?? 11) === 10 ? 'caption.sm (10px)' : ''].filter(Boolean).join(' and ')}` : ''}${capNote}. ${typography.fluid ? `${typography.composites.filter((c) => c.sizeMinPx !== c.sizePx).length} styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from ${n2(typography.minViewport)} to ${n2(typography.maxViewport)}px and in desktop and mobile modes.` : 'Sizes are fixed at every viewport.'}`);
+  notes.push(`typography: ${typography.sizesPx.length}-step size ladder (${n2(must(typography.sizesPx[0], 'the first type size'))}–${n2(must(typography.sizesPx[typography.sizesPx.length - 1], 'the last type size'))}px), a fixed set rather than a ratio; weights ${typography.weightRoles.map((w) => w.role).join('/')} → ${typography.weightRoles.map((w) => w.value).join('/')}; families ${typography.families.map((f) => { const to = followedGroup(baseFam, f.group, pins); return `${f.group} ${f.stack[0]}${to ? ` (follows ${to})` : ''}`; }).join(', ')}${varFams.length ? ` (variable: ${varFams.join('/')})` : ''}; '${typography.typeScale}' type scale. ${typography.composites.length} text styles: title and display sizes follow the type scale, display tops out at '${reqCeiling}' (${n2(effCap)}px), title.2xs is ${(input.typography?.titleFloor ?? 18) === 16 ? 'included' : 'left out'}${(input.typography?.captionFloor ?? 11) === 10 || (input.typography?.sizeFloor ?? 10) === 8 ? `, caption adds ${[(input.typography?.sizeFloor ?? 10) === 8 ? 'caption.xs (8px)' : '', (input.typography?.captionFloor ?? 11) === 10 ? 'caption.sm (10px)' : ''].filter(Boolean).join(' and ')}` : ''}${capNote}. ${typography.fluid ? `${typography.composites.filter((c) => c.sizeMinPx !== c.sizePx).length} styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from ${n2(typography.minViewport)} to ${n2(typography.maxViewport)}px and in desktop and mobile modes.` : 'Sizes are fixed at every viewport.'}`);
   // Q-R10.12 (owner, 2026-12-23): weights the engine takes and a reader can't. Out of order, or text people read set under
   // 300, where strokes nearly vanish at 11 to 16px. The brand's weights ship as set. A mode's own weights are read too.
   // Wording approved by the owner (Q-BL3.4 A, 2026-12-23).

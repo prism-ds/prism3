@@ -11,6 +11,11 @@
  *
  * Mutation this fails by name: `depsFirst` without the scrim entries (`build-queue.ts`) → `#6675 dialog-first/order`,
  * `#6675 dialog-first/scrims` and `#6675 dialog-first/update`.
+ *
+ * #6744: Dialog queued with NO Scrim, in a file that has none, builds Scrim first (`missingDependencies`' `drawnOver`):
+ * alone, with others, by an agent, beside a designer's own `Scrim`, and for every set the canvas draws a scrim behind.
+ * Mutations: `drawnOver` out of `missingDependencies` → `#6744 alone/scrims` and the others; its earlier-name test out →
+ * `#6744 earlier name`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -18,9 +23,12 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextS
 import type { BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
+import { AGENT_PROTOCOL_VERSION } from './src/agent-protocol';
+import { EARLIER_SCRIM, SCRIM_BACKDROPS, SCRIM_DEF } from './src/scrim-backdrops';
+import { earlierLoneName } from './src/member-baseline';
 import { materializeForBrand } from './src/brand-def';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
-import { startRun, record } from '../studio/src/state/build-queue';
+import { startRun, record, currentOf } from '../studio/src/state/build-queue';
 
 let failed = 0;
 let executed = 0;
@@ -71,6 +79,7 @@ Object.assign(root, {
   appendChild: (child: ShimPage) => { const i = pages.indexOf(child); if (i >= 0) pages.splice(i, 1); pages.push(child); child.parent = root; },
   getSharedPluginData: (ns: string, k: string) => sharedData.get(`${ns}:${k}`) ?? '',
   setSharedPluginData: (ns: string, k: string, v: string) => { sharedData.set(`${ns}:${k}`, v); },
+  getSharedPluginDataKeys: (ns: string) => [...sharedData].flatMap(([k, v]) => (v && k.startsWith(`${ns}:`) ? [k.slice(ns.length + 1)] : [])),
   getPluginData: (k: string) => pluginData.get(k) ?? '',
   setPluginData: (k: string, v: string) => { pluginData.set(k, v); },
 });
@@ -92,7 +101,7 @@ Object.assign(shim, {
   getLocalGridStylesAsync: empty,
 });
 const g = globalThis as Record<string, unknown>;
-g.figma = shim; g.__html__ = ''; g.PRISM3_BUILD = '2026-11-02T00:00:00Z tree-test0000';
+g.figma = shim; g.__html__ = ''; g.PRISM3_BUILD = '2026-11-02T00:00:00Z tree-test0000'; g.PRISM3_DEV = false;
 const log = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
 
@@ -115,11 +124,11 @@ const said = (r: any): string => (r ? JSON.stringify({ type: r.type, ok: r.ok, c
 
 // 0. The catalog the panel orders a run by.
 const catalog = catalogOf(componentDefs, (d) => figmaAnatomySet(d, { swapTarget: CATALOG_SWAP_TARGET }));
-/** The scrims drawn in the file: the furniture instances the Dialog set's page holds that were made from Scrim. */
-const scrimsDrawn = (): number => pages.flatMap((p) => p.children).filter((n: any) => !n.removed
-  && String(n.getSharedPluginData?.('prism3', 'furniture') ?? '').includes('"def":"dialog"') && String(n.getSharedPluginData?.('prism3', 'furniture') ?? '').includes('"kind":"backdrop"')).length;
+/** The scrims drawn in the file: the furniture instances a set's page holds (Dialog's, unless named) that were made from Scrim. */
+const scrimsDrawn = (def = 'dialog'): number => pages.flatMap((p) => p.children).filter((n: any) => !n.removed
+  && String(n.getSharedPluginData?.('prism3', 'furniture') ?? '').includes(`"def":"${def}"`) && String(n.getSharedPluginData?.('prism3', 'furniture') ?? '').includes('"kind":"backdrop"')).length;
 /** An empty file again: its one page, with nothing on it, and no stored data. The theme's variables and styles stay. */
-const empty_file = (): void => { pages.splice(1); first.children.length = 0; first.name = 'Page 1'; pluginData.clear(); sharedData.clear(); };
+const empty_file = (): void => { pages.splice(0, pages.length, first); first.children.length = 0; first.name = 'Page 1'; pluginData.clear(); sharedData.clear(); };
 
 console.log('Dialog and Scrim queued on an empty file (#6675)');
 for (const [name, queued] of [['dialog-first', ['dialog', 'scrim']], ['scrim-first', ['scrim', 'dialog']]] as const) {
@@ -145,8 +154,79 @@ for (const [name, queued] of [['dialog-first', ['dialog', 'scrim']], ['scrim-fir
   ok(set?.upToDate === true && set.update === 0 && set.add === 0 && set.drop === 0, `#6675 ${name}/update: a second Update file finds nothing to do on Dialog (${JSON.stringify(set)})`);
 }
 
-// Order only: Dialog queued alone stays alone. Whether it should build Scrim too is the owner's (#6675).
-ok(JSON.stringify(startRun('selection', ['dialog'], catalog).ids) === JSON.stringify(['dialog']), '#6675 dialog alone: Scrim is not added to the queue');
+/* ── #6744: Dialog queued in a file with no Scrim brings Scrim ──────────────────────────────────────────────────────
+   Owner decision, 2026-12-27, A. The plugin's own build makes it, so a panel run and an agent's build both get it. */
+const comps = (name: string): any[] => pages.flatMap((p) => p.children).filter((n: any) => !n.removed && n.type === 'COMPONENT' && n.name === name);
+const setUp = async (label: string): Promise<void> => { empty_file(); const r = await send({ type: 'file-setup' }, ['file-setup-result']); ok(r?.ok === true, `#6744 ${label}/setup (${said(r)})`); };
+/** The run Update file makes of `queued`: each set posted in order, less the ones an earlier build in it made. */
+const runOf = async (queued: readonly string[]): Promise<{ ids: readonly string[]; results: any[]; run: any }> => {
+  let run = startRun('selection', queued, catalog);
+  const results: any[] = [];
+  for (let id = currentOf(run); id; id = currentOf(run)) {
+    const r = await send({ type: 'build-components', def: id }, ['component-result'], 600_000);
+    results.push(r);
+    run = record(run, { id, result: r?.ok ? 'ok' : 'issues', headline: String(r?.headline ?? ''), causes: r?.causes, alsoBuilt: r?.alsoBuilt });
+  }
+  return { ids: run.ids, results, run };
+};
+/** `id` drawn whole on its scrims: one Scrim, no missing-Scrim line, and nothing left for a second Update file. */
+const whole = async (label: string, results: any[], scrims = 48): Promise<void> => {
+  ok(comps('scrim').length === 1, `#6744 ${label}/one: the file holds one Scrim (${comps('scrim').length})`);
+  ok(scrimsDrawn() === scrims && results.every((r) => r?.ok === true) && !results.some((r) => (r?.lines ?? []).some((l: string) => l.includes('No scrims drawn'))), `#6744 ${label}/scrims: Dialog has its ${scrims} scrims after one clean run (${scrimsDrawn()}; ${results.map(said).join(' ')})`);
+  const check = await send({ type: 'update-check-request', defs: ['scrim', 'dialog'] }, ['update-check'], 600_000);
+  const sets = (check?.sets ?? []).filter((s: any) => ['scrim', 'dialog'].includes(s.def));
+  ok(sets.length === 2 && sets.every((s: any) => s.upToDate === true && s.update === 0 && s.add === 0 && s.drop === 0), `#6744 ${label}/again: a second Update file finds nothing to do (${JSON.stringify(sets.map((s: any) => [s.def, s.upToDate]))})`);
+};
+
+console.log('Dialog queued in a file with no Scrim (#6744)');
+await setUp('alone');
+const alone = await runOf(['dialog']);
+ok(JSON.stringify(alone.ids) === '["dialog"]' && alone.results[0]?.alsoBuilt?.includes('scrim'), `#6744 alone/queue: the queue holds Dialog alone, and its build says it made Scrim first (${JSON.stringify(alone.results[0]?.alsoBuilt)})`);
+await whole('alone', alone.results);
+
+await setUp('with others');
+const others = await runOf(['dialog', 'divider', 'badge']);
+ok(others.run.done && others.run.results.length === 3, `#6744 with others/run: three queued sets, three results (${JSON.stringify(others.run.results.map((r: any) => [r.id, r.result]))})`);
+await whole('with others', others.results);
+
+await setUp('has Scrim');
+const before = await runOf(['scrim']);
+const mine = comps('scrim')[0]?.id;
+const held = await runOf(['dialog']);
+ok(before.results[0]?.ok === true && !held.results[0]?.alsoBuilt?.includes('scrim') && comps('scrim')[0]?.id === mine, `#6744 has Scrim/kept: the file's own Scrim is used and not built again (${JSON.stringify(held.results[0]?.alsoBuilt)})`);
+await whole('has Scrim', held.results);
+
+// A Scrim an earlier build named `scrim/Component` (#6201) is the file's Scrim: the canvas draws from it.
+await setUp('earlier name');
+await runOf(['scrim']);
+comps('scrim')[0].name = 'scrim/Component';
+ok(EARLIER_SCRIM === 'scrim/Component' && earlierLoneName(SCRIM_DEF) === EARLIER_SCRIM, `#6744 earlier name/same: the build's walk and the draw look for one name (${EARLIER_SCRIM}, ${earlierLoneName(SCRIM_DEF)})`);
+const earlier = await runOf(['dialog']);
+ok(!earlier.results[0]?.alsoBuilt?.includes('scrim') && comps('scrim').length === 0 && comps('scrim/Component').length === 1 && scrimsDrawn() === 48, `#6744 earlier name: no second Scrim beside one an earlier build named, and Dialog has its scrims (${scrimsDrawn()}; ${JSON.stringify(earlier.results[0]?.alsoBuilt)})`);
+
+// A designer's own `Scrim` isn't Prism3's (#5489), so Prism3's is still built, and theirs is left as it is.
+await setUp('their own');
+const theirs = shim.createComponent(); theirs.name = 'Scrim'; first.appendChild(theirs);
+await whole('their own', (await runOf(['dialog'])).results);
+ok(comps('Scrim').length === 1 && comps('Scrim')[0].id === theirs.id, `#6744 their own/kept: a designer's own Scrim is left as it is (${comps('Scrim').length})`);
+
+// An agent: `add-queue` holds Dialog alone, as a tick does, and a direct `build-components` brings Scrim with no queue at all.
+await setUp('agent');
+await send({ type: 'agent-link', on: true }, ['agent-link-state']);
+const agent = (cmd: string, args: unknown): Promise<any> => send({ type: 'agent-command', command: { v: AGENT_PROTOCOL_VERSION, id: `a-${cmd}`, cmd, args, issuedAt: new Date().toISOString() } }, ['agent-result'], 600_000);
+const queuedBy = await agent('add-queue', { ids: ['dialog'], on: true });
+ok(queuedBy?.result?.ok === true && JSON.stringify(queuedBy.result.result?.verdict?.queued) === '["dialog"]', `#6744 agent/add-queue: the queue holds Dialog, and Scrim is worked out from it (${JSON.stringify(queuedBy?.result?.result?.verdict ?? queuedBy?.result?.error)})`);
+const builtBy = await agent('build-components', { def: 'dialog' });
+await whole('agent', [builtBy?.result?.result?.verdict]);
+
+// Every set the canvas draws a scrim behind, Dialog among them: one added to the draw's entries is held to the same rule.
+const drawnSets = Object.keys(SCRIM_BACKDROPS);
+ok(drawnSets.includes('dialog'), `#6744 every set/fixture: Dialog is one (${drawnSets.join(', ')})`);
+for (const id of drawnSets) {
+  await setUp(`every set, ${id}`);
+  const r = await send({ type: 'build-components', def: id }, ['component-result'], 600_000);
+  ok(comps('scrim').length === 1 && r?.alsoBuilt?.includes('scrim') && scrimsDrawn(id) > 0, `#6744 every set/${id}: built alone, it brings Scrim and has its scrims (${scrimsDrawn(id)})`);
+}
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

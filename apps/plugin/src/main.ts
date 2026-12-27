@@ -63,7 +63,7 @@ import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from 
 import { rereadAfter } from './run-read';
 import { onVersion, saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, fallbackLine, updateLog, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type ApplyResult, type UpdateChoices } from './update-apply';
-import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf, removeFirstPageOnBuild } from './file-setup';
+import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageFor, fileComponentsPageOf, removeFirstPageOnBuild } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
 import { ensureDocsParts } from './docs-parts';
@@ -82,6 +82,11 @@ import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
+import { readFacts, targetOf, type FactsHost } from './component-facts';
+import { coordinate } from './component-facts-model';
+import { varsById } from './drawn';
+import { readRecords } from './component-records';
+import { SheetStopped, drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelBehind, SPEC_PANEL_PRINT, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, usageWaits, type SpecState } from './docs-state';
@@ -3005,6 +3010,76 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
   }
 };
 
+/** #4365 PR 3: the plans the panel owes, by the read each answers. */
+const sheetPlans = new Map<number, (m: Extract<UiToMain, { type: 'sheet-plan' }>) => void>();
+let sheetReads = 0;
+/** How long the panel has to plan a sheet. It answers in about a second; this is for a panel that never does. */
+const SHEET_PLAN_MS = 60_000;
+/**
+ * DRAW ONE SHEET FOR THE SELECTED COMPONENT (#4365 PR 3, Q4365.3 A), whoever made it, in the file that is open. The selection
+ * may be the component, a layer in it, or a copy of it from a library. This reads (`component-facts.ts`,
+ * `component-records.ts`), the panel plans, and this draws (`component-sheet.ts`). DRAFT wording. No line names the component
+ * or its layers: someone else's names are private, and a run's result can be copied into a report.
+ */
+const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
+  const sink: ActionSink = { post: (m) => activityLog.asSpecs(() => outer.post(m)), data: (d) => outer.data(d) };
+  const no = (why: string): void => postVerdict({ type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: why, lines: [why], causes: [{ ...runCause('✗ no sheet drawn', ''), reasons: [why] }] }, sink);
+  // DRAFT. The new sheet was deleted, or part of it taken out, while it was drawn: said plainly, and never as a sheet drawn.
+  const gone = 'The new sheet was deleted while it was being drawn, so no sheet was drawn. An earlier sheet, and anything taken out of the new one, stay as they are.';
+  const notWhole = (): void => {
+    const headline = '✗ sheet not finished', lines = ['Part of the new sheet was deleted or taken out while it was being drawn, so it isn’t finished.', 'It stays on the page, marked “(unfinished)”. An earlier sheet stays too.'];
+    postVerdict({ type: 'component-update-result', ok: false, headline, summary: lines.join(' '), lines, causes: [{ ...runCause(headline, ''), reasons: lines }] }, sink);
+  };
+  let left = false;
+  try {
+    const page = figma.currentPage, picked = page.selection;
+    if (picked.length !== 1) return no(picked.length ? 'Select one component, then draw its sheet.' : 'Select a component, or a copy of one, then draw its sheet.');
+    const target = await targetOf(picked[0]);
+    if (typeof target === 'string') return no(`${target}.`);
+    const pause = handBack(), facts = await readFacts(target.target, figma as unknown as FactsHost, { from: target.from, pause });
+    if (!facts.members.length) return no('Figma gives no variants for this component.');
+    let brand: BrandInput | null | undefined;
+    try { brand = restoreInput(figma.root); } catch { brand = undefined; }
+    const sets = brand === undefined ? null : setsFor(brand);
+    const records = await readRecords(target.target, (id) => sets?.project(sets.find(id)!) ?? null, { pause, vars: await varsById(figma) });
+    const written = await writtenFor(page as never, { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) });
+    const id = ++sheetReads;
+    const answer = await new Promise<Extract<UiToMain, { type: 'sheet-plan' }> | null>((resolve) => {
+      sheetPlans.set(id, resolve);
+      setTimeout(() => resolve(null), SHEET_PLAN_MS);
+      postToUi({ type: 'sheet-facts', id, facts, records, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand === undefined ? {} : { brand }) });
+    });
+    sheetPlans.delete(id);
+    if (!answer?.plan) return no('The panel could not lay the sheet out.');
+    await saveVersion(figma, { run: 'specs', sets: [{ set: facts.name, name: facts.name }] });
+    const parts = fileComponentsPageFor(figma as unknown as Parameters<typeof fileComponentsPageFor>[0]);
+    await (parts.page as { loadAsync?(): Promise<void> }).loadAsync?.();
+    const want = target.target as { type: string; children?: readonly SceneNode[] }, same = (a: Record<string, string>, b: Record<string, string>): boolean => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
+    const o = await drawSheet(figma as unknown as SheetApi, page as never, parts.page as never, answer.plan, {
+      member: (name) => (want.type === 'COMPONENT' ? want : want.children?.find((c) => same(coordinate(c.name), coordinate(name)))) as never,
+      variable: async (v) => (await figma.variables.getVariableByIdAsync(v)) as never, pause, left: () => { left = true; },
+    });
+    // Somebody may have moved the sheet to another page, or gone to one: then Figma may refuse this, and the sheet is drawn all the same.
+    if (o.sheet) try { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); } catch { /* it stands, and the result says so */ }
+    if (o.cut) return notWhole();
+    // A file with no brand lacks every color and style the parts bind: one fact, said once.
+    const bare = o.misses.includes('color/background/primary'), lacks = o.misses.filter((m) => !(bare && /^color\/| text style$/.test(m)));
+    const items = [
+      ...(o.kept ? ['An earlier sheet was edited by hand, so it is kept as it is.'] : []),
+      ...(o.undrawn ? [`${o.undrawn} of its values or measurements could not be drawn.`] : []),
+      ...(parts.created ? [`Added the page "${parts.page.name}" for the parts sheets are made from.`] : []),
+      ...(bare ? ['This file holds no Prism3 brand, so the sheet is in plain colors and type.'] : []),
+      ...(lacks.length ? [`Drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}.`] : []),
+    ];
+    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
+    postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
+  } catch (e) {
+    if (e instanceof SheetStopped) return e.how === 'deleted' ? no(gone) : notWhole();
+    const why = failureDetail(e), lines = [why, ...(left ? ['Somebody changed the unfinished sheet, so it stays on the page.'] : [])];
+    postVerdict({ type: 'component-update-result', ok: false, headline: '✗ sheet failed', summary: lines.join(' '), lines, causes: [runCause('✗ sheet failed', why)] }, sink);
+  }
+};
+
 /**
  * FILE SETUP (#1554) — scaffold the file's PAGE structure, then build the two template assets.
  *
@@ -3537,8 +3612,8 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
     // #4158: Figma keeps a plugin's actions in one undo step until `commitUndo`, so with the panel open across runs (or an
     // agent's command after one) a single undo would also take back the run before. Committing as a write starts closes
     // what came before it as its own step, and the run itself stays one step, as `write-components.ts` intends.
-    // #6717: and its end closes its own, however it ended.
-    return guard.run(cmd, () => { undo.start(); return fn(...a); }).finally(() => { undo.end(); presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
+    // #6717: and its end closes its own, however it ended. #6722: the parts of one Update file run share a step.
+    return guard.run(cmd, () => { undo.start(to === uiSink); return fn(...a); }).finally(() => { undo.end(); presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); docsAgain(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
   };
 
 /**
@@ -3821,6 +3896,8 @@ const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult
   try { activityLog.post(v, 'agent', agentCmd); } catch { /* a reader */ }
   postToUi(v);
 };
+
+const drawSheetGuarded = guarded('build-components', drawSelectedSheet);
 
 export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
@@ -4147,7 +4224,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'update-check-request':
       // #2909 Q2909.8 A: the full check, scoped to the sets the checklist flags. A read: never guarded.
-      void checkSets(msg.defs, msg.input, msg.seq);
+      undo.during(checkSets(msg.defs, msg.input, msg.seq));   // #6722: Update file's run can wait on it between two parts
       return;
     case 'update-sets':
       // #2909: Update file's in-place update of the sets its checklist ticked, under the check's hash. Guarded, as the
@@ -4155,6 +4232,10 @@ onUiMessage((msg: UiToMain) => {
       // #3421 (Q39 A): a Kept edits set's own choice rides `sets` (`UpdateChoices.sets`), over the one for every set.
       void ACTIONS.updateComponents(msg.defs, msg.previewHash, { handEdits: msg.handEdits, ...(keptChoices(msg.sets) ? { sets: keptChoices(msg.sets) } : {}),
         ...(Array.isArray(msg.retire) && msg.retire.length ? { retire: msg.retire.filter((x) => typeof x === 'string') } : {}), ...(Array.isArray(msg.dropSizes) ? { dropSizes: msg.dropSizes.filter((x) => typeof x === 'string') } : {}), ...(msg.holdCover === true ? { holdCover: true } : {}) }, msg.input, uiSink);
+      return;
+    case 'update-run':
+      // #6722: one press of Update file, from its start to its end, is one undo step.
+      if (msg.on) undo.begin(msg.n); else undo.finish(msg.n);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.
@@ -4175,6 +4256,13 @@ onUiMessage((msg: UiToMain) => {
     case 'saved-input-request':
       // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.
       postToUi(savedInputReply(figma.root));
+      return;
+    case 'draw-sheet':
+      // #4365 PR 3: Docs › Specs, one sheet for the selected component, under the same hold as Draw specs.
+      void drawSheetGuarded(uiSink);
+      return;
+    case 'sheet-plan':
+      sheetPlans.get(msg.id)?.(msg);
       return;
     case 'draw-specs':
       // #4876: Update file's Specs step, through the agent's `draw-specs` action and guard.
@@ -4218,7 +4306,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'style-guide-catalog-request':
       // S11.2 — the Build style guides page's tree, titles and Set up file state. A read: never guarded.
-      void styleGuideCatalog();
+      undo.during(styleGuideCatalog());   // #6722: as the check
       return;
     case 'scan-file':
       // #2075 S2 — Start's "From this Figma file", over the scope control's choice (#5563). A read: never guarded.

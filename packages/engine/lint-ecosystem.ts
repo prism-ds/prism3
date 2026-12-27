@@ -128,6 +128,8 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   // #4992 S5 (B9): a person's Stop on an agent's run in the Updates drawer, a control on the agent link's run like
   // 'style-guide-cancel' on a style guide's; no feature of its own.
   'agent-stop',
+  // #6722: where Update file's run starts and ends, so all it writes is one undo step; no feature of its own.
+  'update-run',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue',
   // #5563: Remap's scan and its run. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
