@@ -144,6 +144,15 @@ const f = file(), note = f.host.node('FRAME');
 note.name = "a designer's note"; note.x = 100; note.y = 40; note.resize(500, 300); f.specs.appendChild(note);
 const r = await f.draw(), sheet = r.sheet as Any;
 ok(r.drawn && !r.replaced && f.specs.children.length === 2 && sheet.width === 2200, `draw/one frame, 2200 wide, on a page with no component set (${f.specs.children.map((n: Any) => n.name).join(', ')})`);
+{
+  // #3928: the header and Text parts are built at a style guide's widths; here each fills this sheet's.
+  // The stand-in works out no filled width, so the sizing that gets it there is read.
+  const notes = sheet.findAll((n: Any) => n.name === 'Notes')[0].children, made = f.host.pages[1].children;
+  const part = (name: string): Any => made.find((n: Any) => n.name === name);
+  const at = (n: Any): unknown => n.layoutSizingHorizontal;
+  is([at(sheet.children[0]), notes.map(at), ['_Docs-header', '_Docs-text'].map((p) => part(p).findAll((n: Any) => n.name === 'Title').map(at))],
+    ['FILL', theirs.column.map(() => 'FILL'), [['FILL'], ['FILL']]], 'draw/the header and each note in the column are set to fill this sheet');
+}
 ok(sheet.x >= 600 && sheet.y === 40, `draw/clear of the page: right of what is there (${sheet.x}, ${sheet.y})`);
 const said = text(sheet).join('\n');
 const every = [theirs.title, ...theirs.column.flatMap((c) => [c.title, c.text]), ...theirs.sections.flatMap((s) => [s.title, s.line, ...(s.author ? [s.author.mark] : []), ...s.tables.flatMap((t) => [...t.head, ...t.rows.flatMap((x) => [x.name, ...x.cells.map((c) => c.text)])])])];

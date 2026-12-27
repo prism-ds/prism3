@@ -13,6 +13,7 @@
  *   say nothing of a box packed at its end                    → `rows/Button group`
  *   read a nested component at its default variant             → `rows/Dialog`
  *   drop the parts that never flip                            → `rows/Card number field`, `every/70`
+ *   read every text as starting at the left                  → `rows/Progress`
  *   leave the alignment out of what code sets                 → `rows/Text field`
  *   list the right-to-left row in its left-to-right order     → `built/`
  */
@@ -77,6 +78,9 @@ const dialog = plan(await read('dialog', LISTS), LISTS);
 is(table(dialog, 'What moves')?.slice(1), [['header, from the left', 'titleBox, close', 'close, titleBox'], ['header', 'Ends at the right', 'Ends at the left'], ['header / titleBox / title, description', ...LEFT], ['body / placeholder', ...LEFT], ['footer / actionsInline', 'Ends at the right', 'Ends at the left'], LAST], 'rows/Dialog: parts beside each other share a row, and a divider or a button that fills its row has none');
 const avatar = plan(await read('avatar', LISTS), LISTS);
 is(table(avatar, 'What moves')?.[1], ['presenceRing', 'Bottom right', 'Bottom left'], 'rows/Avatar: the presence dot changes corners');
+
+const bar = rtlSpec(componentDefs.find((d) => d.id === 'progress')!)!.moves.filter((m) => m.part.startsWith('header/'));
+is(bar, [{ part: 'header/label', how: 'side', ltr: 'left' }, { part: 'header/value', how: 'side', ltr: 'right' }, { part: 'header/valueComplete', how: 'side', ltr: 'right' }], 'rows/Progress: a value whose lines keep to the end changes sides, and the label beside it does too');
 
 console.log('\nevery component\n');
 const defOf = (id: string) => componentDefs.find((d) => d.id === id), specs = componentDefs.map((d) => [d.id, rtlSpec(d, defOf)] as const);

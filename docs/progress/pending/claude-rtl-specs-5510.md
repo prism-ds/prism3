@@ -17,4 +17,6 @@
 
 **Trap.** The panel may not read a glyph's outline: most provider marks reach it without theirs (`drop-mark-outlines.mjs`). The mirror flipped glyphs and layout in one function, so CI's `readers/artwork` failed. `rtl-layout.ts` is now the layout half, and `rtl-plan.ts` adds the glyphs.
 
+**The words are approved** (Q-RC22 A), Textarea and Search field follow Text field's typing rule (Q-RC20 A), and the six that only say "Never" keep the section (Q-RC21 A).
+
 **Trap.** The six components that only ever say "Never" (Wallet button, Checkbox control, Radio control, Image, Spinner, Accordion's indicator) are in the 70, because that is the number the owner decided on.

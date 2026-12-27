@@ -53,6 +53,8 @@ export const rtlSpec = (def: ComponentDef, nested: (id: string) => ComponentDef 
     const at = n.layoutMode === 'VERTICAL' ? n.counterAxisAlignItems : n.layoutMode === 'HORIZONTAL' ? n.primaryAxisAlignItems : undefined;
     return at === 'MIN' || (at === 'SPACE_BETWEEN' && flowOf(n).length === 1) ? 'left' : at === 'MAX' ? 'right' : null;
   };
+  /** Which side a text's own lines keep to. */
+  const words = (n: RtlNodePlan): 'left' | 'right' => (n.textAlignHorizontal === 'RIGHT' ? 'right' : 'left');
   /** Which side a nested component's own content starts at, where it can be told: a line that fills its box has none. */
   const memo = new Map<string, 'left' | 'right' | null>();
   const nestSide = (n: RtlNodePlan): 'left' | 'right' | null => {
@@ -61,7 +63,7 @@ export const rtlSpec = (def: ComponentDef, nested: (id: string) => ComponentDef 
       const d = nested(id), all = d?.anatomy ? (figmaAnatomySet(d) as RtlPlan[]) : [];
       const root = (all.find((p) => Object.entries(n.nestVariant ?? {}).every(([a, v]) => p.coord[a] === v)) ?? all[0])?.root;
       const start = (n: RtlNodePlan): 'left' | 'right' | null => {
-        if (n.type === 'TEXT') return 'left';
+        if (n.type === 'TEXT') return words(n);
         // A box its one child fills starts where that child does.
         const flow = flowOf(n), fills = n.layoutMode === 'VERTICAL' ? flow[0]?.layoutAlign === 'STRETCH' : !!flow[0]?.layoutGrow;
         if (flow.length === 1 && fills) return start(flow[0]!);
@@ -84,7 +86,7 @@ export const rtlSpec = (def: ComponentDef, nested: (id: string) => ComponentDef 
     if (!seen.includes(path)) seen.push(path);
     if (!where.has(n.name)) where.set(n.name, path);
     const fills = up?.layoutMode === 'VERTICAL' ? n.layoutAlign === 'STRETCH' : up?.layoutMode === 'HORIZONTAL' && !!n.layoutGrow;
-    if (n.type === 'TEXT') { if (fills && parts[n.name]?.mirror !== 'never') note(side, path, 'left'); }
+    if (n.type === 'TEXT') { if ((fills || n.textAlignHorizontal) && parts[n.name]?.mirror !== 'never') note(side, path, words(n)); }
     else if (n.type === 'NESTED_INSTANCE') { const at = fills ? nestSide(n) : null; if (at) note(side, path, at); }
     if (reverses(n)) {
       const flow = flowOf(n), row = n.layoutMode === 'HORIZONTAL', at = packs(n);

@@ -22,3 +22,5 @@ export { FIELDS as READBACK_FIELDS } from './anatomy-readback';
 export { uncelled } from './fixtures/banner-uncelled';
 /** A brand's font files as a file holds them, for the plugin's test host (`docs-shim.ts`, #4488). */
 export { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript } from './emit-figma-font';
+/** One member's plan mirrored, for a component no brand can list yet (#6432): `rtlSets` refuses those. */
+export { mirrorPlan } from './rtl-plan';

@@ -54,6 +54,8 @@ export const mirrorLayout = (def: ComponentDef, plan: RtlPlan, draw?: (n: RtlNod
   const mirrored = (n: RtlNodePlan): RtlNodePlan => {
     const part = def.anatomy?.parts[n.name];
     const out: RtlNodePlan = { ...n, ...draw?.(n, part), children: n.children.map(mirrored) };
+    // A text whose lines keep the end edge (#6432) keeps the other side.
+    if (n.type === 'TEXT' && n.textAlignHorizontal) out.textAlignHorizontal = n.textAlignHorizontal === 'RIGHT' ? 'LEFT' : 'RIGHT';
     if (part?.mirror !== 'reverses') return out;
 
     out.bound = swapSides(n.bound);

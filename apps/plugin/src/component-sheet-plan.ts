@@ -11,7 +11,7 @@
  * author", with a frame to write in that no redraw touches (`component-sheet.ts`). A file can leave the unwritten ones off,
  * and the sheet then says in one line how many. One somebody has written in is always on the sheet.
  *
- * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`).
+ * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`), but the right-to-left section's (`RTL_WORDS`).
  */
 import type { ComponentSpec, RtlMove, RtlSide } from '@prism3/engine/components';
 import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
@@ -41,7 +41,7 @@ export const SHEET_WORDS = {
   left: (n: number): string => `${n} section${n === 1 ? '' : 's'} nobody has written ${n === 1 ? 'is' : 'are'} left out.`,
   more: (n: number): string => `${n} more row${n === 1 ? '' : 's'} not drawn: this sheet is at its limit.`,
 } as const;
-/** The words of the right-to-left section (#5510). DRAFT. */
+/** The words of the right-to-left section (#5510), approved 2026-12-27 (Q-RC22 A). */
 export const RTL_WORDS = {
   title: 'Right to left',
   /** `set`: the set to use in Figma, where the brand has one. */
