@@ -240,7 +240,7 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   // A per-value write the host refuses (`setSurviving`, `write-figma.ts`): recorded with the host's reason, not thrown.
   // The shim refuses exactly the writes that path makes (read off the call's stack), so the apply still runs.
   // The earlier arms' applies already created the variables, so the ones there are refused too, and any created now.
-  type Var = { setValueForMode: (m: string, v: unknown) => void };
+  type Var = { setValueForMode: (m: string, v: unknown) => void; valuesByMode: Record<string, unknown> };
   const f = file as unknown as { vars: Var[]; createVariable: (...a: unknown[]) => Var };
   const refuse = (v: Var): Var => {
     const write = v.setValueForMode;
@@ -248,6 +248,8 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
     return v;
   };
   const kept = f.vars.map((v) => [v, v.setValueForMode] as const);
+  // Changed since the last apply, so Theme has them to write (#6595).
+  for (const v of f.vars) for (const [m, x] of Object.entries(v.valuesByMode)) if (typeof x === 'number') v.valuesByMode[m] = x + 1;
   f.vars.forEach(refuse);
   const real = f.createVariable;
   f.createVariable = (...a) => refuse(real.apply(file, a));
