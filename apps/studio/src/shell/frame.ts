@@ -732,7 +732,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   };
   function syncModeLine(): void {
     const pageNow = mounted !== null ? NEW_PAGES[mounted] : null;
-    // The brand as the INPUT holds it, which is what `setModeLever` writes by: a mode made with Add a mode names none there.
+    // The brand as the INPUT holds it, which is what `setModeLever` writes by: an older custom mode names none there.
     const brand = brandState.customModes?.find((m) => m.name === currentMode)?.brand;
     const why = pageNow?.perMode && !isDerived(currentMode) && currentMode !== lightOf(currentMode)
       ? pageNow.perMode(modeLabel(currentMode), brand === undefined ? null : customModeLabel(brand)) : null;

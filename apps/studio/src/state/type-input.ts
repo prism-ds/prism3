@@ -29,7 +29,7 @@
  *     before a full repaint reads the set as it was drawn, not as the first click left it. That is the legacy
  *     page's behavior (#831), and the equivalence driver holds it byte for byte.
  */
-import { brandTheme, typefaceSlug, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
+import { brandTheme, typefaceSlug, followedGroup, derivedRungFor, shiftRung, REQUIRED_WEIGHT_ROLES, PER_MODE_SIZE_GROUPS, LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, TRACKING_SHIFT_KEYS, DISPLAY_VARIANTS, TYPE_LINK_DEFAULT, TYPE_LINK_ALWAYS, TYPE_LINK_REQUIRED, UNDERLINE_ON_DEFAULT, UNDERLINE_BOUNDS, type BrandInput, type Theme, type TypographyInput, type PerModeSizeGroup, type FacePin } from '@prism3/engine';
 import { brandState, theme, getPath, setPath, getModeLever, setModeLever } from './store';
 import { leverInUse } from './lever-in-use';
 import { must } from '../must';
@@ -77,10 +77,12 @@ export const removeLibraryFace = (slug: string): void => {
 };
 /** A category's face. In Light: a face name writes `typography.families.<cat>`, `null` means "no code
  *  styles" (only `code` offers it) and removes the key, since an omitted code face ships no code styles (#4806), and
- *  an empty string writes nothing. In another mode: a face writes `modeLevers[mode].families.<cat>`, and `''` or
+ *  an empty string writes nothing. `undefined` in Light removes the key too, which is Auto for a category that follows
+ *  another's font (`followedFamily`). In another mode: a face writes `modeLevers[mode].families.<cat>`, and `''` or
  *  `undefined` (Auto) clears it, pruned. */
 export const setFamily = (mode: string, cat: string, face: string | null | undefined): void => {
   if (mode === 'light') {
+    if (face === undefined) { setPath(brandState, `typography.families.${cat}`, undefined); return; }
     if (face === null) {
       setPath(brandState, `typography.families.${cat}`, undefined);
       // Turning code styles off is brand-wide (owner decision 2026-12-04, #4852), so None also clears every mode's
@@ -93,6 +95,18 @@ export const setFamily = (mode: string, cat: string, face: string | null | undef
     return;
   }
   setModeLever(mode, `families.${cat}`, face || undefined);
+};
+/** #5997: the text type a category's Auto takes its font from, and that font in `mode`: caption follows body and eyebrow follows
+ *  label. Null where Auto is something else: a category that follows nothing, one with a style pinned in the default font,
+ *  or, in a mode other than Light, one the brand names, whose Auto is the Light font. */
+export const followedFamily = (mode: string, cat: string): { group: string; face: string } | null => {
+  const own = getPath(brandState, `typography.families.${cat}`);
+  if (mode !== 'light' && own !== undefined) return null;
+  // Asked of a brand that names both, so the answer is what the category follows and not whether it does now.
+  const group = followedGroup({ body: '-', label: '-' }, cat as Parameters<typeof followedGroup>[1], getPath(brandState, 'typography.faces') as Parameters<typeof followedGroup>[2]);
+  const ty = theme.typography;
+  const face = (ty.familiesByMode?.[mode] ?? ty.families).find((f) => f.group === group)?.stack[0];
+  return group && face ? { group, face } : null;
 };
 /** The one built-in code face (owner decision 2026-12-03, #4852): the engine's default code face before #4806. The
  *  Code family select offers it for any brand, so picking it turns code styles on in one step, without adding a face
@@ -238,7 +252,7 @@ export const setItalicStyle = (g: string, to: ItalicStyle, italicG: ReadonlySet<
 };
 /** #5761 (owner, 2026-12-24: A): an added brand's own italic-only text types, in `mode`, one of its modes: its list, else the
  *  main brand's, which it follows until it has one. Null in any other mode, where the setting is the main brand's.
- *  Every custom mode the input holds is a brand's, with a `brand` record or without one (Add a mode writes none, and the
+ *  Every custom mode the input holds is a brand's, with a `brand` record or without one (an older custom mode has none, and the
  *  engine treats it as a brand of its own, #5642). A generated mode is not in the input. */
 export const addedBrandItalics = (mode: string): ReadonlySet<string> | null =>
   (brandState.customModes ?? []).some((m) => m.name === mode)

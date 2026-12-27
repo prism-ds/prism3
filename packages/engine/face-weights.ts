@@ -93,11 +93,13 @@ type TypographyLike = {
 };
 /** Whether category `group`'s known face lacks the number weight role `role` is worth: in the base, or in a mode with
  *  its own faces or weights. The first gap found, or null when every face has it or is unknown or variable. The one
- *  check the engine refuses an explicit pick by (`theme-brand.ts`) and the Type page disables a pick by. */
-export const faceLacks = (ty: TypographyLike, group: string, role: string):
+ *  check the engine refuses an explicit pick by (`theme-brand.ts`) and the Type page disables a pick by. `skip` leaves a
+ *  mode out (null is the base). */
+export const faceLacks = (ty: TypographyLike, group: string, role: string, skip?: (mode: string | null) => boolean):
   { readonly face: string; readonly weight: number; readonly has: readonly number[]; readonly mode: string | null } | null => {
   const modes = [...new Set([...Object.keys(ty.familiesByMode ?? {}), ...Object.keys(ty.weightRolesByMode ?? {})])];
   for (const mode of [null, ...modes]) {
+    if (skip?.(mode)) continue;
     const fams = (mode && ty.familiesByMode?.[mode]) || ty.families;
     const roles = (mode && ty.weightRolesByMode?.[mode]) || ty.weightRoles;
     const b = fams.find((f) => f.group === group);

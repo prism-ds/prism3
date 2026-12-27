@@ -317,7 +317,8 @@ const TWINS: Array<[cls: string, prop: string, token: string, or?: string]> = [
   ['text-primary', 'color', 'color:var(--R-color-text-link-rest)'],
   ['text-destructive', 'color', 'color:var(--R-color-text-danger)'],
   ['font-heading', 'fontFamily', 'font-family:var(--R-core-font-family-title)'],
-  // The registry item's delete button, hovered: the role's hover fill, or its rest fill where the label would not read on it.
+  // The registry item's main and delete buttons, hovered: the role's hover fill, or its rest fill where the label would not read on it.
+  ['bg-[var(--primary-hover-value)]', 'backgroundColor', 'background-color:var(--R-color-interactive-primary-fill-hover)', 'background-color:var(--R-color-interactive-primary-fill-rest)'],
   ['bg-[var(--destructive-hover-value)]', 'backgroundColor', 'background-color:var(--R-color-interactive-destructive-fill-hover)', 'background-color:var(--R-color-interactive-destructive-fill-rest)'],
   ['border-ring', 'borderTopColor', 'border-color:var(--R-color-border-focus)'],
   ['outline-sidebar', 'outlineColor', 'outline-color:var(--R-color-background-secondary)'],

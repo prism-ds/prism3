@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Toast over a dialog</title>
+<link rel="stylesheet" href="../../../../packages/tokens/dist/prism3.css"><style>
+*{box-sizing:border-box}body{margin:0;font:16px/24px system-ui,sans-serif;color:var(--pds3-color-text-primary);background:var(--pds3-color-background-primary)}
+main{padding:16px;max-width:900px}main p{max-width:60ch}
+button{font:600 14px/20px system-ui,sans-serif;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--pds3-color-border-secondary);background:transparent;color:inherit}
+.btn.primary{background:var(--pds3-color-interactive-primary-fill-rest,#1f4fd8);color:var(--pds3-color-interactive-primary-on-fill,#fff);border-color:transparent}
+:focus-visible{outline:2px solid var(--pds3-color-border-focus,#1f4fd8);outline-offset:2px}
+/* Dialog. The <dialog> is the full-screen layer; the panel inside it holds the padding and the edge. */
+dialog{border:0;padding:0;margin:0;background:none;color:inherit;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:visible}
+dialog[open]{display:grid;place-items:center}
+dialog::backdrop{background:var(--pds3-color-scrim-default)}
+.panel{display:flex;flex-direction:column;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);background:var(--pds3-color-foreground-raised);border-radius:12px;box-shadow:var(--pds3-shadow-xl);outline:1px solid transparent;outline-offset:-1px;overflow:hidden}
+dialog[data-placement=bottom]{place-items:end stretch}dialog[data-placement=bottom] .panel{width:100%;border-radius:12px 12px 0 0;max-height:calc(100dvh - 48px)}
+dialog[data-placement=end]{place-items:stretch end}dialog[data-placement=end] .panel{width:min(480px,calc(100vw - 48px));height:100dvh;max-height:none;border-radius:0}
+dialog[data-placement=full] .panel{width:100vw;height:100dvh;max-height:none;border-radius:0}
+.head{padding:16px 16px 0;font-weight:600}.head h2{margin:0;font-size:18px}
+.body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px}.body label{display:block;margin-bottom:16px}.body input{display:block;width:100%;height:44px;border:1px solid var(--pds3-color-border-tertiary);border-radius:8px;padding:0 12px;font:inherit}
+.foot{padding:0 16px 16px;display:flex;gap:12px;justify-content:flex-end}.foot.stacked{flex-direction:column-reverse}.foot.fill .btn{flex:1}
+/* Toast region: one box for the page's and each dialog's. `--lift` is the Toaster offset. */
+.toasts{position:fixed;inset:auto;margin:0;border:0;padding:0;background:none;color:inherit;overflow:visible;width:auto;height:auto;inset-inline:16px;bottom:calc(16px + env(safe-area-inset-bottom) + var(--lift,0px))}
+@media(min-width:768px){.toasts{inset-inline:auto 24px;bottom:calc(24px + var(--lift,0px));width:360px}}
+.toast{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 8px 8px 16px;border-radius:8px;background:var(--pds3-color-inverse-background-primary);color:var(--pds3-color-inverse-text-primary);box-shadow:var(--pds3-shadow-lg);font-size:14px;line-height:21px;outline:1px solid transparent;outline-offset:-1px}
+.toast p{margin:0;flex:1;overflow-wrap:anywhere}.toast button{position:relative;border:0;background:none;color:inherit;min-height:36px;padding:0 8px;border-radius:8px}.toast .x{min-height:20px;width:20px;padding:0;margin-inline:4px 6px}
+.toast button:focus-visible{outline-color:var(--pds3-color-inverse-border-focus)}
+@media(max-height:480px){.panel{overflow-y:auto}.body{flex:none;overflow:visible}}
+</style>
+<main id="main" tabindex="-1"><h1>Your bag</h1><p>Two items. Change the delivery details before you pay.</p><button class="btn" id="opener">Edit delivery</button>
+<p>Orders placed before noon leave the same day.</p></main>
+<section class="toasts" id="page-region" aria-label="Notifications"><div role="status" aria-atomic="true"></div></section>
+<script>
+const Q=new URLSearchParams(location.search), clears=Q.get('clears')!=='0', outside=Q.get('outside')==='1';
+const log=[];let showing=null,back=null;
+const tops=[];const pageRegion=document.getElementById('page-region');
+const region=()=>outside||!tops.length?pageRegion:tops.at(-1).querySelector('.toasts');
+/** A pinned footer raises the region, only where a toast in its usual place would overlap it. What scrolls under the toast is
+ *  held at its height and padded at its end, so a control with focus can always scroll clear. */
+const box=e=>e.getBoundingClientRect();
+const meets=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+function place(){const reg=region(),d=tops.at(-1);reg.style.setProperty('--lift','0px');if(!d)return;
+  const short=matchMedia('(max-height: 480px)').matches,scroller=d.querySelector(short?'.panel':'.body'),foot=d.querySelector('.foot'),at=scroller.scrollTop;
+  for(const e of d.querySelectorAll('.panel,.body'))for(const k of['height','paddingBottom','scrollPaddingBottom'])e.style[k]='';
+  const t=showing&&region().contains(showing)?showing:null;
+  if(clears&&t){if(foot&&!short&&meets(box(t),box(foot)))reg.style.setProperty('--lift',innerHeight-box(foot).top+'px');
+    if(!Q.has('nopad')&&meets(box(t),box(scroller))){const room=box(scroller).bottom-box(t).top+16;const h=box(scroller).height;
+      scroller.style.height=h+'px';scroller.style.paddingBottom=room+'px';scroller.style.scrollPaddingBottom=room+'px';}}
+  scroller.scrollTop=at;const f=document.activeElement;if(t&&scroller.contains(f)&&meets(box(f),box(t)))f.scrollIntoView({block:'nearest'});}
+function close(why){if(!showing)return;const had=showing.contains(document.activeElement);showing.remove();showing=null;log.push('closed:'+why);place();
+  if(had){(back?.isConnected?back:tops.at(-1)??document.getElementById('main')).focus()}}
+function toast(message,label='Undo'){close('replaced');const t=document.createElement('div');t.className='toast';
+  t.innerHTML=`<p></p><button class="act">${label}</button><button class="x" aria-label="Dismiss"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.5"/></svg></button>`;
+  requestAnimationFrame(()=>{t.querySelector('p').textContent=message;region().querySelector('[role=status]').append(t);showing=t;place();new ResizeObserver(place).observe(t)});
+  t.querySelector('.act').onclick=()=>{log.push('action');close('action')};t.querySelector('.x').onclick=()=>close('dismiss');}
+function open({placement='bottom',footer='fill',tall=false,buttons=['Cancel','Save']}={}){const d=document.createElement('dialog');d.dataset.placement=placement;d.setAttribute('aria-labelledby','t');d.tabIndex=-1;
+  d.innerHTML=`<div class="panel"><div class="head"><h2 id="t">Edit delivery</h2></div><div class="body">${Array.from({length:tall?14:2},(_,i)=>`<label>Line ${i+1}<input id="f${i+1}"></label>`).join('')}</div>${footer==='none'?'':`<div class="foot ${footer}">${buttons.map((b,i)=>`<button class="btn ${i===buttons.length-1?'primary':''}">${b}</button>`).join('')}</div>`}</div><section class="toasts" popover="manual" aria-label="Notifications"><div role="status" aria-atomic="true"></div></section>`;
+  document.body.append(d);d.showModal();const reg=d.querySelector('.toasts');if(!outside)reg.showPopover();else pageRegion.popover='manual',pageRegion.showPopover();
+  tops.push(d);if(showing&&!outside)region().querySelector('[role=status]').append(showing);place();
+  let down=null;d.addEventListener('pointerdown',e=>down=e.target);d.addEventListener('click',e=>{if(e.target===d&&down===d)d.close()});
+  d.querySelectorAll('.foot .btn').forEach(b=>b.onclick=()=>log.push('footer:'+b.textContent));
+  const foot=d.querySelector('.foot');if(foot)new ResizeObserver(place).observe(foot);
+  d.addEventListener('close',()=>{tops.splice(tops.indexOf(d),1);if(showing&&!outside)region().querySelector('[role=status]').append(showing);if(!outside)reg.hidePopover?.();d.remove();log.push('dialog closed');place();document.getElementById('opener').focus()});return d}
+addEventListener('resize',place);
+addEventListener('keydown',e=>{const reg=region();if(e.key==='F6'&&!e.shiftKey&&showing){e.preventDefault();back=document.activeElement;showing.querySelector('button').focus();}
+  else if(showing?.contains(document.activeElement)&&(e.key==='Escape'||(e.key==='F6'&&e.shiftKey))){e.preventDefault();(back?.isConnected?back:tops.at(-1)??document.getElementById('main')).focus()}},true);
+document.getElementById('opener').onclick=()=>open();
+Object.assign(window,{open_:open,toast,log,tops});Object.defineProperty(window,'showingToast',{get:()=>showing});
+</script></html>
