@@ -2746,10 +2746,6 @@
         ],
         "properties": [
           {
-            "name": "label",
-            "type": "TEXT"
-          },
-          {
             "name": "number",
             "type": "TEXT"
           },

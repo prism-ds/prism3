@@ -1347,6 +1347,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // The real `PageNode` (same #1561 reasoning as `targetPage` above), which satisfies `HeaderPage`.
       // Keyed by the header it labels (#3172): a block with its own header is labeled beside its page's.
       if (page) landed(headerOver(target.id, page.name, componentDefs)?.key ?? page.name, { page: page as unknown as PageNode, defId: target.id });
+      // #2456: Figma lists a property a set just gained on its instances only from its next turn (JOB 128), so the thread goes
+      // back before a set that nests this one writes it: List item sets the text of the Title built just before it.
+      await hand.every();
       return built;
     };
     // NESTED COMPONENTS FIRST (#1633) — every def this one nests or swaps to that the file does not hold yet

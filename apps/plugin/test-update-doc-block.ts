@@ -128,6 +128,8 @@ const shim = makeShim({
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
+  // The text List.Item sets on the Title it nests (#2456).
+  compTexts: { title: { 'title text': 'Title' } },
   page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true,
   // #4900: the owner's Mac lists a set's new property on its instances only from the host's next turn (JOB 128).
   propsListedNextTurn: true }) as Record<string, any>;
@@ -331,8 +333,8 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   // JOB 126 (B): the sets step drew one panel each beside Badge, Tag and Divider, once the template was in. List item
   // gets none: it is not its family's lead, and its family's one panel goes beside List (#2927), which this file lacks.
   // Literal, sorted. (mutation: `docBlockNow` no longer drawing the waiting panels → this arm, `(none)`)
-  ok(JSON.stringify([...livePanels()].sort()) === '["badge","divider","tag"]' && panelFamily('list-item')?.lead === 'list',
-    `#4809 panels-only: the sets step draws one panel each beside Badge, Divider and Tag, and none beside List item, whose family's panel is List's (${livePanels().sort().join(', ') || 'none'})`);
+  ok(JSON.stringify([...livePanels()].sort()) === '["badge","divider","tag","title"]' && panelFamily('list-item')?.lead === 'list',
+    `#4809 panels-only: the sets step draws one panel each beside Badge, Divider, Tag and the Title List item nests, and none beside List item, whose family's panel is List's (${livePanels().sort().join(', ') || 'none'})`);
   // #4900 (JOB 128): each waiting panel was drawn once `_Doc-block`'s instances list its Specimen property, so each one's
   // specimen is its own set. On the Mac, Tag's (drawn first) showed the swap's Badge default. Literal: one Specimen block
   // each here, since the shim's instances carry no layers to mark more parts on. (mutation: `docBlockNow` drawing the
@@ -423,8 +425,8 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
     `panels/on: the file's read names the four sets _Doc-block is built from, all lacking (${JSON.stringify(f?.docBlockLacks)})`);
   const fileSets = { present: (f?.present ?? []) as string[], docBlockLacks: f?.docBlockLacks as string[] | undefined };
   const also = docBlockAlsoOf(catalog, fileSets, queued, true);
-  ok(JSON.stringify(also) === JSON.stringify(['tag', 'divider', 'list-item']) && JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item']),
-    `panels/on: also builds: Tag, Divider and List Item, the three the queue does not hold, in Components' order (${JSON.stringify(also)} → ${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
+  ok(JSON.stringify(also) === JSON.stringify(['tag', 'divider', 'list-item', 'title']) && JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item', 'Title']),
+    `panels/on: also builds: Tag, Divider and List Item, the three the queue does not hold, and the Title List Item nests, in Components' order (${JSON.stringify(also)} → ${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
   const order = runOrderOf(fileSets, queued, true);
   ok(JSON.stringify(order) === JSON.stringify(['badge', 'button', 'button-destructive', 'button-group', 'button-neutral', 'link', 'checkbox-group', 'checkbox-row', 'icon']),
     `panels/on: run order: the queued Badge first, then the queue's order (${order.join(', ')})`);
@@ -438,11 +440,11 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
     // that redraw cannot find the panel it replaces and reads it as in the way. That is the shim's, not this decision's.)
     ok(!lines.includes(DOC_BLOCK_LINE) && !lines.some((l) => l.startsWith('No usage sheets drawn')),
       `panels/on: sets/${id}: no "No usage sheets drawn" problem (${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
-    if (i === 0) ok(lines.includes('Also built: icon, focus-ring, tag, list-item, divider') && lines.includes('Built _Doc-block'),
+    if (i === 0) ok(lines.includes('Also built: icon, focus-ring, tag, title, list-item, divider') && lines.includes('Built _Doc-block'),
       `panels/on: sets/${id}: names what it built first, then _Doc-block (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
     // #3359: and sends them as data, the ids the panel's run skips. Literal. (mutation: `main.ts` not sending
     // `alsoBuilt` → `panels/on: sets/badge: also built as data`)
-    if (i === 0) ok(JSON.stringify(r?.alsoBuilt) === JSON.stringify(['icon', 'focus-ring', 'tag', 'list-item', 'divider']),
+    if (i === 0) ok(JSON.stringify(r?.alsoBuilt) === JSON.stringify(['icon', 'focus-ring', 'tag', 'title', 'list-item', 'divider']),
       `panels/on: sets/${id}: also built as data: the result carries the ids it built first (${JSON.stringify(r?.alsoBuilt ?? null)})`);
     // #6631: `run-builds.ts` tells Updates' random check (Chrome section 6631-any) what a run builds. It has to say what `main.ts` did.
     if (i === 0) heldTo('panels/on', { present: [], template: false, panels: true }, id, r);
@@ -526,12 +528,12 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
     `some held: the file's read names only the three the file lacks, not the Badge it holds (${JSON.stringify(f?.docBlockLacks)})`);
   const fileSets = { present: (f?.present ?? []) as string[], docBlockLacks: f?.docBlockLacks as string[] | undefined };
   const also = docBlockAlsoOf(catalog, fileSets, ['link'], true);
-  ok(JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item']),
-    `some held: also builds: Tag, Divider and List Item, not Badge (${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
+  ok(JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item', 'Title']),
+    `some held: also builds: Tag, Divider, List Item and its Title, not Badge (${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
   const r = await build('link', true);
   const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
   ok(r?.type === 'component-result' && r.completed === true && r.ok === true, `some held: sets/link: completed, clean (${said(r)})`);
-  ok(lines.includes('Also built: icon, focus-ring, tag, list-item, divider') && lines.includes('Built _Doc-block'),
+  ok(lines.includes('Also built: icon, focus-ring, tag, title, list-item, divider') && lines.includes('Built _Doc-block'),
     `some held: sets/link: builds the three the file lacks (with the sets they nest), then _Doc-block, and not Badge (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
   heldTo('some held', { present: ['badge'], template: false, panels: true }, 'link', r);
   ok(badgeBefore.length === 1 && JSON.stringify(badgeSets()) === JSON.stringify(badgeBefore),
@@ -557,7 +559,7 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   const r = posts.find((m) => m?.type === 'component-result');
   const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
   ok(r?.completed === true && r?.ok === true && String(r?.headline).startsWith('✓'), `agent: build-components link: completed, clean (${said(r)})`);
-  ok(lines.includes('Also built: badge, icon, focus-ring, tag, list-item, divider') && lines.includes('Built _Doc-block'),
+  ok(lines.includes('Also built: badge, icon, focus-ring, tag, title, list-item, divider') && lines.includes('Built _Doc-block'),
     `agent: build-components link: builds Badge, Tag, List Item and Divider with what Link nests, then _Doc-block, as Update file's ask does (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
   ok(setNamed('_Doc-block') && livePanels().includes('link'), `agent: _Doc-block is in the file and Link has its usage panel (${[...new Set(livePanels())].join(', ')})`);
 }
