@@ -8,7 +8,8 @@ style guides' (`overridesOf`). A set or a sheet that can't be read now waits, na
 page shows plain strings, and plain strings are what a real file returned. The test stand-ins had followed the typings, so every test of a
 linked sheet passed. They now take the shape from `text-override-shape.ts`, and `test-text-overrides.ts` fails one that types its own.
 
-**An entry in neither shape counts as an edit.** Something is set and nobody can say what, so the sheet is kept or the set waits.
+**Anything on a sheet but a link and its underline counts as an edit,** a kind Figma adds later and an entry in neither shape included.
+Something is set and nobody can say what, so the sheet is kept or the set waits.
 
 **A file an older build checked.** No print moves: the style guides already read both shapes, and their print of a linked, bold text is held
 to the value the build before this gave. A sheet whose text had anything set over its style threw, so nothing was recorded or drawn for it,
@@ -19,3 +20,10 @@ itself. An underline still counts too, a link's own included: it can't be told f
 **The trap in "one set never fails the check".** Catching a set's own read was not enough. The step that spaces the sets on a page reads
 every set there again, so the same bad set threw a second time. A page with something unreadable on it is now left as it stands. The
 update's own pass over the sheets (`rerecordDocPanels`, `rerecordSpecPanels`, `recordBarePrints`) skips one it can't read, which keeps its record.
+
+**The update reads a page twice more.** Before it writes, it notes what lies over each page's right-to-left row, and after, it moves that
+row clear of what was drawn. Both read every node there, so one bad set or sheet failed the run, once after List item was written. A page
+that couldn't be read first keeps its row where it is: with nothing noted, the row could move off a layer somebody put behind it.
+
+**A sheet's tag that can't be read is not a missing tag.** Figma found the sheet by that key, so the sheet holds List item, named. The
+stand-in's search now finds such a node too; it had refused, which hid this.

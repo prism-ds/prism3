@@ -13,11 +13,16 @@
  * Mutations this fails by name:
  *   · `o.type` read off a string again (`overrideTypes`, `member-baseline.ts`) → `strings/link`, `strings/variant`, `strings/older print`;
  *   · an entry in neither shape dropped, or taken for no edit (`UNKNOWN_OVERRIDE` in `emphasisOf`) → `unknown/…`;
+ *   · only names starting `SEMANTIC` kept (`emphasisOf`) → `unknown/a kind it adds later`;
+ *   · a tag that can't be read taken for none (`tagOn`) → `sheet unread/tag`; only the first unread sheet named → `sheet unread/each named`;
  *   · a sheet's read not caught (`edited` in `item-edits.ts`) → `sheet unread/named`, `sheet unread/others still read`;
  *   · a set's read not caught (`previewUpdate`) → `set unread/named`, `set half read/once`, `set unread/updated`;
  *   · a page's read not caught (`pageViews`) → `set unread/named`;
  *   · a set left in the answer once it threw (the lengths put back in `previewUpdate`) → `set thrown late/one list`;
- *   · an unread sheet failing the update's own pass (`rerecordDocPanels`) → `sheet unread/updated`;
+ *   · an unread sheet failing the update's own pass: `rerecordDocPanels` → `sheet unread/updated`; `rerecordSpecPanels` → `spec sheet
+ *     unread/updated`; `recordBarePrints` → `set unread/updated`;
+ *   · the page read before the run not caught (`stoodOver`) → `page read again/…, data`; read after it (`settleRtlAfterUpdate`) →
+ *     `page read again/…, id`; the row moved with no record of what lay over it → `page read again/row left`;
  *   · a stand-in typing the object shape again → `stand-ins/one shape`.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -26,6 +31,10 @@ import { LINKED, textStyleOverrides } from './text-override-shape';
 import { listItemOwnText } from './list-item-own-text';
 import { prebuildDependencies } from './src/build-deps';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, DOC_PANEL_PRINT, panelPrint } from './src/doc-panel';
+import { FURNITURE_NS, RTL_HEADER } from './src/canvas-furniture';
+import { HEADER_FOR_KEY } from './src/page-header';
+import { SPEC_PANEL_KEY } from './src/spec-tag';
+import { SPEC_PANEL_PRINT } from './src/spec-panel';
 import { NS } from './src/persist-figma';
 import { STAMP_KEY } from './src/write-components';
 import { previewUpdate } from './src/update-plan';
@@ -60,6 +69,7 @@ const read = async (...sheets: any[]): Promise<{ error: string; tag: any; item: 
   return { error: c.error ?? '', tag: row(c, 'tag'), item: row(c, ITEM), why: (row(c, ITEM)?.reasons ?? []).join(' '), refused: j(c.refused), c };
 };
 const EDITED = 'It waits, because it would lose lines on a sheet edited by hand: "Tag usage"';
+const refuseData = (n: any): void => { n._told = n.getSharedPluginData; n.getSharedPluginData = () => { throw new Error('in getSharedPluginData: not now'); }; };
 const unreadable = (n: any, k: string): void => { Object.defineProperty(n, k, { configurable: true, get: () => { throw new Error(`in get_${k}: not now`); } }); };
 
 /* ── both shapes ─────────────────────────────────────────────────────────────────────────────────────────── */
@@ -79,7 +89,7 @@ for (const [shape, of] of [['strings', strings], ['objects', objects]] as const)
   const print = await fingerprintOf(t as never, { bindings: true, overrides: true });
   ok(print === '87a9d855d5357f45', `${shape}/older print: a style-guide text prints as the build before this printed it (${print})`);
 }
-for (const [what, list] of [['a number', [7]], ['no type', [{}]], ['nothing', [null]], ['not a list', 'HYPERLINK']] as const) {
+for (const [what, list] of [['a kind it adds later', [...LINKED, 'FONT_SIZE']], ['a number', [7]], ['no type', [{}]], ['nothing', [null]], ['not a list', 'HYPERLINK']] as const) {
   const r = await read(await sheet('Tag usage', list));
   ok(!r.error && r.item?.blocked === true && r.why.includes(EDITED), `unknown/${what}: a shape nobody knows never fails the check, and is taken for an edit (${r.error || r.why || 'none waits'})`);
 }
@@ -91,6 +101,17 @@ ok(j(overrideTypes([{ get type() { throw new Error('no'); } }])) === '["UNKNOWN"
   const r = await read(bad, await sheet('Tag usage', strings('SEMANTIC_WEIGHT')));
   ok(!r.error && r.item?.blocked === true && r.why.includes(`It waits for "Broken usage", because Prism3 couldn't read it (Error: in get_name: not now)`), `sheet unread/named: List item waits, with the sheet and the reason (${r.error || r.why})`);
   ok(r.tag?.blocked === false && r.why.includes(EDITED), `sheet unread/others still read: the edited sheet beside it is named too, and Tag is checked (${r.why})`);
+}
+{
+  const say = (name: string): string => `It waits for "${name}", because Prism3 couldn't read it (Error: in get_name: not now)`;
+  const bad = [await sheet('Broken one', strings(...LINKED), (_f, text) => unreadable(text, 'name')), await sheet('Broken two', strings(...LINKED), (_f, text) => unreadable(text, 'name'))];
+  const r = await read(...bad);
+  ok(!r.error && r.why.includes(say('Broken one')) && r.why.includes(say('Broken two')), `sheet unread/each named: two sheets that can't be read are both named (${r.error || r.why})`);
+  // Its tag won't be read: Figma found the sheet by it, so it is unread, not untagged. A tag that isn't one is still none.
+  const untold = await read(await sheet('Tag usage', strings('SEMANTIC_WEIGHT'), refuseData));
+  ok(!untold.error && untold.item?.blocked === true && untold.why.includes('It waits for "Tag usage", because Prism3 couldn\'t read it (Error: in getSharedPluginData: not now)'), `sheet unread/tag: an edited sheet whose tag can't be read holds List item, named (${untold.error || untold.why || 'none waits'})`);
+  const torn = await read(await sheet('Tag usage', strings('SEMANTIC_WEIGHT'), (f) => f.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_KEY, '{')));
+  ok(!torn.error && torn.item?.blocked === false, `sheet unread/no tag: a tag that isn't one is no sheet of Prism3's (${torn.error || torn.why || 'none waits'})`);
 }
 {
   const m = set('tag').children[3];
@@ -107,7 +128,10 @@ ok(j(overrideTypes([{ get type() { throw new Error('no'); } }])) === '["UNKNOWN"
   const r = await read();
   ok(!r.error && !r.tag && r.c.sets.length === 1 && JSON.parse(r.refused).length === 1, `set half read/once: Tag is named once, as waiting, and is in no other list (${r.error || r.refused}, ${r.c.sets.map((x: any) => x.def)})`);
   // Ticked together: List item is updated, and Tag is left whole and named with why.
+  // A sheet with no List item on it, which can't be read, holds nothing back, here or as the prints are noted (`recordBarePrints`).
+  const plain = await sheet('Plain usage', strings('SEMANTIC_WEIGHT'), (f, text) => { f.children[0].name = 'other'; unreadable(text, 'id'); });
   const u = await update(r.c, null, BOTH), first = set(ITEM).children[0];
+  drop(plain);
   ok(flat(first).some((n: any) => n.type === 'INSTANCE' && n.name === 'title') && u.lines.includes(`tag: not updated. It waits, because Prism3 couldn't read it (Error: in get_description: not now).`), `set unread/updated: a run with both ticked updates List item and names Tag (${j(u.lines).slice(0, 400)})`);
   if (was) Object.defineProperty(st, 'description', was); else delete st.description;
 }
@@ -117,16 +141,58 @@ ok(j(overrideTypes([{ get type() { throw new Error('no'); } }])) === '["UNKNOWN"
   const r = await previewUpdate(w.shim as never, targets, undefined, undefined, undefined, (p) => { if (p.set?.def === 'tag' && p.set.preview) throw new Error('late'); });
   ok(j([r.sets.map((x) => x.set), r.refused.map((x) => x.def)]) === j([[ITEM], ['tag']]), `set thrown late/one list: Tag is only among those that wait (${j([r.sets.map((x) => x.set), r.refused])})`);
 }
+/* ── the update's own second reads of the page ───────────────────────────────────────────────────────────── */
+const stale = (id: string): void => { const m = set(id).children[0]; m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|')); };
+for (const [what, spoil] of [['data', refuseData], ['id', (n: any) => unreadable(n, 'id')]] as const) {
+  const pair = ['tag', 'tag-group'];
+  {
+    stale('tag-group');
+    const st = set('tag'), was = Object.getOwnPropertyDescriptor(st, what === 'data' ? 'getSharedPluginData' : 'id')!;
+    spoil(st);
+    const c = await check(pair), u = await update(c, null, pair);
+    Object.defineProperty(st, what === 'data' ? 'getSharedPluginData' : 'id', was);
+    ok(!c.error && u.lines.some((l: string) => l.startsWith('tag-group: 1 updated in place')) && u.lines.some((l: string) => l.startsWith("tag: not updated. It waits, because Prism3 couldn't read it (")) && !u.lines.some((l: string) => l.startsWith('The update failed')),
+      `page read again/set, ${what}: the other set is updated, and the one that can't be read is named (${u.headline}; ${j(u.lines).slice(0, 260)})`);
+  }
+  {
+    stale('tag-group');
+    const f = await sheet('Broken usage', strings(...LINKED), spoil);
+    const c = await check(['tag-group']), u = await update(c, null, ['tag-group']);
+    drop(f);
+    ok(u.ok === true && u.lines.some((l: string) => l.startsWith('tag-group: 1 updated in place')), `page read again/sheet, ${what}: a sheet on the page that can't be read doesn't fail the update (${u.headline}; ${j(u.lines).slice(0, 260)})`);
+  }
+}
 {
-  // The update reads each sheet again before it writes (`rerecordDocPanels`): one it can't read keeps its record.
-  const print = '4:0000000000000000', f = await sheet('Broken usage', strings('SEMANTIC_WEIGHT'), (x) => x.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT, print));
-  const m = set('tag').children[0];
-  m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
-  const c = await check(['tag']);
-  unreadable(f.children[0].children[0], 'id');
-  const u = await update(c, null, ['tag']);
-  ok(row(c, 'tag')?.update === 1 && u.ok === true && f.getSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT) === print, `sheet unread/updated: the set is updated, and the sheet is left as it is (${u.headline}; ${j(u.lines).slice(0, 300)})`);
-  drop(f);
+  // What lay over the right-to-left row could not be read before the run, so the row isn't moved for it after.
+  const at = (name: string, y: number): any => { const f = w.shim.createFrame(); f.name = name; w.page.appendChild(f); f.x = 9000; f.y = y; f.resize(100, 100); return f; };
+  const head = at('Right to left', 9000), behind = at('Mine', 9050), saved = (): number => w.shim._versions.length;
+  head.setSharedPluginData(FURNITURE_NS, HEADER_FOR_KEY, RTL_HEADER);
+  stale('tag-group');
+  const c = await check(['tag-group']), told = behind.getSharedPluginData;
+  // Unread until the run saves its version, right before it writes.
+  const n = saved();
+  behind._told = told;
+  behind.getSharedPluginData = (...a: [string, string]) => { if (saved() === n) throw new Error('in getSharedPluginData: not now'); return told(...a); };
+  const u = await update(c, null, ['tag-group']);
+  ok(u.ok === true && saved() === n + 1 && head.y === 9000, `page read again/row left: the right-to-left row stays where it is (${head.y}; ${u.headline})`);
+  drop(head); drop(behind);
+}
+{
+  // The update reads each sheet again before it writes (`rerecordDocPanels`, `rerecordSpecPanels`): one it can't read keeps its record.
+  for (const [kind, key, at] of [['sheet', DOC_PANEL_KEY, DOC_PANEL_PRINT], ['spec sheet', SPEC_PANEL_KEY, SPEC_PANEL_PRINT]] as const) {
+    const print = '4:0000000000000000', f = await sheet('Broken usage', strings('SEMANTIC_WEIGHT'), (x) => {
+      const tag = x.getSharedPluginData(DOC_PANEL_NS, DOC_PANEL_KEY);
+      for (const k of [DOC_PANEL_KEY, DOC_PANEL_PRINT]) x.setSharedPluginData(DOC_PANEL_NS, k, '');
+      x.setSharedPluginData(DOC_PANEL_NS, key, tag); x.setSharedPluginData(DOC_PANEL_NS, at, print);
+    });
+    const m = set('tag').children[0];
+    m.setSharedPluginData(NS, STAMP_KEY, m.getSharedPluginData(NS, STAMP_KEY).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
+    const c = await check(['tag']);
+    unreadable(f.children[0].children[0], 'id');
+    const u = await update(c, null, ['tag']);
+    ok(row(c, 'tag')?.update === 1 && u.ok === true && f.getSharedPluginData(DOC_PANEL_NS, at) === print, `${kind} unread/updated: the set is updated, and the sheet is left as it is (${u.headline}; ${j(u.lines).slice(0, 300)})`);
+    drop(f);
+  }
 }
 
 /* ── the stand-ins ───────────────────────────────────────────────────────────────────────────────────────── */

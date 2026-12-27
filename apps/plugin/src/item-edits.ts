@@ -52,8 +52,10 @@ const some = (names: readonly string[]): string => `${names.slice(0, 3).join(', 
 const framesOf = (api: Root, namespace: string, key: string): PNode[] =>
   (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace, keys: [key] } }) as readonly PNode[]).filter((n) => !n.removed);
 
-/** A panel's tag, read on a duplicate of it as well; null where there is none. */
-const tagOn = (n: PNode, ns: string, key: string): { state?: string; id?: string } | null => { try { return JSON.parse(n.getSharedPluginData?.(ns, key) || 'null') as { state?: string; id?: string } | null; } catch { return null; } };
+type Tag = { state?: string; id?: string };
+/** A panel's tag, read on a duplicate of it as well; null where there is none. One Figma won't read throws: the panel was found
+ *  by that key, so it is unread, not untagged. */
+const tagOn = (n: PNode, ns: string, key: string): Tag | null => { const raw = n.getSharedPluginData?.(ns, key) || 'null'; try { return JSON.parse(raw) as Tag | null; } catch { return null; } };
 /** A panel as the line names it. A duplicate has the name of the panel it copies, so it says it is one, and its page. */
 const named = (n: PNode, tag: { id?: string }): string => {
   let p = n.parent as { type?: string; name?: string; parent?: unknown } | null | undefined;
@@ -73,10 +75,13 @@ export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: 
   const edited = async (name: () => string, read: () => Promise<boolean>): Promise<boolean> => {
     try { return await read(); } catch (e) { unread.push(`It waits for ${name()}, because Prism3 couldn't read it (${failureDetail(e)})`); return false; }
   };
+  const look = async (n: PNode, ns: string, key: string, read: (tag: Tag) => Promise<boolean>): Promise<void> => {
+    let tag: Tag | null = null;
+    if (await edited(() => named(n, tag ?? {}), async () => { tag = tagOn(n, ns, key); return !!tag && read(tag); })) panels.push(named(n, tag!));
+  };
   if (def === 'banner') {
     for (const [ns, key] of [[SPEC_PANEL_NS, SPEC_PANEL_KEY], [DOC_PANEL_NS, DOC_PANEL_KEY]]) for (const n of framesOf(api, ns, key)) {
-      const tag = tagOn(n, ns, key);
-      if (tag && await edited(() => named(n, tag), () => itemEdited(n, own))) panels.push(named(n, tag));
+      await look(n, ns, key, () => itemEdited(n, own));
       await breathe?.();
     }
     return [...unread, ...(panels.length ? [`It waits, because it would lose text edited by hand on the banners in ${some(panels)}. Reset that text, then run Update file again`] : [])];
@@ -84,13 +89,9 @@ export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: 
   const list = (api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).filter((s) => s.name === 'list');
   for (const s of [...list, findDocBlock(api)]) for (const m of s?.children ?? []) if (await edited(() => `${s!.name}: ${m.name}`, () => itemEdited(m, own))) sets.push(`${s!.name}: ${m.name}`);
   await breathe?.();
-  for (const n of framesOf(api, SPEC_PANEL_NS, SPEC_PANEL_KEY)) {
-    const tag = tagOn(n, SPEC_PANEL_NS, SPEC_PANEL_KEY);
-    if (tag && await edited(() => named(n, tag), () => itemEdited(n, own))) panels.push(named(n, tag));
-  }
+  for (const n of framesOf(api, SPEC_PANEL_NS, SPEC_PANEL_KEY)) await look(n, SPEC_PANEL_NS, SPEC_PANEL_KEY, () => itemEdited(n, own));
   for (const n of framesOf(api, DOC_PANEL_NS, DOC_PANEL_KEY)) {
-    const tag = tagOn(n, DOC_PANEL_NS, DOC_PANEL_KEY);
-    if (tag && await edited(() => named(n, tag), async () => instances(n).some((i) => /^item\d+$/.test(String(i.name)) && ownText(i)) && (tag.state === 'kept' || !(await panelUnedited(api, n))))) panels.push(named(n, tag));
+    await look(n, DOC_PANEL_NS, DOC_PANEL_KEY, async (tag) => instances(n).some((i) => /^item\d+$/.test(String(i.name)) && ownText(i)) && (tag.state === 'kept' || !(await panelUnedited(api, n))));
     await breathe?.();
   }
   return [

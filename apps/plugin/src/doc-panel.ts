@@ -81,7 +81,7 @@ import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
 import { readUpdatesOff } from './updates-off';
 import { STAMP_KEY } from './write-components';
-import { builtByPrism3, overrideTypes, readBaseline, UNKNOWN_OVERRIDE } from './member-baseline';
+import { builtByPrism3, overrideTypes, readBaseline } from './member-baseline';
 import { isRtlNode, readTag, rtlMoves } from './canvas-furniture';
 import { readSpecTag, nameCopies, nameLeft, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
@@ -949,12 +949,12 @@ export const printV4 = async (n: PNode): Promise<string> => `${PRINT_V4}${await 
 const PRINT_V5 = '5:';
 export const panelPrint = async (n: PNode, bare = false): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView, bare), { bindings: true })}`;
 /** The bold and italic `n`'s runs list over their text style, each with where it sits when `at`. Links and underlines are
- *  left out: the draw sets those itself. One Figma names no way we know is kept. Empty on a host that cannot list them. */
+ *  left out: the draw sets those itself. Any other kind is kept, one Figma adds later too (#6758). Empty on a host that cannot list them. */
 const emphasisOf = (n: PNode, at?: boolean): string[] => {
   let runs: unknown;
   try { runs = (n as unknown as SgNode).getStyledTextSegments?.(['textStyleOverrides']); } catch { /* read as none */ }
   return (Array.isArray(runs) ? runs as { start: number; end: number; textStyleOverrides?: unknown }[] : [])
-    .flatMap((r) => overrideTypes(r.textStyleOverrides).filter((o) => o.startsWith('SEMANTIC') || o === UNKNOWN_OVERRIDE).map((o) => (at ? `${o} ${r.start}-${r.end}` : o)));
+    .flatMap((r) => overrideTypes(r.textStyleOverrides).filter((o) => o !== 'HYPERLINK' && o !== 'TEXT_DECORATION').map((o) => (at ? `${o} ${r.start}-${r.end}` : o)));
 };
 /**
  * A BOLD OR ITALIC A PERSON SET ON THE PANEL (#4513). Cmd+B or Cmd+I over a whole styled line can keep the line's text style
