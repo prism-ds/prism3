@@ -2422,7 +2422,7 @@ const docsState = async (input: BrandInput | undefined, seq: number, edits: bool
     if (over()) return busy();
     const rows: DocsState = {
       guides: guidesRow(cat, guidesNow()),
-      usage: usageRow({ choice: usage, leads, paneled: read.paneled, moved, off: { ...read.off, ...unlistedIn(read.ids, setsOf(brandOf(input))) }, was: readLedger(figma.root), now }),
+      usage: usageRow({ choice: usage, leads, paneled: read.paneled, moved, off: read.off, was: readLedger(figma.root), now }),
       specs: specsDocsRow(docs.specs ?? NONE_KEPT, specStates),
       cover: coverRow(!!docs.cover, cover, setUp),
     };
