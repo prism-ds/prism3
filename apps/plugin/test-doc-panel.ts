@@ -3999,7 +3999,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     'text-field': marks('control', FIELDS), 'password-field': marks('control', FIELDS), 'search-field': marks('control', FIELDS), 'card-number-field': marks('control', FIELDS), 'number-input': marks('control', FIELDS),
     counter: marks('control', HEIGHTS),
     select: marks('control', FIELDS), accordion: marks('header', SHARED),
-    toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
+    toast: marks('root', { '—': 'size/md/height' }),
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
     'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...marks('leadCell', { '—': 'icon/size/sm' }), ...rows('Trail cell', { '—': 'icon/size/sm' }), ...rows('Chevron cell', { '—': 'icon/size/sm' })],

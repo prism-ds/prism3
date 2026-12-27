@@ -1926,8 +1926,7 @@
     "members": 2,
     "properties": {
       "action": "BOOLEAN",
-      "close": "BOOLEAN",
-      "message": "TEXT"
+      "close": "BOOLEAN"
     }
   },
   "toggle-button": {

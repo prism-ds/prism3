@@ -29,6 +29,7 @@
  */
 import { BrandInput } from './theme';
 import { copyBaseSurfaces, withOwnSurfaces } from './custom-surfaces';
+import { currentRadioDot } from './scale';
 
 export type DesignMd = { input: BrandInput; prose: string };
 
@@ -335,7 +336,9 @@ export const parseDesignMd = (text: string): DesignMd => {
   if (closeIdx < 0) throw new Error("design.md frontmatter is not closed with a '---' line");
   const fm = restLines.slice(0, closeIdx).join('\n');
   const prose = restLines.slice(closeIdx + 1).join('\n').trim();
-  return { input: copyBaseSurfaces(parseYamlSubset(fm, 1) as unknown as BrandInput), prose };
+  const input = copyBaseSurfaces(parseYamlSubset(fm, 1) as unknown as BrandInput);
+  const dot = currentRadioDot(input.radioDot);   // #6677: a design.md written while 80 was a choice still opens
+  return { input: dot === null ? input : { ...input, radioDot: dot }, prose };
 };
 
 // --- serialize: BrandInput → design.md (the inverse of parseDesignMd) ----------

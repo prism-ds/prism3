@@ -54,4 +54,5 @@ An npm-workspace monorepo for the Prism3 design-token engine and its surfaces:
    - Every merge needs independent verification, independent review, green CI and a mutation that fails by name.
    - Keep the owner oriented: plain summaries, and each held decision with enough context to answer.
    - Agents may edit this file in a PR; the owner reviews the diff. Only #2921's paragraph is the owner's to paste (Q529 A, Q-HY4 A).
+   - Prism3 hasn't shipped, so a breaking change costs nothing today: recommend and build the correct fix, with no compatibility step, second copy or deprecated name kept only for consumers. The orchestrator reads this as never permitting an update to destroy hand-made work silently (`docs/30-versioning-and-compatibility.md`, Decided 2026-12-26).
    - Running a lane: `CONTRIBUTING.md` §4.
