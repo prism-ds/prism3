@@ -87,6 +87,10 @@
  * is an edit too. A record from before it is read by `editsOn` instead, which knows from the plan where Prism3 writes one.
  * Limit: a host that lists no overrides makes no claim.
  *
+ * AND THE SIZE A MEMBER STANDS AT (#4392), where a side is fixed and no variable sets it (`Baseline.size`). The node hashes leave
+ * sizes out, since a theme change moves them, so a skeleton somebody resized in its set was put back without a word. Read by
+ * `editsOn`, for the sets in `KEEPS_SIZE` only; every other set, and a layer inside a member, is #6294.
+ *
  * AND A SHORT HASH OF EACH FIELD OF EACH NODE (#5266), as one string per node beside the nodes' (`Baseline.fields`).
  * A diagnostic, never a verdict: nothing compares it to decide a hand edit, so it moves no member's state and no
  * preview hash. When the check does flag a node, `handEditCauses` reads which of that node's fields differ from the
@@ -181,8 +185,18 @@ export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<str
  *  beside the node hashes rather than in the root's, so a record written before reactions existed hashes every node
  *  as it did and reads unchanged: a record without the field makes no claim about reactions either way, and the
  *  same `v` reads both. Absent too where the host has no reactions to read. */
-export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>;
+export type Baseline = { v: number; id?: string; nodes: Record<string, string>; reactions?: string; art?: Record<string, string>; own?: Record<string, string>; tint?: Record<string, string>; inst?: Record<string, string>; fields?: Record<string, string>; fv?: number; unproven?: string[]; ink?: Record<string, string>; size?: Size;
   /** #5648: read off a snapshot, never recorded (`instTwin`). */ instTwin?: Record<string, string> };
+
+/** A member's own width and height (#4392): `null` where that side hugs, or a variable sets it, so nobody's hand did. */
+export type Size = readonly [number | null, number | null];
+const sizeOf = (n: SnapNode): Size => {
+  const down = n.layoutMode === 'VERTICAL', bound = (n.boundVariables ?? {}) as Record<string, unknown>;
+  const at = (k: 'width' | 'height', mode: unknown): number | null => (mode === 'FIXED' && !bound[k] && typeof n[k] === 'number' ? round(n[k]) as number : null);
+  return [at('width', down ? n.counterAxisSizingMode : n.primaryAxisSizingMode), at('height', down ? n.primaryAxisSizingMode : n.counterAxisSizingMode)];
+};
+/** Did a side both sizes hold move? Under half a pixel is the host's rounding. */
+export const sizeMoved = (was: Size | undefined, now: Size | undefined): boolean => !!was && !!now && was.some((v, i) => v !== null && now[i] !== null && Math.abs(v - now[i]!) >= 0.5);
 
 /** A stamp Prism3 wrote (#2300): the engine version, a 16-hex plan stamp or `adopted`, and the executor revision
  *  (absent on a stamp from before #1098). Anything else is not Prism3's, however it got there. */
@@ -805,7 +819,7 @@ export const baselineOf = (snap: SnapNode): Baseline => {
     const sig = artworkSignature(n);
     if (sig !== null) art[path] = fnv(sig);
   }
-  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), fields, fv: FIELDS_V };
+  const b: Baseline = { v: BASELINE_V, nodes, ...(snap.reactions ? { reactions: fnv(reactionsSignature(snap.reactions)) } : {}), ...(Object.keys(art).length ? { art } : {}), ...(Object.keys(own).length ? { own } : {}), ...(Object.keys(tint).length ? { tint } : {}), ...(Object.keys(inst).length ? { inst } : {}), ...(ink ? { ink } : {}), ...(sizeOf(snap).some((v) => v !== null) ? { size: sizeOf(snap) } : {}), fields, fv: FIELDS_V };
   // Never recorded: non-enumerable, so neither a copy nor the JSON written holds it.
   Object.defineProperty(b, 'instTwin', { value: twin, enumerable: false });
   return b;
@@ -929,6 +943,7 @@ export const asEdited = (now: Baseline, was: Baseline | null, e: Edits): Baselin
   for (const p of e.changed) {
     if (p === REACTIONS_PATH) { out.reactions = was?.reactions !== undefined && was.reactions !== now.reactions ? was.reactions : EDITED; continue; }
     if (now.nodes[p] === undefined) continue;
+    if (p === '.' && out.size) out.size = was?.size;
     put(p, was);
     if (out.nodes[p] === undefined || !(hashDiffers(out, now, p) || artDiffers(out, now, p))) { put(p, null); out.nodes[p] = EDITED; }
   }
@@ -1093,6 +1108,7 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   const record: Baseline = { v: stored.v, ...(stored.id ? { id: stored.id } : {}), nodes, ...(stored.reactions !== undefined ? { reactions: stored.reactions } : {}) };
   for (const k of kinds) if (Object.keys(maps[k]).length) record[k] = maps[k];
   if (stored.ink) record.ink = stored.ink;
+  if (stored.size) record.size = stored.size;
   record.fields = fields;
   record.fv = FIELDS_V;
   if (unproven.size) record.unproven = [...unproven];

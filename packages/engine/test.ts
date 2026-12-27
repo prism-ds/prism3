@@ -51294,6 +51294,16 @@ arm: {
   ok(errs(withPart('panel', { layout: rowPanel, builtSize: { axis: 'placement', widths: { center: 560, bottom: 360, full: 360, end: 480 } } })).every((m) => !/declares 'builtSize' but is not a 'box'/.test(m)), '#2786 builtSize widths on a row root are admitted');
   ok(errs(withPart('panel', { layout: rowPanel })).some((m) => /declares 'builtSize' but is not a 'box' with a layout, and a 'column' one for its heights/.test(m)), '#2786 builtSize heights on a row root are refused by name');
   ok(errs(withPart('panel', { radius: 'placement.{placement}.radius-top' })).some((m) => /both 'radius' and 'radiusEdges'/.test(m)), '#2609 radius beside radiusEdges is refused');
+  // #4392 (OD-S6 A): A MEMBER THAT KEEPS ITS BUILT PROPORTION. Skeleton's circle is 40 by 40 and locked; its text and rect resize freely.
+  {
+    const sk = componentDefs.find((d) => d.id === 'skeleton')!, box = sk.anatomy!.parts.container as { builtSize: Record<string, unknown> };
+    const roots = figmaAnatomySet(sk, {}).map((p) => `${p.coord.shape}: ${p.root.placementWidth}x${p.root.placementHeight ?? 'hug'} lock ${p.root.aspectRatio ?? 'none'}`);
+    ok(JSON.stringify([...new Set(roots)].sort()) === JSON.stringify(['circle: 40x40 lock 1', 'rect: 320x180 lock none', 'text: 320xhug lock none']), `#4392 only Skeleton's circle is locked, 1:1 at its built 40 by 40 (${roots.join('; ')})`);
+    const lock = (v: unknown): string => errs({ ...sk, anatomy: { ...sk.anatomy!, parts: { ...sk.anatomy!.parts, container: { ...box, builtSize: { ...box.builtSize, lock: v } } } } } as unknown as ComponentDef).filter((m) => /builtSize\.lock/.test(m)).join(' | ');
+    ok(lock(['circle']) === '' && lock(['circle', 'rect']) === '', `#4392 a member built at a width and a height can be locked (${lock(['circle', 'rect']) || 'no refusal'})`);
+    ok(/locks 'shape=text'.*no built width and height/.test(lock(['text'])) && /locks 'shape=oval'/.test(lock(['oval'])), `#4392 a lock on a member with no built height, or on no member, is refused by name (${lock(['text'])})`);
+    ok(/not a list/.test(lock([])) && /not a list/.test(lock('circle')) && /twice/.test(lock(['circle', 'circle'])), `#4392 a lock that names nothing, isn't a list, or names a member twice is refused (${lock([])}; ${lock(['circle', 'circle'])})`);
+  }
   ok(errs(withPart('title', { elevation: 'shadow' })).some((m) => /declares 'elevation'/.test(m)), '#2609 elevation on a text part is refused');
   const oneTogether = { ...dg, figmaProperties: { ...dg.figmaProperties!, booleans: { ...dg.figmaProperties!.booleans, dividers: { part: ['headerDivider'], default: false, figmaName: 'dividers', figmaOnly: true, together: true as const } } } };
   ok(errs(oneTogether).some((m) => /'together' over 1 part/.test(m)), '#2609 together over one part is refused');

@@ -498,8 +498,9 @@ export type FigmaNodePlan = {
   /** For a `box` that carries an aspect-ratio LOCK (#1316): the numeric proportion `W / H` the frame is
    *  locked to, parsed from the member's own `ratio` coordinate (`16:9` → 16/9). Both executors resize
    *  the frame to this proportion and call `lockAspectRatio()`, so Figma DERIVES the second dimension
-   *  from the one nominal dimension the plan binds. Absent on every box without a ratio, which is every
-   *  box but `image-placeholder`'s root — so no existing plan moves. */
+   *  from the one nominal dimension the plan binds. On a root that also carries `placementWidth` and
+   *  `placementHeight` (#4392, Skeleton's circle) nothing is bound, so they lock it at that size instead.
+   *  Absent on every other box. */
   aspectRatio?: number;
   /** THE HOSTED INSTANCE'S OWN PROPORTION (#2343 PR 2, `PartDef.aspectLock`): on a slot or nest instance that binds
    *  its height alone, both executors resize the instance to the proportion of the component it instances, lock
@@ -2048,7 +2049,11 @@ export const figmaAnatomyPlan = (
     // that axis — a structure-only plan supplies no value and stays unlocked, which no member ever
     // builds. `parseRatio` is the same parser the validator refuses a non-ratio value with, so a value
     // that reached here has already been proven a positive `W:H`.
-    const aspectRatio = p.kind === 'box' && p.aspectRatio ? parseRatio(paintCoord[p.aspectRatio] ?? '') : undefined;
+    // Or, on a root built at a set width and height, the proportion of the two where `builtSize.lock` names this member
+    // (#4392): Skeleton's circle. The plan carries the size beside it, and the executors lock at that size.
+    const held = p.kind === 'box' && name === a.root && p.placementWidth && p.placementHeight ? p.builtSize : undefined;
+    const aspectRatio = held?.lock?.includes(String(held.axis === 'size' ? size : slots[held.axis])) ? p.placementWidth! / p.placementHeight!
+      : p.kind === 'box' && p.aspectRatio ? parseRatio(paintCoord[p.aspectRatio] ?? '') : undefined;
     // The overlay is spliced into the replaced part's POSITION, not appended — order is visual order
     // (`PartDef.children` says so), and a spinner that rendered after the label would sit on the
     // wrong side of it. `present()` has already removed the part it replaces.

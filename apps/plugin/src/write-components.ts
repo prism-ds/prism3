@@ -2712,7 +2712,10 @@ const writeComponentSet = async (
         // IN PLACE, the dimension the bind loop below binds is already bound, and a bound dimension wins over the
         // resize, so the lock would capture the old box. Cleared first; the bind loop binds it again.
         if (ex) { node.setBoundVariable?.('width', null); node.setBoundVariable?.('height', null); }
-        node.resize?.(n.aspectRatio, 1);
+        // A ROOT BUILT AT A SET WIDTH AND HEIGHT (#4392, Skeleton's circle) binds neither, so nothing would grow it back
+        // from the ratio's 1px box. It is locked at its built size. Lockstep with the paste executor.
+        const built = n.placementWidth && n.placementHeight;
+        node.resize?.(built ? n.placementWidth! : n.aspectRatio, built ? n.placementHeight! : 1);
         node.lockAspectRatio?.();
       }
       // A HOSTED INSTANCE'S OWN PROPORTION (#2343 PR 2, `FigmaNodePlan.aspectLock`): the proportion of the component
@@ -3603,6 +3606,8 @@ const writeComponentSet = async (
         if (prior?.ink?.[p] !== undefined) now.ink[p] = prior.ink[p];
         else delete now.ink[p];
       }
+      // And the size somebody gave the member (#4392), for the same reason.
+      if (!entry.accept && entry.keep.has('.')) now.size = prior?.size;
       // And a node's hash without its bound paints' opacity (#3527), for the same reason: compared in place of the node's.
       if (!entry.accept) for (const p of entry.keep) {
         if (prior?.tint?.[p] !== undefined) now.tint = { ...(now.tint ?? {}), [p]: prior.tint[p] };

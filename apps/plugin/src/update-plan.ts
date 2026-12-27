@@ -65,7 +65,7 @@ import { withDocBlock } from './doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -695,6 +695,9 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  * The dry run of one set, pure: the plan for `defId` against the set as `host` holds it.
  * `ports` resolve the host's variable and style ids to names, from the host's own catalogues.
  */
+/** The sets whose members keep a size somebody gave them in the set (#4392). A set joins only while the sizes it is built at have
+ *  never changed: a record from before `Baseline.size` is read against the plan's, and a changed one would read as an edit. */
+const KEEPS_SIZE: ReadonlySet<string> = new Set(['skeleton']);
 /**
  * A MEMBER'S HAND EDITS (#2265, #5891): the one rule, for the check and for the status read (`handEditsOf`). `null` with no
  * as-built record.
@@ -717,11 +720,15 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
     walk(plan.root);
     for (const p of Object.keys(now.ink ?? {})) { const at = p.split('/').pop()!; if (inked.has(layers.get(at) ?? at) && !edit.changed.includes(p)) edit.changed.push(p); }
   }
+  // #4392: the member's own size, against what Prism3 last wrote. An older record holds none, and there the plan's is it.
+  const sized = !!plan && KEEPS_SIZE.has(plan.component);
+  if (sized && !edit.changed.includes('.') && sizeMoved(m.baseline.size ?? [plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size)) edit.changed.push('.');
   if (!m.updating) return edit;
   const kept = new Set(m.updating);
   const changed = edit.changed.filter((p) => kept.has(p));
   if (m.left) {
     const since = baselineDiff(m.left, now);
+    if (sized && sizeMoved(m.left.size, now.size)) since.changed.push('.');
     return { changed: [...new Set([...changed, ...since.changed])], added: since.added, removed: since.removed };
   }
   if (!plan) return { changed, added: [], removed: [] };

@@ -85,6 +85,7 @@
     "103": [],
     "104": ["steps"],
     "105": ["sign-in-button"],
-    "106": ["banner"]
+    "106": ["banner"],
+    "107": ["skeleton"]
   }
 }
