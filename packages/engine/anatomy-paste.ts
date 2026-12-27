@@ -931,9 +931,6 @@ ${LITERAL_FILL_SLOT}
     if(vecs.length===0)misses.push(n.name+'.descendantFills -> '+n.descendantFills+' (no VECTOR inside this node to paint)');
     for(const vec of vecs){const p=paint(n.descendantFills,'descendantFills');if(p)vec.fills=[p];}
   }
-  /*<NEST_INK*/if(n.nestTextInk){const T=node.findAll?node.findAll(x=>x.type==='TEXT'):[],p=T.length===1&&paint(n.nestTextInk,'nestTextInk');
-    if(T.length!==1)misses.push(n.name+'.nestTextInk -> '+n.nestTextInk+' ('+T.length+' texts inside this node, not one)');
-    else if(p){T[0].fills=[p];const f=T[0].fills;if(!(f&&f[0]&&f[0].boundVariables&&f[0].boundVariables.color))misses.push(n.name+'.nestTextInk -> DISCARDED (paint set, not retained)');}}/*NEST_INK>*/
   // READ BACK. The name resolved and the setter did not throw, which is not the same as the binding
   // being there — see the header note. This closes \`misses[]\`'s blind spot generically, so the next
   // silently-discarded write is reported by the paste instead of being found by probing months later.
@@ -947,6 +944,9 @@ ${LITERAL_FILL_SLOT}
   // Paints read back too, and from the ARRAY rather than the node — a paint binding lives on the
   // paint object, so \`boundVariables.fills\` is not where it is.
   const boundPaint=(arr)=>!!(arr&&arr[0]&&arr[0].boundVariables&&arr[0].boundVariables.color);
+  /*<NEST_INK*/if(n.nestTextInk){const T=node.findAll?node.findAll(x=>x.type==='TEXT'):[],p=T.length===1&&paint(n.nestTextInk,'nestTextInk');
+    if(T.length!==1)misses.push(n.name+'.nestTextInk -> '+n.nestTextInk+' ('+T.length+' texts inside this node, not one)');
+    else if(p){T[0].fills=[p];if(!boundPaint(T[0].fills))misses.push(n.name+'.nestTextInk -> DISCARDED (paint set, not retained)');}}/*NEST_INK>*/
   if(painted.fills&&!boundPaint(node.fills))misses.push(n.name+'.fills -> DISCARDED (paint set, not retained)');
   if(painted.strokes&&!boundPaint(node.strokes))misses.push(n.name+'.strokes -> DISCARDED (paint set, not retained)');
 ${LITERAL_READBACK_SLOT}

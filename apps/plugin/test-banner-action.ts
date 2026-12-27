@@ -13,7 +13,7 @@
  * `drops` holds a value by the property's id, so a swap to another set loses it, and `keeps` holds it by name.
  *
  * Mutations this fails by name:
- *   · `nestTextInk` not written → `new/ink`, `older/ink`;
+ *   · `nestTextInk` not written → `new/ink`, `older/ink`; by the pasted script → `paste/ink`;
  *   · `prefersWhenBuilt` back on the action → `new/standard Button`;
  *   · `panelFirst` off → `new/panel order`;
  *   · `putBack` not called after the swap → `placed/drops`; a wait between the swap and it → `stopped/every pause`;
@@ -21,6 +21,7 @@
  *   · the ink left out of the as-built record → `set/recolored later`; a record from before it not asked → `set/recolored before`.
  */
 import { figmaInstances, makeShim, type Node, type Page } from './component-shim';
+import { planSetToPluginJs } from '@prism3/engine/paste';
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
@@ -67,8 +68,9 @@ const inkOf = (n: Kid): string => {
 };
 const mainName = (n: Kid): string => { const m = n.mainComponent as { name?: string; parent?: { name?: string } } | undefined; return `${m?.parent?.name}/${/state=([\w-]+)/.exec(String(m?.name))?.[1]}`; };
 
-/** `neutral`: does the file hold Button.Neutral? */
-const world = async (plans: AnatomyPlan[], neutral = true) => {
+const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor as new (...a: string[]) => (figma: unknown) => Promise<{ misses?: string[] }>;
+/** `neutral`: does the file hold Button.Neutral? `paste`: Banner is built by the pasted script, not the plugin. */
+const world = async (plans: AnatomyPlan[], neutral = true, paste = false) => {
   const page: Page = { children: [] };
   const all = [...BUTTON, ...NEUTRAL, ...plans, ...NOW, ...LATER], nodes = all.flatMap((p) => nodesOf(p.root));
   const api = makeShim({
@@ -81,7 +83,7 @@ const world = async (plans: AnatomyPlan[], neutral = true) => {
   }) as any; // eslint-disable-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   await applyComponentPlan(BUTTON, api);
   if (neutral) await applyComponentPlan(NEUTRAL, api);
-  const built = await applyComponentPlan(plans, api);
+  const built = paste ? { misses: (await new AsyncFunction('figma', planSetToPluginJs(plans))(api)).misses ?? [] } : await applyComponentPlan(plans, api);
   const host = { ...api, root: { ...api.root, findAllWithCriteria: (c: { types: string[] }) => (c.types.length === 1 && c.types[0] === 'COMPONENT_SET' ? page.children.filter((n: Node) => n.type === 'COMPONENT_SET') : api.root.findAllWithCriteria(c)) } } as unknown as ApplyHost;
   const setNamed = (name: string): Kid => page.children.find((n) => n.type === 'COMPONENT_SET' && n.name === name) as Kid;
   const members = (): Kid[] => setNamed('banner').children!;
@@ -148,6 +150,11 @@ const PANEL = 'icon · title · ↳ title text · body · ↳ body text · ↳ l
     ok(all(mains, 'button/rest'), `#5047 new/standard Button: in a file ${file}, all 10 actions are the standard Button (${uniq(mains)})`);
     ok(w.order() === PANEL, `#5577 new/panel order: ${w.order()}`);
   }
+}
+
+{
+  const w = await world(NOW, true, true), inks = w.members().map((m) => inkOf(w.act(m))), mains = w.members().map((m) => mainName(w.act(m)));
+  ok(all(inks, TEXT) && all(mains, 'button/rest') && !w.misses.some((m) => /nestTextInk/.test(m)), `#3038 paste/ink: built by the pasted script, all 10 actions are the standard Button in ${TEXT} (${uniq(inks)}; ${uniq(mains)}; ${w.misses.filter((m) => /nestTextInk/.test(m))[0] ?? 'no miss'})`);
 }
 
 /* ── a file built before it ─────────────────────────────────────────────────────────────────────────────── */
