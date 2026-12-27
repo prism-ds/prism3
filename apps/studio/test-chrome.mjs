@@ -37833,6 +37833,8 @@ for (const what of ['added', 'renamed']) {
     await page.waitForFunction((n) => window.__h.seq > n, first, WAIT);
     await updatesOpen(page);
     await pRest(page);
+    // The edit's own count: until it lands, the row says nothing of the brand.
+    await page.waitForFunction(() => /Differs from the brand/.test(document.querySelector('[data-p3="update-drawer"] .p3-upd-pick[data-id="theme"]')?.innerText ?? ''), null, { timeout: 5000 }).catch(() => {});
     const before = await theme();
     at = 'the run';
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
