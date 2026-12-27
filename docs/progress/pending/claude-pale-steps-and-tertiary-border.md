@@ -1,0 +1,17 @@
+## (2026-12-27) — The pale steps sit where their names say, and the tertiary border matches a field's (#3928, #6691)
+
+**What changed.** `ramp.ts` places 050 at CIE L* 95 in every generated ramp, and the steps after it space out evenly (Q-VB2 B).
+`border.tertiary` clears 3:1 on the surfaces a field's resting border does (Q-BT1 A): neutral 450 in light, where it was 500.
+On a white page `foreground.secondary` and `foreground.tertiary` are 100 and 150 (2B). Prism3's card border goes from 050 to 100.
+
+**Q-VB1 was withdrawn while this was open.** The default brand's light page stays white, so the 2026-12-08 decision on #5185 stands.
+On the white page, 050 alone took the selected segment to 1.06:1 from its track. That is what 2B answers.
+
+**Ref Legacy.** Its red 150 and 200 and its amber 150 went over the 3.5 bar (3.95, 3.70, 3.74) and are now in `KNOWN_OUTLIERS` with
+their own ceilings (1A). Their lightness is closer than before, 85.0 against 84.9 for red 150; what is left is color strength.
+
+**When 050 gives way.** A base color on 025 that is nearer 050's lightness, or one on a later step that is lighter than 050, leaves
+050 on the old line. Without that, two steps share a color, or a base placed far from its own lightness throws.
+
+**For whoever re-verifies.** Most typed values that moved in `test.ts` are palette steps lighter by a unit or two of L*. The three rules
+each have an arm tagged `#6691` or `#3928`, with typed hexes and surfaces.

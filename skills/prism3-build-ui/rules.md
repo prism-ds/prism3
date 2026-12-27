@@ -73,9 +73,9 @@ that hold across brands:
 
 - **`border.primary` and `border.secondary` are decorative — not contrast targets.** The engine
   makes both intentionally low-contrast (about 1.4:1 and 2:1 on the page). If you need a border
-  that must read as a UI edge (a 3:1 target), use `border.tertiary`, which clears 3:1 on the
-  `background.primary`/`secondary`/`tertiary` and `foreground.primary`/`secondary`/`tertiary`
-  surfaces, `field.border.rest` for an input, or `border.focus` for focus. A decorative divider is
+  that must read as a UI edge (a 3:1 target), use `border.tertiary`, which clears 3:1 on
+  `background.primary`, `background.secondary` and `foreground.primary` (its entry lists any
+  surface where it doesn't), `field.border.rest` for an input, or `border.focus` for focus. A decorative divider is
   *exempt* from the 3:1 contract — don't pair it as one.
 - **`*.on-*` ink goes on its paired fill, nothing else.** `interactive.primary.on-fill` sits on
   `interactive.primary.fill.rest`; `text.on-danger` on `foreground.danger`. Plain `text.primary`

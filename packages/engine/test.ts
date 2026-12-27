@@ -1562,8 +1562,9 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
 }
 {
   // #5534: more than one pin per palette. Extra pins snap by CIE L* to the Univers targets and are pinned
-  // exactly; the ramp bends through them. Every expected value below is a literal: the "before" ramps were
-  // captured from generateRamp on main at 431fc60e (before pins existed), and the messages are the DRAFT
+  // exactly; the ramp bends through them. Every expected value below is a literal: the unpinned ramps were
+  // captured on main at 431fc60e (before pins existed) and re-typed for #3928 (050 at L* 95) from a separate calculation of the
+  // rule, which also gives main's old ramps. The messages are the DRAFT
   // messages in the #5534 spike report. Neither is derived from the code under test (docs/34).
   const ok5534 = (h: string) => storedOklch(rgbToOklch(hexToRgb(h)));
   const baseOpts = (base: string, extras: string[], palette = 'primary') => {
@@ -1572,15 +1573,15 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   };
   const hexes = (r: ReturnType<typeof generateRamp>) => r.map((s) => s.hex).join(' ');
   const BEFORE: [string, Parameters<typeof generateRamp>[0], string][] = [
-    ['grey #767676', baseOpts('#767676', []), '#f7f7f7 #e9e9e9 #dcdcdc #cecece #c1c1c1 #b4b4b4 #a7a7a7 #9b9b9b #8e8e8e #828282 #767676 #696969 #5c5c5c #505050 #444444 #383838 #2d2d2d #222222 #171717 #0d0d0d'],
-    ['blue #0057B8', baseOpts('#0057B8', []), '#f3f7fd #e3eaf3 #d2ddec #c1d0e5 #afc3e0 #9db6da #8baad5 #799dd0 #6690cb #5383c7 #4076c2 #2767bd #0057b8 #004ba1 #00408b #003475 #002a60 #001f4b #001538 #000c26'],
-    ['red #D6002A', baseOpts('#D6002A', []), '#fef4f3 #f7e4e2 #f3d2cf #f0c0bc #edada9 #ea9a95 #e78581 #e3706c #df5858 #db3b42 #d6002a #c00024 #aa001f #95001a #800015 #6c0010 #58000b #460007 #340004 #230002'],
-    ['unanchored neutral', { hue: 250, chroma: 0.008 }, '#f6f7f7 #e8e9ea #dbdcdd #cdced0 #bfc1c3 #b2b4b6 #a5a7aa #989b9d #8b8e91 #7f8285 #72767a #65696d #595c60 #4d5053 #414447 #36383b #2b2d2f #202223 #161719 #0c0d0e'],
-    ['unanchored arc', { hue: 145, chroma: 0.2, peakL: 0.62 }, '#f3f9f3 #e0ede0 #cbe2cb #b5d8b5 #9dce9e #84c486 #69ba6d #4ab052 #16a632 #009727 #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301'],
+    ['grey #767676', baseOpts('#767676', []), '#f7f7f7 #f1f0f0 #e2e2e2 #d4d4d4 #c6c6c6 #b8b8b8 #aaaaaa #9d9d9d #909090 #838383 #767676 #696969 #5c5c5c #505050 #444444 #383838 #2d2d2d #222222 #171717 #0d0d0d'],
+    ['blue #0057B8', baseOpts('#0057B8', []), '#f3f7fd #edf1f8 #dbe3ef #c8d6e8 #b6c8e2 #a3badc #90add6 #7c9fd1 #6992cc #5484c7 #4076c2 #2767bd #0057b8 #004ba1 #00408b #003475 #002a60 #001f4b #001538 #000c26'],
+    ['red #D6002A', baseOpts('#D6002A', []), '#fef4f3 #fbeeec #f5dbd9 #f1c8c5 #eeb4b0 #eba09b #e88b86 #e47470 #e05b5a #db3d43 #d6002a #c00024 #aa001f #95001a #800015 #6c0010 #58000b #460007 #340004 #230002'],
+    ['unanchored neutral', { hue: 250, chroma: 0.008 }, '#f6f7f7 #f0f0f1 #e1e2e3 #d3d4d5 #c4c6c7 #b6b8ba #a8aaad #9a9da0 #8d9093 #808386 #72767a #65696d #595c60 #4d5053 #414447 #36383b #2b2d2f #202223 #161719 #0c0d0e'],
+    ['unanchored arc', { hue: 145, chroma: 0.2, peakL: 0.62 }, '#f3f9f3 #eaf3ea #d5e7d5 #bedcbe #a6d1a6 #8cc78d #70bc73 #50b257 #20a736 #009828 #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301'],
   ];
   for (const [name, opts, want] of BEFORE) {
-    ok(hexes(generateRamp(opts)) === want, `#5534 byte-identical: ${name} with no extra pins is the ramp main built before pins`);
-    ok(hexes(generateRamp({ ...opts, pins: [] })) === want, `#5534 byte-identical: ${name} with an empty pin list is the ramp main built before pins`);
+    ok(hexes(generateRamp(opts)) === want, `#5534 byte-identical: ${name} with no extra pins is the typed ramp, 050 at its own lightness`);
+    ok(hexes(generateRamp({ ...opts, pins: [] })) === want, `#5534 byte-identical: ${name} with an empty pin list is the typed ramp, 050 at its own lightness`);
   }
 
   // The snap rule: the article's worked example, #C1C1C1 at L* 78.07 → target 80 → weight 200.
@@ -17824,15 +17825,19 @@ arm: {
 //      Q270.2), UNDER 3:1 on every ground. A rung that regains the old 3:1 floor lands on step 400 (3.2–3.3:1)
 //      and fails here by name. In dark it is also a FULL 100 steps from `border.primary` (Q270.2: a half step
 //      reads as the same line), measured on the emitted step names against a literal spacing.
-//   2. `border.tertiary` clears the non-text bar against EVERY ground it can sit on — the three page tiers and
-//      the three surface tiers — in every mode of every brand (#2498). The grounds are listed here, not read
-//      from the role's `alsoAgainst`, so dropping one from the picker's list cannot shrink this proof.
+//   2. `border.tertiary` clears the non-text bar on the surfaces a field's resting border does, in every mode of every
+//      brand (#6691, owner Q-BT1 A; it was every page and surface tier, #2498). They are typed here, not read
+//      from the role's `alsoAgainst`, so dropping one from the picker's list cannot shrink this proof. MUTATION: the
+//      third page tier put back in the picker's list -> claim 4 names light's 500.
 //   3. Badge's subtle neutral edge and a separator Divider bind `border.tertiary`; the decorative Divider and
 //      Tab's hover bar stay on `border.secondary`.
 //   4. `border.tertiary` is the FIRST step that clears: one notch toward the page misses the bar somewhere.
 //   (Distinct rungs are (10g-ii)'s, just above.)
 {
   const NON_TEXT_2569: Record<string, number> = { light: 3, dark: 3, 'hc-light': 4.5, 'hc-dark': 4.5, wireframe: 3, 'brand-b-light': 3, 'brand-b-dark': 3, 'brand-b-hc-light': 4.5, 'brand-b-hc-dark': 4.5 };   // prism3's Brand B (#1729), a brand since #4472
+  // What `border.tertiary` clears since #6691 (owner Q-BT1 A): the surfaces a field's resting border does, typed by family.
+  const EDGE_GROUNDS_6691: Record<string, string[]> = { light: ['background.primary', 'background.secondary'], dark: ['background.primary', 'background.secondary', 'foreground.secondary', 'foreground.tertiary'] };
+  const edgeGrounds6691 = (mode: string): string[] => EDGE_GROUNDS_6691[mode.includes('dark') ? 'dark' : 'light']!;
   const GROUNDS_2569 = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary'];
   const rows2569: { id: string; theme: any }[] = [
     ...corpus(),
@@ -17843,7 +17848,7 @@ arm: {
   // 1.8 and 2.2:1 on the page, as the decision's table shows them. 50 holds that they never share a step.
   const DARK_RUNG_GAP_Q270 = 50;
   const decorative: string[] = [], shortfall: string[] = [], tooClose: string[] = [];
-  let stdCells = 0, cells = 0, pairs = 0, darkCells = 0;
+  let stdCells = 0, cells = 0, pairs = 0, darkCells = 0, expectedPairs = 0;
   for (const { id, theme } of rows2569) for (const m of resolveAllModes(theme)) {
     const bar = NON_TEXT_2569[m.mode];
     if (bar === undefined) { shortfall.push(`${id}/${m.mode}: no bar stated for this mode`); continue; }
@@ -17865,7 +17870,8 @@ arm: {
       if (!(gap >= DARK_RUNG_GAP_Q270)) tooClose.push(`${id}: primary ${stepOf('border.primary')}, secondary ${stepOf('border.secondary')} (${gap} apart)`);
     }
     const edge = hexOf('border.tertiary');
-    for (const g of GROUNDS_2569) {
+    for (const g of edgeGrounds6691(m.mode)) {
+      expectedPairs++;
       const gh = hexOf(g);
       if (!edge || !gh) { shortfall.push(`${id}/${m.mode}: ${!edge ? 'border.tertiary' : g} absent`); continue; }
       pairs++;
@@ -17877,8 +17883,8 @@ arm: {
     `#2569 border.secondary is a decorative rung: ~2:1 on the page in light, ~2.4:1 in dark, and under 3:1 on every ground in every light and dark mode (${stdCells} cells, floor 8)${decorative.length ? ` — ${decorative.join('; ')}` : ''}`);
   ok(tooClose.length === 0 && darkCells >= 4,
     `#2569 Q270.2 dark border.primary and border.secondary sit at least ${DARK_RUNG_GAP_Q270} steps apart in every brand (${darkCells} cells, floor 4)${tooClose.length ? ` — ${tooClose.join('; ')}` : ''}`);
-  ok(shortfall.length === 0 && pairs === cells * GROUNDS_2569.length && cells >= 16,
-    `#2569 border.tertiary clears the non-text bar (3:1, 4.5:1 in HC) on every page and surface tier, in every mode of every brand (${pairs} pairs over ${cells} cells, floor 16 cells)${shortfall.length ? ` — ${shortfall.join('; ')}` : ''}`);
+  ok(shortfall.length === 0 && pairs === expectedPairs && cells >= 16,
+    `#2569 border.tertiary clears the non-text bar (3:1, 4.5:1 in HC) on the surfaces a field's border does (#6691), in every mode of every brand (${pairs} pairs over ${cells} cells, floor 16 cells)${shortfall.length ? ` — ${shortfall.join('; ')}` : ''}`);
 
   // 4. ...and it is the FIRST step that clears: in light and dark, the neutral step one notch toward the page
   //    from tertiary's emitted step misses the literal bar on at least one of the six grounds. Without this a
@@ -17897,11 +17903,11 @@ arm: {
     const vsPage = (hex: string) => contrast(hexToRgb(hex), hexToRgb(page.hex));
     const quieter = [steps[at - 1], steps[at + 1]].filter((s: any) => s && vsPage(s.hex) < vsPage(role.hex)).sort((a: any, b: any) => vsPage(b.hex) - vsPage(a.hex))[0];
     if (!quieter) { notFirst.push(`${id}/${m.mode}: no quieter neighbour of ${role.path}`); continue; }
-    const misses = GROUNDS_2569.filter((g) => m.roles[g] && contrast(hexToRgb(quieter.hex), hexToRgb(m.roles[g].hex)) < NON_TEXT_2569[m.mode]);
-    if (misses.length === 0) notFirst.push(`${id}/${m.mode}: ${quieter.key} (one notch quieter than ${segs[segs.length - 1]}) already clears ${NON_TEXT_2569[m.mode]}:1 on all six grounds`);
+    const misses = edgeGrounds6691(m.mode).filter((g) => m.roles[g] && contrast(hexToRgb(quieter.hex), hexToRgb(m.roles[g].hex)) < NON_TEXT_2569[m.mode]);
+    if (misses.length === 0) notFirst.push(`${id}/${m.mode}: ${quieter.key} (one notch quieter than ${segs[segs.length - 1]}) already clears ${NON_TEXT_2569[m.mode]}:1 on each of them`);
   }
   ok(notFirst.length === 0 && firstCells >= 8,
-    `#2569 border.tertiary is the quietest step that clears every ground: one notch toward the page misses the bar on at least one of the six, in every light and dark mode (${firstCells} cells, floor 8)${notFirst.length ? ` — ${notFirst.join('; ')}` : ''}`);
+    `#2569 border.tertiary is the quietest step that clears them (#6691): one notch toward the page misses the bar on at least one, in every light and dark mode (${firstCells} cells, floor 8)${notFirst.length ? ` — ${notFirst.join('; ')}` : ''}`);
 
   const tokOf = (def: any, k: string) => def.tokens?.[k];
   const BIND_2569: [string, any, string, string][] = [
@@ -18305,7 +18311,48 @@ arm: {
 // strongly: Ref Legacy's authored value is a real AA failure in the banner/badge pattern, not conservatism.
 // `warning` is absent because Ref Legacy already shipped it at 600 — it needed no move, which is a useful
 // independent check that the new gate gives back the authored step whenever the authored step passes.
+// #3928 (owner Q-VB2 B, 2026-12-26; 1A on #6691): THE PALE STEPS MOVED, 050 TO 450, in all five palettes, because 050 sits at
+// L* 95 and the steps after it space out evenly. The fixture stays the frozen export, so the new values are typed here, from a
+// calculation outside this repo that gives all 100 of the export's palette colors under the old rule. 025, 500 to 950 don't move.
+const PALE_STEPS_3928: Record<string, string> = {
+  red: '#fbeeed #f5dedc #f0ccca #edbbb7 #e9a9a5 #e69692 #e2837f #de6e6b #da5858',
+  green: '#ecf2ee #d9e5db #c5d8c9 #b0cbb6 #9abea3 #84b290 #6ea67d #559a69 #3a8e56',
+  amber: '#f6f0eb #ece0d8 #e4d1c3 #ddc2ad #d6b297 #cfa381 #c89369 #c18350 #ba7334',
+  neutral: '#f0f0f1 #e1e2e3 #d2d4d6 #c3c6c8 #b5b8bb #a7abae #999da1 #8b9095 #7d8388',
+  info: '#ebf1f7 #d6e4f1 #bed7ed #a6cbeb #8bbee9 #6fb1e7 #4fa3e6 #4496d5 #3a88c4',
+};
+const paleHex3928 = (palettePath: string | undefined): string | undefined => {
+  const [, pal, step] = /^palette\/([a-z]+)\/(050|[1-4][05]0)$/.exec(palettePath ?? '') ?? [];
+  return pal && step ? PALE_STEPS_3928[pal]?.split(' ')[Number(step) / 50 - 1] : undefined;
+};
 const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; engine: string }[] = [
+  // #3928: with 050 lighter, a color fitted on it clears its bar one step sooner (7:1 on neutral.050 in high contrast light, 4.5:1
+  // for amber text in light), and the two decorative borders land on the step nearest their target.
+  { mode: 'hc-light', name: 'color/foreground/brand', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'hc-light', name: 'color/text/brand', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'hc-light', name: 'color/icon/brand', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'hc-light', name: 'color/foreground/success', nb: 'palette/green/700', engine: 'palette/green/650' },
+  { mode: 'hc-light', name: 'color/text/success', nb: 'palette/green/700', engine: 'palette/green/650' },
+  { mode: 'hc-light', name: 'color/icon/success', nb: 'palette/green/700', engine: 'palette/green/650' },
+  { mode: 'hc-light', name: 'color/foreground/warning', nb: 'palette/amber/700', engine: 'palette/amber/650' },
+  { mode: 'hc-light', name: 'color/text/warning', nb: 'palette/amber/700', engine: 'palette/amber/650' },
+  { mode: 'hc-light', name: 'color/icon/warning', nb: 'palette/amber/700', engine: 'palette/amber/650' },
+  { mode: 'hc-light', name: 'color/foreground/danger', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'hc-light', name: 'color/text/danger', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'hc-light', name: 'color/icon/danger', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'hc-light', name: 'color/foreground/info', nb: 'palette/info/700', engine: 'palette/info/650' },
+  { mode: 'hc-light', name: 'color/text/info', nb: 'palette/info/700', engine: 'palette/info/650' },
+  { mode: 'hc-light', name: 'color/icon/info', nb: 'palette/info/700', engine: 'palette/info/650' },
+  { mode: 'hc-light', name: 'color/text/secondary', nb: 'palette/neutral/700', engine: 'palette/neutral/650' },
+  { mode: 'hc-light', name: 'color/text/link/default', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'hc-light', name: 'color/text/link/focused', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'light', name: 'color/text/warning', nb: 'palette/amber/600', engine: 'palette/amber/550' },
+  { mode: 'hc-light', name: 'color/icon/secondary', nb: 'palette/neutral/700', engine: 'palette/neutral/650' },
+  { mode: 'hc-light', name: 'color/icon/link/default', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'hc-light', name: 'color/icon/link/focused', nb: 'palette/red/700', engine: 'palette/red/650' },
+  { mode: 'light', name: 'color/icon/warning', nb: 'palette/amber/600', engine: 'palette/amber/550' },
+  { mode: 'light', name: 'color/border/primary', nb: 'palette/neutral/100', engine: 'palette/neutral/150' },
+  { mode: 'dark', name: 'color/border/inverse', nb: 'palette/neutral/200', engine: 'palette/neutral/250' },
   { mode: 'light', name: 'color/foreground/success', nb: 'palette/green/550', engine: 'palette/green/500' },
   { mode: 'light', name: 'color/foreground/warning', nb: 'palette/amber/600', engine: 'palette/amber/500' },
   { mode: 'light', name: 'color/foreground/info', nb: 'palette/info/550', engine: 'palette/info/500' },
@@ -18380,9 +18427,7 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'dark', name: 'color/text/link/visited', nb: 'palette/red/350', engine: 'palette/red/050' },
   { mode: 'dark', name: 'color/icon/link/hover', nb: 'palette/red/400', engine: 'palette/red/250' },
   { mode: 'dark', name: 'color/icon/link/visited', nb: 'palette/red/350', engine: 'palette/red/050' },
-  { mode: 'hc-light', name: 'color/text/link/hover', nb: 'palette/red/750', engine: 'palette/red/800' },
   { mode: 'hc-light', name: 'color/text/link/visited', nb: 'palette/red/800', engine: 'palette/red/950' },
-  { mode: 'hc-light', name: 'color/icon/link/hover', nb: 'palette/red/750', engine: 'palette/red/800' },
   { mode: 'hc-light', name: 'color/icon/link/visited', nb: 'palette/red/800', engine: 'palette/red/950' },
   { mode: 'hc-dark', name: 'color/text/link/hover', nb: 'palette/red/250', engine: 'palette/red/150' },
   { mode: 'hc-dark', name: 'color/text/link/visited', nb: 'palette/red/200', engine: 'palette/red/025' },
@@ -18426,8 +18471,6 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   //   Rule 4 — a status border is the lowest step clearing its bar on every ground it is drawn on. Its rows are in the
   //            eleventh group, since #5212 moved the ground to the contrast floor.
   { mode: 'light', name: 'color/foreground/primary', nb: 'palette/neutral/050', engine: 'palette/neutral/025' },
-  { mode: 'light', name: 'color/foreground/secondary', nb: 'palette/neutral/100', engine: 'palette/neutral/050' },
-  { mode: 'light', name: 'color/foreground/tertiary', nb: 'palette/neutral/150', engine: 'palette/neutral/100' },
   { mode: 'light', name: 'color/foreground/brand-subtle', nb: 'palette/red/100', engine: 'palette/red/025' },
   { mode: 'light', name: 'color/foreground/success-subtle', nb: 'palette/green/100', engine: 'palette/green/025' },
   { mode: 'light', name: 'color/foreground/warning-subtle', nb: 'palette/amber/100', engine: 'palette/amber/025' },
@@ -18455,7 +18498,7 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'light', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/450' },
   { mode: 'light', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/450' },
   { mode: 'hc-light', name: 'color/border/success', nb: 'palette/green/500', engine: 'palette/green/550' },
-  { mode: 'hc-light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/600' },
+  { mode: 'hc-light', name: 'color/border/warning', nb: 'palette/amber/500', engine: 'palette/amber/550' },
   { mode: 'hc-light', name: 'color/border/danger', nb: 'palette/red/500', engine: 'palette/red/550' },
   { mode: 'hc-light', name: 'color/border/info', nb: 'palette/info/500', engine: 'palette/info/550' },
   { mode: 'hc-dark', name: 'color/border/success', nb: 'palette/green/450', engine: 'palette/green/400' },
@@ -18500,7 +18543,6 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   // #5792: high contrast dark's raised surfaces are neutral 850, and its colors step to clear them.
   { mode: 'hc-dark', name: 'color/foreground/brand', nb: 'palette/red/300', engine: 'palette/red/250' },
   { mode: 'hc-dark', name: 'color/foreground/success', nb: 'palette/green/300', engine: 'palette/green/250' },
-  { mode: 'hc-dark', name: 'color/foreground/warning', nb: 'palette/amber/300', engine: 'palette/amber/250' },
   { mode: 'hc-dark', name: 'color/foreground/info', nb: 'palette/info/300', engine: 'palette/info/250' },
   { mode: 'hc-dark', name: 'color/foreground/brand-subtle', nb: 'palette/red/900', engine: 'palette/red/850' },
   { mode: 'hc-dark', name: 'color/foreground/success-subtle', nb: 'palette/green/900', engine: 'palette/green/850' },
@@ -18512,7 +18554,6 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'hc-dark', name: 'color/text/tertiary', nb: 'palette/neutral/450', engine: 'palette/neutral/400' },
   { mode: 'hc-dark', name: 'color/text/brand', nb: 'palette/red/300', engine: 'palette/red/250' },
   { mode: 'hc-dark', name: 'color/text/success', nb: 'palette/green/300', engine: 'palette/green/250' },
-  { mode: 'hc-dark', name: 'color/text/warning', nb: 'palette/amber/300', engine: 'palette/amber/250' },
   { mode: 'hc-dark', name: 'color/text/danger', nb: 'palette/red/300', engine: 'palette/red/250' },
   { mode: 'hc-dark', name: 'color/text/info', nb: 'palette/info/300', engine: 'palette/info/250' },
   { mode: 'hc-dark', name: 'color/text/link/default', nb: 'palette/red/300', engine: 'palette/red/250' },
@@ -18521,7 +18562,6 @@ const REF_LEGACY_KNOWN_DIVERGENCES: { mode: string; name: string; nb: string; en
   { mode: 'hc-dark', name: 'color/icon/tertiary', nb: 'palette/neutral/450', engine: 'palette/neutral/400' },
   { mode: 'hc-dark', name: 'color/icon/brand', nb: 'palette/red/300', engine: 'palette/red/250' },
   { mode: 'hc-dark', name: 'color/icon/success', nb: 'palette/green/300', engine: 'palette/green/250' },
-  { mode: 'hc-dark', name: 'color/icon/warning', nb: 'palette/amber/300', engine: 'palette/amber/250' },
   { mode: 'hc-dark', name: 'color/icon/danger', nb: 'palette/red/300', engine: 'palette/red/250' },
   { mode: 'hc-dark', name: 'color/icon/info', nb: 'palette/info/300', engine: 'palette/info/250' },
   { mode: 'hc-dark', name: 'color/icon/link/default', nb: 'palette/red/300', engine: 'palette/red/250' },
@@ -18871,7 +18911,9 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
         continue; // the value differs *because* the alias does — one finding, not two
       }
       if ((fv.alias?.name ?? null) !== (ov.alias ? deTier(ov.alias.name) : null)) aliasBad.push(name);
-      for (const ch of ['r', 'g', 'b', 'a']) if (Math.abs((fv.value?.[ch] ?? 0) - (ov.value?.[ch] ?? 0)) > 1e-5) valBad.push(`${name}.${ch}`);
+      const pale = paleHex3928(key === 'palette' ? name : fv.alias?.name);
+      const wantRgb: Record<string, number> | undefined = pale ? { ...Object.fromEntries(Object.entries(hexToRgb(pale)).map(([ch, x]) => [ch, x / 255])), a: fv.value?.a ?? 1 } : fv.value;
+      for (const ch of ['r', 'g', 'b', 'a']) if (Math.abs((wantRgb?.[ch] ?? 0) - (ov.value?.[ch] ?? 0)) > 1e-5) valBad.push(`${name}.${ch}`);
     }
     // Stale entries are as much a bug as missing ones: a waiver that no longer applies is a claim
     // the engine still diverges where it doesn't, and it would silently cover a REAL future
@@ -59061,7 +59103,7 @@ import { resolveHexAnchors } from './hex-anchors';
     // (4) The one override held for the owner: border.primary on neutral 050 in light and Brand B (derived: 100).
     for (const mode of ['light', 'brand-b-light']) {
       const got = modes.find((m) => m.mode === mode)?.roles['border.primary']?.path;
-      ok(got === 'pds3.core.palette.neutral.050', `#5185 slice E: prism3 ${mode} border.primary is held on neutral 050 for the owner (got ${got})`);
+      ok(got === 'pds3.core.palette.neutral.100', `#5185 slice E: prism3 ${mode} border.primary is held on neutral 100 for the owner (#3928) (got ${got})`);
     }
   }
 }
@@ -61589,7 +61631,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // ramp as it was. The owner chose the name (Q-BL3's name, A, 2026-12-23).
 //
 // EXPECTED IS TYPED, NOT COMPUTED (docs/34). The classic ramps below are the hexes `main` built at faa931a, before
-// this code existed. The owner was shown, on #5976 (comment 7995370903), navy `#5175ba`, pastel rose `#ad5e6b`,
+// this code existed, re-typed from 050 down for #3928 from a calculation outside this repo that also gives the old ones. The owner was shown, on #5976 (comment 7995370903), navy `#5175ba`, pastel rose `#ad5e6b`,
 // chocolate `#9e6a4c` and wine `#c24f63` at step 500. The build then matches each step's EMITTED luminance to the
 // classic step's (`matchStep`), which moves a hex by a unit or two in a channel: the held hexes typed below are the
 // build's, written down once, and each step 500 is also held within 1 ΔE of the hex the owner saw. The
@@ -61611,16 +61653,16 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const hexesOf = (t: Theme, palette = 'primary') => rampOf(t, palette).map((x) => x.hex).join(' ');
   const BRANDS: { name: string; primary: { l: number; c: number; h: number }; anchorHex: string; classic: string; held: string }[] = [
     { name: 'navy', primary: { l: 0.25, c: 0.08, h: 262 }, anchorHex: '#0a1f47',
-      classic: '#f5f7f9 #e7e9ed #d9dce1 #cacfd6 #bcc1cb #aeb5c1 #a0a8b6 #929bac #848fa2 #778398 #69778e #5b6984 #4d5d79 #3f506f #314365 #24375b #172b51 #0a1f47 #081631 #050d1d',
-      held: '#f5f7f9 #e7e9ed #d8dce4 #c7cfde #b4c2d7 #a3b6d3 #93a8d2 #809bcf #6d8fca #6082c4 #5076b9 #4567ac #3a5b9c #304e8b #244277 #1d3666 #132a58 #0a1f47 #061632 #050d1d' },
+      classic: '#f5f7f9 #eff1f4 #e0e2e7 #d0d4db #c1c6cf #b2b8c4 #a3abb9 #949eae #8690a3 #778399 #69778e #5b6984 #4d5d79 #3f506f #314365 #24375b #172b51 #0a1f47 #081631 #050d1d',
+      held: '#f5f7f9 #eff1f4 #e0e2e7 #cfd4de #bdc6da #a8b9d4 #95acd1 #849ece #6f90cc #5e83c2 #5076b9 #4567ac #3a5b9c #304e8b #244277 #1d3666 #132a58 #0a1f47 #061632 #050d1d' },
     { name: 'pastel rose', primary: { l: 0.9, c: 0.05, h: 10 }, anchorHex: '#fdd1d6',
-      classic: '#f8f6f6 #f8e5e7 #fdd1d6 #eec4c9 #e0b7bc #d1abaf #c39ea3 #b59296 #a7868a #997a7e #8b6e72 #7d6165 #6f5558 #61494c #533d40 #463235 #39272a #2d1d1f #211315 #16090b',
-      held: '#f8f6f6 #f8e5e7 #fdd1d6 #eec4c9 #e3b6bb #dba7af #d3989e #cd8891 #c67884 #be6878 #ac5e6c #9b5260 #8c4653 #7a3c47 #6b303a #5b2631 #4b1c26 #39161d #251113 #16090b' },
+      classic: '#f8f6f6 #f7eeef #fdd1d6 #eec4c9 #e0b7bc #d1abaf #c39ea3 #b59296 #a7868a #997a7e #8b6e72 #7d6165 #6f5558 #61494c #533d40 #463235 #39272a #2d1d1f #211315 #16090b',
+      held: '#f8f6f6 #f7eeef #fdd1d6 #eec4c9 #e3b6bb #dba7af #d3989e #cd8891 #c67884 #be6878 #ac5e6c #9b5260 #8c4653 #7a3c47 #6b303a #5b2631 #4b1c26 #39161d #251113 #16090b' },
     { name: 'chocolate', primary: { l: 0.32, c: 0.06, h: 50 }, anchorHex: '#4b2915',
-      classic: '#f8f6f5 #ece8e6 #e0dbd8 #d4cdc9 #c8bfba #bdb2ac #b2a59d #a7978f #9c8a81 #927e73 #887165 #7b6254 #6f5344 #634534 #573725 #4b2915 #3d2110 #30190b #231107 #160a04',
+      classic: '#f8f6f5 #f3f1ef #e6e2e0 #d9d3d0 #cdc5c0 #c1b6b1 #b5a8a1 #a99a92 #9e8c83 #937e74 #887165 #7b6254 #6f5344 #634534 #573725 #4b2915 #3d2110 #30190b #231107 #160a04',
       held: '' },
     { name: 'wine', primary: { l: 0.32, c: 0.11, h: 12 }, anchorHex: '#5e1024',
-      classic: '#faf5f6 #efe7e8 #e4d9da #dacbcc #d0bdbe #c7aeb0 #bda0a3 #b49296 #ab8588 #a2777b #98696e #8d585f #82474f #763640 #6a2432 #5e1024 #4d0c1c #3c0815 #2d060e #1e0308',
+      classic: '#faf5f6 #f5eff0 #eae0e1 #dfd1d2 #d4c2c4 #cab3b5 #c0a4a6 #b69598 #ac868a #a2787c #98696e #8d585f #82474f #763640 #6a2432 #5e1024 #4d0c1c #3c0815 #2d060e #1e0308',
       held: '' },
     // A neon's darker steps are already the strongest color sRGB shows at that lightness: nothing to hold, nothing moves.
     { name: 'neon yellow', primary: { l: 0.95, c: 0.2, h: 106 }, anchorHex: '#fff53f',   // #6106: toned down; it was clipped to #fff516
@@ -61676,7 +61718,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // The held ramp is richer where it was asked to be: the navy's step 500 has more than twice the classic step's chroma.
   ok(rgbToOklch(hexToRgb('#5175ba')).c > 2 * rgbToOklch(hexToRgb('#69778e')).c, '#5976 the navy the owner saw (#5175ba) has more than twice the color of the slate it replaces (#69778e)');
   // A pinned gray is an anchored ramp, as a brand color is. It must not hold.
-  const PINNED_GRAY = '#f6f7f7 #e8e9ea #dadbde #ccced1 #bec0c5 #b0b3ba #a2a6ae #949aa3 #878d98 #7a818d #6f7581 #636973 #575c65 #4b5058 #3f444b #34383f #292c33 #1f2227 #15171c #0b0d11';
+  const PINNED_GRAY = '#f6f7f7 #f0f0f1 #e1e2e4 #d2d3d6 #c2c5ca #b4b7bd #a5a9b0 #969ba4 #888e98 #7a818d #6f7581 #636973 #575c65 #4b5058 #3f444b #34383f #292c33 #1f2227 #15171c #0b0d11';
   for (const rs of [undefined, 'held', 'classic'])
     ok(hexesOf(brandTheme(mk('pinned-gray', { l: 0.25, c: 0.08, h: 262 }, { neutral: { anchor: { l: 0.6, c: 0.02, h: 262 } }, ...(rs ? { rampStrength: rs } : {}) })), 'neutral') === PINNED_GRAY,
       `#5976 gray ramp: a pinned gray's ramp is main's with rampStrength ${rs ?? 'unset'}`);

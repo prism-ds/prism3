@@ -403,7 +403,7 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
   'banner|neutral.fill':
     'tone `neutral` maps to the page\'s secondary ground, `color.background.secondary`: a message with no status sits on a neutral surface, not a status tint, and the token tier has no neutral-subtle role',
   'banner|neutral.border':
-    'tone `neutral` maps to `color.border.tertiary`, the neutral edge contracted at the non-text bar on every ground (#2569, #1745); the token tier has no border.neutral role',
+    'tone `neutral` maps to `color.border.tertiary`, the neutral edge contracted at the non-text bar (#2569, #6691); the token tier has no border.neutral role',
   // Toast (#2668, call 9 A): the inverse tier puts `inverse` before the family, so the intent sits one segment later.
   'toast|success.icon':
     'the inverse tier inserts `inverse` before the family: `color.inverse.icon.success` is the success glyph ink on the inverse surface, and `success` is its fourth segment, not its third',
@@ -436,7 +436,7 @@ const PROVENANCE_EXCEPTIONS: Record<string, string> = {
   'step-item|complete.fill':
     'same mapping as `current.fill`, for the complete step\'s disc, so a complete and a current disc read as one brand color',
   'step-item|upcoming.border':
-    "status `upcoming` maps to `color.border.tertiary`, the neutral edge contracted at 3:1 on every ground, for the outlined disc of a step not started yet",
+    "status `upcoming` maps to `color.border.tertiary`, the neutral edge contracted at 3:1, for the outlined disc of a step not started yet",
   'step-item|current.body':
     "status `current` maps to `color.text.on-brand`, the text ink contracted on the brand surface, for the number in the filled disc",
   'step-item|upcoming.body':
@@ -1118,7 +1118,7 @@ const UNREACHED_EXPLAINED: Record<string, string> = {
   'field-message|default.icon':
     'This key paints the status glyph on the DEFAULT status, and that status deliberately projects no glyph: the Prism2 reference row its grey ink matches is `standard` (no icon), so the three validation statuses carry gated `vector` parts and the default member is caption-only (#1010). Nothing is missing from the projector. Every node the default member has IS asked for its paint, and the node this colour is for does not exist there — `props.icon` may supply one in code, per instance, which is a distinction Figma has no member for (see the def\'s `anatomy.codeOnly`). So there is no engine field to add and no issue to close, and the fix if this entry ever goes red is to DELETE it, not to widen anything: it goes red exactly when the default status gains a glyph, which is a def decision. The three validation-status glyph inks are reached normally and are not listed.',
   'divider|separator.rule.border':
-    'A divider with decorative=false (a separator) paints `color.border.tertiary`, the neutral edge contracted at 3:1 on every page and surface tier, while the decorative default paints `color.border.secondary` (#2569, owner Q259 3A: "a meaningful divider binds border.tertiary in code"). `decorative` is a code prop with no Figma property (the def\'s `anatomy.codeOnly`), so no member is a separator and the projector never asks for this key. Nothing is missing from the projector; it goes red only if `decorative` becomes a projected axis, which is a def decision, and then this entry is DELETED.',
+    'A divider with decorative=false (a separator) paints `color.border.tertiary`, the neutral edge contracted at 3:1 (#6691), while the decorative default paints `color.border.secondary` (#2569, owner Q259 3A: "a meaningful divider binds border.tertiary in code"). `decorative` is a code prop with no Figma property (the def\'s `anatomy.codeOnly`), so no member is a separator and the projector never asks for this key. Nothing is missing from the projector; it goes red only if `decorative` becomes a projected axis, which is a def decision, and then this entry is DELETED.',
 };
 
 /**

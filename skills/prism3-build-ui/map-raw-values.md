@@ -43,11 +43,11 @@ or a gap stays as it was until someone decides.
 (light mode) and `prism3.ai.json`. Existing code for an order card:
 
 ```css
-.order-card { background: #f7f7f7; border: 1px solid #e9e9e9; border-radius: 8px; padding: 16px; }
+.order-card { background: #f7f7f7; border: 1px solid #e2e2e3; border-radius: 8px; padding: 16px; }
 .order-card h3 { color: #0d0d0e; font-size: 18px; }
 .order-card .meta { color: #67696b; font-size: 12px; }
 .order-card .note { color: #6b7280; }
-.order-card input { border: 1px solid #e9e9e9; }
+.order-card input { border: 1px solid #e2e2e3; }
 .order-card a { color: #2563eb; transition: color 200ms; }
 .order-card .row { gap: 10px; }
 .order-card .tier { background: #7c3aed; }
@@ -56,7 +56,7 @@ or a gap stays as it was until someone decides.
 | Value | Where | Purpose | Role | Bucket | Why |
 |---|---|---|---|---|---|
 | `#f7f7f7` | `.order-card` `background` | a card on the page | `foreground.primary` | exact | `inverse.text.primary` has the same value, and it is ink. `foreground.raised` is for a dialog, sheet, popover or menu, and it is white in this brand. |
-| `#e9e9e9` | `.order-card` `border` | a card outline | `border.primary` | exact | Decorative, so not a 3:1 pair. `background.secondary` has the same value, and it is a surface. |
+| `#e2e2e3` | `.order-card` `border` | a card outline | `border.primary` | exact | Decorative, so not a 3:1 pair. `background.tertiary` has the same value, and it is a surface. |
 | `8px` | `.order-card` `border-radius` | a surface's corners | `radius.xl` | exact | |
 | `16px` | `.order-card` `padding` | padding | `space.200` | exact | At this brand's density. Another density moves the step. It keeps the 16px this code had; it isn't a recipe for a new card. |
 | `#0d0d0e` | `h3` `color` | heading text | `text.primary` | exact | `inverse.background.primary` has the same value, and it is a surface. |
@@ -65,12 +65,12 @@ or a gap stays as it was until someone decides.
 | `12px` | `.meta` `font-size` | a meta line | `type.body.xs.*` | exact | `type.caption.lg.*` is 12px too. A meta line among body text is body xs (rule 5). |
 | `200ms` | `a` `transition` | how long the color change runs | `motion.duration.normal` | exact | Under reduced motion it is `motion.duration-reduced.normal`. |
 | `#2563eb` | `a` `color` | a link | `text.link.default` | semantic | ΔE00 2.30 from `#0060e2`. |
-| `#6b7280` | `.note` `color` | secondary text | `text.secondary`? | ambiguous | ΔE00 6.93 from `#67696b`, outside the tolerance. Nearest by value is `border.tertiary` (6.23), a border: matching by value binds text to it. |
-| `#e9e9e9` | `input` `border` | an input's edge | `field.border.rest`? | ambiguous | `border.primary` has this value exactly, but its `avoid_when` rules it out where 3:1 is required, and sends an input to `field.border.rest`. That is `#808284`, ΔE00 28.39 away, so the input darkens. |
+| `#6b7280` | `.note` `color` | secondary text | `text.secondary`? | ambiguous | ΔE00 6.93 from `#67696b`, outside the tolerance. Nearest by value is `track.fill` (6.23), a slider's rail: matching by value binds text to it. |
+| `#e2e2e3` | `input` `border` | an input's edge | `field.border.rest`? | ambiguous | `border.primary` has this value exactly, but its `avoid_when` rules it out where 3:1 is required, and sends an input to `field.border.rest`. That is `#818285`, ΔE00 26.84 away, so the input darkens. |
 | `10px` | `.row` `gap` | a gap | `space.100` or `space.150`? | ambiguous | 2px from each step (8px and 12px). |
 | `#7c3aed` | `.tier` `background` | a tier badge's fill | none | gap | The brand has no purple role. The nearest role is the primary blue, ΔE00 16.22 away: binding it turns the badge blue. |
 
-Counts: 9 exact, 1 semantic, 3 ambiguous, 1 gap. The same hex, `#e9e9e9`, lands in two buckets, because its purpose
+Counts: 9 exact, 1 semantic, 3 ambiguous, 1 gap. The same hex, `#e2e2e3`, lands in two buckets, because its purpose
 differs between the card and the input.
 
 Once the exact and semantic rows are bound, run the self-check (`finish.md`) on the result. With the MCP surface,
