@@ -450,7 +450,7 @@ let setsSeq = 0;
 const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(theme), ++setsSeq);
 /** The same for the update's check, whose answer carries the hash a run sends: an earlier one's is never this one's. */
 let checkSeq = 0;
-const askCheck = (defs: readonly string[], input: BrandInput | undefined): void => commit.requestUpdateCheck(defs, input, ++checkSeq);
+const askCheck = (defs: readonly string[], theme: boolean): void => commit.requestUpdateCheck(defs, panelBrand(theme), ++checkSeq);
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
   if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
   if ((raw.kind === 'update-check' || raw.kind === 'update-check-progress') && raw.seq !== undefined && raw.seq !== checkSeq) return;
@@ -2382,7 +2382,7 @@ const startStep = (): void => {
     if (!u || componentBusy()) { endStep(false, busy); return; }
     // The check's own hash when the update covers exactly the sets it read; else those sets are checked again first.
     if (u.previewHash) postUpdate(u, u.previewHash);
-    else { updatePhase = 'recheck'; setHost({ updateCheck: 'pending', updateProgress: null }); askCheck(u.defs, panelBrand(runTheme(updateRun.steps))); }
+    else { updatePhase = 'recheck'; setHost({ updateCheck: 'pending', updateProgress: null }); askCheck(u.defs, runTheme(updateRun.steps)); }
   }
   else if (step === 'sets') { runSets('selection', updateRun.sets); if (!run) { endStep(false, busy); return; } }
   else if (step === 'specs') {
@@ -2392,7 +2392,7 @@ const startStep = (): void => {
   else if (step === 'cover') {
     // #3308 (Q3308.4 A): checked first, for the hash the apply echoes, as an update the checklist did not check is.
     if (componentBusy()) { endStep(false, busy); return; }
-    updatePhase = 'recheck'; setHost({ updateCheck: 'pending' }); askCheck(COVER_UPDATE.defs, panelBrand(runTheme(updateRun.steps)));
+    updatePhase = 'recheck'; setHost({ updateCheck: 'pending' }); askCheck(COVER_UPDATE.defs, runTheme(updateRun.steps));
   }
   else if (agentRunning('styleguide') || host.styleGuideState === 'pending') { endStep(false, busy); return; }
   else { guidesWait = true; commit.requestStyleGuideCatalog(); }
@@ -2662,7 +2662,7 @@ const updateFileLend: UpdateFileLend = {
   queueSets,
   // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
   check: (theme) => { if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },
-  checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); askCheck(defs, panelBrand(theme)); },
+  checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); askCheck(defs, theme); },
   run: (steps, sets, update, holdCover) => {
     if (updateRun || restoreFailure || noBrand()) return;
     updateStopped = null;
