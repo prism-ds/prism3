@@ -2422,7 +2422,7 @@ const docsState = async (input: BrandInput | undefined, seq: number, edits: bool
     if (over()) return busy();
     const rows: DocsState = {
       guides: guidesRow(cat, guidesNow()),
-      usage: usageRow({ choice: usage, leads, paneled: read.paneled, moved, off: { ...read.off, ...unlistedIn(read.ids, setsOf(brandOf(input))) }, was: readLedger(figma.root), now }),
+      usage: usageRow({ choice: usage, leads, paneled: read.paneled, moved, off: read.off, was: readLedger(figma.root), now }),
       specs: specsDocsRow(docs.specs ?? NONE_KEPT, specStates),
       cover: coverRow(!!docs.cover, cover, setUp),
     };
@@ -2430,7 +2430,8 @@ const docsState = async (input: BrandInput | undefined, seq: number, edits: bool
     const state = Object.fromEntries(outputs.map((o) => { const failed = docsFailed.of(o, rows[o]); return [o, failed.length ? { ...rows[o], failed } : rows[o]]; })) as unknown as DocsState;
     answer({ state });
     if (!edits) return;
-    const pace = pacer(breathe), tick = async (): Promise<void> => { await pace(); if (over()) throw OVER; };
+    // Half a slice: the thread is handed back between sheets only, and the largest usage panel is most of a slice by itself.
+    const pace = pacer(breathe, PACE_MS / 2), tick = async (): Promise<void> => { await pace(); if (over()) throw OVER; };
     const frames = read.frames as readonly PNode[], api = { root: panelRootOf(frames) }, own = editedCover(root);
     answer({ state: {
       guides: { ...state.guides, edited: await editedTables(figma.root.children as unknown as Parameters<typeof editedTables>[0], tick) },

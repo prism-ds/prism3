@@ -8,10 +8,10 @@ export const PACE_MS = 50;
 
 /** A hand-back offered after each small piece of work (a member read, a plan projected), taken only once about
  *  `PACE_MS` has run since the last one was taken. `handBack` is the caller's own (`breathe`). */
-export const pacer = (handBack: () => Promise<void>): (() => Promise<void>) => {
+export const pacer = (handBack: () => Promise<void>, ms: number = PACE_MS): (() => Promise<void>) => {
   let last = Date.now();
   return async (): Promise<void> => {
-    if (Date.now() - last < PACE_MS) return;
+    if (Date.now() - last < ms) return;
     await handBack();
     last = Date.now();
   };
