@@ -22,7 +22,7 @@ Shown on the default member: shape `linear`, type `determinate`, status `active`
 1. **Container** — The column: the label and value, the track, and the message at complete and error. A linear bar fills the width it is placed in.
 2. **Header** — The label at the start and the value at the end, on one baseline, above the track and never inside it. A floor holds it one height whether or not a value shows, so a determinate and an indeterminate bar measure the same.
 3. **Label** — What is in progress, with an active verb. It fills the room the value leaves and wraps when it is long. It is also the accessible name.
-4. **Value** (optional) — The amount, end-aligned: a percentage, or a concrete amount such as "45 MB of 100 MB". The same text a screen reader gets as the value.
+4. **Value** (optional) — The amount, end-aligned: a percentage, or a concrete amount such as "45 MB of 100 MB". A long one wraps at half the row, so the label keeps the other half. The same text a screen reader gets as the value.
 5. **Value complete** (optional) — The amount at complete, "100%", end-aligned. Its own text, so it does not share the running bar's "50%".
 6. **Track** — The pale 4px track, the full length of the work. It is close to the page color, so the stop dot at its end marks where the work finishes.
 7. **Lead** — The empty track before the sweeping segment, in the still frame of an indeterminate bar.
@@ -34,7 +34,7 @@ Shown on the default member: shape `linear`, type `determinate`, status `active`
 13. **Ring glyph** — The ring's pale track, the same color as the linear track: a full circle 3px wide at 24px and 4px wide at 40px.
 14. **Arc glyph** — The arc over the track, from twelve o'clock clockwise, with round ends. On a determinate ring it is the value, half the ring in the still member; on an indeterminate ring it is a third of the ring, one still frame of its turn. Brand color while active, danger at error.
 15. **Full ring glyph** — The full ring at complete, in the success color.
-16. **Ring value** (optional) — The ring's value, beside it. On by default: a ring has no end to mark, so the value is how its amount reads. An indeterminate ring has none.
+16. **Ring value** (optional) — The ring's value, beside it. On by default: a ring has no end to mark, so the value is how its amount reads. A long one wraps at half the row, and its lines start beside the ring. An indeterminate ring has none.
 17. **Ring value complete** (optional) — The ring's value at complete, "100%", beside the full ring.
 18. **Message complete** (optional) — The outcome when the work finishes: a check glyph and a past-tense caption in the success color.
 19. **Message error** (optional) — The outcome when the work fails: the error glyph and a caption in the danger color that names the problem and the next step.
@@ -187,9 +187,11 @@ Keyed by `size`, `shape`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | — | `space.075` | — | — | — | build width 360px (literal) |
 | `container/header` | — | `space.100` | — | — | — | min height `icon.size.md` |
+| `container/header/value` | — | — | — | — | — | max width 176px (literal) |
 | `container/track` | — | — | `border-width.heavy` | — | — | radius `radius.capsule` |
 | `container/track/fill` | — | — | — | — | — | radius `radius.capsule` |
 | `container/track/dotGlyph` | — | — | `border-width.heavy` | `border-width.heavy` | — | — |
+| `container/header/valueComplete` | — | — | — | — | — | max width 176px (literal) |
 
 **size=medium, shape=circular**
 
@@ -200,7 +202,9 @@ Keyed by `size`, `shape`.
 | `container/ringRow/ring` | — | — | `icon.size.xl` | `icon.size.xl` | — | — |
 | `container/ringRow/ring/ringGlyph` | — | — | `icon.size.xl` | `icon.size.xl` | — | — |
 | `container/ringRow/ring/arcGlyph` | — | — | `icon.size.xl` | `icon.size.xl` | — | — |
+| `container/ringRow/ringValue` | — | — | — | — | — | max width 156px (literal) |
 | `container/ringRow/ring/fullRingGlyph` | — | — | `icon.size.xl` | `icon.size.xl` | — | — |
+| `container/ringRow/ringValueComplete` | — | — | — | — | — | max width 156px (literal) |
 
 **size=small, shape=circular**
 
@@ -211,7 +215,9 @@ Keyed by `size`, `shape`.
 | `container/ringRow/ring` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/ringRow/ring/ringGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/ringRow/ring/arcGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/ringRow/ringValue` | — | — | — | — | — | max width 156px (literal) |
 | `container/ringRow/ring/fullRingGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/ringRow/ringValueComplete` | — | — | — | — | — | max width 156px (literal) |
 
 ### Type
 

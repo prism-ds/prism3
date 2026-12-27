@@ -583,10 +583,11 @@ export type FigmaNodePlan = {
    *  `n.textAutoResize ?? 'WIDTH_AND_HEIGHT'`. Paired with `layoutGrow: 1` for a wrapping label: the grow
    *  fixes the width and this lets the height flow. Set from `PartDef.wrap`. */
   textAutoResize?: 'WIDTH_AND_HEIGHT' | 'HEIGHT' | 'TRUNCATE' | 'NONE';
-  /** For a `TEXT` node: `'RIGHT'` on every text of a right-to-left set (#5510, `rtl-plan.ts`), where it shows wherever the
-   *  box is wider than its words, or wraps. Both executors read `n.textAlignHorizontal ?? 'LEFT'`, and no left-to-right plan
-   *  carries it. */
-  textAlignHorizontal?: 'RIGHT';
+  /** For a `TEXT` node: the side its lines keep, where the box is wider than its words, or wraps. In a left-to-right plan,
+   *  `'RIGHT'` on a text that ends at the end edge (`PartDef.textAlign`, #6432) and absent on every other. In a
+   *  right-to-left set (#5510, `rtl-plan.ts`), `'LEFT'` on that text and `'RIGHT'` on the rest. Both executors read
+   *  `n.textAlignHorizontal ?? 'LEFT'`. */
+  textAlignHorizontal?: 'LEFT' | 'RIGHT';
   /** For a `TEXT` node that HUGS AND WRAPS (#1762, `PartDef.wrap: 'hug'`): the literal px its auto-width box
    *  wraps at. The node stays `WIDTH_AND_HEIGHT` with no `layoutGrow`, so it is as wide as its text up to this
    *  width, and a sibling after it sits right after the last word. DERIVED, not stated: the root's
@@ -2031,6 +2032,14 @@ export const figmaAnatomyPlan = (
     const gap = shown.length && uq.gap ? spacePx(resolveKey(uq.gap, 'gap')) : 0;
     return nestedRowWidth(up) - shown.reduce((s, c) => s + shownFlowWidth(c), 0) - shown.length * gap - inlinePadPx(q);
   };
+  /* HALF OF WHAT A TEXT'S ROW HOLDS at the build width, in px (#6432, `PartDef.wrap: 'half'`): the row's width less the
+   * gaps between what is in it at this coordinate, halved. A row that hugs is read at its column's width. */
+  const halfRowWidth = (name: string): number => {
+    const row = must(parentOf.get(name), `${def.id}: the row of '${name}'`), q = must(a.parts[row], `${def.id}: part '${row}'`);
+    const gaps = (q.children ?? []).filter((c) => a.parts[c]?.kind !== 'overlay' && a.parts[c]?.kind !== 'absolute' && present(c)).length - 1;
+    const width = q.layout?.sizing.x === 'hug' ? nestedRowWidth(must(parentOf.get(row), `${def.id}: the column of '${row}'`)) - inlinePadPx(q) : nestedRowWidth(row);
+    return (width - gaps * (q.gap ? spacePx(resolveKey(q.gap, 'gap')) : 0)) / 2;
+  };
   const node = (name: string, p: PartDef): FigmaNodePlan => {
     // WHERE THIS PART FILLS (#1751), and the parent-side supplier each axis takes — see `fillsAxis`.
     const parentName = parentOf.get(name);
@@ -2611,6 +2620,10 @@ export const figmaAnatomyPlan = (
             return { maxWidth: root.placementWidth - siblings * gap };
           })()
         : {}),
+      // THE WRAP AT HALF THE ROW (#6432, `wrap: 'half'`): it hugs as the wrap above does, up to half of what the row holds.
+      ...(p.kind === 'text' && p.wrap === 'half' ? { maxWidth: halfRowWidth(name) } : {}),
+      // ITS LINES END AT THE END EDGE (#6432, `textAlign`): carried only where a part says so.
+      ...(p.kind === 'text' && p.textAlign === 'end' ? { textAlignHorizontal: 'RIGHT' as const } : {}),
       // A GROWING BOX (`grow`), `wrap`'s main-axis fill without the reflow: carried ONLY when set, so every
       // other box's plan is byte-identical. `anatomyErrors` asserts the parent bounds its main axis.
       ...((p.kind === 'box' || p.kind === 'nest') && p.grow ? { layoutGrow: 1 } : {}),
