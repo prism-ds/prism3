@@ -2279,8 +2279,7 @@ Type: color. Bound by 26 component(s).
 |  |  | title | title: both, title (32 of 64) |
 | field-label | `primary.indicator`, `primary.label` | indicator | emphasis: primary · state: rest (6 of 24) |
 |  |  | label | emphasis: primary · state: rest (6 of 24) |
-| list-item | `label` | label | every member (12 of 12) |
-|  |  | number | type: ordered (4 of 12) |
+| list-item | `label` | number | type: ordered (4 of 12) |
 | number-input | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
 | pagination | `label` | status | style: border · type: compact (3 of 12) |
 | password-field | `label` | value | state: filled, focus-visible-filled, read-only (36 of 84) |
@@ -3929,8 +3928,7 @@ Type: typography. Bound by 12 component(s).
 |  |  | value | size: large · state: filled, focus-visible-filled, read-only (12 of 84) |
 | counter | `size.large.type` | value | size: large (6 of 18) |
 | link | `size.large.type.default.standalone.rest` | label | size: large · state: rest · style: standalone · weight: default (4 of 256) |
-| list-item | `size.large.text` | label | size: large (3 of 12) |
-|  |  | number | size: large · type: ordered (1 of 12) |
+| list-item | `size.large.text` | number | size: large · type: ordered (1 of 12) |
 | number-input | `size.large.type` | placeholder | size: large · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | prefix | size: large (28 of 84) |
 |  |  | suffix | size: large (28 of 84) |
@@ -3994,8 +3992,7 @@ Type: typography. Bound by 22 component(s).
 | field-label | `size.large.regular.text` | indicator | size: large · weight: regular (4 of 24) |
 |  |  | label | size: large · weight: regular (4 of 24) |
 | link | `size.medium.type.default.standalone.rest` | label | size: medium · state: rest · style: standalone · weight: default (4 of 256) |
-| list-item | `size.medium.text` | label | size: medium (3 of 12) |
-|  |  | number | size: medium · type: ordered (1 of 12) |
+| list-item | `size.medium.text` | number | size: medium · type: ordered (1 of 12) |
 | number-input | `size.medium.type` | placeholder | size: medium · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | prefix | size: medium (28 of 84) |
 |  |  | suffix | size: medium (28 of 84) |
@@ -4077,8 +4074,7 @@ Type: typography. Bound by 27 component(s).
 | field-label | `size.medium.regular.text` | indicator | size: medium · weight: regular (4 of 24) |
 |  |  | label | size: medium · weight: regular (4 of 24) |
 | link | `size.small.type.default.standalone.rest` | label | size: small · state: rest · style: standalone · weight: default (4 of 256) |
-| list-item | `size.small.text` | label | size: small (3 of 12) |
-|  |  | number | size: small · type: ordered (1 of 12) |
+| list-item | `size.small.text` | number | size: small · type: ordered (1 of 12) |
 | menu-item | `secondary-type` | description | every member (15 of 15) |
 |  |  | shortcut | every member (15 of 15) |
 | number-input | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
@@ -4166,8 +4162,7 @@ Type: typography. Bound by 12 component(s).
 | field-label | `size.small.regular.text` | indicator | size: small · weight: regular (4 of 24) |
 |  |  | label | size: small · weight: regular (4 of 24) |
 | link | `size.x-small.type.default.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: default (4 of 256) |
-| list-item | `size.x-small.text` | label | size: x-small (3 of 12) |
-|  |  | number | size: x-small · type: ordered (1 of 12) |
+| list-item | `size.x-small.text` | number | size: x-small · type: ordered (1 of 12) |
 | radio-group | `description.medium.text`, `description.small.text` | description | size: medium, small (4 of 6) |
 | radio-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (4 of 6) |
 |  |  | label | size: small (2 of 6) |

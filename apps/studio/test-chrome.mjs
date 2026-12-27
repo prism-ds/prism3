@@ -4552,7 +4552,7 @@ for (const host of ['web', 'figma']) {
           await settle(page);
           const dbU = await updBtn();
           const want = panels
-            ? { also: ['+ Focus ring, Icon', 'Also adds: Tag, Divider, List Item.'], posts: [{ type: 'build-components', def: 'badge', docBlock: true }, { type: 'build-components', def: 'link', docBlock: true }] }
+            ? { also: ['+ Focus ring, Icon', 'Also adds: Tag, Divider, List Item, Title.'], posts: [{ type: 'build-components', def: 'badge', docBlock: true }, { type: 'build-components', def: 'link', docBlock: true }] }
             : { also: ['+ Focus ring, Icon'], posts: [{ type: 'build-components', def: 'link', docBlock: true }, { type: 'build-components', def: 'badge', docBlock: true }] };
           ok(JSON.stringify(dbAlso) === JSON.stringify(want.also) && canon([...dbW1, ...dbW2]) === canon(want.posts) && !dbU.busy,
             `${where}: #3308, #3306: panels ${panels ? 'on' : 'off'}, a file with no _Doc-block: Link's row names the sets it needs${panels ? " and the group's Also adds line the _Doc-block sets" : ", and no Also adds line"}, and the sets step posts ${panels ? 'the queued Badge first' : 'the queue in its order'}, each asking for the template first (also ${JSON.stringify(dbAlso)}, posted ${JSON.stringify([...dbW1, ...dbW2])}, Update file ${JSON.stringify(dbU)})`);
@@ -24085,8 +24085,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     // `3137 panels first: A: the Usage panels group says …`.
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-panels"]'), null, { timeout: 5000 }).catch(() => {});
     const pAlso = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-row-panels"] [data-p3="update-panels-also"]')].map((n) => ({ text: n.textContent, cls: n.className })));
-    ok(canon(pAlso) === canon([{ text: 'Also adds: Tag, Badge, Divider, List Item.', cls: 'p3-sub p3-upd-setline' }]),
-      `${where}: A: the Usage panels group says "Also adds: Tag, Badge, Divider, List Item.", as To add's line reads (${JSON.stringify(pAlso)})`);
+    ok(canon(pAlso) === canon([{ text: 'Also adds: Tag, Badge, Divider, List Item, Title.', cls: 'p3-sub p3-upd-setline' }]),
+      `${where}: A: the Usage panels group says "Also adds: Tag, Badge, Divider, List Item, Title.", as To add's line reads (${JSON.stringify(pAlso)})`);
     await page.evaluate(() => { window.__q = []; });
     await hooks.click(page.locator('[data-p3="update-go"]'));
     await updatesClosed(page);
@@ -30709,12 +30709,12 @@ const CASES = [
   // Queued.
   { name: 'a queued set, unticked, is not built', file: { due: { button: DUE }, queued: ['badge', 'divider'] }, act: ['badge'], sent: ['update button', 'build divider'] },
   { name: 'a queued set, unticked, that a ticked one nests is named on that row', file: { due: { button: DUE }, queued: ['icon', 'tag'] }, act: ['icon'], rows: [['[data-id="tag"] [data-p3="update-add-needs"]', '+ Focus ring, Icon']], sent: ['update button', 'build tag'] },
-  { name: 'a queued set, unticked, that the usage panel template needs is named under Usage panels', file: { due: { button: CUR, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
+  { name: 'a queued set, unticked, that the usage panel template needs is named under Usage panels', file: { due: { button: CUR, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon, Title.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
   { name: 'and with Usage panels unticked too, it is not built', file: { due: { button: DUE, link: CUR }, queued: ['badge'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['badge', 'panels'], sent: ['update button'] },
   // What the template's own sets nest: Tag nests Icon and Focus ring, List item Icon.
-  { name: 'a queued set, unticked, that only the template\'s sets nest is named under the sets to add', file: { due: { button: CUR }, queued: ['icon', 'divider'], extra: { docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-add-also"]', 'Also adds: Tag, Badge, List Item, Focus ring, Icon.']], sent: ['build divider'] },
-  { name: 'and under Usage panels, with nothing to add', file: { due: { button: CUR, link: CUR }, queued: ['icon'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
-  { name: 'and under Specs', file: { due: { button: CUR }, queued: ['icon'], extra: { specs: ['button'], docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-specs-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon.']], sent: ['draw-specs'] },
+  { name: 'a queued set, unticked, that only the template\'s sets nest is named under the sets to add', file: { due: { button: CUR }, queued: ['icon', 'divider'], extra: { docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-add-also"]', 'Also adds: Tag, Badge, List Item, Focus ring, Icon, Title.']], sent: ['build divider'] },
+  { name: 'and under Usage panels, with nothing to add', file: { due: { button: CUR, link: CUR }, queued: ['icon'], extra: { unpaneled: ['link'], panelLeads: 2, docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-panels-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon, Title.']], sent: ['build badge', 'build tag', 'build divider', 'build list-item', 'update link'] },
+  { name: 'and under Specs', file: { due: { button: CUR }, queued: ['icon'], extra: { specs: ['button'], docBlockLacks: LACKS } }, act: ['icon'], rows: [['[data-p3="update-specs-also"]', 'Also adds: Tag, Badge, Divider, List Item, Focus ring, Icon, Title.']], sent: ['draw-specs'] },
   { name: 'Usage panels unticked, with a ticked set the check found: the template isn\'t built for it, and its row promises no sheet', file: { due: { avatar: NEW, tag: CUR }, queued: ['divider'], extra: { unpaneled: ['avatar'], panelLeads: 2, docBlockLacks: ['divider'] } }, act: ['divider', 'panels'], rows: [['[data-id="avatar"] [data-p3="update-due-panel"]', null]], sent: ['update avatar'] },
   { name: 'a queued part, unticked, that a ticked set nests is named on that row', file: { due: { button: DUE, 'focus-ring': CUR, 'text-field': CUR, 'field-message': CUR, 'field-label': CUR }, queued: ['slider', '_slider-thumb'] }, act: ['_slider-thumb'], rows: [['[data-id="slider"] [data-p3="update-add-needs"]', '+ Slider Thumb']], sent: ['update button', 'build slider'] },
   // Found after a clear.
