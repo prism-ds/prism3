@@ -104,8 +104,9 @@ buttonBorderWeight: hairline
 # The owner's hand overrides from the 2026-12-08 review. Every one the engine now derives is gone
 # (the card ladder 025 / 050 / 100, the five subtle tints at 025, status text at 550,
 # foreground.success at 500 and border.info at 400). One still differs from what the engine derives
-# and stays as the owner set it until the owner decides:
-#   · border.primary 050: derived 100. 1.21:1 against 1.38:1 on the page; decorative, no floor.
+# and stays as the owner set it:
+#   · border.primary 100: derived 150. 1.29:1 against 1.49:1 on the page; decorative, no floor. It was 050 until
+#     050 came to sit at the lightness its name says (owner, 2026-12-26, #3928), 1.13:1 on the page.
 # Brand B's light restates it, because a custom mode reads only its own overrides (#1946), and it shares
 # light's decisions (owner, 2026-11-29, Q1 A).
 #
@@ -116,9 +117,9 @@ buttonBorderWeight: hairline
 #     background.secondary, below SC 1.4.11's 3:1 (#1782, #1710, #2751); 450 gives 3.15 / 3.20 / 3.23:1.
 overrides:
   light:
-    border.primary: { palette: neutral, step: "050" }
+    border.primary: { palette: neutral, step: "100" }
   brand-b-light:
-    border.primary: { palette: neutral, step: "050" }
+    border.primary: { palette: neutral, step: "100" }
 
 # Standard tempo: neither snappy (aurora) nor relaxed (harbor).
 motionPersonality: { tempo: standard }

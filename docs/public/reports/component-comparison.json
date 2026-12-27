@@ -1299,7 +1299,7 @@
           "name": "label"
         },
         {
-          "name": "description"
+          "name": "helpText"
         },
         {
           "name": "items"
@@ -1392,7 +1392,7 @@
           "name": "label"
         },
         {
-          "name": "description"
+          "name": "helpText"
         },
         {
           "name": "onChange"
@@ -1489,7 +1489,7 @@
           "name": "label"
         },
         {
-          "name": "description"
+          "name": "helpText"
         },
         {
           "name": "icon"
@@ -1559,7 +1559,7 @@
           "name": "label"
         },
         {
-          "name": "description"
+          "name": "helpText"
         },
         {
           "name": "items"
@@ -4419,7 +4419,7 @@
           "name": "label"
         },
         {
-          "name": "description"
+          "name": "helpText"
         },
         {
           "name": "items"
@@ -4504,7 +4504,7 @@
           "name": "label"
         },
         {
-          "name": "description"
+          "name": "helpText"
         },
         {
           "name": "validation",
@@ -5507,7 +5507,7 @@
           "name": "label"
         },
         {
-          "name": "description"
+          "name": "helpText"
         },
         {
           "name": "labelPosition",
@@ -8611,31 +8611,10 @@
     ],
     "description": [
       {
-        "id": "checkbox-group"
-      },
-      {
-        "id": "checkbox-row"
-      },
-      {
-        "id": "choice-tile"
-      },
-      {
-        "id": "choice-tile-group"
-      },
-      {
         "id": "dialog"
       },
       {
         "id": "menu-item"
-      },
-      {
-        "id": "radio-group"
-      },
-      {
-        "id": "radio-row"
-      },
-      {
-        "id": "switch-row"
       }
     ],
     "digit": [
@@ -9018,6 +8997,18 @@
         "id": "card-number-field"
       },
       {
+        "id": "checkbox-group"
+      },
+      {
+        "id": "checkbox-row"
+      },
+      {
+        "id": "choice-tile"
+      },
+      {
+        "id": "choice-tile-group"
+      },
+      {
         "id": "code-input"
       },
       {
@@ -9030,6 +9021,12 @@
         "id": "password-field"
       },
       {
+        "id": "radio-group"
+      },
+      {
+        "id": "radio-row"
+      },
+      {
         "id": "search-field"
       },
       {
@@ -9037,6 +9034,9 @@
       },
       {
         "id": "slider"
+      },
+      {
+        "id": "switch-row"
       },
       {
         "id": "text-field"

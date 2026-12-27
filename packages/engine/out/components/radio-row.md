@@ -22,9 +22,9 @@ Shown on the default member: size `medium`, status `default`.
 
 1. **Content** — The control and the label, side by side and top-aligned. The row centers this box in its minimum height, and the control stays beside the label's first line.
 2. **Control** — The radio, centered on the label's first line; it follows the row's size, status and selection.
-3. **Text stack** — The label and the description under it, starting at the label's edge. Its top inset keeps the label's first line centered on the control.
+3. **Text stack** — The label and the helper text under it, starting at the label's edge. Its top inset keeps the label's first line centered on the control.
 4. **Label** — This option's name, and part of what a person clicks; the row is as wide as its label.
-5. **Description** (optional) — The optional description under the label, in the muted text color, one type step smaller and starting at the label's edge. Hidden by default.
+5. **Description** (optional) — The optional helper text under the label, in the muted text color, one type step smaller and starting at the label's edge. Hidden by default.
 
 ## Styles
 
@@ -84,7 +84,7 @@ Use a group of these for exactly one of 2 to 7 mutually exclusive, all-visible o
 
 ## Content guidelines
 
-Option labels are parallel and brief; the detail that distinguishes them goes in the description. The group label names the decision. Errors are group-level and say what to do.
+Option labels are parallel and brief; the detail that distinguishes them goes in the helper text. The group label names the decision. Errors are group-level and say what to do.
 
 - **Labels:** Parallel, mutually exclusive, scannable — the same grammatical shape across the set, brief, sentence case, no terminal punctuation, and no overlap that would let two options both apply. Long labels wrap rather than ellipsis-truncate, with the control centered within the first line-box so it stays on the first line rather than floating mid-paragraph. The group label names the decision or asks the question ("Shipping method", "How should we contact you?") and may be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.
 - **Errors:** Group-level and specific — "Select a preferred contact method", never "Invalid input" (SC 3.3.3). Never per-option: the group sets `status=error` on every option and shows the message once, under them.
@@ -97,7 +97,7 @@ Write to the length given; past it, the last column says what the component does
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
 | `label` | `richText` | — | `wrap`: wraps onto more lines |
-| `description` | `text` | — | `wrap`: wraps onto more lines |
+| `helpText` | `text` | — | `wrap`: wraps onto more lines |
 
 ## Related components
 
@@ -111,7 +111,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name
+- In a row with helper text, point the input's `aria-labelledby` at the label text only, so the helper text is not read as part of the name
 - Keep `onChange` cheap, since selection follows focus and a screen-reader user arrowing through fires it at every step
 - On focus restore, focus the checked option rather than the first
 
@@ -120,8 +120,8 @@ Write to the length given; past it, the last column says what the component does
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `value` | string | — | yes | Required, where Checkbox.Row's is optional. This is the option's identity within its group, not a string that happens to be submitted. Selection is derived from it: checked = (group.value === props.value). The option never holds a boolean of its own. |
-| `label` | node | — | no | Rich content, inline-end of the control, and part of the hit target — the Checkbox.Row label model, inherited. Option labels are parallel, mutually exclusive and brief: the same grammatical shape across the set, with no overlap that would make two options both apply. Long labels wrap rather than truncate, with the control centered within the first line-box so it stays on the first line. Per-option detail or price belongs in description, not in the label. |
-| `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat. |
+| `label` | node | — | no | Rich content, inline-end of the control, and part of the hit target — the Checkbox.Row label model, inherited. Option labels are parallel, mutually exclusive and brief: the same grammatical shape across the set, with no overlap that would make two options both apply. Long labels wrap rather than truncate, with the control centered within the first line-box so it stays on the first line. Per-option detail or price belongs in the helper text, not in the label. |
+| `helpText` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | Set by the Radio group, never by one radio alone: the group passes its validation status to every option, and error draws the danger ring on each. A consumer sets validation on the group, not here. |
 | `disabled` | boolean | `false` | no | Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested control takes its disabled skin and the label dims. Reserve for an option that does not apply in the current state. |
 | `readOnly` | boolean | `false` | no | Restated for the caveat Checkbox.Row carries: \<input type="radio"> has no working readonly, only disabled, and ARIA doesn't support aria-readonly on a radio. Set aria-readonly on the group and cancel each option's click with event.preventDefault(), because canceling the change event does nothing, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not. |
@@ -219,8 +219,8 @@ Keyed by `status`.
 | Property | Type | Default |
 | --- | --- | --- |
 | `label` | text | `Radio option` |
-| `description` | boolean | `false` |
-| `↳ description text` | text | `Supporting text` |
+| `help` | boolean | `false` |
+| `↳ help text` | text | `Supporting text` |
 
 ---
 

@@ -2036,12 +2036,12 @@
         "defaultValue": {
           "type": "string[]"
         },
-        "description": {
-          "type": "node"
-        },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "helpText": {
+          "type": "node"
         },
         "items": {
           "type": "slot",
@@ -2114,12 +2114,12 @@
           "type": "boolean",
           "default": false
         },
-        "description": {
-          "type": "node"
-        },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "helpText": {
+          "type": "node"
         },
         "id": {
           "type": "string"
@@ -2191,12 +2191,12 @@
       "name": "ChoiceTile",
       "status": "draft",
       "props": {
-        "description": {
-          "type": "node"
-        },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "helpText": {
+          "type": "node"
         },
         "icon": {
           "type": "slot"
@@ -2279,12 +2279,12 @@
         "defaultValue": {
           "type": "string | string[]"
         },
-        "description": {
-          "type": "node"
-        },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "helpText": {
+          "type": "node"
         },
         "items": {
           "type": "slot",
@@ -5144,12 +5144,12 @@
         "defaultValue": {
           "type": "string"
         },
-        "description": {
-          "type": "node"
-        },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "helpText": {
+          "type": "node"
         },
         "items": {
           "type": "slot",
@@ -5216,12 +5216,12 @@
       "name": "Radio.Row",
       "status": "draft",
       "props": {
-        "description": {
-          "type": "node"
-        },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "helpText": {
+          "type": "node"
         },
         "label": {
           "type": "node"
@@ -6137,12 +6137,12 @@
         "checked": {
           "type": "boolean"
         },
-        "description": {
-          "type": "node"
-        },
         "disabled": {
           "type": "boolean",
           "default": false
+        },
+        "helpText": {
+          "type": "node"
         },
         "isPending": {
           "type": "boolean",

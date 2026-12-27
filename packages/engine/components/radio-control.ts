@@ -123,9 +123,9 @@ export const radioControl: ComponentDef = {
   tileGlyph: TILE_GLYPHS['radio-control'],
   summary: 'Outlined radio ring; dot and action color on select. Nested by a radio row; no label.',
   description:
-    'The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no description and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring\'s diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.',
+    'The atomic radio control — the painted circle with its inner selection dot and its focus ring, and nothing else. Nested by the labeled Radio.Row rather than placed on its own: it carries no label, no helper text and no hit-target padding, so a standalone use needs an external aria-label. A constant-weight outlined ring (no fill) at both selections that recolors on select — a neutral edge when unchecked, the action color when checked — with an inner filled circle, half the ring\'s diameter unless the brand sets a larger radio dot, also appearing on select, never a filled disc. Carries the two-value selection axis (unchecked / checked) whose dot is a real part gated on the coordinate, and the 2px control border.',
 
-  // The atom's surface, not the field's. No `label`, no `description`, no form wiring — those are the
+  // The atom's surface, not the field's. No `label`, no `helpText`, no form wiring — those are the
   // Row's and the Group's. What it exposes is the visual state a host drives through the nest.
   props: [
     { name: 'checked', type: 'boolean', required: false, description: 'The selected appearance — the inner dot present. Driven by the host row from the group\'s scalar value — a bare Radio.Control is styled by the coordinate, not wired to state here, and never holds a boolean of its own (selection is group.value === option.value).' },
@@ -406,7 +406,7 @@ export const radioControl: ComponentDef = {
       'Fill the disc on select — the ring stays outlined and an inner circle shows the selection',
       'Thicken the border to signal selection — the border weight is constant across states; selection recolors the ring to the action color and adds the inner dot',
     ],
-    contentGuidelines: 'The atom has no copy of its own; all label, description and error text belongs to the row and the group that compose it.',
+    contentGuidelines: 'The atom has no copy of its own; all label, helper and error text belongs to the row and the group that compose it.',
   },
 
   ai: {

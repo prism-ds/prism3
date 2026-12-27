@@ -1540,6 +1540,9 @@ export type PartFields = {
    *  moves both ends at once. A key the nested def does not declare is refused at projection, where the registry is
    *  known (this module has none to check against).
    *
+   *  A TEXT ONE LEVEL FURTHER DOWN is keyed by the part that holds it, then its own key (#2781): `'label/label'` on a
+   *  nested TextField is the `label` text of the FieldLabel in its `label` part. The projection checks both steps.
+   *
    *  A SWAP NAMES AN ICON GLYPH (`close`), never a component: the projection resolves it to the icon set's
    *  component (`icon/close`), so the def stays brand-invariant and the executors find the component in the file by
    *  that name. The glyph must be one the icon set draws.

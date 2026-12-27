@@ -2094,6 +2094,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
                   if (c.type === 'INSTANCE') {
                     const kid = mkNode('INSTANCE'); kid.name = c.name; kid.parent = inst;
                     carryMain(c, kid);
+                    // #2781: named as Figma names a layer inside an instance, and listed in its `overrides` once set here.
+                    if (opts.identities) Object.defineProperty(kid, 'id', { configurable: true, enumerable: true, writable: true, value: `I${String(inst.id)};${String(c.id)}` });
                     (inst.children as Node[]).push(kid); items.push(kid);
                   } else take(c);
                 }
@@ -2827,7 +2829,9 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         const take = (n: Node): void => { for (const c of (n.children as Node[] | undefined) ?? []) if (c.type === 'TEXT') texts.add(c); else if (c.type !== 'INSTANCE') take(c); };
         if (live) take(live);
         const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => ('_ink' in x || '_shown' in x) && (!live || texts.has(m)));
-        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
+        // #2781: and an instance inside whose own properties were set here (`nestedItems`).
+        const nested = ((t.children as Node[] | undefined) ?? []).filter((c) => c.type === 'INSTANCE' && c._setHere);
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
       }
       // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it. `null` takes every such edit back.
       if (k === 'editInside') return (name: string | null, set: Record<string, unknown> = {}) => { if (name === null) { inside.clear(); return; } inside.set(name, { name, ...set, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
@@ -2845,7 +2849,7 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         return (...a: unknown[]) => {
           const out = f.apply(r, a);
           if (k === 'resize') { over.add('width'); over.add('height'); }
-          else over.add('componentProperties');
+          else { over.add('componentProperties'); Object.defineProperty(t, '_setHere', { configurable: true, enumerable: false, value: true }); }
           return out;
         };
       }
