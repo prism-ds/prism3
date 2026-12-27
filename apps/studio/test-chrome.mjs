@@ -3714,7 +3714,7 @@ const recordPosts = (page) => page.evaluate(() => {
   window.__writes = [];
   window.addEventListener('message', (e) => {
     const m = e.data?.pluginMessage;
-    if (m && ['apply-theme', 'prune', 'file-setup', 'build-components', 'style-guide', 'agent-link', 'minimize-ui', 'draw-specs'].includes(m.type)) window.__writes.push(JSON.parse(JSON.stringify(m)));
+    if (m && ['apply-theme', 'prune', 'file-setup', 'build-components', 'style-guide', 'agent-link', 'minimize-ui', 'draw-specs', 'draw-sheet'].includes(m.type)) window.__writes.push(JSON.parse(JSON.stringify(m)));
   });
 });
 /** #533 (Q110 A): record every `run-ended` the panel posts toward the main thread, its line, from now (`window.__runEnded`);
@@ -4709,6 +4709,41 @@ for (const host of ['web', 'figma']) {
         ok(!!ovS && ovS.visible && ovS.words === 'Exporting manifest' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Exporting manifest", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
         await postMsg(page, { type: 'component-manifest', text: null });
+        // #4365 PR 3: Draw sheet for selection posts draw-sheet alone, and its result is the row's own result line. While it
+        // draws it is a specs run in History, and the foot's Update file waits. The rest of how the two hold each other is
+        // `test-style-guides-page.mjs`'s. Mutation: its click posts draw-specs → `sheet/posts`; a sheet left out of
+        // `ownWriteView` → `sheet/holds the foot`.
+        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
+        await settleWrites(page);
+        await hooks.click(page.locator('[data-p3="docs-sheet-draw"]'), WAIT);
+        const shW = await takeWrites(page);
+        ok(shOn.off === null && shOn.label === 'Draw sheet for selection' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
+          `${where}: #4365 sheet/posts: Draw sheet is on and posts draw-sheet alone (${JSON.stringify(shOn)}, posted ${JSON.stringify(shW)})`);
+        const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-sheet-draw"]');
+        ok(!!ovD && ovD.visible && ovD.words === 'Drawing the sheet' && ovD.area <= BUSY_OVERLAP_MAX && ovD.arcFits && ovD.position !== 'static',
+          `#2908 ${where}: the busy spinner sits beside "Drawing the sheet", not over it (${JSON.stringify(ovD)})`);
+        await settle(page);
+        const shD = await drawerState(page);
+        ok(shFoot === 'off' && shD.ops['specs']?.state === 'running' && shD.ops['components']?.state !== 'running',
+          `${where}: #4365 sheet/holds the foot: while it draws, Update file is off and History's Specs row runs (${shFoot}, ${JSON.stringify(shD.ops['specs'] ?? null)})`);
+        await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'Select a component.', lines: ['Select a component.'] });
+        await page.waitForFunction(() => document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
+        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-sheet-draw"]')?.getAttribute('aria-busy') ?? null }));
+        ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null && await footIs('on') === 'on', `${where}: #4365 sheet/result: the host's answer ends it and is the row's result line, and the foot's button is back (${JSON.stringify(shR)})`);
+        // Q4365.4 A: its switch is on by default, and turned off it saves that one choice in the file and draws nothing.
+        // Mutation: the switch saves `on` for `!on` → `sheet/unwritten`.
+        const gaps = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'); return { on: b?.getAttribute('aria-checked') ?? null, name: b?.getAttribute('aria-label') ?? null, off: b?.disabled ?? null }; });
+        const gOn = await gaps();
+        await settleWrites(page);
+        await page.evaluate(() => { window.__gq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'doc-settings-save') window.__gq.push(JSON.parse(JSON.stringify(m))); }); });
+        await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
+        await page.waitForFunction(() => window.__gq.length > 0, null, { timeout: 5000 }).catch(() => {});
+        const gOff = await gaps(), gSaid = await page.evaluate(() => window.__gq), gDrew = await takeWrites(page);
+        ok(gOn.on === 'true' && gOn.name === 'Show sections that need an author' && gOn.off === false && gOff.on === 'false' && gSaid.length === 1 && gSaid[0].settings.sheetLeaveOut === true && !('specs' in gSaid[0].settings) && gDrew.length === 0,
+          `${where}: #4365 sheet/unwritten: the switch is on by default, and off is saved in the file with no draw (${JSON.stringify(gOn)}, ${JSON.stringify(gOff)}, saved ${JSON.stringify(gSaid)})`);
+        await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
+        await page.waitForFunction(() => window.__gq.length > 1, null, { timeout: 5000 }).catch(() => {});
+        ok((await gaps()).on === 'true' && (await page.evaluate(() => window.__gq[1]?.settings.sheetLeaveOut)) === false, `${where}: #4365 sheet/unwritten: and on again is saved too`);
         // Q713 A: an agent's `draw-specs` runs on the Specs row in History, not the Build set row, and its verdict is that row's.
         await postMsg(page, { type: 'agent-started', id: 'sp2', cmd: 'draw-specs', busy: true });
         const agOff = await footIs('off');
@@ -9852,6 +9887,7 @@ for (const host of ['web', 'figma']) {
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
+    'tools/docs-sheets/component-sheet.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s

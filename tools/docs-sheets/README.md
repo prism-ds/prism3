@@ -4,6 +4,7 @@
 
 ```bash
 npx tsx tools/docs-sheets/draw.ts <out dir> [brand[+arabic] …]
+npx tsx tools/docs-sheets/component-sheet.ts <out dir>    # a component's sheet (#4365)
 ```
 
 It draws with the plugin's own code into a small in-memory Figma file (`apps/plugin/docs-shim.ts`) over a brand's
