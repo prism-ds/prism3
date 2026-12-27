@@ -423,6 +423,7 @@ const RUNG_REPEATS: Record<string, { families: string[]; why: string }> = {
   link: { families: ['icon.size.*'], why: 'Q297.2 and D-A5 A: a 16px icon with 12, 14 and 16px text and 20px with 18px, so three sizes share icon.size.2xs and none takes the 18px step (#4017)' },
   'card-number-field': { families: ['icon.size.*:mark-height'], why: 'the mark tile is the icon rung, 20 at small and medium and 24 at large (#2429 §2)' },
   'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large take the fields\' corner (radius.md since #5483), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
+  'sign-in-button': { families: ['type.label.*.emphasis'], why: '#5730, owner decision 2026-12-26: the words are 14, 14 and 18px for all three providers, so small takes the medium label type' },
 };
 
 /**
