@@ -36811,6 +36811,165 @@ for (const [brand, mode, shade] of [['harbor', 'light', 'Sand 025'], ['prism3', 
 }
 } // 5484-changed
 
+if (runs('4472-meet')) {
+console.log(`\n#4472 — removing, undoing and adding a brand, beside page palettes, the changed marks and right-to-left sets\n${'='.repeat(78)}`);
+// Every word, color name and count here is typed, or read before the step and held against what it is after. MUTATIONS → by name:
+// `colorsOf` reading the swaps alone (state/file-brands.ts) → `Remove takes Harbor`; `restoreInput` in `undoLastLoad` given the
+// brand after the removal → `Undo remove`; `brandLines` always [] (shell/update-file.ts) → `Theme says` and `Updates says`.
+// One row a brand but the main one, which can't be removed.
+const brandRows = (page, n) => page.waitForFunction((k) => document.querySelectorAll('[data-p3="file-brand"]').length === k, n, WAIT);
+const removeLast = async (page, left) => {
+  await hooks.click(page.locator('[data-p3="file-brand-remove"]').last());
+  await hooks.need(page, '[data-p3="file-brand-confirm"]', WAIT);
+  const said = await page.locator('[data-p3="file-brand-confirm"]').textContent();
+  await hooks.click(page.locator('[data-p3="file-brand-confirm-go"]'));
+  await brandRows(page, left);
+  return said;
+};
+{
+  const where = '4472-meet web light 1280, Harbor added';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const look = () => page.evaluate(() => { const b = document.querySelector('[data-p3="surface-base-pick"]'), l = b.querySelector('.p3-btn-label');
+    return { text: l.textContent, dot: getComputedStyle(l, '::before').content !== 'none', count: b.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null,
+      changed: document.querySelector('[data-p3="changed-filter-changed"]')?.textContent ?? null }; });
+  let at = 'adding Harbor';
+  try {
+    await goPlace(page, 'color-fills');
+    await pickMode(page, 'light');
+    const opened = await look();
+    await hooks.click(page.locator('[data-p3="surface-base-pick"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="025"]'));
+    await page.keyboard.press('Escape');
+    const main = await look();
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-add"]'));
+    await openPaste(hooks, page);
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), readFileSync(join(REPO, 'packages/engine/examples/harbor.design.md'), 'utf8'));
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.customModes ?? []).some((m) => m.name === 'harbor-light'));
+    await goPlace(page, 'color-fills');
+    await pickBarBrand(page, 'Harbor');
+    await pickMode(page, 'harbor-light');
+    const harbor = await look(), had = JSON.stringify(await persisted(page));
+    ok(harbor.text === 'Harbor-sand 025' && main.text === 'Neutral 025' && !opened.dot && harbor.dot && main.dot, `${where}: each brand's page is on its own palette, and marked once it is changed (${JSON.stringify([opened, main, harbor])})`);
+
+    at = 'Remove';
+    await goPlace(page, 'brand');
+    const said = await removeLast(page, 1);
+    const gone = JSON.stringify(await persisted(page));
+    ok(said.includes('harbor-sand') && !gone.includes('harbor'), `${where}: Remove takes Harbor, its page color with it, and the question names that color (${JSON.stringify(said)})`);
+    await goPlace(page, 'color-fills');
+    const after = await look();
+    ok(JSON.stringify(after) === JSON.stringify(main), `${where}: the main brand's Light is in view, its marks and counts as before Harbor came (${JSON.stringify([after, main])})`);
+
+    at = 'Undo remove';
+    await hooks.click(page.locator('[data-p3="undo-load"]'));
+    await page.waitForTimeout(300);
+    await pickBarBrand(page, 'Harbor');
+    await pickMode(page, 'harbor-light');
+    const back = await look();
+    ok(JSON.stringify(await persisted(page)) === had && JSON.stringify(back) === JSON.stringify(harbor), `${where}: Undo remove brings the brand back byte for byte, with its marks and counts (${JSON.stringify(back)})`);
+
+    at = 'Reset after a removal';
+    await goPlace(page, 'brand');
+    await removeLast(page, 1);
+    await hooks.click(page.locator('[data-p3="bar-reset"]'));
+    await hooks.need(page, '[data-p3="undo-reset"]', WAIT);
+    const one = await page.evaluate(() => ['undo-load', 'undo-reset'].filter((k) => [...document.querySelectorAll(`[data-p3="${k}"]`)].some((n) => n.checkVisibility())));
+    await goPlace(page, 'color-fills');
+    const reset = await look();
+    await hooks.click(page.locator('[data-p3="undo-reset"]'));
+    await page.waitForTimeout(300);
+    const undone = await look();
+    ok(one.join() === 'undo-reset' && JSON.stringify(await persisted(page)) === gone && JSON.stringify([reset, undone]) === JSON.stringify([opened, main]),
+      `${where}: Reset takes Undo remove's place, its Undo goes back to the brand without Harbor, and the main brand's marks follow both (${JSON.stringify([one, reset, undone])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '4472-meet figma light 1280, right-to-left sets';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const due = (seq) => postMsg(page, { type: 'file-due', seq, present: ['button'], theme: true, due: {}, queued: ['rtl/text-field'], brands: ['brand-b'] });
+  const file = () => postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, due: { button: { state: 'current' } }, queued: ['rtl/text-field'], noArabicType: true });
+  const shown = () => page.evaluate(() => { const n = document.querySelector('[data-p3="update-drawer"] .p3-upd-qrow[data-id="rtl/text-field"]');
+    return { brand: [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((x) => x.textContent), set: n && [n.querySelector('.p3-upd-setline')?.textContent ?? null, n.querySelector('[role="checkbox"]')?.getAttribute('aria-checked')] }; });
+  let at = 'the file';
+  try {
+    await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field'] } });
+    await due(4e6);
+    await goPlace(page, 'brand');
+    at = 'Remove';
+    await removeLast(page, 0);
+    await due(5e6);
+    await updatesOpen(page);
+    await file();
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-theme-brand"]') && document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"]'), null, WAIT);
+    const a = await shown();
+    const DROPS = 'Stops writing Brand B. Frames set to it change to Prism3.';
+    ok(JSON.stringify(a) === JSON.stringify({ brand: [DROPS], set: ['+ Icon', 'true'] }), `${where}: with Brand B removed, Theme says what its frames do, and the set still goes in with it (${JSON.stringify(a)})`);
+    at = 'Theme out';
+    await hooks.click(itemToggle(page, 'theme'), WAIT);
+    await file();
+    await page.waitForFunction(() => document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"] [role="checkbox"]')?.disabled === true, null, { timeout: 5000 }).catch(() => {});
+    const b = await shown();
+    ok(b.set?.[0] === 'Waits for Theme: this file has no Arabic type yet.' && b.set[1] === 'false', `${where}: with Theme out, the set waits for it (${JSON.stringify(b)})`);
+    at = 'Undo remove';
+    await updatesClosed(page);
+    await hooks.click(page.locator('[data-p3="undo-load"]'));
+    await brandRows(page, 1);
+    await due(6e6);
+    await updatesOpen(page);
+    await file();
+    await hooks.need(page, '.p3-upd-qrow[data-id="rtl/text-field"]', WAIT);
+    const c = await shown();
+    ok(JSON.stringify(c) === JSON.stringify({ brand: [], set: ['+ Icon', 'true'] }), `${where}: after Undo remove nothing is said of Brand B, and the set is listed as before (${JSON.stringify(c)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Updates covers the page, so a brand is added beside it only while its run is folded to the rail.
+{
+  const where = '4472-meet figma light 1280, a brand added during a run';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  const due = (seq) => postMsg(page, { type: 'file-due', seq, present: ['button'], theme: true, due: {}, queued: [], brands: ['brand-b'] });
+  const file = () => postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, due: { button: { state: 'current' } }, queued: [] });
+  let at = 'Updates open';
+  try {
+    await goPlace(page, 'brand');
+    await due(4e6);
+    await updatesOpen(page);
+    await file();
+    await hooks.need(page, '[data-p3="update-go"]:not([disabled])', WAIT);
+    ok(await page.evaluate(() => !!document.querySelector('[data-p3="file-brand-add"]')?.closest('[inert]')), `${where}: with Updates open, Add a brand is out of reach under it`);
+    at = 'the run';
+    await recordPosts(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    const sent = await takeWrites(page, 1, 'apply-theme');
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-rail"]', WAIT);
+    at = 'the add';
+    await hooks.click(page.locator('[data-p3="file-brand-add"]'));
+    await brandRows(page, 2);
+    await postMsg(page, { type: 'apply-result', ok: true, modes: 'written', completed: true, headline: '✓ applied', summary: 's', lines: ['done'] });
+    await settle(page);
+    await due(5e6);
+    at = 'after the run';
+    await updatesOpen(page);
+    await file();
+    await hooks.need(page, '[data-p3="update-theme-brand"]', WAIT);
+    const lines = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((n) => n.textContent));
+    ok(sent[0]?.type === 'apply-theme' && !JSON.stringify(sent[0].input).includes('brand-3') && JSON.stringify(lines) === '["Adds Brand 3."]',
+      `${where}: the run wrote the brand as it was, and then Updates says the new one is still to be added (${JSON.stringify(lines)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 4472-meet
+
 if (runs('5484-starter')) {
 console.log(`\n#5484 — the starter set, offered in Updates and on Components while the file holds no component\n${'='.repeat(78)}`);
 // Q-FR3 A (the owner, 2026-12-24). EXPECTED is typed here: the twelve sets by id, offered beside Add all in a file that isn't set

@@ -44,3 +44,9 @@ ever put on a color that looks as its own did. The cost is that another window's
 `test-reset-orders.ts` generates the orders, with a second window and an update that finishes, stops or is still out, against a
 model that numbers its colors. While only this window writes the file it asks for the right color, so always falling back fails too.
 A removed brand left in the record isn't caught there, since the value check hides it; `test-file-brands` section 8 catches that.
+
+A brand's page can be on a color of its own that no mode swaps (#5976): Harbor added is on `harbor-sand`. The swaps were all this
+read, so Remove left that color behind, Rename kept its old name, and the next brand added copied it as the main brand's.
+`colorsOf` now reads the mode's `surfaces` too, by the name rule `addBrandAsModes` uses. A color the page was moved off before
+the removal is named by nothing, so it stays in the file, as the engine's rule has it. Chrome section `4472-meet` holds the
+removal beside page palettes, the changed marks and right-to-left sets, and a brand added while Updates runs.
