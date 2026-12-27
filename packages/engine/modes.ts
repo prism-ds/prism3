@@ -1271,15 +1271,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // DELETE STAYS APART FROM SAVE (#5976, owner Q-R10.5 B). A red brand's Delete is the standard red, and it steps darker until
   // it is `DANGER_APART` ΔE (CIEDE2000) from the main button. On a dark ground (`d` -1), where it can't go darker, it steps
   // lighter; where neither side reaches the distance, it takes the furthest color that still holds its minimum. It never
-  // stops reading as red: no step under `RED_CHROMA_FLOOR`, and none past 750, where the standard red turns near-black. `undefined` where the two are already apart, or where
+  // stops reading as red: no step under `DELETE_RED_FLOOR`, and none past 750, where the standard red turns near-black. `undefined` where the two are already apart, or where
   // the brand places danger itself (`dangerPlaced`), so nothing moves there. Everything drawn in danger follows the step.
-  const DANGER_APART = 15, DANGER_DARKEST = 750;
+  // `DELETE_RED_FLOOR` lets the standard red's 250 through, as it always was: at #3928's lighter step its chroma is 0.079, where it was 0.086.
+  const DANGER_APART = 15, DANGER_DARKEST = 750, DELETE_RED_FLOOR = 0.075;
   const apartFrom = (from: number, other: RGB, holds: (c: RGB) => boolean, d = dir): number | undefined => {
     const ramp = must(ramps.get(r2p.danger), `palette '${r2p.danger}'`);
     const gap = (x: Step): number => deltaE2000(x.rgb, other);
     const now = ramp.find((x) => x.num === from);
     if (!now || gap(now) >= DANGER_APART) return undefined;
-    const open = ramp.filter((x) => x.num <= DANGER_DARKEST && holds(x.rgb) && rgbToOklch(x.rgb).c >= RED_CHROMA_FLOOR);
+    const open = ramp.filter((x) => x.num <= DANGER_DARKEST && holds(x.rgb) && rgbToOklch(x.rgb).c >= DELETE_RED_FLOOR);
     const darker = open.filter((x) => x.num > from).sort((a, b) => a.num - b.num), lighter = open.filter((x) => d < 0 && x.num < from).sort((a, b) => b.num - a.num);
     const far = [...darker, ...lighter].find((x) => gap(x) >= DANGER_APART) ?? [...darker, ...lighter].sort((a, b) => gap(b) - gap(a))[0];
     return far && gap(far) > gap(now) ? far.num : undefined;

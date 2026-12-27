@@ -6457,7 +6457,7 @@
         "primary": {
           "$type": "color",
           "$value": "{hds.core.palette.neutral.200}",
-          "$description": "Default border — decorative, ~1.4:1",
+          "$description": "Default border — decorative, at least 1.4:1",
           "$extensions": {
             "prism3": {
               "role": "semantic",

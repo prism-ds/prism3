@@ -6708,7 +6708,7 @@
       ]
     },
     "border.primary": {
-      "$description": "Default border — decorative, ~1.4:1",
+      "$description": "Default border — decorative, at least 1.4:1",
       "meaning": "Separation / structure",
       "when_to_use": "Dividers, card outlines, low-emphasis separation.",
       "avoid_when": "Do not use where 3:1 non-text contrast is required. `border.tertiary` clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised` — use it, or `field.border.rest` for an input.",
