@@ -18,7 +18,6 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseYamlSubset } from '../../packages/engine/design-md';
 import { PUBLISH_LINE } from './git-stamp.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -95,17 +94,18 @@ try {
   red('github/no tag given', check(BOTH, 'v9.8.7', { TAG: '' }), 'TAG and GITHUB_REPOSITORY must both be set');
   ok(PUBLISH_LINE === MARK, 'mark/the mark typed here is the one the build writes', PUBLISH_LINE);
 
-  /* eslint-disable @typescript-eslint/no-explicit-any */
-  const text = readFileSync(join(REPO, '.github/workflows/release-zips.yml'), 'utf8');
-  const wf = parseYamlSubset(text) as any;
-  const jobs = Object.values(wf.jobs) as any[];
-  const steps = jobs.flatMap((j) => j.steps ?? []) as any[];
-  ok(JSON.stringify(wf.permissions) === '{"contents":"read"}' && jobs.every((j) => j.permissions === undefined), 'workflow/permissions: contents: read, and no job asks for more', JSON.stringify([wf.permissions, jobs.map((j) => j.permissions)]));
-  ok(!/\bsecrets\b/.test(text.replace(/^\s*#.*$/gm, '')), 'workflow/no secret');
-  ok(steps.filter((s) => s.uses).every((s) => /^actions\/(checkout|setup-node)@[0-9a-f]{40}/.test(s.uses)), "workflow/only GitHub's own actions, each pinned", JSON.stringify(steps.map((s) => s.uses)));
-  ok(Object.keys(wf.on).sort().join() === 'release,workflow_dispatch' && [wf.on.release.types].flat().join() === 'published', 'workflow/starts when a release is published, and by hand', JSON.stringify(wf.on));
-  const runs = steps.filter((s) => s.run);
-  ok(runs.length === 1 && runs[0].run.trim() === 'node tools/release/zips.mjs' && !('if' in runs[0]) && !('continue-on-error' in runs[0]) && jobs.every((j) => !('if' in j) && !('continue-on-error' in j)), 'workflow/runs the check, always, and its result is the run\'s', JSON.stringify(runs));
+  // The workflow, its comments and blank lines aside: each part is held to the text typed here, so nothing can be added.
+  const code = readFileSync(join(REPO, '.github/workflows/release-zips.yml'), 'utf8').split('\n').filter((l) => l.trim() && !/^\s*#/.test(l)).map((l) => l.replace(/\s+#.*$/, ''));
+  /** A top-level key's own lines, with the key. */
+  const part = (key: string): string => { const at = code.indexOf(`${key}:`); const end = code.findIndex((l, i) => i > at && /^\S/.test(l)); return at < 0 ? '' : code.slice(at, end < 0 ? undefined : end).join('\n'); };
+  const all = code.join('\n');
+  ok(part('permissions') === 'permissions:\n  contents: read' && all.split('permissions:').length === 2, 'workflow/permissions: contents: read, and no job asks for more', part('permissions'));
+  ok(!/\bsecrets\b/.test(all), 'workflow/no secret');
+  const uses = [...all.matchAll(/\buses:\s*(\S+)/g)].map((m) => m[1]);
+  ok(uses.length === 2 && uses.every((u) => /^actions\/(checkout|setup-node)@[0-9a-f]{40}$/.test(u)), "workflow/only GitHub's own actions, each pinned", uses.join(', '));
+  ok(part('on') === 'on:\n  release:\n    types: [published]\n  workflow_dispatch:\n    inputs:\n      tag:\n        description: The release\'s tag\n        required: true\n        type: string', 'workflow/starts when a release is published, and by hand', part('on'));
+  const runs = [...all.matchAll(/\brun:\s*(.*)$/gm)].map((m) => m[1]);
+  ok(runs.join() === 'node tools/release/zips.mjs' && !/^\s*(- )?(if|continue-on-error):/m.test(all), "workflow/runs the check, always, and its result is the run's", runs.join(' · '));
 } finally { rmSync(dir, { recursive: true, force: true }); }
 
 console.log(`\n${passed}/${passed + failed} passed`);
