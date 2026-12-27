@@ -514,7 +514,7 @@
     },
     "choice-tile-group": {
       "members": 48,
-      "sha256": "a349712b1518bc4eb3875c5b1b6f2fa8343c82c3d37e153f5303ad4e69533e2a",
+      "sha256": "74c0af0eb602aebc7764bd41a6ded1a442c19b63b4f414f58ecb78828ad19654",
       "properties": [
         "description:BOOLEAN",
         "items:SLOT",

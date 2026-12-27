@@ -222,7 +222,10 @@ const literalGeometry = (n: FigmaNodePlan, isRoot: boolean, def: ComponentDef, a
   // rest border, the reserve that holds the content where it sits at rest.
   const reserve = !n.strokeInLayout && ['strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'].some((k) => n.bound?.[k]);
   // A literal 0 is a padding the plan clears (#5906), not one the component has, so it is no row.
-  for (const [k, v] of Object.entries(n.paddingPx ?? {})) if (v) out.push([k as SpecProperty, { px: v as number, source: 'derived', rule: reserve ? 'padding + border' : 'padding + icon + gap' }]);
+  // A negative gap (#6509) is an overlap: its children's, not a reserve.
+  // As a rule, not a px: the published definitions hold no negative size.
+  if (n.paddingPx?.itemSpacing) out.push(['gap', { source: 'computed', rule: `minus ${def.tokens[def.anatomy?.parts[n.name]?.overlap ?? '']}, so the layers overlap` }]);
+  for (const [k, v] of Object.entries(n.paddingPx ?? {})) if (v && k !== 'itemSpacing') out.push([k as SpecProperty, { px: v as number, source: 'derived', rule: reserve ? 'padding + border' : 'padding + icon + gap' }]);
   return out;
 };
 

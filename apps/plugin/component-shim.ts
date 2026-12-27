@@ -987,7 +987,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const p = n.parent as Node;
     return ((p.height as number) || 0) - padY(p) - strokeY(p);
   };
-  const gapOf = (p: Node): number => (p.boundVariables as Record<string, { value?: number }>).itemSpacing?.value ?? 0;
+  const gapOf = (p: Node): number => (p.boundVariables as Record<string, { value?: number }>).itemSpacing?.value ?? (typeof p.itemSpacing === 'number' ? p.itemSpacing : 0);
   /** A node's own width FLOOR — a literal `minWidth`, or one bound to a variable. An INSTANCE that sets none keeps
    *  its main's, as on the host, where an instance inherits every property it does not override (Q152.3: a row's
    *  floor is on its ROOT, so a placed row is floored by its main, where a field's floor sits inside it). */
@@ -1218,7 +1218,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (node._absolute && p && typeof node._fromMidX === 'number') return placed(node, 'X', (((p.width as number) || 0) - ((node.width as number) || 0)) / 2 + node._fromMidX);
         if (node._absolute || !p || !p.layoutMode) return node._x as number;
         const bv = p.boundVariables as Record<string, { value?: number }>;
-        const gap = bv.itemSpacing?.value ?? 0;
+        const gap = gapOf(p);
         // A LITERAL padding (#1667's reserve beside a pinned icon) counts when the side is not bound.
         let at = bv.paddingLeft?.value ?? (typeof p.paddingLeft === 'number' ? p.paddingLeft : 0);
         // …and the left border, where it is in layout (#4599): the content starts inside it, as CSS's does.
@@ -1302,7 +1302,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A COLUMN (under
         // `layoutModel`) stacks its children, so its main axis is their sum plus the gaps between them.
         const content = opts.layoutModel && node.layoutMode === 'VERTICAL'
-          ? flow.reduce((a, c) => a + ((c.height as number) || 0), 0) + Math.max(0, flow.length - 1) * (bv.itemSpacing?.value ?? 0)
+          ? flow.reduce((a, c) => a + ((c.height as number) || 0), 0) + Math.max(0, flow.length - 1) * gapOf(node)
           // …a child stretched across this row's height counts at its own content height (`stretchFloorsHug`).
           : flow.reduce((a, c) => Math.max(a, (stretchesY(c) ? contentHeight(c) : (c.height as number)) || 0), 0);
         // THE FLOOR: a bound `minHeight` holds a hugging frame at least that tall, as the host does.

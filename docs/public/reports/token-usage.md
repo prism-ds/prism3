@@ -3600,7 +3600,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 32 component(s).
+Type: dimension. Bound by 33 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3616,6 +3616,7 @@ Type: dimension. Bound by 32 component(s).
 | checkbox-group | `description-gap` | descriptionCell | every member (6 of 6) |
 | checkbox-row | `description-gap` | textStack | every member (6 of 6) |
 | choice-tile | `description-gap` | texts | every member (120 of 120) |
+| choice-tile-group | `description-lift` | descriptionLift | every member (48 of 48) |
 | counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (12 of 18) |
 | field-label | `gap` | container | every member (24 of 24) |
 | link | `size.medium.gap`, `size.small.gap`, `size.x-small.gap` | container | size: medium, small, x-small (192 of 256) |
@@ -3704,7 +3705,7 @@ Type: dimension. Bound by 45 component(s).
 |  |  | row | size: medium (2 of 6) |
 | choice-tile | `size.small.gap`, `size.small.pad-y` | container | selection: unchecked · size: small (20 of 120) |
 |  |  | content | size: small (40 of 120) |
-| choice-tile-group | `description-end`, `gap` | container | every member (48 of 48) |
+| choice-tile-group | `description-end`, `description-overlap`, `gap` | container | every member (48 of 48) |
 |  |  | descriptionCell | every member (48 of 48) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
 |  |  | items | every member (48 of 48) |
@@ -4573,9 +4574,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### choice-tile-group
 
-6 token(s); 48 design-file member(s).
+7 token(s); 48 design-file member(s).
 
-`color.text.secondary`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
+`color.text.secondary`, `space.0`, `space.050`, `space.100`, `space.150`, `type.body.sm.default`, `type.body.xs.default`
 
 ### code-input
 

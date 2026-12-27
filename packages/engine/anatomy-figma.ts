@@ -547,7 +547,9 @@ export type FigmaNodePlan = {
    *  executors write it as is. Both write it inside the `layoutMode` branch, BEFORE the children are built
    *  (the end pin is measured off the parent's width), and their default passes leave these sides alone.
    *  Carried ONLY on such a box, so every other plan is byte-identical. */
-  paddingPx?: { paddingLeft?: number; paddingRight?: number; paddingTop?: number; paddingBottom?: number };
+  paddingPx?: { paddingLeft?: number; paddingRight?: number; paddingTop?: number; paddingBottom?: number;
+    /** Always negative: the children overlap by this much (#6509, `PartDef.overlap`). Written and kept as the sides are. */
+    itemSpacing?: number };
   /** THE BORDER IN LAYOUT (#4599, owner decisions Q1 A and Q2 A on #4674): on an auto-layout frame that carries a
    *  stroke, `true` where the stroke takes layout space as a CSS `border-box` border does. Both executors write
    *  `strokesIncludedInLayout` from it (absent means `false`) with `strokeAlign: 'INSIDE'`, the one alignment the
@@ -2063,6 +2065,8 @@ export const figmaAnatomyPlan = (
       if (p.gap) bound.itemSpacing = varOf(p.gap);
       // THE LINE GAP of a wrapping row (#1739, `PartDef.rowGap`). Both executors bind `bound` after `layoutWrap`.
       if (p.rowGap) bound.counterAxisSpacing = varOf(p.rowGap);
+      // THE OVERLAP (#6509, `PartDef.overlap`): a negative gap, literal, since no variable holds a negative space.
+      if (p.overlap) paddingPx.itemSpacing = -spacePx(resolveKey(p.overlap, 'overlap'));
       if (p.height) bound.height = varOf(p.height);
       // A token-bound height FLOOR: the row still hugs, and measures max(floor, tallest child).
       if (p.minHeight && !leastPx(p)) bound.minHeight = varOf(p.minHeight);

@@ -186,7 +186,11 @@ const draw = (n: PictureNode, p: PictureNode | null, extra: Css = {}, above: Rea
   }
   // The text cell may be a column down, so what this row worked out travels with its children until it is used.
   const pads = firstPad.size ? firstPad : above;
-  const kid = (c: PictureNode, more: Css = {}): string => {
+  // An overlap (#6509) is a negative margin: CSS refuses a negative gap.
+  const overlapPx = n.paddingPx?.itemSpacing;
+  const pull = (c: PictureNode): Css => (overlapPx && c !== n.children[0] ? { [n.layoutMode === 'HORIZONTAL' ? 'margin-left' : 'margin-top']: `${overlapPx}px` } : {});
+  const kid = (c: PictureNode, extra: Css = {}): string => {
+    const more = { ...pull(c), ...extra };
     const top = pads.get(c.name);
     return draw(c, n, top ? { ...more, 'padding-top': top } : more, top ? undefined : pads);
   };

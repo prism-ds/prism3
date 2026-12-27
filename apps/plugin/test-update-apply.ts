@@ -7636,7 +7636,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   ok(lookBefore.size > MEMBERS && changed.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/unmoved: none of the ${lookBefore.size} nodes already there changes a layout, size or paint field (${changed.slice(0, 1).join('').slice(0, 400) || 'none changed'})`);
   const shape = membersOf(w.set()).filter((m) => {
     const want = ['label', 'descriptionCell', 'items', ...(/status=error/.test(String(m.name)) ? ['message'] : [])];
-    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === '["description"]');
+    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === (ISSUE === '6509' ? '["descriptionLift","description"]' : '["description"]'));
   });
   ok(shape.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
