@@ -232,7 +232,7 @@ section('text and shadows — whole styles');
 /** What a product screen uses, how much, and the name an older library might have had for it. */
 const SCREEN: readonly [FoundValue['category'], FoundValue['use'], string, number, string][] = [
   ['color', 'text', 'color/text/primary', 12, 'Text/Default'], ['color', 'text', 'color/text/secondary', 7, 'Text/Muted'],
-  ['color', 'text', 'color/text/danger', 1, 'Text/Error'], ['color', 'text', 'color/text/success', 1, 'Text/Success'], ['color', 'text', 'color/text/link/default', 2, 'Link/Text'],
+  ['color', 'text', 'color/text/danger', 1, 'Text/Error'], ['color', 'text', 'color/text/success', 1, 'Text/Success'], ['color', 'text', 'color/text/link/rest', 2, 'Link/Text'],
   ['color', 'text', 'color/interactive/primary/on-fill', 3, 'Button/Primary on fill'],
   ['color', 'icon', 'color/icon/primary', 4, 'Icon/Default'], ['color', 'icon', 'color/icon/secondary', 3, 'Icon/Muted'], ['color', 'icon', 'color/icon/danger', 1, 'Icon/Error'],
   ['color', 'frame', 'color/background/primary', 4, 'Page/Default'], ['color', 'frame', 'color/background/secondary', 3, 'Page/Secondary'], ['color', 'frame', 'color/foreground/primary', 4, 'Card/Default'],
