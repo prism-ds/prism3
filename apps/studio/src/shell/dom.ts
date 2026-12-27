@@ -352,6 +352,25 @@ export const keepSpins = (root: HTMLElement, draw: () => void): void => {
   }
 };
 
+/** #6712: `was`, brought to what `now` draws without leaving the page: its attributes, its `onclick` and its children, each
+ *  child kept while it is the same kind of thing in the same place. A control drawn again at each progress message was a new
+ *  one each time, so a press on it that outlasted the hold below, or came through the accessibility tree by the control it
+ *  had found, was lost. For a view whose other listeners read live state, since those stay `was`'s. */
+export const drawInto = (was: Element, now: Element): void => {
+  for (const { name } of [...was.attributes]) if (!now.hasAttribute(name)) was.removeAttribute(name);
+  for (const { name, value } of now.attributes) if (was.getAttribute(name) !== value) was.setAttribute(name, value);
+  (was as HTMLElement).onclick = (now as HTMLElement).onclick;
+  const old = [...was.childNodes];
+  [...now.childNodes].forEach((n, i) => {
+    const o = old[i];
+    if (!o) was.append(n);
+    else if (o.nodeName !== n.nodeName || (o as HTMLElement).dataset?.p3 !== (n as HTMLElement).dataset?.p3) o.replaceWith(n);
+    else if (n instanceof Element) drawInto(o as Element, n);
+    else if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue;
+  });
+  for (const o of old.slice(now.childNodes.length)) o.remove();
+};
+
 /** How long a press can hold a draw back: past it the press is let go, so a release nobody hears can't stop the drawing. */
 const PRESS_HOLD_MS = 1000;
 /** #6502: `draw`, held back while a control in `root` is pressed. A click counts only when the element pressed is still

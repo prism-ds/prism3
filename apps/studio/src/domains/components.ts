@@ -69,7 +69,7 @@ import {
   rowOfFocus, SECTION_BLOCKS, selectAllOf, setFocusKey, splitsOf, toggleSets, type BlockKey, type BoxState, type GroupRow, type GroupSection,
   listNameOf,
 } from '../state/component-groups';
-import { glyph, h, hook } from '../shell/dom';
+import { glyph, h, holdPressed, hook } from '../shell/dom';
 import { saidOf, stateLine } from '../ui/lever-kit';
 import { SETS_COPY } from '../preview/sections/component-sets';
 import { SET_STATUS_WORD, type SetStatus } from '../state/update-file';
@@ -564,10 +564,12 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
   const mo = new MutationObserver(() => { const n = narrow(); if (n !== tier) { tier = n; paintList(); } });
   const f = frame();
   if (f) mo.observe(f, { attributes: true, attributeFilter: ['data-w'] });
+  // #6712: a run's step can end while a control here is pressed.
+  const onHost = holdPressed(root, paint, cleanups);
   cleanups.push(
     () => mo.disconnect(),
     watchComponentsPage(paint),
-    subscribe('host', paint), subscribe('host:components', paint), subscribe('search', onSearch),
+    subscribe('host', onHost), subscribe('host:components', onHost), subscribe('search', onSearch),
     // A block repaints itself on an edit, drawing its levers anew, after this page's own subscribers run: filter after it.
     subscribe('brand', () => queueMicrotask(filterBlocks)), subscribe('mode', () => queueMicrotask(filterBlocks)),
     () => dropSettings(),
