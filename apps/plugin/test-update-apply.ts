@@ -8303,25 +8303,25 @@ section('spinner sizes — the 16px Spinner is renamed 2x-small in place and an 
       const { w, added } = await beside();
       edit(added);
       await run(w);
-      if ((added as { removed?: boolean }).removed || !String(added.name).endsWith('(edited)')) lost.push(name);
+      if ((added as { removed?: boolean }).removed || !at(w, 'spinner/x-small')) lost.push(name);
     }
     const { w, added } = await beside();
     const said = String(added.description);
     await run(w);
     ok(!lost.length && said === 'A small spinner.' && (added as { removed?: boolean }).removed === true,
-      `#5896 spinner/edits beyond: a description, a link, an annotation or a rotation keeps it, and one with Prism3's own description merges (lost: ${lost.join(', ') || 'none'}; "${said}")`);
+      `#5896 spinner/edits beyond: a description, a link, an annotation or a rotation leaves the components as they are, and one with Prism3's own description merges (lost: ${lost.join(', ') || 'none'}; "${said}")`);
   }
   {
-    // #5896: the same file, the added 2x-small recolored by hand. It is kept under a name of its own, and the instance on it
-    // stays. Mutation: `ownWork` always null → `spinner/edited copy kept`.
+    // #5896: the same file, the added 2x-small recolored by hand: none of the components is written. Mutation: `ownWork` always
+    // null → `spinner/edited copy waits`.
     const w = await w0(oldPlans);
     const old = at(w, 'spinner/x-small');
     await applyComponentPlan(plans, w.api, { emitAsComponents: true });
     const added = at(w, 'spinner/2x-small'), b = place(w, 'spinner/2x-small');
     added.fills = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 } }];
-    const { res } = await run(w);
-    ok(sizes(w).replace('"spinner size=2x-small (edited)":16,', '') === wantSizes && at(w, 'spinner/2x-small') === old && !(added as { removed?: boolean }).removed && String(added.name) === 'spinner size=2x-small (edited)' && JSON.stringify(added.fills).includes('"r":0.8') && b.mainComponent === added,
-      `#5896 spinner/edited copy kept: an edited component an update would merge away is kept beside the rest, renamed (${added.name}; ${sizes(w)}; ${applyVerdict(res).lines.join(' | ')})`);
+    const had = sizes(w), { res } = await run(w);
+    ok(sizes(w) === had && at(w, 'spinner/x-small') === old && at(w, 'spinner/2x-small') === added && b.mainComponent === added && applyVerdict(res).lines.some((l) => l.startsWith('spinner: not updated. It merges away 1 variant')),
+      `#5896 spinner/edited copy waits: where an update would merge away an edited component, all of them are left as they are (${sizes(w)}; ${applyVerdict(res).lines.join(' | ')})`);
   }
 }
 

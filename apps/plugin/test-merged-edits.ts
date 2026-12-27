@@ -5,40 +5,22 @@
  *   npx tsx apps/plugin/test-merged-edits.ts
  *
  * THE WORLD: a NavItem set as an earlier Prism3 built it, four variants on `selection` × `size`. Today's plan has no `size`,
- * so the update merges each small variant into the medium one and removes it.
+ * so the update merges each small variant into the medium one and removes it. Where a small one was edited by hand, or nothing
+ * can say, the whole set waits: nothing in it is written.
  *
  * INDEPENDENCE (docs/34): names, counts and colors are typed here; what is read is the document and what `main.ts` posted.
  *
  * Mutations this fails by name:
- *   · `ownWork` always null (no edit is seen, as before) → `keep/check`, `keep/kept`, `keep/instance`;
- *   · the read of a variant with no record dropped (`!m.baseline`) → `held/no record`;
- *   · `theirs` dropped → `description/kept`; `setByHand` dropped from it → `attached/kept`; a style's own underline read as an
- *     edit → `attached/style's underline`;
- *   · `cantTell` dropped from `ownWork` → `held/accepted`, `old links/kept`; its `reactions` part alone → `old links/kept`;
- *   · `unlikeTwin` always empty → `accepted earlier/kept`;
- *   · how a stopped update left it read, not its record → `held/a stopped update`;
- *   · `face` not compared → `overwrite/edited since`; left out of the preview hash → `overwrite/noted since`;
- *   · the record read without the links Prism3 added since (`linkedLate`), at the check or before the write → `late links/merged`;
- *   · its measures and nested parts left in `faceMark` → `overwrite/redrawn since`;
- *   · `faceOf` without the fields `setByHand` reads → `during/attached`;
- *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
- *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
- *   · the second `ownIfChanged` dropped → `during/kept`;
- *   · `inPrism3` always false → `nested/follows`;
- *   · Prism3's marks left on the variant → `keep/marks`;
- *   · the breaking list not filtered → `published/not breaking`;
- *   · `sameNested` always false → `whole run/link`, `whole run/nav item`, `split run/nav item`;
- *   · a part an upgraded record couldn't prove always a doubt (`same` dropped) → `upgraded/merged`;
- *   · `setInside` always empty → `inside/bold`, `inside/color`; its values not compared → `inside/color`;
- *   · an edit on the variant that stays read as this one's (`there`) → `stays edited/merged`; `other` not read → `stays edited/nested`;
- *   · the medium one's edit taken as the whole reason the two differ (`builtWith` always true) → `accepted earlier, both edited/kept`;
- *     always false → `accepted earlier, both edited/merged`; without the field digest → the same, for the corner radius;
- *   · the run's own check not asked about an `other` part (`changedInRun`), or `retypedSince` dropped → `during/nested`;
- *   · a throw after the move not caught where it left something out → `stopped/named`; `moveOut` stopping at a refused name → `moved/unnamed`;
- *   · a color with no variable not told from one with (`drawn`) → `inside/recolored`;
- *   · an unsure variant not holding its set → `held/…`;
- *   · an instance that stays still carried (`keptOn` not read) → `kept/label line`;
- *   · `keepProperties` not run → `kept/properties`.
+ *   · `ownWork` always null → `keep/waits`, `attached/waits`; in doubt read as built (`cantTell` dropped) → `doubt/waits`, `old links/waits`;
+ *   · a field compared with nothing, as before (`setByHand` for `setByHandOver`) → `host's own/every …`, `host's own/whole run`;
+ *   · a layer only the merging one has never compared → `host's own/one`; always counted → `host's own/every layer`;
+ *   · the set not refused before it is written (`waitsFor` left out beside `preflight`) → `keep/waits`, `accept/waits`;
+ *   · the read inside the run dropped → `during/waits`; its last look alone → the same, for an edit made as the instances are read;
+ *   · Overwrite taking what no one was shown (`faceMark` not compared) → `during/edited again`; `retypedSince` dropped → `during/nested`;
+ *   · its measures and nested parts left in `faceMark` → `overwrite/redrawn since`; `face` left out of the preview hash → `overwrite/noted since`;
+ *   · `unlikeTwin` always empty → `doubt/waits`; `builtWith` always true → `accepted earlier, both edited/waits`, always false → `…/merged`;
+ *   · `sameNested` always false → `whole run/link`, `split run/link`; `insideOnly` always false → `inside/…`;
+ *   · the record read without the links Prism3 added since (`linkedLate`) → `late links/merged`.
  */
 import { figmaInstances, makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -46,12 +28,12 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextS
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
-import { leaveMember, markUnproven, writeBaseline } from './src/member-baseline';
+import { faceOf, leaveMember, markUnproven, writeBaseline } from './src/member-baseline';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
 
-console.log('An edited variant an update merges away is kept (#5896)');
+console.log('A set waits where an update would merge away an edited variant (#5896)');
 
 /* ── the plans: NavItem as main ships it, and the four-variant set an earlier Prism3 built ── */
 const next = figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === 'nav-item')!, null), { swapTarget: SWAP_TARGET });
@@ -200,92 +182,47 @@ const run = async (handEdits: string): Promise<{ check: any; res: any; lines: st
 /** The run went through. The fixture has no label templates, so it can end on a warning about those. */
 const wrote = (r: any): boolean => r?.type === 'component-update-result' && !String(r.headline).startsWith('✗');
 const red = (m: any): void => { m.fills = [{ ...RED }]; };
-const isRed = (m: any): boolean => JSON.stringify(m.fills).includes('"r":0.8');
-const here = (m: any): boolean => !m.removed && page.children.includes(m);
 const inSet = (): string[] => setOf().children.map((m: Node) => String(m.name));
 const clean = (): boolean => inSet().length === 48 && !inSet().some((n) => n.includes('size='));
 
-console.log('control: nothing edited');
+/** Everything on the set, and where its placed instance points: unchanged, the update wrote nothing there. */
+const state = (placed?: any): string => JSON.stringify([setOf().children.map((m: any) => [faceOf(m, new Set()), ['memberStamp', 'memberAsBuilt', 'memberUpdating', 'memberLeftAt', 'memberUnproven'].map((k) => m.getSharedPluginData('prism3', k))]), setOf().name, setOf().componentPropertyDefinitions, placed?.mainComponent?.name, page.children.length]);
+const WAITS = "This set won't update as it is. It merges away";
+const row = (r: { check: any }, def = 'nav-item'): string => String(r.check?.sets?.find((s: any) => s.def === def)?.rebuilds ?? '');
+/** The set waited: unchanged, and the check and the result both name the variant, and no other. */
+const waited = (r: { check: any; lines: string[] }, was: string, placed: any, name = SMALL, others = [SMALL, SMALL_CUR].filter((x) => x !== name)): string => [
+  ...(state(placed) === was ? [] : ['the set was written']), ...(row(r).includes(WAITS) && row(r).includes(name) ? [] : ['not named by the check']),
+  ...(r.lines.some((l) => l.startsWith('nav-item: not updated. It merges away') && l.includes(name)) ? [] : [`not named by the result (${r.lines[0]})`]), ...(others.some((x) => row(r).includes(x)) ? ['another named'] : []),
+].join(', ');
+const merges = (small: any): boolean => small.removed === true && clean();
+
+console.log('nothing edited, and one variant edited');
 {
   const { member, placed } = await fresh();
   const small = member(SMALL), med = member(MED);
   const { check, res, lines } = await run('keep');
-  ok(check?.sets?.[0]?.handEdited === 0 && !check.sets[0].rebuilds && wrote(res) && small.removed === true && placed.mainComponent === med && clean() && lines.some((l) => l.includes('2 merged into another member')),
-    `control/merged: both small variants merge as before, and the instance moves (${lines[0]})`);
+  ok(check?.sets?.[0]?.handEdited === 0 && !check.sets[0].rebuilds && wrote(res) && merges(small) && placed.mainComponent === med && lines.some((l) => l.includes('2 merged into another member')),
+    `control/merged: both small variants merge, and the instance moves (${lines[0]})`);
 }
-
-console.log('a red fill and a layer on the small variant');
-{
-  const { member, placed } = await fresh();
-  const small = member(SMALL), current = member(SMALL_CUR), id = small.id, key = small.key;
-  const other = place(current, screens), med = member('selection=selected, size=medium');
-  red(small); markUnproven(small);
-  const note = shim.createFrame(); note.name = 'my note'; small.appendChild(note);
-  const { check, res, lines } = await run('keep');
-  ok(check?.sets?.[0]?.handEdited === 1 && String(check.sets[0].rebuilds).includes(SMALL) && !String(check.sets[0].rebuilds).includes(SMALL_CUR),
-    `keep/check: the check counts the edited variant and names it, and only it (${check?.sets?.[0]?.handEdited}; ${check?.sets?.[0]?.rebuilds})`);
-  ok(here(small) && small.id === id && small.key === key && isRed(small) && small.children.some((c: Node) => c.name === 'my note'),
-    `keep/kept: with Keep it is the same component, beside the set, with its red fill and its layer (${small.name}; ${small.removed ? 'removed' : 'there'})`);
-  ok(placed.mainComponent === small, `keep/instance: the instance placed on a screen still points at it (${placed.mainComponent?.name})`);
-  ok(current.removed === true && other.mainComponent === med && clean() && wrote(res), `keep/rest: the unedited small variant merges, its instance moves, and the set is today's 48 (${inSet().length}; ${res?.headline})`);
-  ok(lines.some((l) => l.includes('1 variant moved out of the set and kept') && l.includes(`"${small.name}"`)) && small.name === `nav-item ${SMALL} (edited)`, `keep/named: the result names it under the name it has now (${lines.find((l) => l.includes('moved out'))})`);
-  ok(small.x + small.width <= 0 && small.x + small.width <= setOf().x, `keep/place: it sits clear of the set, to its left (${small.x} + ${small.width}; the set at ${setOf().x})`);
-  ok(['memberStamp', 'memberAsBuilt', 'memberUpdating', 'memberLeftAt', 'memberUnproven'].every((k) => !small.getSharedPluginData('prism3', k)), 'keep/marks: none of Prism3\'s marks are left on it');
-  const again = await run('overwrite');
-  ok(again.check?.sets?.[0]?.upToDate === true && here(small) && isRed(small) && clean(), `keep/again: the next check reads the set up to date, and a second run with Overwrite leaves the variant (${JSON.stringify(again.check?.sets?.[0])})`);
-}
-
-console.log('the other choices');
-{
+for (const how of ['keep', 'accept']) {
   const { member, placed } = await fresh();
   const small = member(SMALL), med = member(MED); red(small);
-  const { res } = await run('overwrite');
-  ok(wrote(res) && small.removed === true && placed.mainComponent === med && clean(), `overwrite/merged: with Overwrite the edit the check named goes, and the instance moves (${res?.headline})`);
+  const note = shim.createFrame(); note.name = 'my note'; small.appendChild(note);
+  const was = state(placed), r = await run(how), wrong = waited(r, was, placed);
+  ok(!wrong && r.check.sets[0].handEdited === 1, `${how}/waits: a red fill and a layer on one small variant, and the whole set is left as it is, with it named (${wrong || row(r)})`);
+  const over = await run('overwrite');
+  ok(wrote(over.res) && merges(small) && placed.mainComponent === med, `${how}/overwrite: Overwrite for the set then merges it (${over.res?.headline})`);
 }
 {
-  const { member } = await fresh();
+  const { member, placed } = await fresh();
   const small = member(SMALL); red(small);
-  onSave = () => { small.annotations = [{ label: 'Ask first' }]; };
-  const { check, lines } = await run('overwrite');
-  ok(check?.sets?.[0]?.handEdited === 1 && here(small) && lines.some((l) => l.includes(String(small.name))), `overwrite/edited since: one listed as edited, then edited again once the run began, is kept with Overwrite (${small.name})`);
-}
-{
-  // An earlier set in the same run redraws what this one nests, so the variant is another width and its nested part another size.
-  const { member } = await fresh();
-  const small = member(SMALL); red(small);
-  const nested = below(small).filter((n) => n.type === 'INSTANCE') as any[];
-  onSave = () => { small.resize(small.width + 7, small.height); for (const i of nested) { i.name = 'size=medium'; i.fills = []; } };
-  await run('overwrite');
-  ok(nested.length > 0 && small.removed === true, `overwrite/redrawn since: what an earlier set of the run redraws in it is no edit, and it merges (${nested.length} nested)`);
-}
-{
-  const { member } = await fresh();
-  const small = member(SMALL); small.annotations = [{ label: 'Ask' }];
-  const check = await send({ type: 'update-check-request', defs: ['nav-item'] }, ['update-check']);
-  small.annotations = [{ label: 'Ask first' }];
-  const res = await send({ type: 'update-sets', defs: ['nav-item'], previewHash: check.previewHash, handEdits: 'overwrite' }, ['component-update-result']);
-  ok(!small.removed && setOf().children.includes(small) && String(res?.headline).startsWith('✗'), `overwrite/noted since: its note rewritten between the check and the click, the update is refused and asks for a new check (${res?.headline}; ${res?.lines?.[0]})`);
-}
-{
-  const { member } = await fresh();
-  const small = member(SMALL); red(small);
-  await run('accept');
-  ok(here(small) && isRed(small) && clean(), 'accept/kept: with Accept it is kept too');
+  await run('keep');
+  page.appendChild(small); small.name = 'my nav item';
+  const was = faceOf(small, new Set()), r = await run('keep');
+  ok(wrote(r.res) && clean() && !small.removed && faceOf(small, new Set()) === was && placed.mainComponent === small, `keep/moved out: once a person moves it out of the set, the set updates and leaves it alone (${r.res?.headline})`);
 }
 
-console.log('what an as-built record can not show');
-{
-  const { member } = await fresh();
-  const small = member(SMALL); red(small); small.setSharedPluginData('prism3', 'memberAsBuilt', '');
-  const { check } = await run('keep');
-  ok(here(small) && isRed(small) && String(check?.sets?.[0]?.rebuilds).includes(SMALL), `no record/kept: a variant with no record is named and kept (${check?.sets?.[0]?.rebuilds})`);
-}
-{
-  const { member } = await fresh();
-  const small = member(SMALL); small.description = 'Use on dense pages';
-  await run('keep');
-  ok(here(small) && small.description === 'Use on dense pages', 'description/kept: a description written on it keeps it');
-}
+console.log('what a record can not show');
 {
   // What the record doesn't hold, one at a time, on the variant and on a layer inside it.
   const LINK = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }];
@@ -297,78 +234,70 @@ console.log('what an as-built record can not show');
     ['a lock', 'both', (n) => { n.locked = true; }], ['dashes', 'root', (n) => { n.dashPattern = [4, 4]; }], ['corner smoothing', 'root', (n) => { n.cornerSmoothing = 0.6; }],
     ['a pinned mode', 'root', (n) => { n.explicitVariableModes = { 'C:1': '1:0' }; }], ['motion', 'root', (n) => { n.animationStyles = [{ id: 'A:1' }]; }], ['a color style', 'root', (n) => { n.fillStyleId = 'S:1'; }],
     ['a stroke cap', 'root', (n) => { n.strokeCap = 'ROUND'; }], ['which layer is in front', 'root', (n) => { n.itemReverseZIndex = true; }],
-    ['truncation', 'text', (n) => { n.textTruncation = 'ENDING'; }], ['bold over the style', 'text', (n) => { n.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }],
+    ['truncation', 'text', (n) => { n.textTruncation = 'ENDING'; }], ['bold over the style', 'text', (n) => { n.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }], ['a description', 'root', (n) => { n.description = 'Use on dense pages'; }],
   ];
   const lost: string[] = [];
   let runs = 0;
   for (const [name, on, edit] of SET) for (const inside of on === 'both' ? [false, true] : [on === 'text']) {
-    const { member } = await fresh();
+    const { member, placed } = await fresh();
     const small = member(SMALL);
     await edit(inside ? below(small).find((n) => n.type === 'TEXT') : small);
-    const { check } = await run('keep'); runs++;
-    if (!here(small) || check?.sets?.[0]?.handEdited !== 1) lost.push(`${name}${inside ? ' on a layer' : ''}`);
+    const was = state(placed), r = await run('keep'); runs++;
+    if (waited(r, was, placed)) lost.push(`${name}${inside ? ' on a layer' : ''}`);
   }
-  ok(runs === 25 && !lost.length, `attached/kept: each of ${runs} keeps the variant and is counted (lost: ${lost.join(', ') || 'none'})`);
+  ok(runs === 26 && !lost.length, `attached/waits: each of ${runs} leaves the set as it is, with the variant named (lost: ${lost.join(', ') || 'none'})`);
 }
 {
   // Figma reads a text style's underline off every layer that uses it, as Link's variants do.
-  const { member, placed } = await fresh();
+  const { member } = await fresh();
   underlined = true;
-  const small = member(SMALL), med = member(MED);
+  const small = member(SMALL);
   for (const n of below(setOf())) if (n.type === 'TEXT') (n as any).textDecoration = 'UNDERLINE';
   await run('keep');
   underlined = false;
-  ok(small.removed === true && placed.mainComponent === med, "attached/style's underline: an underline from the text style is no edit, and the variant merges");
+  ok(merges(small), "attached/style's underline: an underline from the text style is no edit, and the variant merges");
 }
-// A record taken with a person's edit already in it can't show that edit. Accept and Adopt take one, and mark it.
-for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] as const) {
-  const { member, placed } = await fresh();
-  const small = member(SMALL); red(small);
-  if (stamp) small.setSharedPluginData('prism3', 'memberStamp', stamp); else markUnproven(small);
-  await writeBaseline(small);
-  const { check, lines } = await run('keep');
-  ok(here(small) && isRed(small) && placed.mainComponent === small && String(check?.sets?.[0]?.rebuilds).includes(SMALL) && lines.some((l) => l.includes(`"${small.name}"`)),
-    `${row}/kept: recolored, then recorded so, it is named by the check and kept (${check?.sets?.[0]?.rebuilds})`);
-}
+/** A record as #5266 found them: no digest of each field, so only a layer's whole hash can answer. */
+const dated = (m: any): void => { const { fields: _f, fv: _v, ...b } = JSON.parse(m.getSharedPluginData('prism3', 'memberAsBuilt')); m.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify(b)); };
+const note = (m: any): void => { const f = shim.createFrame(); f.name = 'my note'; m.appendChild(f); };
+const redText = (m: any): void => red(below(m).find((n) => n.type === 'TEXT'));
 {
-  // Accept as an earlier Prism3 did it: the record is taken again, and nothing marks it. And an update that stopped part-way.
-  const note = (m: any): void => { const f = shim.createFrame(); f.name = 'my note'; m.appendChild(f); };
-  const accepted: string[] = [], stopped: string[] = [];
-  for (const [name, edit] of [['a red fill', red], ['a layer', note], ['red text', (m: any) => red(below(m).find((n) => n.type === 'TEXT'))], ['half opacity', (m: any) => { m.opacity = 0.5; }]] as [string, (m: any) => void][]) {
-    for (const how of ['accepted', 'stopped']) {
-      const { member } = await fresh();
-      const small = member(SMALL);
-      edit(small);
-      if (how === 'accepted') await writeBaseline(small); else { small.setSharedPluginData('prism3', 'memberUpdating', '[]'); await leaveMember(small); }
-      const { check } = await run('keep');
-      if (!here(small) || !String(check?.sets?.[0]?.rebuilds).includes(SMALL)) (how === 'accepted' ? accepted : stopped).push(name);
-    }
+  // A record that may hold a person's edit as built, or none: each leaves the set.
+  const CASES: [string, (m: any) => unknown][] = [
+    ['no record', (m) => m.setSharedPluginData('prism3', 'memberAsBuilt', '')], ['accepted, and marked', async (m) => { red(m); markUnproven(m); await writeBaseline(m); }], ['marked, with nothing to see', (m) => markUnproven(m)],
+    ['adopted', async (m) => { red(m); m.setSharedPluginData('prism3', 'memberStamp', '0.1.0|adopted|1'); await writeBaseline(m); }],
+    ['a stopped update', async (m) => { m.setSharedPluginData('prism3', 'memberUpdating', '[]'); m.cornerRadius = 21; await leaveMember(m); }], ['a closed update', (m) => { m.setSharedPluginData('prism3', 'memberUpdating', '[]'); red(m); }],
+    ...([['a red fill', red], ['a layer', note], ['red text', redText], ['half opacity', (m: any) => { m.opacity = 0.5; }]] as [string, (m: any) => void][]).flatMap(([name, edit]): [string, (m: any) => unknown][] => [
+      [`${name}, accepted with no mark`, async (m) => { edit(m); await writeBaseline(m); }], [`${name}, where an update stopped`, async (m) => { edit(m); m.setSharedPluginData('prism3', 'memberUpdating', '[]'); await leaveMember(m); }]]),
+  ];
+  const lost: string[] = [];
+  for (const [name, spoil] of CASES) {
+    const { member, placed } = await fresh();
+    await spoil(member(SMALL));
+    const was = state(placed), r = await run('keep'), wrong = waited(r, was, placed);
+    if (wrong) lost.push(`${name}: ${wrong}`);
   }
-  ok(!accepted.length, `accepted earlier/kept: each of 4 edits accepted with no mark left is seen beside the variant it merges into, and kept (lost: ${accepted.join(', ') || 'none'})`);
-  ok(!stopped.length, `stopped earlier/kept: each of 4 on a variant an update stopped on is kept (lost: ${stopped.join(', ') || 'none'})`);
+  ok(CASES.length === 14 && !lost.length, `doubt/waits: each of ${CASES.length} records that can't show whether it was edited leaves the set, with the variant named (${lost.join('; ') || 'all wait'})`);
 }
 {
   // Property links Prism3 added after the record was written (#5984): no edit, and one beside them still counts.
   const merged: boolean[] = [];
-  let links = 0;
   for (const edited of [false, true]) {
     const { member } = await fresh();
     const small = member(SMALL);
     const linked = below(small).filter((n) => Object.keys((n as any).componentPropertyReferences ?? {}).length) as any[], refs = linked.map((n) => n.componentPropertyReferences);
-    links = linked.length;
     linked.forEach((n) => { n.componentPropertyReferences = null; });
     await writeBaseline(small);
     linked.forEach((n, i) => { n.componentPropertyReferences = refs[i]; });
     if (edited) red(small);
     await run('keep');
-    merged.push(small.removed === true);
+    merged.push(linked.length > 0 && small.removed === true);
   }
-  ok(links > 0 && merged.join() === 'true,false', `late links/merged: links its record misses are no edit, and it merges; with a red fill it is kept (${links} linked; ${merged.join(', ')})`);
+  ok(merged.join() === 'true,false', `late links/merged: links its record misses are no edit, and it merges; with a red fill the set waits (${merged.join(', ')})`);
 }
 {
   // A prototype link, over a record from before links were recorded.
-  const link = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }];
-  const kept: boolean[] = [];
+  const link = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }], merged: boolean[] = [];
   for (const linked of [true, false]) {
     const { member } = await fresh();
     const small = member(SMALL);
@@ -377,75 +306,61 @@ for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] 
     delete b.reactions;
     small.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify(b));
     await run('keep');
-    kept.push(!small.removed && setOf().children.includes(small));
+    merged.push(small.removed === true);
   }
-  ok(kept[0] === true && kept[1] === false, `old links/kept: a link its record is too old to show leaves the set as it is, and with no link the variant merges (${kept.join(', ')})`);
+  ok(merged.join() === 'false,true', `old links/waits: a link its record is too old to show leaves the set, and with no link the variant merges (${merged.join(', ')})`);
 }
 {
-  const { member } = await fresh();
-  const small = member(SMALL); small.setSharedPluginData('prism3', 'memberUpdating', '[]'); red(small);
-  await run('keep');
-  ok(here(small) && isRed(small), 'part-way/kept: changed after a run that closed part-way through it, it is kept');
-}
-
-console.log('edits made after the check');
-{
+  // A record upgraded from an earlier format says which parts it couldn't prove.
   const { member } = await fresh();
   const small = member(SMALL);
-  onSave = () => red(small);
-  const { check, lines } = await run('overwrite');
-  ok(check?.sets?.[0]?.handEdited === 0 && here(small) && isRed(small) && lines.some((l) => l.includes(String(small.name))), `late/kept: an edit made once the run had begun is kept and named, Overwrite or not, since no one was shown it (${small.name})`);
-}
-{
-  const { member } = await fresh();
-  const small = member(SMALL), list = small.getInstancesAsync;
-  small.getInstancesAsync = async () => { red(small); return list(); };
+  small.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify({ ...JSON.parse(small.getSharedPluginData('prism3', 'memberAsBuilt')), unproven: ['content/leadingVisual'] }));
   await run('keep');
-  ok(here(small) && isRed(small), 'during/kept: so is one made while its instances are read');
+  ok(merges(small), "upgraded/merged: a nested part its record couldn't prove is no doubt where the variant that stays has it the same");
 }
+
+console.log('edits made after the check, Overwrite included');
 {
-  const lost: string[] = [];
-  const EDITS: [string, (n: any) => void][] = [['an annotation', (n) => { n.annotations = [{ label: 'Ask first' }]; }], ['a link', (n) => { n.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
-    ['a lock', (n) => { n.locked = true; }], ['an export setting', (n) => { n.exportSettings = [{ format: 'PNG' }]; }]];
-  for (const [name, edit] of EDITS) {
-    const { member } = await fresh();
-    const small = member(SMALL), list = small.getInstancesAsync;
-    small.getInstancesAsync = async () => { edit(below(small).find((n) => n.type === 'TEXT')); return list(); };
-    await run('keep');
-    if (!here(small)) lost.push(name);
+  const small = (): any => setOf().children.find((m: Node) => m.name === SMALL), text = (): any => below(small()).find((n) => n.type === 'TEXT');
+  const EDITS: [string, () => void][] = [['a red fill', () => red(small())], ['an annotation on a layer', () => { text().annotations = [{ label: 'Ask first' }]; }], ['a link', () => { text().hyperlink = { type: 'URL', value: 'https://example.com' }; }], ['a lock', () => { text().locked = true; }], ['an export setting', () => { text().exportSettings = [{ format: 'PNG' }]; }]];
+  const wrong: string[] = [];
+  let runs = 0;
+  for (const [name, edit] of EDITS) for (const how of ['keep', 'overwrite']) for (const when of ['as the version saves', 'as its instances are read', 'as the other one’s are']) {
+    const { member, placed } = await fresh();
+    let was = '';
+    const make = (): void => { edit(); was = state(placed); };
+    if (when === 'as the version saves') onSave = make;
+    else { const m = member(when === 'as its instances are read' ? SMALL : SMALL_CUR), list = m.getInstancesAsync ?? (async () => []); m.getInstancesAsync = async () => { if (!was) make(); return list(); }; }
+    const r = await run(how); runs++;
+    const said = r.lines.some((l) => l.startsWith('nav-item: not updated. It merges away 1 variant') && l.includes(SMALL));
+    if (r.check.sets[0].handEdited || !was || state(placed) !== was || !said) wrong.push(`${name}, ${how}, ${when}`);
   }
-  ok(EDITS.length === 4 && !lost.length, `during/attached: so is one its record wouldn't hold (lost: ${lost.join(', ') || 'none'})`);
+  ok(runs === 30 && !wrong.length, `during/waits: each of 5 edits made at 3 moments of the run, with Keep and with Overwrite, leaves the set as it was with the variant named (${wrong.join('; ') || 'all wait'})`);
 }
-
-console.log('where its instances are');
 {
   const { member, placed } = await fresh();
-  const small = member(SMALL), med = member(MED); red(small);
-  const own = shim.createComponentFromNode(shim.createFrame()); own.name = 'banner/x'; own.setSharedPluginData('prism3', 'memberStamp', '0|1|94'); deps.appendChild(own);
-  const nested = place(small, own);
-  await run('keep');
-  ok(nested.mainComponent === med && placed.mainComponent === small, `nested/follows: an instance inside a component Prism3 built follows the merge, and a designer's stays (${nested.mainComponent?.name}; ${placed.mainComponent?.name})`);
+  const small = member(SMALL); red(small);
+  let was = '';
+  onSave = () => { small.annotations = [{ label: 'Ask first' }]; was = state(placed); };
+  const r = await run('overwrite');
+  ok(r.check.sets[0].handEdited === 1 && state(placed) === was && r.lines.some((l) => l.includes(SMALL)), 'during/edited again: one the check listed, edited again once the run began, makes the set wait with Overwrite');
 }
-
-console.log('a published set, and a move Figma refuses');
 {
+  // An earlier set in the same run redraws what this one nests, so the variant is another width and its nested part another size.
   const { member } = await fresh();
   const small = member(SMALL); red(small);
-  shim.publish(setOf(), 'CURRENT');
-  const { lines } = await run('keep');
-  const broke = lines.filter((l) => l.includes('merged into') && l.includes('and removed'));
-  ok(broke.length === 1 && broke[0].includes(SMALL_CUR), `published/not breaking: the kept variant is not listed as removed, and the merged one is (${broke.join(' | ')})`);
+  const nested = below(small).filter((n) => n.type === 'INSTANCE') as any[];
+  onSave = () => { small.resize(small.width + 7, small.height); for (const i of nested) { i.name = 'size=medium'; i.fills = []; } };
+  await run('overwrite');
+  ok(nested.length > 0 && merges(small), 'overwrite/redrawn since: what an earlier set of the run redraws in it is no edit, and Overwrite merges it');
 }
 {
-  const { member, placed } = await fresh();
-  const small = member(SMALL); red(small);
-  const real = page.appendChild;
-  page.appendChild = () => { throw new Error('in appendChild: the host refused'); };
-  const { res } = await run('keep');
-  page.appendChild = real;
-  ok(String(res?.headline).includes('stopped') && !small.removed && setOf().children.includes(small) && isRed(small) && small.name === SMALL && placed.mainComponent === small, `refused/left: where Figma refuses the move, the update stops and the variant is as it was (${res?.headline})`);
-  const again = await run('keep');
-  ok(wrote(again.res) && here(small) && isRed(small) && clean(), `refused/next run: the next run keeps it and finishes the set (${again.res?.headline})`);
+  const { member } = await fresh();
+  const small = member(SMALL); small.annotations = [{ label: 'Ask' }];
+  const check = await send({ type: 'update-check-request', defs: ['nav-item'] }, ['update-check']);
+  small.annotations = [{ label: 'Ask first' }];
+  const res = await send({ type: 'update-sets', defs: ['nav-item'], previewHash: check.previewHash, handEdits: 'overwrite' }, ['component-update-result']);
+  ok(!small.removed && String(res?.headline).startsWith('✗'), `overwrite/noted since: its note rewritten between the check and the click, the update is refused and asks for a new check (${res?.headline})`);
 }
 
 console.log('a run that writes what the set nests first, as Update file does');
@@ -471,35 +386,18 @@ const runOf = async (defs: string[], handEdits = 'keep'): Promise<{ check: any; 
   const res = await send({ type: 'update-sets', defs, previewHash: check?.previewHash, handEdits }, ['component-update-result']);
   return { check, res, lines: res?.lines ?? [] };
 };
-const loose = (): string[] => page.children.map((n) => String(n.name)).filter((n) => n.includes('(edited)'));
-for (const [row, runs] of [['whole run', [CHAIN]], ['split run', [['icon'], ['focus-ring', 'link'], ['nav-item']]]] as [string, string[][]][]) {
+const RUNS: [string, string[][]][] = [['whole run', [CHAIN]], ['split run', [['icon'], ['focus-ring', 'link'], ['nav-item']]]];
+for (const [how, runs] of RUNS) for (const edited of [false, true]) {
   const { nav, links } = await chain();
-  const small = nav(SMALL), current = nav(SMALL_CUR); red(small);
-  const lines: string[] = [];
-  for (const defs of runs) lines.push(...(await runOf(defs)).lines);
-  ok(links.length === 2 && links.every((m) => m.removed === true) && lines.some((l) => l.startsWith('link: ') && l.includes('2 merged into another member')),
-    `${row}/link: no Link variant was edited, only the icon they nest was renamed first, and both current-page ones merge (${links.filter((m) => m.removed).length} of ${links.length}; ${loose().join(' | ')})`);
-  ok(current.removed === true && loose().join() === `nav-item ${SMALL} (edited)` && here(small) && isRed(small),
-    `${row}/nav item: the untouched one merges beside the red one, which alone moves out, though the Link both nest was redrawn first (${loose().join(' | ')})`);
+  const small = nav(SMALL), current = nav(SMALL_CUR); if (edited) red(small);
+  let last: any;
+  for (const defs of runs) last = await runOf(defs);
+  ok(links.length === 2 && links.every((m) => m.removed === true), `${how}/link: no Link variant was edited, only the icon they nest was renamed first, and both current-page ones merge${edited ? ', beside a nav item that waits' : ''}`);
+  ok(edited ? !small.removed && !current.removed && last.lines.some((l: string) => l.startsWith('nav-item: not updated.') && l.includes(SMALL) && !l.includes(SMALL_CUR)) : small.removed === true && current.removed === true,
+    `${how}/nav item: ${edited ? 'with one red, the set waits and names that one alone' : 'both small ones merge'}, though the Link they nest was redrawn first (${last.lines.find((l: string) => l.startsWith('nav-item: '))})`);
 }
 {
-  const { nav } = await chain();
-  const small = nav(SMALL), current = nav(SMALL_CUR);
-  below(small).filter((n) => n.name === 'link').forEach((n: any) => n.editInside('label', { fontName: { family: 'Inter', style: 'Bold' }, fontWeight: 700 }));
-  const { check } = await runOf(CHAIN);
-  ok(String(check?.sets?.find((s: any) => s.def === 'nav-item')?.rebuilds).includes(SMALL) && here(small) && current.removed === true, `inside/bold: a label made bold inside the nested Link is named by the check, and its variant kept (${loose().join(' | ')})`);
-}
-{
-  const { nav } = await chain();
-  const small = nav(SMALL), current = nav(SMALL_CUR);
-  // An icon's color is set inside the instance by Prism3 too, on every variant alike: the same is no edit, another color is.
-  const BLUE = { ...RED, color: { r: 0, g: 0, b: 1 } };
-  for (const m of [small, current, nav(MED), nav('selection=selected, size=medium')]) below(m).filter((n) => n.name === 'link').forEach((n: any) => n.editInside('label', { fills: [m === small ? RED : BLUE] }));
-  await runOf(CHAIN);
-  ok(here(small) && current.removed === true, `inside/color: a color inside the nested Link that only one size has keeps it, and one both have does not (${loose().join(' | ')})`);
-}
-{
-  // Prism3 colors the arrow inside every Link by a variable, so both variants list a color there.
+  // Set inside a nested component: Prism3 colors the arrow inside every Link by a variable, so both variants list a color there.
   const VAR = (id: string) => ({ ...RED, boundVariables: { color: { id } } });
   const icon = (m: any, paint: unknown): void => below(m).filter((n) => n.name === 'trailingVisual').forEach((n: any) => n.editInside('Vector', { fills: [paint] }));
   const says: string[] = [];
@@ -507,74 +405,106 @@ for (const [row, runs] of [['whole run', [CHAIN]], ['split run', [['icon'], ['fo
     const { links } = await chain();
     const [cur] = links, stays = cur.parent.children.find((m: any) => m.name === String(cur.name).replace('selection=selected', 'selection=unselected'));
     icon(cur, mine); icon(stays, twins);
-    const { check, lines } = await runOf(CHAIN);
-    const named = String(check?.sets?.find((x: any) => x.def === 'link')?.rebuilds).includes(String(cur.name).replace(' (edited)', '').replace('link ', ''));
-    says.push(cur.removed ? 'merged' : here(cur) ? `moved${named ? ', named' : ''}` : `held${named && lines.some((l) => l.startsWith('link: not updated')) ? ', named' : ''}`);
+    const r = await runOf(CHAIN);
+    says.push(cur.removed ? 'merges' : row(r, 'link').includes(cur.name) ? 'waits' : 'not named');
   }
-  ok(says.join('; ') === 'merged; moved, named; merged; held, named', `inside/recolored: a current-page Link's arrow in the same variable merges; in a color of its own it is kept; where the one that stays was recolored it merges; in another variable no one can say, and the set is left (${says.join('; ')})`);
+  ok(says.join() === 'merges,waits,merges,waits', `inside/recolored: an arrow in the same variable merges; in a color of its own the set waits; where the one that stays was recolored it merges; in another variable no one can say, and the set waits (${says.join()})`);
+  const { nav } = await chain();
+  const small = nav(SMALL);
+  below(small).filter((n) => n.name === 'link').forEach((n: any) => n.editInside('label', { fontName: { family: 'Inter', style: 'Bold' }, fontWeight: 700 }));
+  const r = await runOf(CHAIN);
+  ok(!small.removed && row(r).includes(SMALL) && !row(r).includes(SMALL_CUR), `inside/bold: a label made bold inside the nested Link makes the set wait, with that variant named (${row(r)})`);
+}
+
+console.log('what Figma itself puts on every layer');
+{
+  // The two live failures: untouched variants read as edited. The stand-in gives most of these fields no value at all, so here
+  // each one in turn holds a value no build wrote, or can't be read, on every variant of both sets, as a real file's may.
+  const some = [1], HOST: [string, unknown][] = [['annotations', some], ['devStatus', { type: 'X' }], ['exportSettings', some], ['locked', true], ['isMask', true], ['layoutGrids', some], ['explicitVariableModes', { a: '1' }], ['cornerSmoothing', 0.6], ['dashPattern', some],
+    ['fillStyleId', 'S:x'], ['strokeStyleId', 'S:x'], ['variableWidthStrokeProperties', { widthProfile: 'UNIFORM' }], ['itemReverseZIndex', true], ['animations', { a: 1 }], ['animationStyles', some], ['hyperlink', { type: 'X' }], ['openTypeFeatures', { CALT: true }],
+    ['blendMode', 'OTHER'], ['strokeCap', 'OTHER'], ['strokeJoin', 'OTHER'], ['counterAxisAlignContent', 'OTHER'], ['textTruncation', 'OTHER'], ['leadingTrim', 'OTHER'], ['relativeTransform', [[-1, 0, 3], [0, 1, 4]]], ['rotation', 5], ['complexStrokeProperties', { type: 'BRUSH' }]];
+  const { links } = await chain();
+  // Link's current-page variants held a bar, a layer the ones that stay don't have.
+  for (const m of links) { const bar = shim.createFrame(); bar.name = 'bar'; m.appendChild(bar); await writeBaseline(m); }
+  const sets = [setOf(), links[0].parent] as any[];
+  red(sets[0].children.find((m: any) => m.name === SMALL));
+  const oddly = async (nodes: any[], fields: [string, unknown][], unread: boolean): Promise<string> => {
+    const were = nodes.map((n) => fields.map(([f]) => Object.getOwnPropertyDescriptor(n, f)));
+    for (const n of nodes) for (const [f, value] of fields) Object.defineProperty(n, f, unread ? { configurable: true, get: () => { throw new Error(`in get_${f}: refused`); } } : { configurable: true, writable: true, value });
+    const r = { check: await send({ type: 'update-check-request', defs: CHAIN }, ['update-check']) };
+    nodes.forEach((n, i) => fields.forEach(([f], k) => { if (were[i][k]) Object.defineProperty(n, f, were[i][k]!); else delete n[f]; }));
+    return `${/merges away (\d+)/.exec(row(r, 'link'))?.[1] ?? 0} Link, ${/merges away (\d+)/.exec(row(r))?.[1] ?? 0} nav`;
+  };
+  const all = sets.flatMap((s) => s.children.flatMap((m: any) => [m, ...below(m)])), ONE = { bar: below(links[0]).find((n) => n.name === 'bar'), variant: links[0], nested: below(links[0]).find((n) => n.type === 'INSTANCE') };
+  for (const [where, nodes] of [['every layer', all], ['every variant', all.filter((n) => n.type === 'COMPONENT')], ['every nested component', all.filter((n) => n.type === 'INSTANCE')]] as [string, any[]][]) {
+    const got = [await oddly(nodes, HOST, false), await oddly(nodes, HOST, true)];
+    ok(HOST.length === 26 && got.every((x) => x === '0 Link, 1 nav'), `host's own/${where}: 26 fields set there, or unreadable, name no Link, and of the nav items only the red one (${got.join('; ')})`);
+  }
+  const wrong: string[] = [];
+  let asked = 0;
+  for (const one of HOST) for (const [name, unread] of [['bar', false], ['variant', false], ['nested', false], ['variant', true]] as const) {
+    asked++;
+    const got = await oddly([ONE[name]], [one], unread);
+    if (got !== '1 Link, 1 nav') wrong.push(`${one[0]}${unread ? ' unread' : ''} on one ${name}: ${got}`);
+  }
+  ok(asked === 104 && !wrong.length, `host's own/one: each of them on one variant alone, on what it nests or on the bar only it has, makes its set wait (${wrong.slice(0, 3).join('; ') || 'all wait'}; ${wrong.length} wrong)`);
 }
 {
-  // A page's instance, its name typed over the nested Link's label, on the variant that is kept.
-  const { nav } = await chain();
-  const small = nav(SMALL); red(small);
-  const inst = place(small, screens), nested = below(small).find((n) => n.name === 'link') as any;
-  const key = Object.keys(nested.componentProperties).find((k) => k.startsWith('label'))!;
-  inst.children = [{ name: 'link', type: 'INSTANCE', parent: inst, componentProperties: { ...nested.componentProperties, [key]: { type: 'TEXT', value: 'Typed by me' } }, getMainComponentAsync: async () => nested.mainComponent }];
-  const { lines } = await runOf(CHAIN);
-  ok(here(small) && inst.mainComponent === small && inst.children[0].componentProperties[key].value === 'Typed by me' && !lines.some((l) => l.includes('has no "label" property')), `kept/label line: an instance that stays on the kept variant keeps its text, and no line says the update failed to move it (${lines.filter((l) => l.includes('label')).join(' | ')})`);
+  // The same through a whole run, whose read before the write moved out 64 untouched variants in the first live failure.
+  const { nav, links } = await chain();
+  const small = nav(SMALL), current = nav(SMALL_CUR);
+  for (const m of [...setOf().children, ...links[0].parent.children] as any[]) for (const n of [m, ...below(m)] as any[]) {
+    Object.defineProperty(n, 'strokeCap', { configurable: true, writable: true, value: 'OTHER' });
+    Object.defineProperty(n, 'animations', { configurable: true, get: () => { throw new Error('in get_animations: refused'); } });
+  }
+  await runOf(CHAIN);
+  ok(links.every((m) => m.removed === true) && small.removed === true && current.removed === true, "host's own/whole run: with one field set and one unreadable on every layer, every untouched variant still merges");
 }
 
 console.log('an edit on the variant that stays');
 {
-  const EDITS: [string, (m: any) => void][] = [['a red fill', red], ['a layer', (m) => { const f = shim.createFrame(); f.name = 'my note'; m.appendChild(f); }], ['half opacity', (m) => { m.opacity = 0.5; }], ['red text', (m) => red(below(m).find((n) => n.type === 'TEXT'))]];
+  const EDITS: [string, (m: any) => void][] = [['a red fill', red], ['a layer', note], ['half opacity', (m) => { m.opacity = 0.5; }], ['red text', redText]];
   const wrong: string[] = [];
   for (const [name, edit] of EDITS) for (const both of [false, true]) {
     const { member } = await fresh();
-    const small = member(SMALL), med = member(MED); edit(med); if (both) red(small);
-    const { check } = await run('keep');
-    const line = String(check?.sets?.[0]?.rebuilds);
-    if (both ? !here(small) || !line.includes(SMALL) : small.removed !== true || line.includes('size=small') || loose().length) wrong.push(`${name}${both ? ', and the small one red' : ''}`);
+    const small = member(SMALL); edit(member(MED)); if (both) red(small);
+    const r = await run('keep');
+    if (both ? small.removed || !row(r).includes(SMALL) : !merges(small) || row(r).includes(WAITS)) wrong.push(`${name}${both ? ', and the small one red' : ''}`);
   }
-  ok(!wrong.length, `stays edited/merged: each of 4 edits on the medium one leaves the untouched small one to merge, and a small one red as well is kept (wrong: ${wrong.join('; ') || 'none'})`);
+  ok(!wrong.length, `stays edited/merged: each of 4 edits on the medium one leaves the untouched small one to merge, and with the small one red as well the set waits (wrong: ${wrong.join('; ') || 'none'})`);
 }
+const prop = (m: any, name: string, value: unknown): void => { const l = below(m).find((n) => n.name === 'link') as any; l.setProperties({ [Object.keys(l.componentProperties).find((k) => k.startsWith(name))!]: value }); };
 {
   // The nested Link of the medium one switched by hand, in a run that redraws every Link first, and in the run after one that did.
   const out: string[] = [];
-  for (const runs of [[CHAIN], [['icon'], ['focus-ring', 'link'], ['nav-item']]]) {
+  for (const [, runs] of RUNS) {
     const { nav } = await chain();
-    const small = nav(SMALL), link = below(nav(MED)).find((n) => n.name === 'link') as any;
-    link.setProperties({ [Object.keys(link.componentProperties).find((k) => k.startsWith('trailing icon'))!]: true });
+    const small = nav(SMALL); prop(nav(MED), 'trailing icon', true);
     for (const defs of runs) await runOf(defs);
-    out.push(small.removed ? 'merged' : setOf().children.includes(small) ? 'left in the set' : 'moved out');
+    out.push(small.removed ? 'merges' : 'waits');
   }
-  ok(out.join('; ') === 'merged; left in the set', `stays edited/nested: an edit in the medium one's nested Link never moves the untouched small one out: it merges, or, once an earlier run has redrawn both, the set is left (${out.join('; ')})`);
+  ok(out.join() === 'merges,waits', `stays edited/nested: an edit in the medium one's nested Link leaves the small one to merge, or, once an earlier run has redrawn both and no one can say, the set waits (${out.join()})`);
 }
-
 {
   // Accepted before #5862, so the small one's record holds its red as built, and then the medium one edited too.
   const BLUE = { ...RED, color: { r: 0, g: 0, b: 1 } };
-  // A record as #5266 found them: no digest of each field, so only a layer's whole hash can answer.
-  const dated = (m: any): void => { const { fields: _f, fv: _v, ...b } = JSON.parse(m.getSharedPluginData('prism3', 'memberAsBuilt')); m.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify(b)); };
   const EDITS: [string, (m: any) => void][] = [['half opacity', (m) => { m.opacity = 0.5; }], ['blue', (m) => { m.fills = [BLUE]; }], ['half opacity and a corner radius', (m) => { m.opacity = 0.5; m.cornerRadius = 21; }]];
   const lost: string[] = [], held: string[] = [];
   for (const [name, edit] of EDITS) for (const old of [false, true]) for (const accepted of [true, false]) {
-    if (old && !accepted && name.includes('radius')) continue; // no digest, and its whole hash moved: held, as `lost` has it
-    const { member, placed } = await fresh();
-    const small = member(SMALL), med = member(MED), row = `${name}${old ? ', an old record' : ''}`;
+    if (old && !accepted && name.includes('radius')) continue; // no digest, and its whole hash moved: it waits, as `lost` has it
+    const { member } = await fresh();
+    const small = member(SMALL), med = member(MED), at = `${name}${old ? ', an old record' : ''}`;
     if (accepted) { red(small); await writeBaseline(small); }
     if (old) { dated(small); dated(med); }
     edit(med);
-    const { check, lines } = await run('keep');
-    if (!accepted) { if (small.removed !== true) held.push(row); continue; }
-    if (small.removed || !isRed(small) || placed.mainComponent !== small || !String(check?.sets?.[0]?.rebuilds).includes(SMALL) || !lines.some((l) => l.includes(SMALL))) lost.push(row);
+    const r = await run('keep');
+    if (accepted ? small.removed || !row(r).includes(SMALL) : small.removed !== true) (accepted ? lost : held).push(at);
   }
-  ok(!lost.length, `accepted earlier, both edited/kept: a red accepted with no mark is never merged away because the medium one was edited too, and the check and the result name it (lost: ${lost.join('; ') || 'none'})`);
-  ok(!held.length, `accepted earlier, both edited/merged: with nothing on the small one, the same edits on the medium one still leave it to merge (kept: ${held.join('; ') || 'none'})`);
+  ok(!lost.length, `accepted earlier, both edited/waits: a red accepted with no mark is never merged away because the medium one was edited too (lost: ${lost.join('; ') || 'none'})`);
+  ok(!held.length, `accepted earlier, both edited/merged: with nothing on the small one, the same edits on the medium one leave it to merge (kept: ${held.join('; ') || 'none'})`);
 }
 {
   // The medium one's nested Link edited before the check, and the small one's while the version saves.
-  const prop = (m: any, name: string, value: unknown): void => { const l = below(m).find((n) => n.name === 'link') as any; l.setProperties({ [Object.keys(l.componentProperties).find((k) => k.startsWith(name))!]: value }); };
-  const says = (m: any): string => JSON.stringify((below(m).find((n) => n.name === 'link') as any).componentProperties);
   const out: string[] = [];
   for (const how of ['keep', 'overwrite']) {
     const { nav } = await chain();
@@ -583,80 +513,9 @@ console.log('an edit on the variant that stays');
     if (how === 'overwrite') red(small);
     onSave = () => prop(small, 'label', 'Typed by me');
     const { lines } = await runOf(CHAIN, how);
-    out.push(here(small) && says(small).includes('Typed by me') && lines.some((l) => l.includes(`"${small.name}"`)) ? 'kept' : 'lost');
+    out.push(!small.removed && lines.some((l) => l.startsWith('nav-item: not updated.') && l.includes(SMALL)) ? 'waits' : 'lost');
   }
-  ok(out.join() === 'kept,kept', `during/nested: a label typed in its nested Link once the run began is kept and named, with the medium one's Link edited too, and with Overwrite where the check listed another edit on it (${out.join()})`);
-}
-
-console.log('a run that stops after the move, and the next one');
-{
-  const { member, placed } = await fresh();
-  const small = member(SMALL), med = member(MED), was = med.name; red(small);
-  let refuse = true;
-  Object.defineProperty(med, 'name', { configurable: true, get: () => was, set: () => { if (refuse) throw new Error('in set_name: the host refused'); } });
-  const { res, lines } = await run('keep');
-  ok(String(res?.headline).includes('stopped') && here(small) && isRed(small) && placed.mainComponent === small && lines.some((l) => l.includes('moved out of the set and kept') && l.includes(`"${small.name}"`)),
-    `stopped/named: where Figma refuses a write after the move, the result still names the variant that left (${res?.headline}; ${lines.find((l) => l.includes('moved out'))})`);
-  refuse = false;
-  Object.defineProperty(med, 'name', { configurable: true, writable: true, enumerable: true, value: was });
-  const name = small.name, again = await run('overwrite');
-  ok(wrote(again.res) && here(small) && isRed(small) && small.name === name && placed.mainComponent === small && clean(), `stopped/next run: the next run finishes the set and leaves that variant alone, even with Overwrite (${again.res?.headline}; ${inSet().length})`);
-}
-{
-  const { member } = await fresh();
-  const small = member(SMALL); red(small);
-  Object.defineProperty(small, 'name', { configurable: true, get: () => SMALL, set: () => { throw new Error('in set_name: the host refused'); } });
-  const { lines } = await run('keep');
-  ok(here(small) && isRed(small) && !small.getSharedPluginData('prism3', 'memberStamp') && clean() && lines.some((l) => l.includes('moved out of the set and kept') && l.includes(`"${SMALL}"`)), `moved/unnamed: where Figma refuses its new name, it is still out, kept and named as it is (${lines.find((l) => l.includes('moved out'))})`);
-}
-
-console.log('a variant nothing can check');
-/** A record upgraded from an earlier format says which parts it couldn't prove. */
-const unprovenAt = (m: any, path: string): void => m.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify({ ...JSON.parse(m.getSharedPluginData('prism3', 'memberAsBuilt')), unproven: [path] }));
-{
-  const { member } = await fresh();
-  const small = member(SMALL); unprovenAt(small, 'content/leadingVisual');
-  const { res } = await run('keep');
-  ok(wrote(res) && small.removed === true && clean(), `upgraded/merged: a nested part its record couldn't prove is no doubt where the variant that stays has it the same (${res?.headline})`);
-}
-for (const [row, spoil] of [['no record', (m: any) => m.setSharedPluginData('prism3', 'memberAsBuilt', '')], ['accepted', (m: any) => markUnproven(m)], ['a stopped update', async (m: any) => { m.setSharedPluginData('prism3', 'memberUpdating', '[]'); m.cornerRadius = 21; await leaveMember(m); }]] as [string, (m: any) => unknown][]) {
-  const { member, placed } = await fresh();
-  const small = member(SMALL), was = inSet().join(); await spoil(small);
-  const { check, res, lines } = await run('keep');
-  const same = inSet().join() === was && placed.mainComponent === small && !loose().length;
-  ok(same && String(check?.sets?.[0]?.rebuilds).includes(SMALL) && String(res?.headline).startsWith('✗') && lines.some((l) => l.includes("can't check for hand edits") && l.includes(SMALL)),
-    `held/${row}: the set is left exactly as it is, and the check and the result both name the variant (${res?.headline}; ${lines[0]})`);
-  const over = await run('overwrite');
-  ok(wrote(over.res) && small.removed === true && clean(), `held/${row}, overwrite: with Overwrite it merges and the set is updated (${over.res?.headline})`);
-}
-
-console.log('a kept variant\'s own properties');
-{
-  // Figma: a variant's properties are its set's, so out of the set it has none, and its layers' links are gone.
-  const { member } = await fresh();
-  const small = member(SMALL), text = below(small).filter((n) => n.type === 'TEXT' && (n as any).componentPropertyReferences?.characters) as any[];
-  const key = text[0].componentPropertyReferences.characters as string, inst = place(small, screens);
-  inst.componentProperties = { [key]: { type: 'TEXT', value: 'Reports' } };
-  const given: Record<string, unknown>[] = []; inst.setProperties = (v: Record<string, unknown>) => { given.push(v); };
-  red(small);
-  const real = page.appendChild;
-  page.appendChild = function (this: typeof page, c: Node) {
-    const out = (c as any).parent?.type === 'COMPONENT_SET';
-    real.call(this, c);
-    if (!out) return;
-    const defs: Record<string, unknown> = {};
-    for (const n of [c, ...below(c)]) if ((n as any).componentPropertyReferences) {
-      let refs: Record<string, string> | null = null;
-      Object.defineProperty(n, 'componentPropertyReferences', { configurable: true, get: () => refs, set: (v) => { if (Object.values(v ?? {}).some((k) => !(String(k) in defs))) throw new Error('Could not find a component property'); refs = v; } });
-    }
-    Object.defineProperty(c, 'componentPropertyDefinitions', { configurable: true, get: () => defs });
-    (c as any).addComponentProperty = (name: string, type: string, defaultValue: unknown) => { const id = `${name}#9:${Object.keys(defs).length}`; defs[id] = { type, defaultValue }; return id; };
-  };
-  await run('keep');
-  page.appendChild = real;
-  const defs = Object.keys(small.componentPropertyDefinitions), label = defs.find((k) => k.startsWith('label#'));
-  ok(here(small) && !!label && text.every((t) => t.componentPropertyReferences?.characters === label) && defs.length === new Set(defs.map((k) => k.split('#')[0])).size && given.some((v) => v[label!] === 'Reports'),
-    `kept/properties: out of the set it has its label property again, linked to its text, and an instance its own value (${defs.join(', ')}; ${JSON.stringify(given)})`);
+  ok(out.join() === 'waits,waits', `during/nested: a label typed in its nested Link once the run began makes the set wait, with the medium one's Link edited too, and with Overwrite where the check listed another edit on it (${out.join()})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
