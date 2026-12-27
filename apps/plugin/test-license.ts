@@ -12,14 +12,15 @@
  *
  * MUTATIONS, each failing by name: a `license` field dropped, or changed to MIT → "package/<path>"; the Tabler row dropped
  * from NOTICE.md → "notice/apps/studio/src/shell/icons/LICENSE-Tabler.txt"; the jszip row dropped → "bundled/jszip"; "All
- * rights reserved" dropped from LICENSE → "license/says so".
+ * rights reserved" dropped from LICENSE → "license/says so"; an npm import added to `packages/engine/color.ts` → "bundled/" and
+ * the package's name; the row for the v6 design page's fonts and icons dropped → "font/" and that page's path.
  *
  * That the built Studio and plugin carry the font and Tabler notices is the build's own check (`[license]`,
  * `apps/studio/chrome/esbuild-plugin.mjs`). Whether an owner's terms are met is for a person: this can't read them.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -53,13 +54,32 @@ for (const f of packages.filter((p) => p !== NOT_OURS)) {
 const terms = tracked.filter((f) => /(^|\/)(LICEN[CS]E|NOTICE|COPYING|OFL)([-.][^/]*)?$/i.test(f) && !/\.[mc]?[jt]sx?$/.test(f) && f !== 'LICENSE' && f !== 'NOTICE.md');
 ok(terms.length >= 6, `notice/found the license files of others (${terms.length})`);
 for (const f of terms) ok(notice.includes(`\`${f}\``), `notice/${f} is listed in NOTICE.md`);
-for (const [, f] of notice.matchAll(/`((?:apps|packages|docs)\/[^`]+)`/g)) if (!f.includes('/dist/')) ok(existsSync(join(REPO, f)), `notice/NOTICE.md names ${f}, which exists`);
+for (const [, f] of notice.matchAll(/`((?:apps|packages|docs|licenses)\/[^`]+)`/g)) ok(existsSync(join(REPO, f)), `notice/NOTICE.md names ${f}, which exists`);
+
+/** A font held whole inside a page: its file name says nothing, so it is found by its bytes. */
+const holdsFont = tracked.filter((f) => /\.(html|css|svg)$/.test(f) && /data:(font|application)\/[\w.+-]*(woff2?|ttf|otf|opentype|truetype)[^,]{0,40};base64,[\w+/]{1000}/.test(read(f)));
+ok(holdsFont.length >= 2, `font/found the pages with a font inside (${holdsFont.length})`);
+for (const f of holdsFont) ok(notice.includes(`\`${f}\``), `font/${f} is listed in NOTICE.md`);
 
 /** npm packages the products bundle: what each one declares, and what its source imports that isn't Prism3's. */
 const bundled = new Set<string>();
 for (const f of packages.filter((p) => /^(apps|packages)\/[^/]+\/package\.json$/.test(p))) for (const d of Object.keys(JSON.parse(read(f)).dependencies ?? {})) bundled.add(d);
-for (const f of tracked.filter((p) => /^apps\/[^/]+\/src\/.*\.tsx?$/.test(p)))
-  for (const { fileName: from } of ts.preProcessFile(read(f), true, true).importedFiles) if (!/^(\.|@prism3\/|p3:|node:)/.test(from)) bundled.add(from.split('/').slice(0, from.startsWith('@') ? 2 : 1).join('/'));
+// The engine is in every bundle, so its source is read too: every file the entries the surfaces bundle lead to.
+const importsOf = (f: string): string[] => ts.preProcessFile(read(f), true, true).importedFiles.map((i) => i.fileName);
+const files = new Set(tracked);
+const engine = new Set<string>();
+const follow = (f: string): void => {
+  if (engine.has(f)) return;
+  engine.add(f);
+  for (const from of importsOf(f).filter((i) => i.startsWith('.'))) {
+    const at = posix.join(posix.dirname(f), from), to = [at, `${at}.ts`, `${at}/index.ts`].find((p) => files.has(p));
+    if (to?.endsWith('.ts')) follow(to);
+  }
+};
+for (const entry of ['index.ts', 'index-components.ts', 'index-figma.ts']) follow(`packages/engine/${entry}`);
+ok(engine.size >= 100 && engine.has('packages/engine/color.ts') && engine.has('packages/engine/components/button.ts'), `bundled/reads the engine's own source, color.ts and Button's among it (${engine.size} files)`);
+for (const f of [...tracked.filter((p) => /^apps\/[^/]+\/src\/.*\.tsx?$/.test(p)), ...engine])
+  for (const from of importsOf(f)) if (!/^(\.|@prism3\/|p3:|node:)/.test(from)) bundled.add(from.split('/').slice(0, from.startsWith('@') ? 2 : 1).join('/'));
 ok(bundled.has('jszip'), `bundled/found them (${[...bundled].join(', ')})`);
 for (const d of bundled) ok(notice.includes(`\`${d}\``), `bundled/${d} is listed in NOTICE.md`);
 
