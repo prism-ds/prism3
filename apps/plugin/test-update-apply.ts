@@ -7488,7 +7488,7 @@ section('icons — a set built with inline glyphs updates to icon instances, as 
 const OLD_TEXT: Record<string, string> = { small: 'type.body.sm.default', medium: 'type.body.md.default', large: 'type.body.lg.default' };
 const OLD_BOX: Record<string, string> = { small: 'control.size.sm.line-box', medium: 'control.size.md.line-box', large: 'control.size.lg.line-box' };
 const before3153 = (now: ComponentDef): ComponentDef => {
-  const tokens = Object.fromEntries(Object.entries(now.tokens).filter(([k]) => !/label-inset|description|indicator/.test(k)));
+  const tokens = Object.fromEntries(Object.entries(now.tokens).filter(([k]) => !/label-inset|help-text|indicator/.test(k)));
   for (const size of Object.keys(OLD_TEXT)) {
     if (tokens[`size.${size}.text`]) tokens[`size.${size}.text`] = OLD_TEXT[size];
     if (tokens[`size.${size}.control-box`]) tokens[`size.${size}.control-box`] = OLD_BOX[size];
@@ -7499,8 +7499,8 @@ const before3153 = (now: ComponentDef): ComponentDef => {
   parts.controlCell = { ...cell, height: 'size.{size}.control-box', layout: { ...cell.layout!, sizing: { ...cell.layout!.sizing, y: 'fixed' } } };
   parts.content = { ...parts.content, children: parts.content.children!.map((c) => (c === 'textStack' ? 'label' : c)) };
   const fp = now.figmaProperties!;
-  const { description: _dt, ...texts } = fp.texts ?? {};
-  const { description: _db, ...booleans } = fp.booleans ?? {};
+  const { helpText: _dt, ...texts } = fp.texts ?? {};
+  const { helpText: _db, ...booleans } = fp.booleans ?? {};
   return { ...now, tokens, anatomy: { ...a, parts }, figmaProperties: { ...fp, texts, booleans } } as ComponentDef;
 };
 
@@ -7629,8 +7629,8 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
   ok(shape.length === 0, `${ROW} rows3153/structure: every member but the skipped one: content holds [controlCell, textStack], the text column [label, description], the description hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(childNamed(m, 'content')).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   {
     const defs = w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>;
-    const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k));
-    const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k));
+    const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^help#/.test(k));
+    const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ help text#/.test(k));
     ok(!!bool && bool[1].defaultValue === false && !!text, `${ROW} rows3153/description: the set gains a description boolean, off by default, and its text property (${JSON.stringify(Object.keys(defs))})`);
   }
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
@@ -7653,7 +7653,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
   const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
   const old = {
-    ...def, paintKeys: undefined, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))), gap: GAP_WAS },
+    ...def, paintKeys: undefined, tokens: { ...Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/help-text|indicator/.test(k))), gap: GAP_WAS },
     anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
   } as unknown as ComponentDef;
   const newPlans = plansOf(GROUP);
@@ -7693,7 +7693,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   });
   ok(shape.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
-  ok(props.some(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k) && d.defaultValue === false) && props.some(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k)),
+  ok(props.some(([k, d]) => d.type === 'BOOLEAN' && /^help#/.test(k) && d.defaultValue === false) && props.some(([k, d]) => d.type === 'TEXT' && /^↳ help text#/.test(k)),
     `${GROUP} #${ISSUE} groups${ISSUE}/property: the set gains the description switch, off, and its text (${JSON.stringify(props.map(([k]) => k))})`);
   const post = (await previewUpdate(w.host, [{ def: GROUP, plans: newPlans }])).sets[0];
   ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `${GROUP} #${ISSUE} groups${ISSUE}/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
@@ -7707,7 +7707,7 @@ for (const [GROUP, ISSUE, MEMBERS, GAP_WAS] of [['checkbox-group', '5843', 6, 's
   const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
   const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
   const old = {
-    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/help-text|indicator/.test(k))),
     anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
   } as unknown as ComponentDef;
   const newPlans = plansOf(ID);
@@ -7795,11 +7795,11 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   const { textStack: _t, description: _d, ...restParts } = a.parts;
   const { gap: rowGap, ...rowRest } = a.parts.row;
   const fp = def.figmaProperties!;
-  const { description: _dt, ...texts } = fp.texts ?? {};
-  const { description: _db, ...booleans } = fp.booleans ?? {};
+  const { helpText: _dt, ...texts } = fp.texts ?? {};
+  const { helpText: _db, ...booleans } = fp.booleans ?? {};
   const old = {
     ...def,
-    tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/help-text|indicator/.test(k))),
     anatomy: { ...a, parts: {
       ...restParts,
       row: { ...rowRest, layout: { ...rowRest.layout!, justify: 'start' }, children: ['content'] },
@@ -7855,8 +7855,8 @@ section('switch row — a set built before #5435 (owner decision A) takes the sp
   });
   ok(shape.length === 0, `switch5435/structure: every member's row holds [textStack, controlCell], centered and space-between, the text column [label, description], the description hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: ${String(m.primaryAxisAlignItems)} [${kids(m).join(', ')}]`).join('; ') || `all ${MEMBERS}`})`);
   const defs = w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>;
-  const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k));
-  const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k));
+  const bool = Object.entries(defs).find(([k, d]) => d.type === 'BOOLEAN' && /^help#/.test(k));
+  const text = Object.entries(defs).find(([k, d]) => d.type === 'TEXT' && /^↳ help text#/.test(k));
   ok(!!bool && bool[1].defaultValue === false && !!text, `switch5435/description: the set gains a description boolean, off by default, and its text property (${JSON.stringify(Object.keys(defs))})`);
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
   ok(post.counts.current === MEMBERS && post.handEdits.length === 0, `switch5435/current: the next dry run reads all ${MEMBERS} current (${JSON.stringify(post.counts)})`);
