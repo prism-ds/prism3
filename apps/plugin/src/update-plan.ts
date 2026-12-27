@@ -154,7 +154,7 @@ export type HostMember = {
   upgraded?: string[];
   /** #5556 — whether a person's work is on it that its record doesn't hold (`theirsOn`), read when asked, since only a
    *  turned-off size asks; and one whose record can't show an edit (`recordKeeps`). */
-  theirs?: (into?: unknown) => boolean; unproven?: true; /** #5896 — the variant itself, for the one that would merge into it. */ live?: unknown;
+  theirs?: (into?: unknown) => boolean; unproven?: true; /** #5896 — the variant itself, for the one that would merge into it. */ live?: () => unknown;
   /** #5896 — everything on it as it is read (`faceMark`), asked only of a merging variant that holds an edit. */
   face?: () => string;
   /** #5896 — what is set on the layers inside its nested components (`setInside`), asked only of a merging variant and the
@@ -849,7 +849,7 @@ const ownWork = (m: HostMember, into: HostMember, other: readonly string[] = [])
   const e = m.baseline && baselineDiff(m.baseline, baselineOf(m.snap));
   const paths = (e?.changed ?? []).filter((p) => !sameNested(a.get(p), b.get(p)) && !(a.get(p)?.type === 'INSTANCE' && other.includes(p)));
   if (e) paths.push(...e.added, ...e.removed);
-  if (m.theirs?.(into.live) || insideOnly(m, into)) paths.push('.');
+  if (m.theirs?.(into.live?.()) || insideOnly(m, into)) paths.push('.');
   // The other one's edit explains a difference only where its record shows it was built looking as this one does. This one's
   // record can't be asked: an edit accepted before #5862 is in it as built, with no mark.
   paths.push(...unlikeTwin(m, into).filter((p) => !(e && !e.changed.includes(p) && there?.has(p) && builtWith(into.baseline!, p, lookingLike(b.get(p), a.get(p)!), LOOK))));
@@ -915,7 +915,7 @@ const logCauses = (set: string, member: string, stored: Baseline, now: Baseline,
 /** #5896: the same for a variant that keeps its set from merging it: twice in a real file nothing could say which field did. */
 const logMerging = (set: string, m: HostMember, into: HostMember, paths: readonly string[]): void => {
   if (m.baseline) logCauses(set, m.name, m.baseline, baselineOf(m.snap), new Set(paths));
-  const held = m.live && into.live ? setByHandOver(m.live, into.live) : [];
+  const held = m.live && into.live ? setByHandOver(m.live(), into.live()) : [];
   console.log(`[prism3 #5896] ${set} › ${m.name} is not merged: ${[...held, ...(insideOnly(m, into) ? ['set inside a nested component'] : []), ...(m.baseline ? [] : ['no record'])].join(', ') || `differs at ${paths.join(', ')}`}`);
 };
 
@@ -1533,7 +1533,7 @@ export const readMember = async (raw: unknown, name: string, nodeName?: string, 
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars, undefined, snap) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
-    theirs: (into) => theirsOn(c, into), live: raw,
+    theirs: (into) => theirsOn(c, into), live: () => raw,
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}),
     face: () => faceMark(raw), inside: () => setInside(raw) };
 };
