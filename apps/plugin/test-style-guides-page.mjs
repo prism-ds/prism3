@@ -1012,6 +1012,44 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   await page.close();
 }
 {
+  // What a person chose in Updates outlives its closing (#6631), and is not Docs' to use: here Avatar left out, and an unused icon
+  // ticked for removal. Docs' run neither removes the icon nor forgets either. (mutations: `retireOn` read for Docs' run too →
+  // `Q-DX2 A held: a removal`; `held` not put back → `Q-DX2 A held: after`)
+  const { page, errors } = await openFoot(1280, 820);
+  const RETIRE = { offer: [{ id: '1:1', name: 'icon/plus' }], kept: [] };
+  const answerAll = (...defs) => post(page, { type: 'update-check', previewHash: 'H1', missing: [], refused: [], retire: RETIRE, sets: defs.map((d) => checked(d)) });
+  const box = (row) => page.evaluate((r) => document.querySelector(`${r} [role="checkbox"]`)?.getAttribute('aria-checked') ?? null, row);
+  const AVATAR = '[data-p3="update-group-components"] [data-id="avatar"]', ICONS = '[data-p3="update-group-icons"] [data-id="retire"]';
+  await hooks.click(page.locator('[data-p3="update-file"]'));
+  await posted(page, 'file-sets-request', 1);
+  await post(page, { ...FOOT_FILE, retired: 1 });
+  await posted(page, 'update-check-request', 1);
+  await answerAll('badge', 'avatar', 'button', 'tag');
+  await until(page, 'the icon offer drawn', () => !!document.querySelector('[data-p3="update-group-icons"] [data-id="retire"] [role="checkbox"]'));
+  await hooks.click(page.locator(`${ICONS} [role="checkbox"]`));
+  await hooks.click(page.locator(`${AVATAR} [role="checkbox"]`));
+  await settle(page);
+  ok(canon([await box(ICONS), await box(AVATAR)]) === canon(['true', 'false']), 'Q-DX2 A held: premise: the icon is ticked and Avatar is not');
+  await page.keyboard.press('Escape');
+  await pressFoot(page, { ...FOOT_FILE, retired: 1 });
+  await posted(page, 'update-check-request', 2);
+  await answerAll('badge', 'tag');
+  await posted(page, 'update-sets', 1);
+  const sent = sentOf(await read(page), 'update-sets')[0];
+  ok(!!sent && !sent.retire && canon([...sent.defs].sort()) === canon(['badge', 'tag']), `Q-DX2 A held: a removal ticked in Updates is not run from Docs (${JSON.stringify(sent)})`);
+  await post(page, { type: 'component-update-result', ok: false, headline: '✗ update failed', summary: 'no', lines: ['no'] });
+  await until(page, 'the run over', () => !document.querySelector('[data-p3="update-stop"]'));
+  if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
+  const n = sentOf(await read(page), 'update-check-request').length;
+  await post(page, { ...FOOT_FILE, retired: 1 });
+  await posted(page, 'update-check-request', n + 1);
+  await answerAll('badge', 'avatar', 'button', 'tag');
+  await until(page, 'the icon offer drawn again', () => !!document.querySelector('[data-p3="update-group-icons"] [data-id="retire"] [role="checkbox"]'));
+  ok(canon([await box(ICONS), await box(AVATAR)]) === canon(['true', 'false']), `Q-DX2 A held: after Docs' run, Updates is as the person left it (icon ${await box(ICONS)}, Avatar ${await box(AVATAR)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
   // A file not set up: the button opens Updates as the top bar's does, with setup and Theme in its list, and nothing starts.
   // (mutation: `open` always for Docs' own run → this)
   const { page, errors } = await openFoot(1280, 820);

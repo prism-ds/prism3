@@ -4,6 +4,8 @@
 
 **It is Updates' own run, not a second one.** `openUpdateFile(true)` opens the drawer with the Docs rows ticked and everything else out (`DOCS_PICKS`). The drawer reads the file, runs its check over only those components, and starts once the file, the style guides' tables and the check have answered. So the saved version, the kept hand edits, Stop and History are the ones Updates has. It does not start by itself when the check finds a change for files that use the library (#3711 has that acknowledged on the button), when the drawer is closed or another tab is opened first, or on a file not set up: Updates then opens as usual.
 
+**What a person chose in Updates is put aside for it, and back after.** Since #6631 those choices outlive the drawer, a tick to remove unused icons or sizes among them. Docs' run uses none of them (`held`, `forDocs`), so the button never removes anything.
+
 **Some usage sheets wait.** Updates draws a usage sheet as part of its component's update. Where the component is due for a change of its own, or keeps hand edits over one, drawing the sheet would change the component. The host names those (`DocsRow.waits`), from the reading Updates makes, and the foot says to update them there. A set due only for its sheet (`panel`), or because it was moved (`moved`), is run.
 
 **Docs now measures against the brand in the file.** It asked with the brand on the panel's screen. This run writes no Theme, so with an unsaved theme change it drew from the file's brand and the row stayed out of date after it. The foot says when theme changes wait. The specs' states for Docs are kept apart from Update file's (`docsSpecsOf`), which follow its Theme row.

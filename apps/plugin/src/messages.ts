@@ -310,6 +310,8 @@ export type CheckedSet = {
   /** `hash`: the set's own share of the check's hash (`SetPreview.previewHash`), so an update of fewer sets than were
    *  checked can tell the file moved under one of them since. */
   def: string; hash: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
+  /** #6631 — which hand edits those are (`editsPrintOf`), so a choice made over them is told from one made over others. */
+  edits: string;
   blocked: boolean; upToDate: boolean;
   /** #6351 — what the row says beside its counts of variants (`besideOf`): the sizes turned off, and, when the update redraws
    *  no variant, what it does instead. Absent when there is none. */
@@ -976,7 +978,7 @@ export type MainToUi =
    *  `show-set` finds none. The drawer offers "Show the set in Figma" on a bad build only while this says it does. */
   | { type: 'set-in-file'; def: string; inFile: boolean }
   /** #2909 Q2909.8 A: one set's hand edits from the background pass (`handEditsOf`), or the pass's end (`done`). */
-  | { type: 'hand-edits'; def: string; members: number; edited: number }
+  | { type: 'hand-edits'; def: string; members: number; edited: number; /** #6631: as `CheckedSet.edits`. */ edits: string }
   | { type: 'hand-edits'; done: true }
   /** #2909 Q2909.8 A: the scoped full check's answer: each set's counts, and the hash an `update-sets` must echo. `error`
    *  when the check threw; then nothing else is filled. */

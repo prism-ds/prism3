@@ -635,9 +635,9 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   const bad = step(init, { kind: 'file-sets', present: [], setUp: false, error: 'boom', due: {}, queued: [] });
   ok(bad.next.handPass === 'idle', 'Q2909.8 A: a file-sets that could not read the file starts no pass');
   // Each set's hand edits land as they come, one by one, and the pass's end marks it done.
-  const h1 = step(f.next, { kind: 'hand-edits', def: 'button', members: 648, edited: 2 });
-  const h2 = step(h1.next, { kind: 'hand-edits', def: 'tag', members: 24, edited: 0 });
-  ok(same([...h2.next.handEdits], [['button', { members: 648, edited: 2 }], ['tag', { members: 24, edited: 0 }]]), 'Q2909.8 A: hand-edits: each set\'s answer lands beside the ones before it');
+  const h1 = step(f.next, { kind: 'hand-edits', def: 'button', members: 648, edited: 2, edits: 'p' });
+  const h2 = step(h1.next, { kind: 'hand-edits', def: 'tag', members: 24, edited: 0, edits: '' });
+  ok(same([...h2.next.handEdits], [['button', { members: 648, edited: 2, edits: 'p' }], ['tag', { members: 24, edited: 0, edits: '' }]]), 'Q2909.8 A: hand-edits: each set\'s answer lands beside the ones before it');
   ok(same(h1.topics, ['host:update', 'host:components']), 'Q2909.8 A: hand-edits invalidates host:update and host:components');
   const hd = step(h2.next, { kind: 'hand-edits-done' });
   ok(hd.next.handPass === 'done' && hd.next.handEdits.size === 2, 'Q2909.8 A: hand-edits-done ends the pass and keeps its answers');

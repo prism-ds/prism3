@@ -178,7 +178,7 @@ export type HostMessage =
   // #3119 — whether the file holds the set a Build set built, or a "Show the set in Figma" looked for.
   | { kind: 'set-in-file'; def: string; inFile: boolean }
   // #2909 Q2909.8 A — one set's hand edits from the background pass after load, or its end.
-  | { kind: 'hand-edits'; def: string; members: number; edited: number }
+  | { kind: 'hand-edits'; def: string; members: number; edited: number; edits: string }
   | { kind: 'hand-edits-done' }
   // #2909 Q2909.8 A — the full check scoped to the flagged sets: each set's counts and the hash its update must echo.
   // #5011: `refused`, each def the check refused (two or more sets of its name) and why, so the Updates drawer names it.
@@ -211,6 +211,8 @@ export type IconOfferView = { readonly offer: readonly { readonly id: string; re
 export type CheckedSetView = {
   readonly def: string; readonly hash: string; readonly members: number; readonly update: number; readonly add: number; readonly drop: number;
   readonly handEdited: number; readonly noBaseline: number; readonly blocked: boolean; readonly upToDate: boolean;
+  /** #6631 — which hand edits those are, as one print: a choice made over them holds only while it reads the same. */
+  readonly edits: string;
   /** #6351 — the sizes turned off, and what the update does beside its variants when it updates none. */
   readonly beside?: readonly string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes: a run with Theme updates it after Theme. */
@@ -648,14 +650,14 @@ const sizesOfferOf = (x: unknown): { sizes?: SizesOfferView } => {
   const kept = (Array.isArray(r?.kept) ? r!.kept as unknown[] : []).filter(str);
   return offer.length + kept.length ? { sizes: { offer, kept } } : {};
 };
-/** #2909: one checked set, or none when a count or a flag is malformed. */
+/** #2909: one checked set, or none when a count or a flag is malformed. #6631: with no print, its count of edits stands in. */
 const checkedSet = (x: unknown): CheckedSetView[] => {
   const c = x as Record<string, unknown> | null;
   if (!c || typeof c !== 'object' || !isId(c.def) || !str(c.hash) || typeof c.blocked !== 'boolean' || typeof c.upToDate !== 'boolean') return [];
   const n = (['members', 'update', 'add', 'drop', 'handEdited', 'noBaseline'] as const).map((k) => count(c[k]));
   if (n.some((v) => v === null)) return [];
   const [members, update, add, drop, handEdited, noBaseline] = n as number[];
-  return [{ def: c.def, hash: c.hash, members, update, add, drop, handEdited, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
+  return [{ def: c.def, hash: c.hash, members, update, add, drop, handEdited, edits: str(c.edits) ? c.edits : `${handEdited}`, noBaseline, blocked: c.blocked, upToDate: c.upToDate, ...(Array.isArray(c.beside) && c.beside.some(str) ? { beside: (c.beside as unknown[]).filter(str) } : {}), ...(c.blocked && c.themeBlocked === true ? { themeBlocked: true as const } : {}),
     ...(c.blocked && Array.isArray(c.reasons) && c.reasons.some(str) ? { reasons: (c.reasons as unknown[]).filter(str) } : {}), ...(str(c.breaks) ? { breaks: c.breaks } : {}), ...(str(c.rebuilds) ? { rebuilds: c.rebuilds } : {}),
     ...changesOf(c.changes) }];
 };
@@ -996,7 +998,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     if ('done' in m && m.done === true) return { kind: 'hand-edits-done' };
     const x = m as Record<string, unknown>;
     const members = count(x.members), edited = count(x.edited);
-    return isId(x.def) && members !== null && edited !== null ? { kind: 'hand-edits', def: x.def, members, edited } : null;
+    return isId(x.def) && members !== null && edited !== null ? { kind: 'hand-edits', def: x.def, members, edited, edits: str(x.edits) ? x.edits : `${edited}` } : null;
   },
   'update-check': (m) => ({ kind: 'update-check', previewHash: str(m.previewHash) ? m.previewHash : '', missing: Array.isArray(m.missing) ? (m.missing as unknown[]).filter(str) : [],
     sets: Array.isArray(m.sets) ? (m.sets as unknown[]).flatMap(checkedSet) : [], error: str(m.error) && m.error ? m.error : null,
