@@ -97,7 +97,7 @@ const swapSides = <V>(r: Record<string, V>): Record<string, V> =>
 
 /** Lifted out of the auto-layout flow, so it holds no place in the row. `atNextStart` is lifted too, and `reverseFlow`
  *  keeps it with the sibling it is placed at. */
-const outOfFlow = (n: RtlNodePlan): boolean => !!(n.pin || n.absoluteInset || n.absoluteCenter || n.cornerInset || n.footPin);
+export const outOfFlow = (n: RtlNodePlan): boolean => !!(n.pin || n.absoluteInset || n.absoluteCenter || n.cornerInset || n.footPin);
 
 /** A row's in-flow children in reverse. A child out of the flow keeps its index, because its order is only what it is
  *  drawn over; an `atNextStart` child moves with the sibling after it. */

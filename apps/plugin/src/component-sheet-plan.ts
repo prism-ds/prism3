@@ -13,9 +13,9 @@
  *
  * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`).
  */
-import type { ComponentSpec } from '@prism3/engine/components';
+import type { ComponentSpec, RtlMove, RtlSide } from '@prism3/engine/components';
 import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
-import type { RedlineMark, SheetCell, SheetPlan, SheetSection, SheetTable } from './component-sheet-model';
+import type { RedlineMark, SheetCell, SheetPlan, SheetRead, SheetSection, SheetTable } from './component-sheet-model';
 import { trimNum } from './format-px';
 import { seeThrough, statusLines, type Status } from './component-status';
 
@@ -40,6 +40,26 @@ export const SHEET_WORDS = {
   names: (p: string): string => `Variable names leave off ${p}/, which every one here starts with.`,
   left: (n: number): string => `${n} section${n === 1 ? '' : 's'} nobody has written ${n === 1 ? 'is' : 'are'} left out.`,
   more: (n: number): string => `${n} more row${n === 1 ? '' : 's'} not drawn: this sheet is at its limit.`,
+} as const;
+/** The words of the right-to-left section (#5510). DRAFT. */
+export const RTL_WORDS = {
+  title: 'Right to left',
+  /** `set`: the set to use in Figma, where the brand has one. */
+  line: (set?: string): string => `${set ? `In Figma, use ${set}. ` : ''}In code, use the same component on a dir="rtl" page.`,
+  ltr: 'Left to right', rtl: 'Right to left',
+  moves: 'What moves', flips: 'What flips', typing: 'Typing',
+  order: 'from the left',
+  starts: { left: 'Starts at the left', right: 'Ends at the right', both: 'At one side, by variant' } satisfies Record<RtlSide, string>,
+  turned: { left: 'Starts at the right', right: 'Ends at the left', both: 'At the other side' } satisfies Record<RtlSide, string>,
+  corner: ['Bottom right', 'Bottom left'],
+  swap: ['Left and right differ', 'Left and right swap'],
+  rest: ['Sizes, spacing and colors', 'As on the rest of the sheet', 'The same'],
+  flip: { flips: 'Flips', 'per-glyph': 'An arrow or chevron flips. Any other icon stays as drawn', never: 'Never', reads: 'Never. It reads left to right' },
+  cursor: 'Where the text cursor is', code: 'In code', same: 'The same',
+  /** Where typing goes on, by how the text's direction is set. */
+  after: { auto: [['Empty', 'Right edge'], ['After Arabic', 'Left end of the text'], ['After Latin or a number', 'Right end of the text']], ltr: [['Empty', 'Right edge'], ['After any digits', 'Right end of the number']] },
+  /** Without the alignment, Chromium starts an empty field at the left: `auto` with nothing typed reads as left to right. */
+  attributes: (dir: string): string => `dir="${dir}", and text-align: match-parent, with -webkit-match-parent before it`,
 } as const;
 /** What a definition or a person writes, never a file. An `id` is kept on the frame somebody writes in, so never change one. DRAFT. */
 export const AUTHORED = [
@@ -128,6 +148,8 @@ export interface SheetContext {
   written: readonly string[];
   /** The file leaves off the sections nobody has written (Q4365.4 A). */
   leaveOut?: boolean;
+  /** What changes right to left (`SheetRead`). */
+  rtl?: SheetRead['rtl'];
   /** The brand's name, for the path. */
   brand?: string;
 }
@@ -207,6 +229,9 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
     return [partName(n.part), `${names}${Object.keys(n.variant).length ? ` at ${list(n.variant)}` : ''}${moves}${n.exposed ? '. Its properties show on this component' : ''}${inside}`];
   })));
 
+  // RIGHT TO LEFT (#5510, Q-RC17 A): one section, only for a brand with a right-to-left script.
+  if (ctx.rtl) add('rtl', RTL_WORDS.title, RTL_WORDS.line(ctx.rtl.set), rtlTables(ctx.rtl.spec, partName));
+
   // WHAT ISN'T HERE, in words.
   if (r.missing?.count) add('missing', 'Combinations with no variant', `${r.missing.count} of ${r.missing.count + r.members}.`, plain([
     ...r.missing.pairs.map((m): [string, string] => [list(m.where), `None of these ${m.count} combinations`]), ...r.missing.some.map((m): [string, string] => [list(m), SHEET_WORDS.noVariant]),
@@ -247,6 +272,27 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
     ],
     sections, print: ctx.print,
   };
+};
+
+/** The right-to-left section's tables (#5510): what moves, what flips, and where typing goes on. Each only where there is any. */
+const rtlTables = ({ moves, flips, typing }: NonNullable<SheetRead['rtl']>['spec'], partName: (part: string) => string): SheetTable[] => {
+  const W = RTL_WORDS, named = (part: string): string => partName(part || ROOT);
+  const text = (name: string, ...cells: string[]): SheetTable['rows'][number] => ({ name, cells: cells.map((t) => ({ text: t })) });
+  // Parts beside each other that do the same are one row: `items / item1, item2, item3`.
+  const beside = (m: RtlMove): string | null => (m.how === 'side' && m.part ? `${m.part.split('/').slice(0, -1).join('/')}|${m.ltr}` : null);
+  const rows = moves.flatMap((m, i): SheetTable['rows'] => {
+    const of = named(m.part), key = beside(m);
+    if (m.how === 'order') return [text(`${of}, ${W.order}${m.when ? `, ${words(m.when.axis)} ${m.when.values.join(' or ')}` : ''}`, m.ltr.join(', '), m.rtl.join(', '))];
+    if (m.how === 'corner') return [text(of, ...W.corner)];
+    if (m.how === 'swap') return [text(`${of}, ${m.what}`, ...W.swap)];
+    const twins = key ? moves.filter((x) => beside(x) === key) : [m];
+    return twins[0] === moves[i] ? [text([of, ...twins.slice(1).map((x) => x.part.split('/').pop()!)].join(', '), W.starts[m.ltr], W.turned[m.ltr])] : [];
+  });
+  return [
+    ...(rows.length ? [{ title: W.moves, head: [W.ltr, W.rtl], rows: [...rows, text(...W.rest)] }] : []),
+    ...(flips.length ? [{ title: W.flips, head: [W.rtl], rows: flips.map((f) => text(named(f.part), W.flip[f.how])) }] : []),
+    ...(typing ? [{ title: W.typing, head: [W.rtl, W.code], rows: W.after[typing].map(([at, where], i) => text(at, where, i ? W.same : W.attributes(typing))) }] : []),
+  ];
 };
 
 /** The rule a definition gives a number, by part, property and the number: '' where it gives none. A number the file works

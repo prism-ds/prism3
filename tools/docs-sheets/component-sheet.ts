@@ -16,6 +16,7 @@ import { hostOf } from '../../apps/plugin/read-compare';
 import { readFacts } from '../../apps/plugin/src/component-facts';
 import { readRecords } from '../../apps/plugin/src/component-records';
 import { drawSheet } from '../../apps/plugin/src/component-sheet';
+import { RTL_WORDS } from '../../apps/plugin/src/component-sheet-plan';
 import { planFor } from '../../apps/plugin/src/ui/component-sheet';
 import { foreignChip } from '../../apps/plugin/sheet-fixture';
 import { htmlOf } from './html';
@@ -52,7 +53,7 @@ const copyInto = (host: DocsHost, n: Any, tail: (id: string) => string | undefin
   return c;
 };
 
-const shoot = async (name: string, host: DocsHost, m: Parameters<typeof planFor>[0], members: Any[], ids: (id: string) => string | undefined, px: Map<string, number>, modes: readonly (readonly [string, Any])[]): Promise<void> => {
+const shoot = async (name: string, host: DocsHost, m: Parameters<typeof planFor>[0], members: Any[], ids: (id: string) => string | undefined, px: Map<string, number>, modes: readonly (readonly [string, Any])[], only?: string): Promise<void> => {
   const parts = host.page('↳ File Components'), specs = host.page('Specs'), plan = planFor(m);
   host.current = specs;
   let sheet: Any = null;
@@ -85,14 +86,18 @@ const shoot = async (name: string, host: DocsHost, m: Parameters<typeof planFor>
     if (pass === 1) { const st = stageOf(r.sheet); pads = Object.fromEntries(PADS.map((k) => [k, st[k]])); continue; }
     if (r.misses.length || r.undrawn) console.log(`${name} ${mode}: ${r.undrawn} undrawn; ${r.misses.join('; ')}`);
     await show(htmlOf(host, r.sheet, STAND), `${name}-${mode}`);
-    await (await page.$('#sheet'))!.screenshot({ path: join(out, `${name}-${mode}.png`) });
+    // `only`: from the section of this name to the end, for a picture somebody can read.
+    const from = only && r.sheet!.findAll!((n) => n.name === only && n.type === 'FRAME')[0], whole = (await (await page.$('#sheet'))!.boundingBox())!, at = from ? (await (await page.$(`[data-n="${from.id}"]`))!.boundingBox())! : whole;
+    await page.screenshot({ fullPage: true, clip: from ? { x: at.x - 40, y: at.y - 40, width: at.width + 80, height: at.height + 80 } : whole, path: join(out, `${name}-${mode}.png`) });
     console.log(join(out, `${name}-${mode}.png`));
   }
 };
 
-for (const b of ['aurora']) {
-  const brand = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>)[b], px = numbers(b);
-  const { set, shim } = await buildSet('button', brand, { varPx: Object.fromEntries(px) });
+/** Our components, each with a brand; `arabic` turns Arabic on and lists the component, and shows the section that adds (#5510). */
+for (const [b, id, arabic] of [['aurora', 'button', false], ['aurora', 'text-field', true], ['aurora', 'card-number-field', true], ['aurora', 'button', true]] as const) {
+  const own = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>)[b], px = numbers(b);
+  const brand = (arabic ? { ...own, typography: { ...own.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, ...(id === 'button' ? {} : { rtlComponents: [id] }) } : own) as BrandInput;
+  const { set, shim } = await buildSet(id, brand, { varPx: Object.fromEntries(px) });
   const names = await hostOf(shim), tails = new Map<string, string>();
   const facts = await readFacts(set, names);
   for (const [id, v] of Object.entries(facts.vars)) if (v) tails.set(id, v.name.split('/').slice(1).join('/'));
@@ -101,8 +106,8 @@ for (const b of ['aurora']) {
   for (const v of Object.values(facts.vars)) if (v) v.name = `${b}/${v.name.split('/').slice(1).join('/')}`;
   const records = await readRecords(set, (d) => plansFor(d, brand)), host = brandFile(json(b));
   const color = host.cols.find((c) => c.name === 'color')!;
-  await shoot(`button-${b}`, host, { type: 'sheet-facts', id: 1, facts, records, brand, written: [] }, [copyInto(host, (set.children as Any[])[0], (id) => tails.get(id), px)], (id) => tails.get(id), px,
-    color.modes.slice(0, 2).map((m) => [m.name, { collection: color, modeId: m.modeId }] as const));
+  await shoot(`${id}-${b}${arabic ? '-rtl' : ''}`, host, { type: 'sheet-facts', id: 1, facts, records, brand, written: [] }, [copyInto(host, (set.children as Any[])[0], (id) => tails.get(id), px)], (id) => tails.get(id), px,
+    color.modes.slice(0, 2).map((m) => [m.name, { collection: color, modeId: m.modeId }] as const), arabic ? RTL_WORDS.title : undefined);
 }
 // A component Prism3 didn't make, in a file with no brand.
 {

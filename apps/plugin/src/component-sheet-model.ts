@@ -1,6 +1,6 @@
 /** A component's sheet as the panel plans it and the main thread draws it (#4365 PR 3). Every word and every value is
  *  decided in the plan (`component-sheet-plan.ts`); the drawing (`component-sheet.ts`) adds none. Plain data. */
-import type { ComponentSpec } from '@prism3/engine/components';
+import type { ComponentSpec, RtlSpec } from '@prism3/engine/components';
 import type { ReadSpec } from './component-read';
 import type { Status } from './component-status';
 
@@ -41,4 +41,7 @@ export interface SheetRead {
   /** Its definition's, for the file's brand: what a file can't hold, and a number's rule. Null where it isn't ours, comes from a
    *  library, or the brand can't be read. */
   spec: ComponentSpec | null;
+  /** What changes right to left (#5510), where the file's brand has a right-to-left script and any part of it says. `set`: its
+   *  right-to-left set in Figma, where the brand lists it. */
+  rtl?: { spec: RtlSpec; set?: string };
 }
