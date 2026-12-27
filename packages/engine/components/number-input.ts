@@ -26,6 +26,7 @@ import { ComponentDef } from '../component-schema';
 import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { DIALOG_MESSAGE_REGION } from '../shared-rules';
 
 export const numberInput: ComponentDef = withMirrors(makeTextField({
   id: 'number-input',
@@ -222,7 +223,7 @@ export const numberInput: ComponentDef = withMirrors(makeTextField({
     ],
     keyboard: 'The field is one Tab stop: focus lands on the input. Up and Down Arrow change the number by one step, Page Up and Page Down by the large step. Home and End go to the lowest and highest number where that limit is set, and move the text cursor where it is not. Left, Right and typing edit the text. The arrow keys work with the buttons turned off. The buttons are for pointer and touch and are outside the Tab order (`tabindex="-1"`).',
     focus: 'The input takes TextField\'s 2px focus edge, in place of its border. The buttons never take focus from the keyboard, and a press leaves focus where it was.',
-    aria: 'The input has role="spinbutton", aria-valuenow, aria-valuemin and aria-valuemax where set, aria-valuetext with the unit, and the label as its name. The host wires aria-describedby and aria-invalid as TextField does. The drawn unit is aria-hidden, because aria-valuetext says it. Each button has aria-controls naming the input and its own name, a verb with the label ("Increase weight"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are never aria-hidden. Every name is translatable.',
+    aria: `The input has role="spinbutton", aria-valuenow, aria-valuemin and aria-valuemax where set, aria-valuetext with the unit, and the label as its name. The host wires aria-describedby and aria-invalid as TextField does. The drawn unit is aria-hidden, because aria-valuetext says it. Each button has aria-controls naming the input and its own name, a verb with the label ("Increase weight"). At a limit the button takes aria-disabled="true" and stays in the accessibility tree. The buttons are never aria-hidden. Every name is translatable. A button press writes the new number to the app's one shared polite live region. ${DIALOG_MESSAGE_REGION}. Clear the message when it no longer applies.`,
   },
 
   // The number is a number; the placeholder and the units are one line of text each. No length is stated, so no budget.

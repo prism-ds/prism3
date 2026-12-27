@@ -103,6 +103,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
+import { SHARED_STATUS_REGION } from '../shared-rules';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const switchRow: ComponentDef = {
@@ -421,7 +422,7 @@ export const switchRow: ComponentDef = {
     ],
     keyboard: 'Each switch is its own tab stop — like Checkbox.Row, unlike Radio.Row, and there is no group to traverse. Space toggles, which is the canonical W3C activation; some systems also accept Enter. Nothing else: no arrow keys, because a switch is never one of a mutually-related set.',
     focus: '`:focus-visible` ring on the track, never the thumb — the thumb moves, and a ring that travels with it reads as two indicators. Offset, at least 3:1, keyboard traversal only. A read-only switch stays in the tab order and stays focusable; a disabled one is removed from it.',
-    aria: 'Three roles are often confused: checkbox is role="checkbox" (announced "checked"), switch is role="switch" (announced "on"/"off"), and a toggle button is role="button" + aria-pressed (announced "pressed"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — <input type="checkbox" role="switch"> keeps focus, activation and the accessibility tree. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome politely (4.1.3); on a failed change, set status=error and announce the message, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change through an aria-live region. The control draws no state icon, so the native checked state is the only thing that tells assistive technology on from off: keep it in step with what is shown. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role="switch" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native <label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly.',
+    aria: 'Three roles are often confused: checkbox is role="checkbox" (announced "checked"), switch is role="switch" (announced "on"/"off"), and a toggle button is role="button" + aria-pressed (announced "pressed"). Putting aria-pressed on a switch is a recurring and severe error that corrupts the announcement. Prefer the styled native input — <input type="checkbox" role="switch"> keeps focus, activation and the accessibility tree. Announce the immediate effect: the native checked state flips on toggle; for an async effect set aria-busy during flight and announce the outcome through the app\'s one shared polite status region (4.1.3); on a failed change, set status=error and announce the message there, since the danger border alone says nothing. If the toggle changes the page layout (it reveals or removes content), announce that change there too. The control draws no state icon, so the native checked state is the only thing that tells assistive technology on from off: keep it in step with what is shown. Two implementation traps: some platform accessibility layers map aria-pressed buttons and role="switch" to the same toggle-button role — author to the ARIA spec regardless; and shadow-DOM label detachment, where wrapping a web-component switch in a native <label> does not associate the name with the input inside the shadow root, so set aria-label or aria-labelledby explicitly.',
   },
 
   content: {
@@ -446,6 +447,7 @@ export const switchRow: ComponentDef = {
       'Let thumb position carry the state, with track color and the stroke in support',
     ],
     implementation: [
+      SHARED_STATUS_REGION,
       'In a row with a description, point the input\'s `aria-labelledby` at the label text only, so the description is not read as part of the name',
       'Default to optimistic: flip immediately, then revert and say what failed if the effect did not take',
       'Guard the re-toggle race: until the effect resolves, set `aria-disabled="true"`, which blocks nothing by itself, and cancel the click with `event.preventDefault()`, or the native checkbox still flips. Don\'t use the native disabled attribute, which drops keyboard focus',

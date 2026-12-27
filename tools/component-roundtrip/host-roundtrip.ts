@@ -186,11 +186,14 @@ export const run = async (figma: unknown, data: RunData, build: typeof applyComp
     const all = [...(f.root.findAllWithCriteria?.({ types: ['COMPONENT_SET'] }) ?? []), ...(f.root.findAllWithCriteria?.({ types: ['COMPONENT'] }) ?? [])];
     const nameByKey = new Map(all.filter((c) => c.key).map((c) => [String(c.key), String(c.name)] as const));
     const varById = new Map((await f.variables.getLocalVariablesAsync()).map((v) => [v.id, v.name] as const));
-    const styleById = new Map([...(await f.getLocalTextStylesAsync()), ...(await f.getLocalEffectStylesAsync())].map((s) => [s.id, s.name] as const));
+    const texts = await f.getLocalTextStylesAsync() as readonly { id: string; name: string; fontSize?: number; boundVariables?: { fontSize?: { id: string } } }[];
+    const styleById = new Map([...texts, ...(await f.getLocalEffectStylesAsync())].map((s) => [s.id, s.name] as const));
     const nameById = await componentNamesOf(f, set);
     const ports: ReadPorts = {
       varName: (id) => varById.get(id) ?? null,
       styleName: (id) => styleById.get(id) ?? null,
+      // #5730: a text style's own size and the variable it is bound to.
+      styleSize: (name) => { const t = texts.find((x) => x.name === name); return t?.fontSize ? { size: t.fontSize, variable: t.boundVariables?.fontSize?.id ?? null } : null; },
       componentName: (key) => nameByKey.get(key) ?? null,
       componentById: (id) => nameById.get(id) ?? null,
     };

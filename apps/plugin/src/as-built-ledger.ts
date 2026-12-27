@@ -134,7 +134,7 @@ const fnvStream = () => {
 const fnv = (s: string): string => { const h = fnvStream(); h.add(s); return h.hex(); };
 
 const FACET_OF: Readonly<Record<string, Facet>> = {
-  aspectRatio: 'size', minWidth: 'size', maxWidth: 'size', placementWidth: 'size', placementHeight: 'size', glyphPx: 'size',
+  aspectRatio: 'size', minWidth: 'size', minHeight: 'size', maxWidth: 'size', placementWidth: 'size', placementHeight: 'size', glyphPx: 'size',
   glyphInset: 'size', layoutGrow: 'size', instanceSizing: 'size', primaryAxisSizingMode: 'size', counterAxisSizingMode: 'size',
   textAutoResize: 'size', minLines: 'size', firstLine: 'size', absoluteInset: 'size', absoluteStrokeInset: 'size', absoluteCenter: 'size',
   absoluteCenterOn: 'size', absoluteScale: 'size', cornerInset: 'size', cornerEdge: 'size', footPin: 'size', footShare: 'size', atNextStart: 'size', pin: 'size', paddingPx: 'size', strokeInLayout: 'size', bound: 'size',

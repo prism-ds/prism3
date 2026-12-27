@@ -1,10 +1,10 @@
 ## (2026-12-26) — Choice tile and its group can be drawn right to left (#6546)
 
 **What changed.** A brand can list `choice-tile` and `choice-tile-group` in `rtlComponents` (owner decision Q-RC13 A). Each gets
-48 variants, so the list goes from 269 to 365. The panel lists, builds and updates them like the others.
+48 variants, so the list goes from 305 to 401. The panel lists, builds and updates them like the others.
 
 **Two rows and no new rule.** Every part of both already said how it mirrors, and neither executor changed, so there is no
-executor revision and no place needed in the drawing line. Both executors draw the same 365 members.
+executor revision and no place needed in the drawing line. Both executors draw the same 401 members.
 
 **What is cut and what isn't.** A tile keeps rest and disabled, as every right-to-left set does. The group has no states, so it
 keeps all 48: four column counts, one or several, three sizes, two statuses. Textarea's shorter list was the owner's own
