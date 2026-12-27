@@ -81,7 +81,7 @@ import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
 import { readUpdatesOff } from './updates-off';
 import { STAMP_KEY } from './write-components';
-import { builtByPrism3, readBaseline } from './member-baseline';
+import { builtByPrism3, overrideTypes, readBaseline, UNKNOWN_OVERRIDE } from './member-baseline';
 import { isRtlNode, readTag, rtlMoves } from './canvas-furniture';
 import { readSpecTag, nameCopies, nameLeft, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
@@ -949,12 +949,12 @@ export const printV4 = async (n: PNode): Promise<string> => `${PRINT_V4}${await 
 const PRINT_V5 = '5:';
 export const panelPrint = async (n: PNode, bare = false): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView, bare), { bindings: true })}`;
 /** The bold and italic `n`'s runs list over their text style, each with where it sits when `at`. Links and underlines are
- *  left out: the draw sets those itself. Empty on a host that cannot list them. */
+ *  left out: the draw sets those itself. One Figma names no way we know is kept. Empty on a host that cannot list them. */
 const emphasisOf = (n: PNode, at?: boolean): string[] => {
   let runs: unknown;
   try { runs = (n as unknown as SgNode).getStyledTextSegments?.(['textStyleOverrides']); } catch { /* read as none */ }
-  return (Array.isArray(runs) ? runs as { start: number; end: number; textStyleOverrides?: { type: string }[] }[] : [])
-    .flatMap((r) => (r.textStyleOverrides ?? []).filter((o) => o.type.startsWith('SEMANTIC')).map((o) => (at ? `${o.type} ${r.start}-${r.end}` : o.type)));
+  return (Array.isArray(runs) ? runs as { start: number; end: number; textStyleOverrides?: unknown }[] : [])
+    .flatMap((r) => overrideTypes(r.textStyleOverrides).filter((o) => o.startsWith('SEMANTIC') || o === UNKNOWN_OVERRIDE).map((o) => (at ? `${o} ${r.start}-${r.end}` : o)));
 };
 /**
  * A BOLD OR ITALIC A PERSON SET ON THE PANEL (#4513). Cmd+B or Cmd+I over a whole styled line can keep the line's text style
@@ -1062,7 +1062,7 @@ export const rerecordDocPanels = async (set: PNode): Promise<number> => {
   let n = 0;
   for (const node of (set.parent as PanelParent | null | undefined)?.children as readonly PNode[] ?? []) {
     const tag = node.removed ? null : readPanelTag(node);
-    if (tag?.state === 'live' && tag.set === String(set.id ?? '') && (await rerecordPrint(node, DOC_PANEL_NS, DOC_PANEL_PRINT))) n++;
+    if (tag?.state === 'live' && tag.set === String(set.id ?? '') && (await rerecordPrint(node, DOC_PANEL_NS, DOC_PANEL_PRINT).catch(() => false))) n++;   // #6758: one Figma won't read keeps its record
   }
   return n;
 };
@@ -1161,7 +1161,7 @@ export const panelUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode): Prom
 export const recordBarePrints = async (api: Pick<PanelApi, 'root'>, breathe?: () => Promise<void>): Promise<void> => {
   if (itemsNestTitle(api)) return;
   for (const { node, tag } of allPanels(api)) {
-    if (tag.state !== 'live' || !(await panelUnedited(api, node))) continue;
+    if (tag.state !== 'live' || !(await panelUnedited(api, node).catch(() => false))) continue;
     node.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BARE, await panelPrint(node, true));
     await breathe?.();
   }

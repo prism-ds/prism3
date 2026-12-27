@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, sheetState: null, manifestExport: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null, remapProgress: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -365,9 +365,6 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(agB.next.componentState === null, `specs/Q713 A: a panel build declined behind an agent's Draw specs is not left pending (${JSON.stringify(agB.next.componentState)})`);
   const r = step(drawing, { kind: 'refused', code: 'busy', cmd: 'build-components', agent: false, message: 'An agent is building.' });
   ok(same(r.next.specsState, { ok: false, headline: '✗ not drawn', summary: 'An agent is building.' }), 'specs: a refusal of the panel\'s Draw specs is its result, in the host\'s words');
-  ok(d.next.sheetState === null && r.next.sheetState === null, '#4365 sheet: specs drawn or declined with no sheet out are no sheet\'s result');
-  const sheet = step({ ...drawing, sheetState: 'pending' }, { kind: 'component-update-result', ok: true, headline: '✓ drew 1 sheet', summary: 'S' });
-  ok(same(sheet.next.sheetState, { ok: true, headline: '✓ drew 1 sheet', summary: 'S', lines: undefined }) && sheet.next.specsState === sheet.next.sheetState, `#4365 sheet: its verdict is its own result and the Specs row's (${JSON.stringify(sheet.next.sheetState)})`);
   const a = step(drawing, { kind: 'refused', code: 'busy', cmd: 'build-components', agent: true, message: 'The panel is drawing.' });
   ok(a.next.specsState === 'pending', 'specs: an agent\'s refused command leaves the panel\'s Draw specs out');
 }

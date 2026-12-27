@@ -25,6 +25,7 @@
  * THE SHIM DOES NOT REPAINT: a bound paint keeps the placeholder color `setBoundVariableForPaint` stamped. The value-change
  * arm replays the host's repaint onto the drawn nodes itself, and asserts at least one paint moved.
  */
+import { textStyleOverrides } from './text-override-shape';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -238,7 +239,7 @@ class N {
   fontName?: unknown;
   /** A mixed-font text node's segments, as `getStyledTextSegments(['fontName'])` returns them. A segment may list the
    *  overrides applied over its text style (`textStyleOverrides`, #4482): a semantic bold or italic keeps the style. */
-  segments?: { fontName: unknown; textStyleOverrides?: { type: string }[]; start?: number; end?: number }[];
+  segments?: { fontName: unknown; textStyleOverrides?: string[]; start?: number; end?: number }[];
   visible = true;
   mainComponent: N | null = null;
   componentProperties?: Record<string, { type: string; value: unknown }>;
@@ -3061,7 +3062,7 @@ const main = async (): Promise<void> => {
       ['font picked', (t) => { const x = specimen(t); x.textStyleId = ''; x.fontName = { family: 'Inter', style: 'Bold' }; }],
       ['another style', (t, sh) => { const x = specimen(t); x.textStyleId = sh.styles.find((st) => st.id !== x.textStyleId)!.id; }],
       // Cmd+B over the whole line keeps the style and lists the override (review B1 of #4486).
-      ['semantic bold', (t) => { const x = specimen(t); x.fontName = { family: 'Inter', style: 'Bold' }; x.segments = [{ fontName: x.fontName, start: 0, end: 13, textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }],
+      ['semantic bold', (t) => { const x = specimen(t); x.fontName = { family: 'Inter', style: 'Bold' }; x.segments = [{ fontName: x.fontName, start: 0, end: 13, textStyleOverrides: textStyleOverrides('SEMANTIC_WEIGHT') }]; }],
       ['text retyped', (t) => { specimen(t).characters = 'Harbor lighta'; }],
       // A block's gap widened by hand: its height is left out of the print (it is measured from the samples' fonts), so what
       // it is measured from is read instead (review B1 of #4568).

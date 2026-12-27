@@ -18,7 +18,7 @@ import {
 import { HEX_ERROR } from '../state/start-input';
 import { onCommitted } from '../ui/lever-kit';
 import { btn, row } from './start-kit';
-import { h, hook, pickedMark } from './dom';
+import { glyph, h, hook } from './dom';
 
 // What `start-area.ts` asks of the review beyond drawing it, so the review model is reached through this module alone.
 export { acceptAll, canUse, reviewDesignMd, reviewSidecar } from '@prism3/engine';
@@ -119,7 +119,7 @@ const option = (role: string, label: string, pressed: boolean, onPick: () => voi
   const b = btn(role, '');
   const words = h('span', undefined, label);
   if (note) words.append(' ', h('span', 'p3-review-note', note));
-  b.append(...(sample ? [sample] : []), words, ...(pressed ? [pickedMark()] : []));
+  b.append(...(sample ? [sample] : []), words, ...(pressed ? [glyph('check')] : []));
   b.setAttribute('aria-pressed', String(pressed));
   b.onclick = onPick;
   return b;

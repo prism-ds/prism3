@@ -10,8 +10,7 @@
  *
  * CHOOSING DRAWS NOTHING. The one button at the foot, Update file, draws what the rows say is to draw or out of date (Q-DX2 A):
  * it opens Updates on a run of the Docs rows alone (`openUpdateFile`), so there is still one write. The components, Theme and
- * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`). Specs also has Draw
- * sheet for selection (#4365), for a component this file doesn't keep. It and the foot's button hold each other.
+ * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`).
  *
  * HOW IT TALKS TO THE REST. It reads the file's settings through `lend.read` and saves through `lend.save`; the state is
  * asked for as the page opens and after each recount (`lend.state.open`). It draws its elements once and paints them in
@@ -20,11 +19,11 @@
  * New strings are DRAFT until the owner has read them on the built page.
  */
 import { subscribe } from '../state/store';
-import type { ActionState, DocSettingsView } from '../state/host-session';
+import type { DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
 import { DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsFoot, docsLines, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
-import { glyph, h, hook, marked, pageHead, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
+import { glyph, h, hook, pageHead, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
 import { UPDATE_COPY } from '../state/update-file';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
@@ -41,14 +40,11 @@ export type DocumentationLend = {
   readonly off: () => string | null;
   /** Keep the record in the file. #4864: `add` marks a choice that gives Update file something to draw, which the plugin
    *  confirms with its add notice. */
-  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly sheetLeaveOut?: boolean; readonly guidesOver?: unknown }, add?: AddKind) => void;
+  readonly save: (next: { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly guidesOver?: unknown }, add?: AddKind) => void;
   /** #5410: every component a usage or a specs sheet can be drawn for, by the name Components shows. */
   readonly leads: () => readonly DocsItem[];
   /** The style guides' tables in this file, and the ask for them. */
   readonly guides: { readonly read: () => { readonly catalog: StyleGuideCatalog; readonly error: string | null } | null; readonly ask: () => void };
-  /** #4365 PR 3: Specs' Draw sheet, one sheet for the component selected in Figma, whoever made it. Its own state and
-   *  result, apart from Update file's: `busy`, a write holds the file, this one's or another's. */
-  readonly sheet: { readonly read: () => { readonly state: ActionState; readonly busy: boolean }; readonly draw: () => void };
   /** Ask the host for `leads`. */
   readonly askLeads: () => void;
   /** #4882 (Q-DX2 A): the button at the foot. `open` starts Update file on the Docs rows, in Updates; `run` is that write while
@@ -99,13 +95,6 @@ export const DOCS_COPY = {
   notSetUp: 'This file isn’t set up yet. The first Update file sets it up.',
   /** #5414, DRAFT for the owner: the add, until Cover is a row like the others (build brief PR 7). */
   coverAdd: 'Add cover to file',
-  /** #4365 PR 3, DRAFT for the owner: the sheet for any one component, on the Specs row. */
-  sheetDesc: 'Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.',
-  sheetDraw: 'Draw sheet for selection',
-  sheetBusy: 'Drawing the sheet',
-  /** #4365, Q4365.4 A: on by default. DRAFT wording. */
-  sheetUnwritten: 'Show sections that need an author',
-  sheetUnwrittenDesc: 'Turned off, the sheet says how many it leaves out. Anything somebody wrote stays.',
   saveError: 'Couldn’t save the setting in this file. Check you can edit this file, then try again.',
   /** #4469 (owner decision A). DRAFT, for owner approval. */
   manifest: 'Component manifest',
@@ -138,14 +127,14 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   /** The last record this page saved, while the host has yet to answer every save (#2995, nit 6). Each save is
    *  answered once (`doc-settings`); until the last answer lands, the record is built and painted from this, not the
    *  host's echo of an earlier save, so a second switch flipped before the first is answered keeps the first. */
-  type DocRecord = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly sheetLeaveOut?: boolean };
+  type DocRecord = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: unknown; readonly specs?: OutputChoice; readonly usage?: OutputChoice };
   let pending: { record: DocRecord; unanswered: number } | null = null;
   cleanups.push(subscribe('host:docs', () => { if (pending && --pending.unanswered <= 0) pending = null; }));
   /** The record as this page last knew it: its own unanswered save, else what the host last said. */
   const known = (): DocRecord => {
     if (pending) return pending.record;
     const d = lend.read();
-    return { panels: d?.panels ?? false, cover: d?.cover ?? null, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}), ...(d?.sheetLeaveOut ? { sheetLeaveOut: true } : {}) };
+    return { panels: d?.panels ?? false, cover: d?.cover ?? null, styleGuide: d?.styleGuide ?? null, ...(d?.specs ? { specs: d.specs } : {}), ...(d?.usage ? { usage: d.usage } : {}) };
   };
 
   /** The whole record, with one field changed. The choices, the cover's answer and the style guides' settings (#5817) are sent
@@ -154,7 +143,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
   const saveWith = (patch: Partial<DocRecord>, add?: AddKind, sent: unknown = patch.styleGuide, over?: unknown): void => {
     const record = { ...known(), ...patch };
     pending = { record, unanswered: (pending?.unanswered ?? 0) + 1 };
-    lend.save({ panels: record.panels, cover: patch.cover ?? null, styleGuide: sent ?? null, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}), ...(patch.sheetLeaveOut === undefined ? {} : { sheetLeaveOut: patch.sheetLeaveOut }), ...(over ? { guidesOver: over } : {}) }, add);
+    lend.save({ panels: record.panels, cover: patch.cover ?? null, styleGuide: sent ?? null, ...(patch.specs ? { specs: patch.specs } : {}), ...(patch.usage ? { usage: patch.usage } : {}), ...(over ? { guidesOver: over } : {}) }, add);
   };
 
 
@@ -334,32 +323,6 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     chooser('specs', card, lend.leads, () => (lend.read() ? known().specs ?? null : null),
       (v) => saveComponents('specs', { choice: v, list: known().specs?.list ?? [] }),
       (id, on) => { const c = known().specs; if (c) saveComponents('specs', withPicked(c, [id], on, lend.leads().map((x) => x.id))); });
-    // #4365 PR 3: any one component, by the selection. Update file can't draw it, since it draws what the file keeps, so it
-    // has its own button, busy state and result line here.
-    const sheet = hook(h('button', 'p3-btn p3-btn-page'), 'docs-sheet-draw');
-    sheet.type = 'button';
-    sheet.append(pendingLabel(DOCS_COPY.sheetDraw, DOCS_COPY.sheetBusy));
-    sheet.onclick = () => { if (sheet.getAttribute('aria-disabled') !== 'true') lend.sheet.draw(); };
-    const result = hook(h('p', 'p3-upd-summary', ''), 'docs-sheet-result');
-    result.setAttribute('aria-live', 'polite');
-    // Q4365.4 A: whether a sheet shows the sections nobody has written. Kept in the file, as every choice on this page is.
-    const gapsRow = h('div', 'p3-docs-cardrow');
-    const gaps = switchEl('docs-sheet-unwritten', DOCS_COPY.sheetUnwritten, (on) => { saveWith({ sheetLeaveOut: !on }); paintAll(); });
-    gapsRow.append(h('p', 'p3-sub', DOCS_COPY.sheetUnwritten), gaps.el);
-    card.append(h('p', 'p3-sub', DOCS_COPY.sheetDesc), gapsRow, h('p', 'p3-sub', DOCS_COPY.sheetUnwrittenDesc), sheet, result);
-    paints.push(() => {
-      const { state, busy } = lend.sheet.read(), pending = state === 'pending';
-      setBusy(sheet, pending);
-      if (!pending && busy) sheet.setAttribute('aria-disabled', 'true');   // another write is out: unavailable, not busy
-      gaps.set(!known().sheetLeaveOut);
-      const held = lend.off();   // a save writes to the file, so it waits as the page's other switches do
-      gaps.el.disabled = lend.read() === null || held !== null;
-      if (held) gaps.el.title = held; else gaps.el.removeAttribute('title');
-      const v = state && state !== 'pending' ? state : null;
-      const said = v ? `${v.headline}. ${v.summary}` : '';
-      if (result.dataset.said !== said) { result.dataset.said = said; result.replaceChildren(...marked(said)); }   // unchanged words are not announced again
-      result.hidden = !v;
-    });
   }
 
   // ── Cover ── (#5414: an add, then a switch, until it is a row like the others, build brief PR 7)

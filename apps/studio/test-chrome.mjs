@@ -3714,7 +3714,7 @@ const recordPosts = (page) => page.evaluate(() => {
   window.__writes = [];
   window.addEventListener('message', (e) => {
     const m = e.data?.pluginMessage;
-    if (m && ['apply-theme', 'prune', 'file-setup', 'build-components', 'style-guide', 'agent-link', 'minimize-ui', 'draw-specs', 'draw-sheet'].includes(m.type)) window.__writes.push(JSON.parse(JSON.stringify(m)));
+    if (m && ['apply-theme', 'prune', 'file-setup', 'build-components', 'style-guide', 'agent-link', 'minimize-ui', 'draw-specs'].includes(m.type)) window.__writes.push(JSON.parse(JSON.stringify(m)));
   });
 });
 /** #533 (Q110 A): record every `run-ended` the panel posts toward the main thread, its line, from now (`window.__runEnded`);
@@ -4709,41 +4709,6 @@ for (const host of ['web', 'figma']) {
         ok(!!ovS && ovS.visible && ovS.words === 'Exporting manifest' && ovS.area <= BUSY_OVERLAP_MAX && ovS.arcFits && ovS.position !== 'static',
           `#2908 ${where}: the busy spinner sits beside "Exporting manifest", not over it (shared area ${ovS?.area ?? 'unmeasured'}px², at most ${BUSY_OVERLAP_MAX}; arc ${ovS?.arc?.w}×${ovS?.arc?.h} in a ${ovS ? Math.round((ovS.cell.r - ovS.cell.l) * 10) / 10 : '?'}px cell, cell position ${ovS?.position}; ${JSON.stringify(ovS)})`);
         await postMsg(page, { type: 'component-manifest', text: null });
-        // #4365 PR 3: Draw sheet for selection posts draw-sheet alone, and its result is the row's own result line. While it
-        // draws it is a specs run in History, and the foot's Update file waits. The rest of how the two hold each other is
-        // `test-style-guides-page.mjs`'s. Mutation: its click posts draw-specs → `sheet/posts`; a sheet left out of
-        // `ownWriteView` → `sheet/holds the foot`.
-        const shOn = await page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-draw"]'); return { off: b?.getAttribute('aria-disabled') ?? null, label: b?.querySelector('[data-p3="label-idle"]')?.textContent ?? null }; });
-        await settleWrites(page);
-        await hooks.click(page.locator('[data-p3="docs-sheet-draw"]'), WAIT);
-        const shW = await takeWrites(page);
-        ok(shOn.off === null && shOn.label === 'Draw sheet for selection' && shW.length === 1 && canon(shW[0]) === canon({ type: 'draw-sheet' }),
-          `${where}: #4365 sheet/posts: Draw sheet is on and posts draw-sheet alone (${JSON.stringify(shOn)}, posted ${JSON.stringify(shW)})`);
-        const shFoot = await footIs('off'), ovD = await page.evaluate(BUSY_OVERLAP, '[data-p3="docs-sheet-draw"]');
-        ok(!!ovD && ovD.visible && ovD.words === 'Drawing the sheet' && ovD.area <= BUSY_OVERLAP_MAX && ovD.arcFits && ovD.position !== 'static',
-          `#2908 ${where}: the busy spinner sits beside "Drawing the sheet", not over it (${JSON.stringify(ovD)})`);
-        await settle(page);
-        const shD = await drawerState(page);
-        ok(shFoot === 'off' && shD.ops['specs']?.state === 'running' && shD.ops['components']?.state !== 'running',
-          `${where}: #4365 sheet/holds the foot: while it draws, Update file is off and History's Specs row runs (${shFoot}, ${JSON.stringify(shD.ops['specs'] ?? null)})`);
-        await postMsg(page, { type: 'component-update-result', ok: false, headline: '✗ no sheet drawn', summary: 'Select a component.', lines: ['Select a component.'] });
-        await page.waitForFunction(() => document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.includes('no sheet drawn'), null, { timeout: 5000 }).catch(() => {});
-        const shR = await page.evaluate(() => ({ line: document.querySelector('[data-p3="docs-sheet-result"]')?.textContent?.trim() ?? null, busy: document.querySelector('[data-p3="docs-sheet-draw"]')?.getAttribute('aria-busy') ?? null }));
-        ok(shR.line === 'no sheet drawn. Select a component.' && shR.busy === null && await footIs('on') === 'on', `${where}: #4365 sheet/result: the host's answer ends it and is the row's result line, and the foot's button is back (${JSON.stringify(shR)})`);
-        // Q4365.4 A: its switch is on by default, and turned off it saves that one choice in the file and draws nothing.
-        // Mutation: the switch saves `on` for `!on` → `sheet/unwritten`.
-        const gaps = () => page.evaluate(() => { const b = document.querySelector('[data-p3="docs-sheet-unwritten"]'); return { on: b?.getAttribute('aria-checked') ?? null, name: b?.getAttribute('aria-label') ?? null, off: b?.disabled ?? null }; });
-        const gOn = await gaps();
-        await settleWrites(page);
-        await page.evaluate(() => { window.__gq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type === 'doc-settings-save') window.__gq.push(JSON.parse(JSON.stringify(m))); }); });
-        await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
-        await page.waitForFunction(() => window.__gq.length > 0, null, { timeout: 5000 }).catch(() => {});
-        const gOff = await gaps(), gSaid = await page.evaluate(() => window.__gq), gDrew = await takeWrites(page);
-        ok(gOn.on === 'true' && gOn.name === 'Show sections that need an author' && gOn.off === false && gOff.on === 'false' && gSaid.length === 1 && gSaid[0].settings.sheetLeaveOut === true && !('specs' in gSaid[0].settings) && gDrew.length === 0,
-          `${where}: #4365 sheet/unwritten: the switch is on by default, and off is saved in the file with no draw (${JSON.stringify(gOn)}, ${JSON.stringify(gOff)}, saved ${JSON.stringify(gSaid)})`);
-        await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'), WAIT);
-        await page.waitForFunction(() => window.__gq.length > 1, null, { timeout: 5000 }).catch(() => {});
-        ok((await gaps()).on === 'true' && (await page.evaluate(() => window.__gq[1]?.settings.sheetLeaveOut)) === false, `${where}: #4365 sheet/unwritten: and on again is saved too`);
         // Q713 A: an agent's `draw-specs` runs on the Specs row in History, not the Build set row, and its verdict is that row's.
         await postMsg(page, { type: 'agent-started', id: 'sp2', cmd: 'draw-specs', busy: true });
         const agOff = await footIs('off');
@@ -9887,7 +9852,6 @@ for (const host of ['web', 'figma']) {
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
-    'tools/docs-sheets/component-sheet.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
@@ -16311,9 +16275,6 @@ const DISABLED_READ = (sel) => {
   return {
     tag: n.tagName.toLowerCase(), cls: n.getAttribute('class') ?? '', hook: n.getAttribute('data-p3'), checked: n.getAttribute('aria-checked'),
     off: n.matches(':disabled') || n.getAttribute('aria-disabled') === 'true',
-    // The outline is a second line a picked chip draws (#5484): the style, or null when none draws.
-    outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && !n.matches(':focus-visible') ? `${cs.outlineStyle} ${cs.outlineColor}` : null,
-    pickedChip: n.matches('.p3-chip-one[aria-pressed="true"]'),
     fill: cs.backgroundColor, ink: cs.color, edges: side.map((x) => [cs[`border${x}Color`], cs[`border${x}Style`], parseFloat(cs[`border${x}Width`])]),
     labels: inside.filter((e) => drawn(e) && !e.closest('svg') && [...e.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())).map((e) => getComputedStyle(e).color),
     glyphs: [...n.querySelectorAll('svg.p3-ico')].filter(drawn).map((g) => getComputedStyle(g).color),
@@ -16514,9 +16475,6 @@ for (const host of ['web', 'figma']) {
       const scheme = await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
       let buttons = 0, controls = 0;
       const bad = [], dashed = [];
-      // #5484: a disabled picked chip draws no outline either; counted, so a sweep that met no such chip fails.
-      let heldChips = 0;
-      const outlinedChips = [];
       // #2366: the held segmented choices, each by its hook, against the .p3-mode mapping (checked: outline; others: text).
       const choices = [], badChoices = [];
       for (const place of ['color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components']) {   // #4812; #4804: Contrast
@@ -16541,7 +16499,6 @@ for (const host of ['web', 'figma']) {
           }
           if (!/\bp3-(btn|vpick)\b/.test(r.cls)) continue;
           buttons++;
-          if (r.pickedChip) { heldChips++; if (r.outline) outlinedChips.push(`${place} ${r.hook ?? r.cls}: ${r.outline}`); }
           const v = skinVerdict(r, scheme);
           if (!v.pass) bad.push(`${place} ${r.hook ?? r.cls} (${v.appearance}): ${JSON.stringify(v.drew)}`);
         }
@@ -16556,8 +16513,6 @@ for (const host of ['web', 'figma']) {
       console.log(`  ${where}: ${controls} disabled controls read, ${buttons} of them buttons`);
       ok(buttons >= DERIVED_OFF_FLOOR, `${where}: HC light switched off ${buttons} chrome buttons across the places (floor ${DERIVED_OFF_FLOOR})`);
       ok(bad.length === 0, `${where}: every disabled chrome button draws its appearance's Prism3 disabled roles (${buttons} read)${bad.length ? ` — ${bad.slice(0, 4).join(' | ')}` : ''}`);
-      ok(heldChips > 0 && outlinedChips.length === 0,
-        `#5484 ${where}: a disabled picked chip draws no outline (${heldChips} read)${outlinedChips.length ? ` — ${outlinedChips.slice(0, 4).join(' | ')}` : ''}`);
       // #2366 (owner decision A): the levers' segmented choices a derived mode holds draw the .p3-mode mapping (#2321): the
       // checked one the held-selected skin (#4803: a gray fill, the hairline edge, the live ink), the others its text skin. Named, so Type's scale, Shape's density and
       // Depth & motion's tempo are each read.
@@ -18160,8 +18115,8 @@ for (const { w, h } of [{ w: 1280, h: 900 }, { w: 380, h: 420 }]) for (const hos
 // turn; after each pick the chips' rows (distinct tops) and each chip's own width are read. EXPECTED (literal rules,
 // typed here): one row count for every pick, one row at that width, and each chip the same width whichever chip is
 // pressed. Then the two checks the decision owed, measured as rendered:
-//   · the pressed chip's edge drawn twice as thick as an unpressed chip's, in a color at least 3:1 against its ground (WCAG
-//     1.4.11), read from computed style (#5484, Q-CT15 A; until then, a darker edge of the same thickness), and the label ink the same on both (the ink is not the cue);
+//   · the pressed chip's edge against an unpressed chip's edge, at least 3:1 (WCAG 1.4.11), read from computed style, so
+//     the edge alone tells them apart, and the label ink the same on both (the ink is not the cue);
 //   · under forced colors (CDP `forced-colors: active`), the pressed chip filled `Highlight` and its neighbor not, so the
 //     state is still drawn with no glyph (no glyph is read as state).
 // ACTUAL: the drawn chips.
@@ -18210,8 +18165,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
           rows: new Set(chips.map((b) => Math.round(b.getBoundingClientRect().top))).size,
           widths: Object.fromEntries(chips.map((b) => [b.dataset.value, Math.round(b.getBoundingClientRect().width * 10) / 10])),
           glyphs: chips.filter((b) => [...b.querySelectorAll('.p3-ico')].some((i) => getComputedStyle(i).display !== 'none')).map((b) => b.dataset.value),
-          edgeOn: on && getComputedStyle(on).borderTopColor, ground: on && getComputedStyle(on).backgroundColor,
-          ringOn: on && [getComputedStyle(on).outlineStyle, getComputedStyle(on).outlineWidth, getComputedStyle(on).outlineColor], ringOff: off && getComputedStyle(off).outlineStyle,
+          edgeOn: on && getComputedStyle(on).borderTopColor, edgeOff: off && getComputedStyle(off).borderTopColor,
           inkOn: label(on) && getComputedStyle(label(on)).color, inkOff: label(off) && getComputedStyle(label(off)).color,
         };
       }, [GROUP_3117, held]);
@@ -18228,11 +18182,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
     ok(OPTIONS_3117.every((v) => reads[v]?.glyphs?.length === 0), `${where}: no chip draws a check, pressed or not — ${OPTIONS_3117.map((v) => `${v}: ${JSON.stringify(reads[v]?.glyphs)}`).join(', ')}`);
     // Contrast, read off the last pick (Italic only pressed, Upright not).
     const last = reads[OPTIONS_3117[OPTIONS_3117.length - 1]] ?? {};
-    const [eOn, eGround, iOn, iOff] = [last.edgeOn, last.ground, last.inkOn, last.inkOff].map(hexOfRgb);
-    const edgeRatio = ratio3117(eOn, eGround);
-    // #5484 (Q-CT15 A): the edge is the rail's blue, near a resting edge in lightness, so its thickness is what tells them apart.
-    ok(last.ringOn?.[0] === 'solid' && last.ringOn[1] === '1px' && last.ringOn[2] === last.edgeOn && last.ringOff === 'none', `${where}: the pressed chip's edge is twice as thick, and an unpressed chip's is not — ${JSON.stringify([last.ringOn, last.ringOff])}`);
-    ok(edgeRatio >= 3, `${where}: the pressed chip's edge reads at least 3:1 against its ground — ${eOn} against ${eGround}, ${Number.isFinite(edgeRatio) ? `${(Math.floor(edgeRatio * 100) / 100).toFixed(2)}:1` : 'unreadable'}`);
+    const [eOn, eOff, iOn, iOff] = [last.edgeOn, last.edgeOff, last.inkOn, last.inkOff].map(hexOfRgb);
+    const edgeRatio = ratio3117(eOn, eOff);
+    ok(edgeRatio >= 3, `${where}: the pressed chip's edge reads at least 3:1 against an unpressed chip's — ${eOn} against ${eOff}, ${Number.isFinite(edgeRatio) ? `${(Math.floor(edgeRatio * 100) / 100).toFixed(2)}:1` : 'unreadable'}`);
     ok(iOn && iOn === iOff, `${where}: the pressed and unpressed chips' labels share one ink, so the edge is the cue — ${iOn} and ${iOff}`);
     // Forced colors: the pressed chip filled Highlight, its neighbor not.
     const cdp = await ctx.newCDPSession(page);
@@ -27880,11 +27832,11 @@ if (runs('3977')) {
 //   · the levers header's selected tab draws its underline in the accent, solid and at least 2px, and keeps it under
 //     keyboard focus, where the focus ring stays Prism3's focus color (#2144), so the two read apart;
 //   · the loaded brand does not move it: Aurora draws the same two values as Prism3;
-//   · Docs' and Export's tabs are that same top row since Q5484.4 A, so they draw it too, and since #5484's Q-CT15 A (owner,
-//     2026-12-24, "to match the main tabs") so does every other tab row: Update file's in the plugin, open;
+//   · Docs' and Export's tabs are that same top row since Q5484.4 A, so they draw it too; the other tab rows do not take
+//     it ("top tab underline only"): Update file's in the plugin, open with its selected tab underlined in its text ink;
 //   · no other chrome rule reads it: in the stylesheets the page runs, every declaration whose value reads
 //     `var(--p3-tool-accent)` is one of those below, at the top level; and no chrome element outside brand content draws the
-//     accent anywhere but a selected tab's underline.
+//     accent anywhere but the top tab row's selected underline.
 // EXPECTED, typed here from the owner's decision (docs/34): the two hex values as computed colors, and the one rule.
 // Nothing is read from `chrome/spec.mjs`, `chrome/tokens.mjs` or the emission, so a row pointed elsewhere fails here.
 // Mutations, each failing by name (#4810):
@@ -27893,15 +27845,15 @@ if (runs('3977')) {
 //   · the accent on a second rule (`.p3-seg-tab[aria-selected="true"] { border-color: var(--p3-tool-accent) }`) → the
 //     build's `[scoped] apps/studio/src/chrome.css:<line>: ".p3-seg-tab[aria-selected="true"]" reads --p3-tool-accent …`, and,
 //     with that check removed, here: `#4810 … no other chrome rule reads the tool accent …`;
-//   · the rule narrowed back to the title rows (`:is(.p3-nav, .p3-pagehead) .p3-tab…`, with SCOPED_ALLOW to match)
-//     → `#4810 … Update file's selected tab draws the tool accent …`, and the rule's own arm by name.
+//   · the rule widened back to every tab row (`.p3-tab[aria-selected="true"]`, with SCOPED_ALLOW widened to match)
+//     → `#4810 … Update file's selected tab keeps its underline in its text ink, not the tool accent …`, and the rule's own arm by name.
 // The values follow Prism3's accent (owner decision 7, 2026-12-09, #5205): violet #6028d0 / #a495f9 until #5185 slice E
 // moved the accent to sky; teal since, typed from the owner's accepted values.
 const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(51, 182, 236)' };   // #006387, #33b6ec (#3eb5ea until accent 300 held its strength, #5976)
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
 // The tab's rule, then #5825's progress fills (owner decision, 2026-12-22). A bar's `background` shorthand holds a `var()`, and
 // Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read. #5867: and the ring on the row an update is writing.
-const TOOL_ACCENT_RULES = [['.p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke'], ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
+const TOOL_ACCENT_RULES = [[':is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke'], ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
 // #5095 S2: Inspect's tab row went with Inspect.
@@ -27974,7 +27926,7 @@ if (runs('4810')) {
             const cs = getComputedStyle(el, pseudo);
             for (const p of PROPS) {
               if (cs[p] !== want) continue;
-              const allowed = pseudo === null && p === 'borderBottomColor' && el.matches('.p3-tab[aria-selected="true"]');
+              const allowed = pseudo === null && p === 'borderBottomColor' && el.matches('.p3-nav .p3-tab[aria-selected="true"]');
               if (!allowed) out.push(`${el.dataset.p3 ?? el.className ?? el.tagName}${pseudo ?? ''} ${p}`);
             }
           }
@@ -27982,8 +27934,8 @@ if (runs('4810')) {
         return { n, out };
       }, TOOL_ACCENT[theme]);
       ok(drawn.n > 100 && drawn.out.length === 0,
-        `${where}: no chrome element outside brand content draws the tool accent but a selected tab's underline (${drawn.n} read${drawn.out.length ? `; also on ${drawn.out.slice(0, 6).join(', ')}` : ''})`);
-      // Docs' and Export's rows draw it as Theme's does (Q5484.4 A), and so does every other tab row (Q-CT15 A): each opened, its selected tab read, then closed again.
+        `${where}: no chrome element outside brand content draws the tool accent but the top tab row's selected underline (${drawn.n} read${drawn.out.length ? `; also on ${drawn.out.slice(0, 6).join(', ')}` : ''})`);
+      // Docs' and Export's rows draw it as Theme's does (Q5484.4 A), and the other tab rows keep the text ink: each opened, its selected tab read, then closed again.
       for (const row of OTHER_TAB_ROWS[host]) {
         step = `${row.name}'s tab row`;
         await row.open(page);
@@ -27992,9 +27944,11 @@ if (runs('4810')) {
           const tab = [...document.querySelectorAll(sel)].find((t) => t.checkVisibility());
           if (!tab) return null;
           const cs = getComputedStyle(tab);
-          return { hook: tab.dataset.p3 ?? null, under: cs.borderBottomColor, style: cs.borderBottomStyle };
+          return { hook: tab.dataset.p3 ?? null, top: !!tab.closest('.p3-pagehead'), under: cs.borderBottomColor, ink: cs.color, style: cs.borderBottomStyle };
         }, row.selected);
-        ok(!!got && got.under === TOOL_ACCENT[theme] && got.style === 'solid', `${where}: ${row.name}'s selected tab draws the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
+        if (row.top) ok(!!got && got.top && got.under === TOOL_ACCENT[theme] && got.style === 'solid', `${where}: ${row.name}'s selected tab, in its page's title row, draws the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
+        else ok(!!got && !got.top && got.under !== TOOL_ACCENT[theme] && got.under === got.ink && got.style === 'solid',
+          `${where}: ${row.name}'s selected tab keeps its underline in its text ink, not the tool accent ${TOOL_ACCENT[theme]} (${JSON.stringify(got)})`);
         await row.close(page);
         await settle(page);
       }
@@ -36290,98 +36244,6 @@ for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 2075
-
-if (runs('5484-blue')) {
-console.log(`\n#5484 — one blue for the one choice picked among several\n${'='.repeat(78)}`);
-// Q-CT13 to Q-CT15 A: the edge and a filled check (a filled dot on a scope row) in the rail's blue; the picked shade and value
-// are bold where the others aren't; a checkbox, a switch and a slider stay in ink. EXPECTED is typed: which controls each page draws, and the blue as the rail's own icon paints it, not its variable.
-// MUTATIONS → by name: the edge back in ink on `.p3-step[aria-pressed="true"]` (chrome.css) is refused by the build, as a typed reader gone;
-// `pickedMark()` dropped from the step picker (step-picker.ts) → `step: the pick is marked`; a chip has the edge alone (#3117, section 3117); the checked box in the blue is
-// refused by the build itself (`SCOPED_CANARIES`).
-const PICKED = { step: '[data-p3="step-picker-step"]', vpick: '.p3-vpick', chip: '.p3-chip', tile: '.p3-mo-tile' };
-for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
-  const where = `5484-blue ${host} ${theme} ${w}`;
-  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
-  const look = (sel) => page.evaluate((q) => {
-    const px = document.createElement('i'); px.style.color = 'var(--p3-rail-sel-ink)'; document.body.append(px);
-    const blue = getComputedStyle(px).color; px.remove();
-    const all = [...document.querySelectorAll(`[data-p3="levers-pane"] ${q}`)].filter((n) => n.checkVisibility());
-    const checks = (n) => [...n.querySelectorAll('.p3-picked')].filter((x) => x.checkVisibility());
-    const on = all.filter((n) => n.getAttribute('aria-pressed') === 'true'), off = all.filter((n) => n.getAttribute('aria-pressed') !== 'true');
-    const weight = (n) => Number(getComputedStyle(n).fontWeight);
-    return { on: on.length, off: off.length,
-      good: on.filter((n) => getComputedStyle(n).borderTopColor === blue && (n.matches('.p3-chip') ? !checks(n).length : checks(n).length === 1 && getComputedStyle(checks(n)[0]).backgroundColor === blue
-        && (!n.matches('.p3-step, .p3-vpick') || (!!off[0] && weight(n) > weight(off[0]))))).length,
-      stray: off.filter((n) => checks(n).length || getComputedStyle(n).borderTopColor === blue).length,
-      ink: [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-check[aria-checked="true"] .p3-check-box, .p3-switch[aria-checked="true"], input[type="range"])')]
-        .filter((n) => n.checkVisibility()).map((n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.accentColor].includes(blue); }) };
-  }, sel);
-  const holds = async (kind) => {
-    const r = await look(PICKED[kind]);
-    ok(r.on >= 1 && r.off >= 1 && r.good === r.on && r.stray === 0, `${where}: #5484 ${kind}: the pick is marked, and only the pick (${JSON.stringify(r)})`);
-    return r;
-  };
-  let step = 'opening';
-  try {
-    step = 'a color step';
-    await goPlace(page, 'color-fills');
-    await hooks.click(page.locator('[data-p3="fill-pick"][data-role="text.secondary"]'));
-    await holds('step');
-    step = 'a type size and an italic';
-    await goPlace(page, 'type');
-    await hooks.click(page.locator('[data-p3="type-advanced"]'));
-    await hooks.click(page.locator('[data-p3="type-size-desktop"][data-group="title"][data-variant="xl"]'));
-    await holds('vpick');
-    const chips = await holds('chip');
-    ok(chips.ink.length > 0 && chips.ink.every((x) => !x), `${where}: #5484 checkboxes, switches and sliders stay in ink (${chips.ink.length} read)`);
-    step = 'a motion tile';
-    await goPlace(page, 'motion');
-    await page.locator('[data-p3="motion-tile"]').first().waitFor();
-    await holds('tile');
-    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-  } catch (e) {
-    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
-  } finally { await ctx.close(); }
-}
-// Start's review options (web, from a scan file) and the scan's scope rows (plugin). MUTATION → by name: `pickedMark()` back to
-// `glyph('check')` in start-review-view.ts → `review option: edge and check mark the pick`.
-{
-  const fixture = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 }).stdout;
-  for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
-    const what = host === 'web' ? 'review option' : 'scope row';
-    const where = `5484-blue ${host} ${theme} ${w}`;
-    const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
-    let step = 'Start';
-    try {
-      await hooks.click(page.locator('[data-p3="rail-start"]'));
-      await hooks.need(page, '[data-p3="review-page"]');
-      step = what;
-      if (host === 'web') {
-        await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(fixture) });
-        await hooks.need(page, '[data-p3="review-pick"]');
-      } else {
-        await openScan(hooks, page);
-        await hooks.need(page, '[data-p3="scan-scope-page"]');
-      }
-      const r = await page.evaluate((web) => {
-        const px = document.createElement('i'); px.style.color = 'var(--p3-rail-sel-ink)'; document.body.append(px);
-        const blue = getComputedStyle(px).color; px.remove();
-        const all = [...document.querySelectorAll(web ? '.p3-review-control .p3-btn[aria-pressed]' : '.p3-scope-opt')].filter((n) => n.checkVisibility());
-        const picked = (n) => n.getAttribute(web ? 'aria-pressed' : 'aria-checked') === 'true';
-        const mark = (n) => (web ? [...n.querySelectorAll('.p3-picked')].some((x) => x.checkVisibility() && getComputedStyle(x).backgroundColor === blue)
-          : getComputedStyle(n.querySelector('.p3-scope-dot')).borderTopColor === blue);
-        const on = all.filter(picked), off = all.filter((n) => !picked(n));
-        return { on: on.length, off: off.length, good: on.filter((n) => getComputedStyle(n).borderTopColor === blue && mark(n)).length,
-          stray: off.filter((n) => getComputedStyle(n).borderTopColor === blue || mark(n)).length };
-      }, host === 'web');
-      ok(r.on >= 1 && r.off >= 1 && r.good === r.on && r.stray === 0, `${where}: #5484 ${what}: edge and ${host === 'web' ? 'check' : 'dot'} mark the pick, and only the pick (${JSON.stringify(r)})`);
-      ok(errors.length === 0, `${where}: ${what}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
-    } catch (e) {
-      ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
-    } finally { await ctx.close(); }
-  }
-}
-} // 5484-blue
 
 if (runs('6328')) {
 console.log(`\n#6328 — in a very short window everything under the top bar scrolls together\n${'='.repeat(78)}`);

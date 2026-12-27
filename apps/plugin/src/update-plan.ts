@@ -63,6 +63,7 @@ import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
 import { editsHeld, waitsOnEdits } from './item-edits';
+import { failureDetail } from './host-detail';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
@@ -2066,9 +2067,9 @@ export const pageSnugSets = (found: readonly PageSet[], reach: PanelReach = 0): 
 export const pageRiders = (found: readonly PageSet[], leads: ReadonlySet<LiveSet>): PageSet[] => {
   const read = new Set(found.map((f) => f.set));
   const pages = new Set(found.filter((f) => leads.has(f.set)).map((f) => f.set.parent as { children?: readonly unknown[] } | null | undefined));
-  return [...pages].flatMap((p) => ((p?.children ?? []) as LiveSet[])
+  return [...pages].flatMap((p) => { try { return ((p?.children ?? []) as LiveSet[])
     .filter((k) => (k as { type?: unknown }).type === 'COMPONENT_SET' && !read.has(k) && setBuiltByPrism3(k as never))
-    .map((set) => ({ name: String((set as { name?: unknown }).name ?? ''), set, blocked: !!readUpdatesOff(set), lead: false })));
+    .map((set) => ({ name: String((set as { name?: unknown }).name ?? ''), set, blocked: !!readUpdatesOff(set), lead: false })); } catch { return []; } });
 };
 
 /** Each page that takes part in the re-spacing, with its top-level nodes read as `respaceSets` reads them. A page takes
@@ -2084,7 +2085,8 @@ const pageViews = (found: readonly PageSet[], reach: PanelReach = 0) => {
     pages.set(page, [...(pages.get(page) ?? []), f]);
   }
   const views: { here: typeof found[number][]; kids: { id?: unknown; type?: unknown; name?: unknown; x?: unknown; y?: unknown; width?: unknown; height?: unknown; children?: readonly unknown[] }[]; boxes: RespaceBox[] }[] = [];
-  for (const [page, here] of pages) {
+  // #6758: a page with something on it that can't be read is left as it stands, and the others are still spaced.
+  for (const [page, here] of pages) try {
     const kids = (page as { children: readonly unknown[] }).children as { id?: unknown; type?: unknown; name?: unknown; x?: unknown; y?: unknown; width?: unknown; height?: unknown; children?: readonly unknown[] }[];
     const read = new Set(here.map((f) => f.set));
     const ours = kids.filter((k) => k.type === 'COMPONENT_SET' && setBuiltByPrism3(k));
@@ -2121,9 +2123,12 @@ const pageViews = (found: readonly PageSet[], reach: PanelReach = 0) => {
       }
     }
     views.push({ here, kids, boxes });
-  }
+  } catch { /* its sets stay where they are */ }
   return views;
 };
+
+/** Why a set waits when its check threw (#6758). DRAFT. */
+const unreadWhy = (e: unknown): string => `It waits, because Prism3 couldn't read all of it (${failureDetail(e)})`;
 
 /** The component name a target's set goes by: its def's first plan's, else the def id. */
 const targetName = (t: UpdateTarget): string => t.plans[0]?.component ?? t.def;
@@ -2183,7 +2188,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // Every set found first, so a set this update renames (#2759) counts as present for the sets that nest it. #3302: a
   // set's members are read below, a set at a time, so the check can say how far it has got.
   const viewed: { t: UpdateTarget; v: Spot }[] = [];
-  for (const t of targets) viewed.push({ t, v: await locateSpot(host, t, breathe, ports.drawVars, ledger) });
+  for (const t of targets) viewed.push({ t, v: await locateSpot(host, t, breathe, ports.drawVars, ledger).catch((e): Spot => ({ kind: 'refused', reason: unreadWhy(e) })) });
   // A single-component def renamed (#3148) is present as each of its components under the new id.
   const renamedInto = new Set(viewed.flatMap(({ t, v }) => (v.kind !== 'found' || !v.from ? []
     : t.single ? ((v.set as { children?: readonly unknown[] }).children ?? []).map((c) => renamedComponent(String((c as { name?: unknown }).name ?? ''), { from: v.from!, to: v.name }))
@@ -2230,12 +2235,11 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   const total = order.length;
   progress?.({ done: 0, total, next: order[0]?.t.def ?? null });
   if (progress && breathe) await breathe();
-  for (const [i, { t, v: spot }] of order.entries()) {
-    const told = (preview: SetPreview | null): void => progress?.({ done: i + 1, total, next: order[i + 1]?.t.def ?? null, set: { def: t.def, preview } });
-    if (spot.kind === 'missing') { out.missing.push(t.def); told(null); continue; }
-    if (spot.kind === 'refused') { out.refused.push({ def: t.def, reason: spot.reason }); told(null); continue; }
+  const checkOne = async (t: UpdateTarget, spot: Spot, told: (preview: SetPreview | null) => void): Promise<void> => {
+    if (spot.kind === 'missing') { out.missing.push(t.def); told(null); return; }
+    if (spot.kind === 'refused') { out.refused.push({ def: t.def, reason: spot.reason }); told(null); return; }
     // #5510: a right-to-left name can be a person's own set, which gains no variant and no script mode.
-    if (t.scriptMode && !t.single && !setBuiltByPrism3(spot.set)) { out.refused.push({ def: t.def, reason: notPrism3s(spot.from ?? spot.name) }); told(null); continue; }
+    if (t.scriptMode && !t.single && !setBuiltByPrism3(spot.set)) { out.refused.push({ def: t.def, reason: notPrism3s(spot.from ?? spot.name) }); told(null); return; }
     const v = await viewOf(spot, breathe, ports.drawVars, kept) as Extract<Viewed, { kind: 'found' }>;
     // #2956: the mark read off the live set every check, never from a kept view (#3313): turning updates off or back on
     // writes plugin data only, which a kept view need not see.
@@ -2256,7 +2260,7 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
       found.push({ preview, set: v.set, lead: false, off: true });
       told(preview);
       if (progress && breathe) await breathe();
-      continue;
+      return;
     }
     // WHAT THE FILE LACKS (#2601), the apply's checks made here, so the confirm lists every set the apply refuses.
     // A NESTED COMPONENT THE FILE DOES NOT HAVE (#2380) is one: since every icon-set glyph is an instance of
@@ -2337,6 +2341,19 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     told(preview);
     // The panel hears each set as it is checked, before the next is read.
     if (progress && breathe) await breathe();
+  };
+  // #6758: ONE SET THAT CAN'T BE READ WAITS, named with its reason, and the rest are checked. What its half-done check left
+  // behind is taken back, so nothing counts on it.
+  for (const [i, { t, v }] of order.entries()) {
+    const told = (preview: SetPreview | null): void => progress?.({ done: i + 1, total, next: order[i + 1]?.t.def ?? null, set: { def: t.def, preview } });
+    const was = [out.sets, found, blockedPanels].map((l) => l.length), sized = sizing.length;
+    try { await checkOne(t, v, told); } catch (e) {
+      [out.sets, found, blockedPanels].forEach((l, k) => { l.length = was[k]; });
+      if (sizing.length > sized) sizing.shift();
+      if (v.kind === 'found') for (const n of providedNames(t, v.name)) { addedThisRun.delete(n); addedAfterTheme.delete(n); }
+      out.refused.push({ def: t.def, reason: unreadWhy(e) });
+      told(null);
+    }
   }
   // Read in the run's order, reported in the targets' own: the check lists the sets as it was asked for them.
   const defRank = new Map(targets.map((t, i) => [t.def, i] as const));

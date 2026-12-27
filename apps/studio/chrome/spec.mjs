@@ -165,7 +165,7 @@ export const PRODUCT_VARS = [
   // by this name, on these two paths, only (BRAND_ALLOW, `tokens.mjs`). The top tab
   // row's selected underline reads it and, since #5825 (owner decision, 2026-12-22), every progress bar's and ring's fill:
   // SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two paths and those rules.
-  ['tool-accent', 'core.palette.accent.600', 'core.palette.accent.300', C, 'a tab row\'s selected underline (#4810, Q-CT15 A) and the progress fills (#5825)'],
+  ['tool-accent', 'core.palette.accent.600', 'core.palette.accent.300', C, 'the top tab row\'s selected underline (#4810) and the progress fills (#5825)'],
   // S12: the start window's width unit, from the dimension grid: the window is five of these (640px, the mockup's) and
   // the guard over it three and three quarters (480px).
   ['dlg-unit', 'core.dimension.128', 'core.dimension.128', D, 'the start window\'s and the guard\'s widths'],
@@ -252,8 +252,8 @@ export const PRODUCT_PAIRS = [
   ['focus-ring', 'levers-bg', 3, 'focus ring on the levers panel'],
   ['focus-ring', 'bar-bg', 3, 'focus ring on the top bar'],
   ['focus-ring', 'fill-1', 3, 'focus ring on an inset'],
-  // #4810: a tab row's selected underline, a non-text indicator, on its ground (the levers header, `levers-bg`)
-  // and against the hairline under it. Every tab row draws it since #5484's Q-CT15 A.
+  // #4810: the top tab row's selected underline, a non-text indicator, on its ground (the levers header, `levers-bg`)
+  // and against the hairline under it. The other tab rows keep the text ink ("top tab underline only").
   ['tool-accent', 'levers-bg', 3, 'selected tab underline on the levers header'],
   ['tool-accent', 'line-1', 3, 'selected tab underline against the tab row\'s hairline'],
   // #5825: a progress bar's or ring's fill, on its track (`line-1`, the row above, the same pair) and on the panel it sits
@@ -272,9 +272,8 @@ export const PRODUCT_PAIRS = [
   ['icon', 'levers-bg', 3, 'a rail tile\'s icon on its hover wash (#5135)'],
   // #5484 (Q-CT21 A): the "changed" dot, a graphic in the rail's blue, on each ground it is drawn on: a picker's button
   // and the pages' panels (`bg-page`), the levers panel (`levers-bg`). A button's hover changes its edge, not its fill.
-  ['rail-sel-ink', 'bg-page', 3, 'the changed dot and a picked choice\'s edge on a card or the page (#5484)'],
-  ['rail-sel-ink', 'levers-bg', 3, 'the changed dot and a picked choice\'s edge on the levers panel (#5484)'],
-  ['bg-page', 'rail-sel-ink', 4.5, 'the check on a picked choice\'s mark (#5484)'],
+  ['rail-sel-ink', 'bg-page', 3, 'the changed dot on a row\'s button and the page (#5484)'],
+  ['rail-sel-ink', 'levers-bg', 3, 'the changed dot on the levers panel (#5484)'],
   // #5484: everything a message card draws on its ground.
   ['text', 'card-bg', 4.5, 'a message card\'s words'], ['text-2', 'card-bg', 4.5, 'a message card\'s Details'],
   ['bad-bar', 'card-bg', 3, 'a Critical card\'s bar'], ['warn-bar', 'card-bg', 3, 'a Warning card\'s bar'],
@@ -294,7 +293,7 @@ export const SHELL_VARS = [
   'ok-icon', 'bad-icon', 'dot',
   // edges (B1), hover and focus
   'edge', 'edge-bar', 'field-edge-hover', 'ctl-edge', 'focus-ring', 'focus-width', 'focus-offset',
-  // #4810, #5825: the tool accent, on a tab row's selected underline and the progress fills.
+  // #4810, #5825: the tool accent, on the top tab row's selected underline and the progress fills.
   'tool-accent',
   // the inverse fill: Apply, and nothing else
   'inv-bg', 'inv-bg-2', 'inv-text',
