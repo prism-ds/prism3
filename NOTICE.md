@@ -25,7 +25,7 @@ owner and keeps its own license.
 | Class names read from shadcn/ui | `packages/engine/schema/shadcn-classes.json`, which a check compares with | MIT |
 | The Vite starter files | `docs/superpowers/notes/4617-build-screens-rerun/app/` | MIT |
 
-The OKLab color conversion in `packages/engine/color.ts` uses the matrices Björn Ottosson published, and credits them there.
+The OKLab color conversion in `packages/engine/color.ts` uses the matrices its author published, and credits them there.
 
 The tools that build and test Prism3 are npm packages that `package-lock.json` names. They are installed, not copied
 here, and nothing Prism3 ships contains them.
