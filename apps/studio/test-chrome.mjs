@@ -40127,6 +40127,7 @@ for (const place of ['drawer', 'rail']) {
     await hooks.need(page, '[data-p3="cp-opts-toggle"]', WAIT);
     step = 'the press';
     const T = '[data-p3="cp-opts-toggle"]';
+    await hooks.scrollIntoView(page.locator(T).first());   // the press is at a point, so the button has to be on screen
     const b = await page.locator(T).first().boundingBox();
     const was = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-expanded'), T);
     await page.mouse.move(b.x + 20, b.y + b.height / 2);
