@@ -87,7 +87,7 @@ import { docSections } from './component-doc-sections';
 import { projectDef as projectDefForTest } from './project-def';
 import { WCAG_TITLES, validateComponentDef, VARIANT_AXES, axisKindOf, figmaPropertyErrors, figmaAxisNames, figmaVariantCount, variantAxisFigmaName, isExcludedCoordinate, fillPaintKey, replacesCandidates, statesOf, PAINT_SLOTS, ComponentDef, AnatomyDef, type PartDef } from './component-schema';
 import { renderMarkdown } from './emit-component-docs';
-import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, applyExactColor, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, standaloneComponentName, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
+import { fillsAxis, figmaAnatomyPlan, figmaAnatomySet, applyExactColor, planBindingErrors, planSetProperties, planSetLayout, planPartNames, planBoundVars, planPaintVars, planEffectStyles, planTextStyles, planComponentName, figmaVarName, figmaTextStyleName, figmaEffectStyleName, nestVariantMatch, standaloneComponentName, swapMissAdvice, SWAP_TARGET_SLOT, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, applyControlShape, applyFieldStyle, applyTagStyle, applyDialogTitleSize, applyBannerStyle, applyCurrentIndicator, fieldStyleFor, applyWeightIntent, applyOutlineInteraction, applyButtonLayout, applySpacingDensity, applyMinWidthRatio, DEFAULT_BUTTON_LAYOUT, isButtonFamily, resolveWeightIntent, DEFAULT_WEIGHT_AVAILABILITY, PILL_RADIUS_RUNG, BOXED_RADIUS_RUNG, HAIRLINE_RADIUS_RUNG, CONTROL_SHAPE_RUNG, ROUNDED_RADIUS_RUNG, variantSetErrors, variantNameErrors, glyphLayerOpacities, applyInnerOverrides, applyNestOverrides, ICON_PLACEHOLDER, STROKE_OUTSIDE_LAYOUT, EDGE_ADDS_NO_SIZE, type AnatomyPlan, type SwapFound, type FigmaPropertyPlan } from './anatomy-figma';
 import { shadcnModeVars, shadcnRegistryItem, webThemeHandoff } from './web-themes';
 import type { ControlShape } from './scale';
 import { COMPONENT_RENAMES, coordKey, currentDefId, formerDefIds, partRenames, renameCoordinate, renameProperty, isDeclaredDrop, unaccounted as renamesUnaccounted, danglingTargets as renamesDangling, slotTextUnclaimed, slotTextMigrationOf, type ComponentRename, type AxesBaseline } from './component-renames';
@@ -31921,6 +31921,12 @@ arm: {
                     const t = c.createInstance();
                     Object.defineProperty(kid, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: t.mainComponent });
                   };
+                  // #2781: its text properties, by its set's `compTexts`, as the instance around it has its own.
+                  const own = Object.entries(opts.compTexts?.[it.set] ?? {}), said: Record<string, string> = {};
+                  if (own.length) {
+                    Object.defineProperty(kid, 'componentProperties', { configurable: true, enumerable: false, get: () => Object.fromEntries(own.map(([k, v], i) => [`${k}#6:${i}`, { type: 'TEXT', value: said[`${k}#6:${i}`] ?? v }])) });
+                    kid.setProperties = (p: Record<string, string>) => { for (const [k, v] of Object.entries(p)) { if (!own.some(([n], i) => k === `${n}#6:${i}`)) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`); said[k] = v; } };
+                  }
                   (inst.children as Record<string, unknown>[]).push(kid);
                   return kid;
                 });
@@ -34763,6 +34769,8 @@ arm: {
           ['an unknown text key', { overrides: { texts: { nope: 'x' } } }, /overrides text 'nope', which 'list-item' does not declare/],
           ['an unknown swap key', { overrides: { swaps: { nope: 'check' } } }, /overrides swap 'nope', which 'list-item' does not declare/],
           ['an unknown switch key (#4421)', { overrides: { booleans: { nope: false } } }, /overrides boolean 'nope', which 'list-item' does not declare/],
+          // #2781. Mutations: each step's check dropped → its row here.
+          ['a path through a part that nests nothing', { overrides: { texts: { 'label/label': 'x' } } }, /overrides text 'label\/label', and 'list-item' has no part 'label' that nests a component/],
           ['a glyph the icon set does not draw', { overrides: { swaps: { icon: 'no-such-glyph' } } }, /swaps 'icon' to 'no-such-glyph', which is no glyph the icon set draws/],
         ] as [string, Record<string, unknown>, RegExp][]) { const r = throwsOn(withPart('item1', patch), re); ok(r === '', `#2645 projection: ${what} is refused, naming it ${r}`); }
         const swapDef = withPart('item1', { overrides: { swaps: { icon: 'check' } } });
@@ -34861,6 +34869,33 @@ arm: {
           const shown = members.map((m) => ['step1', 'step2', 'step3'].map((s) => (find(m, s)?.componentProperties as Record<string, { value: unknown }> | undefined)?.[LINE]?.value).join(' '));
           ok(members.length === 4 && shown.every((x) => x === 'true true false') && !run.misses.some((m) => /nestOverrides/.test(m)),
             `#4421 paste: the payload turns the last step's line off on all 4 Steps variants and leaves the others on (${shown.join(' | ')}; ${JSON.stringify(run.misses.slice(0, 2))})`);
+        }
+        // #2781: A TEXT ONE LEVEL FURTHER DOWN, from the shipped def: a range Slider's inputs. The names are typed here. The build, the
+        // paste and the update are `apps/plugin/test-nested-words.ts`'s. Mutation: the path left off either input → this.
+        {
+          const sDef = componentDefs.find((d) => d.id === 'slider')!;
+          const sg = figmaAnatomySet(sDef, { swapTarget: 'placeholder' });
+          const want: Record<string, string> = {
+            inputSingle: '[{"property":"entered text","type":"TEXT","value":"50"}]',
+            inputMin: '[{"property":"entered text","type":"TEXT","value":"30"},{"property":"label","type":"TEXT","value":"Minimum","part":"label"}]',
+            inputMax: '[{"property":"entered text","type":"TEXT","value":"70"},{"property":"label","type":"TEXT","value":"Maximum","part":"label"}]',
+          };
+          const wrong = sg.flatMap((pl) => (pl.coord.type === 'range' ? ['inputMin', 'inputMax'] : ['inputSingle']).filter((n) => JSON.stringify(kid(pl.root, n)?.nestOverrides) !== want[n]).map((n) => `${n} ${JSON.stringify(kid(pl.root, n)?.nestOverrides)}`));
+          ok(sg.length === 120 && !wrong.length, `#2781 projection: a range Slider's inputs set "Minimum" and "Maximum" on the label inside each field, and a single one's sets none, on all ${sg.length} variants (${wrong[0] ?? 'none wrong'})`);
+          const input = sDef.anatomy!.parts.inputMin!;
+          const refused = (o: object, re: RegExp): string => throwsOn({ ...sDef, anatomy: { ...sDef.anatomy!, parts: { ...sDef.anatomy!.parts, inputMin: { ...input, overrides: o } } } } as ComponentDef, re);
+          for (const [what, o, re] of [
+            ['a text the inner component does not have', { texts: { 'label/nope': 'x' } }, /overrides text 'label\/nope', which 'field-label' does not declare/],
+            ['texts in two parts at once', { texts: { 'label/label': 'x', 'message/message': 'y' } }, /overrides texts in more than one part of 'text-field'/],
+            ['a text in a part beside a switch', { texts: { 'label/label': 'x' }, booleans: { showMessage: true } }, /in more than one part of 'text-field', or beside a boolean/],
+          ] as [string, object, RegExp][]) { const r = refused(o, re); ok(r === '', `#2781 projection: ${what} is refused ${r}`); }
+          // Two layers of that name, or none: a miss, and nothing is written.
+          for (const count of [0, 2]) {
+            let calls = 0;
+            const inside = Array.from({ length: count }, () => ({ type: 'INSTANCE', name: 'label', componentProperties: { 'label#1:1': { type: 'TEXT', value: 'Label' } }, setProperties: () => { calls++; } }));
+            const got = applyInnerOverrides({ findAll: (f) => inside.filter(f) }, [{ property: 'label', type: 'TEXT', value: 'Minimum', part: 'label' }], applyNestOverrides);
+            ok(calls === 0 && got.length === 1 && got[0] === `.nestOverrides -> label/label (${count} instances named label inside, not one; it keeps its default)`, `#2781 ${count} labels inside: a named miss, and neither is written (${got.join()}; ${calls} written)`);
+          }
         }
         // TWO SAME-NAMED KEYS: an instance whose main declares two TEXT properties both named `number` is a named miss,
         // and NEITHER is written — picking one would be creation order deciding (#656). A hand-built instance, so the
@@ -35960,6 +35995,8 @@ arm: {
                 ...Object.entries(d.figmaProperties!.texts ?? {}).map(([k, t], i) => [`${t.figmaName ?? k}#7:${i}`, { type: 'TEXT', defaultValue: t.default }]),
                 ...Object.entries(d.figmaProperties!.swaps!).map(([k, s], i) => [`${s.figmaName ?? k}#8:${i}`, { type: 'INSTANCE_SWAP', defaultValue: '73:37' }]),
               ])])),
+            // #2781 — Slider sets a text on the label inside each input, so a nested component has the instance the path names.
+            nestedItems: Object.fromEntries(plans.flatMap((p) => walkPlan(p.root)).flatMap((n) => (n.nestOverrides ?? []).flatMap((o) => ('part' in o && o.part ? [[n.nestTarget!, [{ name: o.part, member: 'size=medium', set: componentDefs.find((d) => d.id === n.nestTarget)!.anatomy!.parts[o.part]!.nests! }]]] : [])))),
             // #2666 — Breadcrumbs is the first nest-exposed def that also sets a nested GLYPH (#2645's swap override, the
             // item's overflow button) and offers a slot's preferred set (#2646). As the real build: the icon component
             // the override names is in the file (the nested component's own properties are declared just above), and a
@@ -35983,7 +36020,8 @@ arm: {
             const set = page.children.find((c) => (c as { type?: string }).type === 'COMPONENT_SET') as { children?: Record<string, unknown>[] } | undefined;
             const out: Record<string, unknown>[] = [];
             const dive = (n: Record<string, unknown>): void => {
-              if (n.type === 'INSTANCE' && exposedPartNames.includes(String(n.name))) out.push(n);
+              // An instance's own layers are another component's, so none of them is this set's part (#2781).
+              if (n.type === 'INSTANCE') { if (exposedPartNames.includes(String(n.name))) out.push(n); return; }
               for (const c of (n.children as Record<string, unknown>[] | undefined) ?? []) dive(c);
             };
             for (const m of set?.children ?? []) dive(m);

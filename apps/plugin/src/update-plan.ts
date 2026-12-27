@@ -66,7 +66,7 @@ import { editsHeld, waitsOnEdits } from './item-edits';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_KEY, BASELINE_V, KEEPS_SIZE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, BASELINE_V, KEEPS_SIZE, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type InnerWord, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOnWhite, pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -719,6 +719,16 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
     const walk = (n: AnatomyPlan['root']): void => { if (n.nestTextInk) inked.add(n.name); n.children.forEach(walk); };
     walk(plan.root);
     for (const p of Object.keys(now.ink ?? {})) { const at = p.split('/').pop()!; if (inked.has(layers.get(at) ?? at) && !edit.changed.includes(p)) edit.changed.push(p); }
+  }
+  // #2781: and the words inside a nested component, the same way, but for a layer that already says what the plan does.
+  if (!m.baseline.words && plan) {
+    const says = new Map<string, NonNullable<AnatomyPlan['root']['nestOverrides']>>();
+    const walk = (n: AnatomyPlan['root']): void => { const o = n.nestOverrides?.filter((x) => 'part' in x && x.part); if (o?.length) says.set(n.name, o); n.children.forEach(walk); };
+    walk(plan.root);
+    if (says.size) for (const [p, n] of nodesByPath(m.snap)) {
+      const at = p.split('/').pop()!, want = says.get(layers.get(at) ?? at);
+      if (want && !edit.changed.includes(p) && ((n.innerWords ?? []) as InnerWord[]).some((w) => !want.some((o) => 'part' in o && o.part === w.part && o.property === w.property && o.value === w.value))) edit.changed.push(p);
+    }
   }
   // #4392: the member's own size, against the one Prism3 builds, or the one somebody accepted.
   const offPlan = !!plan && KEEPS_SIZE.has(plan.component) && sizeMoved([plan.root.placementWidth ?? null, plan.root.placementHeight ?? null], now.size);
