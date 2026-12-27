@@ -1985,11 +1985,13 @@ export const makeShim = (opts: ShimOpts = {}) => {
               // #3038 — ONE LAYER PER TEXT, KEPT, as the host keeps it: its paint is the main's until one is written here, and then
               // its own, which `overrides` lists (`figmaInstances`). A swap to another main has other texts, so what was written goes.
               const layer = (name: string, m: { fontSize?: unknown; lineHeight?: unknown; fills?: unknown; fontName?: unknown; id?: unknown }, key: unknown = name): Node => {
-                const kept = (inst._innerTexts ??= new Map()) as Map<unknown, Node>;
+                if (!inst._innerTexts) Object.defineProperty(inst, '_innerTexts', { enumerable: false, value: new Map() });
+                const kept = inst._innerTexts as Map<unknown, Node>;
                 let t = kept.get(key);
                 if (!t) {
                   t = { name, type: 'TEXT', id: `I${String(inst.id)};${String(m.id ?? name)}`, get fontSize() { return m.fontSize; }, get lineHeight() { return m.lineHeight; }, get fontName() { return m.fontName; },
-                    get fills() { return '_ink' in this ? (this as Node)._ink : m.fills; }, set fills(v: unknown) { Object.defineProperty(this, '_ink', { configurable: true, enumerable: false, writable: true, value: v }); } } as unknown as Node;
+                    get fills() { return '_ink' in this ? (this as Node)._ink : m.fills; }, set fills(v: unknown) { Object.defineProperty(this, '_ink', { configurable: true, enumerable: false, writable: true, value: v });
+                      inst._words = { ...(inst._words as object | undefined), [name]: v }; } } as unknown as Node;   // where `reach-draw.ts` sees the write
                   kept.set(key, t);
                 }
                 return t;
