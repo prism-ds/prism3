@@ -122,7 +122,9 @@ In a file that uses this library, neutral buttons take the change at the next pu
 
 Adding a component that nests the button, such as Toast, to a file that still holds the neutral one under its old name asks you to run Update file first.
 
-One undo reverts the whole update. If a run stops partway, the finished sets are current and the rest are still due; running Update file again finishes them. <!-- src: apps/plugin/src/update-apply.ts@"* two axis lists at ".."* it. One undo reverts"#270e73d5 -->
+One undo takes back everything that one press of the button wrote: the theme, components, usage, style guides, specs and the cover. That includes a run you stopped, or one that failed partway. <!-- src: apps/plugin/src/undo-step.ts@"* ONE PRESS OF UPDATE FILE".."* and an end that is late"#822ba20c --> If you edit the file by hand while it runs, that takes two: the first takes back what was written after your edit, and the second takes back your edit and what was written before it. <!-- src: apps/plugin/src/undo-step.ts@"* THE COST: an edit".."* That one also splits"#89bede60 -->
+
+If a run stops partway, the finished sets are current and the rest are still due; running Update file again finishes them. <!-- src: apps/plugin/src/update-apply.ts@"* two axis lists at ".."* it. One undo reverts"#3185a020 -->
 
 To bring variants Prism3 did not build under its updates, an agent can claim them once with `adopt-members`, through the [agent link](agent-link.md). That command writes plugin data only, no design changes, and the panel has no control for it. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS".."] as const" -->
 

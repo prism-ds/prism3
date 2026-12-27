@@ -321,8 +321,9 @@ const asStack = (fam: string | string[] | undefined, fallbackFace: string, fallb
 
 export type TypographyInput = {
   /** The face each CATEGORY draws from (#415) — keyed by category, not by an abstract role. A lone
-   *  name auto-pads a system fallback stack; a full array is trusted verbatim. Unset categories take
-   *  the engine default (Inter), so a brand states only what it chooses.
+   *  name auto-pads a system fallback stack; a full array is trusted verbatim. An unset `caption` follows
+   *  `body` and an unset `eyebrow` follows `label`, when the brand names those (#5997, `followedGroup`). Every
+   *  other unset category takes the engine default (Inter), so a brand states only what it chooses.
    *
    *  `code` is the exception: it ships only when the brand NAMES a code face (#4806, owner decision
    *  2026-12-02). Omitted, or `null`, the brand ships no `code` category — no `core.font.family.code`
@@ -517,7 +518,7 @@ export type TypographyInput = {
 // weight/tracking are per-GROUP; line-height is size-derived for headings.
 /** #415 — the default FACE per category, replacing the old category→role map. Uniform except `code`,
  *  because the role tier is what used to carry the grouping; a brand now states the faces it chooses
- *  and every unset category takes the system default. */
+ *  and an unset category takes this default, unless it follows another (`FOLLOWS`). */
 export const TYPE_FAMILY_DEFAULT: Record<TypeGroup, { face: string; fallback: string[] }> = {
   display: { face: 'Inter', fallback: SANS_FALLBACK }, title: { face: 'Inter', fallback: SANS_FALLBACK },
   label: { face: 'Inter', fallback: SANS_FALLBACK }, eyebrow: { face: 'Inter', fallback: SANS_FALLBACK },
@@ -525,6 +526,17 @@ export const TYPE_FAMILY_DEFAULT: Record<TypeGroup, { face: string; fallback: st
   // #4806: `code` takes no default face (an omitted code face ships no code category); its entry keeps the
   // mono fallback tail a named code face is padded with. The face is never read for `code`.
   code: { face: 'JetBrains Mono', fallback: MONO_FALLBACK },
+};
+/** #5997 (owner decision 2026-12-27, A): the category whose font an unnamed one takes. Captions and error messages are read
+ *  with body text, and an eyebrow is set like a label. */
+const FOLLOWS: Partial<Record<TypeGroup, TypeGroup>> = { caption: 'body', eyebrow: 'label' };
+/** The category `group` takes its font from in `fam`, or null where it has its own or both take the default. A category with a style
+ *  pinned in the default font (`typography.faces`) keeps that font: the pin names it. For a mode, pass the brand's
+ *  families with the mode's laid over them, so a mode that changes `body` moves its captions too. */
+export const followedGroup = (fam: TypographyInput['families'], group: TypeGroup, pins?: TypographyInput['faces']): TypeGroup | null => {
+  const to = FOLLOWS[group];
+  if (!to || fam?.[group] !== undefined || fam?.[to] == null) return null;
+  return Object.values(pins?.[group] ?? {}).some((p) => p?.family === TYPE_FAMILY_DEFAULT[group].face) ? null : to;
 };
 // Weight is a CONFIGURABLE AXIS on every role (not a single baked weight): each
 // role declares which weight roles it ships, and every composite carries the
@@ -1090,14 +1102,16 @@ const buildComposites = (ladder: number[], t: TypographyInput, fluid: boolean, f
 // light build (buildTypography) and per-mode re-derivation (brandTheme's modeLevers.families): a
 // per-mode override merges its stacks over the base `families` and re-runs this, keeping the
 // `variable` flag from the base.
-export const deriveFamilies = (fam: TypographyInput['families'] = {}, field = 'typography.families'): FontFamilyBinding[] => {
+export const deriveFamilies = (fam: TypographyInput['families'] = {}, field = 'typography.families', pins?: TypographyInput['faces']): FontFamilyBinding[] => {
   // `variable` may be a single flag (applies to all) or per-category — the build reads it per binding
   // to decide weight emission (KB 23 §Variable fonts).
+  // A followed font is the same font, so it is variable where the one it follows is.
   const isVar = (group: TypeGroup): boolean =>
-    typeof fam.variable === 'object' ? fam.variable[group] ?? false : fam.variable ?? false;
+    typeof fam.variable === 'object' ? fam.variable[group] ?? fam.variable[followedGroup(fam, group, pins) ?? group] ?? false : fam.variable ?? false;
+  const namedFor = (group: TypeGroup) => fam[followedGroup(fam, group, pins) ?? group];
   const out: FontFamilyBinding[] = [];
   for (const group of TYPE_GROUPS) {
-    const chosen = fam[group];
+    const chosen = namedFor(group);
     // `code: null` is the explicit opt-out (#415, replacing `mono: null`) — the category ships nothing.
     // Only `code` may opt out: it is the one category a brand plausibly has no face for. Nulling any
     // other would silently delete a tier of the type system, so it is REFUSED rather than honored —
@@ -1139,7 +1153,7 @@ export const deriveFamilies = (fam: TypographyInput['families'] = {}, field = 't
   const codeFace = out.find((b) => b.group === 'code')?.stack[0];
   if (codeFace) {
     for (const b of out) {
-      if (b.group === 'code' || Array.isArray(fam[b.group]) || b.stack[0] !== codeFace) continue;
+      if (b.group === 'code' || Array.isArray(namedFor(b.group)) || b.stack[0] !== codeFace) continue;
       b.stack = asStack(b.stack[0], b.stack[0], MONO_FALLBACK);
     }
   }
@@ -1195,7 +1209,7 @@ export const oneSpellingPerFont = <T extends FontNamed>(input: T): T => {
   };
   const t = input.typography;
   const levers = Object.entries(input.modeLevers ?? {});
-  for (const g of TYPE_GROUPS) see(first(t?.families?.[g]) ?? (g === 'code' ? undefined : TYPE_FAMILY_DEFAULT[g].face));
+  for (const g of TYPE_GROUPS) see(first(t?.families?.[g]) ?? (g === 'code' || followedGroup(t?.families, g, t?.faces) ? undefined : TYPE_FAMILY_DEFAULT[g].face));
   for (const [, l] of levers) for (const g of TYPE_GROUPS) see(first(l?.families?.[g]));
   if (Array.isArray(t?.typefaceLibrary)) t.typefaceLibrary.forEach(see);
   for (const s of Object.values(t?.scripts ?? {})) see(s?.font);
@@ -1343,7 +1357,7 @@ export const buildTypography = (t: TypographyInput = {}): Typography => {
       throw new Error(`typography.typefaceLibrary lists '${raw.trim()}' twice (both resolve to '${slug}') — a face appears in the library once`);
     librarySeen.add(slug);
   }
-  const families = deriveFamilies(t.families);
+  const families = deriveFamilies(t.families, undefined, t.faces);
   const wr = { ...WEIGHT_ROLE_DEFAULT, ...(t.weightRoles ?? {}) };
   const fluid = t.responsive?.fluid ?? true;
   // #2068 (owner decision 2026-10-05: refuse). The fluid clamp() interpolates from minViewport to

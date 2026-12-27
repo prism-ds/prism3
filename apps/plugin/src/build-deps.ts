@@ -18,6 +18,9 @@
  *   · `nestOverrides` (#2645) — an `INSTANCE_SWAP` override's value is a component NAME (`icon/close`), set on
  *     a nested instance after it is made, so the component must exist by then like any swap target.
  *
+ * ONE MORE IS NOT NESTED (#6744): Scrim, which the canvas draws behind each Dialog example (`drawnOver`). No plan names
+ * it, so the walk reads it beside the plan's targets, and it is built first in the same way.
+ *
  * A name that maps to no def is left alone — it is the file's to supply (a hand-built component), and the
  * executor's own miss still reports it.
  *
@@ -33,6 +36,7 @@
  */
 import { formerDefIds, sourceIdOf } from '@prism3/engine';
 import type { AnatomyPlan, ComponentDef } from '@prism3/engine/components';
+import { drawnOver, EARLIER_SCRIM } from './scrim-backdrops';
 
 /** The one host call this module makes — the executor's own criteria search. */
 export type DepHost = { root: { findAllWithCriteria(criteria: { types: string[] }): readonly { name?: string }[] } };
@@ -83,7 +87,9 @@ export const missingDependencies = (
 ): Dependency[] => {
   const order: Dependency[] = [];
   const visit = (def: ComponentDef, path: string[]): void => {
-    for (const target of planTargets(ctx.project(def))) {
+    // #6744: a Scrim an earlier build left as `scrim/Component` (#6201) is there too: the canvas draws from it.
+    const behind = drawnOver(def.id).filter(() => !ctx.present(EARLIER_SCRIM));
+    for (const target of [...behind, ...planTargets(ctx.project(def))]) {
       const dep = defForTarget(target, ctx.defs);
       if (!dep || dep.id === def.id || ctx.present(target)) continue;
       if (path.includes(dep.id)) throw new Error(`nested components form a cycle: ${[...path, dep.id].join(' → ')}`);
@@ -126,24 +132,26 @@ export const prebuildDependencies = async (
   const before = presentNames(ctx.host);
   const deps = missingDependencies(root, { defs: ctx.defs, project: ctx.project, present: (n) => before.has(n) });
   const built: BuiltDependency[] = [];
+  /** DRAFT (#6744): Dialog doesn't nest Scrim, so a refusal doesn't say it does. */
+  const needs = (id: string): string => `${root.id} ${drawnOver(root.id).includes(id) ? 'is drawn over' : 'nests'} ${id}`;
   // #5629: A DEPENDENCY THE FILE HOLDS UNDER AN EARLIER ID is not missing. Building it would add a second one beside it,
   // and the next Update would then find the current id and leave the earlier one, and every instance placed from it,
   // where it is. Stop before anything is built: Update file renames it in place. DRAFT wording.
   for (const { def, targets } of deps)
     for (const former of formerDefIds(def.id))
       if (targets.some((t) => before.has(former + t.slice(def.id.length))))
-        throw new DependencyBuildError(def.id, `${root.id} nests ${def.id}, which this file holds under its earlier name ${former}. Run Update file first`);
+        throw new DependencyBuildError(def.id, `${needs(def.id)}, which this file holds under its earlier name ${former}. Run Update file first`);
   for (const { def, targets } of deps) {
     if (def.figmaProperties?.notStandalone)
-      throw new DependencyBuildError(def.id, `${root.id} nests ${def.id}, which cannot be built on its own: ${def.figmaProperties.notStandalone}`);
+      throw new DependencyBuildError(def.id, `${needs(def.id)}, which cannot be built on its own: ${def.figmaProperties.notStandalone}`);
     let r: { misses: readonly string[]; skipped: number };
     try { r = await ctx.build(def); } catch (e) {
-      throw new DependencyBuildError(def.id, `${root.id} nests ${def.id}, and building ${def.id} failed: ${(e as Error)?.message ?? String(e)}`, e);
+      throw new DependencyBuildError(def.id, `${needs(def.id)}, and building ${def.id} failed: ${(e as Error)?.message ?? String(e)}`, e);
     }
     const now = presentNames(ctx.host);
     const absent = targets.filter((t) => !now.has(t));
     if (absent.length)
-      throw new DependencyBuildError(def.id, `${root.id} nests ${def.id}, but building it did not add ${absent.join(', ')} to this file`);
+      throw new DependencyBuildError(def.id, `${needs(def.id)}, but building it did not add ${absent.join(', ')} to this file`);
     built.push({ id: def.id, misses: r.misses.length - r.skipped });
   }
   return built;
