@@ -23374,8 +23374,8 @@ const S_IN_FILE = [
 // #4112: the Toggle button page's two roots split too.
 const S_SPLIT_SETS = ['icon-button', 'icon-button-destructive', 'icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'flush-icon-button', 'provider-logo', 'menu', 'menu-group', 'menu-item'];
 // #3306 Q3306.2–4 A: the needed sets, worked out by hand from the catalog's nests: Dialog and Banner (queued) both nest
-// Flush icon button, and Banner nests Link; the file lacks both.
-const S_NEEDED = { 'flush-icon-button': 'FlushIconButton, needed by 2 sets', link: 'Link, needed by Banner' };
+// Flush icon button, and Banner nests Link; the file lacks both. #6744: Dialog also needs Scrim, which is drawn behind it.
+const S_NEEDED = { 'flush-icon-button': 'FlushIconButton, needed by 2 sets', link: 'Link, needed by Banner', scrim: 'Scrim, needed by Dialog' };
 const S_CHECK = { type: 'update-check', previewHash: 'H-3129', missing: [], refused: [], sets: [
   { def: 'button', hash: 'a', members: 576, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: true },
   { def: 'text-field', hash: 'b', members: 96, update: 24, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false },
@@ -23732,8 +23732,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: #5198 slice 1: the Queue's groups: Theme, Components, Docs, each titled at one level (${JSON.stringify({ groups: u.groups, level: u.level, subtitles: u.subtitles })})`);
     ok(JSON.stringify(u.rows) === JSON.stringify(S_ORDER), `${where}: Q833 A: To add lists the queue in Components' order, with its names (${JSON.stringify(u.rows)})`);
     // #4992 S1 (board B1): the sets a chosen one needs sit under its own row, "+ …", out of their family too: Dialog and
-    // Banner need Flush icon button, and Banner Link (S_NEEDED). No Also adds line: the file holds _Doc-block.
-    ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button'], ['banner', '+ Link, Flush icon button']]),
+    // Banner need Flush icon button, Dialog Scrim (#6744) and Banner Link (S_NEEDED). No Also adds line: the file holds _Doc-block.
+    ok(JSON.stringify(u.also) === JSON.stringify([['dialog', '+ Flush icon button, Scrim'], ['banner', '+ Link, Flush icon button']]),
       `${where}: Q3306.5 A, #4992 S1: each chosen set's row names the sets it needs, out of their family too, while the badge counts the chosen ones (${JSON.stringify(u.also)})`);
     ok(u.ticks === S_ORDER.length && u.removes.length === 0 && JSON.stringify(u.mores) === JSON.stringify(S_ORDER.map(([, n]) => `More actions for ${n}`)) && u.removeAll === 'More actions for Components' && u.removeAllBtn === 0,
       `${where}: Q3129.8 A, #5198 slice 1: a queued set has a checkbox, checked, and its Remove from queue in a ⋯ named for it, closed; Remove all is in the Components label's ⋯ (owner, 2026-12-09), not a button (${JSON.stringify({ ticks: u.ticks, removes: u.removes.length, mores: u.mores, removeAll: u.removeAll, removeAllBtn: u.removeAllBtn })})`);
