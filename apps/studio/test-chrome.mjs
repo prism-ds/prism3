@@ -36815,7 +36815,7 @@ if (runs('4472-meet')) {
 console.log(`\n#4472 — removing, undoing and adding a brand, beside page palettes, the changed marks and right-to-left sets\n${'='.repeat(78)}`);
 // Every word, color name and count here is typed, or read before the step and held against what it is after. MUTATIONS → by name:
 // `colorsOf` reading the swaps alone (state/file-brands.ts) → `Remove takes Harbor`; `restoreInput` in `undoLastLoad` given the
-// brand after the removal → `Undo remove`; `brandLines` always [] (shell/update-file.ts) → `Theme says` and `Updates says`.
+// brand after the removal → `Undo remove brings the brand back`; `brandLines` always [] (shell/update-file.ts) → `Theme says` and `Updates says`.
 // One row a brand but the main one, which can't be removed.
 const brandRows = (page, n) => page.waitForFunction((k) => document.querySelectorAll('[data-p3="file-brand"]').length === k, n, WAIT);
 const removeLast = async (page, left) => {
@@ -36865,10 +36865,11 @@ const removeLast = async (page, left) => {
     at = 'Undo remove';
     await hooks.click(page.locator('[data-p3="undo-load"]'));
     await page.waitForTimeout(300);
+    ok(JSON.stringify(await persisted(page)) === had, `${where}: Undo remove brings the brand back byte for byte`);
     await pickBarBrand(page, 'Harbor');
     await pickMode(page, 'harbor-light');
     const back = await look();
-    ok(JSON.stringify(await persisted(page)) === had && JSON.stringify(back) === JSON.stringify(harbor), `${where}: Undo remove brings the brand back byte for byte, with its marks and counts (${JSON.stringify(back)})`);
+    ok(JSON.stringify(back) === JSON.stringify(harbor), `${where}: and its marks and counts are back with it (${JSON.stringify(back)})`);
 
     at = 'Reset after a removal';
     await goPlace(page, 'brand');
@@ -36905,7 +36906,7 @@ const removeLast = async (page, left) => {
     await due(5e6);
     await updatesOpen(page);
     await file();
-    await page.waitForFunction(() => document.querySelector('[data-p3="update-theme-brand"]') && document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"]'), null, WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-theme-brand"]') && document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"]'), null, { timeout: 5000 }).catch(() => {});
     const a = await shown();
     const DROPS = 'Stops writing Brand B. Frames set to it change to Prism3.';
     ok(JSON.stringify(a) === JSON.stringify({ brand: [DROPS], set: ['+ Icon', 'true'] }), `${where}: with Brand B removed, Theme says what its frames do, and the set still goes in with it (${JSON.stringify(a)})`);
@@ -36918,13 +36919,13 @@ const removeLast = async (page, left) => {
     at = 'Undo remove';
     await updatesClosed(page);
     await hooks.click(page.locator('[data-p3="undo-load"]'));
-    await brandRows(page, 1);
+    await page.waitForTimeout(300);
     await due(6e6);
     await updatesOpen(page);
     await file();
     await hooks.need(page, '.p3-upd-qrow[data-id="rtl/text-field"]', WAIT);
-    const c = await shown();
-    ok(JSON.stringify(c) === JSON.stringify({ brand: [], set: ['+ Icon', 'true'] }), `${where}: after Undo remove nothing is said of Brand B, and the set is listed as before (${JSON.stringify(c)})`);
+    const c = await shown(), rows = await page.locator('[data-p3="file-brand"]').count();
+    ok(rows === 1 && JSON.stringify(c) === JSON.stringify({ brand: [], set: ['+ Icon', 'true'] }), `${where}: after Undo remove nothing is said of Brand B, and the set is listed as before (${JSON.stringify(c)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${at}" — ${stopped(e)}`);
@@ -36959,7 +36960,7 @@ const removeLast = async (page, left) => {
     at = 'after the run';
     await updatesOpen(page);
     await file();
-    await hooks.need(page, '[data-p3="update-theme-brand"]', WAIT);
+    await page.locator('[data-p3="update-theme-brand"]').waitFor({ timeout: 5000 }).catch(() => {});
     const lines = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((n) => n.textContent));
     ok(sent[0]?.type === 'apply-theme' && !JSON.stringify(sent[0].input).includes('brand-3') && JSON.stringify(lines) === '["Adds Brand 3."]',
       `${where}: the run wrote the brand as it was, and then Updates says the new one is still to be added (${JSON.stringify(lines)})`);
