@@ -220,7 +220,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | text.on-warning | white | 4.50 | 4.5 | ✅ |
 | text.on-danger | white | 5.61 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | red.550 | 4.62 | 4.5 | ✅ |
+| text.link.rest | red.550 | 4.62 | 4.5 | ✅ |
 | text.link.hover | red.650 | 6.81 | 4.5 | ✅ |
 | text.link.visited | red.850 | 13.42 | 4.5 | ✅ |
 | text.link.focused | red.550 | 4.62 | 4.5 | ✅ |
@@ -243,7 +243,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.on-warning | white | 4.50 | 4.5 | ✅ |
 | icon.on-danger | white | 5.61 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | red.550 | 4.62 | 4.5 | ✅ |
+| icon.link.rest | red.550 | 4.62 | 4.5 | ✅ |
 | icon.link.hover | red.650 | 6.81 | 4.5 | ✅ |
 | icon.link.visited | red.850 | 13.42 | 4.5 | ✅ |
 | icon.link.focused | red.550 | 4.62 | 4.5 | ✅ |
@@ -260,7 +260,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.text.warning-subtle | amber.550 | 3.57 | 3 | ✅ |
 | inverse.text.danger-subtle | red.550 | 3.46 | 3 | ✅ |
 | inverse.text.info-subtle | info.550 | 3.51 | 3 | ✅ |
-| inverse.text.link.default | red.450 | 4.66 | 4.5 | ✅ |
+| inverse.text.link.rest | red.450 | 4.66 | 4.5 | ✅ |
 | inverse.text.link.hover | red.350 | 6.43 | 4.5 | ✅ |
 | inverse.text.link.visited | red.150 | 11.49 | 4.5 | ✅ |
 | inverse.text.link.focused | red.450 | 4.66 | 4.5 | ✅ |
@@ -278,7 +278,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.icon.warning-subtle | amber.550 | 3.57 | 3 | ✅ |
 | inverse.icon.danger-subtle | red.550 | 3.46 | 3 | ✅ |
 | inverse.icon.info-subtle | info.550 | 3.51 | 3 | ✅ |
-| inverse.icon.link.default | red.450 | 4.66 | 4.5 | ✅ |
+| inverse.icon.link.rest | red.450 | 4.66 | 4.5 | ✅ |
 | inverse.icon.link.hover | red.350 | 6.43 | 4.5 | ✅ |
 | inverse.icon.link.visited | red.150 | 11.49 | 4.5 | ✅ |
 | inverse.icon.link.focused | red.450 | 4.66 | 4.5 | ✅ |
@@ -531,7 +531,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | text.on-warning | white | 4.50 | 4.5 | ✅ |
 | text.on-danger | white | 4.58 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | red.350 | 5.73 | 4.5 | ✅ |
+| text.link.rest | red.350 | 5.73 | 4.5 | ✅ |
 | text.link.hover | red.250 | 7.74 | 4.5 | ✅ |
 | text.link.visited | red.050 | 13.16 | 4.5 | ✅ |
 | text.link.focused | red.350 | 5.73 | 4.5 | ✅ |
@@ -554,7 +554,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.on-warning | white | 4.50 | 4.5 | ✅ |
 | icon.on-danger | white | 4.58 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | red.350 | 5.73 | 4.5 | ✅ |
+| icon.link.rest | red.350 | 5.73 | 4.5 | ✅ |
 | icon.link.hover | red.250 | 7.74 | 4.5 | ✅ |
 | icon.link.visited | red.050 | 13.16 | 4.5 | ✅ |
 | icon.link.focused | red.350 | 5.73 | 4.5 | ✅ |
@@ -571,7 +571,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.text.warning-subtle | amber.650 | 7.53 | 3 | ✅ |
 | inverse.text.danger-subtle | red.650 | 7.72 | 3 | ✅ |
 | inverse.text.info-subtle | info.650 | 7.58 | 3 | ✅ |
-| inverse.text.link.default | red.550 | 4.62 | 4.5 | ✅ |
+| inverse.text.link.rest | red.550 | 4.62 | 4.5 | ✅ |
 | inverse.text.link.hover | red.650 | 6.81 | 4.5 | ✅ |
 | inverse.text.link.visited | red.850 | 13.42 | 4.5 | ✅ |
 | inverse.text.link.focused | red.550 | 4.62 | 4.5 | ✅ |
@@ -589,7 +589,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.icon.warning-subtle | amber.650 | 7.53 | 3 | ✅ |
 | inverse.icon.danger-subtle | red.650 | 7.72 | 3 | ✅ |
 | inverse.icon.info-subtle | info.650 | 7.58 | 3 | ✅ |
-| inverse.icon.link.default | red.550 | 4.62 | 4.5 | ✅ |
+| inverse.icon.link.rest | red.550 | 4.62 | 4.5 | ✅ |
 | inverse.icon.link.hover | red.650 | 6.81 | 4.5 | ✅ |
 | inverse.icon.link.visited | red.850 | 13.42 | 4.5 | ✅ |
 | inverse.icon.link.focused | red.550 | 4.62 | 4.5 | ✅ |
@@ -842,7 +842,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | text.on-warning | white | 9.78 | 4.5 | ✅ |
 | text.on-danger | white | 10.02 | 4.5 | ✅ |
 | text.on-info | white | 9.77 | 4.5 | ✅ |
-| text.link.default | red.700 | 8.25 | 7 | ✅ |
+| text.link.rest | red.700 | 8.25 | 7 | ✅ |
 | text.link.hover | red.800 | 11.65 | 7 | ✅ |
 | text.link.visited | red.950 | 16.10 | 7 | ✅ |
 | text.link.focused | red.700 | 8.25 | 7 | ✅ |
@@ -865,7 +865,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.on-warning | white | 9.78 | 4.5 | ✅ |
 | icon.on-danger | white | 10.02 | 4.5 | ✅ |
 | icon.on-info | white | 9.77 | 4.5 | ✅ |
-| icon.link.default | red.700 | 8.25 | 7 | ✅ |
+| icon.link.rest | red.700 | 8.25 | 7 | ✅ |
 | icon.link.hover | red.800 | 11.65 | 7 | ✅ |
 | icon.link.visited | red.950 | 16.10 | 7 | ✅ |
 | icon.link.focused | red.700 | 8.25 | 7 | ✅ |
@@ -882,7 +882,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.text.warning-subtle | amber.500 | 4.66 | 4.5 | ✅ |
 | inverse.text.danger-subtle | red.500 | 4.58 | 4.5 | ✅ |
 | inverse.text.info-subtle | info.500 | 4.60 | 4.5 | ✅ |
-| inverse.text.link.default | red.350 | 7.52 | 7 | ✅ |
+| inverse.text.link.rest | red.350 | 7.52 | 7 | ✅ |
 | inverse.text.link.hover | red.250 | 10.17 | 7 | ✅ |
 | inverse.text.link.visited | red.050 | 17.28 | 7 | ✅ |
 | inverse.text.link.focused | red.350 | 7.52 | 7 | ✅ |
@@ -900,7 +900,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.icon.warning-subtle | amber.500 | 4.66 | 4.5 | ✅ |
 | inverse.icon.danger-subtle | red.500 | 4.58 | 4.5 | ✅ |
 | inverse.icon.info-subtle | info.500 | 4.60 | 4.5 | ✅ |
-| inverse.icon.link.default | red.350 | 7.52 | 7 | ✅ |
+| inverse.icon.link.rest | red.350 | 7.52 | 7 | ✅ |
 | inverse.icon.link.hover | red.250 | 10.17 | 7 | ✅ |
 | inverse.icon.link.visited | red.050 | 17.28 | 7 | ✅ |
 | inverse.icon.link.focused | red.350 | 7.52 | 7 | ✅ |
@@ -1153,7 +1153,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | text.on-warning | black | 10.26 | 4.5 | ✅ |
 | text.on-danger | black | 10.17 | 4.5 | ✅ |
 | text.on-info | black | 10.16 | 4.5 | ✅ |
-| text.link.default | red.250 | 7.74 | 7 | ✅ |
+| text.link.rest | red.250 | 7.74 | 7 | ✅ |
 | text.link.hover | red.150 | 10.23 | 7 | ✅ |
 | text.link.visited | red.025 | 14.81 | 7 | ✅ |
 | text.link.focused | red.250 | 7.74 | 7 | ✅ |
@@ -1176,7 +1176,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | icon.on-warning | black | 10.26 | 4.5 | ✅ |
 | icon.on-danger | black | 10.17 | 4.5 | ✅ |
 | icon.on-info | black | 10.16 | 4.5 | ✅ |
-| icon.link.default | red.250 | 7.74 | 7 | ✅ |
+| icon.link.rest | red.250 | 7.74 | 7 | ✅ |
 | icon.link.hover | red.150 | 10.23 | 7 | ✅ |
 | icon.link.visited | red.025 | 14.81 | 7 | ✅ |
 | icon.link.focused | red.250 | 7.74 | 7 | ✅ |
@@ -1193,7 +1193,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.text.warning-subtle | amber.650 | 8.08 | 4.5 | ✅ |
 | inverse.text.danger-subtle | red.650 | 8.28 | 4.5 | ✅ |
 | inverse.text.info-subtle | info.650 | 8.14 | 4.5 | ✅ |
-| inverse.text.link.default | red.650 | 8.28 | 7 | ✅ |
+| inverse.text.link.rest | red.650 | 8.28 | 7 | ✅ |
 | inverse.text.link.hover | red.750 | 12.08 | 7 | ✅ |
 | inverse.text.link.visited | red.950 | 19.58 | 7 | ✅ |
 | inverse.text.link.focused | red.650 | 8.28 | 7 | ✅ |
@@ -1211,7 +1211,7 @@ Palettes: red, green, amber, neutral, info. Danger draws from `red`.
 | inverse.icon.warning-subtle | amber.650 | 8.08 | 4.5 | ✅ |
 | inverse.icon.danger-subtle | red.650 | 8.28 | 4.5 | ✅ |
 | inverse.icon.info-subtle | info.650 | 8.14 | 4.5 | ✅ |
-| inverse.icon.link.default | red.650 | 8.28 | 7 | ✅ |
+| inverse.icon.link.rest | red.650 | 8.28 | 7 | ✅ |
 | inverse.icon.link.hover | red.750 | 12.08 | 7 | ✅ |
 | inverse.icon.link.visited | red.950 | 19.58 | 7 | ✅ |
 | inverse.icon.link.focused | red.650 | 8.28 | 7 | ✅ |
@@ -1532,7 +1532,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | primary.550 | 4.58 | 4.5 | ✅ |
+| text.link.rest | primary.550 | 4.58 | 4.5 | ✅ |
 | text.link.hover | primary.650 | 6.72 | 4.5 | ✅ |
 | text.link.visited | primary.850 | 13.22 | 4.5 | ✅ |
 | text.link.focused | primary.550 | 4.58 | 4.5 | ✅ |
@@ -1550,7 +1550,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | primary.550 | 4.58 | 4.5 | ✅ |
+| icon.link.rest | primary.550 | 4.58 | 4.5 | ✅ |
 | icon.link.hover | primary.650 | 6.72 | 4.5 | ✅ |
 | icon.link.visited | primary.850 | 13.22 | 4.5 | ✅ |
 | icon.link.focused | primary.550 | 4.58 | 4.5 | ✅ |
@@ -1562,7 +1562,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.text.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.text.link.default | primary.400 | 4.81 | 4.5 | ✅ |
+| inverse.text.link.rest | primary.400 | 4.81 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.300 | 6.90 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.100 | 12.75 | 4.5 | ✅ |
 | inverse.text.link.focused | primary.400 | 4.81 | 4.5 | ✅ |
@@ -1575,7 +1575,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.icon.link.default | primary.400 | 4.81 | 4.5 | ✅ |
+| inverse.icon.link.rest | primary.400 | 4.81 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.300 | 6.90 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.100 | 12.75 | 4.5 | ✅ |
 | inverse.icon.link.focused | primary.400 | 4.81 | 4.5 | ✅ |
@@ -1815,7 +1815,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | primary.300 | 6.14 | 4.5 | ✅ |
+| text.link.rest | primary.300 | 6.14 | 4.5 | ✅ |
 | text.link.hover | primary.200 | 8.43 | 4.5 | ✅ |
 | text.link.visited | primary.025 | 14.81 | 4.5 | ✅ |
 | text.link.focused | primary.300 | 6.14 | 4.5 | ✅ |
@@ -1833,7 +1833,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | primary.300 | 6.14 | 4.5 | ✅ |
+| icon.link.rest | primary.300 | 6.14 | 4.5 | ✅ |
 | icon.link.hover | primary.200 | 8.43 | 4.5 | ✅ |
 | icon.link.visited | primary.025 | 14.81 | 4.5 | ✅ |
 | icon.link.focused | primary.300 | 6.14 | 4.5 | ✅ |
@@ -1845,7 +1845,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.600 | 5.53 | 4.5 | ✅ |
 | inverse.text.danger | danger.600 | 5.56 | 4.5 | ✅ |
 | inverse.text.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.text.link.default | primary.550 | 4.58 | 4.5 | ✅ |
+| inverse.text.link.rest | primary.550 | 4.58 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.650 | 6.72 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.850 | 13.22 | 4.5 | ✅ |
 | inverse.text.link.focused | primary.550 | 4.58 | 4.5 | ✅ |
@@ -1858,7 +1858,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.600 | 5.53 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 5.56 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.icon.link.default | primary.550 | 4.58 | 4.5 | ✅ |
+| inverse.icon.link.rest | primary.550 | 4.58 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.650 | 6.72 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.850 | 13.22 | 4.5 | ✅ |
 | inverse.icon.link.focused | primary.550 | 4.58 | 4.5 | ✅ |
@@ -2098,7 +2098,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.on-warning | white | 9.84 | 4.5 | ✅ |
 | text.on-danger | white | 9.98 | 4.5 | ✅ |
 | text.on-info | white | 9.77 | 4.5 | ✅ |
-| text.link.default | primary.700 | 8.18 | 7 | ✅ |
+| text.link.rest | primary.700 | 8.18 | 7 | ✅ |
 | text.link.hover | primary.800 | 11.50 | 7 | ✅ |
 | text.link.visited | primary.950 | 16.08 | 7 | ✅ |
 | text.link.focused | primary.700 | 8.18 | 7 | ✅ |
@@ -2116,7 +2116,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.on-warning | white | 9.84 | 4.5 | ✅ |
 | icon.on-danger | white | 9.98 | 4.5 | ✅ |
 | icon.on-info | white | 9.77 | 4.5 | ✅ |
-| icon.link.default | primary.700 | 8.18 | 7 | ✅ |
+| icon.link.rest | primary.700 | 8.18 | 7 | ✅ |
 | icon.link.hover | primary.800 | 11.50 | 7 | ✅ |
 | icon.link.visited | primary.950 | 16.08 | 7 | ✅ |
 | icon.link.focused | primary.700 | 8.18 | 7 | ✅ |
@@ -2128,7 +2128,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.text.danger | danger.300 | 8.69 | 7 | ✅ |
 | inverse.text.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.text.link.default | primary.300 | 8.09 | 7 | ✅ |
+| inverse.text.link.rest | primary.300 | 8.09 | 7 | ✅ |
 | inverse.text.link.hover | primary.200 | 11.11 | 7 | ✅ |
 | inverse.text.link.visited | primary.025 | 19.52 | 7 | ✅ |
 | inverse.text.link.focused | primary.300 | 8.09 | 7 | ✅ |
@@ -2141,7 +2141,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.icon.danger | danger.300 | 8.69 | 7 | ✅ |
 | inverse.icon.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.icon.link.default | primary.300 | 8.09 | 7 | ✅ |
+| inverse.icon.link.rest | primary.300 | 8.09 | 7 | ✅ |
 | inverse.icon.link.hover | primary.200 | 11.11 | 7 | ✅ |
 | inverse.icon.link.visited | primary.025 | 19.52 | 7 | ✅ |
 | inverse.icon.link.focused | primary.300 | 8.09 | 7 | ✅ |
@@ -2381,7 +2381,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.on-warning | black | 10.03 | 4.5 | ✅ |
 | text.on-danger | black | 10.09 | 4.5 | ✅ |
 | text.on-info | black | 10.16 | 4.5 | ✅ |
-| text.link.default | primary.250 | 7.24 | 7 | ✅ |
+| text.link.rest | primary.250 | 7.24 | 7 | ✅ |
 | text.link.hover | primary.150 | 9.85 | 7 | ✅ |
 | text.link.visited | primary.025 | 14.81 | 7 | ✅ |
 | text.link.focused | primary.250 | 7.24 | 7 | ✅ |
@@ -2399,7 +2399,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.on-warning | black | 10.03 | 4.5 | ✅ |
 | icon.on-danger | black | 10.09 | 4.5 | ✅ |
 | icon.on-info | black | 10.16 | 4.5 | ✅ |
-| icon.link.default | primary.250 | 7.24 | 7 | ✅ |
+| icon.link.rest | primary.250 | 7.24 | 7 | ✅ |
 | icon.link.hover | primary.150 | 9.85 | 7 | ✅ |
 | icon.link.visited | primary.025 | 14.81 | 7 | ✅ |
 | icon.link.focused | primary.250 | 7.24 | 7 | ✅ |
@@ -2411,7 +2411,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.text.danger | danger.700 | 9.98 | 7 | ✅ |
 | inverse.text.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.text.link.default | primary.650 | 8.16 | 7 | ✅ |
+| inverse.text.link.rest | primary.650 | 8.16 | 7 | ✅ |
 | inverse.text.link.hover | primary.750 | 11.91 | 7 | ✅ |
 | inverse.text.link.visited | primary.950 | 19.52 | 7 | ✅ |
 | inverse.text.link.focused | primary.650 | 8.16 | 7 | ✅ |
@@ -2424,7 +2424,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.icon.danger | danger.700 | 9.98 | 7 | ✅ |
 | inverse.icon.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.icon.link.default | primary.650 | 8.16 | 7 | ✅ |
+| inverse.icon.link.rest | primary.650 | 8.16 | 7 | ✅ |
 | inverse.icon.link.hover | primary.750 | 11.91 | 7 | ✅ |
 | inverse.icon.link.visited | primary.950 | 19.52 | 7 | ✅ |
 | inverse.icon.link.focused | primary.650 | 8.16 | 7 | ✅ |
@@ -2664,7 +2664,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
+| text.link.rest | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
 | text.link.hover | brand-b-primary.650 | 7.56 | 4.5 | ✅ |
 | text.link.visited | brand-b-primary.850 | 13.76 | 4.5 | ✅ |
 | text.link.focused | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
@@ -2682,7 +2682,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
+| icon.link.rest | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
 | icon.link.hover | brand-b-primary.650 | 7.56 | 4.5 | ✅ |
 | icon.link.visited | brand-b-primary.850 | 13.76 | 4.5 | ✅ |
 | icon.link.focused | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
@@ -2694,7 +2694,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.text.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.text.link.default | brand-b-primary.450 | 4.61 | 4.5 | ✅ |
+| inverse.text.link.rest | brand-b-primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.text.link.hover | brand-b-primary.350 | 6.40 | 4.5 | ✅ |
 | inverse.text.link.visited | brand-b-primary.150 | 11.40 | 4.5 | ✅ |
 | inverse.text.link.focused | brand-b-primary.450 | 4.61 | 4.5 | ✅ |
@@ -2707,7 +2707,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.icon.link.default | brand-b-primary.450 | 4.61 | 4.5 | ✅ |
+| inverse.icon.link.rest | brand-b-primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.icon.link.hover | brand-b-primary.350 | 6.40 | 4.5 | ✅ |
 | inverse.icon.link.visited | brand-b-primary.150 | 11.40 | 4.5 | ✅ |
 | inverse.icon.link.focused | brand-b-primary.450 | 4.61 | 4.5 | ✅ |
@@ -2947,7 +2947,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | brand-b-primary.350 | 5.69 | 4.5 | ✅ |
+| text.link.rest | brand-b-primary.350 | 5.69 | 4.5 | ✅ |
 | text.link.hover | brand-b-primary.250 | 7.69 | 4.5 | ✅ |
 | text.link.visited | brand-b-primary.100 | 11.56 | 4.5 | ✅ |
 | text.link.focused | brand-b-primary.350 | 5.69 | 4.5 | ✅ |
@@ -2965,7 +2965,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | brand-b-primary.350 | 5.69 | 4.5 | ✅ |
+| icon.link.rest | brand-b-primary.350 | 5.69 | 4.5 | ✅ |
 | icon.link.hover | brand-b-primary.250 | 7.69 | 4.5 | ✅ |
 | icon.link.visited | brand-b-primary.100 | 11.56 | 4.5 | ✅ |
 | icon.link.focused | brand-b-primary.350 | 5.69 | 4.5 | ✅ |
@@ -2977,7 +2977,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.600 | 5.53 | 4.5 | ✅ |
 | inverse.text.danger | danger.600 | 5.56 | 4.5 | ✅ |
 | inverse.text.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.text.link.default | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
+| inverse.text.link.rest | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
 | inverse.text.link.hover | brand-b-primary.650 | 7.56 | 4.5 | ✅ |
 | inverse.text.link.visited | brand-b-primary.850 | 13.76 | 4.5 | ✅ |
 | inverse.text.link.focused | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
@@ -2990,7 +2990,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.600 | 5.53 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 5.56 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.icon.link.default | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
+| inverse.icon.link.rest | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
 | inverse.icon.link.hover | brand-b-primary.650 | 7.56 | 4.5 | ✅ |
 | inverse.icon.link.visited | brand-b-primary.850 | 13.76 | 4.5 | ✅ |
 | inverse.icon.link.focused | brand-b-primary.550 | 5.28 | 4.5 | ✅ |
@@ -3230,7 +3230,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.on-warning | white | 9.84 | 4.5 | ✅ |
 | text.on-danger | white | 9.98 | 4.5 | ✅ |
 | text.on-info | white | 9.77 | 4.5 | ✅ |
-| text.link.default | brand-b-primary.650 | 7.56 | 7 | ✅ |
+| text.link.rest | brand-b-primary.650 | 7.56 | 7 | ✅ |
 | text.link.hover | brand-b-primary.750 | 10.54 | 7 | ✅ |
 | text.link.visited | brand-b-primary.950 | 16.19 | 7 | ✅ |
 | text.link.focused | brand-b-primary.650 | 7.56 | 7 | ✅ |
@@ -3248,7 +3248,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.on-warning | white | 9.84 | 4.5 | ✅ |
 | icon.on-danger | white | 9.98 | 4.5 | ✅ |
 | icon.on-info | white | 9.77 | 4.5 | ✅ |
-| icon.link.default | brand-b-primary.650 | 7.56 | 7 | ✅ |
+| icon.link.rest | brand-b-primary.650 | 7.56 | 7 | ✅ |
 | icon.link.hover | brand-b-primary.750 | 10.54 | 7 | ✅ |
 | icon.link.visited | brand-b-primary.950 | 16.19 | 7 | ✅ |
 | icon.link.focused | brand-b-primary.650 | 7.56 | 7 | ✅ |
@@ -3260,7 +3260,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.text.danger | danger.300 | 8.69 | 7 | ✅ |
 | inverse.text.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.text.link.default | brand-b-primary.350 | 7.50 | 7 | ✅ |
+| inverse.text.link.rest | brand-b-primary.350 | 7.50 | 7 | ✅ |
 | inverse.text.link.hover | brand-b-primary.250 | 10.14 | 7 | ✅ |
 | inverse.text.link.visited | brand-b-primary.100 | 15.23 | 7 | ✅ |
 | inverse.text.link.focused | brand-b-primary.350 | 7.50 | 7 | ✅ |
@@ -3273,7 +3273,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.icon.danger | danger.300 | 8.69 | 7 | ✅ |
 | inverse.icon.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.icon.link.default | brand-b-primary.350 | 7.50 | 7 | ✅ |
+| inverse.icon.link.rest | brand-b-primary.350 | 7.50 | 7 | ✅ |
 | inverse.icon.link.hover | brand-b-primary.250 | 10.14 | 7 | ✅ |
 | inverse.icon.link.visited | brand-b-primary.100 | 15.23 | 7 | ✅ |
 | inverse.icon.link.focused | brand-b-primary.350 | 7.50 | 7 | ✅ |
@@ -3513,7 +3513,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | text.on-warning | black | 10.03 | 4.5 | ✅ |
 | text.on-danger | black | 10.09 | 4.5 | ✅ |
 | text.on-info | black | 10.16 | 4.5 | ✅ |
-| text.link.default | brand-b-primary.250 | 7.69 | 7 | ✅ |
+| text.link.rest | brand-b-primary.250 | 7.69 | 7 | ✅ |
 | text.link.hover | brand-b-primary.150 | 10.14 | 7 | ✅ |
 | text.link.visited | brand-b-primary.025 | 14.81 | 7 | ✅ |
 | text.link.focused | brand-b-primary.250 | 7.69 | 7 | ✅ |
@@ -3531,7 +3531,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | icon.on-warning | black | 10.03 | 4.5 | ✅ |
 | icon.on-danger | black | 10.09 | 4.5 | ✅ |
 | icon.on-info | black | 10.16 | 4.5 | ✅ |
-| icon.link.default | brand-b-primary.250 | 7.69 | 7 | ✅ |
+| icon.link.rest | brand-b-primary.250 | 7.69 | 7 | ✅ |
 | icon.link.hover | brand-b-primary.150 | 10.14 | 7 | ✅ |
 | icon.link.visited | brand-b-primary.025 | 14.81 | 7 | ✅ |
 | icon.link.focused | brand-b-primary.250 | 7.69 | 7 | ✅ |
@@ -3543,7 +3543,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.text.danger | danger.700 | 9.98 | 7 | ✅ |
 | inverse.text.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.text.link.default | brand-b-primary.600 | 7.68 | 7 | ✅ |
+| inverse.text.link.rest | brand-b-primary.600 | 7.68 | 7 | ✅ |
 | inverse.text.link.hover | brand-b-primary.700 | 10.93 | 7 | ✅ |
 | inverse.text.link.visited | brand-b-primary.900 | 18.41 | 7 | ✅ |
 | inverse.text.link.focused | brand-b-primary.600 | 7.68 | 7 | ✅ |
@@ -3556,7 +3556,7 @@ Palettes: primary, neutral, accent, brand-b-primary, brand-b-accent, success, wa
 | inverse.icon.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.icon.danger | danger.700 | 9.98 | 7 | ✅ |
 | inverse.icon.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.icon.link.default | brand-b-primary.600 | 7.68 | 7 | ✅ |
+| inverse.icon.link.rest | brand-b-primary.600 | 7.68 | 7 | ✅ |
 | inverse.icon.link.hover | brand-b-primary.700 | 10.93 | 7 | ✅ |
 | inverse.icon.link.visited | brand-b-primary.900 | 18.41 | 7 | ✅ |
 | inverse.icon.link.focused | brand-b-primary.600 | 7.68 | 7 | ✅ |
@@ -3887,7 +3887,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | accent.550 | 4.56 | 4.5 | ✅ |
+| text.link.rest | accent.550 | 4.56 | 4.5 | ✅ |
 | text.link.hover | accent.650 | 6.69 | 4.5 | ✅ |
 | text.link.visited | accent.850 | 13.15 | 4.5 | ✅ |
 | text.link.focused | accent.550 | 4.56 | 4.5 | ✅ |
@@ -3905,7 +3905,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | accent.500 | 3.76 | 3 | ✅ |
+| icon.link.rest | accent.500 | 3.76 | 3 | ✅ |
 | icon.link.hover | accent.600 | 5.51 | 3 | ✅ |
 | icon.link.visited | accent.800 | 11.45 | 3 | ✅ |
 | icon.link.focused | accent.500 | 3.76 | 3 | ✅ |
@@ -3917,7 +3917,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.text.warning | warning.450 | 4.60 | 4.5 | ✅ |
 | inverse.text.danger | danger.450 | 4.56 | 4.5 | ✅ |
 | inverse.text.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.text.link.default | accent.450 | 4.65 | 4.5 | ✅ |
+| inverse.text.link.rest | accent.450 | 4.65 | 4.5 | ✅ |
 | inverse.text.link.hover | accent.350 | 6.43 | 4.5 | ✅ |
 | inverse.text.link.visited | accent.150 | 11.38 | 4.5 | ✅ |
 | inverse.text.link.focused | accent.450 | 4.65 | 4.5 | ✅ |
@@ -3930,7 +3930,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.500 | 3.90 | 3 | ✅ |
 | inverse.icon.danger | danger.500 | 3.92 | 3 | ✅ |
 | inverse.icon.info | info.500 | 3.92 | 3 | ✅ |
-| inverse.icon.link.default | accent.500 | 3.92 | 3 | ✅ |
+| inverse.icon.link.rest | accent.500 | 3.92 | 3 | ✅ |
 | inverse.icon.link.hover | accent.400 | 5.50 | 3 | ✅ |
 | inverse.icon.link.visited | accent.200 | 9.96 | 3 | ✅ |
 | inverse.icon.link.focused | accent.500 | 3.92 | 3 | ✅ |
@@ -4165,7 +4165,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | text.on-warning | white | 4.58 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | accent.350 | 5.77 | 4.5 | ✅ |
+| text.link.rest | accent.350 | 5.77 | 4.5 | ✅ |
 | text.link.hover | accent.250 | 7.78 | 4.5 | ✅ |
 | text.link.visited | accent.050 | 13.20 | 4.5 | ✅ |
 | text.link.focused | accent.350 | 5.77 | 4.5 | ✅ |
@@ -4183,7 +4183,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | accent.450 | 4.17 | 3 | ✅ |
+| icon.link.rest | accent.450 | 4.17 | 3 | ✅ |
 | icon.link.hover | accent.350 | 5.77 | 3 | ✅ |
 | icon.link.visited | accent.150 | 10.21 | 3 | ✅ |
 | icon.link.focused | accent.450 | 4.17 | 3 | ✅ |
@@ -4195,7 +4195,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.text.warning | warning.600 | 5.53 | 4.5 | ✅ |
 | inverse.text.danger | danger.600 | 5.57 | 4.5 | ✅ |
 | inverse.text.info | info.600 | 5.52 | 4.5 | ✅ |
-| inverse.text.link.default | accent.550 | 4.56 | 4.5 | ✅ |
+| inverse.text.link.rest | accent.550 | 4.56 | 4.5 | ✅ |
 | inverse.text.link.hover | accent.650 | 6.69 | 4.5 | ✅ |
 | inverse.text.link.visited | accent.850 | 13.15 | 4.5 | ✅ |
 | inverse.text.link.focused | accent.550 | 4.56 | 4.5 | ✅ |
@@ -4208,7 +4208,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.500 | 3.78 | 3 | ✅ |
 | inverse.icon.danger | danger.500 | 3.76 | 3 | ✅ |
 | inverse.icon.info | info.500 | 3.75 | 3 | ✅ |
-| inverse.icon.link.default | accent.500 | 3.76 | 3 | ✅ |
+| inverse.icon.link.rest | accent.500 | 3.76 | 3 | ✅ |
 | inverse.icon.link.hover | accent.600 | 5.51 | 3 | ✅ |
 | inverse.icon.link.visited | accent.800 | 11.45 | 3 | ✅ |
 | inverse.icon.link.focused | accent.500 | 3.76 | 3 | ✅ |
@@ -4443,7 +4443,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | text.on-warning | white | 9.84 | 4.5 | ✅ |
 | text.on-danger | white | 9.98 | 4.5 | ✅ |
 | text.on-info | white | 9.77 | 4.5 | ✅ |
-| text.link.default | accent.700 | 8.02 | 7 | ✅ |
+| text.link.rest | accent.700 | 8.02 | 7 | ✅ |
 | text.link.hover | accent.800 | 11.45 | 7 | ✅ |
 | text.link.visited | accent.950 | 15.95 | 7 | ✅ |
 | text.link.focused | accent.700 | 8.02 | 7 | ✅ |
@@ -4461,7 +4461,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.on-warning | white | 9.84 | 4.5 | ✅ |
 | icon.on-danger | white | 9.98 | 4.5 | ✅ |
 | icon.on-info | white | 9.77 | 4.5 | ✅ |
-| icon.link.default | accent.550 | 4.56 | 4.5 | ✅ |
+| icon.link.rest | accent.550 | 4.56 | 4.5 | ✅ |
 | icon.link.hover | accent.650 | 6.69 | 4.5 | ✅ |
 | icon.link.visited | accent.850 | 13.15 | 4.5 | ✅ |
 | icon.link.focused | accent.550 | 4.56 | 4.5 | ✅ |
@@ -4473,7 +4473,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.text.danger | danger.300 | 8.69 | 7 | ✅ |
 | inverse.text.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.text.link.default | accent.350 | 7.55 | 7 | ✅ |
+| inverse.text.link.rest | accent.350 | 7.55 | 7 | ✅ |
 | inverse.text.link.hover | accent.250 | 10.17 | 7 | ✅ |
 | inverse.text.link.visited | accent.050 | 17.27 | 7 | ✅ |
 | inverse.text.link.focused | accent.350 | 7.55 | 7 | ✅ |
@@ -4486,7 +4486,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.450 | 5.39 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 5.35 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 5.43 | 4.5 | ✅ |
-| inverse.icon.link.default | accent.500 | 4.60 | 4.5 | ✅ |
+| inverse.icon.link.rest | accent.500 | 4.60 | 4.5 | ✅ |
 | inverse.icon.link.hover | accent.400 | 6.45 | 4.5 | ✅ |
 | inverse.icon.link.visited | accent.200 | 11.69 | 4.5 | ✅ |
 | inverse.icon.link.focused | accent.500 | 4.60 | 4.5 | ✅ |
@@ -4721,7 +4721,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | text.on-warning | black | 10.03 | 4.5 | ✅ |
 | text.on-danger | black | 10.09 | 4.5 | ✅ |
 | text.on-info | black | 10.16 | 4.5 | ✅ |
-| text.link.default | accent.250 | 7.78 | 7 | ✅ |
+| text.link.rest | accent.250 | 7.78 | 7 | ✅ |
 | text.link.hover | accent.150 | 10.21 | 7 | ✅ |
 | text.link.visited | accent.025 | 14.91 | 7 | ✅ |
 | text.link.focused | accent.250 | 7.78 | 7 | ✅ |
@@ -4739,7 +4739,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.on-warning | black | 10.03 | 4.5 | ✅ |
 | icon.on-danger | black | 10.09 | 4.5 | ✅ |
 | icon.on-info | black | 10.16 | 4.5 | ✅ |
-| icon.link.default | accent.400 | 4.93 | 4.5 | ✅ |
+| icon.link.rest | accent.400 | 4.93 | 4.5 | ✅ |
 | icon.link.hover | accent.300 | 6.72 | 4.5 | ✅ |
 | icon.link.visited | accent.100 | 11.68 | 4.5 | ✅ |
 | icon.link.focused | accent.400 | 4.93 | 4.5 | ✅ |
@@ -4751,7 +4751,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.text.danger | danger.700 | 9.98 | 7 | ✅ |
 | inverse.text.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.text.link.default | accent.650 | 8.12 | 7 | ✅ |
+| inverse.text.link.rest | accent.650 | 8.12 | 7 | ✅ |
 | inverse.text.link.hover | accent.750 | 11.77 | 7 | ✅ |
 | inverse.text.link.visited | accent.950 | 19.35 | 7 | ✅ |
 | inverse.text.link.focused | accent.650 | 8.12 | 7 | ✅ |
@@ -4764,7 +4764,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.600 | 6.72 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 6.76 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 6.70 | 4.5 | ✅ |
-| inverse.icon.link.default | accent.500 | 4.56 | 4.5 | ✅ |
+| inverse.icon.link.rest | accent.500 | 4.56 | 4.5 | ✅ |
 | inverse.icon.link.hover | accent.600 | 6.69 | 4.5 | ✅ |
 | inverse.icon.link.visited | accent.800 | 13.89 | 4.5 | ✅ |
 | inverse.icon.link.focused | accent.500 | 4.56 | 4.5 | ✅ |
@@ -5077,7 +5077,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | text.on-warning | white | 4.60 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | primary.600 | 5.97 | 4.5 | ✅ |
+| text.link.rest | primary.600 | 5.97 | 4.5 | ✅ |
 | text.link.hover | primary.700 | 8.64 | 4.5 | ✅ |
 | text.link.visited | primary.900 | 15.62 | 4.5 | ✅ |
 | text.link.focused | primary.600 | 5.97 | 4.5 | ✅ |
@@ -5095,7 +5095,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | icon.on-warning | white | 4.60 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | primary.600 | 5.97 | 4.5 | ✅ |
+| icon.link.rest | primary.600 | 5.97 | 4.5 | ✅ |
 | icon.link.hover | primary.700 | 8.64 | 4.5 | ✅ |
 | icon.link.visited | primary.900 | 15.62 | 4.5 | ✅ |
 | icon.link.focused | primary.600 | 5.97 | 4.5 | ✅ |
@@ -5107,7 +5107,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.text.warning | warning.450 | 4.62 | 4.5 | ✅ |
 | inverse.text.danger | danger.450 | 4.55 | 4.5 | ✅ |
 | inverse.text.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.text.link.default | primary.450 | 4.61 | 4.5 | ✅ |
+| inverse.text.link.rest | primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.350 | 6.37 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.150 | 11.37 | 4.5 | ✅ |
 | inverse.text.link.focused | primary.450 | 4.61 | 4.5 | ✅ |
@@ -5120,7 +5120,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.icon.warning | warning.450 | 4.62 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 4.55 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 4.63 | 4.5 | ✅ |
-| inverse.icon.link.default | primary.450 | 4.61 | 4.5 | ✅ |
+| inverse.icon.link.rest | primary.450 | 4.61 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.350 | 6.37 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.150 | 11.37 | 4.5 | ✅ |
 | inverse.icon.link.focused | primary.450 | 4.61 | 4.5 | ✅ |
@@ -5355,7 +5355,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | text.on-warning | white | 4.60 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
 | text.on-info | white | 4.55 | 4.5 | ✅ |
-| text.link.default | primary.350 | 5.71 | 4.5 | ✅ |
+| text.link.rest | primary.350 | 5.71 | 4.5 | ✅ |
 | text.link.hover | primary.250 | 7.73 | 4.5 | ✅ |
 | text.link.visited | primary.050 | 13.17 | 4.5 | ✅ |
 | text.link.focused | primary.350 | 5.71 | 4.5 | ✅ |
@@ -5373,7 +5373,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | icon.on-warning | white | 4.60 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | primary.350 | 5.71 | 4.5 | ✅ |
+| icon.link.rest | primary.350 | 5.71 | 4.5 | ✅ |
 | icon.link.hover | primary.250 | 7.73 | 4.5 | ✅ |
 | icon.link.visited | primary.050 | 13.17 | 4.5 | ✅ |
 | icon.link.focused | primary.350 | 5.71 | 4.5 | ✅ |
@@ -5385,7 +5385,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.text.warning | warning.600 | 5.52 | 4.5 | ✅ |
 | inverse.text.danger | danger.600 | 5.59 | 4.5 | ✅ |
 | inverse.text.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.text.link.default | primary.600 | 5.58 | 4.5 | ✅ |
+| inverse.text.link.rest | primary.600 | 5.58 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.700 | 8.08 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.900 | 14.61 | 4.5 | ✅ |
 | inverse.text.link.focused | primary.600 | 5.58 | 4.5 | ✅ |
@@ -5398,7 +5398,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.icon.warning | warning.600 | 5.52 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 5.59 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.icon.link.default | primary.600 | 5.58 | 4.5 | ✅ |
+| inverse.icon.link.rest | primary.600 | 5.58 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.700 | 8.08 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.900 | 14.61 | 4.5 | ✅ |
 | inverse.icon.link.focused | primary.600 | 5.58 | 4.5 | ✅ |
@@ -5633,7 +5633,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | text.on-warning | white | 9.84 | 4.5 | ✅ |
 | text.on-danger | white | 10.00 | 4.5 | ✅ |
 | text.on-info | white | 9.77 | 4.5 | ✅ |
-| text.link.default | primary.700 | 8.08 | 7 | ✅ |
+| text.link.rest | primary.700 | 8.08 | 7 | ✅ |
 | text.link.hover | primary.800 | 11.36 | 7 | ✅ |
 | text.link.visited | primary.950 | 15.88 | 7 | ✅ |
 | text.link.focused | primary.700 | 8.08 | 7 | ✅ |
@@ -5651,7 +5651,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | icon.on-warning | white | 9.84 | 4.5 | ✅ |
 | icon.on-danger | white | 10.00 | 4.5 | ✅ |
 | icon.on-info | white | 9.77 | 4.5 | ✅ |
-| icon.link.default | primary.700 | 8.08 | 7 | ✅ |
+| icon.link.rest | primary.700 | 8.08 | 7 | ✅ |
 | icon.link.hover | primary.800 | 11.36 | 7 | ✅ |
 | icon.link.visited | primary.950 | 15.88 | 7 | ✅ |
 | icon.link.focused | primary.700 | 8.08 | 7 | ✅ |
@@ -5663,7 +5663,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.text.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.text.danger | danger.300 | 8.66 | 7 | ✅ |
 | inverse.text.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.text.link.default | primary.350 | 7.48 | 7 | ✅ |
+| inverse.text.link.rest | primary.350 | 7.48 | 7 | ✅ |
 | inverse.text.link.hover | primary.250 | 10.12 | 7 | ✅ |
 | inverse.text.link.visited | primary.050 | 17.25 | 7 | ✅ |
 | inverse.text.link.focused | primary.350 | 7.48 | 7 | ✅ |
@@ -5676,7 +5676,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.icon.warning | warning.300 | 8.60 | 7 | ✅ |
 | inverse.icon.danger | danger.300 | 8.66 | 7 | ✅ |
 | inverse.icon.info | info.300 | 8.79 | 7 | ✅ |
-| inverse.icon.link.default | primary.350 | 7.48 | 7 | ✅ |
+| inverse.icon.link.rest | primary.350 | 7.48 | 7 | ✅ |
 | inverse.icon.link.hover | primary.250 | 10.12 | 7 | ✅ |
 | inverse.icon.link.visited | primary.050 | 17.25 | 7 | ✅ |
 | inverse.icon.link.focused | primary.350 | 7.48 | 7 | ✅ |
@@ -5911,7 +5911,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | text.on-warning | black | 9.93 | 4.5 | ✅ |
 | text.on-danger | black | 10.11 | 4.5 | ✅ |
 | text.on-info | black | 10.16 | 4.5 | ✅ |
-| text.link.default | primary.250 | 7.73 | 7 | ✅ |
+| text.link.rest | primary.250 | 7.73 | 7 | ✅ |
 | text.link.hover | primary.150 | 10.18 | 7 | ✅ |
 | text.link.visited | primary.025 | 14.97 | 7 | ✅ |
 | text.link.focused | primary.250 | 7.73 | 7 | ✅ |
@@ -5929,7 +5929,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | icon.on-warning | black | 9.93 | 4.5 | ✅ |
 | icon.on-danger | black | 10.11 | 4.5 | ✅ |
 | icon.on-info | black | 10.16 | 4.5 | ✅ |
-| icon.link.default | primary.250 | 7.73 | 7 | ✅ |
+| icon.link.rest | primary.250 | 7.73 | 7 | ✅ |
 | icon.link.hover | primary.150 | 10.18 | 7 | ✅ |
 | icon.link.visited | primary.025 | 14.97 | 7 | ✅ |
 | icon.link.focused | primary.250 | 7.73 | 7 | ✅ |
@@ -5941,7 +5941,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.text.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.text.danger | danger.700 | 10.00 | 7 | ✅ |
 | inverse.text.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.text.link.default | primary.650 | 8.16 | 7 | ✅ |
+| inverse.text.link.rest | primary.650 | 8.16 | 7 | ✅ |
 | inverse.text.link.hover | primary.750 | 11.77 | 7 | ✅ |
 | inverse.text.link.visited | primary.950 | 19.29 | 7 | ✅ |
 | inverse.text.link.focused | primary.650 | 8.16 | 7 | ✅ |
@@ -5954,7 +5954,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | inverse.icon.warning | warning.700 | 9.84 | 7 | ✅ |
 | inverse.icon.danger | danger.700 | 10.00 | 7 | ✅ |
 | inverse.icon.info | info.700 | 9.77 | 7 | ✅ |
-| inverse.icon.link.default | primary.650 | 8.16 | 7 | ✅ |
+| inverse.icon.link.rest | primary.650 | 8.16 | 7 | ✅ |
 | inverse.icon.link.hover | primary.750 | 11.77 | 7 | ✅ |
 | inverse.icon.link.visited | primary.950 | 19.29 | 7 | ✅ |
 | inverse.icon.link.focused | primary.650 | 8.16 | 7 | ✅ |

@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-27",
+  "issue": 4165,
+  "title": "a link's resting state is `rest`, as every other state family names it",
+  "doc": "docs/30-versioning-and-compatibility.md",
+  "section": null
+}

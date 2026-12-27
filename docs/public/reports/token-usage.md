@@ -703,15 +703,6 @@ Type: color. Bound by 2 component(s).
 | banner | `info.icon` | toneGlyph | tone: info (2 of 10) |
 | icon | `tone.info` | (not drawn) | — |
 
-### `color.icon.link.default`
-
-Type: color. Bound by 2 component(s).
-
-| Component | Keys | Part | Where |
-|---|---|---|---|
-| breadcrumbs | `icon` | backGlyph | path: parent · separator: chevron (2 of 6) |
-| link | `interactive.icon` | trailingVisual | state: rest · style: standalone · surface: default · tone: interactive (8 of 256) |
-
 ### `color.icon.link.focused`
 
 Type: color. Bound by 1 component(s).
@@ -735,6 +726,15 @@ Type: color. Bound by 1 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | link | `interactive.icon.pressed` | trailingVisual | state: pressed · style: standalone · surface: default · tone: interactive (8 of 256) |
+
+### `color.icon.link.rest`
+
+Type: color. Bound by 2 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| breadcrumbs | `icon` | backGlyph | path: parent · separator: chevron (2 of 6) |
+| link | `interactive.icon` | trailingVisual | state: rest · style: standalone · surface: default · tone: interactive (8 of 256) |
 
 ### `color.icon.on-brand`
 
@@ -1633,14 +1633,6 @@ Type: color. Bound by 1 component(s).
 | badge | `neutral.count.contained.bold.fill`, `neutral.dot.contained.bold.fill`, `neutral.status.contained.bold.fill`, `neutral.status.inline.subtle.indicator` | statusDot | emphasis: subtle · style: inline · tone: neutral · type: status (2 of 50) |
 |  |  | surface | emphasis: bold · style: contained · tone: neutral (4 of 50) |
 
-### `color.inverse.icon.link.default`
-
-Type: color. Bound by 1 component(s).
-
-| Component | Keys | Part | Where |
-|---|---|---|---|
-| link | (projection only) | trailingVisual | state: rest · style: standalone · surface: inverse · tone: interactive (8 of 256) |
-
 ### `color.inverse.icon.link.focused`
 
 Type: color. Bound by 1 component(s).
@@ -1664,6 +1656,14 @@ Type: color. Bound by 1 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | link | (projection only) | trailingVisual | state: pressed · style: standalone · surface: inverse · tone: interactive (8 of 256) |
+
+### `color.inverse.icon.link.rest`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| link | (projection only) | trailingVisual | state: rest · style: standalone · surface: inverse · tone: interactive (8 of 256) |
 
 ### `color.inverse.icon.success`
 
@@ -2112,14 +2112,6 @@ Type: color. Bound by 1 component(s).
 |---|---|---|---|
 | button | (projection only) | label | appearance: outline, text · state: focus-visible, pending, rest · surface: inverse (108 of 576) |
 
-### `color.inverse.text.link.default`
-
-Type: color. Bound by 1 component(s).
-
-| Component | Keys | Part | Where |
-|---|---|---|---|
-| link | (projection only) | label | state: rest · surface: inverse · tone: interactive (16 of 256) |
-
 ### `color.inverse.text.link.focused`
 
 Type: color. Bound by 1 component(s).
@@ -2143,6 +2135,14 @@ Type: color. Bound by 1 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | link | (projection only) | label | state: pressed · surface: inverse · tone: interactive (16 of 256) |
+
+### `color.inverse.text.link.rest`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| link | (projection only) | label | state: rest · surface: inverse · tone: interactive (16 of 256) |
 
 ### `color.inverse.text.primary`
 
@@ -2180,14 +2180,6 @@ Type: color. Bound by 1 component(s).
 |---|---|---|---|
 | badge | `info.status.contained.subtle.label`, `info.status.contained.surface.label` | label | emphasis: subtle, surface · style: contained · tone: info · type: status (4 of 50) |
 
-### `color.text.link.default`
-
-Type: color. Bound by 1 component(s).
-
-| Component | Keys | Part | Where |
-|---|---|---|---|
-| link | `interactive.label` | label | state: rest · surface: default · tone: interactive (16 of 256) |
-
 ### `color.text.link.focused`
 
 Type: color. Bound by 1 component(s).
@@ -2211,6 +2203,14 @@ Type: color. Bound by 1 component(s).
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | link | `interactive.label.pressed` | label | state: pressed · surface: default · tone: interactive (16 of 256) |
+
+### `color.text.link.rest`
+
+Type: color. Bound by 1 component(s).
+
+| Component | Keys | Part | Where |
+|---|---|---|---|
+| link | `interactive.label` | label | state: rest · surface: default · tone: interactive (16 of 256) |
 
 ### `color.text.on-brand`
 
@@ -4498,7 +4498,7 @@ Declared, not drawn: `space.550`
 
 4 token(s); 6 design-file member(s).
 
-`color.icon.link.default`, `icon.size.2xs`, `space.050`, `space.100`
+`color.icon.link.rest`, `icon.size.2xs`, `space.050`, `space.100`
 
 ### button
 
@@ -4694,9 +4694,9 @@ Declared, not drawn: `motion.duration-reduced.fast`, `motion.duration.fast`, `mo
 
 50 token(s); 256 design-file member(s).
 
-`color.icon.link.default`, `color.icon.link.focused`, `color.icon.link.hover`, `color.icon.link.pressed`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.inverse.icon.link.default`, `color.inverse.icon.link.focused`, `color.inverse.icon.link.hover`, `color.inverse.icon.link.pressed`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`, `color.inverse.text.link.default`, `color.inverse.text.link.focused`, `color.inverse.text.link.hover`, `color.inverse.text.link.pressed`, `color.text.link.default`, `color.text.link.focused`, `color.text.link.hover`, `color.text.link.pressed`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `space.050`, `space.100`, `type.body.lg.default`, `type.body.lg.default-link`, `type.body.lg.strong`, `type.body.lg.strong-link`, `type.body.md.default`, `type.body.md.default-link`, `type.body.md.strong`, `type.body.md.strong-link`, `type.body.sm.default`, `type.body.sm.default-link`, `type.body.sm.strong`, `type.body.sm.strong-link`, `type.body.xs.default`, `type.body.xs.default-link`, `type.body.xs.strong`, `type.body.xs.strong-link`
+`color.icon.link.focused`, `color.icon.link.hover`, `color.icon.link.pressed`, `color.icon.link.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.inverse.icon.link.focused`, `color.inverse.icon.link.hover`, `color.inverse.icon.link.pressed`, `color.inverse.icon.link.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`, `color.inverse.text.link.focused`, `color.inverse.text.link.hover`, `color.inverse.text.link.pressed`, `color.inverse.text.link.rest`, `color.text.link.focused`, `color.text.link.hover`, `color.text.link.pressed`, `color.text.link.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `space.050`, `space.100`, `type.body.lg.default`, `type.body.lg.default-link`, `type.body.lg.strong`, `type.body.lg.strong-link`, `type.body.md.default`, `type.body.md.default-link`, `type.body.md.strong`, `type.body.md.strong-link`, `type.body.sm.default`, `type.body.sm.default-link`, `type.body.sm.strong`, `type.body.sm.strong-link`, `type.body.xs.default`, `type.body.xs.default-link`, `type.body.xs.strong`, `type.body.xs.strong-link`
 
-Drawn, not declared: `color.inverse.icon.link.default`, `color.inverse.icon.link.focused`, `color.inverse.icon.link.hover`, `color.inverse.icon.link.pressed`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`, `color.inverse.text.link.default`, `color.inverse.text.link.focused`, `color.inverse.text.link.hover`, `color.inverse.text.link.pressed`
+Drawn, not declared: `color.inverse.icon.link.focused`, `color.inverse.icon.link.hover`, `color.inverse.icon.link.pressed`, `color.inverse.icon.link.rest`, `color.inverse.interactive.neutral.icon.hover`, `color.inverse.interactive.neutral.icon.pressed`, `color.inverse.interactive.neutral.icon.rest`, `color.inverse.interactive.neutral.text.hover`, `color.inverse.interactive.neutral.text.pressed`, `color.inverse.interactive.neutral.text.rest`, `color.inverse.text.link.focused`, `color.inverse.text.link.hover`, `color.inverse.text.link.pressed`, `color.inverse.text.link.rest`
 
 ### list
 

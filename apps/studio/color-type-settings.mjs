@@ -104,7 +104,7 @@ export const STAGES = [
     ...each('hover pressed visited', (s) => [[`${I} › Link state, ${s}`, at(`link-rung-${s}`)]]),
   ], shades: [
     ...buttonSet('primary'), ...buttonSet('neutral'), ...buttonSet('destructive'),
-    ...button(both('text.link.default icon.link.default')),
+    ...button(both('text.link.rest icon.link.rest')),
     ...button('disabled.fill disabled.on-fill disabled.text disabled.icon disabled.border'),
   ] },
   { place: 'color-interactive', state: 'adding a button set', press: [[at('column-add-open')]], settings: [

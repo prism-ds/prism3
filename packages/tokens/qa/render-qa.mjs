@@ -103,7 +103,7 @@ const hex = ({ r, g, b, a }) => `#${[r, g, b].map((c) => Math.round(c).toString(
 // Kinds: color roles are bare paths; { radius: role }; { px: n } for a stock literal; { font: role }.
 const BG = 'background-color', FG = 'color', BORDER = 'border-top-color', RADIUS = 'border-top-left-radius';
 const PRIMARY = 'color.interactive.primary.fill.rest', ON_PRIMARY = 'color.interactive.primary.on-fill';
-const LINK = 'color.text.link.default';
+const LINK = 'color.text.link.rest';
 const PAGE = 'color.background.primary', TEXT = 'color.text.primary', TEXT2 = 'color.text.secondary';
 const EDGE = 'color.border.primary', FIELD = 'color.field.border.rest';
 const SHADCN_EXPECT = [

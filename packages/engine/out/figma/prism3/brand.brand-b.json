@@ -513,10 +513,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/light/color/text/link/default",
+      "name": "pds3/brand/light/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/text/link/default in light",
+      "description": "Each brand's value for color/text/link/rest in light",
       "value": {
         "r": 0.3686274588108063,
         "g": 0.29411765933036804,
@@ -989,10 +989,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/light/color/icon/link/default",
+      "name": "pds3/brand/light/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/icon/link/default in light",
+      "description": "Each brand's value for color/icon/link/rest in light",
       "value": {
         "r": 0.3686274588108063,
         "g": 0.29411765933036804,
@@ -2791,10 +2791,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/light/color/inverse/text/link/default",
+      "name": "pds3/brand/light/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/inverse/text/link/default in light",
+      "description": "Each brand's value for color/inverse/text/link/rest in light",
       "value": {
         "r": 0.4941176474094391,
         "g": 0.43921568989753723,
@@ -3165,10 +3165,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/light/color/inverse/icon/link/default",
+      "name": "pds3/brand/light/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/inverse/icon/link/default in light",
+      "description": "Each brand's value for color/inverse/icon/link/rest in light",
       "value": {
         "r": 0.4941176474094391,
         "g": 0.43921568989753723,
@@ -4814,10 +4814,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/dark/color/text/link/default",
+      "name": "pds3/brand/dark/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/text/link/default in dark",
+      "description": "Each brand's value for color/text/link/rest in dark",
       "value": {
         "r": 0.5843137502670288,
         "g": 0.5529412031173706,
@@ -5290,10 +5290,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/dark/color/icon/link/default",
+      "name": "pds3/brand/dark/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/icon/link/default in dark",
+      "description": "Each brand's value for color/icon/link/rest in dark",
       "value": {
         "r": 0.5843137502670288,
         "g": 0.5529412031173706,
@@ -7092,10 +7092,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/dark/color/inverse/text/link/default",
+      "name": "pds3/brand/dark/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/inverse/text/link/default in dark",
+      "description": "Each brand's value for color/inverse/text/link/rest in dark",
       "value": {
         "r": 0.3686274588108063,
         "g": 0.29411765933036804,
@@ -7466,10 +7466,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/dark/color/inverse/icon/link/default",
+      "name": "pds3/brand/dark/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/inverse/icon/link/default in dark",
+      "description": "Each brand's value for color/inverse/icon/link/rest in dark",
       "value": {
         "r": 0.3686274588108063,
         "g": 0.29411765933036804,
@@ -9200,10 +9200,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-light/color/text/link/default",
+      "name": "pds3/brand/hc-light/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/text/link/default in hc-light",
+      "description": "Each brand's value for color/text/link/rest in hc-light",
       "value": {
         "r": 0.29019609093666077,
         "g": 0.1882352977991104,
@@ -9676,10 +9676,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-light/color/icon/link/default",
+      "name": "pds3/brand/hc-light/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/icon/link/default in hc-light",
+      "description": "Each brand's value for color/icon/link/rest in hc-light",
       "value": {
         "r": 0.29019609093666077,
         "g": 0.1882352977991104,
@@ -11478,10 +11478,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-light/color/inverse/text/link/default",
+      "name": "pds3/brand/hc-light/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/inverse/text/link/default in hc-light",
+      "description": "Each brand's value for color/inverse/text/link/rest in hc-light",
       "value": {
         "r": 0.5843137502670288,
         "g": 0.5529412031173706,
@@ -11852,10 +11852,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-light/color/inverse/icon/link/default",
+      "name": "pds3/brand/hc-light/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/inverse/icon/link/default in hc-light",
+      "description": "Each brand's value for color/inverse/icon/link/rest in hc-light",
       "value": {
         "r": 0.5843137502670288,
         "g": 0.5529412031173706,
@@ -13586,10 +13586,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-dark/color/text/link/default",
+      "name": "pds3/brand/hc-dark/color/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/text/link/default in hc-dark",
+      "description": "Each brand's value for color/text/link/rest in hc-dark",
       "value": {
         "r": 0.686274528503418,
         "g": 0.6745098233222961,
@@ -14062,10 +14062,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-dark/color/icon/link/default",
+      "name": "pds3/brand/hc-dark/color/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/icon/link/default in hc-dark",
+      "description": "Each brand's value for color/icon/link/rest in hc-dark",
       "value": {
         "r": 0.686274528503418,
         "g": 0.6745098233222961,
@@ -15864,10 +15864,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-dark/color/inverse/text/link/default",
+      "name": "pds3/brand/hc-dark/color/inverse/text/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/inverse/text/link/default in hc-dark",
+      "description": "Each brand's value for color/inverse/text/link/rest in hc-dark",
       "value": {
         "r": 0.3294117748737335,
         "g": 0.24313725531101227,
@@ -16238,10 +16238,10 @@
       "hiddenFromPublishing": true
     },
     {
-      "name": "pds3/brand/hc-dark/color/inverse/icon/link/default",
+      "name": "pds3/brand/hc-dark/color/inverse/icon/link/rest",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Each brand's value for color/inverse/icon/link/default in hc-dark",
+      "description": "Each brand's value for color/inverse/icon/link/rest in hc-dark",
       "value": {
         "r": 0.3294117748737335,
         "g": 0.24313725531101227,

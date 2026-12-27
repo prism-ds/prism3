@@ -295,6 +295,16 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
     domain: (collection, name, root) => collection === 'color' && name.startsWith(`${root}/color/appearance/`),
     map: (_collection, name, root) => `${root}/color/${name.slice(`${root}/color/appearance/`.length)}`,
   },
+  {
+    id: 'link-rest-brand-twins-4165',
+    since: '{{ENGINE_VERSION}}',
+    // The contract records #4165's rename for the four `color/*` variables, and `DEPRECATIONS` renames those. A file with two
+    // brands also holds a hidden twin of each per appearance, `<root>/brand/<appearance>/color/<role>`, which is no contract
+    // path. Kept short: the font script an agent pastes carries this rule, and it is near its size limit.
+    why: 'A resting link is `rest` (owner, #4165). The contract renames the four colors; this renames the hidden twin each one has per appearance.',
+    domain: (collection, name, root) => collection === 'brand' && name.startsWith(`${root}/brand/`) && /\/(?:text|icon)\/link\/default$/.test(name),
+    map: (_collection, name) => name.replace(/default$/, 'rest'),
+  },
 ];
 
 /**
