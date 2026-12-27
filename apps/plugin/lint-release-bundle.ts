@@ -69,6 +69,14 @@
  * now); `minifySyntax` dropped from the release build → the dead branch kept as text keeps the module; the manifest's
  * `delete … devAllowedDomains` removed in `build.mjs` → `release/manifest.json carries no devAllowedDomains` fails.
  *
+ * ── LEDGER IN THE PANEL (review of #6656) ─────────────────────────────────────────────────────────
+ *
+ * The rename ledger (`component-renames.ts`) is the main thread's: an update reads it, and the panel never does. It is not
+ * tree-shaken (its rows are built with `.map`), so ONE import from it into the panel's graph carries all of it, about
+ * 10 KB of `ui.html`'s ceiling. `LEDGER_ROW` is one name only a ledger row holds, typed here: it must be in each
+ * build's `main.js` (so its absence means something) and in none's `ui.html`. BY-NAME MUTATION: `index.ts` taking
+ * `sourceIdOf` through `component-renames.ts` again → `[rename-ledger]` fails on all three `ui.html`.
+ *
  * ── NO PASTE SHELL IN ANY PLUGIN BUILD (#5000) ────────────────────────────────────────────────────
  *
  * The CLI and MCP paste turn a plan into plugin JS (`packages/engine/anatomy-paste.ts`, `@prism3/engine/paste`). The
@@ -253,6 +261,9 @@ const PASTE_ONLY: readonly { name: string; text: string; what: string }[] = [
 /** The def whose chunked payload carries all five templates: an INSTANCE_SWAP that prefers the icons, so `PAYLOAD_ICON_SWAPS`. */
 const PASTE_CONTROL = 'list-item';
 
+/** LEDGER IN THE PANEL: the set name the #5629 combine row moves the old brand-toned flush icon button aside under. */
+const LEDGER_ROW = 'flush-icon-button-primary';
+
 let failed = 0;
 const ok = (cond: boolean, label: string, detail = ''): void => {
   console.log(`  ${cond ? '✓' : '✗'} ${label}${!cond && detail ? `\n      ${detail}` : ''}`);
@@ -291,6 +302,14 @@ for (const m of DEV_ONLY) {
       `the marker no longer names code the dev build carries (${m.what}): update DEV_ONLY with the code`);
     for (const [name, rel] of rels) ok(rel[f].length > 0 && !m.re.test(rel[f]), `[${m.name}] is absent from ${name}/${f}: ${m.what}`, near(rel[f], m.re));
   }
+}
+
+// The rename ledger (review of #6656): the main thread carries it, the panel does not.
+for (const [name, built] of [['dist', dev] as const, ...rels]) {
+  ok(built['main.js'].includes(LEDGER_ROW), `[rename-ledger] is in ${name}/main.js, so its absence from the panel means something`,
+    `"${LEDGER_ROW}" is no longer a ledger row: give LEDGER_ROW another name only a row holds`);
+  ok(built['ui.html'].length > 0 && !built['ui.html'].includes(LEDGER_ROW), `[rename-ledger] is absent from ${name}/ui.html: the panel reads no rename, so it carries none`,
+    near(built['ui.html'], new RegExp(LEDGER_ROW)));
 }
 
 // The file scan (#2075 S2, Q-SA11 A): in the dev build and in both releases.
