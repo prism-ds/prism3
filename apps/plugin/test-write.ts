@@ -756,14 +756,16 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(refLegacyVar(
     const op = typeof val.opacity === 'object' ? byId.get(val.opacity.id)?.name : `literal ${val.opacity}`;
     return `${byId.get(val.color.id)?.name} @ ${op}`;
   };
-  const WANT = {
+  // The band hover is each mode's own (#6671): 10 in light, where the label needs the room, and 20 in dark.
+  const bandHover = (mode: string): number => (/dark/i.test(mode) ? 20 : 10);
+  const WANT = (mode: string): Record<string, string> => ({
     'color/interactive/primary/subtle-fill/hover': `${refLegacyVar('color/interactive/primary/fill/rest')} @ ${refLegacyVar('opacity/20')}`,
-    'color/inverse/interactive/primary/subtle-fill/hover': `${refLegacyVar('color/inverse/interactive/primary/fill/rest')} @ ${refLegacyVar('opacity/10')}`,
+    'color/inverse/interactive/primary/subtle-fill/hover': `${refLegacyVar('color/inverse/interactive/primary/fill/rest')} @ ${refLegacyVar(`opacity/${bandHover(mode)}`)}`,
     'color/interactive/primary/subtle-fill/pressed': `${refLegacyVar('color/interactive/primary/fill/rest')} @ ${refLegacyVar('opacity/30')}`,
-  } as Record<string, string>;
-  const wrong = Object.entries(WANT).flatMap(([name, want]) => tCol.modes.map((m) => [name, m.name, valueOf(name, m.name)] as const).filter(([, , got]) => got !== want).map(([n, m, got]) => `${n} @${m}: ${got}`));
-  ok(wrong.length === 0,
-    `#1646 in every mode each wash aliases its fill at the opacity variable — primary hover opacity/20, band hover opacity/10, pressed opacity/30 (${wrong.slice(0, 3).join('; ') || 'all hold'})`);
+  });
+  const wrong = tCol.modes.flatMap((m) => Object.entries(WANT(m.name)).map(([name, want]) => [name, want, valueOf(name, m.name)] as const).filter(([, want, got]) => got !== want).map(([n, , got]) => `${n} @${m.name}: ${got}`));
+  ok(tCol.modes.length === 4 && wrong.length === 0,
+    `#1646, #6671 in each of ${tCol.modes.length} modes each wash aliases its fill at the opacity variable — primary hover opacity/20, band hover opacity/10 in light and opacity/20 in dark, pressed opacity/30 (${wrong.slice(0, 3).join('; ') || 'all hold'})`);
   // The opacity variable holds the percentage the wash's opacity means (20, not 0.2).
   const op20 = tShim.vars.find((v) => v.name === refLegacyVar('opacity/20'));
   ok(Object.values(op20?.valuesByMode ?? {}).every((x) => (x as unknown) === 20),
