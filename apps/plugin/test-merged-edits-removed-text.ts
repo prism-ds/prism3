@@ -17,8 +17,8 @@
  *   · `ownWork` always null → `whole run/…`, `stopped/…`, `closed/…`, for Keep and Accept;
  *   · `freedIn` returning `was` → `whole run/…`, for every choice;
  *   · the properties removed before the merges → `whole run/its property`;
- *   · a throw after the move answered without `keptOut` → `stopped/…`;
- *   · the second `ownIfChanged` dropped → `edited meanwhile/…`.
+ *   · a throw after the move answered without `keptOut` → `refused/the property`; a stopped set's kept-out line not printed → that and `stopped/…`;
+ *   · the last `ownIfChanged` dropped → `edited meanwhile/…`.
  */
 import { componentDefs, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { COMPONENT_RENAMES, type ComponentRename } from '@prism3/engine';
@@ -142,8 +142,8 @@ for (const edit of Object.keys(EDITS)) for (const choice of ['keep', 'accept', '
   ok(r.pre.counts.handEdited === 1 && r.pre.merges?.filter((m) => m.own).map((m) => m.member).join() === w.names.edited, `#5896+#6660 ${row}: whole run/check names that variant alone (${r.pre.counts.handEdited})`);
   ok(!bad.length && r.o.updated.length === 2 && !r.o.meanwhile && saysOut(r.lines, w.names.edited) === !!kept.length && (!kept.length || isRed(EDITS[edit]!.on(w.edited))), `#5896+#6660 ${row}: whole run/${kept.length ? 'it leaves, named, and the other merges' : 'both merge'}, and one run finishes the set (${bad.join('; ') || 'as it should be'}; ${JSON.stringify(r.o.meanwhile ?? null)})`);
   if (kept.length) {
-    const defs = Object.keys(w.edited.componentPropertyDefinitions), mine = defs.find((k) => k.startsWith('message#'));
-    ok(!!mine && message(w.edited).componentPropertyReferences?.characters === mine, `#5896+#6660 ${row}: whole run/its property: out of the set it keeps the message property the set lost (${defs.join()})`);
+    const defs = Object.keys(w.edited.componentPropertyDefinitions ?? {}), mine = defs.find((k) => k.startsWith('message#'));
+    ok(!!mine && message(w.edited)?.componentPropertyReferences?.characters === mine, `#5896+#6660 ${row}: whole run/its property: out of the set it keeps the message property the set lost (${defs.join()})`);
   }
   // Accept keeps what Keep does.
   if (choice !== 'accept') for (const how of ['stopped', 'closed'] as const) {
@@ -167,6 +167,17 @@ for (const edit of Object.keys(EDITS)) for (const choice of ['keep', 'accept', '
     ok(r.pauses >= 20 && (!kept.length || (after >= 2 && after < r.pauses)) && !unnamed.length && !loose.length && !stuck.length,
       `#5896+#6660 ${row}: ${how}/at each of its ${r.pauses} waits (${after} once it had left), nothing leaves unnamed or untouched, and the next run finishes (${[...unnamed, ...loose, ...stuck][0] ?? 'none wrong'}${unnamed.length + loose.length + stuck.length > 1 ? `; ${unnamed.length} unnamed, ${loose.length} loose, ${stuck.length} stuck` : ''})`);
   }
+}
+{
+  // Figma refuses to delete the property, once the edited variant has left.
+  const w = await world(), real = w.set.deleteComponentProperty;
+  w.set.deleteComponentProperty = () => { throw new Error('in deleteComponentProperty: refused'); };
+  const r = await run(w, 'keep').catch((e: Error) => ({ lines: [`threw: ${e.message}`] }));
+  const left = w.out(w.edited) && !w.out(w.plain) && w.props().join() === 'message';
+  w.set.deleteComponentProperty = real;
+  await run(w, 'keep');
+  const bad = await wrong(w, ['edited']);
+  ok(left && saysOut(r.lines, w.names.edited) && !bad.length, `#5896+#6660 refused/the property: where Figma won't delete it, the result still names the variant that left, and the next run finishes (${r.lines.join(' | ').slice(0, 200)}; ${bad.join('; ') || 'as it should be'})`);
 }
 {
   // The edit is on the variant that stays, in the text the property drives, so nothing leaves.
