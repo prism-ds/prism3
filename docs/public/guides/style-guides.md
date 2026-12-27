@@ -2,7 +2,7 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to Documentation and Update file for #3264). -->
 
-Style guides are sheets that show the file's own variables, text styles, effect styles, gradient styles, grid styles and animation styles. Each group of tokens is a table, drawn as a section of its sheet. A rerun updates each one in place. <!-- src: apps/studio/src/shell/documentation.ts@"guides: 'The file’s colors" -->
+Style guides are sheets that show the file's own variables, text styles, effect styles, gradient styles, grid styles and animation styles. Each group of tokens is a table, drawn as a section of its sheet. A rerun updates each one in place. <!-- src: apps/studio/src/shell/documentation.ts@"guides: 'The file’s colors"#28b97ba9 -->
 They are in the Figma plugin only. You choose what to draw in the **Docs** area, and **Update file** draws it. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."go: 'Update file'," --> <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'documentation" -->
 
 Because the tables read the file rather than Studio, they show what the file holds right now, including anything you edited by hand. <!-- src: apps/plugin/src/style-guide.ts@"/**\n * THE STYLE-GUIDE GENERATOR (#259, phases 1–2: COLOR; DIMENSION, FONT VARIABLES, TEXT STYLES) — a table per token".."import { contrast, composite"#03df865a -->
@@ -69,7 +69,7 @@ If your file has tables drawn by an earlier version, nothing changes until you r
 | **Color value** | **Hex**, **RGB-A**, **HSL** or **HSB**. |
 | **Color sample** | How each swatch is drawn: from each token's role, as a generic sample, or as text, border, icon or transparency. |
 
-<!-- src: apps/studio/src/shell/style-guides.ts@"body.append(grp('sg-group-all".."lever('Text decoration"#2d85d92a -->
+<!-- src: apps/studio/src/shell/style-guides.ts@"body.append(grp('sg-group-all".."lever('Text decoration" -->
 The other options in the panel were for the earlier tables. The sheets don't use them.
 Options appear only for the kinds this file keeps. <!-- src: apps/studio/src/state/style-guides.ts@"/** The kinds a selection".."export const hasLengths"#865e16a3 -->
 
