@@ -431,6 +431,23 @@ const PLACEMENT_SLOT = '__PLACEMENT__';
 const PAYLOAD_PLACEMENT = `    if(n.placementWidth||n.placementHeight){node.resize(n.placementWidth||node.width,n.placementHeight||node.height);if(n.placementWidth&&node.width!==n.placementWidth)misses.push(n.name+'.placementWidth -> DISCARDED');if(n.placementHeight&&node.height!==n.placementHeight)misses.push(n.name+'.placementHeight -> DISCARDED');}`;
 const hasPlacement = (n: FigmaNodePlan): boolean => n.placementWidth !== undefined || n.placementHeight !== undefined || n.children.some(hasPlacement);
 /**
+ * A GRID (#2934, `gridColumns`), spliced ONLY into a payload whose plans carry one, the `MIN_LINES_SLOT` budget decision
+ * again. Four splices: the claim's step aside, the grid's own writes in place of the five a row or a column takes, a cell's inherited width binding
+ * let go before it fills, and every row set to Hug once the children are in, because the rows exist only then. Read back.
+ * Lockstep with the plugin executor (`write-components.ts`).
+ */
+const GRID_SLOT = '__GRID__';
+const PAYLOAD_GRID = `if(n.gridColumns){node.layoutMode='GRID';node.gridColumnCount=n.gridColumns;node.gridAutoTracks='ROWS';node.gridItemsPositioning='ROW_AUTO_FLOW';node.layoutSizingVertical='HUG';if(node.gridColumnCount!==n.gridColumns)misses.push(n.name+'.gridColumns -> DISCARDED');}else `;
+const GRID_CELL_SLOT = '__GRID_CELL__';
+const PAYLOAD_GRID_CELL = `if(n.gridColumns&&kid.type==='INSTANCE')kid.setBoundVariable('width',null);`;
+// A grid has no single gap, and its padding is the host's own 0 on a frame just made.
+const GRID_CLAIM_SLOT = '__GRID_CLAIM__';
+const PAYLOAD_GRID_CLAIM = '&&!m.gridColumns';
+const GRID_ROWS_SLOT = '__GRID_ROWS__';
+const PAYLOAD_GRID_ROWS = `
+  if(n.gridColumns){for(const r of node.gridRowSizes)r.type='HUG';if(!node.gridRowSizes.every(r=>r.type==='HUG'))misses.push(n.name+'.gridRowSizes -> DISCARDED (a row that does not hug lets the next one overlap it)');}`;
+const hasGrid = (n: FigmaNodePlan): boolean => n.gridColumns !== undefined || n.children.some(hasGrid);
+/**
  * THE HUGGING WRAP'S MAX WIDTH (#1762, `maxWidth`), spliced into the child loop ONLY for a payload whose plans
  * carry one, and on the reserved-lines slot's own line so a payload without it gains no byte — the
  * `MIN_LINES_SLOT` budget decision again. After the append, beside `layoutAlign`: Figma takes a max width only
@@ -596,6 +613,10 @@ const payloadBuildFor = (roots: FigmaNodePlan[], mode?: ScriptModeRef): string =
     .replace(INSET_SLOT, roots.some(hasInset) ? PAYLOAD_INSET : '')
     .replace(PLACEMENT_SLOT, roots.some(hasPlacement) ? PAYLOAD_PLACEMENT : '')
     .replace(MAX_WIDTH_SLOT, roots.some(hasMaxWidth) ? PAYLOAD_MAX_WIDTH : '')
+    .replace(GRID_SLOT, roots.some(hasGrid) ? PAYLOAD_GRID : '')
+    .replace(GRID_CELL_SLOT, roots.some(hasGrid) ? PAYLOAD_GRID_CELL : '')
+    .replace(GRID_CLAIM_SLOT, roots.some(hasGrid) ? PAYLOAD_GRID_CLAIM : '')
+    .replace(GRID_ROWS_SLOT, roots.some(hasGrid) ? PAYLOAD_GRID_ROWS : '')
     .replace(GRADIENT_SLOT, roots.some(hasGradient) ? PAYLOAD_GRADIENT : '')
     .replace(GRADIENT_CLAIM_SLOT, roots.some(hasGradient) ? PAYLOAD_GRADIENT_CLAIM : '')
     .replace(LITERAL_FILL_CLAIM_SLOT, roots.some(hasLiteral) ? PAYLOAD_LITERAL_FILL_CLAIM : '')
@@ -684,7 +705,7 @@ const claimDefaults=(node,n,mode,layerOp)=>{
     if(t==='FRAME')set('overflowDirection',m.overflowDirection||'NONE');
     // Parent-side auto-layout properties apply only on an auto-layout frame, and Figma THROWS on
     // \`strokesIncludedInLayout\` elsewhere — so gated on the PLAN's \`layoutMode\`. The flag is the plan's (#4599).
-    if(m.layoutMode){for(const k of ['itemSpacing','paddingLeft','paddingRight','paddingTop','paddingBottom'])if(!(k in B||k in(m.paddingPx||B)))set(k,0);set('strokesIncludedInLayout',${IN_LAYOUT_CLAIM_SLOT});}
+    if(m.layoutMode${GRID_CLAIM_SLOT}){for(const k of ['itemSpacing','paddingLeft','paddingRight','paddingTop','paddingBottom'])if(!(k in B||k in(m.paddingPx||B)))set(k,0);set('strokesIncludedInLayout',${IN_LAYOUT_CLAIM_SLOT});}
   }
   // The last two DETACH an applied text style on the host (#1567) — \`build\` re-applies it right after.
   if(t==='TEXT'){if(!m.textAlignVertical)set('textAlignVertical','TOP');set('textAlignHorizontal',${TEXT_ALIGN_SLOT}'LEFT');set('textAutoResize',m.textAutoResize||'WIDTH_AND_HEIGHT');set('textTruncation','DISABLED');set('paragraphSpacing',0);set('leadingTrim','NONE');}
@@ -848,7 +869,7 @@ ${LITERAL_FONT_SLOT}
   if(n.layoutMode){
 ${PLACEMENT_SLOT}
     // The five, in this order — one loop for the chunk byte budget (#1667), \`layoutMode\` first.
-    for(const k of['layoutMode','primaryAxisAlignItems','counterAxisAlignItems','primaryAxisSizingMode','counterAxisSizingMode'])node[k]=n[k];
+    ${GRID_SLOT}for(const k of['layoutMode','primaryAxisAlignItems','counterAxisAlignItems','primaryAxisSizingMode','counterAxisSizingMode'])node[k]=n[k];
     // A ROW THAT WRAPS (#3225), after \`layoutMode\` (Figma wraps a horizontal frame only). Read back. Lockstep with the plugin.
     if(n.layoutWrap){node.layoutWrap=n.layoutWrap;if(node.layoutWrap!==n.layoutWrap)misses.push(n.name+'.layoutWrap -> DISCARDED');}
     // THE MIN-WIDTH FLOOR (#1343a, #1345). Inside the \`layoutMode\` branch because Figma accepts a
@@ -988,10 +1009,10 @@ ${LITERAL_READBACK_SLOT}
     // plan field. On the SAME line and unguarded (\`Object.assign\` skips an undefined source) because a
     // guard on a line of its own costs 25 bytes in every chunk's shell. (Chosen when the #536 probe grid had to
     // stay one chunk; #1798 replaced that rule with the indivisible-unit headroom and a tested split.)
-    if(c.layoutAlign)kid.layoutAlign=c.layoutAlign;if(c.layoutGrow)kid.layoutGrow=c.layoutGrow;Object.assign(kid,c.instanceSizing);
+    ${GRID_CELL_SLOT}if(c.layoutAlign)kid.layoutAlign=c.layoutAlign;if(c.layoutGrow)kid.layoutGrow=c.layoutGrow;Object.assign(kid,c.instanceSizing);
 ${MIN_LINES_SLOT}${MAX_WIDTH_SLOT}
 ${PIN_LIFT_SLOT}${NEXT_LIFT_SLOT}
-  }
+  }${GRID_ROWS_SLOT}
   // A CENTERED absolute child (#612's pending spinner with no visual cell to take). Applied by the
   // parent for the same reason the inset ones are — \`layoutPositioning\` only means anything inside an
   // auto-layout parent, and the centering is measured off a box the parent owns.

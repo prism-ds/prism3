@@ -107,7 +107,7 @@ Write to the length given; past it, the last column says what the component does
 
 - **Built from:** `focus-ring`
 - **Instead, consider:** `button`, `breadcrumbs`, `nav-item`
-- **Often used with:** `icon`, `text-field`, `breadcrumb-item`, `banner`, `step-item`
+- **Often used with:** `icon`, `text-field`, `breadcrumb-item`, `banner`, `step-item`, `card-row`
 - **Replaces:**
   - a click handler on a div or span styled as a link
   - an `<a>` with no `href`, `href="#"` or `javascript:void(0)`

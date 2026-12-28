@@ -115,6 +115,8 @@ export const TAG_DESC = 'How tags draw their shape.';
 export const DIALOG_DESC = 'How dialogs size their title and the surface they sit on.';
 // #2924: DRAFT for the owner (Q2 on #2924), the wireframe's section line.
 export const BANNER_DESC = 'How banners draw their surface and edge.';
+/** #2934. DRAFT. */
+export const CARD_ROW_DESC = 'The space between the cards of a row.';
 // #2942: DRAFT placeholder for the owner (Q2 A), in Banner's pattern.
 export const LINK_DESC = 'How links draw their underline.';
 // #3086: DRAFT for the owner, in Banner's pattern.
@@ -476,6 +478,8 @@ export const DOMAINS = [
       { title: 'Dialog', desc: DIALOG_DESC, rows: [{ ctl: 'chips', keys: ['dialogTitleSize'], drive: 'dialog' }, { ctl: 'chips', keys: ['raisedSurface'], drive: 'dialog' }] },
       // #2924: Banner style's one home, drawn in the Banner section's Banner options block (`domains/banner-options.ts`).
       { title: 'Banner', desc: BANNER_DESC, rows: [{ ctl: 'chips', keys: ['bannerStyle'], drive: 'banner' }] },
+      // #2934: Space between cards' one home, drawn in the Card row section's options block (`domains/card-row-options.ts`).
+      { title: 'Card row', desc: CARD_ROW_DESC, rows: [{ ctl: 'select', keys: ['layout.cardGap'], drive: 'card-row' }] },
       // #2942 (owner Q3 A): the underline's read-only line; its one home is Theme › Type › Weights and styles.
       { title: 'Link', desc: LINK_DESC, rows: [{ ctl: 'underlineLink' }] },
       // #3086: Radio dot size's one home, drawn in the Radio section's Radio options block (`domains/radio-options.ts`).

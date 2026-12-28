@@ -49,7 +49,7 @@ import { availableStylesByFamily, brandFontGapLines } from './preload-fonts';
 import { brandSizeLine } from './brand-size';
 import { fontsNow, listedFace, readLeftOut } from './theme-left-out';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
-import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
+import { APPLY_STAGES, fileAgrees, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans, type ThemeWrite } from './apply-theme';
 import { emissionOf, fnv as fnvOf, themeDue } from './theme-emission';
 import { newerFileMessage } from './build-stamp';
 import { detailOf, readRecord as readValueRecord, recordOf, type ThemeDetail, type ThemeRecord } from './theme-record';
@@ -101,6 +101,7 @@ import { brandMark, markOf, pendingModeRenames, restoreInput, storedInput, holds
 import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote, presumedModesNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
+import { beforeStamps } from './older-file';
 import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
@@ -543,7 +544,7 @@ const readNow = async (): Promise<Pick<FileSeen, 'mark' | 'values' | 'coming'>> 
 /** Whether the file still has the saved brand, and the word for one on its way, that `now` was read with. */
 const stillAt = (now: Pick<FileSeen, 'mark' | 'coming'>): boolean => brandMark(figma.root).mark === now.mark && onItsWay(figma.root, now.mark) === now.coming;
 const readSeen = async (): Promise<FileSeen> => {
-  const now = await readNow(), sure = await heldAgrees(figma.root, now.mark, now.values, handBack());
+  const now = await readNow(), sure = await fileAgrees(figma, now.mark, now.values, handBack());
   return stillAt(now) ? { ...now, sure } : readSeen();   // a brand arrived during the reads: read what came with it
 };
 /** #6009: the saved brand (`brandMark`) the running `set-override` made its changes on. */
@@ -554,6 +555,15 @@ const holdsBrand = async (mark: string): Promise<FileValues | null> => { const n
 /** #6009: the last brand sent to the panel after open, by number, which it answers (`brand-taken`) once it shows it. */
 let brandSent: { n: number; seen: FileSeen | null } = { n: 0, seen: null };
 const sendBrand = (seen: FileSeen | null): { sent: number } => { brandSent = { n: brandSent.n + 1, seen }; return { sent: brandSent.n }; };
+/** #6804: in a file from before the stamps, whether the record vouches for each place this very write reaches: the look at open was
+ *  about the saved brand's. Once a write, since what it knows has not moved between its two looks. */
+let reaches: { next: ThemeWrite; was: FileSeen } | null = null;
+const writesKnown = async (next: ThemeWrite, was: FileSeen, { mark, values }: Pick<FileSeen, 'mark' | 'values'>): Promise<boolean> => {
+  if (was.replace || !beforeStamps(figma.root) || (reaches?.next === next && reaches.was === was)) return true;
+  if (!(await fileAgrees(figma, mark, values, handBack(), next))) return false;
+  reaches = { next, was };
+  return true;
+};
 /** #6009: why a Theme write may not go on, as a throw `applyTheme` answers. From the panel: the file's brand is not the one
  *  this panel knows, so writing would put an old one back over a teammate's or an agent's. A file with no brand, or
  *  with `input` already, has none to lose. From an agent (#6009, choice 2 A): the panel holds edits the file does not, which the write would then load over.
@@ -561,7 +571,8 @@ const sendBrand = (seen: FileSeen | null): { sent: number } => { brandSent = { n
  *  file still holds that brand with the values it wrote. Answers the file as it was just read, which the
  *  window knows; nothing for an agent's `apply-theme`, which isn't asked about it (`runApplyTheme` then reads it). */
 class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean; variables?: true } | null, readonly line: string, readonly refusal?: OverrideRefusal) { super(line); } }
-const stopTheme = async (input: BrandInput, sink: ActionSink): Promise<FileValues | null | undefined> => {
+const stopTheme = async (next: ThemeWrite, sink: ActionSink): Promise<FileValues | null | undefined> => {
+  const { input } = next;
   if (sink !== uiSink) {
     const held = agentCmd === 'set-override' ? await holdsBrand(overrideFrom) : undefined;
     const reason = held !== undefined ? (held ? null : 'file-moved')
@@ -574,11 +585,12 @@ const stopTheme = async (input: BrandInput, sink: ActionSink): Promise<FileValue
   const was = fileSeen;
   const { mark, values } = now;
   // The reads take turns, so a saved brand can arrive during them: then the check starts again.
-  const go = () => (stillAt(now) ? values : stopTheme(input, sink));
+  const go = () => (stillAt(now) ? values : stopTheme(next, sink));
   if (!mark && values?.bare) return go();   // no theme in the file, so none to lose
   // What this panel knows, unmoved: under the saved brand it knows, or under none.
   if (was?.sure && (!mark || mark === was.mark) && (!now.coming || now.coming === was.coming || now.coming === wordFor(was.mark))
-    && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)) return go();
+    && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)
+    && await writesKnown(next, was, now)) return go();
   // Or the file shows the values go with its saved brand, and that is the one this panel knows or the one being written.
   if (was && (mark === was.mark || mark === markOf(input)) && await heldAgrees(figma.root, mark, values, handBack())) return go();
   fileTold = { ...now, sure: true, replace: true };
@@ -597,13 +609,14 @@ const VALUES_MOVED_LINE = "Prism3 can't tell whether this file's variables and s
 const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void> => {
   let began: WriteNotes | null = null as WriteNotes | null;   // #5828: set once the write starts, so if it threw a mode may have its new name; #6009
   undone = false;
+  const next: ThemeWrite = { input, choices, modesWere };
   try {
-    await stopTheme(input, sink);
+    await stopTheme(next, sink);
     const asked = panelInput ? canon(panelInput) : null;
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { const known = await stopTheme(input, sink); if (known !== undefined) notes.start(known, true); began = notes; }), themePace(sink), choices, modesWere);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { const known = await stopTheme(next, sink); if (known !== undefined) notes.start(known, true); began = notes; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
     if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
@@ -1705,11 +1718,11 @@ const defName = (id: string): string => componentDefs.find((d) => d.id === id)?.
  * THE USAGE PANEL FOR ONE SET (#846, `doc-panel.ts`), drawn after its labels on a build or an update. CAUGHT HERE, never
  * rethrown, as the labels are: the set is already written, and the panel is documentation, not the build.
  */
-const panelFor = async (set: XNode, defId: string, api: PanelApi = figma as unknown as PanelApi): Promise<PanelOutcome> => {
+const panelFor = async (set: XNode, defId: string, api: PanelApi = figma as unknown as PanelApi, rtlStays = false): Promise<PanelOutcome> => {
   const def = componentDefs.find((d) => d.id === defId);
   if (!def) return { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [] };
   let o: PanelOutcome;
-  try { o = await drawDocPanel(api, set as unknown as PNode, def, { names: defName, rtl: hasRtl(setsOf(brandOf(undefined))) }); }
+  try { o = await drawDocPanel(api, set as unknown as PNode, def, { names: defName, rtl: hasRtl(setsOf(brandOf(undefined))), rtlStays }); }
   catch (e) { o = { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [`${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
   // #5898: A PANEL STILL OWED. The census lists no panel missing, so the set's entry carries `panel: 0`, no panel format, and
   // Update file goes on listing it until a draw lands (`dueOf`). A set with no panel is the census's to list.
@@ -1722,7 +1735,7 @@ const panelFor = async (set: XNode, defId: string, api: PanelApi = figma as unkn
 const panelBeside = async (f: FurnitureOutcome, setId: string, defId: string): Promise<void> => {
   let set: BaseNode | null = null;
   try { set = await figma.getNodeByIdAsync(setId); } catch { /* reported below */ }
-  if (set && set.type === 'COMPONENT_SET') withPanel(f, await panelFor(set as unknown as XNode, defId));
+  if (set && set.type === 'COMPONENT_SET') withPanel(f, await panelFor(set as unknown as XNode, defId, undefined, true));
   // CAUGHT: bookkeeping. The build recorded the set before its panel was drawn.
   if (f.panel?.owed) try { const e = readLedger(figma.root)[defId]; if (e) recordSets(figma.root, { [defId]: { ...e, panel: 0 } }); } catch { /* reads as drawn */ }
 };

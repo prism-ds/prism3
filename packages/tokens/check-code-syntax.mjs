@@ -70,6 +70,7 @@ const UNSHIPPED = [
   ['grid/columns', 'one variable per layout mode in Figma; the CSS spells a property per breakpoint (`--pds3-grid-<bp>-columns`)'],
   ['grid/gutter', 'as grid/columns'],
   ['grid/margin', 'as grid/columns'],
+  ['grid/card-gap', 'as grid/columns (#2934)'],
   ['motion/spring/', 'one EASING variable in Figma; the CSS splits each spring into `-easing-` and `-duration-`'],
   ['font-fluid/', 'the fluid font size per type-set mode; the CSS ships the typography composite, not the size alone'],
 ];
