@@ -556,6 +556,14 @@ export type PartFields = {
    *  no executor change. `box` only, and refused on a box whose layout does not wrap: Figma reads the line gap on a
    *  wrapping frame only. Tag.Group binds it to the same step as `gap`, so tags sit as far apart down as across. */
   rowGap?: string;
+  /** A GRID (#2934, owner decision Q-CA7 A): this box lays its children out in `columns` equal columns, each child filling
+   *  its own, and starts a new row when one is full, so a short last row keeps its size. `gap` is the space across and
+   *  `rowGap` the space down. PROJECTS Figma's grid auto layout, its rows added by themselves and each set to Hug: a row that
+   *  is not lets the cards of the next one overlap it (checked in Figma on #2934). `columns` is what the file starts at; a
+   *  designer changes it on the layer. `box` only, and never the native slot itself, which Figma refuses as a grid: put the
+   *  grid inside the slot. Its layout is a row that fills across and hugs down, and its children are a `box` or a `nest`
+   *  with no `grow` or `crossAxisFill` of their own. */
+  grid?: { columns: number };
   /** THE STEP THIS BOX'S CHILDREN OVERLAP BY (#6509), in place of `gap`: Figma's negative gap, and a negative margin in
    *  code. PROJECTS a literal `itemSpacing` of minus that step (`FigmaNodePlan.paddingPx`), because no variable holds a
    *  negative space. Choice tile group's description starts above its own box this way, so the group's gap stays as every
@@ -1807,7 +1815,7 @@ type PartOf<K extends PartKind, F extends Exclude<keyof PartFields, 'kind' | Par
 /** The fields a box admits — the one kind that lays out, paints a surface and becomes a frame. */
 export type BoxKey =
   | 'innerTarget' | 'children' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'crossAxisFill' | 'grow' | 'literal'
-  | 'radius' | 'layout' | 'padding' | 'gap' | 'rowGap' | 'overlap' | 'strokeWidth' | 'strokeEdges' | 'width' | 'paddingTop' | 'firstLine'
+  | 'radius' | 'layout' | 'padding' | 'gap' | 'rowGap' | 'grid' | 'overlap' | 'strokeWidth' | 'strokeEdges' | 'width' | 'paddingTop' | 'firstLine'
   | 'contentSlot' | 'slotSettings' | 'preferred' | 'preferredWhenBuilt' | 'paintSlots' | 'paintGroup' | 'gradient'
   | 'clipsContent' | 'scroll' | 'minWidth' | 'placementWidth' | 'placementHeight' | 'directionWhen' | 'sizingWhen'
   | 'builtSize' | 'elevation' | 'radiusEdges' | 'minHeight' | 'leastHeight' | 'minHeightPx' | 'minWidthKey' | 'minWidthRatio' | 'flush' | 'center'
@@ -5675,8 +5683,22 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     if (p.kind !== 'box' && (p.layout || p.padding || p.gap !== undefined || p.rowGap !== undefined))
       e.push(`anatomy part '${n}' is kind '${p.kind}' but carries layout/padding/gap — only a 'box' lays out`);
     // THE LINE GAP (#1739) needs lines: Figma reads `counterAxisSpacing` on a wrapping frame only.
-    if (p.kind === 'box' && p.rowGap !== undefined && !p.layout?.wrap)
+    if (p.kind === 'box' && p.rowGap !== undefined && !p.layout?.wrap && !p.grid)
       e.push(`anatomy part '${n}' binds 'rowGap' but its layout does not wrap — the space between lines exists only on a row that wraps (layout.wrap)`);
+    // THE GRID (#2934): the shape both executors build, and nothing that would lay its children out a second way.
+    if (p.grid !== undefined) {
+      const cols = (p.grid as { columns?: unknown } | null)?.columns;
+      if (typeof cols !== 'number' || !Number.isInteger(cols) || cols < 1) e.push(`anatomy part '${n}' declares 'grid' with columns ${JSON.stringify(cols)} — a grid has a whole number of columns, 1 or more`);
+      if (p.kind !== 'box' || p.layout?.direction !== 'row' || p.layout.sizing.x !== 'fill' || p.layout.sizing.y !== 'hug' || p.layout.wrap)
+        e.push(`anatomy part '${n}' declares 'grid' but is not a 'box' whose layout is a row that fills across, hugs down and does not wrap`);
+      if (n === a.root || p.contentSlot) e.push(`anatomy part '${n}' declares 'grid' on ${p.contentSlot ? 'a native slot, which Figma refuses as a grid — put the grid inside the slot' : 'the root — a grid needs a parent to take its width from'}`);
+      if (p.gap === undefined || p.rowGap === undefined) e.push(`anatomy part '${n}' declares 'grid' without ${p.gap === undefined ? "'gap'" : "'rowGap'"} — a grid states the space across and down`);
+      if (!p.children?.length) e.push(`anatomy part '${n}' declares 'grid' with no children to lay out`);
+      for (const c of p.children ?? []) {
+        const k = a.parts[c];
+        if (k && ((k.kind !== 'box' && k.kind !== 'nest') || k.grow || k.crossAxisFill)) e.push(`anatomy part '${c}' sits in the grid '${n}' — a cell is a 'box' or a 'nest' with no 'grow' or 'crossAxisFill': it fills its column already`);
+      }
+    }
     // THE OVERLAP (#6509) is the gap, negative: one of the two, on a box that lays out something to overlap.
     if (p.overlap !== undefined && (p.kind !== 'box' || !p.layout || p.gap !== undefined || (p.children ?? []).length < 2))
       e.push(`anatomy part '${n}' binds 'overlap' — only a 'box' with a layout, two or more children and no 'gap' can overlap them`);

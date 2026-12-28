@@ -148,9 +148,9 @@ const WIRE_SUBS: [string, string[]][] = [
 ];
 const groups = groupsOf(catalog);
 const drawn = (kind: string) => (groups.find((g) => g.kind === kind)?.rows ?? []).map((r) => [r.label, r.ids.map(name)] as [string, string[]]);
-ok(JSON.stringify(groups.map((g) => g.title)) === JSON.stringify(['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents']),
-  `#2905 Q548, Q10 A, #2931 Q579 A, #2958, #2924, #2942, #3086, #3345: ten sections, Buttons, Fields, Tag, Dialog, Banner, Link, Radio, Page navigation, Other components, Subcomponents (${groups.map((g) => g.title).join(', ')})`);
-ok(JSON.stringify(groups.map((g) => g.flat)) === JSON.stringify([true, true, true, true, true, true, true, true, false, false]),
+ok(JSON.stringify(groups.map((g) => g.title)) === JSON.stringify(['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Card row', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents']),
+  `#2905 Q548, Q10 A, #2931 Q579 A, #2958, #2924, #2942, #3086, #3345, #2934: eleven sections, Buttons, Fields, Tag, Dialog, Banner, Card row, Link, Radio, Page navigation, Other components, Subcomponents (${groups.map((g) => g.title).join(', ')})`);
+ok(JSON.stringify(groups.map((g) => g.flat)) === JSON.stringify([true, true, true, true, true, true, true, true, true, false, false]),
   `#2905 Q8 A: the sections with settings list their sets flat; Other components and Subcomponents keep their family rows (${JSON.stringify(groups.map((g) => g.flat))})`);
 ok(JSON.stringify(drawn('buttons')) === JSON.stringify(WIRE_BUTTONS), `#2905 Q548: Buttons holds the Buttons family's four sets (${JSON.stringify(drawn('buttons'))})`);
 const fieldIds = (groups.find((g) => g.kind === 'fields')?.rows ?? []).flatMap((r) => r.ids).sort();
@@ -174,6 +174,7 @@ ok(JSON.stringify(drawn('tags')) === JSON.stringify(WIRE_TAGS) && JSON.stringify
 const dialogIds = (groups.find((g) => g.kind === 'dialogs')?.rows ?? []).flatMap((r) => r.ids).sort();
 ok(JSON.stringify(drawn('dialogs')) === JSON.stringify(WIRE_DIALOGS) && JSON.stringify(dialogIds) === JSON.stringify(Object.keys(DIALOG_TITLE_TYPE_KEYS).sort()),
   `#2958: Dialog holds the sets Dialog title size reaches, the engine's DIALOG_TITLE_TYPE_KEYS (${Object.keys(DIALOG_TITLE_TYPE_KEYS).sort().join(', ')}), as the wireframe lists them (${JSON.stringify(drawn('dialogs'))})`);
+ok(JSON.stringify(drawn('cardrows')) === JSON.stringify([['Card row', ['CardRow']]]), `#2934: Card row's section holds the one set Space between cards reaches (${JSON.stringify(drawn('cardrows'))})`);
 const bannerIds = (groups.find((g) => g.kind === 'banners')?.rows ?? []).flatMap((r) => r.ids).sort();
 ok(JSON.stringify(drawn('banners')) === JSON.stringify(WIRE_BANNERS) && JSON.stringify(bannerIds) === JSON.stringify(Object.keys(BANNER_STYLE_FILL_KEYS).sort()),
   `#2924: Banner holds the sets Banner style reaches, the engine's BANNER_STYLE_FILL_KEYS (${Object.keys(BANNER_STYLE_FILL_KEYS).sort().join(', ')}), as the wireframe lists them (${JSON.stringify(drawn('banners'))})`);
@@ -201,7 +202,7 @@ ok(JSON.stringify(dotDefs.map((d) => d.id).sort()) === JSON.stringify(['radio-co
 const WIRE_PAGENAVS: [string, string[]][] = [['Page navigation', ['NavItem', 'PageNav']]];
 ok(JSON.stringify(drawn('pagenavs')) === JSON.stringify(WIRE_PAGENAVS), `#3345, #4981: Page navigation holds NavItem and PageNav on its page's row (${JSON.stringify(drawn('pagenavs'))})`);
 // draws Field options, then Search options below it; Buttons, Tag, Dialog, Banner, Link and Radio one each; Other components and Subcomponents none.
-const WIRE_BLOCKS: Record<string, string[]> = { buttons: ['buttons'], fields: ['fields', 'search'], tags: ['tags'], dialogs: ['dialogs'], banners: ['banners'], links: ['links'], radios: ['radios'], pagenavs: ['pagenavs'], components: [], subcomponents: [] };
+const WIRE_BLOCKS: Record<string, string[]> = { buttons: ['buttons'], fields: ['fields', 'search'], tags: ['tags'], dialogs: ['dialogs'], banners: ['banners'], cardrows: ['cardrows'], links: ['links'], radios: ['radios'], pagenavs: ['pagenavs'], components: [], subcomponents: [] };
 const blocksOf = Object.fromEntries(groups.map((g) => [g.kind, [...(SECTION_BLOCKS[g.kind] ?? [])]]));
 ok(JSON.stringify(blocksOf) === JSON.stringify(WIRE_BLOCKS),
   `#2952 Q5 A: each section's settings blocks, in order: Fields draws Field options then Search options below it (${JSON.stringify(blocksOf)})`);
@@ -588,7 +589,7 @@ const tierOfSet = (id: string): string | undefined => tiers.find((t) => t.sectio
 const misplaced = catalog.filter((e) => (sectionOf(e.id) === 'Components' ? 'components' : 'subcomponents') !== tierOfSet(e.id)).map((e) => `${e.id} → ${tierOfSet(e.id)} (file: ${sectionOf(e.id)})`);
 ok(catalog.length > 40 && !misplaced.length, `every set (${catalog.length}) sits in the tier its file section names${misplaced.length ? ` — ${misplaced.join(', ')}` : ''}`);
 ok(tierOfSet('icon') === 'subcomponents', 'Icon, on its Foundations page, lists under Subcomponents (call 11 A)');
-ok(JSON.stringify(tiers[0].sections.map((sec) => sec.title)) === JSON.stringify(['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Link', 'Radio', 'Page navigation', 'Other components']) && JSON.stringify(tiers[1].sections.map((sec) => sec.title)) === JSON.stringify(['Subcomponents']),
+ok(JSON.stringify(tiers[0].sections.map((sec) => sec.title)) === JSON.stringify(['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Card row', 'Link', 'Radio', 'Page navigation', 'Other components']) && JSON.stringify(tiers[1].sections.map((sec) => sec.title)) === JSON.stringify(['Subcomponents']),
   `the sections sit under their tier, settings first (${tiers.map((t) => `${t.title}: ${t.sections.map((sec) => sec.title).join(', ')}`).join(' | ')})`);
 ok(tiers[2].sections.length === 0 && tiers[3].sections.length === 0, 'Content components and Blocks hold nothing: no definition names either');
 ok(GROUPS_COPY.tiersEmpty(['Content components', 'Blocks']).startsWith('Content components and Blocks'), 'the empty tiers are named in one line');

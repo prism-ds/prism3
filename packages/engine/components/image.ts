@@ -306,7 +306,7 @@ export const image: ComponentDef = {
     whenToUse: 'A layout shows a photograph, an illustration, a product shot or a logo: a card\'s media, a hero, a gallery cell, a thumbnail. Pick the ratio from the media (2:3, 3:4 or 4:5 portrait, 1:1, 4:3, 3:2 or 16:9 landscape) and the state the screen shows.',
     avoidWhen: 'The picture is a symbol for an action or a concept (use Icon), it stands for a person or an organization (use Avatar), it is a decorative background (a CSS background, not a component), it is a wash over a photo for legibility (use Veil), or the space is a loading placeholder for content other than an image (use Skeleton).',
     // `veil` sits over the image and is not nested; a list item is a common place for a thumbnail.
-    commonPartners: ['veil', 'list-item'],
+    commonPartners: ['veil', 'list-item', 'card-row'],
     triggerKeywords: ['image', 'img', 'picture', 'photo', 'thumbnail', 'figure', 'product image', 'hero image', 'media frame', 'image placeholder', 'aspect ratio', '16:9', '4:3', '3:2', '3:4', '4:5', '2:3', 'square image', 'empty image', 'image slot', 'no image', 'broken image', 'image error', 'image loading'],
     generationPriority: 3,
   },

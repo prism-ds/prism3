@@ -241,6 +241,7 @@ const MUST_PROJECT = [
   'code-input', 'code-input-cell',
   'skeleton',
   'popover',
+  'card-row',
   'menu-item', 'menu-group', 'menu',
   'title',
 ];

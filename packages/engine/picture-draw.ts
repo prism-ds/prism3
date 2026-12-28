@@ -76,6 +76,8 @@ const placed = (n: PictureNode, p: PictureNode | null): Css => {
   }
   if (n.glyphInset) return { position: 'absolute', inset: `${((1 - n.glyphInset) / 2) * 100}%`, width: 'auto', height: 'auto' };
   if (n.atNextStart) return { position: 'absolute', left: '0', top: p.layoutMode === 'HORIZONTAL' && p.counterAxisAlignItems === 'CENTER' ? `calc((100% - ${v(n.bound.height!)}) / 2)` : '0' };
+  // A grid's cell is as wide as its column, whatever width the component is built at (#2934).
+  if (p.layoutMode === 'GRID') return { width: 'auto', 'min-width': '0' };
   // `min-width: 0` because Figma lets a filling child go below its content; a hugging one never shrinks.
   return {
     flex: n.layoutGrow ? '1 1 0' : 'none',
@@ -206,6 +208,8 @@ const draw = (n: PictureNode, p: PictureNode | null, extra: Css = {}, above: Rea
     const tops = over.get(c);
     return tops ? span({ position: 'relative', display: 'grid', ...placed(c, n) }, kid(c, { flex: undefined, 'align-self': undefined }) + tops.map((t) => kid(t)).join('')) : kid(c);
   }).join('');
+  if (n.layoutMode === 'GRID')
+    return span({ ...css, display: 'grid', 'grid-template-columns': `repeat(${n.gridColumns},minmax(0,1fr))`, 'column-gap': v(n.bound.gridColumnGap!), 'row-gap': v(n.bound.gridRowGap!) }, inner);
   const row = n.layoutMode === 'HORIZONTAL';
   const gap = n.bound.itemSpacing ? v(n.bound.itemSpacing) : undefined;
   const cross = n.bound.counterAxisSpacing ? v(n.bound.counterAxisSpacing) : undefined;
@@ -294,6 +298,8 @@ export const pictureVars = (tree: TreeNode, mode = 'light'): Record<string, stri
   };
   // `core` holds the primitives the rest point at; no picture reads one.
   for (const [k, c] of Object.entries(base)) if (k !== 'core' && !k.startsWith('$')) walk(c, [k]);
+  // The page grid is one variable per name in Figma and one path per breakpoint here (#2934). A picture shows the desktop's.
+  for (const [k, c] of Object.entries(base.grid?.lg ?? base.grid?.md ?? {})) walk(c as TreeNode, ['grid', k]);
   if (!seen) throw new Error(`picture: this brand has no '${mode}' mode`);
   return out;
 };

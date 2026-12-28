@@ -1325,12 +1325,22 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     axis: 'layout',
     values: ['inline', 'stacked', 'fill'],
     defs: ['button-group'],
-    relation: 'sole',
+    relation: 'canonical',
     reason:
       'How a group of buttons shares its space (#2661, owner decisions Q363 and Q363.9 B): a row at the end edge, a column '
       + 'of full-width buttons, or a row whose buttons share the width. `inline` LEADS because it is the code default and '
       + 'Figma\'s default member. One def carries it. Not Dialog\'s `footer`, whose `none` removes the part; the group is '
       + 'always there. Distinct from `orientation` and `alignment`, argued in `VARIANT_AXES`.',
+  },
+  {
+    axis: 'layout',
+    values: ['grid'],
+    defs: ['card-row'],
+    relation: 'disjoint',
+    reason:
+      'How a Card row lays out its cards (#2934, owner decision Q-CA7 A): a grid, whose columns a designer sets on the grid itself, so '
+      + 'the set is one member. A one-value axis is how the engine projects one member that holds a switch (Popover\'s `placement`). '
+      + 'The group\'s three share out buttons in a line; none of them is a grid.',
   },
   {
     axis: 'indicator',

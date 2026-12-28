@@ -2650,6 +2650,113 @@
         }
       ]
     },
+    "card-row": {
+      "codeOnly": [
+        {
+          "class": "semantics",
+          "disposition": "REFUSED",
+          "description": "the element — a `<ul>` of cards, one `<li>` each, so a screen reader hears how many there are. The title is a real heading at `headingLevel`, and names the list through `aria-labelledby`; with no title, `aria-label` does. Set `role=\"list\"` where the bullets are styled off, since some browsers then drop the list."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the number across — Figma can't make a slot a grid, and a Columns variant changes nothing once the slot is filled, so a designer sets Columns on the card grid. In code it is `grid-template-columns: repeat(var(--columns), minmax(0, 1fr))` at the largest step, never more than 4 however wide the row gets: the cards grow."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
+          "description": "the steps — the 768 and 1024 steps are container queries on the space the row sits in, not the viewport, so a row in a narrow area shows fewer cards. That space includes the page margins: the query container is the full-width box, with no padding of its own, and the title line and the grid are inset inside it by `grid.<breakpoint>.margin`. A container that starts inside the margins is 720 wide on a 768 page and would step late."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "UNSUPPORTED",
+          "description": "the short last row — it keeps its size, as every row has the same columns, and the cards in one row are as tall as the tallest."
+        },
+        {
+          "class": "brand-setting",
+          "disposition": "CARRIED",
+          "description": "Space between cards — the brand's `layout.cardGap`, across and down: `grid.<breakpoint>.card-gap` in code, one variable with a mode per breakpoint in Figma. It is the page gutter until the brand sets it, which keeps every card edge on the page columns; a tighter space moves the inner edges into the gutter and never into a column."
+        },
+        {
+          "class": "static-placeholder",
+          "disposition": "LOWERED",
+          "description": "the cards — Figma draws three empty Images as stand-ins, already set to Fill; code takes `items`, any card, with no maximum."
+        },
+        {
+          "class": "localization",
+          "disposition": "UNSUPPORTED",
+          "description": "text expansion — the title wraps and the link stays whole beside it; a link too long for the line drops under the title (`flex-wrap: wrap`)."
+        },
+        {
+          "class": "right-to-left",
+          "disposition": "UNSUPPORTED",
+          "description": "right-to-left — the row mirrors through logical properties: the first card is on the right, the cards run to the left, and View all sits at the left end of the title line."
+        }
+      ],
+      "notes": {
+        "contested": [
+          "HELD FOR THE OWNER (#2934): every name and line of copy, the grid's layer name, `smallColumns` as a setting on each row, the title style, the empty Image as the placeholder card, the built width (960) and the borrowed tile drawing."
+        ],
+        "unverified": [
+          "In Figma, not yet tried: a space between cards that differs from the page gutter, two across on a phone, and an Image placeholder, which is locked to its ratio, filling a column.",
+          "Whether a card dropped straight on the grid by hand can be made to fill without a step."
+        ],
+        "evolution": [
+          "Owner decisions Q-CA1 to Q-CA8, Q-CR5 and Q-CR6, all A (2026-12-27, #2934): two components, this one first; Columns set on a grid inside the slot; one or two across on phones, starting at one; two on tablets; two, three or four on desktops and never more. The peek is Carousel's.",
+          "Owner decision Q571 A (2026-10-22, #2934): the space between cards is a brand setting whose default is the layout gutter."
+        ],
+        "projection": [
+          "The grid is Figma's own grid auto layout, one level inside the slot, because Figma refuses a grid on a slot. Its rows are set to Hug on the component: without that, cards overlap from the second row on (checked in Figma, 2026-12-27)."
+        ]
+      },
+      "docGaps": [
+        {
+          "section": "styles",
+          "field": "variants.layout",
+          "reason": "empty"
+        },
+        {
+          "section": "styles",
+          "field": "states",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.errorPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.emptyPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.dialogPattern",
+          "reason": "empty"
+        },
+        {
+          "section": "content",
+          "field": "content.metaphorRules",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.alternativeTo",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersedes",
+          "reason": "empty"
+        },
+        {
+          "section": "related",
+          "field": "composition.supersededBy",
+          "reason": "empty"
+        }
+      ]
+    },
     "switch-control": {
       "codeOnly": [
         {

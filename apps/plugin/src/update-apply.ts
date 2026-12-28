@@ -665,7 +665,7 @@ const ABSOLUTE: PlainWord = ['position', () => 'absolute'];
  *  with its value in words. `kept report/plain fields` holds the list to every field the plans carry. DRAFT wording. */
 const PLAIN_FIELD_WORD: Record<string, PlainWord> = {
   type: ['layer type', (to) => said(to).toLowerCase().replace(/_/g, ' ')], children: ['layer'], stamp: ['Prism3 version', () => 'current'],
-  layoutMode: ['direction'], layoutWrap: ['wrap'],
+  layoutMode: ['direction'], layoutWrap: ['wrap'], gridColumns: ['columns'],
   primaryAxisSizingMode: [(n) => sideOf(n, true)], counterAxisSizingMode: [(n) => sideOf(n, false)],
   primaryAxisAlignItems: [(n) => alignOf(n, true)], counterAxisAlignItems: [(n) => alignOf(n, false)],
   layoutGrow: [(_, p) => sideOf(p, true), () => 'fill container'], layoutAlign: [(_, p) => sideOf(p, false), () => 'fill container'],
@@ -2115,6 +2115,8 @@ export const KEPT_FIELD_WORD: Record<string, string> = {
   itemSpacing: 'gap',
   // #1739: the space between a wrapping row's lines (Tag.Group). DRAFT wording.
   counterAxisSpacing: 'line gap',
+  // #2934: a grid's space across and down. DRAFT wording.
+  gridColumnGap: 'gap', gridRowGap: 'gap',
   paddingTop: 'padding', paddingRight: 'padding', paddingBottom: 'padding', paddingLeft: 'padding',
   strokeWeight: 'border width', strokeTopWeight: 'border width', strokeRightWeight: 'border width',
   strokeBottomWeight: 'border width', strokeLeftWeight: 'border width',

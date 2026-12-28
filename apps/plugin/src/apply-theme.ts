@@ -31,7 +31,8 @@ import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeigh
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
 import { brandMark, markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
-import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type WriteNotes } from './file-moved';
+import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type FileValues, type WriteNotes } from './file-moved';
+import { beforeStamps, recordAgrees } from './older-file';
 import { beforeMoves, handModesOf, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
@@ -78,6 +79,28 @@ export const plansOfTheme = (theme: Theme) => withSharedTree(() => {
 });
 export type ThemePlans = ReturnType<typeof themePlans>;
 
+/** The brand a Theme write is for, with its collision choices and its modes' earlier names. */
+export type ThemeWrite = { input: BrandInput; choices?: CollisionChoices; modesWere?: unknown };
+/** Whether the file's values are its saved brand's: by the stamp, or, for a file from before there was one, by the record of what
+ *  its last Theme wrote, wherever `next` writes (#6804, `older-file.ts`). With no `next`, wherever the saved brand would, read
+ *  repaired, as every build reads it. */
+export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues | null, tick?: () => Promise<void>, next?: ThemeWrite): Promise<boolean> => {
+  if (await heldAgrees(host.root, mark, now, tick)) return true;
+  if (!now || !mark) return false;
+  try {
+    if (!beforeStamps(host.root)) return false;
+    const saved = restoreInput(host.root), write = next ?? (saved && { input: saved });
+    if (!write) return false;
+    // The two are of one brand most often, and each build is a pause of its own.
+    const one = !!saved && markOf(saved) === markOf(write.input);
+    let plans: ThemePlans | null = null;
+    return await recordAgrees(host, () => (plans = saved && themePlans(saved)), (stand) => dryWrite(write, stand, tick, (one && plans) || undefined), tick);
+  } catch { return false; }   // a saved brand this build can't read
+};
+/** One Theme write over the stand-in `dry-run.ts` gives it. It saves no version, and asks the file nothing. */
+export const dryWrite = ({ input, choices, modesWere }: ThemeWrite, stand: ThemeHost, tick: () => Promise<void> = async () => undefined, built?: ThemePlans): Promise<unknown> =>
+  runApplyTheme(input, stand, async (notes) => notes.start(null, false), { check: () => undefined, stage: async () => undefined, tick }, choices, modesWere, built);
+
 /** #3170 Q3170.5 A: Apply Theme's seven write stages, in the order `runApplyTheme` writes them. The panel's status strip
  *  counts them (n of 7) and names each (`apps/studio/src/state/status-strip.ts`). */
 export const APPLY_STAGES = ['float', 'color', 'styles', 'grid', 'type-vars', 'text-styles', 'motion'] as const;
@@ -93,11 +116,11 @@ export type ThemePace = { check: () => void; stage: (stage: ApplyStage, done: nu
  * Returns the plans alongside so the caller's report reads the same objects that were written. `beforeWrite` runs once
  * between the two, which is where the plugin saves its named version, and starts `notes` (#6009) when it read the file itself.
  */
-export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown) => {
+export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown, built?: ThemePlans) => {
   pace?.check();
   const notes = writeNotes();
   const tick = Object.assign(async () => { await pace?.tick(); }, { wrote: notes.wrote });
-  const plans = themePlans(input);
+  const plans = built ?? themePlans(input);
   // THE COLLISION CHOICE (#1909, Q112 A): with the person's Skip or Rename for every collision, the plans below are the
   // ones the choice made, and the pre-flight runs again over them. Without a choice for each, they stay as built, so the
   // pre-flight refuses exactly as before: refusal is the default. The choice is this apply's alone; nothing keeps it.
@@ -175,10 +198,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE NAMED VERSION (#2828), after the pre-flight passed and before the first write, so a refused apply saves none.
       // The rename pass below is a write too. A host that refuses throws here and nothing is written.
       await beforeWrite?.(notes);
-      // #6009: what the file holds as the write starts, known only when it is what the saved brand's stamp says (`file-moved.ts`).
+      // #6009: what the file holds as the write starts, known only when it is the saved brand's (`fileAgrees`).
       if (!notes.started) {
         const { mark } = brandMark(host.root), now = await readValues(host, tick);
-        notes.start(now, (!mark && !!now?.bare) || await heldAgrees(host.root, mark, now, tick));
+        notes.start(now, (!mark && !!now?.bare) || await fileAgrees(host, mark, now, tick));
       }
       // THE IN-PROGRESS MARK (#3697 M3): the print of what was written is cleared before the first write and stamped again
       // after the last. A run that throws part-way, or a plugin closed mid-run, leaves new variables under the old stored

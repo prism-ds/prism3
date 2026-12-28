@@ -115,6 +115,19 @@
       }
     },
     {
+      "name": "ads/grid/card-gap",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "GAP"
+      ],
+      "description": "Space between the cards of a row, by breakpoint: xs–sm 16px · md–lg 24px · xl–2xl 32px",
+      "value": 32,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/grid/gutter"
+      }
+    },
+    {
       "name": "ads/container/max",
       "resolvedType": "FLOAT",
       "scopes": [

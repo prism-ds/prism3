@@ -5,7 +5,7 @@
  */
 import { SET_GAP, pageBox } from './write-components';
 import { setNameOf, sourceIdOf } from './build-deps';
-import { isRtlName, isRtlNode, readTag, RTL_HEADER, rtlMoves, type XNode } from './canvas-furniture';
+import { isRtlName, isRtlNode, prism3Built, readTag, RTL_HEADER, rtlMoves, type XNode } from './canvas-furniture';
 import { ensureHeaderOver, HEADER_GAP, headerFor, headerSize, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
 
 /** The header's words (owner decision Q-RC9 A, 2026-12-24). */
@@ -112,7 +112,12 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
     const beside = (own.length ? own : sets).flatMap(withDrawn).map(boxOf);
     // Nothing to go beside: the page holds only what this run made, and the first of it stays where the build put it.
     if (!sets.length) { placed.push(at); obstacles.push(at); continue; }
-    const edge = union(sets.flatMap(withDrawn).map(boxOf)).x;
+    // Only its component's row and what Prism3 made say where the sets start: a component of somebody's own, elsewhere on
+    // the page, is in the way or isn't, and sends nothing out to it (#6815).
+    const row = own.length ? union(own.flatMap(withDrawn).map(boxOf)) : null;
+    const inRow = (c: XNode): boolean => !!row && boxOf(c).y < row.y + row.height && boxOf(c).y + boxOf(c).height > row.y;
+    const counted = sets.filter((c) => own.includes(c) || prism3Built(c) || inRow(c));
+    const edge = union((counted.length ? counted : sets).flatMap(withDrawn).map(boxOf)).x;
     // Beside the block already there, where it lies left of the sets; one that lies anywhere else isn't joined.
     const joins = placed.length > 0 && union(placed).x + union(placed).width + SET_GAP <= edge;
     const to = nearestClear(at, joins ? union(placed) : union(beside), edge, obstacles, joins ? placed : [], old ? null : header);
@@ -124,30 +129,49 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
 };
 
 /**
- * MOVE THE BLOCK DOWN, WHOLE, UNTIL IT LIES OVER NOTHING, `SET_GAP` clear of what it did. For an update, which can grow a
- * set or add its usage panel over the block. One a designer placed stays, and so does one over something in `stood` that
- * hasn't moved or changed size since.
+ * MOVE DOWN WHAT AN UPDATE DREW OVER, `SET_GAP` clear of what it lay under, and past the rest of the block. Each set moves
+ * with what was drawn for it, and the header with the set under it; one that nothing lies over stays (#6815). One a
+ * designer placed stays, and so does one over something in `stood` that hasn't moved or changed size since. Returns the
+ * farthest any moved.
  */
 export const settleRtl = (page: { readonly children: readonly unknown[] }, stood?: Stood): number => {
-  const shown = (page.children as readonly XNode[]).filter((n) => n.visible !== false);
-  const block = shown.filter(isRtlNode), mine = block.map(boxOf);
+  const all = page.children as readonly XNode[], block = all.filter(isRtlNode);
+  const shown = all.filter((n) => n.visible !== false);
   const still = (n: XNode): boolean => { const was = stood?.over.get(n.id ?? ''), b = boxOf(n); return !!was && was.x === b.x && was.y === b.y && was.width === b.width && was.height === b.height; };
   const rest = shown.filter((n) => !block.includes(n) && !still(n)).map(boxOf);
-  // From the block's own top, which is its header's.
-  const top = Math.min(...mine.map((b) => b.y));
-  let dy = 0;
-  for (let hit = true; hit;) {
-    hit = false;
-    for (const b of mine) for (const r of rest) {
-      if (meets({ ...b, y: b.y + dy }, r)) { dy = r.y + r.height + SET_GAP - top; hit = true; }
+  const sets = block.filter((n) => n.type === 'COMPONENT_SET' || n.type === 'COMPONENT').sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
+  const units = sets.map((set) => [set, ...block.filter((c) => c !== set && !sets.includes(c) && readTag(c)?.set === set.id)]);
+  // The header, and anything whose set is gone, goes with the topmost set.
+  const loose = block.filter((n) => !units.some((u) => u.includes(n)));
+  if (units[0]) units[0].push(...loose);
+  else if (loose.length) units.push(loose);
+  let far = 0;
+  for (const unit of units) {
+    const mine = unit.filter((n) => n.visible !== false).map(boxOf);
+    if (!mine.some((b) => rest.some((r) => meets(b, r)))) continue;
+    // Once it moves, the rest of the block is in the way too.
+    const others = units.filter((u) => u !== unit).flatMap((u) => u.filter((n) => n.visible !== false).map(boxOf));
+    const top = Math.min(...mine.map((b) => b.y));
+    let dy = 0;
+    for (let hit = true; hit;) {
+      hit = false;
+      for (const b of mine) for (const r of [...rest, ...others]) {
+        if (meets({ ...b, y: b.y + dy }, r)) { dy = r.y + r.height + SET_GAP - top; hit = true; }
+      }
     }
+    // Every node of the unit, a hidden one too.
+    for (const n of unit) n.y = (n.y ?? 0) + dy;
+    far = Math.max(far, dy);
   }
-  // Every node of the block, a hidden one too: it moves as one.
-  if (dy) for (const n of (page.children as readonly XNode[]).filter(isRtlNode)) n.y = (n.y ?? 0) + dy;
-  return dy;
+  return far;
 };
 
-/** AFTER AN UPDATE HAS DRAWN: a set that grew, or its new usage panel, can reach the block below it. The block makes room, as
- *  the sets beside a panel do (#6414). Returns the names of the sets it moved. */
-export const settleRtlAfterUpdate = (page: { readonly children: readonly unknown[] }, stood?: Stood): string[] =>
-  rtlMoves(page.children) && settleRtl(page, stood) ? (page.children as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && isRtlNode(n)).map((n) => String(n.name)) : [];
+/** AFTER AN UPDATE HAS DRAWN: a set that grew, or its new usage panel, can reach a right-to-left set. That one makes room,
+ *  as the sets beside a panel do (#6414). Returns the names of the sets it moved. */
+export const settleRtlAfterUpdate = (page: { readonly children: readonly unknown[] }, stood?: Stood): string[] => {
+  if (!rtlMoves(page.children)) return [];
+  const sets = (page.children as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && isRtlNode(n));
+  const was = sets.map((n) => n.y);
+  settleRtl(page, stood);
+  return sets.filter((n, i) => n.y !== was[i]).map((n) => String(n.name));
+};

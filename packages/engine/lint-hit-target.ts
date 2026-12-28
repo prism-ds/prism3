@@ -394,6 +394,7 @@ const EXCLUDED: Record<string, string> = {
   'radio-control': 'a nested-only atom — the tap target is the labeled row (radio-row), gated here',
   'switch-control': 'a nested-only atom — the tap target is the labeled row (switch-row), gated here; its bare 24–32px track fails SC 2.5.8 in isolation by its own codeOnly',
   'checkbox-group': 'a group container — its interactive tap targets are the nested checkbox-rows, which are gated',
+  'card-row': 'a layout of cards, never itself a pointer target: its View all is a Link, measured under its own name, and each card is the target it is (#2934)',
   'choice-tile-group': 'a group container — its interactive tap targets are the nested choice tiles (choice-tile), which are gated',
   'radio-group': 'a group container — its interactive tap targets are the nested radio-rows, which are gated',
   'tag-group': 'a group container — its tap targets are the nested tags, each measured under its own name (#1739)',
