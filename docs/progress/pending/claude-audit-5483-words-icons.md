@@ -1,5 +1,0 @@
-## (2026-12-23) — Banner's title is 16px bold, Toast takes the solid check, and Menu item's icons are 18px (#5483)
-
-**What changed.** Owner decisions 4, 6 and 7 on #5483, and a recorded reason for each of the five differences the audit called right.
-
-**Why / what a diff cannot show.** There is no 16px label step (they run 12, 14, 18), so Banner's title binds `type.body.md.strong`. Its line is as tall as the body's, so the 4px offset that centered a 14px title on the glyph would now push it off, and `title-offset` binds `space.0`. The key stays so an update writes the 0 over the old 4px. Menu item's 20px icon was also what made the row 44px and centered its label, so the 20px stays as `line`, the height of the cells and the measure `firstLine` reads, and only the glyphs step to `icon.size.xs`. The submenu arrow gained a 20px cell: #6198 had moved it into the top-aligned row, where an 18px glyph sits 1px high. The five reasons are comments beside the bindings, for whoever next compares siblings: the small and large icon gaps in Tag, Tab and Segment, Toast's corners, Progress's label weight, and small Textarea's padding.

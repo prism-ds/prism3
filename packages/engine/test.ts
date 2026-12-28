@@ -46977,7 +46977,7 @@ arm: {
     'namespace-and-core-tier-1097': '0.27.0',
     'brand-roots-1283': '0.50.0',
     'color-one-collection-1148': '0.30.0',
-    'link-rest-brand-twins-4165': '{{ENGINE_VERSION}}',
+    'link-rest-brand-twins-4165': '0.241.0',
   };
   ok(MATERIALIZATION_RENAMES.map((r) => r.id).join(' | ') === 'namespace-and-core-tier-1097 | brand-roots-1283 | color-one-collection-1148 | link-rest-brand-twins-4165'
       && MATERIALIZATION_RENAMES.every((r) => r.since === EXPECTED_SINCE[r.id] && (MATERIALIZATION_RENAME_WHY[r.id]?.length ?? 0) > 120)

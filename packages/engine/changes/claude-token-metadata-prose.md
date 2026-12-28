@@ -1,4 +1,0 @@
----
-engine: minor
----
-The `.ai.json` guidance says what each token is for, in one word per thing (#4204, the token metadata rows). A border names its own state's example, so a success border's is a validated field and not an invalid one. Each `control.size.*` part names only the controls that take it: `dot` is a radio's, `track` a switch's, `thumb` a switch's or slider's. Where an ink clears a surface below the contrast floor today, `avoid_when` says so and says a brand change can drop it, instead of contradicting `when_to_use`; where it does not, the entry names the role to use there. Text, icon, page and surface tiers, brand fills, `motion.duration.*` and `space.*` each say what they are for instead of repeating their name. "Page", "surface" and "inverse band" replace canvas and ground, and "Tag" and "Badge" replace chip. Prose only: no token, value, field or relation moves, and `CONTRACT_VERSION` is unchanged.

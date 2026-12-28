@@ -1,5 +1,0 @@
-## (2026-12-23) — TokenPress keeps a font style bound to a variable (#1489)
-
-**What changed.** TokenPress reads a text style's `fontStyle` binding. The exact name ("Light Condensed") and the variable it binds go to `$extensions.figma.fontStyle` on the text style, and the variable's own token keeps its name per mode. `fontWeight` points at the bound variable when that exports as a weight. The binding wasn't read before, so a condensed cut came out as 300, and the weight pointed at whichever local variable last held 300, often another style's.
-
-**Why / what a diff cannot show.** The name goes in `$extensions` because DTCG has no width field, which is also where #1485 put it on the engine's side. Prism3's own cut variables have no scope (#2602), so they export as `string` and already held the name; a weight can't alias a `string`, so those styles keep the weight they had and gain only the name and the reference. The marker is written with Figma extensions off too, as `externalAlias` is. Text layers with mixed styles never reach TokenPress: it reads text styles, and each holds one font.

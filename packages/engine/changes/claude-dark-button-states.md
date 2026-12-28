@@ -1,4 +1,0 @@
----
-engine: minor
----
-In dark, the main and destructive buttons get darker on hover and press instead of lighter, so a white label gets easier to read, not harder (#5792). Prism3's main button label goes from 4.6:1 at rest to 5.6 on hover and 6.8 pressed; it used to fall to 3.1 and 2.2. A button with a dark label still gets lighter. Checked checkboxes, switches and anything else that uses these fills follow. The hovered or pressed button stands out a little less from the page, 2:1 at the lowest. In dark and high contrast, the label of a pressed outline or text button now also clears its minimum on the tint behind it (#4159); of the example brands, only the reference brand's neutral label moves, by one step in high contrast. A color you set yourself stays. Colors in light don't change, and no token name moves.

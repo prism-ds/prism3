@@ -1,3 +1,0 @@
-## (2026-12-22) — The Breadcrumbs separator uses the primary icon color (#5519)
-
-**What changed.** The chevron and the slash bind `color.icon.primary` (owner decision A), not `color.icon.secondary`. **Why / what a diff cannot show.** `color.text.primary` is the same color in every committed cell, but no shape binds a text role (#3346), so the icon role carries it. The separator is now stronger than the links before it in every cell, which the owner was shown before deciding. Only the separator set moves: Breadcrumb item and Breadcrumbs nest it, so their own members are unchanged and they show the new color through the nested set.

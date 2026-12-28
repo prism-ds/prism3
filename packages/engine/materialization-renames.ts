@@ -264,7 +264,7 @@ export const MATERIALIZATION_RENAMES: MaterializationRule[] = [
   },
   {
     id: 'link-rest-brand-twins-4165',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     // The contract records #4165's rename for the four `color/*` variables, and `DEPRECATIONS` renames those. A file with two
     // brands also holds a hidden twin of each per appearance, `<root>/brand/<appearance>/color/<role>`, which is no contract path.
     domain: (collection, name, root) => collection === 'brand' && name.startsWith(`${root}/brand/`) && /\/(?:text|icon)\/link\/default$/.test(name),
@@ -346,7 +346,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'motion-50ms-reduced-floor-2857',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Reduced motion is min(full, 100ms) on every step (owner decision Q-MP17 A, #2857, closing #3484 and #3493). '
       + 'The old rule floored every brand\'s reduced `normal` to 50ms, so the 50ms duration primitive was reached '
@@ -357,7 +357,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'prism3-hover-fill-none-4604',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'The Prism3 brand\'s Hover fill is None (owner, #4604 entry 2, 2026-11-25), so it emits `outlineInteraction: none`\'s '
       + 'token set: no outline wash. Its 18 `interactive.<primary|neutral|destructive>.overlay.<hover|pressed|selected>` '
@@ -373,7 +373,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'code-family-off-by-default-4806',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Code styles ship only for a brand that names a code face (owner decision 2026-12-02, #4806, option b). The '
       + 'reference brand, Harbor and ref-standard name none, so each drops its `core/font/family/code` variable and its '
@@ -385,7 +385,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'ref-legacy-card-glass-025-5185',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'The light card ladder starts from the first step past the White page (#5185 rule 1, owner decision on #5194, '
       + '2026-12-09: every brand, the reference brand included), so the reference brand\'s light card is neutral.025, not '
@@ -396,7 +396,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
     domain: (collection, name) => collection === 'core' && name === 'refds/core/palette/neutral-050-alpha/70',
   },  {
     id: 'subtle-inks-opt-in-5185',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Subtle inks are opt-in, off by default (#5185 slice B, owner decision 2026-12-08). No component reads '
       + '`text.<status>-subtle` or `icon.<status>-subtle`, so a brand that does not set `statusSubtleInks` drops the twenty '
@@ -407,7 +407,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'prism3-heading-one-weight-5205',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Prism3\'s display and title ship `default` only, 400, the one weight Instrument Serif has (owner decision 3, '
       + '2026-12-09, #5205): the file asks for no cut the face lacks. Their `emphasis` and `strong` cut variables, '
@@ -420,7 +420,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'prism3-heading-max-5384',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Prism3\'s display and title move to DM Sans 700 (owner, 2026-12-14, #5384) and ship `max` only, set to 700, '
       + 'because a weight role\'s number is the same for every face in a mode and Inter\'s `strong` stays 600. Their '
@@ -433,7 +433,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'dark-status-wash-untwinned-5792',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'In dark, a quiet status background is the solid status fill at `opacity.20` (owner, Q5792.5 B, 2026-12-22). The brand '
       + 'layer twins no wash (docs/47): the row aliases its fill role, which is twinned and follows the brand already. So '
@@ -444,7 +444,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'ref-legacy-card-glass-850-5792',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'A dark mode with no page of its own starts at neutral.900 (owner, Q5792.1 B, 2026-12-22), so the reference brand\'s '
       + 'dark card is neutral.850, not neutral.900. Its card glass is minted as an alpha step of the card ground (#3073), so the '
@@ -455,7 +455,7 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
   },
   {
     id: 'text-tertiary-removed-6693',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Text has two tiers (owner, Q-VB4 C, 2026-12-26, #6693). The third reached 3:1, too little for body text, so '
       + '`color/text/tertiary` and `color/inverse/text/tertiary` leave every brand, with their hidden twins in a file that '
@@ -1026,7 +1026,7 @@ export type StyleDeletion = {
 export const STYLE_DELETIONS: StyleDeletion[] = [
   {
     id: 'code-styles-off-by-default-4806',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Code styles ship only for a brand that names a code face (owner decision 2026-12-02, #4806, option b). A brand '
       + 'that names none drops its `code/inline/<role>` text styles. Nothing replaces them: the plugin\'s usage panels '
@@ -1037,7 +1037,7 @@ export const STYLE_DELETIONS: StyleDeletion[] = [
   },
   {
     id: 'prism3-heading-one-weight-5205',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Prism3\'s display and title ship `default` only, 400, the one weight Instrument Serif has (owner decision 3, '
       + '2026-12-09, #5205). Their `emphasis` and `strong` text styles, `<display|title>/<size>/<emphasis|strong>`, leave '
@@ -1049,7 +1049,7 @@ export const STYLE_DELETIONS: StyleDeletion[] = [
   },
   {
     id: 'prism3-heading-max-5384',
-    since: '{{ENGINE_VERSION}}',
+    since: '0.241.0',
     why:
       'Prism3\'s display and title move to DM Sans 700 (owner, 2026-12-14, #5384) and ship `max` only, set to 700, so '
       + 'Inter\'s `strong` stays 600. Their `default` text styles, `<display|title>/<size>/default`, leave the emission, '
