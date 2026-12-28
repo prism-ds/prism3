@@ -31074,6 +31074,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await closeIt();
     await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: 'added' } });
     await setHost((h) => { h.due = { button: { state: 'current' } }; h.queued = ['badge', 'tag']; h.theme = true; });
+    // A fresh count, so none from the case above still says the file holds Badge.
+    await setHost((h) => h.counted());
+    await settle(page);
     await page.evaluate(() => { window.__built = []; window.__answered = 0; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'build-components') window.__built.push(m.def); if (m?.type === 'add-queue' && m.ids) { window.__h.post({ type: 'add-queue', queued: [...window.__h.queued] }); window.__answered++; } }); });
     await openIt();
     await click('[data-p3="update-master"]'); await pRest(page);
