@@ -15,7 +15,8 @@
  */
 import type { ComponentSpec, RtlMove, RtlSide, RtlWhen } from '@prism3/engine/components';
 import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
-import type { RedlineMark, SheetCell, SheetPlan, SheetRead, SheetSection, SheetTable } from './component-sheet-model';
+import { coordinate } from './component-facts-model';
+import type { PairSide, RedlineMark, SheetCell, SheetPlan, SheetRead, SheetSection, SheetTable } from './component-sheet-model';
 import { trimNum } from './format-px';
 import { seeThrough, statusLines, type Status } from './component-status';
 
@@ -60,7 +61,14 @@ export const RTL_WORDS = {
   after: { auto: [['Empty', 'Right edge'], ['After Arabic', 'Left end of the text'], ['After Latin or a number', 'Right end of the text']], ltr: [['Empty', 'Right edge'], ['After any digits', 'Right end of the number']] },
   /** Without the alignment, Chromium starts an empty field at the left: `auto` with nothing typed reads as left to right. */
   attributes: (dir: string): string => `dir="${dir}", and text-align: match-parent, with -webkit-match-parent before it`,
+  /** DRAFT, these three (#5510): the caption over a drawing the text cursor is marked on, and the ends of a row's padding. */
+  marked: 'Right to left. The line is where typing goes on', start: 'start', end: 'end',
 } as const;
+/** Sample Arabic for the right-to-left drawing, by the words Prism3 builds each layer with. DRAFT: no reader of Arabic has checked it. */
+export const RTL_SAMPLES: Readonly<Record<string, string>> = {
+  Label: 'التسمية', Placeholder: 'نص توضيحي', 'Entered text': 'نص مُدخل', 'Selected option': 'الخيار المحدد', 'This is a status message.': 'هذه رسالة حالة.', Show: 'إظهار',
+  'Checkbox label': 'تسمية الخانة', 'Radio option': 'خيار', 'Choice option': 'خيار', 'Supporting text': 'نص مساعد',
+};
 /** What a definition or a person writes, never a file. An `id` is kept on the frame somebody writes in, so never change one. DRAFT. */
 export const AUTHORED = [
   { id: 'purpose', title: 'Purpose', line: 'What this component is for.' },
@@ -159,7 +167,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   const paths = new Map(r.anatomy.map((p) => [p.part, layerPath(p.path)]));
   const partName = (part: string): string => (part === ROOT ? SHEET_WORDS.whole : paths.get(part) ?? part.split('/').join(' / '));
   const sections: SheetSection[] = [];
-  const add = (id: string, title: string, line: string, t: SheetTable[], example?: SheetSection['example']): void => { if (t.length || example) sections.push({ id, title, line, tables: t, ...(example ? { example } : {}) }); };
+  const add = (id: string, title: string, line: string, t: SheetTable[], example?: SheetSection['example'], pair?: PairSide[]): void => { if (t.length || example) sections.push({ id, title, line, tables: t, ...(example ? { example } : {}), ...(pair ? { pair } : {}) }); };
   /** The properties a layer follows, each with how many of its variants do where that isn't all of them. */
   const by = (f: readonly Followed[], of: number): string => f.map((x) => `${x.property}${x.members < of ? ` (${x.members} of ${of} variants)` : ''}`).join(' and ');
   const membersOf = new Map(r.anatomy.map((p) => [p.part, p.members]));
@@ -188,9 +196,8 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
 
   // MEASUREMENTS: the default variant, with today's redlines over it.
   const where = Object.fromEntries(r.axes.map((a) => [a.name, a.default ?? a.values[0]]));
-  const covers = (x: Record<string, string>): boolean => Object.entries(x).every(([a, v]) => where[a] === v);
   const rules = ruleTable(ctx.spec ?? null, ctx.status.every((s) => s.is === 'matches'));
-  const marks = r.redlines.filter((x) => covers(x.where)).flatMap((x) => x.parts).flatMap((p): RedlineMark[] => {
+  const marksAt = (at: Record<string, string | undefined>): RedlineMark[] => r.redlines.filter((x) => Object.entries(x.where).every(([a, v]) => at[a] === v)).flatMap((x) => x.parts).flatMap((p): RedlineMark[] => {
     const path = r.anatomy.find((a) => a.part === p.part)!.path;
     // A second layer of one name can't be found by name on the drawn copy, so it is measured in the table only.
     if (path.some((s) => s.n > 1) || (path.length && !['paddingLeft', 'paddingRight', 'paddingTop'].some((k) => p.values[k]))) return [];
@@ -203,7 +210,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
     });
   });
   const member = r.kind === 'set' ? Object.entries(where).map(([a, v]) => `${a}=${v}`).join(', ') : r.name;
-  add('measure', 'Measurements', r.kind === 'set' ? `The default variant: ${list(where)}.` : 'As it is in the file.', [], { member, caption: r.kind === 'set' ? 'default' : r.name, marks });
+  add('measure', 'Measurements', r.kind === 'set' ? `The default variant: ${list(where)}.` : 'As it is in the file.', [], { member, caption: r.kind === 'set' ? 'default' : r.name, marks: marksAt(where) });
 
   // SPACING, TYPE, COLOR, EFFECTS.
   const size = (a: ReadAxis): boolean => a.kind === 'size', state = (a: ReadAxis): boolean => a.kind === 'state';
@@ -230,7 +237,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   })));
 
   // RIGHT TO LEFT (#5510, Q-RC17 A): one section, only for a brand with a right-to-left script.
-  if (ctx.rtl) add('rtl', RTL_WORDS.title, RTL_WORDS.line(ctx.rtl.set), rtlTables(ctx.rtl.spec, partName, (a) => ctx.spec?.axes.find((x) => x.name === a)?.figmaName ?? a));
+  if (ctx.rtl) add('rtl', RTL_WORDS.title, RTL_WORDS.line(ctx.rtl.set), rtlTables(ctx.rtl.spec, partName, (a) => ctx.spec?.axes.find((x) => x.name === a)?.figmaName ?? a), undefined, rtlPair(r, ctx.rtl, where, marksAt));
 
   // WHAT ISN'T HERE, in words.
   if (r.missing?.count) add('missing', 'Combinations with no variant', `${r.missing.count} of ${r.missing.count + r.members}.`, plain([
@@ -272,6 +279,32 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
     ],
     sections, print: ctx.print,
   };
+};
+
+/**
+ * The same variant in both directions, side by side (#5510, Q-RC18 A), where the file has the right-to-left set. The default
+ * variant, holding a value where it can, so the words are there to read and to mark where typing goes on (Q-RC19 A). Every part that trades
+ * places is switched on: hidden, it would be in the table and not on the drawing. A set with no variant in common has tables only.
+ */
+const rtlPair = (r: ReadSpec, { spec, members }: NonNullable<SheetRead['rtl']>, dflt: Record<string, string | undefined>, marksAt: (at: Record<string, string>) => RedlineMark[]): PairSide[] | undefined => {
+  const W = RTL_WORDS, key = (c: Record<string, string | undefined>): string => JSON.stringify(Object.entries(c).sort());
+  const state = r.axes.find((a) => a.kind === 'state'), filled = state && state.values.find((v) => /^filled$/i.test(v));
+  const want = key({ ...dflt, ...(filled ? { [state.name]: filled } : {}) }), theirs = new Map((members ?? []).map((m) => [key(coordinate(m)), m]));
+  // Its set may lack the default (a brand's own sizes, or a variant somebody deleted): then the first it shares.
+  const both = r.variants.filter((v) => theirs.has(key(coordinate(v.name)))), at = both.find((v) => key(coordinate(v.name)) === want) ?? both[0];
+  if (r.kind !== 'set' || !at) return undefined;
+  const here = r.anatomy.filter((p) => at.parts.includes(p.part)), off = new Set(r.properties.filter((p) => p.type === 'BOOLEAN' && p.default === false).map((p) => p.name));
+  const show = [...new Set(spec.moves.flatMap((m) => (m.how === 'order' ? here.filter((p) => m.ltr.includes(p.name) && (!m.part || p.part.startsWith(`${m.part}/`))) : []))
+    .flatMap((p) => (p.shownBy ?? []).map((x) => x.property)).filter((x) => off.has(x)))];
+  // A row's ends are named by the reading order, so the same number is at the other side.
+  const has = new Set(here.map((p) => p.path.map((s) => s.name).join('/')));
+  const marks = marksAt(coordinate(at.name)).flatMap((m): RedlineMark[] => (!has.has(m.path.join('/')) ? [] : m.prop === 'paddingLeft' || m.prop === 'paddingRight' ? [{ ...m, label: `${m.prop === 'paddingLeft' ? W.start : W.end} ${m.label.replace(/^padding (left|right) /, '')}` }] : []));
+  const value = spec.typing && here.find((p) => p.name === 'value' && p.kind === 'text');
+  return [{ member: at.name, caption: W.ltr, marks, show }, {
+    member: theirs.get(key(coordinate(at.name)))!, turned: true, caption: value ? W.marked : W.rtl, show, words: RTL_SAMPLES,
+    marks: marks.map((m) => ({ ...m, prop: m.prop === 'paddingLeft' ? 'paddingRight' : 'paddingLeft' })),
+    ...(value ? { typing: { path: value.path.map((s) => s.name), ...(spec.typing === 'ltr' ? { ltr: true as const } : {}), without: W.rtl } } : {}),
+  }];
 };
 
 /** The right-to-left section's tables (#5510): what moves, what flips, and where typing goes on. Each only where there is any. */

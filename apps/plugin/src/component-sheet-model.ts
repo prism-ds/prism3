@@ -14,6 +14,18 @@ export interface SheetCell {
   note?: string;
   paint?: { var: string; opacity?: number } | { hex: string } | { style: string };
 }
+/** One direction of a right-to-left drawing (#5510): a variant, and what is set on the copy of it. Nothing is set on the component. */
+export interface PairSide {
+  member: string; caption: string; marks: RedlineMark[];
+  /** It's a variant of the right-to-left set. */
+  turned?: true;
+  /** The switches turned on, so each part that trades places is on the drawing. */
+  show: string[];
+  /** Sample words, by the words Prism3 built the layer with. A layer somebody has reworded keeps its own. */
+  words?: Record<string, string>;
+  /** Where typing goes on: the text it's marked on. `ltr`: its words are always left to right. `without`: the caption where it can't be marked. */
+  typing?: { path: string[]; ltr?: true; without: string };
+}
 export interface SheetTable { title?: string; /** The columns after the name; empty for one plain column. */ head: string[]; rows: { name: string; cells: SheetCell[] }[] }
 export interface SheetSection {
   id: string; title: string; line: string;
@@ -21,6 +33,8 @@ export interface SheetSection {
   author?: { id: string; mark: string };
   /** One variant, by its layer name, with its measurements drawn over it. */
   example?: { member: string; caption: string; marks: RedlineMark[] };
+  /** The same variant in each direction, side by side (#5510). */
+  pair?: PairSide[];
   tables: SheetTable[];
 }
 export interface SheetPlan {
@@ -42,6 +56,8 @@ export interface SheetRead {
    *  library, or the brand can't be read. */
   spec: ComponentSpec | null;
   /** What changes right to left (#5510), where the file's brand has a right-to-left script and any part of it says. `set`: its
-   *  right-to-left set in Figma, where the brand lists it. */
-  rtl?: { spec: RtlSpec; set?: string };
+   *  right-to-left set in Figma, where the brand lists it or the file has it. `members`: that set's variants, where the file has it. */
+  rtl?: { spec: RtlSpec; set?: string; members?: string[] };
 }
+/** The component's set in the other direction, where the file has one: its name and its variants'. */
+export interface TurnedSet { name: string; members: string[] }
