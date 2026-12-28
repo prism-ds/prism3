@@ -30,14 +30,13 @@
  */
 import type { ThemePlans } from './apply-theme';
 import { COMING_KEY, HELD_KEY } from './file-moved';
-import { dryRun } from './dry-run';
+import { dryRun, readOnce } from './dry-run';
 import { NS, canon, type SharedDataPort } from './persist-figma';
 import { availableStylesByFamily, fillMissingWeights, resolveCutPlan } from './preload-fonts';
-import { isMarkedOwned } from './provenance';
 import { unrenamed } from './prune-figma';
 import { fontPreloadApiOf, type ThemeHost } from './theme-ports';
 import { readRecord, stylePrint, valueOf, type ThemeRecord } from './theme-record';
-import { WRITTEN_KEY, type AnimationStyleNode } from './write-animation-styles';
+import { unrecordedOf, type AnimationStyleNode } from './write-animation-styles';
 import { ownedModeIds, type VariablesApi } from './write-figma';
 
 type Obj = Record<string, any>;
@@ -100,18 +99,18 @@ export const NOT_COMPARED: ReadonlySet<string> = new Set(['name', 'description',
 export const unvouched = async (host: ThemeHost, plansOf: () => ThemePlans | null, write: (stand: ThemeHost) => Promise<unknown>, tick?: () => Promise<void>): Promise<string[]> => {
   const rec = beforeStamps(host.root) ? readRecord(host.root) : null, plans = rec && plansOf();
   if (!rec || !plans) return ['no record'];
-  const fonts = await availableStylesByFamily(fontPreloadApiOf(host));
+  const file = readOnce(host), fonts = await availableStylesByFamily(fontPreloadApiOf(host));
   // A weight the family lacks, or spells its own way: what Theme writes in place of the planned cut.
   const filled = fillMissingWeights(plans.textPlan, plans.fontPlan, fonts);
   const cuts = resolveCutPlan([...filled.plans, ...plans.brandPlan], filled.text, fonts).plans;
-  const values = await valuesAgree(host, rec, plans, cuts, tick), styles = await stylesAgree(host, rec, plans, filled.text, tick);
-  const would = await dryRun(host, write), odd = [...values.odd, ...styles.odd];
+  const values = await valuesAgree(file, rec, plans, cuts, tick), styles = await stylesAgree(file, rec, plans, filled.text, tick);
+  const would = await dryRun(file, write), odd = [...values.odd, ...styles.odd];
   for (const { v, modeId } of would.values) if (!values.vouched(v, modeId)) odd.push(`${v.id}|${modeId}`);
   for (const v of would.removed) for (const m of Object.keys(v.valuesByMode)) if (!values.vouched(v, m)) odd.push(`${v.id}|${m}`);
   for (const { on, field, style } of would.fields) if (!NOT_COMPARED.has(field) && !(style && styles.vouched.has(on.id))) odd.push(on.id);
-  // Theme keeps an animation style a person changed, told by a record on the style. One with none it would write over.
+  // Theme keeps an animation style a person changed, told by a record on the style. One it writes that has none it would write over.
   const animations = (host as { getLocalCustomAnimationStylesAsync?(): Promise<AnimationStyleNode[]> }).getLocalCustomAnimationStylesAsync;
-  if (typeof animations === 'function') for (const s of await animations.call(host)) if (isMarkedOwned(s) && s.animationEntries.length && !s.getSharedPluginData?.(NS, WRITTEN_KEY)) odd.push(s.id);
+  if (typeof animations === 'function') odd.push(...unrecordedOf(plans.animationPlan, await animations.call(host)).map((s) => s.id));
   return [...new Set(odd)];
 };
 export const recordAgrees = async (...a: Parameters<typeof unvouched>): Promise<boolean> => { try { return !(await unvouched(...a)).length; } catch { return false; } };

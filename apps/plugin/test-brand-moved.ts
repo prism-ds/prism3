@@ -743,6 +743,24 @@ console.log('\nan older file with two brands, and every place Theme writes in on
     return m;
   };
   const leaveDark = (f: FileShim): string => { const c = f.collections.find((x: any) => x.name === 'size'), m = c.addMode('dark'); own(c, m); for (const v of f.vars as any[]) if (v.variableCollectionId === c.id) v.valuesByMode[m] = 3; return m; };
+  /** Figma's animation styles, which `FileShim` has none of: what the writer and the check use of them (`test-write-animation-styles.ts` holds
+   *  the rest). A style's entries are replaced whole, as Figma has it. */
+  type Moving = { id: string; name: string; description: string; animationEntries: { id: string; props: object }[]; data: Map<string, string> };
+  const animate = (f: FileShim): { list: Moving[]; add(name: string, owned?: boolean): Moving } => {
+    const list: Moving[] = [];
+    let n = 0;
+    const make = (): Moving => {
+      const s: any = { id: `A:${++n}`, name: '', description: '', animationEntries: [], data: new Map<string, string>(),
+        getSharedPluginData: (ns: string, k: string) => s.data.get(`${ns}/${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { s.data.set(`${ns}/${k}`, v); },
+        addAnimationEntryAsync: async (_kind: string, props: object) => { const e = { id: `E:${++n}`, props }; s.animationEntries = [...s.animationEntries, e]; return e; },
+        removeAnimationEntry: (id: string) => { s.animationEntries = s.animationEntries.filter((e: any) => e.id !== id); } };
+      list.push(s);
+      return s;
+    };
+    Object.assign(f, { getLocalCustomAnimationStylesAsync: async () => [...list], createCustomAnimationStyle: make,
+      motion: { figmaAnimationStyles: () => ['Position', 'Scale', 'Rotation', 'Size', 'Opacity', 'Path', 'TextStagger'].map((styleId) => ({ styleId, name: styleId })) } });
+    return { list, add: (name, owned = true) => { const s = make(); s.name = name; if (owned) s.data.set(`${NS}/owned`, '1'); s.animationEntries = [{ id: `E:${++n}`, props: { byHand: 1 } }]; return s; } };
+  };
   const dense = { modeLevers: { dark: { density: 'compact' } } } as object;
   const J = (x: unknown): string => JSON.stringify(x);
   const LOOKS = ['effects', 'paints', 'layoutGrids', 'lineHeight', 'letterSpacing', 'textCase', 'textDecoration', 'boundVariables'] as const;
@@ -754,6 +772,7 @@ console.log('\nan older file with two brands, and every place Theme writes in on
   ] as [string, BrandInput, BrandInput, ((f: FileShim) => string) | null][]) {
     const f = new FileShim();
     f.faces = [...facesOf(brand), ...facesOf(next)];
+    const moving = animate(f);
     if (!(await runApplyTheme(brand, f as any)).guarded.ok) throw new Error('premise: the older file was themed');
     unstamp(f);
     const left = leave?.(f);
@@ -770,12 +789,67 @@ console.log('\nan older file with two brands, and every place Theme writes in on
       if (x.lineHeight) x.lineHeight = { unit: 'PERCENT', value: 222 };
       return [x, J(LOOKS.map((k) => x[k]))];
     });
+    for (const x of moving.list) x.animationEntries = [{ id: 'by hand', props: { byHand: 1 } }];
     const asked = new Set(await ask());
     if (!(await runApplyTheme(next, f as any)).guarded.ok) throw new Error('premise: Theme wrote over the edits');
     const over = values.filter(([v, m, was]) => v.removed || J(v.valuesByMode[m]) !== was), overLooks = looks.filter(([x, was]) => J(LOOKS.map((k) => x[k])) !== was);
     const missed = [...over.filter(([v, m]) => !asked.has(`${v.id}|${m}`)).map(([v, m]) => `${v.removed ? v.id : v.name}@${m}`), ...overLooks.filter(([x]) => !asked.has(x.id)).map(([x]) => x.name)];
+    missed.push(...moving.list.filter((x) => x.animationEntries[0]?.id !== 'by hand' && !asked.has(x.id)).map((x) => x.name));
     const inLeft = over.filter(([, m]) => m === left).length;
     ok(missed.length === 0 && over.length > 700 && overLooks.length > 60 && (!leave || inLeft > 5), `#6804 walk/${name}: each of ${over.length} values and ${overLooks.length} styles Theme wrote over was asked about, ${inLeft} of them in the mode left behind (${missed.length} missed: ${missed.slice(0, 3)})`);
+  }
+
+  // Animation styles. Theme leaves one a person changed, told by the record it leaves on each (#5102). The three travels are from before
+  // that record, and Theme writes them no more (#5121). Mutation: every marked style with no record asked about → `#6804 animation/the three travels`.
+  {
+    const f = new FileShim(), moving = animate(f), plans = themePlans(house), names = plans.animationPlan.styles.map((x) => x.name);
+    f.faces = facesOf(house);
+    await runApplyTheme(house, f as any); unstamp(f);
+    const ask = (): Promise<string[]> => unvouched(f as any, () => plans, (stand) => dryWrite({ input: house }, stand));
+    const drop = (x: Moving): void => { moving.list.splice(moving.list.indexOf(x), 1); };
+    const none = await ask();
+    ok(moving.list.length > 50 && none.length === 0, `#6804 animation/untouched: ${moving.list.length} styles as Theme left them don't make it ask (${none})`);
+    const travels = ['Tabs/select/underline/default', 'Switch/toggle/thumb/default', 'Segmented/select/pill/default'].map((n) => moving.add(n));
+    const old = await ask();
+    ok(!travels.some((x) => names.includes(x.name)) && old.length === 0, `#6804 animation/the three travels: left from before the record, and written no more, so they don't make it ask (${old})`);
+    const spaced = moving.add(names[0]!.split('/').join(' / ')), both = await ask();
+    ok(both.length === 0, `#6804 animation/an old name beside the new: Theme writes the new one, so the old one doesn't make it ask (${both})`);
+    drop(spaced);
+    const theirs = moving.list[0]!;
+    theirs.animationEntries = [{ id: 'by hand', props: { byHand: 1 } }];
+    const changed = await ask();
+    theirs.data.delete(`${NS}/animation-written`);
+    const unsaid = await ask();
+    theirs.name = theirs.name.split('/').join(' / ');
+    const former = await ask();
+    await runApplyTheme(house, f as any);
+    ok(changed.length === 0 && [unsaid, former].every((x) => x.join() === theirs.id) && theirs.animationEntries[0]?.id !== 'by hand' && travels.every((x) => (x.animationEntries[0]!.props as any).byHand === 1),
+      `#6804 animation/with no record, under its name or its old one: Theme writes over it, so it asks; one with a record Theme keeps (${changed}, ${unsaid}, ${former})`);
+  }
+
+  // What only the dry run sees: a variable Theme takes out, and a style it writes over that neither the record nor the saved brand names.
+  // Mutations: `would.removed` not asked about → `#6804 removed/…`; `would.fields` not → `#6804 next/a gradient added back`.
+  {
+    const f = new FileShim(), plans = themePlans(house);
+    f.faces = facesOf(house);
+    await runApplyTheme(house, f as any); unstamp(f);
+    const weight = f.vars.find((v: any) => /\/core\/font\/weight\/\d+$/.test(v.name)), c = f.collections.find((x: any) => x.id === weight.variableCollectionId);
+    const mine = f.createVariable(weight.name.replace(/\d+$/, '333'), c, 'FLOAT');
+    for (const m of c.modes) mine.setValueForMode(m.modeId, 333);
+    const asked = await unvouched(f as any, () => plans, (stand) => dryWrite({ input: house }, stand));
+    await runApplyTheme(house, f as any);
+    ok(mine.removed === true && asked.length > 0 && asked.every((x) => x.startsWith(`${mine.id}|`)), `#6804 removed/a font weight Theme takes out: it asks first (removed ${mine.removed}, ${asked})`);
+  }
+  {
+    const f = new FileShim(), plans = themePlans(house), g = (gradient(45) as any).gradients[0], next = { ...house, gradients: [...((house as any).gradients ?? []), { ...g, name: 'back' }] } as BrandInput;
+    f.faces = facesOf(house);
+    await runApplyTheme(house, f as any); unstamp(f);
+    const s: any = f.createPaintStyle(), paint = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
+    s.name = 'gradient/back'; s.setSharedPluginData?.(NS, 'owned', '1'); s.description = themePlans(next).stylesPlan.paints.find((x) => x.name === s.name)!.description; s.paints = paint;
+    const at = async (input: BrandInput): Promise<string[]> => unvouched(f as any, () => plans, (stand) => dryWrite({ input }, stand));
+    const same = await at(house), back = await at(next);
+    await runApplyTheme(next, f as any);
+    ok(same.length === 0 && back.join() === s.id && J(s.paints) !== J(paint), `#6804 next/a gradient added back: over a style left from before, changed by hand, it asks; with no such gradient it doesn't (${same}, ${back})`);
   }
 
   // The same through the panel.

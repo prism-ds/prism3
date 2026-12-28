@@ -12,6 +12,10 @@
 
 **What Theme would write decides, not the record's list.** Two reviews of #6806 each found an edit written over with no question, and both had one cause: the check went by the places the record names, and Theme writes in others. The second was a primitive's one value, which Theme writes in every mode of `core` it made, where the record names the first alone. So the check now runs the real Theme write over a stand-in for the file (`dry-run.ts`), which reads the file and writes to a copy. Each place that would change must hold what the record says, or it asks. It runs for the saved brand as the panel opens, and for the brand on screen before the write, since that one can write a mode the saved brand leaves alone. No list of places is kept, so a new writer is covered without a change here. A host call the stand-in doesn't know throws, and the file asks.
 
+**Animation styles are looked at beside it.** The stand-in has none. Theme leaves one a person changed, told by a record on the style, so the check asks only about one that this plan writes and that has no record (`unrecordedOf`, which finds a row's style as the writer does). The three travel styles from before that record are written no more, and don't ask.
+
+**What it costs.** Each property is read from the file once (`readOnce`): about 18,000 reads on the largest example, where the first version made 431,000. The saved brand's plans are built once where the brand on screen is the same one. Building them is a pause of about a second in the engine Figma's sandbox is built on, as the recount at open already has.
+
 **The test walks it.** `#6804 walk/…` changes every value and style in a file by hand, asks the check, and then runs the real Theme. Whatever that wrote over had to be on the check's list: 4,226 values and 97 styles for two brands. It reads what was written off the file, not from the dry run.
 
 **A link into a mode left behind.** A linked variable is read in the mode of the same name only where the last Theme wrote it one. Older versions left new font variables blank in `core`'s old brand mode, so an untouched two-brand file asked.

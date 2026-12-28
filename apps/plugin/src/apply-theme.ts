@@ -90,12 +90,16 @@ export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues 
   try {
     if (!beforeStamps(host.root)) return false;
     const saved = restoreInput(host.root), write = next ?? (saved && { input: saved });
-    return !!write && await recordAgrees(host, () => saved && themePlans(saved), (stand) => dryWrite(write, stand, tick), tick);
+    if (!write) return false;
+    // The two are of one brand most often, and each build is a pause of its own.
+    const one = !!saved && markOf(saved) === markOf(write.input);
+    let plans: ThemePlans | null = null;
+    return await recordAgrees(host, () => (plans = saved && themePlans(saved)), (stand) => dryWrite(write, stand, tick, (one && plans) || undefined), tick);
   } catch { return false; }   // a saved brand this build can't read
 };
 /** One Theme write over the stand-in `dry-run.ts` gives it. It saves no version, and asks the file nothing. */
-export const dryWrite = ({ input, choices, modesWere }: ThemeWrite, stand: ThemeHost, tick: () => Promise<void> = async () => undefined): Promise<unknown> =>
-  runApplyTheme(input, stand, async (notes) => notes.start(null, false), { check: () => undefined, stage: async () => undefined, tick }, choices, modesWere);
+export const dryWrite = ({ input, choices, modesWere }: ThemeWrite, stand: ThemeHost, tick: () => Promise<void> = async () => undefined, built?: ThemePlans): Promise<unknown> =>
+  runApplyTheme(input, stand, async (notes) => notes.start(null, false), { check: () => undefined, stage: async () => undefined, tick }, choices, modesWere, built);
 
 /** #3170 Q3170.5 A: Apply Theme's seven write stages, in the order `runApplyTheme` writes them. The panel's status strip
  *  counts them (n of 7) and names each (`apps/studio/src/state/status-strip.ts`). */
@@ -112,11 +116,11 @@ export type ThemePace = { check: () => void; stage: (stage: ApplyStage, done: nu
  * Returns the plans alongside so the caller's report reads the same objects that were written. `beforeWrite` runs once
  * between the two, which is where the plugin saves its named version, and starts `notes` (#6009) when it read the file itself.
  */
-export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown) => {
+export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown, built?: ThemePlans) => {
   pace?.check();
   const notes = writeNotes();
   const tick = Object.assign(async () => { await pace?.tick(); }, { wrote: notes.wrote });
-  const plans = themePlans(input);
+  const plans = built ?? themePlans(input);
   // THE COLLISION CHOICE (#1909, Q112 A): with the person's Skip or Rename for every collision, the plans below are the
   // ones the choice made, and the pre-flight runs again over them. Without a choice for each, they stay as built, so the
   // pre-flight refuses exactly as before: refusal is the default. The choice is this apply's alone; nothing keeps it.

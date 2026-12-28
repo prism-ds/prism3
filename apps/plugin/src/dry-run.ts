@@ -36,6 +36,27 @@ const shade = (real: Obj, own: Obj, over: Obj): Obj => new Proxy({}, {
   set: (_, k: string, x) => { over[k] = x; return true; },
 });
 
+/** `host`'s variables, collections and styles, each property read from the file once: a read is a call out of the sandbox, and the
+ *  check makes several of most. For one look, since a change made during it isn't seen. Nothing can be set through it. */
+export const readOnce = (host: ThemeHost): ThemeHost => {
+  const once = (real: Obj): Obj => {
+    const had = new Map<string, unknown>();
+    return new Proxy({}, {
+      has: (_, k: string) => k in real,
+      get: (_, k: string) => { if (!had.has(k)) { const x = real[k]; had.set(k, typeof x === 'function' ? x.bind(real) : x); } return had.get(k); },
+      set: () => false,
+    });
+  };
+  const list = (read: () => Promise<readonly unknown[]>) => { let got: Promise<Obj[]> | null = null; return () => (got ??= read().then((l) => l.map((x) => once(x as Obj)))); };
+  return {
+    root: host.root,
+    variables: { getLocalVariableCollectionsAsync: list(() => host.variables.getLocalVariableCollectionsAsync()), getLocalVariablesAsync: list(() => host.variables.getLocalVariablesAsync()) },
+    getLocalEffectStylesAsync: list(() => host.getLocalEffectStylesAsync()), getLocalPaintStylesAsync: list(() => host.getLocalPaintStylesAsync()),
+    getLocalGridStylesAsync: list(() => host.getLocalGridStylesAsync()), getLocalTextStylesAsync: list(() => host.getLocalTextStylesAsync()),
+    listAvailableFontsAsync: () => host.listAvailableFontsAsync(),
+  } as unknown as ThemeHost;
+};
+
 export const dryRun = async (host: ThemeHost, write: (stand: ThemeHost) => Promise<unknown>): Promise<WouldChange> => {
   let n = 0;
   const removed: Obj[] = [], seen: { real: Obj; over: Obj; style: boolean }[] = [];
