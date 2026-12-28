@@ -339,6 +339,22 @@ export const coverDue = async (
 /** #5414: whether the file holds a cover Prism3 drew, edited or not: what a Docs record from before the add is read by. */
 export const holdsCover = (root: CoverRoot): boolean => { const page = root.children ? coverPage(root) : null; return !!page && !!ownCover(page); };
 
+/** #4882 (Q-DX9 A): the cover Clean up may remove: the one Prism3 drew, still as drawn, with nothing put in its logo slot. A
+ *  redraw leaves the slot alone, so a logo there is not an edit to it, but removing the frame would take the logo. An effect,
+ *  a fade, a rounded corner or a turn keeps it too: a redraw leaves those on the layer, so the fingerprint doesn't read them.
+ *  None while two frames carry the record, since one is somebody's copy. */
+export const removableCover = (root: CoverRoot): CNode | null => {
+  const page = root.children ? coverPage(root) : null, ours = (page?.children ?? []).filter((n) => recordOf(n));
+  if (ours.length !== 1 || isEdited(ours[0], recordOf(ours[0])!)) return null;
+  const filled = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+  const used = (n: CNode): boolean => (isSlot(n) ? filled(n.children) || filled(n.fills) || filled(n.strokes) : (n.children ?? []).some(used));
+  const styled = (n: CNode): boolean => {
+    const s = n as { effects?: unknown; opacity?: number; cornerRadius?: unknown; rotation?: number };
+    return filled(s.effects) || (s.opacity ?? 1) !== 1 || (s.cornerRadius ?? 0) !== 0 || (n !== ours[0] && (s.rotation ?? 0) !== 0) || (n.children ?? []).some(styled);
+  };
+  return used(ours[0]) || styled(ours[0]) ? null : ours[0];
+};
+
 /** #4882: the cover's own layer, when somebody edited it. */
 export const editedCover = (root: CoverRoot): { layer: string; name: string } | null => {
   const page = root.children ? coverPage(root) : null, own = page && ownCover(page);

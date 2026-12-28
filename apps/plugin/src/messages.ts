@@ -318,7 +318,7 @@ export type UiToMain =
    *  the live panels and how many still hold what was drawn; `confirm: true` re-reads the file and removes those, never a
    *  panel edited by hand. A preview writes nothing and is never refused; a removal runs under the prune's guard, as the
    *  agent's `panels-clean`. Answered with one `panels-clean-result`. */
-  | { type: 'panels-clean'; confirm: boolean; /** #5411: the specs, not the usage panels. */ of?: 'specs';
+  | { type: 'panels-clean'; confirm: boolean; /** #5411: the specs, not the usage panels. #4882: or the cover. */ of?: 'specs' | 'cover';
       /** #5198 slice 4: a removal leaves the panels of these sets (by set id), the Usage panels rows Clean up held. */
       hold?: string[] };
 
@@ -501,10 +501,10 @@ export type DocsEdited = { readonly layer: string; readonly name: string; readon
  * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
  * Update file draws. `unknown`: drawn, but only Update file's check can say whether they are behind. `off`: drawn on a
  * component whose updates are off, so left as they are. `waits`: of `toDraw` and `stale`, the usage sheets whose component is
- * due for a change of its own, which Updates makes and Docs' button doesn't. `edited` is absent until it has been read.
+ * due for a change of its own, which Updates makes and Docs' button doesn't. `edited` is absent until it has been read. `stays`: the cover row's, a cover under None that Clean up leaves (#4882).
  */
 export type DocsRow = { readonly choice?: 'none' | 'all' | 'chosen'; readonly drawn: string[]; readonly toDraw: string[]; readonly stale: DocsStale[];
-  readonly unknown?: string[]; readonly off?: string[]; readonly waits?: string[]; readonly failed?: DocsFailure[]; readonly edited?: DocsEdited[] };
+  readonly unknown?: string[]; readonly off?: string[]; readonly waits?: string[]; readonly failed?: DocsFailure[]; readonly edited?: DocsEdited[]; readonly stays?: true };
 export type DocsState = { readonly [K in DocsOutput]: DocsRow };
 /** One variable, or one text style, as the page's tree lists it. */
 export interface StyleGuideCatalogItem {
@@ -991,7 +991,7 @@ export type MainToUi =
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
-  | { type: 'panels-clean-result'; of?: 'specs' | 'tables'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+  | { type: 'panels-clean-result'; of?: 'specs' | 'tables' | 'cover'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
       /** #6015: how many a removal tried and could not remove. */ failed?: number;
       /** #6015: `drawn` and `removable` are not a reading: the file could not be counted. */ uncounted?: true;
       /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a
