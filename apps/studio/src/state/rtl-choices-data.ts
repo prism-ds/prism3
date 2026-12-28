@@ -15,4 +15,5 @@ export const RTL_CHOICES_DATA: readonly RtlChoice[] = [
   {"id":"radio-group","name":"Radio group","variants":6,"brings":["radio-row"]},
   {"id":"choice-tile","name":"Choice tile","variants":48,"brings":[]},
   {"id":"choice-tile-group","name":"Choice tile group","variants":48,"brings":["choice-tile"]},
+  {"id":"switch-row","name":"Switch row","variants":4,"brings":[]},
 ];

@@ -16,6 +16,7 @@
 export const RTL_CHOICES: Readonly<Record<string, { cut?: Readonly<Record<string, readonly string[]>> }>> = {
   'text-field': {}, select: {}, textarea: { cut: { footer: ['none', 'both'] } }, 'password-field': {}, 'card-number-field': {}, 'number-input': {},
   'checkbox-row': {}, 'radio-row': {}, 'checkbox-group': {}, 'radio-group': {}, 'choice-tile': {}, 'choice-tile-group': {},
+  'switch-row': {},
 };
 
 /** Every refusal for the field, by name; empty when it is valid. `scripts` is the brand's `typography.scripts`: every

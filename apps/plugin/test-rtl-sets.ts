@@ -6,7 +6,7 @@
  *
  * ACTUAL is what `applyComponentPlan` (the plugin) and the `planSetChunks` scripts (the paste) each leave in a file of
  * their own. EXPECTED is typed here: the sets, the side text and the grip sit on, the pixels a value measured in Arabic
- * comes to, and the property order. The brand is Prism3 with Arabic and all twelve components on, and the stand-in gives a
+ * comes to, and the property order. The brand is Prism3 with Arabic and all thirteen components on, and the stand-in gives a
  * text style the size and line height that brand's own `script` files carry in the mode in force. The two trees are then
  * compared with each other, which no typed value reads.
  *
@@ -38,9 +38,9 @@ const AsyncFunction = Object.getPrototypeOf(async () => undefined).constructor a
 const ARABIC = { collection: 'script', mode: 'arabic' };
 
 /* ── the brand, and what its own files say a text measures in each script ── */
-const TWELVE = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'];
+const THIRTEEN = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-row'];
 const base = structuredClone((exampleBrands as Record<string, BrandInput>).prism3!);
-const brand = { ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: TWELVE } as BrandInput;
+const brand = { ...base, typography: { ...base.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: THIRTEEN } as BrandInput;
 type Var = { name: string; value: unknown };
 const theme = brandTheme(brand);
 const tail = (name: string): string => name.slice(name.indexOf('/') + 1);
@@ -59,7 +59,7 @@ numbers(figmaLayered(theme).dims);
 
 const defs = componentDefs.map(materializerFor(brand));
 const project = (id: string): AnatomyPlan[] => figmaAnatomySet(defs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET });
-const sets = rtlSets(TWELVE, defs, { swapTarget: SWAP_TARGET }) as (RtlSet & { plans: AnatomyPlan[] })[];
+const sets = rtlSets(THIRTEEN, defs, { swapTarget: SWAP_TARGET }) as (RtlSet & { plans: AnatomyPlan[] })[];
 const nodesOf = (n: FigmaNodePlan): FigmaNodePlan[] => [n, ...n.children.flatMap(nodesOf)];
 const targetsOf = (plans: readonly AnatomyPlan[]): string[] => plans.flatMap((p) => nodesOf(p.root)).flatMap((n) => [n.nestTarget, n.nestPrefer, n.swapTarget, ...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value)].filter((x): x is string => !!x));
 
@@ -131,9 +131,9 @@ for (const s of sets) {
 }
 
 console.log('A. every set is drawn, by both executors');
-const FIFTEEN = '_rtl/field-label 24, _rtl/field-message 4, _rtl/icon/resize-grip 1, rtl/card-number-field 36, rtl/checkbox-group 6, rtl/checkbox-row 6, rtl/choice-tile 48, rtl/choice-tile-group 48, rtl/number-input 36, rtl/password-field 36, rtl/radio-group 6, rtl/radio-row 6, rtl/select 36, rtl/text-field 36, rtl/textarea 72';
+const SEVENTEEN = '_rtl/field-label 24, _rtl/field-message 4, _rtl/icon/resize-grip 1, _rtl/switch-control 16, rtl/card-number-field 36, rtl/checkbox-group 6, rtl/checkbox-row 6, rtl/choice-tile 48, rtl/choice-tile-group 48, rtl/number-input 36, rtl/password-field 36, rtl/radio-group 6, rtl/radio-row 6, rtl/select 36, rtl/switch-row 4, rtl/text-field 36, rtl/textarea 72';
 for (const [who, f] of [['plugin', plugin], ['paste', pasted]] as const) {
-  ok(sets.map((s) => `${s.name} ${membersOf(f, s).length}`).sort().join(', ') === FIFTEEN, `A ${who}: the fifteen sets, 401 variants (${sets.map((s) => `${s.name} ${membersOf(f, s).length}`).sort().join(', ')})`);
+  ok(sets.map((s) => `${s.name} ${membersOf(f, s).length}`).sort().join(', ') === SEVENTEEN, `A ${who}: the seventeen sets, 421 variants (${sets.map((s) => `${s.name} ${membersOf(f, s).length}`).sort().join(', ')})`);
   ok(!missed[who].length, `A ${who}: nothing is reported missing${few(missed[who])}`);
 }
 
@@ -168,6 +168,12 @@ for (const [who, f] of [['plugin', plugin], ['paste', pasted]] as const) {
   const inset = (await f.shim.variables.getLocalVariablesAsync()).find((v: Var) => tail(v.name) === plan!.cornerInset).resolveForConsumer().value as number;
   ok(inset > 0 && grip?.x === inset && grip.y === (box!.height as number) - (grip.height as number) - inset && JSON.stringify(grip.constraints) === '{"horizontal":"MIN","vertical":"MAX"}',
     `B ${who}: Textarea's grip is ${inset}px from the bottom left corner, and stays there when the field is resized (x ${grip?.x}, y ${grip?.y} of ${box?.height}, ${JSON.stringify(grip?.constraints)})`);
+  // THE THUMB, AS DRAWN (#6818): the middle of it against the middle of its track, in every member of the hidden control set.
+  const thumbs = membersOf(f, { name: '_rtl/switch-control' }).map((m) => { const t = part(m, 'thumb'); return { on: String(m.name).includes('selection=on'), at: (t.x as number) + (t.width as number) / 2 - (m.width as number) / 2 }; });
+  const wrong = thumbs.filter((t) => !(t.on ? t.at < 0 : t.at > 0));
+  ok(thumbs.length === 16 && !wrong.length, `B ${who}: every switch's thumb is drawn at the left when on and at the right when off (${thumbs.length - wrong.length} of ${thumbs.length})`);
+  const swRow = member(f, 'rtl/switch-row', 'size=medium', 'status=default'), cell = part(swRow, 'controlCell'), stack = part(swRow, 'textStack');
+  ok((cell.x as number) < (stack.x as number), `B ${who}: the switch is drawn at the left of its row's text (switch ${cell.x}, text ${stack.x})`);
   // The message's 16px icon beside its 19px Arabic line sits 1.5px down. The Latin line is 17, which would be 0.5.
   const note = member(f, '_rtl/field-message', 'status=error');
   const pads = walk(note).filter((n) => typeof n.paddingTop === 'number' && n.paddingTop > 0).map((n) => `${n.name} ${n.paddingTop}`).join();
@@ -185,7 +191,7 @@ const apart = sets.flatMap((s) => {
   const of = (n: Node | undefined): string[] => (n ? walk(n).map(drawn) : []), b = new Map(membersOf(pasted, s).map((m) => [m.name, m]));
   return membersOf(plugin, s).flatMap((m) => { const x = of(m), y = of(b.get(m.name)), at = x.findIndex((l, k) => l !== y[k]); return at < 0 && x.length === y.length ? [] : [`${s.name} ${m.name}: ${x[at]} / ${y[at]}`]; });
 });
-ok(!apart.length, `C the plugin and the paste draw the same 401 members${few(apart)}`);
+ok(!apart.length, `C the plugin and the paste draw the same 421 members${few(apart)}`);
 
 console.log('\nD. the read-back sees each fault');
 {

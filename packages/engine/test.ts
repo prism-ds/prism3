@@ -53343,7 +53343,7 @@ arm: {
   // `RTL_STATES`, or Textarea's `cut` dropped → `#5510(h)`; `textAlignHorizontal` not set → `#5510(k)`; the incomplete check removed → `#5510(m)`;
   // any of `unstatedParts`' edge, stretched-row or slot clauses dropped → `#5510(m)`; `mirror` off a group's `items` → that group's tree and `#5510(m)`.
   {
-    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group'];
+    const ALL = ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'checkbox-group', 'radio-group', 'choice-tile', 'choice-tile-group', 'switch-row'];
     const SWAP = { swapTarget: 'icon/placeholder' };
     const says = (f: () => unknown): string => { try { f(); return 'no refusal'; } catch (e) { return (e as Error).message; } };
     // One that is refused fails `#5510(m)` by name, and the rest are still built, so the refusal isn't a throw that hides the others.
@@ -53353,17 +53353,17 @@ arm: {
     const byName = new Map(full.map((x) => [x.name, x]));
     // (h) names and sizes
     const TABLE: Record<string, number> = { 'rtl/text-field': 36, 'rtl/select': 36, 'rtl/textarea': 72, 'rtl/password-field': 36, 'rtl/card-number-field': 36, 'rtl/number-input': 36, 'rtl/checkbox-row': 6, 'rtl/radio-row': 6, 'rtl/checkbox-group': 6,
-      'rtl/radio-group': 6, 'rtl/choice-tile': 48, 'rtl/choice-tile-group': 48, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
+      'rtl/radio-group': 6, 'rtl/choice-tile': 48, 'rtl/choice-tile-group': 48, 'rtl/switch-row': 4, '_rtl/switch-control': 16, '_rtl/field-label': 24, '_rtl/field-message': 4, '_rtl/icon/resize-grip': 1 };
     const counts = Object.fromEntries(full.map((x) => [x.name, x.plans.length]));
     const line = (r: Record<string, number>): string => Object.entries(r).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, v]) => `${k} ${v}`).join(', ');
-    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 401, `#5510(h) the twelve components and their parts are the build plan's 401 variants (${line(counts)})`);
+    ok(line(counts) === line(TABLE) && full.reduce((n, x) => n + x.plans.length, 0) === 421, `#5510(h) the thirteen components and their parts are the build plan's 421 variants (${line(counts)})`);
     const on = (name: string, axis: string): string => [...new Set(byName.get(name)!.plans.map((p) => p.coord[axis]))].join();
     ok(on('rtl/text-field', 'state') === 'rest,filled,disabled' && on('rtl/textarea', 'footer') === 'none,both' && on('_rtl/field-label', 'state') === 'rest,disabled',
       `#5510(h) fields are built at rest, filled and disabled, and Textarea with no footer or both (${on('rtl/text-field', 'state')} | ${on('rtl/textarea', 'footer')} | ${on('_rtl/field-label', 'state')})`);
     const grip = byName.get('_rtl/icon/resize-grip');
     const hidden = full.filter((x) => x.hidden).map((x) => x.name), off = full.filter((x) => x.hidden !== x.name.startsWith('_') || x.plans.some((p) => p.component !== (x.source === 'icon' ? '_rtl/icon' : x.name)));
-    ok(hidden.length === 3 && !off.length && !!grip && standaloneComponentName(grip.plans[0]!.component, 'resize-grip') === '_rtl/icon/resize-grip',
-      `#5510(h) only the three parts are hidden by a leading underscore, and every member is named for its own set (${hidden.join(', ')}${off.length ? ` — off: ${off.map((x) => x.name).join(', ')}` : ''})`);
+    ok(hidden.length === 4 && !off.length && !!grip && standaloneComponentName(grip.plans[0]!.component, 'resize-grip') === '_rtl/icon/resize-grip',
+      `#5510(h) only the four parts are hidden by a leading underscore, and every member is named for its own set (${hidden.join(', ')}${off.length ? ` — off: ${off.map((x) => x.name).join(', ')}` : ''})`);
     // Parts come along by themselves, and nothing a list doesn't need is built. Order is a build order.
     const names = (ids: string[]): string => rtlSets(ids, componentDefs).map((x) => x.name).join();
     ok(names(['checkbox-group']) === '_rtl/field-label,rtl/checkbox-row,_rtl/field-message,rtl/checkbox-group' && names(['radio-row']) === 'rtl/radio-row' && names([]) === '' && rtlSets(undefined, componentDefs).length === 0,
@@ -53378,6 +53378,7 @@ arm: {
       'rtl/checkbox-row': 'checkbox-control', 'rtl/radio-row': 'radio-control',
       'rtl/checkbox-group': '_rtl/field-label _rtl/field-message rtl/checkbox-row', 'rtl/radio-group': '_rtl/field-label _rtl/field-message rtl/radio-row',
       'rtl/choice-tile': 'checkbox-control radio-control', 'rtl/choice-tile-group': '_rtl/field-label _rtl/field-message rtl/choice-tile',
+      'rtl/switch-row': '_rtl/switch-control', '_rtl/switch-control': '',
       '_rtl/field-label': '', '_rtl/icon/resize-grip': '' };
     const wrongNests = Object.entries(NESTS).map(([k, v]) => [k, byName.has(k) ? nestsOf(byName.get(k)!) : 'no such set', v] as const).filter(([, got, v]) => got !== v).map(([k, got]) => `${k}: ${got}`);
     ok(!wrongNests.length, `#5510(i) each set holds the right-to-left version of what it nests, and the same Checkbox control, Radio control and icons as before${few(wrongNests)}`);
@@ -53425,7 +53426,20 @@ arm: {
     }
     ok(!astray.length && nested >= 2000, `#5510(j) every nested name resolves to exactly one variant, over ${BRANDS.length} brands (${nested})${few(astray)}`);
     ok(!moved.length && compared >= 1000, `#5510(l) every member is the brand's own left-to-right one, mirrored and renamed, and nothing else (${compared})${few(moved)}`);
-    ok(sizesOf['fewer sizes']! < 401 && sizesOf.prism3 === 401, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
+    ok(sizesOf['fewer sizes']! < 421 && sizesOf.prism3 === 421, `#5510(l) a size a brand turns off is off right to left too (${JSON.stringify(sizesOf)})`);
+
+    // (p) #6818: WHERE THE THUMB SITS. Typed: on is at the left and off at the right, the other way round from the brand's own
+    // control, at every size, status and state the set has; and the row's switch is at the left of its text, holding that set.
+    // Mutations: 'switch-control' out of `RTL_PARTS`, so the row keeps the left-to-right control → `#6818`.
+    const SIDE: Record<string, string> = { off: 'MAX', on: 'MIN' };
+    const thumbs = (byName.get('_rtl/switch-control')?.plans ?? []).map((p) => `${planComponentName(p as AnatomyPlan)} ${p.root.primaryAxisAlignItems}`);
+    const wantThumbs = ['off', 'on'].flatMap((sel) => ['medium', 'small'].flatMap((size) => ['default', 'error'].flatMap((status) => ['rest', 'disabled'].map((state) => `selection=${sel}, size=${size}, status=${status}, state=${state} ${SIDE[sel]}`))));
+    const rows = (byName.get('rtl/switch-row')?.plans ?? []).map((p) => {
+      const [first] = p.root.children, c = first?.children[0];
+      return `${first?.name} ${c?.nestTarget} ${c?.nestVariant?.selection} ${c?.nestVariant?.state}`;
+    });
+    ok([...thumbs].sort().join() === [...wantThumbs].sort().join() && rows.length === 4 && rows.every((r) => r === 'controlCell _rtl/switch-control off rest'),
+      `#6818 right to left, the switch leads its row and its thumb sits at the left when on and at the right when off (${thumbs.length} thumbs, off ${[...new Set(thumbs.filter((t) => t.startsWith('selection=off')).map((t) => t.split(' ').at(-1)))].join() || 'none'}, on ${[...new Set(thumbs.filter((t) => t.startsWith('selection=on')).map((t) => t.split(' ').at(-1)))].join() || 'none'}; row ${rows[0] ?? 'none'})`);
 
     // (k) text starts at the right
     const texts = full.flatMap((x) => x.plans.flatMap((p) => walk(p.root)).filter(([, n]) => n.type === 'TEXT').map(([, n]) => [x.name, n] as const));
@@ -53454,6 +53468,8 @@ arm: {
       ['an unknown component', () => brandTheme(withRtl(['text-feild'], arabic)), 'rtlComponents: "text-feild" has no right-to-left version; choose from text-field, select, textarea,'],
       ['one with no version', () => brandTheme(withRtl(['button'], arabic)), 'rtlComponents: "button" has no right-to-left version'],
       ['a part', () => brandTheme(withRtl(['field-label'], arabic)), 'rtlComponents: "field-label" has no right-to-left version'],
+      ['a control that is a part', () => brandTheme(withRtl(['switch-control'], arabic)), 'rtlComponents: "switch-control" has no right-to-left version'],
+      ['a track that says nothing', () => rtlSets(['switch-row'], defsWithout('switch-control', 'track')), "'switch-control' can't be built right to left yet; its track"],
       ['an inherited key', () => brandTheme(withRtl(['constructor'], arabic)), 'rtlComponents: "constructor" has no right-to-left version'],
       ['one listed twice', () => brandTheme(withRtl(['select', 'select'], arabic)), "rtlComponents: lists 'select' twice"],
       ['a bare name', () => brandTheme(withRtl('select', arabic)), 'rtlComponents: must be a list of components'],
@@ -53471,7 +53487,7 @@ arm: {
     const slipped = REFUSED.map(([what, f, want]) => [what, says(f), want] as const).filter(([, got, want]) => !got.includes(want)).map(([what, got]) => `${what}: ${got.slice(0, 120)}`);
     ok(!slipped.length, `#5510(m) each wrong rtlComponents setting is refused by name (${REFUSED.length})${few(slipped)}`);
     const enumOf = (JSON.parse(readFileSync(new URL('./schema/theme-schema.json', import.meta.url), 'utf8')) as any).properties.rtlComponents.items.enum as string[];
-    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the twelve components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
+    ok(!refused.length && [Object.keys(RTL_CHOICES), enumOf].every((x) => [...x].sort().join() === [...ALL].sort().join()), `#5510(m) the engine and the schema offer the thirteen components, and each has complete mirror data (${Object.keys(RTL_CHOICES).join(', ')} | ${enumOf.join(', ')})${few(refused)}`);
 
     // (n) IT ADDS SETS AND NOTHING ELSE: no token, variable or style moves, and no left-to-right definition does.
     const emitted = (b: BrandInput): string => JSON.stringify([buildTree(brandTheme(b)).tree, figmaArtifacts(brandTheme(b)).artifacts.map((x) => [x.path, x.content])]);

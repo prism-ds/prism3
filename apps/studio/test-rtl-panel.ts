@@ -38,7 +38,7 @@ console.log('A. the generated list');
 const live = computeRtlCatalog();
 const stale = live.filter((e) => JSON.stringify(e) !== JSON.stringify(RTL_CATALOG_DATA.find((x) => x.id === e.id))).map((e) => e.id);
 ok(!stale.length && live.length === RTL_CATALOG_DATA.length, `A it matches the engine's sets${stale.length ? ` — stale: ${stale.join(', ')}; run npx tsx apps/studio/gen-component-catalog.ts --write` : ''}`);
-ok(RTL_CATALOG_DATA.length === 15 && RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0) === 401 && RTL_CATALOG_DATA.every((e) => e.buildable), `A fifteen sets, 401 variants (${RTL_CATALOG_DATA.length}, ${RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0)})`);
+ok(RTL_CATALOG_DATA.length === 17 && RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0) === 421 && RTL_CATALOG_DATA.every((e) => e.buildable), `A seventeen sets, 421 variants (${RTL_CATALOG_DATA.length}, ${RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0)})`);
 ok(rtlEntry('rtl/textarea')?.glyph === providedCatalog()!.find((e) => e.id === 'textarea')!.glyph && !!rtlEntry('rtl/textarea')?.glyph, 'A each wears its component\'s tile');
 
 console.log('\nB. what a brand lists');
@@ -89,15 +89,15 @@ const readOf = (id: string): string => { try { return `${pictures.html(id) === n
 const thrown = RTL_CATALOG_DATA.map((e) => `${e.id}: ${readOf(e.id)}`).filter((x) => !x.endsWith(': no picture, 0 states'));
 ok(!thrown.length, `F none has a picture or states, and asking doesn't throw${thrown.length ? ` — ${thrown[0]}` : ''}`);
 ok(readOf('textarea') === 'a picture, 4 states', `F the set beside it still has both (${readOf('textarea')})`);
-const all = withRtl(base, ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-group', 'radio-group', 'choice-tile-group']);
+const all = withRtl(base, ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-group', 'radio-group', 'choice-tile-group', 'switch-row']);
 const leads = groupsOf(all).flatMap((s) => s.rows).filter((r) => r.ids.some((id) => rtlEntry(id))).map((r) => leadOf(all, r)).join();
-ok(leads === 'card-number-field,number-input,password-field,select,text-field,textarea,radio-group,checkbox-group,choice-tile,field-label,field-message,icon', `F a family opens on a left-to-right set (${leads})`);
+ok(leads === 'card-number-field,number-input,password-field,select,text-field,textarea,radio-group,checkbox-group,choice-tile,switch-row,field-label,field-message,icon', `F a family opens on a left-to-right set (${leads})`);
 
 // G. Brand › Languages' list (PR 11b). The names and the order are typed from the approved wireframe and the components added since.
 ok(readFileSync(CHOICES_OUT, 'utf8') === renderChoices(computeRtlChoices()), "G the list's data matches the engine; if not, run npx tsx apps/studio/gen-component-catalog.ts --write");
 const said = RTL_CHOICES_DATA.map((c) => `${c.name} ${c.variants}${c.brings.length ? ` +${c.brings.join()}` : ''}`).join('; ');
-ok(said === 'Text field 36; Textarea 72; Select 36; Password field 36; Card number field 36; Number input 36; Checkbox row 6; Checkbox group 6 +checkbox-row; Radio row 6; Radio group 6 +radio-row; Choice tile 48; Choice tile group 48 +choice-tile',
-  `G the list draws the twelve, each group after the row it brings (${said})`);
+ok(said === 'Text field 36; Textarea 72; Select 36; Password field 36; Card number field 36; Number input 36; Checkbox row 6; Checkbox group 6 +checkbox-row; Radio row 6; Radio group 6 +radio-row; Choice tile 48; Choice tile group 48 +choice-tile; Switch row 4',
+  `G the list draws the thirteen, each group after the row it brings (${said})`);
 const missing = Object.keys(RTL_CHOICES).filter((id) => !RTL_CHOICES_DATA.some((c) => c.id === id));
 ok(!missing.length && RTL_CHOICES_DATA.length === Object.keys(RTL_CHOICES).length, `G every component the engine takes is on the list${missing.length ? ` — missing ${missing.join()}` : ''}`);
 

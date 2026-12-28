@@ -584,5 +584,54 @@ export const RTL_CATALOG_DATA: Catalog = [
       "rtl/choice-tile",
       "_rtl/field-message"
     ]
+  },
+  {
+    "id": "_rtl/switch-control",
+    "name": "Switch control (right to left)",
+    "category": "form",
+    "summary": "Switch track, thumb and focus ring. Nested by a switch row; no label.",
+    "unit": "variants",
+    "spacing": [],
+    "page": "Switch",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 16,
+    "nests": []
+  },
+  {
+    "id": "rtl/switch-row",
+    "name": "Switch row (right to left)",
+    "category": "form",
+    "summary": "Labeled switch for a setting that applies immediately. Label leads, switch trails.",
+    "unit": "variants",
+    "spacing": [
+      {
+        "key": "size.medium.gap",
+        "ref": "space.150"
+      },
+      {
+        "key": "size.small.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.medium.pad-y",
+        "ref": "space.100"
+      },
+      {
+        "key": "size.small.pad-y",
+        "ref": "space.075"
+      }
+    ],
+    "page": "Switch",
+    "section": "Components",
+    "glyph": null,
+    "buildable": true,
+    "reason": null,
+    "members": 4,
+    "nests": [
+      "_rtl/switch-control"
+    ]
   }
 ];

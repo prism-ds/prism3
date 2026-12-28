@@ -29,7 +29,7 @@ In the brand's `design.md`, the same list is one line between the two `---` line
 rtlComponents: [text-field, checkbox-group]
 ```
 
-There are twelve to choose from. A group brings the row or tile it's made of, which stays ticked while the group is. <!-- src: packages/engine/rtl-plan.ts@"  /** The name to use for a nested component".."  const nameOf = "#a372a2eb -->
+There are thirteen to choose from. A group brings the row or tile it's made of, which stays ticked while the group is. <!-- src: packages/engine/rtl-plan.ts@"  /** The name to use for a nested component".."  const nameOf = "#a372a2eb -->
 
 | Component | In `design.md` |
 |---|---|
@@ -42,8 +42,9 @@ There are twelve to choose from. A group brings the row or tile it's made of, wh
 | Checkbox row, and its group | `checkbox-row`, `checkbox-group` |
 | Radio row, and its group | `radio-row`, `radio-group` |
 | Choice tile, and its group | `choice-tile`, `choice-tile-group` |
+| Switch row | `switch-row` |
 
-<!-- src: packages/engine/rtl-components.ts@"export const RTL_CHOICES".."'choice-tile-group': {},\n};" -->
+<!-- src: packages/engine/rtl-components.ts@"export const RTL_CHOICES".."'switch-row': {},\n};" -->
 Prism3 refuses any other name, and says which ones it takes. <!-- src: packages/engine/rtl-components.ts@"has no right-to-left version; choose from"#29607f8d -->
 
 If a set isn't added, its row in Updates says why: "Waits for Theme: this file has no Arabic type yet." Check **Theme** and run the update again. <!-- src: apps/studio/src/state/update-file.ts@"waitsForTheme: 'Waits for Theme: this file has no Arabic type yet.'" -->
