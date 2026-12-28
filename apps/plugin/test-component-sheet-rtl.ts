@@ -9,6 +9,11 @@
  *   name the set whatever the brand lists                     → `gate/not listed`
  *   lay a library's component against this file's definition  → `gate/from a library`
  *   plan it without asking whether Prism3 built it            → `gate/only the name`
+ *   name only the components the brand's own list has         → `gate/brought by a group`
+ *   give every component on its own a side to start at        → `rows/Tooltip`, `seen/all`
+ *   list two parts that look the same as trading places       → `rows/Divider`, `seen/all`
+ *   leave `when` off a row                                    → `rows/Steps`, `seen/all`
+ *   leave the swapped sides out                               → `rows/Slider`, `rows/Nav item`, `rows/Toggle button`
  *   list a row that reverses inside another one by itself      → `rows/Text field`
  *   say nothing of a box packed at its end                    → `rows/Button group`
  *   read a nested component at its default variant             → `rows/Dialog`
@@ -22,6 +27,7 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs, rtlSets, rtlSpec, type RtlNodePlan } from '@prism3/engine/components';
 import { DocsHost } from './docs-shim';
 import { hostOf } from './read-compare';
+import { holds, moved, shows, visible } from './rtl-visible';
 import { foreignChip } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
 import { SWAP_TARGET } from './src/build-deps';
@@ -54,6 +60,10 @@ const field = await read('text-field', LISTS), shown = plan(field, LISTS), witho
 is(shown.sections.map((s) => s.title).slice(5, 9), ['Color', 'Built from', 'Right to left', 'From the definition'], 'gate/one section, "Right to left", after what the component is built from (Q-RC17 A)');
 is(rtl(shown)!.line, 'In Figma, use rtl/text-field. In code, use the same component on a dir="rtl" page.', 'gate/listed: it names the set to use in Figma');
 is(rtl(plan(field, arabic()))!.line, 'In code, use the same component on a dir="rtl" page.', 'gate/not listed: it names no set the file doesn\'t have');
+for (const [group, row] of [['checkbox-group', 'checkbox-row'], ['radio-group', 'radio-row'], ['choice-tile-group', 'choice-tile']]) {
+  const got = await read(row, arabic([group]));
+  is([rtl(plan(got, arabic([group])))!.line, rtlSets([group], componentDefs, { swapTarget: SWAP_TARGET }).some((s) => s.name === `rtl/${row}`)], [`In Figma, use rtl/${row}. In code, use the same component on a dir="rtl" page.`, true], `gate/brought by a group: with only ${group} ticked, ${row}'s set is named, and the engine builds it`);
+}
 ok(!JSON.stringify(without).includes('ight to left'), 'gate/no Arabic: nothing on the sheet says right to left');
 is(JSON.stringify({ ...shown, sections: shown.sections.filter((s) => s.id !== 'rtl') }), JSON.stringify(without), 'gate/no Arabic: the rest of the sheet is the same, to the byte');
 const now = JSON.parse(without.print) as Fingerprint;
@@ -72,29 +82,58 @@ is(table(card, 'What moves')?.[2], ['control, from the left', 'leadingVisual, en
 is(table(card, 'What flips')?.slice(2), [['control / content / entry / value', 'Never. It reads left to right'], ['control / cardMark', 'Never']], 'rows/Card number field: the digits and the tile never flip');
 is(table(card, 'Typing')?.slice(1), [['Empty', 'Right edge', 'dir="ltr", and text-align: match-parent, with -webkit-match-parent before it'], ['After any digits', 'Right end of the number', 'The same']], 'rows/Card number field: typing goes on at the right end of the number');
 const group = plan(await read('button-group', LISTS), LISTS);
-is(table(group, 'What moves'), [HEAD, ['items, from the left, layout inline', 'cancel, save', 'save, cancel'], ['items, from the left, layout fill', 'cancelFill, saveFill', 'saveFill, cancelFill'], ['items', 'Ends at the right', 'Ends at the left'], LAST], 'rows/Button group: a row for each layout, and it ends at the other side');
+is(table(group, 'What moves'), [HEAD, ['items, from the left, layout inline', 'cancel, save', 'save, cancel'], ['items, from the left, layout fill', 'cancelFill, saveFill', 'saveFill, cancelFill'], ['items, layout inline', 'Ends at the right', 'Ends at the left'], LAST], 'rows/Button group: a row for each layout, and only the inline one has a side to end at');
 ok(!table(group, 'What flips') && !table(group, 'Typing'), 'rows/Button group: no table where there is nothing to say');
 const dialog = plan(await read('dialog', LISTS), LISTS);
-is(table(dialog, 'What moves')?.slice(1), [['header, from the left', 'titleBox, close', 'close, titleBox'], ['header', 'Ends at the right', 'Ends at the left'], ['header / titleBox / title, description', ...LEFT], ['body / placeholder', ...LEFT], ['footer / actionsInline', 'Ends at the right', 'Ends at the left'], LAST], 'rows/Dialog: parts beside each other share a row, and a divider or a button that fills its row has none');
+is(table(dialog, 'What moves')?.slice(1), [['header, from the left', 'titleBox, close', 'close, titleBox'], ['header, title none', 'Ends at the right', 'Ends at the left'], ['header / titleBox / title, description', ...LEFT], ['body / placeholder', ...LEFT], ['footer / actionsInline', 'Ends at the right', 'Ends at the left'], LAST], 'rows/Dialog: parts beside each other share a row, and a divider or a button that fills its row has none');
 const avatar = plan(await read('avatar', LISTS), LISTS);
 is(table(avatar, 'What moves')?.[1], ['presenceRing', 'Bottom right', 'Bottom left'], 'rows/Avatar: the presence dot changes corners');
 
-const bar = rtlSpec(componentDefs.find((d) => d.id === 'progress')!)!.moves.filter((m) => m.part.startsWith('header/'));
+const bar = rtlSpec(componentDefs.find((d) => d.id === 'progress')!, componentDefs)!.moves.filter((m) => m.part.startsWith('header/'));
 is(bar, [{ part: 'header/label', how: 'side', ltr: 'left' }, { part: 'header/value', how: 'side', ltr: 'right' }, { part: 'header/valueComplete', how: 'side', ltr: 'right' }], 'rows/Progress: a value whose lines keep to the end changes sides, and the label beside it does too');
 
+const moves = (id: string): string[] => rtlSpec(componentDefs.find((d) => d.id === id)!, componentDefs)!.moves.map((m) => `${m.part || '.'} ${m.how === 'order' ? m.ltr.join(', ') : m.how === 'swap' ? m.what : m.ltr}${m.when ? ` when ${m.when.map((b) => Object.entries(b).map(([a, v]) => `${a}=${v.join('/')}`).join(' and ')).join(' or ')}` : ''}`);
+is(moves('tooltip'), ['. bubble, startGlyph when placement=start', '. endGlyph, bubble when placement=end'], 'rows/Tooltip: it is as wide as its words, so it starts at no side; only the arrow changes sides');
+is(moves('divider'), ['. padding when inset=inset'], 'rows/Divider: its two lines look the same, so trading places is no row; the inset swaps');
+is(moves('checkbox-row')[1], '. left', 'rows/Checkbox row: a group stretches it, so it has a side to start at');
+is(moves('steps'), ['. step1, step2, step3 when orientation=horizontal', 'items left when orientation=vertical'], 'rows/Steps: in order across, and starting at a side down');
+is(moves('slider').filter((m) => m.includes('/track')), ['field/control/track spaceStart, thumbMin, bar, thumb, spaceEnd when type=single or type=range and state=hover/pressed/focus-visible', 'field/control/track/bar corners when type=single'], 'rows/Slider: two handles at rest look the same, and the bar\'s round corners swap');
+is(moves('nav-item').find((m) => m.includes('stroke')), '. stroke when orientation=vertical and selection=selected', 'rows/Nav item: its line changes sides, only down a list and selected');
+is(table(plan(await read('toggle-button', LISTS), LISTS), 'What moves')?.[2], ['Whole component, padding, leading icon true', 'Left and right differ', 'Left and right swap'], 'rows/Toggle button: a swapped padding, by the name its property has in Figma');
+
 console.log('\nevery component\n');
-const defOf = (id: string) => componentDefs.find((d) => d.id === id), specs = componentDefs.map((d) => [d.id, rtlSpec(d, defOf)] as const);
+const defOf = (id: string) => componentDefs.find((d) => d.id === id), specs = componentDefs.map((d) => [d.id, rtlSpec(d, componentDefs)] as const);
 is(specs.filter(([, s]) => !s).map(([id]) => id).sort(), ['_slider-thumb', 'code-input-cell', 'focus-ring', 'provider-logo', 'scrim', 'title', 'veil'], 'every/the seven with nothing to say have no section');
 const has = specs.filter(([, s]) => s && s.moves.length + s.flips.length > 0);
 ok(has.length === 70, `every/70 of 77 have one, each with at least one row (${has.length} of ${specs.length}, Q-RC18 A)`);
 is(specs.filter(([, s]) => s?.typing).map(([id, s]) => `${id} ${s!.typing}`).sort(), ['card-number-field ltr', 'number-input ltr', 'password-field auto', 'search-field auto', 'text-field auto', 'textarea auto'], 'every/the six fields people type in say where typing goes on');
+
+console.log('\nevery row, against where things land\n');
+{
+  const { variants } = visible(componentDefs), wrong: string[] = [], still: string[] = [];
+  let all = 0, checked = 0;
+  for (const [id, spec] of specs) {
+    if (!spec) continue;
+    const vs = variants(defOf(id)!);
+    for (const m of spec.moves) {
+      all++;
+      const inside = vs.filter((v) => !m.when || m.when.some((b) => Object.entries(b).every(([a, x]) => x.includes(v.coord[a]!))));
+      const seen = inside.map((v) => shows(v, m)), out = vs.filter((v) => !inside.includes(v) && (m.how !== 'order' || holds(v, m.ltr)) && shows(v, m));
+      checked += vs.length;
+      if (seen.includes(false) || !seen.includes(true) || out.length) wrong.push(`${id}: ${m.part || '.'} ${m.how} (${seen.filter((x) => x === false).length} of ${inside.length} don't show it, and ${out.length} it leaves out do)`);
+    }
+    if (vs.some(moved) !== spec.moves.length > 0) still.push(id);
+  }
+  is(wrong, [], `seen/all ${all} rows are something that moves, in every variant they name and in no other (${checked} looked at)`);
+  is(still, [], 'seen/a component has rows where something in it moves, and none where nothing does');
+}
 
 console.log('\nagainst the sets the engine builds\n');
 const names = (n: RtlNodePlan): string[] => [n.name, ...n.children.flatMap(names)];
 const inOrder = (want: string[], all: string[]): boolean => { let i = 0; for (const x of all) if (x === want[i]) i++; return i === want.length; };
 for (const id of ['text-field', 'select', 'textarea', 'password-field', 'card-number-field', 'number-input', 'checkbox-row', 'radio-row', 'choice-tile', 'choice-tile-group']) {
   const members = rtlSets([id], componentDefs, { swapTarget: SWAP_TARGET }).find((s) => s.name === `rtl/${id}`)!.plans.map((p) => names(p.root as RtlNodePlan));
-  const orders = rtlSpec(defOf(id)!, defOf)!.moves.flatMap((m) => (m.how === 'order' ? [m.rtl] : []));
+  const orders = rtlSpec(defOf(id)!, componentDefs)!.moves.flatMap((m) => (m.how === 'order' ? [m.rtl] : []));
   ok(orders.length > 0 && orders.every((o) => members.some((m) => inOrder(o, m))), `built/rtl/${id} has its parts in the order the sheet lists`);
 }
 

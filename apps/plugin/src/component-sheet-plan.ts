@@ -13,7 +13,7 @@
  *
  * DRAFT, FOR THE OWNER: every other word (`SHEET_WORDS`, `AUTHORED`), but the right-to-left section's (`RTL_WORDS`).
  */
-import type { ComponentSpec, RtlMove, RtlSide } from '@prism3/engine/components';
+import type { ComponentSpec, RtlMove, RtlSide, RtlWhen } from '@prism3/engine/components';
 import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
 import type { RedlineMark, SheetCell, SheetPlan, SheetRead, SheetSection, SheetTable } from './component-sheet-model';
 import { trimNum } from './format-px';
@@ -49,8 +49,8 @@ export const RTL_WORDS = {
   ltr: 'Left to right', rtl: 'Right to left',
   moves: 'What moves', flips: 'What flips', typing: 'Typing',
   order: 'from the left',
-  starts: { left: 'Starts at the left', right: 'Ends at the right', both: 'At one side, by variant' } satisfies Record<RtlSide, string>,
-  turned: { left: 'Starts at the right', right: 'Ends at the left', both: 'At the other side' } satisfies Record<RtlSide, string>,
+  starts: { left: 'Starts at the left', right: 'Ends at the right' } satisfies Record<RtlSide, string>,
+  turned: { left: 'Starts at the right', right: 'Ends at the left' } satisfies Record<RtlSide, string>,
   corner: ['Bottom right', 'Bottom left'],
   swap: ['Left and right differ', 'Left and right swap'],
   rest: ['Sizes, spacing and colors', 'As on the rest of the sheet', 'The same'],
@@ -230,7 +230,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
   })));
 
   // RIGHT TO LEFT (#5510, Q-RC17 A): one section, only for a brand with a right-to-left script.
-  if (ctx.rtl) add('rtl', RTL_WORDS.title, RTL_WORDS.line(ctx.rtl.set), rtlTables(ctx.rtl.spec, partName));
+  if (ctx.rtl) add('rtl', RTL_WORDS.title, RTL_WORDS.line(ctx.rtl.set), rtlTables(ctx.rtl.spec, partName, (a) => ctx.spec?.axes.find((x) => x.name === a)?.figmaName ?? a));
 
   // WHAT ISN'T HERE, in words.
   if (r.missing?.count) add('missing', 'Combinations with no variant', `${r.missing.count} of ${r.missing.count + r.members}.`, plain([
@@ -275,18 +275,20 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
 };
 
 /** The right-to-left section's tables (#5510): what moves, what flips, and where typing goes on. Each only where there is any. */
-const rtlTables = ({ moves, flips, typing }: NonNullable<SheetRead['rtl']>['spec'], partName: (part: string) => string): SheetTable[] => {
+const rtlTables = ({ moves, flips, typing }: NonNullable<SheetRead['rtl']>['spec'], partName: (part: string) => string, axisName: (axis: string) => string): SheetTable[] => {
   const W = RTL_WORDS, named = (part: string): string => partName(part || ROOT);
   const text = (name: string, ...cells: string[]): SheetTable['rows'][number] => ({ name, cells: cells.map((t) => ({ text: t })) });
+  /** `, layout inline`, or `, leading icon true and trailing icon false, or leading icon false and trailing icon true`. */
+  const only = (when?: RtlWhen): string => (when ? `, ${when.map((box) => Object.entries(box).map(([a, v]) => `${axisName(a)} ${v.join(' or ')}`).join(' and ')).join(', or ')}` : '');
   // Parts beside each other that do the same are one row: `items / item1, item2, item3`.
-  const beside = (m: RtlMove): string | null => (m.how === 'side' && m.part ? `${m.part.split('/').slice(0, -1).join('/')}|${m.ltr}` : null);
+  const beside = (m: RtlMove): string | null => (m.how === 'side' && m.part ? `${m.part.split('/').slice(0, -1).join('/')}|${m.ltr}|${JSON.stringify(m.when)}` : null);
   const rows = moves.flatMap((m, i): SheetTable['rows'] => {
     const of = named(m.part), key = beside(m);
-    if (m.how === 'order') return [text(`${of}, ${W.order}${m.when ? `, ${words(m.when.axis)} ${m.when.values.join(' or ')}` : ''}`, m.ltr.join(', '), m.rtl.join(', '))];
-    if (m.how === 'corner') return [text(of, ...W.corner)];
-    if (m.how === 'swap') return [text(`${of}, ${m.what}`, ...W.swap)];
+    if (m.how === 'order') return [text(`${of}, ${W.order}${only(m.when)}`, m.ltr.join(', '), m.rtl.join(', '))];
+    if (m.how === 'corner') return [text(`${of}${only(m.when)}`, ...W.corner)];
+    if (m.how === 'swap') return [text(`${of}, ${m.what}${only(m.when)}`, ...W.swap)];
     const twins = key ? moves.filter((x) => beside(x) === key) : [m];
-    return twins[0] === moves[i] ? [text([of, ...twins.slice(1).map((x) => x.part.split('/').pop()!)].join(', '), W.starts[m.ltr], W.turned[m.ltr])] : [];
+    return twins[0] === moves[i] ? [text([of, ...twins.slice(1).map((x) => x.part.split('/').pop()!)].join(', ') + only(m.when), W.starts[m.ltr], W.turned[m.ltr])] : [];
   });
   return [
     ...(rows.length ? [{ title: W.moves, head: [W.ltr, W.rtl], rows: [...rows, text(...W.rest)] }] : []),

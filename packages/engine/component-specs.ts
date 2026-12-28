@@ -191,7 +191,7 @@ type Member = SpecMember<FigmaNodePlan>;
 type Facts<N> = (n: N, path: string) => Map<string, string>;
 
 /** A plan's full coordinate under CODE axis names: grid axes and state off `coord`, then size, then each slot axis. */
-const coordOf = (p: AnatomyPlan): Record<string, string> => ({
+export const coordOf = (p: Pick<AnatomyPlan, 'coord' | 'size' | 'slots' | 'slotAxes'>): Record<string, string> => ({
   ...Object.fromEntries(Object.entries(p.coord).filter(([, v]) => v !== undefined) as [string, string][]),
   ...(p.size === undefined ? {} : { size: p.size }),
   ...Object.fromEntries(p.slotAxes.map((s) => [s, String(p.slots[s as 'leading' | 'trailing'])])),
