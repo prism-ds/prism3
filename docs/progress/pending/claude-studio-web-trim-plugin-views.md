@@ -1,8 +1,0 @@
-## (2026-12-21) — The web build of Studio stops bundling the plugin-only views (#5565 S1)
-
-`commit.isFigma` is a run-time flag, so esbuild kept the Update file, Collisions and Documentation views, and the run-time wiring behind them, in the page that only ever runs on the web. The sites that reach them now branch on the `PRISM3_HOST` define (`main.ts`: the activity, update-file, collisions, documentation and status lends, the sets' status/queue/present reads, and the host-message step that moves Update file's run; `shell/frame.ts`: the four mounts), so the web build folds each branch away and drops `shell/update-file.ts`, `shell/collisions.ts` and `shell/documentation.ts` whole. The plugin build defines `PRISM3_HOST` as `figma`, so it keeps every view.
-
-Measured by `test-size-budget.ts` on `main` at `897e115`: `studio-site-main` 481,473 B gzip; after: 435,075 B (−46,398). The measurement lane's stub build reached 433,947 B from 477,021 B; `shell/activity.ts`, `state/update-file.ts` and the style-guides modules still ride along on the web because other shared code names them, about 1 KB over the stub. Ceiling lowered 481,500 → 439,500 B (the owner's cap 440,000; headroom rule: measurement plus 1% = 439,426, rounded up to 500). Nothing else in `size-budget.json` moves.
-
-### The gate
-`test-prod-bundle.ts` reads the deployed bundle's source map and fails by name if any of the three views is back in it. The three paths are typed in the test and checked to still exist, so a rename cannot make the check pass vacuously. Mutation: gate one of the lends on `commit.isFigma` again and the test and `test-size-budget` both fail by name.

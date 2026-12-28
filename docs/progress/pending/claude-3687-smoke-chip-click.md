@@ -1,7 +1,0 @@
-## (2026-12-22) — The 4:1 chip's 30 s click timeout was a click under a running glide (#3687)
-
-**What changed.** Smoke arm 15 now holds that no "disabled minimum" chip on Color › Contrast scrolls the preview (`apps/studio/test-smoke.mjs`, `#3687 …`). No Studio source changes: the cause left this path with #5120, and nothing held it out.
-
-**Why / what a diff cannot show.** On the tree the issue was filed from (`7274c966`), clicking 3.5:1 started the edit-reveal's glide, and the next click, 4:1, landed on it. A glide's script scroll can wait forever on a commit that never completes (#4465), and the page then draws no frame and takes no input. That is why the issue always names 4:1. Since #5120 (2026-12-08) Contrast opens on By ground, which has no section to reveal, so these clicks scroll nothing.
-
-**To reproduce the #4465 stall locally.** Load alone rarely does it: 2 stalls in the first 20 runs with five copies on four cores, then none in the next 337. Pausing one to three of the browser's processes at random for 20 to 400 ms (SIGSTOP, then SIGCONT) while the glide runs does it in minutes: 4 of 147 runs. Of the three whose stack was read, two carry CI's own `[commit wait: a script scroll from a frame callback]`, and the third is the same wait (`+0x2f0e71f`) entered from the next frame, so the commit is what never completes and the scroll is only the first thing to need it. `main` under the same pauses: 0 of 194.

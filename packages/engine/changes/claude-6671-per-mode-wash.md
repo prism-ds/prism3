@@ -1,4 +1,0 @@
----
-engine: minor
----
-Each mode now chooses its own strength for the see-through hover and pressed colors of a brand with `outlineInteraction: solid-tint` (#6671, owner decision B, 2026-12-26). One strength used to be shared by every mode, so a color picked in Dark could fade Light's hover. Now a pick in one mode moves only that mode and the modes generated from it, and high contrast never moves light or dark. In the Prism3 example, the gray tint (`interactive.neutral.subtle-fill`) goes from 50% to 30% on hover and from 60% to 40% on press in the light modes, and to 40% and 50% in the dark ones; Prism3's own gray controls use `interactive.neutral.overlay` and don't change. Every other wash in that example stays as it was. Another brand on this setting can also see its hover on the inverse band go from 10% to 20% in a mode where the label has the room, because a stricter mode no longer holds it back. No token is added or renamed.
