@@ -17,7 +17,7 @@ import { setNameOf } from './build-deps';
 import { isRtlName } from './canvas-furniture';
 import { reaches } from './executor-reach';
 import { EXECUTOR_REVISION } from './executor-revision';
-import { baselineOf, builtByPrism3 } from './member-baseline';
+import { baselineOf, builtByPrism3, type OwnershipRead } from './member-baseline';
 import type { DrawVar } from './drawn';
 import { reactionMap } from './reactions';
 import { editsLeft, readMember, retainedOf } from './update-plan';
@@ -44,9 +44,11 @@ export const readRecords = async (target: unknown, plansOf: (def: string) => rea
   const plans = def && !remote ? plansOf(def) : null;
   const planned = new Map((plans ?? []).map((p) => { const name = planComponentName(p); return [set ? coordKey(name) ?? name : name.replace(/^[^=]*=/, ''), p] as const; }));
   const keyOf = (name: string): string => (set ? coordKey(name) ?? name : name.slice(setNameOf(name).length + 1));
-  const read = [];
+  const read: Awaited<ReturnType<typeof readMember>>[] = [];
   for (const n of nodes) { read.push(await readMember(n, String((n as Live).name ?? ''), undefined, remote ? undefined : opts.vars)); await opts.pause?.(); }
-  const ours = builtByPrism3(read.map((m) => ({ id: m.id, stamp: m.stamp, recordId: m.baseline?.id })));
+  // A record names its variant by id, and a library's ids are others here: one that matched by chance would read as a copy added by hand.
+  const own = (m: (typeof read)[number]): OwnershipRead => ({ id: m.id, stamp: m.stamp, ...(remote ? {} : { recordId: m.baseline?.id }) });
+  const ours = builtByPrism3(read.map(own));
   const out: RecordFacts = { def, remote, members: read.length, stamped: 0, recorded: 0, unproven: 0, partWay: 0, damaged: 0, edits: [], edited: 0, byHand: [], retained: [], plan: plans ? { older: 0, absent: [], dropped: [] } : null };
   const edits = new Map<string, RecordFacts['edits'][number]>();
   const seen = new Set<string>(), retained = set && !remote ? retainedOf(target) : new Set<string>(), reactions = reactionMap((plans ?? []).map(planComponentName), plans?.[0]?.pressState);
@@ -55,7 +57,7 @@ export const readRecords = async (target: unknown, plansOf: (def: string) => rea
   for (const m of read) {
     const plan = planned.get(keyOf(m.name));
     seen.add(keyOf(m.name));
-    if (!ours({ id: m.id, stamp: m.stamp, recordId: m.baseline?.id })) { out.byHand.push(m.name); continue; }
+    if (!ours(own(m))) { out.byHand.push(m.name); continue; }
     if (!plan && retained.has(keyOf(m.name))) { out.retained.push(m.name); continue; }
     out.stamped++;
     if (m.updating) out.partWay++;

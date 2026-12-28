@@ -74,7 +74,7 @@ export interface SheetResult { drawn: boolean; /** Not drawn whole: part of it w
 type Tag = { id: string; name: string; key?: string };
 const tagOf = (n: PNode): Tag | null => { try { return JSON.parse(n.getSharedPluginData?.(SHEET_NS, SHEET_KEY) || 'null') as Tag | null; } catch { return null; } };
 /** One component from two files is one component: by its key where both have one, else by its id. */
-const sameComponent = (a: Tag, b: Tag): boolean => (a.key && b.key ? a.key === b.key : a.id === b.id);
+export const sameComponent = (a: Tag, b: Tag): boolean => (a.key && b.key ? a.key === b.key : a.id === b.id);
 
 const dataOf = (n: PNode, k: string): string => n.getSharedPluginData?.(SHEET_NS, k) ?? '';
 const authorOf = (n: PNode): string => dataOf(n, AUTHOR_KEY);
@@ -110,6 +110,11 @@ const writingOn = async (sheet: PNode): Promise<{ id: string; frame: PNode }[]> 
 type Home = { into: PartNode; fresh: PartNode; mark: string; filled: boolean };
 type SheetPage = DocsPartsPage & { readonly children: readonly unknown[] };
 const sheetsOf = (page: SheetPage, of: Tag): PNode[] => (page.children as readonly PNode[]).filter((n) => { const t = n.removed ? null : tagOf(n); return !!t && sameComponent(t, of); });
+/** The components with a finished sheet on this page, each once. */
+export const sheetsHere = (page: { readonly children: readonly unknown[] }): Tag[] => (page.children as readonly PNode[]).reduce<Tag[]>((all, n) => {
+  const t = n.removed || !dataOf(n, SHEET_FROM) ? null : tagOf(n);   // written last, so only on a whole one
+  return !t || all.some((x) => sameComponent(x, t)) ? all : [...all, t];
+}, []);
 /** The sections somebody has written in, on this page's sheets of one component. */
 export const writtenFor = async (page: SheetPage, of: Tag): Promise<string[]> => [...new Set((await Promise.all(sheetsOf(page, of).map(writingOn))).flat().map((w) => w.id))];
 

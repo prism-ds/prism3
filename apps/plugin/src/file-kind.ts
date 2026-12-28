@@ -24,9 +24,8 @@
  * IDENTITY COMES FROM A STAMP PRISM3 WROTE, never from a name (the rebind skill's §8 rule): `memberStamp`
  * (`ENGINE_VERSION|plan|revision`, `write-components.ts`) on a remote main component, or `modes:owned`
  * (`write-figma.ts`) on a remote variable collection, or the ownership mark (`owned`, `provenance.ts`) on a remote style.
- * Whether shared plugin data travels with a published component, collection or style into a consuming file is NOT yet
- * measured (the wireframe's step 0; the steps are in `apps/plugin/README.md`). Until it is, a file whose remote nodes
- * carry no stamp is row 7, undecided, which opens the start window with its X (Q613 9 A). Nothing here guesses.
+ * A published component carries its stamp into a consuming file (measured in Figma, #4365). Whether a collection or a style does
+ * is NOT yet measured (the steps are in `apps/plugin/README.md`). A file whose remote nodes carry no stamp is row 7, undecided, which opens the start window with its X (Q613 9 A). Nothing here guesses.
  *
  * SCOPE AND BUDGET (Q613 2 A): the current page only, within 1.5 s. A miss is undecided, never a guess.
  *

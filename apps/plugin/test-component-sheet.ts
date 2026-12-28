@@ -37,6 +37,9 @@
  *   read every unfinished sheet as edited                     → `unfinished/left by a closed plugin`
  *   read every unfinished sheet as untouched                  → `unfinished/with a person's`
  *   show a raw color at 0%                                    → `plan/a raw color at 0%`
+ *   count an unfinished sheet as drawn                        → `using/a sheet left unfinished`
+ *   post a selection's reading after a later one              → `using/a slow answer`
+ *   leave the strip unread after a draw                       → `using/the sheet counts`
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -80,7 +83,7 @@ is([someOff.sections.filter((s) => s.author).map((s) => s.author!.id), section(s
 is(rows(theirs, 'unread').map((r) => r[1]), ['label [2], fills: more than one in one text', '1 variable has no name Figma will give'], 'plan/nothing left out: each thing that couldn\'t be read is listed');
 ok(rows(theirs, 'limits').length === 13, `plan/what a file can't show is on the sheet (${rows(theirs, 'limits').length} lines)`);
 is(outOfDate(theirs.print, fingerprintOf(specOfFacts(facts))), [], 'plan/the sheet keeps the print it was drawn from');
-const library = planFor({ type: 'sheet-facts', id: 1, facts: { ...facts, remote: true, whole: false }, records: { ...records, remote: true }, brand: null, written: [] });
+const library = planFor({ type: 'sheet-facts', id: 1, facts: { ...facts, remote: true, whole: false }, records: { ...records, remote: true, def: 'button', stamped: 1 }, brand: null, written: [] });
 ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].startsWith('Which variants are missing')) && library.column.some((c) => c.title === 'Where it was read') && library.column[0].text.startsWith(STATUS_WORDS.unknown), 'plan/from a library: missing variants are not claimed, and it says why');
 
 {
@@ -488,6 +491,37 @@ console.log('\nfrom the selection, through main.ts\n');
   ok(both?.completed === true && String(both.lines[0]) === 'Replaced 2 sheets for the selected component with one.' && page.children.filter((n: Any) => n.name === 'Card specs').length === 1, `main/two untouched sheets replaced by one: the result says two, even if Figma won't show the new one (${both?.lines[0]})`);
   sel = [set];
   ok((await run())?.lines[0] === 'Replaced the sheet for the selected component.', 'main/one sheet replaced says so as before');
+  {
+    // A FILE THAT ONLY USES THE LIBRARY (#4882, PR 11): one placed copy, whose set is in another file. A write to it, or an import, is caught.
+    const wrote: string[] = [], heard: (() => void)[] = [], stamp = '0.240.0|0123456789abcdef|3';
+    const shut = (of: Any, more: Record<string, unknown>): Any => new Proxy(of, { get: (t, k) => (k in more ? more[k as string] : k === 'remote' ? true : /^(set|remove|append|insert)/.test(String(k)) ? () => { wrote.push(String(k)); } : t[k]), set: (_, k) => { wrote.push(String(k)); return true; } });
+    const kids: Any[] = [], far = shut(set, { key: 'far-card', id: 'far:1', name: 'Card', children: kids });
+    for (const c of set.children) kids.push(shut(c, { parent: far, getSharedPluginData: (_: string, k: string) => (k === 'memberStamp' ? stamp : '') }));
+    let wait: Promise<void> | null = null;
+    const copy = (): Any => ({ type: 'INSTANCE', id: 'copy', name: 'Card', getMainComponentAsync: async () => { const w = wait; wait = null; await w; return kids[0]; } });
+    fig.importComponentSetByKeyAsync = fig.importComponentByKeyAsync = async () => { wrote.push('import'); throw new Error('no published component'); };
+    fig.on = (t: string, f: () => void) => { if (t === 'selectionchange') heard.push(f); }; fig.off = (_: string, f: () => void) => { heard.splice(heard.indexOf(f), 1); };
+    const settle = (): Promise<void> => new Promise((x) => setTimeout(x, 130)), picks = (): Any[] => posts.filter((p) => p.type === 'sheet-pick').map((p) => p.pick);
+    const before = page.children.length;
+    posts.length = 0; sel = [copy()];
+    fig.ui.onmessage({ type: 'sheet-watch', on: true }); await settle();
+    is(picks(), [{ picked: { name: 'Card', ours: true, library: true, drawn: false }, sheets: 1 }], 'using/the strip is told the component by its set, that Prism3 built it for a library, and that this page has no sheet of it');
+    const u = await run(), sheet = page.children.at(-1), sent = posts.find((p) => p.type === 'sheet-facts'); await settle();
+    ok(u?.completed === true && page.children.length === before + 1 && sent.facts.remote && sent.facts.members.length === set.children.length && text(sheet).includes('S · L'), `using/its sheet is drawn here from the whole set, published on an earlier engine (${u?.summary})`);
+    is(wrote, [], 'using/nothing is written to the library, and nothing is imported');
+    ok(text(sheet).join('\n').includes(STATUS_WORDS.unknown) && !text(sheet).join('\n').includes(STATUS_WORDS.edited), 'using/its status never says somebody edited it');
+    is(picks().at(-1), { picked: null, sheets: 2 }, 'using/the sheet counts once it is drawn, and it is what is selected then');
+    posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle();
+    is(picks().at(-1)?.picked?.drawn, true, 'using/the copy selected again: its sheet is on this page');
+    sheet.setSharedPluginData('prism3', 'componentSheetFrom', ''); sel = []; heard.forEach((f) => f()); await settle();
+    is(picks().at(-1), { picked: null, sheets: 1 }, 'using/a sheet left unfinished isn\'t counted as drawn');
+    let free = (): void => undefined; wait = new Promise((x) => { free = x; });
+    posts.length = 0; sel = [copy()]; heard.forEach((f) => f()); await settle(); sel = [set]; heard.forEach((f) => f()); await settle(); free(); await settle();
+    is(picks().map((p) => p.picked?.library), [false], 'using/a slow answer about an earlier selection is never the last word');
+    fig.ui.onmessage({ type: 'sheet-watch', on: false }); posts.length = 0; sel = []; await settle();
+    is([heard.length, picks().length], [0, 0], 'using/off screen, the selection is not followed');
+    sheet.remove();
+  }
   sel = [page.children[0], page.children[1]];
   ok((await run())?.summary === 'Select one component, then draw its sheet.', 'main/two things selected is refused');
 }

@@ -141,7 +141,8 @@ import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
 import { applyRemap, remapVerdict, type RemapHost } from './remap-apply';
 import { SAVED_KEY, keepMatches, readMatches } from './remap-saved';
-import { scopeWatch } from './scan-scope';
+import { scopeWatch, selectionWatch } from './scan-scope';
+import { readPick } from './sheet-pick';
 import { ownBindings } from './own-bindings';
 import { matchTargets, type TargetsHost } from './match-targets';
 import type { ScopeChoice } from './file-facts-figma';
@@ -3460,6 +3461,8 @@ const panelScan = async (choice?: ScopeChoice): Promise<void> => {
 };
 /** #5563: what the panel's scope control says could be read, kept with the canvas while the control is on screen. */
 const scopeNow = scopeWatch(() => figma, (scope) => postToUi({ type: 'scan-scope', scope }));
+/** #4882 (PR 11): the strip's reading of the selection, while it is on screen. */
+const pickNow = selectionWatch(() => figma, () => readPick(figma.currentPage), (pick) => postToUi({ type: 'sheet-pick', pick }));
 /** #5563: a frame picked in the control's list, selected as a click on the canvas would. The view and the selection move, the
  *  file does not. Refused quietly while a write holds the file, as `showSet` is. */
 const selectFrame = (id: string): void => {
@@ -4465,7 +4468,11 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'draw-sheet':
       // #4365 PR 3: Docs › Specs, one sheet for the selected component, under the same hold as Draw specs.
-      void drawSheetGuarded(uiSink);
+      // Read again after it: the page has another sheet, and the selection may be as it was.
+      void drawSheetGuarded(uiSink).finally(() => pickNow.again());
+      return;
+    case 'sheet-watch':
+      pickNow.set(msg.on === true);
       return;
     case 'sheet-plan':
       sheetPlans.get(msg.id)?.(msg);
