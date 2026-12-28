@@ -6370,7 +6370,7 @@ for (const typing of [false, true]) {
     await postMsg(page, F);
     await hooks.need(page, '[data-p3="update-theme-brand"]', WAIT);
     const lines = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((n) => n.textContent));
-    ok(JSON.stringify(lines) === JSON.stringify(['Adds Brand 3.', 'Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners and motion. Move them to another brand, then remove its mode in Clean up.']),
+    ok(JSON.stringify(lines) === JSON.stringify(['Adds Brand 3.', 'Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners, control heights and motion. Move them to another brand, then remove its mode in Clean up.']),
       `#4472 update: the Theme row names the brand it adds, the one it stops writing, and what its frames do (${JSON.stringify(lines)})`);
     ok(errors.length === 0, `#4472 plugin: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } catch (e) {
@@ -10704,6 +10704,12 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="lh-swap"][data-name="normal"]')?.value === '');
       }
     }
+    // #5279 (owner decision A): what a mode sets here that stays out of Figma, said where it is set. DRAFT words, typed here.
+    const left = () => page.evaluate(() => ['type-figma-sizes', 'type-figma-spacing'].map((k) => [...document.querySelectorAll(`[data-p3="${k}"]`)].map((e) => e.textContent)));
+    const SIZES = 'Figma uses Light’s heading sizes. Code uses this mode’s.', SPACING = 'Figma uses Light’s text spacing. Code uses this mode’s.';
+    const inDark = await left();
+    ok(JSON.stringify(inDark) === JSON.stringify([[SIZES, SIZES, SIZES], [SPACING, SPACING]]),
+      `#5279: previewing Dark, the display, title and eyebrow sizes and both text spacing lists say Figma uses Light's (${JSON.stringify(inDark)})`);
     // Dark: the same line height writes the same bytes as from Light (Q54).
     await pick(BODY_LH, 5);
     await close();
@@ -10711,6 +10717,7 @@ for (const host of ['web', 'figma']) {
     await pick(BODY_LH, -1);
     await close();
     await chooseMode(page, 'light');
+    ok(JSON.stringify(await left()) === '[[],[]]', '#5279: in Light, which Figma does use, neither line is drawn');
     // The extra small captions (Q809 A): caption sm on writes captionFloor 10, off unsets it; caption xs shows its
     // warning, then off.
     const isOn = (sel) => page.waitForFunction((x) => document.querySelector(x)?.getAttribute('aria-checked') === 'true', sel);

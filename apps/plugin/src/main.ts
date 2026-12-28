@@ -19,7 +19,7 @@
  * `document`/`window` reference is a COMPILE error — the two-context split is enforced by types.
  */
 import { movedSetsOf, type MarkNode } from './set-moved';
-import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote } from './apply-summary';
+import { applyHeadline, APPLY_FAILED_HEADLINE, failureDetail, conflictHeadline, componentHeadline, staleNote, missesLine, refsItems, partialWriteHeadline, partialWriteItem, fromClauses, motionReplacedItem, weightFallbackNote, retiredWeightsItem, darkTypeNote, typeLeftBehindNotes } from './apply-summary';
 import { ENGINE_VERSION, currentDefId, formerDefIds, serializeBrandInput, resolveAllModes, brandTheme, UnrecognizedPersistedInputError, fileBrandSlug, modesAsBrands, type BrandInput } from '@prism3/engine';
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
@@ -42,7 +42,7 @@ import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } f
 import { computePrunePlan, keepUsedByKeptModes, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, holdWith, pruneWhy, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import { isMarkedOwned } from './provenance';
 import type { FileStyle, PruneInput, PruneApi, PrunePlan, FileStyles, StyleKind } from './prune-figma';
-import { darkHasOwnType, isRefusal, rootOf, SCRIPT_COLLECTION } from '@prism3/engine/figma';
+import { darkHasOwnType, typeLeftBehind, isRefusal, rootOf, SCRIPT_COLLECTION } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
 import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
 import { availableStylesByFamily, brandFontGapLines } from './preload-fonts';
@@ -98,7 +98,7 @@ import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './b
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
 import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
-import { contractAsHeld, modeKeysOf, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
+import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { facade } from './host-facade';
@@ -546,7 +546,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, styleRenames, modeMoves } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -655,6 +655,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // #1040 (owner decision A): a style the engine renamed, moved in place by `rename-styles.ts`. Copy DRAFT.
       styleRenamedNote(styleRenames),
       modesAsideNote(modeMoves),   // #5828
+      handModesNote(handModes),   // #5279
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
     // rather than silently succeeding — it is the difference between "the guess was right" and "the
@@ -681,6 +682,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       ...brandFontGapLines(brandFonts),
       // #5642 (owner decision Q3 A): Figma uses Light's type in Dark.
       darkTypeNote(darkHasOwnType(plans.theme)),
+      // #5279 (owner decision A): a mode's or brand's own heading sizes and text spacing stay out of Figma.
+      ...typeLeftBehindNotes(typeLeftBehind(plans.theme)),
       `Palette: ${r.paletteTotal} (+${r.paletteCreated})`, `Color: ${r.colorTotal} (+${r.colorCreated})`,   // #4185 B row 3: labels (owner, 2026-11-20)
       `Layout: ${f.collections.length} collections (+${floatCreated})`,   // #4185 B row 3 (DRAFT): words, not abbreviations
       `Styles: ${s.effects.total} effects (+${s.effects.created}, ${s.effects.bound} bound) / ${s.paints.total} gradients (+${s.paints.created}, ${s.paints.bound} stops bound) / ${gs.total} grid styles (+${gs.created})`,
@@ -693,6 +696,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // #5642 (owner decision Q4 A): and every other leftover `core` mode, kept and named. Copy DRAFT.
       leftoverCoreModesItem(names.core ?? 'core', lm),
       leftoverCoreModesItem(exec.brand[0]?.name ?? 'brand', lb),
+      // #5279: one line where `size` and `control` hold the same ones, as they do unless a person removed one.
+      ...(ld.length === 2 && ld[0]!.modes.join() === ld[1]!.modes.join() ? [leftoverCoreModesItem('size and control', ld[0]!.modes)] : ld.map((x) => leftoverCoreModesItem(x.collection, x.modes))),
       // #2857 phase 3: the animation styles, and what they don't carry yet (#4608 review, finding 3). DRAFT copy.
       animationStylesNote(as),
       // Q-MF4 A (#2857): the styles it left alone, a designer's edit kept or a stranger's same-named style. Copy

@@ -124,7 +124,7 @@ const liftPlugin: Plugin = {
 
 /** Every runtime export a script can call — one bundle each, so each script carries only its own step. */
 export const STEP_EXPORTS = [
-  'runPreflight', 'runCapacity', 'runColor', 'runFloat', 'runStyles', 'runGrid', 'runFont', 'runMotion', 'runBrand', 'runText', 'runRecord', 'runPersist',
+  'runPreflight', 'runCapacity', 'runStepAside', 'runColor', 'runFloat', 'runStyles', 'runGrid', 'runFont', 'runMotion', 'runBrand', 'runText', 'runRecord', 'runPersist',
   'runReadbackVars', 'runReadbackStyles', 'runCleanupTheme',
   'runComponentPlace', 'runComponentChunk', 'runComponentReactions', 'runComponentEmit', 'runReadbackComponents', 'runCleanupPage',
 ] as const;
@@ -247,8 +247,8 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   // writes: the step reads it as unstamped, so `stampOwnedModes` seeds its stamp with every mode it holds now (the
   // pre-#1581 presumption), a designer's mode included, and `mergeLedgers` unions that seed into the merged ledger. No
   // mode is duplicated or removed (`claimModes` matches by name), and the pre-flight still reads the ledger whole. The
-  // over-claim reaches nothing that reads mode ids: in a ledger the paste steps read a stamp only as present or absent,
-  // and the plugin's opt-in mode prune reads the stamp on the live collection, never a ledger (#4770). The one presence
+  // over-claim reaches nothing that reads mode ids but `runStepAside` (#5279), which then leaves such a mode where it is: in a
+  // ledger every other paste step reads a stamp only as present or absent, and the plugin's opt-in mode prune reads the stamp on the live collection, never a ledger (#4770). The one presence
   // read in a write step, the motion retype (`replacesOnRetype`), reads it absent and refuses rather than replaces.
   const renames = renameMap().collections;
   const ledgerFor = (names: readonly string[]): { ledger?: Ledger } => {
@@ -302,7 +302,14 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     // carries only the records it reads (#4749): with the whole ledger baked in, a ledger run went under the margin.
     const capData = { ...writeCommon('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set].join('') })), ...(brandFonts.length ? { brandFonts } : {}) };
     add({ phase: 'preflight', kind: 'preflight', label: 'capacity', purpose: 'Checks the file can hold what this apply adds: Figma\'s 5,000 variables per collection, then the plan\'s modes per collection (a scratch collection is made and removed to read that cap). With more than one brand, also lists each brand\'s fonts this Figma doesn\'t have.',
-      expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it. `brandFonts` names a brand\'s missing fonts: report it, and go on.' }, 'runCapacity', capData);
+      expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it. `handModes` names each mode a person made under a name Prism3 writes: it is renamed, with its values and layers, so tell them. `brandFonts` names a brand\'s missing fonts: report it, and go on.' }, 'runCapacity', capData);
+  }
+
+  // #5279: with a ledger baked in, a person's modes step aside in one step before the writes (`runStepAside`).
+  if (opts.ledger) {
+    const modes = pf.modes ?? [];
+    add({ phase: 'theme', kind: 'step-aside', label: 'step aside', purpose: 'Renames each mode a person made under a name Prism3 writes, so its values and layers are kept. Changes nothing when there is none.',
+      expect: '{ ok: true } — `handModes` names each one: tell the person.' }, 'runStepAside', { ...writeCommon('step aside', modes.map((m) => m.collection)), modes });
   }
 
   // THE BRAND LAYER'S TWINS (#4472) — first, as in Apply Theme: literal values only, sliced by row, so every row the

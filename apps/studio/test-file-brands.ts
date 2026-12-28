@@ -214,7 +214,7 @@ console.log('\n5. What Update file says');
   ok(J(say(null, ['brand-b'])) === '[]' && J(say(['brand-b'], ['brand-b'])) === '[]', '#4472 update: nothing to say when the file\'s brands aren\'t known, or don\'t change');
   ok(J(say(['brand-b'], ['brand-b', 'brand-3', 'harbor'])) === '["Adds Brand 3, Harbor."]', `#4472 update: the brands it adds (${J(say(['brand-b'], ['brand-b', 'brand-3', 'harbor']))})`);
   ok(J(say(['brand-b'], [])) === '["Stops writing Brand B. Frames set to it change to Prism3."]', `#4472 update: the last added brand goes (${J(say(['brand-b'], []))})`);
-  ok(J(say(['brand-b', 'harbor'], ['harbor'])) === '["Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners and motion. Move them to another brand, then remove its mode in Clean up."]',
+  ok(J(say(['brand-b', 'harbor'], ['harbor'])) === '["Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners, control heights and motion. Move them to another brand, then remove its mode in Clean up."]',
     `#4472 update: one of several goes (${J(say(['brand-b', 'harbor'], ['harbor']))})`);
   ok(say(['brand-b'], ['acme']).length === 2 && say(['brand-b'], ['acme'])[0] === 'Adds Acme.', '#4472 update: a brand the file has under a name this panel never saw change is one added and one no longer written');
   // #5828 (owner decision A): a rename is followed, so it is neither. One removed and another added under its name are two.

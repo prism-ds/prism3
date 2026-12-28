@@ -233,6 +233,9 @@ export const S63 = {
   lhTip: 'The value each line height name uses. Text styles with that name follow it.',
   lsTip: 'The value each letter spacing name uses. Text styles with that name follow it.',
   swapLine: (m: string): string => `A swap uses another name’s step in ${m} only; the steps apply to every mode.`,
+  /** #5279 (owner decision A), DRAFT: what a mode sets here that Figma doesn't carry, said under the settings. */
+  figmaSizes: (whose: string): string => `Figma uses ${whose} heading sizes. Code uses this mode’s.`,
+  figmaSpacing: (whose: string): string => `Figma uses ${whose} text spacing. Code uses this mode’s.`,
   spaceHint: 'The names stay in order, so a step past a neighbor is unavailable.',
   crossBelow: (k: string, v: string): string => `Below ${k} (${v}). The names stay in order.`,
   crossAbove: (k: string, v: string): string => `Above ${k} (${v}). The names stay in order.`,
@@ -503,6 +506,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
   // ── S6.3: shared pieces ───────────────────────────────────────────────────────────────────────
   /** The mode a per-mode control edits, and whether it is Light (the brand value). */
   const modeNow = (): { mode: string; light: boolean } => ({ mode: currentMode, light: currentMode === 'light' });
+  /** Whose heading sizes and text spacing Figma shows in `mode` (#5279): Light's in Dark, the main brand's in an added one. */
+  const figmaTypeOf = (mode: string): string => (mode === 'dark' ? 'Light’s' : 'the main brand’s');
   /** The family a text type uses in the previewed mode, as a CSS stack, for a live sample. */
   const stackOf = (g: string): string => {
     const ty = theme.typography;
@@ -1163,6 +1168,8 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     if ((PER_MODE_SIZE_GROUPS as readonly string[]).includes(g)) {
       const rows = headingRows(g as PerModeSizeGroup);
       if (rows) b.ctl.append(rows);
+      const { mode, light } = modeNow();
+      if (rows && !light && !isDerived(mode)) b.ctl.append(hook(subLine(S63.figmaSizes(figmaTypeOf(mode))), 'type-figma-sizes'));
       words.push(S63.sizesLabel, S63.desktop, S63.mobile, ...rowsOf(theme, g as PerModeSizeGroup).map((r) => `type.${g}.${r.variant}`));
     } else if (g === 'caption') {
       const c = captionRows();
@@ -1389,6 +1396,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     const fmt = (v: number): string => (lh ? `${v.toFixed(2)}×` : `${v}em · ${emToPercentLabel(v)}`);
     const b = leverBlock(`typography.${field}`, { label: lh ? S63.lhLabel : S63.lsLabel, desc: lh ? S63.lhTip : S63.lsTip, group: true });
     if (!light) b.ctl.append(subLine(S63.swapLine(modeLabel(mode))));
+    if (!light && !isDerived(mode)) b.ctl.append(hook(subLine(S63.figmaSpacing(figmaTypeOf(mode))), 'type-figma-spacing'));
     const rows = hook(h('div', 'p3-fillrows'), lh ? 'lh-rows' : 'ls-rows');
     const body = stackOf('body');
     steps.forEach((s, i) => {
