@@ -13,7 +13,7 @@ import type { MainToUi, UiToMain } from '../messages';
 export const planFor = (m: Extract<MainToUi, { type: 'sheet-facts' }>): SheetPlan => {
   // Every script the engine takes reads right to left (`rtl-components.ts`), so a brand with any has these specs.
   const rtl = Object.keys(m.brand?.typography?.scripts ?? {}).length ? m.brand!.rtlComponents ?? [] : undefined;
-  const ready = sheetRead(m.facts, m.records, m.brand === undefined ? null : materializerFor(m.brand), rtl);
+  const ready = sheetRead(m.facts, m.records, m.brand === undefined ? null : materializerFor(m.brand), rtl, m.turned);
   return planSheet(ready.read, ready.key, { ...ready, written: m.written, ...(m.leaveOut ? { leaveOut: true } : {}), ...(m.brand?.name && !m.facts.remote ? { brand: m.brand.name } : {}) });
 };
 
