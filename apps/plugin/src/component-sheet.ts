@@ -114,7 +114,7 @@ const sheetsOf = (page: SheetPage, of: Tag): PNode[] => (page.children as readon
 export const writtenFor = async (page: SheetPage, of: Tag): Promise<string[]> => [...new Set((await Promise.all(sheetsOf(page, of).map(writingOn))).flat().map((w) => w.id))];
 
 /** Whether a text's first letter reads right to left, which is what `dir="auto"` goes by. A digit is no letter, an Arabic one either. */
-const readsRightToLeft = (s: string): boolean => (/[A-Za-z\u00C0-\u065F\u066A-\u06EF\u06FA-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.exec(s)?.[0] ?? '') >= '\u0590';
+const readsRightToLeft = (s: string): boolean => (/[A-Za-z\u00C0-\u065F\u066A-\u06EF\u06FA-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.exec(s)?.[0].charCodeAt(0) ?? 0) >= 0x590;
 
 const NAME_COL = 300;
 const GAP = 16;
