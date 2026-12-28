@@ -18,33 +18,30 @@ The other guides use these words:
 
 - The Figma desktop app. A plugin that isn't on Figma Community is added there, not in the browser.
 - A Figma plan with variable modes, which starts at Professional. On a plan with too few, the plugin says so and doesn't write the theme. <!-- src: apps/plugin/src/preflight.ts@"Prism3 needs ${l.needed}. Move the file"#44f19cf3 -->
-- To build the plugin yourself: Git, and Node 22 or later.
 
 ## 1. Get the plugin
 
-The plugin isn't on Figma Community yet. If someone on your team has it, ask for its folder, which holds `manifest.json`, `main.js` and `ui.html`, and go to step 2. Otherwise, build it in a terminal:
+The plugin isn't on Figma Community yet. You download it as a ZIP file from GitHub, where Prism3 is kept. You don't need a GitHub account. Each release has two:
 
-```bash
-git clone https://github.com/prism-ds/prism3.git
-cd prism3
-npm ci
-npm run build:release -w @prism3/plugin
-```
-
-**Check:** the terminal says `plugin build complete` twice, once for each folder: <!-- src: apps/plugin/build.mjs@"plugin build complete" -->
-
-| Folder in `apps/plugin/` | Plugin | Choose it when |
+| File | Plugin | Choose it when |
 |---|---|---|
-| `release` | "Prism3 Studio" | You can use plugins that go online. It loads your brand's fonts from Google Fonts for the preview. <!-- src: apps/plugin/manifest.json@"\"name\": \"Prism3 Studio\"" --> |
-| `release-offline` | "Prism3 Studio Offline" | Your organization blocks plugins that go online. It makes no network calls. <!-- src: apps/plugin/manifest-offline.json@"\"name\": \"Prism3 Studio Offline\"" --> |
+| `prism3-studio-` and the version | "Prism3 Studio" | You can use plugins that go online. It loads your brand's fonts from Google Fonts for the preview. <!-- src: apps/plugin/manifest.json@"\"name\": \"Prism3 Studio\"" --> |
+| `prism3-studio-offline-` and the version | "Prism3 Studio Offline" | Your organization blocks plugins that go online. It makes no network calls. <!-- src: apps/plugin/manifest-offline.json@"\"name\": \"Prism3 Studio Offline\"" --> |
 
-If it says "Release build refused" because the checkout is behind, run `git pull`, then the last two commands again. <!-- src: apps/plugin/git-stamp.mjs@"✗ Release build refused" -->
+1. Open the [latest release](https://github.com/prism-ds/prism3/releases/latest).
+2. Under Assets, at the end of the release, choose your file. The "Source code" files in the same list are not the plugin.
+3. Unzip the file. On a Mac, double-click it. On Windows, right-click it and choose Extract All.
+4. Move the unzipped folder somewhere you'll keep it, such as Documents. Figma opens the plugin from that folder each time, so it stops working if the folder is moved or deleted.
+
+**Check:** the folder holds three files: `manifest.json`, `main.js` and `ui.html`.
+
+To get a newer version later, download its ZIP file and replace the three files in that folder with the new ones.
 
 ## 2. Open it in an empty file
 
 1. In the Figma desktop app, create a new design file.
 2. In Figma's menu, choose Plugins, Development, then Import new plugin from manifest. Pick `manifest.json` in the folder from step 1.
-3. Choose Plugins, Development, then Prism3 Studio.
+3. Choose Plugins, Development, then the plugin's name: Prism3 Studio or Prism3 Studio Offline.
 
 **Check:** the plugin opens on **Start**, with **Start from your brand color** first. <!-- src: apps/studio/src/state/start-review.ts@"fromColor: 'Start from your brand color'," -->
 

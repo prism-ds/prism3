@@ -148,6 +148,8 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 - **A set waits for Theme** in a file with no Arabic type yet, because it is measured in that type once (Q-RC11 A), and in one
   whose saved brand doesn't list it, because a build reads that brand.
 - **One taken off the list stays in the file** and is no longer updated (L8 A).
+- **The list is set in Brand › Languages** (2026-12-22, L1 to L10 A). None start ticked. In the plugin a tick queues the set at
+  once. A row or tile that a ticked group brings is shown ticked and can't be unticked alone; the brand stores only the group.
 
 A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
 (`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in

@@ -30,6 +30,7 @@ import { STAMP_KEY, writeDescription } from './src/write-components';
 import { NS } from './src/persist-figma';
 import { BASELINE_KEY, UNPROVEN_KEY, UPDATING_KEY, writeBaseline } from './src/member-baseline';
 import { DEPRECATED_MARK, adoptMembers, captureBaselines, recordKeepsNow } from './src/update-plan';
+import { textStyleOverrides } from './text-override-shape';
 import { check, count, drop, finish, flat, j, keep, kids, offer, ofSize, ok, project, row, says, send, set, update, w, make } from './size-removal-world';
 
 const T = ['tag', 'tag-group'];
@@ -58,11 +59,11 @@ const put = (of: (m: any) => any, k: string, v: unknown | ((n: any, m: any) => u
 });
 const solid = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }];
 const alias = (id: string) => ({ type: 'VARIABLE_ALIAS', id });
-/** A bold, italic or underline over a text style, as Figma's typings list it: the style stays. */
-const over = (type: string, guide?: string): Change => ({ name: `text ${type} over its style`, guide, make: (m) => {
+/** A bold, italic or underline over a text style, as Figma lists it: the style stays. */
+const over = (type: Parameters<typeof textStyleOverrides>[number], guide?: string): Change => ({ name: `text ${type} over its style`, guide, make: (m) => {
   const t = text(m);
   if (!t.textStyleId) throw new Error('premise: the label has a text style');
-  t.getStyledTextSegments = () => [{ characters: 'La', start: 0, end: 2, textStyleOverrides: [] }, { characters: 'bel', start: 2, end: 5, textStyleOverrides: [{ type }] }];
+  t.getStyledTextSegments = () => [{ characters: 'La', start: 0, end: 2, textStyleOverrides: textStyleOverrides() }, { characters: 'bel', start: 2, end: 5, textStyleOverrides: textStyleOverrides(type) }];
 } });
 /** A value typed on a styled text takes its style off, as Figma does. */
 const typed = (k: string, v: unknown, guide?: string): Change => ({ name: `text.${k}, style off`, guide, make: (m) => { put(text, 'textStyleId', '').make(m); put(text, k, v).make(m); } });

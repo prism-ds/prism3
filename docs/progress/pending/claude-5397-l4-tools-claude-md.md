@@ -1,5 +1,0 @@
-## (2026-12-14) — tools/CLAUDE.md is an index, not a history (#5397 L4)
-
-**What changed.** `tools/CLAUDE.md` goes from 5,599 words to 719 (`wc -w`). It keeps the tool-versus-gate rule, which every tool header cites, adds how to add a tool, and gives one line per tool with its gate, if it has one. Each tool's old section moved verbatim into that tool's `README.md`: appended under "Notes moved from `tools/CLAUDE.md` (#5397)" for the 11 tools that had a README, and as a new README for the 7 that had none (`claude-md-freshness/`, `executor-reach/`, `forward-claim-check/`, `nest-exposed-cost/`, `restore-autostash/`, `sd-version-matrix/`, `stash-guard/`). No text was dropped, so where an old README already said the same thing, the two copies now sit side by side. Folding them together is left to each tool's next edit.
-
-**Kept true.** The `#4203` arm in `packages/engine/test.ts` reads `tools/CLAUDE.md`, and the index still says the restore auto-stash hook is live. The stash-guard hook is still described as not live, because `.claude/settings.json` has no entry for it.

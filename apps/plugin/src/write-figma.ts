@@ -57,6 +57,9 @@ export interface VarCollection {
   modes: VarMode[];
   renameMode(modeId: string, newName: string): void;
   addMode(name: string): string;
+  /** Its records were read before this run began (the paste path's ledger), so they list no mode an earlier step of the run
+   *  added. `runStepAside` has moved a person's modes already (#5279). */
+  readonly baked?: true;
   /** SHARED plugin data — the engine's mode provenance (#1581), see `stampOwnedModes`. OPTIONAL on the
    *  port, and deliberately: the real `VariableCollection` implements Figma's `PluginDataMixin` (probed
    *  live — `getSharedPluginData`/`setSharedPluginData`/`getSharedPluginDataKeys` are all functions on a
@@ -314,6 +317,30 @@ export const stampOwnedModes = (collection: VarCollection, written: Iterable<str
   return union;
 };
 
+/** A person's mode under a name the plan writes, and the name it takes instead. */
+export type ModeAside = { modeId: string; from: string; to: string };
+/**
+ * THE MODES A PERSON MADE UNDER A PLANNED NAME (#5279): in a collection Prism3 has stamped, one the stamp doesn't list. Someone
+ * who wanted a compact Dark made a `dark` mode on `size` by hand, and claiming it by name would write over its values. Each
+ * steps aside to the first free `‹name›-2`, under its own id, so its values and the layers set to it hold (as #5828 does).
+ *
+ * With no stamp there is no knowledge, so nothing steps aside. `reconcileModes` stamps what it added even when Figma
+ * refuses the next mode, so a run that stops part-way leaves none of Prism3's own unlisted. Read-only.
+ */
+export const modesAsideOf = (collection: VarCollection, planned: readonly string[]): ModeAside[] => {
+  const modes = collection.modes;
+  if (modes.length < 2) return [];   // its one mode is the default one
+  const owned = new Set(ownedModeIds(collection));
+  if (!owned.size) return [];
+  const used = new Set([...modes.map((m) => m.name), ...planned]);
+  return [...claimModes(modes, planned)].filter(([, id]) => !owned.has(id)).map(([from, modeId]) => {
+    let n = 2;
+    while (used.has(`${from}-${n}`)) n++;
+    used.add(`${from}-${n}`);
+    return { modeId, from, to: `${from}-${n}` };
+  });
+};
+
 /** The key the mode NAMES this collection's most recent apply PLANNED live under (#1704). Written by
  *  `reconcileModes` BEFORE its first `addMode`, so an apply that a refused `addMode` aborts (a plan tier's
  *  mode cap) still leaves the record of what it asked for — which the boot read-back compares against the
@@ -365,6 +392,7 @@ export const plannedModeNames = (collection: Pick<VarCollection, 'getSharedPlugi
  *
  * The rule here, in order:
  *
+ *   0. STEP ASIDE — a mode a person made under a planned name is renamed first, under its own id (`modesAsideOf`, #5279).
  *   1. CLAIM every planned name that already exists, by identity (`claimedModeIds`). Bindings survive.
  *   2. RENAME — only on a collection that is FRESH, spelled as the one condition that is actually
  *      checkable here: it holds exactly ONE mode and that mode's name is not in the plan. That is what
@@ -386,7 +414,9 @@ export const plannedModeNames = (collection: Pick<VarCollection, 'getSharedPlugi
  * of one repair for that reason.
  */
 export const reconcileModes = (collection: VarCollection, planned: readonly string[]): Record<string, string> => {
-  // Step 0 — record what this apply ASKS for, before any mode write can throw (#1704). See `stampPlannedModes`.
+  // Step 0 — a person's mode under a planned name steps aside (#5279).
+  if (!collection.baked) for (const m of modesAsideOf(collection, planned)) collection.renameMode(m.modeId, m.to);
+  // Then record what this apply ASKS for, before any mode write can throw (#1704). See `stampPlannedModes`.
   stampPlannedModes(collection, planned);
   // Step 1 — the claims, by identity. The same call the prune detector makes.
   const modeIds: Record<string, string> = {};
@@ -399,15 +429,19 @@ export const reconcileModes = (collection: VarCollection, planned: readonly stri
     modeIds[unmatched[0]] = only.modeId;
   }
   // Step 3 — add the rest.
-  for (const name of planned) {
-    if (!(name in modeIds)) modeIds[name] = collection.addMode(name);
+  try {
+    for (const name of planned) {
+      if (!(name in modeIds)) modeIds[name] = collection.addMode(name);
+    }
+  } finally {
+    // Step 4 — RECORD what we just wrote (#1581). Here rather than in each executor because all three
+    // (`applyWritePlan`, `applyFloatPlan`, `applyVarCollectionPlan`) reach their modes through this function,
+    // so one call site covers every apply and no executor can be added later that writes modes without
+    // stamping them. The ids are the ones this apply ended up using — claimed, renamed and added alike, which
+    // is exactly "the modes the engine wrote here".
+    // In a `finally` (#5279): a mode added before a refused one is stamped too, or the next run would read it as a person's.
+    stampOwnedModes(collection, Object.values(modeIds));
   }
-  // Step 4 — RECORD what we just wrote (#1581). Here rather than in each executor because all three
-  // (`applyWritePlan`, `applyFloatPlan`, `applyVarCollectionPlan`) reach their modes through this function,
-  // so one call site covers every apply and no executor can be added later that writes modes without
-  // stamping them. The ids are the ones this apply ended up using — claimed, renamed and added alike, which
-  // is exactly "the modes the engine wrote here".
-  stampOwnedModes(collection, Object.values(modeIds));
   return modeIds;
 };
 

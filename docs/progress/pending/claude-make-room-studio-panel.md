@@ -1,5 +1,0 @@
-## (2026-12-22) — Room in the Studio page and the plugin panel: light font weights and mark outlines (#5787)
-
-**What changed.** The two embedded chrome fonts lose weights 100 to 399, which saves 19,515 B gzip in Studio and 26 KB raw in the panel. The panel also stops bundling the provider marks' outlines, which it never draws: another 146 KB raw. Nothing either page shows, says or exports changes.
-
-**Why / what a diff cannot show.** Fonts were a fifth of Studio's gzip, because gzip can't shrink them. Two traps for whoever re-cuts one: the font tool rounds JetBrains Mono's upper weights unless the old deltas are put back, and it rewrites the average character width, which sets the width of an unsized `<input>`. The recipe in `tokens.mjs` handles both, and the `[fonts]` build check fails if light weights return or a stylesheet asks for one. In the panel, the marks' names, sizes and fills stay, because the definitions read them; `test-mark-outlines-drop.ts` fails by file and line if a panel module starts to read the artwork. The unused-code batch on #2382 was measured and left alone: 163 B gzip at most.

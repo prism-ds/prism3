@@ -1,4 +1,0 @@
----
-engine: minor
----
-MCP `export_theme` takes an optional boolean `consumer` (#2553). `consumer: true` writes the handoff set a client team receives: the base and overlay token files, with no single-file tree (`<id>.tokens.json`) and no unprefixed `tokens.json` or `ai-metadata.json`, and `<id>.ai.json` names `<id>.base.tokens.json` as its companion. Left out or `false`, the output is byte-identical to before, so agents keep the single-file tree. A non-boolean `consumer` is refused by name. An added optional input field: no break, no guaranteed token name moves, `CONTRACT_VERSION` is unchanged. The same check now covers every tool with a boolean input, not only `consumer`: a present non-boolean value still errors before any work, with a different message. For `list_levers`, `summary: "true"` was refused as "list_levers `summary` must be true or false" and is now refused as "summary must be true or false (got string)".

@@ -2912,12 +2912,13 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
   // #3079 (Q809 A, Q3079.6 A): Type's per-text-type levers live in each text type's card, whose block says their words;
   // the extra small sizes in their own card, the weights and italics in every card (the first, Display, stands in).
   'typography.titleFloor': 'lever-type-title', 'typography.captionFloor': 'lever-type-caption', 'typography.sizeFloor': 'lever-type-caption',
+  // The list is drawn only while Arabic is on; until then the check that turns it on answers for it (#5510).
+  rtlComponents: 'lever-typography-scripts',
   'typography.weights': 'lever-type-display', 'typography.italics': 'lever-type-display', 'typography.italicDefault': 'lever-type-display' };
 /** Live levers with no Studio control yet (`test-pages.ts`'s `NOT_SURFACED`, typed again here): search shows them
  *  nowhere, and a control that lands fails here until its entry goes. */
 const SEARCH_NOT_SURFACED = {
   componentSizes: 'the Sizes control is parked (#5556, owner Q7 C)',
-  rtlComponents: 'its Languages section waits for the plugin to build the sets (#5510 PR 11b)',
   exactBrandColor: 'its switch, on the Primary set\'s card, is the next PR (owner Q-P4.3 A)',
 };
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
@@ -6029,7 +6030,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
       await hooks.click(q('language-arabic'));
       ok(await q('language-off-confirm').count() === 1 && await focus() === 'language-off-confirm-go', `${where}: turning Arabic off asks first when design.md's settings go too`);
       const drops = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="language-off-drops"] li')].map((n) => n.textContent));
-      ok(JSON.stringify(await drops()) === '["Arabic font: Absent Arabic","Set in design.md: 2 sizes, 1 line height","Right-to-left components: Text field, Checkbox group"]',
+      ok(JSON.stringify(await drops()) === '["Arabic font: Absent Arabic","Set in design.md: 2 sizes, 1 line height","Right-to-left components: Text field, Checkbox row, Checkbox group"]',
         `${where}: the question lists the font, what design.md sets and the components (${JSON.stringify(await drops())})`);
       ok((await q('language-off-confirm').textContent()).includes('Turning Arabic on again starts from Noto Sans Arabic, with no components.'), `${where}: and says it comes back with no components`);
       await hooks.fill(q('language-font'), 'Other Arabic');
@@ -6049,6 +6050,96 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
   } finally {
     await ctx.close();
   }
+}
+// #5510 (PR 11b): the right-to-left components in Languages, and the line on Components. The strings are the approved wireframe's and
+// the order of a tick's two writes is the owner's L6 A, typed here. Mutations, each failing by name: the tick not queued → `is listed and
+// queued`; a set in the file queued again → `Ticking it again`; the unticked one left in the queue → `leaves the list and the queue`;
+// the held box open → `brings its row`; the web queuing → `queues nothing`; the page writing on open → `opening writes nothing`;
+// `off()` unread → `while a write runs`; the Components line dropped → `Components says`; turning Arabic off leaving the queue → `takes the queue`.
+for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 380, 700], ['figma', 'light', 380, 700], ['figma', 'dark', 1280, 900]]) {
+  const where = `#5510 ${host} ${theme} ${w}, the components`;
+  const { ctx, page, errors } = await open({ host, theme, w, h });
+  try {
+    const q = (r) => page.locator(`[data-p3="${r}"]`), rowOf = (id) => page.locator(`#p3-rtl-${id}`);
+    const rows = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="rtl-set"]')].map((n) => [n.querySelector('.p3-check-name').textContent,
+      `${n.getAttribute('aria-checked') === 'true' ? 'on' : 'off'}${n.getAttribute('aria-disabled') === 'true' ? ', held' : ''}: ${n.querySelector('.p3-check-note').textContent}`])));
+    const line = async () => { await goPlace(page, 'components'); return page.evaluate(() => { const n = document.querySelector('[data-p3="shared-rtl"]'); return n && `${n.querySelector('.p3-lever-name').textContent}: ${n.querySelector('.p3-readout').textContent}`; }); };
+    await page.evaluate(() => { window.__rtlq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue') window.__rtlq.push(`${m.on ? '+' : '-'}${m.ids.join()}`); }); });
+    const posted = async (n) => { await page.waitForFunction((k) => window.__rtlq.length >= k, n, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(60); return page.evaluate(() => window.__rtlq.splice(0).join(' ')); };
+    ok(await line() === 'Right-to-left components: Off', `${where}: Components says they are off while Arabic is (${await line()})`);
+    await hooks.click(q('shared-rtl-link'));
+    const landed = await page.waitForFunction(() => document.activeElement?.textContent === 'Languages', null, { timeout: 5000 }).then(() => true, () => false);
+    ok(landed && await q('rtl-set').count() === 0, `${where}: its link opens Languages, which lists none until Arabic is on`);
+    await hooks.click(q('language-arabic'));
+    await hooks.need(page, '[data-p3="rtl-set"]');
+    const start = await rows();
+    ok(Object.keys(start).length === 12 && Object.values(start).every((x) => /^off: \d+ variants$/.test(x)) && start['Textarea'] === 'off: 72 variants' && await posted(0) === '', `${where}: Arabic on lists twelve, none ticked and none queued (${JSON.stringify(start)})`);
+    ok(await q('rtl-none').isDisabled() && !await q('rtl-all').isDisabled(), `${where}: Deselect all waits for a tick`);
+    const hint = await page.evaluate(() => document.querySelector('[data-p3="lever-rtl-components"] .p3-state').textContent);
+    ok(hint === (host === 'figma' ? 'Each one you tick is added to Updates. Update file builds it.' : 'The Figma plugin builds these. Your choices are saved in the brand’s design.md.'), `${where}: the last line says who builds them (${hint})`);
+    await hooks.click(rowOf('checkbox-group'));
+    const held = await rows();
+    ok(held['Checkbox group'] === 'on: 6 variants' && held['Checkbox row'] === 'on, held: Needed by Checkbox group', `${where}: a group brings its row, which waits on it (${held['Checkbox row']})`);
+    await rowOf('checkbox-row').focus();
+    await page.keyboard.press('Space');
+    ok((await rows())['Checkbox row'] === 'on, held: Needed by Checkbox group', `${where}: and the row can't be unticked by itself`);
+    ok(await page.evaluate(() => { const n = document.querySelector('[data-p3="lever-typography-scripts"]').closest('.p3-lsec'); return n.scrollWidth - n.clientWidth; }) <= 0, `${where}: the list fits its card`);
+    if (host === 'web') {
+      ok(await posted(0) === '' && JSON.stringify((await persisted(page))?.rtlComponents) === '["checkbox-group"]', `${where}: the web keeps the choice and queues nothing (${JSON.stringify((await persisted(page))?.rtlComponents)})`);
+      await hooks.click(q('rtl-all'));
+      ok((await persisted(page)).rtlComponents.length === 9 && Object.values(await rows()).every((x) => x.startsWith('on')) && await page.evaluate(() => document.activeElement?.dataset.p3) === 'rtl-none', `${where}: Select all ticks all twelve, stores nine, and focus moves to Deselect all`);
+      ok(await line() === 'Right-to-left components: 12 of 12', `${where}: Components says how many (${await line()})`);
+      await goPlace(page, 'brand');
+      await hooks.click(q('rtl-none'));
+      ok((await persisted(page)).rtlComponents === undefined && await page.evaluate(() => document.activeElement?.dataset.p3) === 'rtl-all', `${where}: Deselect all takes the setting away`);
+    } else {
+      ok(await posted(1) === '+rtl/checkbox-group', `${where}: the group is listed and queued at once`);
+      // The file: Text field and Select built. Select is on no list.
+      await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field', 'password-field'] } });
+      await postMsg(page, { type: 'file-sets', present: ['button', 'rtl/text-field', 'rtl/select'], setUp: true, due: {}, queued: [] });
+      await goPlace(page, 'brand');
+      await page.waitForFunction(() => /In file/.test(document.querySelector('#p3-rtl-text-field')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+      const seen = await rows();
+      ok(seen['Text field'] === 'on: 36 variants · In file' && seen['Password field'] === 'on: 36 variants' && seen['Select'] === 'off: In this file. Update file leaves it as it is.', `${where}: each row says what the file holds (${seen['Text field']}; ${seen['Password field']}; ${seen['Select']})`);
+      ok(await posted(0) === '', `${where}: opening writes nothing to the queue, though a listed one isn't built`);
+      await hooks.click(rowOf('textarea'));
+      ok(await posted(1) === '+rtl/textarea' && (await rows())['Textarea'] === 'on: 72 variants', `${where}: a tick is listed and queued`);
+      await hooks.click(rowOf('textarea'));
+      ok(await posted(1) === '-rtl/textarea' && (await rows())['Textarea'] === 'off: 72 variants', `${where}: unticked, it leaves the list and the queue`);
+      await hooks.click(rowOf('select'));
+      ok(await posted(0) === '' && (await rows())['Select'] === 'on: 36 variants · In file', `${where}: Ticking it again brings a built one back, with nothing to add`);
+      await hooks.click(rowOf('select'));
+      await posted(1);
+      ok((await rows())['Select'] === 'off: In this file. Update file leaves it as it is.', `${where}: unticked, a built one says it stays`);
+      ok(await line() === 'Right-to-left components: 2 of 12', `${where}: Components says how many (${await line()})`);
+      await goPlace(page, 'brand');
+      await hooks.click(q('language-arabic'));
+      ok(await page.evaluate(() => document.querySelector('[data-p3="language-off-stays"]')?.textContent) === 'The 2 components already in this file stay. Update file leaves them as they are.', `${where}: turning Arabic off says the built ones stay`);
+      await hooks.click(rowOf('textarea'));
+      await posted(1);
+      ok(await q('language-off-confirm').count() === 0 && (await rows())['Textarea'] === 'on: 72 variants', `${where}: a tick closes the open question, whose list it changes`);
+      await hooks.click(q('language-arabic'));
+      await hooks.click(q('language-off-confirm-go'));
+      ok(await posted(1) === '-rtl/text-field,rtl/password-field,rtl/textarea', `${where}: turning Arabic off takes the queue with it`);
+      ok(await q('rtl-set').count() === 0 && await q('language-rtl-left').textContent() === '2 right-to-left components are still in this file. Update file leaves them as they are.', `${where}: and says what is still in the file`);
+      // A run of Update file, left unanswered: a tick now would list a set the queue doesn't take.
+      await hooks.click(q('language-arabic'));
+      await updatesOpen(page);
+      await postMsg(page, { type: 'file-sets', present: ['button', 'rtl/text-field', 'rtl/select'], setUp: true, due: {}, queued: [] });
+      await tickTheme(page, { present: ['button', 'rtl/text-field', 'rtl/select'], setUp: true, due: {}, queued: [] });
+      await hooks.click(q('update-go'), WAIT);
+      await updatesClosed(page);
+      await page.waitForFunction(() => [...document.querySelectorAll('[data-p3="rtl-set"]')].every((n) => n.getAttribute('aria-disabled') === 'true' && n.title), null, { timeout: 5000 }).catch(() => {});
+      await posted(0);
+      await rowOf('textarea').focus();
+      await page.keyboard.press('Space');
+      const off = await page.evaluate(() => { const n = document.getElementById('p3-rtl-textarea'); return { rows: document.querySelectorAll('[data-p3="rtl-set"][aria-disabled="true"]').length, all: document.querySelector('[data-p3="rtl-all"]').disabled, title: n.title }; });
+      ok(off.rows === 12 && off.all && !!off.title && await posted(0) === '' && (await rows())['Textarea'] === 'off, held: 72 variants', `${where}: while a write runs every box waits, and says why (${JSON.stringify(off)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
 }
 // #5510 PR 7b: a brand with right-to-left components, in the plugin. The names (L7 A), the waiting line (Q-RC11 A) and what an
 // unlisted set says are typed here. Mutations by name: `componentCatalog` without `withRtl` → `lists`; `waits` left out of the
@@ -6279,7 +6370,7 @@ for (const typing of [false, true]) {
     await postMsg(page, F);
     await hooks.need(page, '[data-p3="update-theme-brand"]', WAIT);
     const lines = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((n) => n.textContent));
-    ok(JSON.stringify(lines) === JSON.stringify(['Adds Brand 3.', 'Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners and motion. Move them to another brand, then remove its mode in Clean up.']),
+    ok(JSON.stringify(lines) === JSON.stringify(['Adds Brand 3.', 'Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners, control heights and motion. Move them to another brand, then remove its mode in Clean up.']),
       `#4472 update: the Theme row names the brand it adds, the one it stops writing, and what its frames do (${JSON.stringify(lines)})`);
     ok(errors.length === 0, `#4472 plugin: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } catch (e) {
@@ -10613,6 +10704,12 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="lh-swap"][data-name="normal"]')?.value === '');
       }
     }
+    // #5279 (owner decision A): what a mode sets here that stays out of Figma, said where it is set. DRAFT words, typed here.
+    const left = () => page.evaluate(() => ['type-figma-sizes', 'type-figma-spacing'].map((k) => [...document.querySelectorAll(`[data-p3="${k}"]`)].map((e) => e.textContent)));
+    const SIZES = 'Figma uses Light’s heading sizes. Code uses this mode’s.', SPACING = 'Figma uses Light’s text spacing. Code uses this mode’s.';
+    const inDark = await left();
+    ok(JSON.stringify(inDark) === JSON.stringify([[SIZES, SIZES, SIZES], [SPACING, SPACING]]),
+      `#5279: previewing Dark, the display, title and eyebrow sizes and both text spacing lists say Figma uses Light's (${JSON.stringify(inDark)})`);
     // Dark: the same line height writes the same bytes as from Light (Q54).
     await pick(BODY_LH, 5);
     await close();
@@ -10620,6 +10717,7 @@ for (const host of ['web', 'figma']) {
     await pick(BODY_LH, -1);
     await close();
     await chooseMode(page, 'light');
+    ok(JSON.stringify(await left()) === '[[],[]]', '#5279: in Light, which Figma does use, neither line is drawn');
     // The extra small captions (Q809 A): caption sm on writes captionFloor 10, off unsets it; caption xs shows its
     // warning, then off.
     const isOn = (sel) => page.waitForFunction((x) => document.querySelector(x)?.getAttribute('aria-checked') === 'true', sel);
@@ -39020,7 +39118,7 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
     await page.waitForFunction(() => !document.querySelector('[data-p3="update-stop"]'), null, { timeout: 5000 }).catch(() => {});
     await settle(page);
     const wrote = await count('update-sets'), ended = await page.evaluate(() => ({ stop: !!document.querySelector('[data-p3="update-stop"]'), text: document.querySelector('[data-p3="update-drawer"]')?.textContent ?? '' }));
-    ok(again && wrote === 0 && !ended.stop && /Stopped at the update0 of 2 done/.test(ended.text) && !/Updating|updated/.test(ended.text), `${where}: #6014 stop: Stop pressed while the sets are checked again ends the run, writes nothing and says so (checked again ${again}, ${wrote} writes, still running ${ended.stop}; "${ended.text.slice(0, 160)}")`);
+    ok(again && wrote === 0 && !ended.stop && /Stopped after the check/.test(ended.text) && !/Stopped at/.test(ended.text) && !/Updating|updated/.test(ended.text), `${where}: #6014 stop: Stop pressed while the sets are checked again ends the run, writes nothing and says so (checked again ${again}, ${wrote} writes, still running ${ended.stop}; "${ended.text.slice(0, 160)}")`);
     await updatesClosed(page);
     // ── Clean up ──
     step = 'clean-up failed';
@@ -39090,6 +39188,107 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
   } finally { await ctx.close(); }
 }
 } // 6014
+
+if (runs('6758')) {
+console.log(`\n#6758 — a check that failed says why and what it leaves out, and the ticked sets stay in sight\n${'='.repeat(78)}`);
+// The host is played here in the order `main.ts` posts. EXPECTED is typed: the DRAFT words, and what the panel may post.
+// MUTATIONS, each failing by name: the line back under Components (`body.splice` dropped) → `line`; the left-out sets not named
+// → `line`; a ticked set drawn as in the run (`|| unchecked` dropped) → `rows`; counted with it (`if (!unchecked)`) → `count`.
+const DUE_6758 = { type: 'file-sets', present: ['button', 'tag', 'badge'], setUp: true, queued: [], due: Object.fromEntries(['button', 'tag', 'badge'].map((id) => [id, { state: 'due', reason: 'executor' }])) };
+for (const theme of ['light', 'dark']) for (const w of [1280, 380]) {
+  const where = `6758 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the check';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets', 'apply-theme'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    const until = (type, n = 1) => page.waitForFunction(([t, k]) => window.__q.filter((m) => m.type === t).length >= k, [type, n], { timeout: 5000 }).then(() => true, () => false);
+    await postMsg(page, DUE_6758);
+    await updatesOpen(page);
+    await postMsg(page, DUE_6758);
+    await until('update-check-request');
+    // Theme goes in too, so the run has something left to do; ticking it reads the file and asks the check again.
+    if ((await itemState(page, 'theme')) !== 'true') { const n = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-check-request').length); await hooks.click(itemToggle(page, 'theme'), WAIT); await postMsg(page, DUE_6758); await until('update-check-request', n + 1); }
+    await postMsg(page, { type: 'update-check', previewHash: '', missing: [], refused: [], sets: [], error: 'Figma closed the file.' });
+    await hooks.need(page, '[data-p3="update-check-error"]', WAIT);
+    // One set unticked by hand: it is held, and is not one the failed check left out.
+    await hooks.click(page.locator('[data-id="tag"] > [role="checkbox"]'), WAIT);
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6758-${w}-${theme}.png`) });
+    const seen = await page.evaluate(() => {
+      const err = document.querySelector('[data-p3="update-check-error"]'), rows = [...document.querySelectorAll('.p3-upd-qrow')];
+      const box = err.getBoundingClientRect(), body = document.querySelector('[data-p3="update-body"]').getBoundingClientRect();
+      return { text: err.textContent, first: rows.every((x) => err.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) && box.top >= body.top && box.bottom <= body.bottom,
+        rows: Object.fromEntries(rows.filter((x) => ['button', 'tag', 'badge'].includes(x.dataset.id)).map((x) => [x.dataset.id, [x.querySelector('[role="checkbox"]').getAttribute('aria-checked'), x.querySelector('[data-p3="update-held-line"]')?.textContent ?? null]])),
+        menu: !!document.querySelector('[data-id="button"] [data-p3="update-more"]'), count: document.querySelector('[data-p3="update-count-line"]')?.textContent ?? null };
+    });
+    ok(seen.text === 'Couldn’t check the sets: Figma closed the file. Left out of this update: Button and Badge. Close this and try again.' && seen.first,
+      `${where}: line: above every row and in view, the line says why the check failed and names the ticked sets left out (${JSON.stringify([seen.text, seen.first])})`);
+    ok(JSON.stringify(['button', 'tag', 'badge'].map((id) => seen.rows[id])) === JSON.stringify([['true', 'Not in this update · its check failed'], ['false', 'Prism3 update · Held · stays for a later update'], ['true', 'Not in this update · its check failed']]) && seen.menu,
+      `${where}: rows: each ticked set keeps its tick and its menu, and says it is left out (${JSON.stringify([seen.rows, seen.menu])})`);
+    const themeIn = (await itemState(page, 'theme')) === 'true';
+    ok(themeIn && /^Updating 1 of 1 changes$/.test(seen.count ?? ''), `${where}: count: the foot counts Theme alone, and promises no saved version (${JSON.stringify([themeIn, seen.count])})`);
+    // The run: Theme alone, and the sets it left out are listed on it.
+    step = 'the run';
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await until('apply-theme');
+    const run = await page.evaluate(() => ({ text: document.querySelector('[data-p3="update-drawer"]').textContent, wrote: window.__q.filter((m) => m.type === 'update-sets').length }));
+    ok(run.wrote === 0 && run.text.split('Not in this update · its check failed').length === 3, `${where}: run: the run lists both sets as left out, and sends none (${run.wrote} sent; "${run.text.slice(0, 260)}")`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at ${step} — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The check asked again after Theme, answered with an error, and with one set that can't be read any more. Avatar is queued to add.
+// MUTATIONS, each failing by name: the raw error as the run's end (`main.ts`) → `second check failed`; only the update's sets named
+// (`leftOutOf`) → the same; the unread set taken for a changed one (`recheckHolds` with no `unread`) → `one unread`.
+for (const w of [1280, 380]) for (const way of ['failed', 'one unread']) {
+  const where = `6758 figma light ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900 });
+  let step = 'the first check';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-check-request', 'update-sets', 'apply-theme'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    const count = (type) => page.evaluate((t) => window.__q.filter((m) => m.type === t).length, type);
+    const until = (type, n = 1) => page.waitForFunction(([t, k]) => window.__q.filter((m) => m.type === t).length >= k, [type, n], { timeout: 5000 }).then(() => true, () => false);
+    const file = { ...DUE_6758, queued: ['avatar'] };
+    const CHECK = (hash, defs, refused = []) => ({ type: 'update-check', previewHash: hash, missing: [], refused, sets: defs.map((def) => ({ def, hash: `h-${def}`, members: 4, update: 4, add: 0, drop: 0, handEdited: 0, edits: '', noBaseline: 0, blocked: false, upToDate: false })) });
+    await postMsg(page, file);
+    await updatesOpen(page);
+    await postMsg(page, file);
+    await until('update-check-request');
+    if ((await itemState(page, 'theme')) !== 'true') { const n = await count('update-check-request'); await hooks.click(itemToggle(page, 'theme'), WAIT); await postMsg(page, file); await until('update-check-request', n + 1); }
+    await postMsg(page, CHECK('H-1', ['button', 'tag', 'badge']));
+    // Fewer sets than were checked, so the run checks again.
+    await hooks.click(page.locator('[data-id="tag"] > [role="checkbox"]'), WAIT);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const asked = await count('update-check-request');
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await until('apply-theme');
+    await postMsg(page, { type: 'apply-result', ok: true, headline: 'ok', summary: 'ok', lines: [] });
+    step = 'the second check';
+    const again = await until('update-check-request', asked + 1);
+    if (way === 'failed') {
+      await postMsg(page, { type: 'update-check', previewHash: '', missing: [], refused: [], sets: [], error: 'TypeError: no answer.' });
+      await hooks.need(page, '[data-p3="update-receipt-sub"]', WAIT);
+      await settle(page);
+      await hooks.click(page.locator('[data-p3="update-drawer"] button', { hasText: /^Done$/ }), WAIT);
+      await updatesOpen(page).catch(() => {});
+      await postMsg(page, file);
+      await hooks.need(page, '[data-p3="update-stopped"]', WAIT);
+      const said = await page.evaluate(() => document.querySelector('[data-p3="update-stopped"]').textContent);
+      ok(again && (await count('update-sets')) === 0 && /Couldn’t check the sets: TypeError: no answer\. Left out of this update: Button, Badge and Avatar(?!, )/.test(said) && !/Close this and try again|\.\./.test(said),
+        `${where}: second check failed: the ended run says why, and names the ticked sets and the queued one it never reached ("${said.slice(0, 420)}")`);
+    } else {
+      await postMsg(page, CHECK('H-2', ['button'], [{ def: 'badge', reason: "It waits, because Prism3 couldn't read it (Error: in get_id: not now)" }]));
+      const sent = await until('update-sets');
+      const m = await page.evaluate(() => window.__q.find((x) => x.type === 'update-sets') ?? null);
+      ok(again && sent && m.previewHash === 'H-2' && JSON.stringify([...m.defs].sort()) === JSON.stringify(['badge', 'button']), `${where}: one unread: the update goes on under the second check's hash, for the plugin to leave Badge and name it (${JSON.stringify(m && [m.defs, m.previewHash])})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: ${way}: the case stopped at ${step} — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6758
 
 if (runs('6349')) {
 console.log(`\n#6349 — a running row in Updates keeps its set's name in whole words\n${'='.repeat(78)}`);
@@ -40397,6 +40596,7 @@ for (const place of ['drawer', 'rail']) {
     await hooks.need(page, '[data-p3="cp-opts-toggle"]', WAIT);
     step = 'the press';
     const T = '[data-p3="cp-opts-toggle"]';
+    await hooks.scrollIntoView(page.locator(T).first());   // the press is at a point, so the button has to be on screen
     const b = await page.locator(T).first().boundingBox();
     const was = await page.evaluate((q) => document.querySelector(q).getAttribute('aria-expanded'), T);
     await page.mouse.move(b.x + 20, b.y + b.height / 2);

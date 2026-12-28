@@ -66,7 +66,7 @@ Renaming and removing change nothing in a Figma file until Update file. See [Whe
 
 ## Add Arabic type
 
-Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files and the CSS hold them too: text under `lang="ar"` takes the Arabic type. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
+Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files and the CSS hold them too: text under `lang="ar"` takes the Arabic type. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#31cc7518 -->
 Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 
 Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
@@ -74,6 +74,19 @@ A medium label stops at 14px, because medium buttons and tabs use it. If you set
 Form components can have right-to-left versions in Figma too. [Design right-to-left pages](design-right-to-left.md) says how to add and use them.
 
 The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#1e6ae9bb -->
+
+## Give a mode its own density or type
+
+Dark, or an added brand, can have its own density, heading sizes, line height and letter spacing. Pick the mode in the preview header, then change the setting. Not all of them reach Figma:
+
+| Setting | In Figma |
+|---|---|
+| Density | Yes, for control heights. For Dark, set the frame's `size` and `control` modes to `dark`, as well as its `color` mode. For an added brand, the frame's `brand` mode is enough. <!-- src: packages/engine/emit-figma-dims.ts@"size: perDensity('size', sizeVarsFor)".."control: perDensity('control'" --> |
+| Heading sizes | No. In Dark, "Figma uses Light’s heading sizes. Code uses this mode’s." An added brand uses the main brand's. <!-- src: apps/studio/src/domains/type.ts@"figmaSizes: (whose: string)" --> |
+| Line height and letter spacing | No. In Dark, "Figma uses Light’s text spacing. Code uses this mode’s." An added brand uses the main brand's. <!-- src: apps/studio/src/domains/type.ts@"figmaSpacing: (whose: string)" --> |
+
+The token files and the CSS hold all of them. Studio says what stays behind under each setting. <!-- src: apps/studio/src/domains/type.ts@"const figmaTypeOf"#a9daca46 -->
+The run log also says it, once for each mode or brand, each time Update file writes the theme. <!-- src: apps/plugin/src/apply-summary.ts@"export const typeLeftBehindNotes".."Code keeps ${x.name}'s own"#fcba889e -->
 
 ## Read the preview
 

@@ -1,7 +1,0 @@
-## (2026-12-17) — Field message owns its hidden status prefix as three translatable props (#4003)
-
-**What changed.** Field message gains `errorPrefix`, `warningPrefix` and `successPrefix`, string props defaulting to "Error:", "Warning:" and "Success:". A code-only entry records the visually hidden text run that starts the caption at each non-default status, and the aria line and the implementation notes name the props. The default status has no prefix.
-
-**Why / what a diff cannot show.** The def's aria line already required the prefix ("announced even where the glyph is not"), but it lived only in that sentence: no prop, no part, no code-only entry, so nothing generated from the def could produce it and no gate could see it missing. Owner decision Q-4003 A (2026-12-17) settled the three words and that each is a prop default, so none is marked DRAFT. The arm in `test.ts` holds the words as literals from that decision, not a read of the def. Scope: this repo carries the def, not the proof-of-concept fields. Generating the prefix into the PoC's text and password fields, the parity arm that fails when a non-default status renders without it, and the Storybook accessibility assertion are the issue's steps 2 and 3 and live where those components do, so #4003 stays open for them.
-
-Three added optional props are a MINOR move of the component contract, so `COMPONENT_CONTRACT_VERSION` goes 5.4.0 to 5.5.0 and `component-contract.ts --accept` rewrote the baseline (`ENGINE_VERSION` stays the fold's).

@@ -340,7 +340,7 @@ export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
   let n = 0;
   for (const node of (set.parent as PanelParent | null | undefined)?.children as readonly PNode[] ?? []) {
     const tag = node.removed ? null : readSpecTag(node);
-    if (tag?.state === 'live' && tag.set === String(set.id ?? '') && (await rerecordPrint(node, SPEC_PANEL_NS, SPEC_PANEL_PRINT))) n++;
+    if (tag?.state === 'live' && tag.set === String(set.id ?? '') && (await rerecordPrint(node, SPEC_PANEL_NS, SPEC_PANEL_PRINT).catch(() => false))) n++;
   }
   return n;
 };

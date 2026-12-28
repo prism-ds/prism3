@@ -243,6 +243,7 @@ if (!only || only === 'alone') {
     ['high contrast added', [{ ...plain, modes: ['light', 'dark'] } as BrandInput, plain]],
     ['custom mode added', [plain, night]],
     ['custom mode removed', [night, plain]],
+    ['a mode takes its own density', [plain, { ...plain, modeLevers: { dark: { density: 'compact' } } } as BrandInput, plain]],
     ['gradients, then none', [examples.aurora, { ...structuredClone(examples.aurora), gradients: undefined }]],
     ['two brands, then one', [examples.prism3, one]],
     ['one brand, then two', [one, examples.prism3]],
@@ -286,6 +287,16 @@ if (!only || only === 'alone') {
       if (!theirsStay) over++; else if (await agrees(f, mineNow)) taken.push(`${t} of ${ticks}`); else notOurs++;
     }
     ok(!taken.length && over > 0 && notOurs > 0, `#6009 left alone/never taken: another window's colors, landing while this one writes the colors it had, are put back (${over}) or not in the stamp (${notOurs}), never stamped as this window's (${taken.join(', ') || 'none'})`);
+  }
+  // A mode a person made under a name Theme writes steps aside (#5279), and its values stay: this window knows them from the file.
+  {
+    const f = figmaLike([plain]);
+    await runApplyTheme(plain, f);
+    const size = f.collections.find((c: any) => c.name === 'size'), mode = size.addMode('dark');
+    const moved = !(await agrees(f, plain));
+    const compact = { ...plain, modeLevers: { dark: { density: 'compact' } } } as BrandInput;
+    const r = await runApplyTheme(compact, f, async (notes) => { notes.start(await readValues(f), true); });   // Replace: it knows what is there
+    ok(moved && r.guarded.ok && size.modes.find((m: any) => m.modeId === mode)?.name === 'dark-2' && await agrees(f, compact), `#6009 alone/a mode made by hand: it is asked about, and after Replace the next panel doesn't ask (${moved}, ${size.modes.map((m: any) => m.name).join()}, ${await agrees(f, compact)})`);
   }
   // A person's own collection under Theme's name, and their Rename: theirs is neither the brand's nor another window's.
   const f = figmaLike([plain]), own = f.createVariableCollection('color');

@@ -12,13 +12,18 @@
  * HOW IT REPAINTS: by store subscription only (`brand` and `mode`), keeping focus on the element that had it.
  */
 import type { ControlShape } from '@prism3/engine';
-import { currentMode, rebuild, subscribe } from '../state/store';
+import { currentMode, rebuild, setPage, subscribe } from '../state/store';
 import { editableInstead, isDerived } from '../state/verdict';
 import { brandControlShape, setControlShape } from '../state/shape-input';
 import { glyph, h, hook } from '../shell/dom';
 import { choice, keepFocus, leverBlock, leverOf } from '../ui/lever-kit';
 import { BUTTON_OPTIONS_COPY, densityLine } from './button-options';
 import { SHAPE_COPY } from './shape';
+import { TYPE_COPY } from './type';
+import { homeLine } from '../ui/home-line';
+import { arabic, rtlChosen, setLandOnLanguages } from '../state/languages-input';
+import { RTL_CHOICES_DATA } from '../state/rtl-choices-data';
+import { pageOfTab } from '../shell/pages';
 
 /** Everything a pointer or keyboard can operate, held in a derived mode. */
 const OPERABLE = 'button, input, select, [role="radio"], [role="slider"], [role="checkbox"], [tabindex]:not([tabindex="-1"])';
@@ -45,7 +50,12 @@ export const mountSharedOptions = (hostEl: HTMLElement, cleanups: (() => void)[]
       note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode), editableInstead(currentMode))));
       parts.push(note);
     }
-    parts.push(densityLine('shared-density'), b.el);
+    // #5510 (owner decision L5 A): the right-to-left components are set in Brand › Languages. The line shows while Arabic is off too.
+    const rtl = homeLine({
+      role: 'shared-rtl', label: leverOf('rtlComponents')?.label ?? '', value: arabic() ? `${rtlChosen().length} of ${RTL_CHOICES_DATA.length}` : TYPE_COPY.arabicOff, link: TYPE_COPY.arabicLink,
+      go: () => { setLandOnLanguages(true); setPage(pageOfTab('brand')); },
+    });
+    parts.push(densityLine('shared-density'), b.el, rtl);
     root.replaceChildren(...parts);
     if (derived) {
       for (const n of root.querySelectorAll<HTMLElement>(OPERABLE)) {

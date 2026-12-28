@@ -222,13 +222,14 @@ const planFor = (brand: string): WritePlan =>
 // `$collection: 'core'` and the two names have diverged. Every axis is keyed on the stem because that
 // is what this shell can find on disk, and the collection is read back off the loaded artifact — so a
 // future collection rename needs no edit here and cannot leave a stale literal behind.
-const FLOAT_AXES: { stem: string; modes: string[] | null }[] = [
+// `modes: 'any'` (#5279): the mode names are the brand's own (each mode with its own density), so they are read off the files.
+const FLOAT_AXES: { stem: string; modes: string[] | null | 'any' }[] = [
   { stem: 'core.dimension', modes: null },
   { stem: 'space', modes: null },
   { stem: 'radius', modes: ['Default', 'wireframe'] }, // per-mode only for a wireframe brand
-  { stem: 'size', modes: null },
+  { stem: 'size', modes: 'any' },
   { stem: 'icon', modes: null },
-  { stem: 'control', modes: null },
+  { stem: 'control', modes: 'any' },
   { stem: 'border-width', modes: null },
   { stem: 'focus', modes: null },
   { stem: 'opacity', modes: null },
@@ -241,10 +242,10 @@ const FLOAT_AXES: { stem: string; modes: string[] | null }[] = [
 /** The files backing one float axis, in mode order. A single-mode axis is `<stem>.json`; a
  *  multi-mode axis is `<stem>.<mode>.json` — except radius, which emits the single-file form when
  *  the brand hasn't opted into wireframe (docs/11 Pillar 1b), so BOTH shapes are probed. */
-const floatFiles = (brand: string, axis: { stem: string; modes: string[] | null }): string[] => {
+const floatFiles = (brand: string, axis: (typeof FLOAT_AXES)[number]): string[] => {
   const single = `${axis.stem}.json`;
   if (!axis.modes) return has(brand, single) ? [single] : [];
-  const perMode = axis.modes.map((m) => `${axis.stem}.${m}.json`).filter((f) => has(brand, f));
+  const perMode = (axis.modes === 'any' ? modesOnDisk(brand, axis.stem, ['Default', ...MODE_ORDER]) : axis.modes).map((m) => `${axis.stem}.${m}.json`).filter((f) => has(brand, f));
   if (perMode.length) return perMode;
   return has(brand, single) ? [single] : [];
 };

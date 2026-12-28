@@ -4,7 +4,8 @@
  *
  * IT SHOWS THE BRAND, NEVER THE TOOL. The ground is the brand's own page color, and the values are its light mode's,
  * whatever theme the panel wears and whichever of the brand's modes another page previews (owner, 2026-12-24). In a file
- * with several brands it is the brand being worked on.
+ * with several brands it is the brand being worked on. A drawn picture is marked a specimen (`SPECIMEN`), so a
+ * legibility check holds its words as the brand's, not the tool's; the line in its place is the tool's and is not.
  *
  * NEVER BLANK, AND NEVER SILENT. A drawn picture is one image to assistive technology, named for its set. One that can't
  * be drawn is a line of words saying so, in its place.
@@ -17,6 +18,7 @@ import { currentMode, lastGoodInput, rp, subscribe, theme } from '../state/store
 import { componentPictures, pictureModes } from '../state/component-pictures';
 import { h, hook } from '../shell/dom';
 import { treeOf } from './tree-of';
+import { SPECIMEN, specimen } from './sections/kit';
 
 /** A wide component is laid out no narrower than this before it is scaled down, so its words still wrap as words. */
 const LAID_OUT_AT_LEAST = 280;
@@ -69,10 +71,11 @@ const drawNow = (s: Stage): void => {
   if (html === null) {
     s.el.removeAttribute('role');
     s.el.removeAttribute('aria-label');
+    s.el.removeAttribute(SPECIMEN);
     s.el.replaceChildren(hook(h('p', 'p3-pic-none', PICTURE_COPY.none(s.name)), 'component-picture-none'));
     return;
   }
-  s.el.setAttribute('role', 'img');
+  specimen(s.el).setAttribute('role', 'img');
   s.el.setAttribute('aria-label', PICTURE_COPY.name(s.name));
   // The engine writes this markup and escapes every word in it (`picture-draw.ts`).
   s.el.innerHTML = html;

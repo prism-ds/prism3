@@ -32,7 +32,7 @@ import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
 import { brandMark, markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
 import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type WriteNotes } from './file-moved';
-import { beforeMoves, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
+import { beforeMoves, handModesOf, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { brandTooLarge } from './brand-size';
@@ -202,6 +202,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // reintroduce a chain without a change on this line.
       const mig = await beginMigration(host.variables);
       renameModes(moves);
+      // #5279: the modes a person made under a name written below, read now for the run log. Each writer steps its own aside.
+      const handModes = handModesOf(await host.variables.getLocalVariableCollectionsAsync(), preflightPlanOf(exec, names).modes ?? []);
       // THE BINDING TARGETS' COLLECTIONS (#1904): the ones the pre-flight checked, so every style, text-style and wash
       // binding below resolves where it looked. After the rename pre-pass, so each carries the name the writers find.
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
@@ -272,6 +274,12 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // #4472 (Q-AM1 A): and the brands `brand` still holds that this theme doesn't, a removed or renamed one's mode.
       const brandCol = cols.find((c) => c.name === brandPlan[0]?.name);
       const lb = brandCol ? staleModesOf(brandCol.modes, brandPlan[0]!.modes, ownedModeIds(brandCol)).map((m) => m.name) : [];
+      // #5279: and a mode `size` or `control` still holds after its density came off. Kept, at the heights it had.
+      const ld = ['size', 'control'].flatMap((name) => {
+        const col = cols.find((c) => c.name === name), plan = floatPlan.find((p) => p.name === name);
+        const modes = col && plan ? staleModesOf(col.modes, plan.modes, ownedModeIds(col)).map((m) => m.name) : [];
+        return modes.length ? [{ collection: name, modes }] : [];
+      });
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
       const as = await applyAnimationStylesPlan(plans.animationPlan, host, tick, bindIn);
@@ -306,7 +314,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // target still left these values with this brand.
       const held = notes.values();
       await stampHeld(host.root, markOf(input), held, tick);
-      return { held, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, styleRenames: [...sr, ...tr], modeMoves: moves };
+      return { held, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
     },
   );
   return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts };

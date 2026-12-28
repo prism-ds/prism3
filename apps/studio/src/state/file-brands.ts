@@ -47,7 +47,7 @@ export const BRANDS_IN_FIGMA = {
   /** The Theme row in Update file. `rest`: whether another added brand stays, so the file keeps its `brand` modes. */
   adds: (names: readonly string[]): string => `Adds ${names.join(', ')}.`,
   drops: (name: string, main: string, rest: boolean): string => (rest
-    ? `Stops writing ${name}. Frames set to it keep its colors and fonts, but can take ${main}’s weights, corners and motion. Move them to another brand, then remove its mode in Clean up.`
+    ? `Stops writing ${name}. Frames set to it keep its colors and fonts, but can take ${main}’s weights, corners, control heights and motion. Move them to another brand, then remove its mode in Clean up.`
     : `Stops writing ${name}. Frames set to it change to ${main}.`),
 } as const;
 

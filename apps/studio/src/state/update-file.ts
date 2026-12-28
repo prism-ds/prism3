@@ -308,9 +308,11 @@ export const sizesKey = (offer: readonly { readonly def: string; readonly sizes:
 
 /** #3421: the run's check again, before its update applies: each set must read as the person reviewed it, apart from a
  *  set reviewed as blocked only by Theme's variables and styles, which Theme has written since, so it reads otherwise
- *  now. That set's check is the one the apply echoes. */
-export const recheckHolds = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[]): boolean =>
+ *  now. That set's check is the one the apply echoes. #6758: one the check can't read now (`refused`) hasn't changed that
+ *  anybody can say: the apply leaves it as it is and names it with its reason, and the rest go on. */
+export const recheckHolds = (defs: readonly string[], reviewed: readonly CheckedSetView[], now: readonly CheckedSetView[], refused: readonly string[] = []): boolean =>
   defs.every((id) => {
+    if (refused.includes(id)) return true;
     const was = reviewed.find((c) => c.def === id);
     const is = now.find((c) => c.def === id);
     return !!was && !!is && (was.hash === is.hash || !!was.themeBlocked);
@@ -396,6 +398,11 @@ export type UpdateRun = {
 
 export const startUpdate = (steps: readonly StepKey[], sets: readonly string[], update: UpdateRun['update'] = null, holdCover = false): UpdateRun =>
   ({ steps: [...steps], sets: [...sets], update, ...(holdCover ? { holdCover: true as const } : {}), results: [], stopping: false, done: steps.length === 0 });
+
+/** #6758: what a run that ends on the step it is on leaves undone, as a person reads it: that step's sets, and each step after it.
+ *  The sets it was to add are named, unless they were added first (`setsFirst`). */
+export const leftOutOf = (r: UpdateRun, nameOf: (id: string) => string): string[] =>
+  r.steps.slice(r.results.length).flatMap((k) => (k === 'update' ? (r.update?.defs ?? []).map(nameOf) : k === 'sets' ? r.sets.map(nameOf) : [STEP_TITLE[k]]));
 
 /** The step running, or null once the run is done. */
 export const stepOf = (r: UpdateRun): StepKey | null => (r.done ? null : r.steps[r.results.length] ?? null);
@@ -587,7 +594,12 @@ export const UPDATE_COPY = {
   checkReading: 'Reading this file…',
   checkedOf: (done: number, total: number): string => `Checked ${done} of ${plural(total)}`,
   checkingSet: 'Checking…',
-  checkError: 'Couldn’t check the sets. Close this and try again.',
+  /** #6758, DRAFT: the check failed as a whole. `why` is the host's words, `out` what is ticked and this run leaves out. `ended`:
+   *  said of a run that has ended, which has nothing to close, and whose reader puts the last period. */
+  checkError: (why: string, out: readonly string[], ended = false): string =>
+    [`Couldn’t check the sets: ${why.replace(/[.\s]+$/, '')}`, ...(out.length ? [`Left out of this update: ${andList(out)}`] : []), ...(ended ? [] : ['Close this and try again.'])].join('. '),
+  /** #6758, DRAFT: the second line of a ticked row such a run leaves out. */
+  notChecked: 'Not in this update · its check failed',
   /** #3421 (DRAFT, Q3421.1): a set only Theme's variables and styles block, with Theme ticked. */
   afterTheme: 'Updated after Theme — Theme writes the variables and styles it binds first',
   /** #5252 (the owner's option D, 2026-12-11; the words as mocked in "Option D: grouped"): the Queue's subgroup for the sets
@@ -921,6 +933,10 @@ export const blockedWhy = (line: string, nameOf: (id: string) => string = (id) =
     return { why: `${m[1]} variants share one name, ${m[2]}.`, next: 'Rename or remove the extra one in Figma.' };
   if (/^the variants disagree on the axis list/.test(line))
     return { why: 'its variants don’t all have the same properties.', next: 'Fix the variant names in Figma.' };
+  // #6758: List item, Banner, or a set Prism3 couldn't read, waits. The plugin words these for a person (`item-edits.ts`,
+  // `update-plan.ts`), with what clears it after, so they are said as they come.
+  if ((m = line.replace("Prism3 couldn't", 'Prism3 couldn’t').match(/^It (waits(?:,| for )[\s\S]+?)(?:\. ((?:Reset|Copy) [\s\S]+))?$/)))
+    return { why: `it ${m[1]}.`, next: m[2] ? `${m[2]}.` : null };
   // DRAFT (D3721.1 b: the decision is the owner's, these words are not yet): Report a problem is the control's own name.
   return { why: 'the check gave a reason Studio doesn’t recognize.', next: 'Report it with Report a problem.' };
 };

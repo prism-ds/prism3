@@ -1,5 +1,6 @@
 /**
- * The Languages writes (#5510, PR 11a): Arabic on and off, and its font, on the working brand's `typography.scripts`.
+ * The Languages writes (#5510, PR 11a): Arabic on and off, and its font, on the working brand's `typography.scripts`; and the
+ * components it lists right to left, `rtlComponents` (PR 11b).
  * No DOM, so a Node test can import it.
  *
  * On writes the font and nothing else. Changing the font keeps the brand's own Arabic sizes, line heights and weights,
@@ -11,6 +12,7 @@
 import type { BrandInput, Theme } from '@prism3/engine';
 import { brandState, getPath, setPath } from './store';
 import { commitAtomic } from './name-refs';
+import { RTL_CHOICES_DATA } from './rtl-choices-data';
 
 type ScriptInput = NonNullable<NonNullable<NonNullable<BrandInput['typography']>['scripts']>['arabic']>;
 
@@ -28,8 +30,31 @@ export const arabicOwn = (): { sizes: number; lineHeights: number; weights: numb
   return { sizes: Object.values(a?.sizes ?? {}).reduce((t, g) => t + n(g), 0), lineHeights: n(a?.lineHeights), weights: n(a?.weights) };
 };
 
-/** The components the brand lists to mirror (`rtlComponents`, #5877; chosen in `design.md` until PR 11b), or none. */
+/** One component a brand may list right to left: its id, its name, its set's variants, and the others that set brings. */
+export type RtlChoice = { readonly id: string; readonly name: string; readonly variants: number; readonly brings: readonly string[] };
+
+/** The components the brand lists to mirror (`rtlComponents`, #5877), or none. */
 export const rtlListed = (): readonly string[] => (getPath(brandState, 'rtlComponents') as readonly string[] | undefined) ?? [];
+
+/** The ones it gets: those it lists and the ones they bring, in the list's order, each with the names of the listed ones that
+ *  need it. A held one stays while its holder is listed, whether or not it is listed itself. */
+export const rtlChosen = (): { readonly choice: RtlChoice; readonly heldBy: readonly string[] }[] => {
+  const on = rtlListed(), holders = RTL_CHOICES_DATA.filter((c) => on.includes(c.id));
+  return RTL_CHOICES_DATA.map((choice) => ({ choice, heldBy: holders.filter((h) => h.brings.includes(choice.id)).map((h) => h.name) }))
+    .filter(({ choice, heldBy }) => heldBy.length || on.includes(choice.id));
+};
+
+/** List `ids` as well, or take them off. Only what is ticked is stored, and an empty list is no setting at all. */
+export const setRtlListed = (ids: readonly string[], on: boolean): string | null => {
+  const was = rtlListed(), next = on ? [...was, ...ids.filter((id) => !was.includes(id))] : was.filter((id) => !ids.includes(id));
+  return next.length === was.length ? null : commitAtomic((b) => setPath(b, 'rtlComponents', next.length ? next : undefined));
+};
+
+/** What Select all lists: every component not listed yet, but for those another one brings. */
+export const rtlSelectAll = (): string[] => {
+  const brought = new Set(RTL_CHOICES_DATA.flatMap((c) => c.brings)), on = rtlListed();
+  return RTL_CHOICES_DATA.map((c) => c.id).filter((id) => !brought.has(id) && !on.includes(id));
+};
 
 /** Turn Arabic on with its starting font. Nothing is written while it is on already. */
 export const setArabicOn = (): string | null => (arabic() ? null : commitAtomic((b) => setPath(b, PATH, { font: ARABIC_FONT })));

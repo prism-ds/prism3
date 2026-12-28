@@ -32,7 +32,7 @@
  * reports the nodes as present. The facts here are authored fixtures — the executor's own collection of
  * them is gated against real host state in `test-write-components.ts`.
  */
-import { applyHeadline, APPLY_FAILED_HEADLINE, conflictHeadline, componentHeadline, staleNote, missesLine, refsNote, refsItems, partialWriteHeadline, partialWriteNote, partialWriteItem, fromClauses, motionReplacedItem, darkTypeNote } from './src/apply-summary';
+import { applyHeadline, APPLY_FAILED_HEADLINE, conflictHeadline, componentHeadline, staleNote, missesLine, refsNote, refsItems, partialWriteHeadline, partialWriteNote, partialWriteItem, fromClauses, motionReplacedItem, darkTypeNote, typeLeftBehindNotes } from './src/apply-summary';
 import type { PartialWriteFacts } from './src/apply-summary';
 import { fieldStyleNote, searchFieldStyleNote } from './src/field-style-note';
 import { tagStyleNote } from './src/tag-style-note';
@@ -321,6 +321,12 @@ ok(motionReplacedItem(0) === '', `#2412: nothing replaced, no clause (${JSON.str
 // Wording DRAFT, typed here. `test-prune-main.ts` holds main.ts's own Apply Theme to it.
 ok(darkTypeNote(true) === "Dark uses Light's type in Figma. Code keeps Dark's own type.", `#5642: a Dark with its own type is said in one plain line (${darkTypeNote(true)})`);
 ok(darkTypeNote(false) === '', `#5642: a Dark with Light's type adds no line (${JSON.stringify(darkTypeNote(false))})`);
+// #5279 (owner decision A): what a mode or brand sets that stays out of Figma, one plain line each. DRAFT words, typed here.
+{
+  const said = typeLeftBehindNotes([{ name: 'Dark', shows: 'Light', sizes: true, spacing: true }, { name: 'harbor', shows: 'prism3', sizes: true, spacing: false }, { name: 'dune', shows: 'prism3', sizes: false, spacing: true }]);
+  ok(JSON.stringify(said) === JSON.stringify(["Dark uses Light's heading sizes and text spacing in Figma. Code keeps Dark's own.", "harbor uses prism3's heading sizes in Figma. Code keeps harbor's own.", "dune uses prism3's text spacing in Figma. Code keeps dune's own."]) && typeLeftBehindNotes([]).length === 0,
+    `#5279: each mode or brand whose type stays behind gets a line naming what (${JSON.stringify(said)})`);
+}
 
 // ---- #2695 (Q333, taking Q16 A): the field style notice, the proposal's draft verbatim ------------------
 // Apply writes variables only, so a field style switch is said and pointed at Update. Literals typed here.

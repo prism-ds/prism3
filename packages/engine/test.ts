@@ -46,7 +46,7 @@ import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } f
 import { brandMaterializer, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { getComponent } from './mcp-components';
 import { buildIdentity } from './build-identity';
-import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
+import { buildFigmaColor, buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles, buildFigmaDims, buildFigmaLayout, buildFigmaMotion, buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles, fontStyleName, darkHasOwnType, typeLeftBehind, figName, parseColor, figmaArtifacts, COLOR_MODES, FONT_FLUID_MODES, LAYOUT_MODES } from './emit-figma';
 import { applyBrandLayer } from './emit-figma-brand';
 import type { FigmaCollectionFile } from './emit-figma';
 import { buildAnimationStylesPlan, formerAnimationStyleName } from './figma-animation-styles';
@@ -72,7 +72,7 @@ import {
 import { buildContract, corpus as contractCorpus, pathsOf, MINIMAL_BRAND, MINIMAL_COMPACT_BRAND, readBaseline } from './token-contract';
 import { scoreConsumption, scoreContractCompliance, tokenPaths, normalizeRef, isPrimitiveRef, PRIMITIVE_TIER, PRIMITIVE_GROUPS } from './eval';
 import { runEval, buildPrompt, extractRefs, extractPairs, SAMPLE_TASKS } from './eval-run';
-import { aliasRows, colorAliasesJs, colorAliasesChunks, verifyJs, floatCollections, fontCollections, motionCollections, passJs, passOrder, passPayloads, colorCreateChunks, colorIndivisibleUnit, pruneReport, registerFigmaTree } from './materialise-to-figma';
+import { aliasRows, colorAliasesJs, colorAliasesChunks, verifyJs, floatCollections, fontCollections, motionCollections, passJs, passOrder, passPayloads, colorCreateChunks, colorIndivisibleUnit, pruneReport, registerFigmaTree, variablePlans } from './materialise-to-figma';
 import { figmaLayered, buildWritePlan, buildFloatWritePlan, buildStylesPlan, gradientTransformFor, buildFontVarPlan, buildMotionVarPlan, buildTextStylePlan, fontVarPlanFrom, stylesPlanFromFiles, textStylePlanFromFiles } from './write-plan';
 import { verifyReadback, verifyFloatReadback, verifyTypographyReadback, ReadbackSnapshot } from './read-back';
 import { tailOf } from './figma-names';
@@ -4965,7 +4965,7 @@ it03: {
         const got = Object.keys(size[rung]).filter((k) => !k.startsWith('$')).sort().join(',');
         if (got !== want) extra.push(`${id} size.${rung}: {${got}}`);
       }
-      const figmaSize = buildFigmaDims(th).size;
+      const figmaSize = buildFigmaDims(th).size[0];
       for (const v of (figmaSize?.variables ?? []) as any[])
         if (!/\/(height|min-height)$/.test(v.name)) extra.push(`${id} Figma size variable ${v.name}`);
     }
@@ -8934,6 +8934,68 @@ arm: {
   ok(coreModes(both) === 'Default', `#5642(c) a custom mode with its own family gives core no mode, and nor does Dark beside it (${coreModes(both)})`);
   ok(!darkHasOwnType(brandTheme(base)) && !darkHasOwnType(brandTheme({ ...base, modeLevers: { dark: { families: { display: 'Inter' }, radius: 0.5 } } } as unknown as BrandInput)),
     "#5642(c) control: Dark with Light's own family, or only its own radius, has no type of its own");
+}
+
+// A MODE'S OWN DENSITY REACHES FIGMA; ITS HEADING SIZES AND TEXT SPACING DON'T, AND PRISM3 SAYS SO (#5279, owner decision
+// A, 2026-12-27). Expected values are typed here, or read from the same brand compiled alone at the mode's density, which
+// never touches the per-mode path (docs/34).
+// Mutations, each by name: `size` or `control` given only its Default mode → #5279(a); `inMode` handing the base leaf back →
+// #5279(a), (b); `label-inset` read off its leaf → #5279(b); the two groups left out of `figmaLayered` → #5279(c); every
+// lever mode made a density mode → #5279(d); `typeLeftBehind` dropping a lever → #5279(e); the paste path reading
+// `size` as one file → #5279(f).
+{
+  const base = { id: 'home', root: 'home', modes: ['light', 'dark', 'hc-light', 'hc-dark'], primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 }, typography: { families: { display: 'Inter', body: 'Inter' } } };
+  const make = (extra: Record<string, unknown>): Theme => brandTheme({ ...base, ...extra } as unknown as BrandInput);
+  const files = (t: Theme): Map<string, string> => new Map(figmaArtifacts(t).artifacts.map((a) => [a.path, a.content]));
+  type Row = { name: string; value: number; alias: { name: string } | null; description: string };
+  const rows = (t: Theme, path: string): Map<string, Row> => new Map((JSON.parse(files(t).get(path)!).variables as Row[]).map((r) => [r.name.slice('home/'.length), r]));
+  const alone = (density: string): Row[] => [...rows(make({ density }), 'size.json').entries(), ...rows(make({ density }), 'control.json').entries()].map(([name, r]) => ({ ...r, name }));
+  const sized = { dark: { density: 'compact' } };
+  const dark = make({ modeLevers: sized });
+
+  // (a) Dark's own density is a mode of `size` and `control`, at its own heights, on the same aliases a compact brand has.
+  const names = [...files(dark).keys()].filter((f) => /^(size|control)\./.test(f)).sort();
+  ok(names.join() === 'control.Default.json,control.dark.json,size.Default.json,size.dark.json', `#5279(a) Dark's own density gives size and control a dark mode, and nothing for high contrast (${names.join()})`);
+  const sd = names.length === 4 ? rows(dark, 'size.dark.json') : new Map<string, Row>(), s0 = names.length === 4 ? rows(dark, 'size.Default.json') : new Map<string, Row>();
+  ok(['sm', 'md', 'lg'].map((r) => `${s0.get(`size/${r}/height`)?.value}→${sd.get(`size/${r}/height`)?.value}`).join() === '36→28,44→36,56→44' && sd.get('size/md/height')?.alias?.name === 'home/core/dimension/36',
+    `#5279(a) comfortable to compact: 36→28, 44→36, 56→44, on the dimension variables (${JSON.stringify([sd.get('size/md/height')?.value, sd.get('size/md/height')?.alias])})`);
+  ok(sd.get('size/md/height')?.description === 'Control row height — 44px; 36px in dark', `#5279(a) the one description names both heights (${sd.get('size/md/height')?.description})`);
+
+  // (b) Every value in the mode is what the same brand holds at that density: heights, the switch, the dot, the label inset.
+  for (const density of ['compact', 'spacious']) {
+    const t = make({ modeLevers: { dark: { density } } }), f = files(t);
+    const got = new Map(f.has('size.dark.json') ? [...rows(t, 'size.dark.json'), ...rows(t, 'control.dark.json')] : []);
+    const want = alone(density), off = want.filter((w) => got.get(w.name)?.value !== w.value).map((w) => `${w.name} ${got.get(w.name)?.value} not ${w.value}`);
+    ok(want.length > 40 && !off.length, `#5279(b) Dark at ${density}: all ${want.length} size and control values are a ${density} brand's own (off: ${JSON.stringify(off.slice(0, 3))})`);
+  }
+
+  // (c) An added brand's density goes through `brand`, and its internal modes are named nowhere.
+  const two = make({ customModes: [{ name: 'harbor', base: 'light' }], modeLevers: { harbor: { density: 'spacious' } } });
+  const tf = files(two), hb = rows(two, 'brand.harbor.json'), hm = rows(two, 'brand.home.json');
+  ok(!!tf.get('size.json') && !!tf.get('control.json') && hm.get('brand/size/md/height')?.value === 44 && hb.get('brand/size/md/height')?.value === 56 && rows(two, 'size.json').get('size/md/height')?.alias?.name === 'home/brand/size/md/height',
+    `#5279(c) an added brand's density: size keeps one mode and follows brand, 44 for the file's own and 56 for harbor (${JSON.stringify([hm.get('brand/size/md/height')?.value, hb.get('brand/size/md/height')?.value])})`);
+  const spacious = new Map(alone('spacious').map((r) => [r.name, r.value])), comfy = new Map(alone('comfortable').map((r) => [r.name, r.value]));
+  const lost = [...spacious].filter(([n, px]) => px !== comfy.get(n) && hb.get(`brand/${n}`)?.value !== px).map(([n]) => n);
+  ok(!lost.length && !/harbor-/.test([...tf].filter(([p]) => /^(size|control|brand)\./.test(p)).map(([, c]) => c).join()), `#5279(c) every size and control value a spacious brand changes is harbor's in brand, and no internal mode is named (lost: ${JSON.stringify(lost.slice(0, 3))})`);
+
+  // (d) No density of its own, no change: each other lever leaves both files byte for byte as they were.
+  const plain = files(make({}));
+  for (const [what, lever] of Object.entries({ radius: { radius: 2 }, tempo: { tempo: 'relaxed' }, 'the brand\'s own density': { density: 'comfortable' }, 'heading sizes': { typeSizes: { display: { sm: 40 } } }, 'line height': { lineHeights: { normal: 'relaxed' } } })) {
+    const f = files(make({ modeLevers: { dark: lever } }));
+    ok(f.get('size.json') === plain.get('size.json') && f.get('control.json') === plain.get('control.json') && !!plain.get('control.json'), `#5279(d) Dark with only ${what}: size and control are byte for byte what they were`);
+  }
+
+  // (e) What stays behind is named: Dark by its own word, an added brand by its name, each with what it sets.
+  const left = (levers: Record<string, unknown>, more: Record<string, unknown> = {}): string => typeLeftBehind(make({ modeLevers: levers, ...more })).map((x) => `${x.name}<${x.shows}:${x.sizes ? 'sizes' : ''}${x.spacing ? 'spacing' : ''}`).join();
+  const HARBOR = { customModes: [{ name: 'harbor', base: 'light' }] };
+  const said = [left({ dark: { typeSizes: { display: { sm: 40 } } } }), left({ dark: { lineHeights: { normal: 'relaxed' } } }), left({ dark: { letterSpacings: { normal: 'wide' } } }), left({ harbor: { typeSizes: { display: { sm: 40 } }, letterSpacings: { normal: 'wide' } } }, HARBOR), left({ dark: { density: 'compact', radius: 2 } })];
+  ok(JSON.stringify(said) === JSON.stringify(['Dark<Light:sizes', 'Dark<Light:spacing', 'Dark<Light:spacing', 'harbor<home:sizesspacing', '']), `#5279(e) heading sizes and text spacing are named as staying behind, and density is not (${JSON.stringify(said)})`);
+
+  // (f) The paste path reads the same modes off the files as Apply Theme's plan.
+  registerFigmaTree('mem-5279', figmaArtifacts(dark).artifacts);
+  const modesOf = (ps: readonly { name: string; modes: string[] }[]): string => ps.filter((p) => p.name === 'size' || p.name === 'control').map((p) => `${p.name}:${p.modes.join('+')}`).join();
+  const pasted = modesOf(variablePlans('mem-5279').floats);
+  ok(pasted === 'size:Default+dark,control:Default+dark' && modesOf(buildFloatWritePlan(dark)) === pasted, `#5279(f) Apply Theme and the paste path both write size and control in Default and dark (${pasted})`);
 }
 
 // EVERY ADDED MODE IS A BRAND (#5642, owner decision Q1 A, docs/47 §4.6). A custom mode with no `brand` record resolves as
@@ -19383,7 +19445,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     dimension: dims.dimension.variables.length,
     space: dims.space.variables.length,
     radius: dims.radius[0].variables.length,
-    size: dims.size.variables.length,
+    size: dims.size[0].variables.length,
     'border-width': dims.borderWidth.variables.length,
     focus: dims.focus.variables.length,
     opacity: dims.opacity.variables.length,
@@ -19397,7 +19459,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   // to the pre-1b world for a non-wireframe brand like Ref Legacy. The `dimension` primitives are the exception
   // by design (#2602): they live in `core` and carry NO scope, asserted with the rest of `core` in (14)'s
   // primitive arm; here they are held to the literal `[]` so a rescoped primitive fails in this block too.
-  const allDimColls = [dims.dimension, dims.space, dims.radius[0], dims.size, dims.borderWidth, dims.focus, dims.opacity];
+  const allDimColls = [dims.dimension, dims.space, dims.radius[0], dims.size[0], dims.borderWidth, dims.focus, dims.opacity];
   const badType: string[] = [], badScope: string[] = [];
   for (const c of allDimColls) for (const v of c.variables) {
     if (v.resolvedType !== 'FLOAT') badType.push(`${c.$collection}:${v.name}`);
@@ -19453,7 +19515,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
   // GAP + aliases space. Verifies the component tier composes the shared
   // primitives correctly.
   const sizeBad: string[] = [];
-  for (const v of dims.size.variables) {
+  for (const v of dims.size[0].variables) {
     const isHeight = v.name.endsWith('/height');
     const isPadding = v.name.includes('/padding-');
     if (isHeight) {
@@ -19478,7 +19540,7 @@ const REF_LEGACY_KNOWN_SCOPE_DIVERGENCES: { name: string; nb: string[]; engine: 
     height: 'WIDTH_HEIGHT', width: 'WIDTH_HEIGHT', dot: 'WIDTH_HEIGHT', 'line-box': 'WIDTH_HEIGHT', track: 'WIDTH_HEIGHT', thumb: 'WIDTH_HEIGHT',
     inset: 'GAP', 'label-inset': 'GAP', radius: 'CORNER_RADIUS',
   };
-  const controlFields = dims.control.variables.map((v) => ({ name: v.name, field: v.name.split('/').at(-1)!, scopes: v.scopes.join(',') }));
+  const controlFields = dims.control[0].variables.map((v) => ({ name: v.name, field: v.name.split('/').at(-1)!, scopes: v.scopes.join(',') }));
   const controlBad = controlFields.filter((v) => CONTROL_SCOPE[v.field] !== v.scopes).map((v) => `${v.name}=${v.scopes}`);
   const controlUnseen = Object.keys(CONTROL_SCOPE).filter((f) => !controlFields.some((v) => v.field === f));
   ok(controlBad.length === 0 && controlUnseen.length === 0,
@@ -20696,7 +20758,7 @@ arm: {
     return RUNGS.map((r) => ({ rung: r, height: pxOfValue(tree, cs[r].height.$value), dot: pxOfValue(tree, cs[r].dot.$value), leaf: cs[r].dot }));
   };
   const figmaDots = (theme: Theme): number[] => RUNGS.map((r) =>
-    buildFigmaDims(theme).control.variables.find((v: any) => v.name.endsWith(`control/size/${r}/dot`))?.value ?? NaN);
+    buildFigmaDims(theme).control[0].variables.find((v: any) => v.name.endsWith(`control/size/${r}/dot`))?.value ?? NaN);
   const seedInput = (): BrandInput => parseDesignMd(readFileSync(resolve(HERE, './examples/ref-legacy-redesign.design.md'), 'utf8')).input as BrandInput;
 
   // G1 — the reference brand: 10/14/16, the owner's 14 at medium. Small was 12 until #6677, touching the ring.
@@ -20804,7 +20866,7 @@ arm: {
   // held it, so `emit-figma-dims` dropping `dotShare` passed every live gate. Hand-written lines, read off the emitted
   // Figma control collection: the reference brand's three, and a default brand's half-the-box line.
   const figmaDotLines = (theme: Theme): string[] => RUNGS.map((r) =>
-    buildFigmaDims(theme).control.variables.find((v: any) => v.name.endsWith(`control/size/${r}/dot`))?.description ?? '');
+    buildFigmaDims(theme).control[0].variables.find((v: any) => v.name.endsWith(`control/size/${r}/dot`))?.description ?? '');
   for (const [id, theme] of refs) {
     if (!theme) continue;
     const got = figmaDotLines(theme);
@@ -20983,7 +21045,7 @@ arm: {
 
     // (c) DIMS aliases — cross-collection resolution within the 7 emitted collections.
     const dimNames = new Set<string>();
-    const allDimColls = [dims.dimension, dims.space, dims.radius[0], dims.size, dims.borderWidth, dims.focus, dims.opacity];
+    const allDimColls = [dims.dimension, dims.space, dims.radius[0], dims.size[0], dims.borderWidth, dims.focus, dims.opacity];
     for (const c of allDimColls) for (const v of c.variables) dimNames.add(v.name);
     const dimsAliasBad: string[] = [];
     for (const c of allDimColls) for (const v of c.variables) {
@@ -22274,7 +22336,7 @@ arm: {
     { tag: 'color', vars: color.flatMap((c) => c.variables) },
     { tag: 'space', vars: dims.space.variables },
     { tag: 'radius', vars: dims.radius.flatMap((c) => c.variables) },
-    { tag: 'size', vars: dims.size.variables },
+    { tag: 'size', vars: dims.size[0].variables },
     { tag: 'border-width', vars: dims.borderWidth.variables },
     { tag: 'focus', vars: dims.focus.variables },
     { tag: 'opacity', vars: dims.opacity.variables },
@@ -46977,7 +47039,7 @@ arm: {
     'namespace-and-core-tier-1097': '0.27.0',
     'brand-roots-1283': '0.50.0',
     'color-one-collection-1148': '0.30.0',
-    'link-rest-brand-twins-4165': '{{ENGINE_VERSION}}',
+    'link-rest-brand-twins-4165': '0.241.0',
   };
   ok(MATERIALIZATION_RENAMES.map((r) => r.id).join(' | ') === 'namespace-and-core-tier-1097 | brand-roots-1283 | color-one-collection-1148 | link-rest-brand-twins-4165'
       && MATERIALIZATION_RENAMES.every((r) => r.since === EXPECTED_SINCE[r.id] && (MATERIALIZATION_RENAME_WHY[r.id]?.length ?? 0) > 120)
