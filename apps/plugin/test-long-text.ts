@@ -55,6 +55,10 @@ const few = (xs: readonly string[]): string => (xs.length ? `${xs.length}: ${xs.
   const read = (inside: 'hug' | 'fill', w: number): string => { const l = lay(box('group', 'column', 'fixed', 8, [row(355, inside, 'fill')]), w), t = at(l, 'label'), s = spills(l)[0]; return `${t.w}x${t.h}${s ? ` spills ${s.split(' by ')[1]}` : ''}`; };
   const now = [320, 480, 200].map((w) => read('hug', w)).join(', '), fill = [320, 480, 200, 480].map((w) => read('fill', w)).join(', ');
   ok(hugs(row(51, 'hug', 'hug')) === 83 && hugs(row(355, 'hug', 'hug')) === 387, `model/alone: a row hugs a short label at 83 and a long one at 387, as Figma did (${hugs(row(51, 'hug', 'hug'))}, ${hugs(row(355, 'hug', 'hug'))})`);
+  // The script's own groups were set 20 tall (#6828): they stayed 20 while the label wrapped to 30 and 45.
+  const set = (w: number): string => { const l = lay({ ...box('group', 'column', 'fixed', 8, [row(355, 'fill', 'fill')]), tall: true, h: 20 }, w); return `${l.h} ${at(l, 'label').h} ${spills(l).join()}`; };
+  const grown = lay(box('group', 'column', 'fixed', 8, [row(355, 'fill', 'fill')]), 200).h;
+  ok(set(320) === '20 30 group/row/content/stack/label by 10 down' && set(200) === '20 45 group/row/content/stack/label by 25 down' && grown === 45, `model/height: a group set 20 tall stays 20 and its label runs out of its foot, as Figma did; one that hugs is 45 tall at 200 (${set(320)}; ${set(200)}; ${grown})`);
   ok(now === '355x15 spills 67, 355x15, 355x15 spills 187', `model/hugging inside: a filled row spills 67 at 320 and 187 at 200, as Figma did (${now})`);
   ok(fill === '288x30, 448x15, 168x45, 448x15', `model/filled inside: 288x30, 448x15 and 168x45, and the same again at 480, as Figma did (${fill})`);
 }

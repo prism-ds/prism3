@@ -34,9 +34,8 @@
  *
  * The arrow is a component-owned glyph (`component-glyphs.ts`, `tooltip-arrow-*`), built at a literal 8px (`glyphPx`),
  * an 8px base and a 4px tip. A vector part is square, so the far half of the arrow's 8px box is clear. The max width,
- * 240px, has no Figma projection: `wrap: 'hug'` (the field label's max-width wrap) requires the text's parent to be
- * the root, and the label sits inside the padded bubble. So Figma's bubble hugs its label on one line, and the wrap at
- * 240px is code (`codeOnly`). That is OWNER DECISION OD-TB1 A, decided (owner, 2026-11-19). The offset from
+ * 240px, is the bubble's (`maxWidth`), so its label wraps at 240 less the padding in Figma as in code (#6199). It was code
+ * only, and Figma's bubble one line (OD-TB1 A, 2026-11-19), while `wrap: 'hug'` couldn't reach a padded box. The offset from
  * the trigger, `space.100` to the arrow's tip, is code: Figma has no trigger.
  */
 import { ComponentDef } from '../component-schema';
@@ -116,12 +115,14 @@ export const tooltip: ComponentDef = {
         radius: 'radius',
         layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         padding: { block: 'pad-y', inlineLabel: 'pad-x' },
+        maxWidth: 240,
         children: ['label'],
-        note: 'The inverse surface behind the text, with rounded corners and no shadow.',
+        note: 'The inverse surface behind the text, with rounded corners and no shadow. As wide as the text, up to 240px.',
       },
       label: {
         kind: 'text',
         type: 'type',
+        wrap: 'hug',
         note: 'The text. It wraps at the maximum width and never truncates.',
       },
       topGlyph: {

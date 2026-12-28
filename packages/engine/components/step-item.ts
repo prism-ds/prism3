@@ -121,7 +121,9 @@ export const stepItem: ComponentDef = {
         children: ['rail', 'label', 'link', 'connectorCell'],
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'size.{size}.gap',
-        note: 'The step: a row that hugs its disc, its name and, across a horizontal row, the line to the next step. No padding and no fill.',
+        // As wide as its content across. Down, built at 320 and filled, so a long name wraps at the width it has (#6199).
+        builtSize: { axis: 'orientation', widths: { horizontal: 'hug', vertical: 320 } },
+        note: 'The step: a row that holds its disc, its name and, across a horizontal row, the line to the next step. In a horizontal row it is as wide as they are. In a vertical list it fills the list, and a long name wraps. No padding and no fill.',
       },
       rail: {
         kind: 'box',
@@ -167,6 +169,7 @@ export const stepItem: ComponentDef = {
         kind: 'text',
         presentWhen: { status: ['upcoming', 'current', 'error'] },
         type: 'size.{size}.type',
+        wrap: true,
         paintSlot: 'label',
         note: 'The step name: primary text for the current step and a step with an error, secondary text for a step not started yet. Never a link.',
       },
@@ -175,6 +178,8 @@ export const stepItem: ComponentDef = {
         nests: 'link',
         presentWhen: { status: ['complete'] },
         nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' }, expose: ['state'], follow: ['size'] },
+        grow: true,
+        nestFill: true,
         note: 'A complete step\'s name: a Link, inline and default weight, underlined at every state, back to that step. Its state is set on the step.',
       },
       connectorCell: {

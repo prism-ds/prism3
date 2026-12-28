@@ -36,6 +36,7 @@ const step = (status: 'complete' | 'current' | 'upcoming', note: string, overrid
   kind: 'nest' as const,
   nests: 'step-item',
   nesting: { kind: 'nest-fixed' as const, variant: { status, orientation: 'horizontal', size: 'medium' }, follow: ['orientation', 'size'] },
+  crossAxisFill: true as const,
   ...(overrides ? { overrides } : {}),
   note,
 });
@@ -86,7 +87,9 @@ export const steps: ComponentDef = {
         role: 'target',
         children: ['items'],
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
-        note: 'The navigation: a box that hugs its steps, with no padding and no fill.',
+        // As wide as its content across. Down, built at 320 and filled, so a long name wraps at the width it has (#6199).
+        builtSize: { axis: 'orientation', widths: { horizontal: 'hug', vertical: 320 } },
+        note: 'The navigation: a box around its steps, with no padding and no fill. A horizontal row is as wide as its steps. A vertical list starts 320px wide, and a long step name wraps at whatever width you give it.',
       },
       // THE ITEMS SLOT (Q307 A): StepItem instances, one complete, one current and one not started by default.
       items: {
@@ -98,6 +101,7 @@ export const steps: ComponentDef = {
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         directionWhen: { axis: 'orientation', values: { horizontal: 'row', vertical: 'column' } },
         gap: 'size.{size}.gap',
+        grow: true,
         children: ['step1', 'step2', 'step3'],
         note: 'The steps: a native slot holding StepItem instances in a row or a column, one complete, one current and one not started by default.',
       },
