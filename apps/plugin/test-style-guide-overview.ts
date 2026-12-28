@@ -152,7 +152,17 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
     ['a layer inside a button set to another mode', ({ layer, f }) => { const c = f.host.cols.find((x) => x.name === 'color')!; layer.setExplicitVariableModeForCollection(c, c.modes[1].modeId); }],
     ['a button given a width of its own', ({ button }) => { button.layoutSizingHorizontal = 'FIXED'; button.resize(240, button.height); }],
     ['a button’s words retyped', ({ layer }) => { layer.characters = 'Pay now'; }],
-    ['a button swapped to another variant', ({ button, sets }) => button._asInstance(sets.button.children.find((m: Any) => m.name === 'appearance=outline, size=medium, surface=default, state=rest'), button.componentProperties)],
+    // As Figma swaps one: the layers follow the new variant, so only the variant tells.
+    ['a button swapped to another variant', ({ button, sets }) => {
+      const other = sets.button.children.find((m: Any) => m.name === 'appearance=outline, size=medium, surface=default, state=rest').createInstance();
+      other.name = button.name;
+      for (const k of ['prism3-style-guide-part']) other.setSharedPluginData('prism3', k, button.getSharedPluginData('prism3', k));
+      other.setProperties(Object.fromEntries(Object.entries(button.componentProperties).map(([k, p]: [string, Any]) => [k, p.value])));
+      button.parent.insertChild(button.parent.children.indexOf(button), other);
+      button.remove();
+    }],
+    // An icon swapped for one that looks the same: only the property tells.
+    ['a button’s icon swapped', ({ button }) => button._asInstance(button.mainComponent, { ...button.componentProperties, 'icon#9:9': { type: 'INSTANCE_SWAP', value: 'other' } })],
     ['a button moved out of the line', ({ button }) => button.remove()],
     ['a button whose component can’t be read', ({ button }) => button._asInstance(null, button.componentProperties)],
   ];
@@ -164,8 +174,19 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
     ['a note its builder left', ({ layer, main }) => { main.children[0].annotations = [{ label: 'Theirs' }]; layer.annotations = [{ label: 'Theirs' }]; }],
     ['a rebuilt height, and what hugs it', ({ button, main, light, section }) => { main.layoutSizingVertical = 'HUG'; button.resize(button.width, 60); light.resize(light.width, 500); light.parent.resize(light.parent.width, 600); section.resize(section.width, 900); }],
     ['a new variant axis', ({ sets }) => { for (const m of sets.button.children) m.name = `${m.name}, tone=plain`; }],
+    ['a new property, at its default', ({ sets, button }) => {
+      const id = sets.button.addComponentProperty('badge', 'BOOLEAN', false);
+      button._asInstance(button.mainComponent, { ...button.componentProperties, [id]: { type: 'BOOLEAN', value: false } });
+    }],
   ];
   for (const [what, edit] of theirs) ok(await offered(edit), `6: ${what} is no edit`);
+  {
+    // A component the host can't read, while the sheet is drawn and after: nothing can be told, so the section is kept.
+    const g = harbor(), sets = standInComponents(g.host, g.fc);
+    g.host.unreadable = (main) => main?.parent === sets.button;
+    await run(g);
+    ok(!(await untouchedTables(g.host.pages)).some((t) => t.name === 'Style guide — Overview, in use'), '6: a section whose component was never readable is kept');
+  }
   const f = harbor();
   standInComponents(f.host, f.fc);
   await run(f);

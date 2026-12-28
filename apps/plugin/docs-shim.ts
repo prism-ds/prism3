@@ -67,6 +67,8 @@ export class DocsHost {
   wait: ((call: string) => void | Promise<void>) | null = null;
   /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
   failInstance = Infinity;
+  /** A component the host won't give back, as one deleted from a library it came from. */
+  unreadable: ((main: Any) => boolean) | null = null;
   /** On: an instance lists none of its component's properties, as Figma does until the turn after the part was made (#4900). */
   lateProps = false;
   private seq = 0;
@@ -191,7 +193,7 @@ export class DocsHost {
       setReactionsAsync: async (v: Any[]) => { host.writes++; own._moves = v; if (host.instanceAbove(self, true)) raw._over.add('reactions'); },
       addDevResourceAsync: async (url: string, name?: string) => { if (host.dev.some((d) => d.nodeId === raw.id && d.url === url)) throw new Error('in addDevResourceAsync: the node has a dev resource with this url'); host.writes++; host.dev.push({ url, name: name ?? url, nodeId: raw.id }); },
       getDevResourcesAsync: async () => { host.devReads++; if (host.noDev) throw new Error('in getDevResourcesAsync: not here'); const ids = new Set([raw.id, ...host.quiet(() => raw.findAll(() => true)).map((n: Any) => n.id)]); return host.dev.filter((d) => ids.has(d.nodeId)); },
-      getMainComponentAsync: async () => { if (host.wait) await host.wait('getMainComponentAsync'); return raw.mainComponent; },
+      getMainComponentAsync: async () => { if (host.wait) await host.wait('getMainComponentAsync'); return host.unreadable?.(raw.mainComponent) ? null : raw.mainComponent; },
       // The grid the old tables are drawn in: a cell's place, and nothing of its tracks' widths.
       appendChildAt: (c: Any, r: number, col: number) => { raw.appendChild(c); c.gridRowAnchorIndex = r; c.gridColumnAnchorIndex = col; },
       setGridChildPosition: (r: number, col: number) => { host.writes++; own.gridRowAnchorIndex = r; own.gridColumnAnchorIndex = col; },
