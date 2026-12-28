@@ -386,7 +386,7 @@ export type RunNow = {
 export type StepResult = { readonly step: StepKey; readonly ok: boolean; readonly headline: string;
   /** #3308: not clean, but the step did all it was asked: every queued set was built, some with problems. The run goes
    *  on to the next step; the verdict line says the step had problems. Never set with `ok`. #4067 `sets`: the update step's sets written to, its verdict's count. */
-  readonly warn?: true; readonly sets?: number };
+  readonly warn?: true; readonly sets?: number; /** #6801: it only drew usage sheets, how many components'. */ readonly usage?: number };
 export type UpdateRun = {
   readonly steps: readonly StepKey[];
   /** The sets the `sets` step builds: the add queue, in Components' order (#3129). */
@@ -401,13 +401,15 @@ export type UpdateRun = {
     readonly dropSizes?: readonly string[] } | null;
   /** #5415: the Cover row was held, so every step of the run leaves the cover as it is. */
   readonly holdCover?: true;
+  /** #6801: Docs' own Update file: every part of it draws Docs, and no component changes. */
+  readonly docs?: true;
   readonly results: readonly StepResult[];
   readonly stopping: boolean;
   readonly done: boolean;
 };
 
-export const startUpdate = (steps: readonly StepKey[], sets: readonly string[], update: UpdateRun['update'] = null, holdCover = false): UpdateRun =>
-  ({ steps: [...steps], sets: [...sets], update, ...(holdCover ? { holdCover: true as const } : {}), results: [], stopping: false, done: steps.length === 0 });
+export const startUpdate = (steps: readonly StepKey[], sets: readonly string[], update: UpdateRun['update'] = null, holdCover = false, docs = false): UpdateRun =>
+  ({ steps: [...steps], sets: [...sets], update, ...(holdCover ? { holdCover: true as const } : {}), ...(docs ? { docs: true as const } : {}), results: [], stopping: false, done: steps.length === 0 });
 
 /** #6758: what a run that ends on the step it is on leaves undone, as a person reads it: that step's sets, and each step after it.
  *  The sets it was to add are named, unless they were added first (`setsFirst`). */
@@ -421,11 +423,11 @@ export const stepOf = (r: UpdateRun): StepKey | null => (r.done ? null : r.steps
  *  not `ok` but did all it was asked (`warn`, #3308: every set built, some with problems) is not a failure: the run goes on. */
 /** #6419: a run's edits kept, over every set's result. */
 export const editsKeptIn = (rs: readonly SetResult[] | null | undefined): number => (rs ?? []).reduce((n, r) => n + (r.edits ?? 0), 0);
-export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null): UpdateRun => {
+export const stepDone = (r: UpdateRun, ok: boolean, headline: string, warn = false, sets: number | null = null, usage: number | null = null): UpdateRun => {
   const step = stepOf(r);
   if (!step) return r;
   const w = !ok && warn;
-  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}) }];
+  const results: StepResult[] = [...r.results, { step, ok, headline, ...(w ? { warn: true as const } : {}), ...(step === 'update' && sets !== null ? { sets } : {}), ...(step === 'update' && usage ? { usage } : {}) }];
   return { ...r, results, done: (!ok && !w) || r.stopping || results.length >= r.steps.length };
 };
 
@@ -714,6 +716,11 @@ export const UPDATE_COPY = {
    *  a set the update reaches (Q3170.2 A's words); and the polite line as a row starts. */
   runName: (done: number, of: number): string => `Updates, updating, ${done} of ${of} done`,
   runDone: (done: number, of: number): string => `${done} of ${of} done`,
+  /** #4882 (Q-DX7 A), DRAFT: a Docs run's receipt. */
+  docsSub: (drawn: number, failed: number, notRun: number, took: string | null): string => `${drawn} drawn, ${failed} failed, ${notRun} not run${took ? ` · took ${took}` : ''}`,
+  retry: 'Try again',
+  /** #6801, DRAFT: what a row of Docs' run is doing, with its count where the host says one. */
+  drawing: (at: { readonly done: number; readonly total: number } | null): string => (at && at.total > 0 ? `Drawing ${Math.min(at.done + 1, at.total)} of ${at.total}` : 'Drawing'),
   rowState: ROW_STATE_WORD,
   /** #4992 S2 (owner call 12, 2026-12-06: a set that failed, or was built with problems, gets its own mark, never the ok
    *  check, and still counts as finished). DRAFT for the owner: its word in place of "Done". */

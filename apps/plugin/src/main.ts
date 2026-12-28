@@ -61,7 +61,7 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
-import { onVersion, saveBeforeBuild, saveVersion } from './version-title';
+import { onVersion, saveBeforeBuild, saveVersion, type Press } from './version-title';
 import { applyUpdate, applyVerdict, fallbackLine, updateLog, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type ApplyResult, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageFor, fileComponentsPageOf, removeFirstPageOnBuild } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
@@ -2949,6 +2949,8 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     ran = r;
     r.refused.push(...refused);
     if (r.cover) noteCover(r.cover); // #4882
+    // #6801: an update refused whole drew no usage sheet and no cover, and both rows say why.
+    if (r.refusedAll) { docsFailed.whole('usage', r.refusedAll); docsFailed.whole('cover', r.refusedAll); }
     // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
     if (!panel && r.halted) agentStop.took();
     // THE AS-BUILT LEDGER (#2909 Q2909.8 A): each set the apply acted on is recorded as built from today's def, under the
@@ -2996,6 +2998,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
       } catch { /* the bare line below */ }
     }
     const headline = previewHash === null ? '✗ check failed' : '✗ update failed';
+    if (previewHash !== null) { docsFailed.whole('usage', why); docsFailed.whole('cover', why); } // #6801
     postVerdict({ type: 'component-update-result', ok: false, headline, summary: why, lines: [why], causes: [runCause(headline, why)] }, sink);
   }
 };
@@ -3089,7 +3092,9 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
     if (targets.length && !findDocBlock(api)) { await specTemplate(); await readSpecs(await readPresent()); ({ targets, skipped } = pick()); }
     const drawn: string[] = [], items: string[] = [...skipped];
     const materialize = materializerFor(brandInput); // #4237: the brand's levers once for the run, not once a set
-    for (const { def, set } of targets) {
+    for (const [i, { def, set }] of targets.entries()) {
+      // #6801: the panel's run says which spec it is on; the agent link's sink would take a reading for a verdict.
+      if (outer === uiSink) { postProgress('specs', { phase: 'work', item: def.id, done: i, total: targets.length }); await breathe(); }
       let o: SpecOutcome;
       try { o = await drawSpecPanel(api, set, def, { materialize }); }
       catch (e) { o = { def: def.id, drawn: false, sets: [], replaced: 0, kept: [], skipped: [`No specs sheet for ${def.id}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
@@ -3737,7 +3742,8 @@ const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refus
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
 const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).commitUndo?.(); } catch { /* no undo history to close */ } };
 /** #6717: and the step a write leaves, so a person's next edit is its own (`undo-step.ts`). */
-const undo = createUndoStep(commitUndo, () => guard.busy());
+const undo = createUndoStep<Press>(commitUndo, () => guard.busy());
+onVersion.press = () => undo.kept(); // #6801: one press, one version
 const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
     if (!writes(cmd, confirm ? confirm(...a) : undefined)) return fn(...a);
@@ -4386,7 +4392,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'update-run':
       // #6722: one press of Update file, from its start to its end, is one undo step.
-      if (msg.on) undo.begin(msg.n); else undo.finish(msg.n);
+      if (msg.on) undo.begin(msg.n, { steps: Array.isArray(msg.steps) ? msg.steps.filter((x) => typeof x === 'string') : [], docs: msg.docs === true }); else undo.finish(msg.n);
       return;
     case 'update-stop':
       // #3170 Q3170.4 A: read by the panel's running update at its next set boundary; nothing running, nothing to stop.

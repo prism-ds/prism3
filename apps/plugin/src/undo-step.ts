@@ -25,12 +25,14 @@ export const CLOSE_MS = 300;
 /** How long a run may go with no word from the panel. Between two parts the panel only repaints and posts the next. */
 export const QUIET_MS = 10_000;
 
-export const createUndoStep = (commit: () => void, held: () => boolean) => {
+export const createUndoStep = <T = never>(commit: () => void, held: () => boolean) => {
   let timer: ReturnType<typeof setTimeout> | null = null;
   /** Whether Prism3 has written, or started to, since its last commit. */
   let open = false;
   /** Update file's run, by the panel's number, and whether the open step is its own. */
   let run: number | null = null, mine = false;
+  /** What the run is, as the panel said at its start, and what its open step keeps for it (#6801: its one saved version). */
+  let about: T | null = null, memo: T | null = null;
   /** The run's reads out now: a check between two parts can take longer than `QUIET_MS`, and is no silence. */
   let reads = 0;
   const stop = (): void => { if (timer !== null) clearTimeout(timer); timer = null; };
@@ -51,14 +53,17 @@ export const createUndoStep = (commit: () => void, held: () => boolean) => {
       close();
       open = true;
       mine = part && run !== null;
+      memo = mine && about ? { ...about } : null;
     },
     end,
     /** Something was written outside a run, or after one. */
     wrote: (): void => { open = true; end(); },
     /** Update file's run `n` starts. One whose end never came closes first. */
-    begin: (n: number): void => { if (mine) close(); run = n; },
+    begin: (n: number, what: T | null = null): void => { if (mine) close(); run = n; about = what; },
     /** Run `n` ended, its last record written. */
     finish: (n: number): void => { if (n !== run) return; run = null; if (mine) { mine = false; end(); } },
+    /** What the open step keeps for the run it is part of; null outside one. */
+    kept: (): T | null => (mine ? memo : null),
     /** A read the run waits for. */
     during: (read: Promise<unknown>): void => {
       reads++;

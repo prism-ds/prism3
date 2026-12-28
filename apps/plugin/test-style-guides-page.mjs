@@ -172,7 +172,7 @@ const openPage = async (width = 1280, height = 820, record = RECORD) => {
     window.__file = file;
     window.addEventListener('message', (e) => {
       const m = e.data && e.data.pluginMessage;
-      if (m && /^(style-guide|docs-state|file-setup|doc-settings-save|file-sets|apply-theme|build-components|draw-specs|draw-sheet|panels-clean|update-check|update-sets|add-queue)/.test(m.type)) window.__sent.push(m);
+      if (m && /^(style-guide|docs-state|file-setup|doc-settings-save|file-sets|apply-theme|build-components|draw-specs|draw-sheet|panels-clean|update-check|update-sets|update-run|add-queue)/.test(m.type)) window.__sent.push(m);
       if (!m || m.type !== 'doc-settings-save') return;
       const { guidesDrawn, guidesOver, ...sent } = m.settings, was = window.__file, own = was.styleGuide, sg = sent.styleGuide;
       const styleGuide = guidesDrawn ? { ...sg, ...own, added: ((own ?? sg).added ?? []).filter((k) => !guidesDrawn.includes(k)) } : sg ? { ...own, ...sg, ...(own?.opt && sg.opt ? { opt: { ...own.opt, ...sg.opt } } : {}) } : own;
@@ -261,7 +261,7 @@ console.log('\none page, a row for each output (#4882, Q-DX1 A)');
   await answer(page, null, { busy: true });
   ok((await read(page)).rows.usage.state.length === 5, 'a held file: while a run writes, the rows keep the last answer');
   await answer(page, { guides: N, usage: { ...N, choice: 'all', toDraw: ['tag'], failed: [{ id: 'tag', reason: '"Notes" is in the way' }] }, specs: N, cover: N });
-  ok(canon((await read(page)).rows.usage.state) === canon(['bad: Couldn’t draw 1 component: "Notes" is in the way']), `Q-DX1 A: a failed draw is said once, with its reason (${JSON.stringify((await read(page)).rows.usage.state)})`);
+  ok(canon((await read(page)).rows.usage.state) === canon(['bad: Couldn’t draw 1 component: "Notes" is in the way.Try again']), `Q-DX1 A: a failed draw is said once, with its reason (${JSON.stringify((await read(page)).rows.usage.state)})`);
   // The state is asked for again when the file's settings change, and not once Docs has closed.
   const n = sentOf(await read(page), 'docs-state-request').length;
   await answer(page, null, { error: 'A newer release of Prism3 wrote this file.' });
@@ -1191,92 +1191,73 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   await page.close();
 }
 {
-  // EVERY CONTROL ON THE LIST, found on the page, not named here, so one added later is walked too: pressed while the check is
-  // out, each leaves the run to the person. One that only shows or hides more of the list is no change. The file below draws
-  // every kind of row the list has before a check answers; the controls it must at least hold are typed.
-  // (mutations: the listener left off the list → every one; the checkbox over every row left out of it → `master`)
+  // #6801: WHILE DOCS' RUN READS THE FILE it says so, and lists only what it will draw: no component, and nothing to tick.
+  // The file below would draw every kind of row the Queue has. (mutation: the Queue drawn while the check is out → this)
   const WALK = { ...FOOT_FILE, setupIncomplete: ['_Label'], present: [...FOOT_FILE.present, 'link', 'select', 'icon', 'dialog'], queued: ['tabs', 'progress'], specs: ['divider'],
     due: { ...FOOT_FILE.due, link: { state: 'kept', held: { members: 2, changes: ['border'] } }, select: { state: 'off', by: 'designer' }, icon: { state: 'unrecorded' } } };
-  const DEFS = ['badge', 'avatar', 'button', 'tag', 'link', 'icon', 'divider'];
-  const out = async () => { const made = await openFoot(1280, 820); await pressFoot(made.page, WALK); await posted(made.page, 'update-check-request', 1); await settle(made.page); return made; };
-  const controls = (page, inMenu) => page.evaluate((m) => [...document.querySelectorAll(m ? '[data-p3="update-body"] [role="menuitem"]' : '[data-p3="update-body"] :is(button, select, input)')]
-    .filter((n) => !n.disabled && (m || !n.closest('[role="menu"]'))).map((n) => ({ key: n.dataset.key ?? null, menu: n.getAttribute('aria-haspopup') === 'menu', shows: n.hasAttribute('aria-expanded'), sel: n.tagName === 'SELECT' })), inMenu);
-  const at = (key) => `[data-p3="update-body"] [data-key="${key}"]`;
-  const first = await out(), found = await controls(first.page, false);
-  // Rows under a closed heading are drawn once it is opened.
-  const open = found.filter((c) => c.shows && !c.menu).map((c) => c.key);
-  for (const k of open) await hooks.click(first.page.locator(at(k)));
-  const all = await controls(first.page, false), presses = all.filter((c) => !c.shows).map((c) => [c]);
-  for (const m of all.filter((c) => c.menu)) {
-    await hooks.click(first.page.locator(at(m.key)));
-    for (const i of await controls(first.page, true)) presses.push([m, i]);
-    await first.page.keyboard.press('Escape');
-  }
-  await first.page.close();
-  const keys = presses.map((p) => p.at(-1).key), MUST = ['master', 'add-item=setup', 'add-item=theme', 'pick-add=tabs', 'kept=link', 'unrecorded', 'turn-on=select', 'remove-all', 'remove=tabs', 'turn-off=avatar', 'remove-item=guides', 'remove-item=panels', 'remove-item=specs', 'remove-item=cover'];
-  ok(!keys.includes(null) && MUST.every((k) => keys.includes(k)), `Q-DX2 A every control: the list holds each kind it can (${keys.length}: ${keys.join(', ')}; missing: ${MUST.filter((k) => !keys.includes(k)).join(', ') || 'none'})`);
-  // One of each kind: a key without its component, so the same control on another row isn't pressed again.
-  const kinds = new Map(presses.map((p) => [/^(add|remove)-item=/.test(p.at(-1).key) ? p.at(-1).key : p.at(-1).key.split('=')[0], p])), bad = [];
-  await Promise.all([0, 1, 2].map(async (lane) => {
-    for (const [i, [kind, path]] of [...kinds].entries()) {
-      if (i % 3 !== lane) continue;
-      const { page } = await out();
-      for (const k of open) if (await page.locator(at(k)).getAttribute('aria-expanded') === 'false') await hooks.click(page.locator(at(k)));
-      for (const c of path) { if (c.sel) await hooks.selectOption(page.locator(at(c.key)), 'overwrite'); else await hooks.click(page.locator(at(c.key))); }
-      // Whatever the press asked for is answered, and so is the check that was out.
-      for (let n = 0; n < 3; n++) { await post(page, { ...WALK }); await settle(page); await answerCheck(page, DEFS); }
-      const sent = (await wrote(page)).filter((m) => m.type !== 'add-queue');
-      if (sent.length) bad.push(`${kind}: ${sent.map((m) => m.type).join(', ')}`);
-      await page.close();
-    }
-  }));
-  ok(kinds.size >= 14 && !bad.length, `Q-DX2 A every control: pressed while the check is out, none leaves the run to start by itself (${kinds.size} kinds: ${[...kinds.keys()].join(', ')}; started: ${bad.join(' | ') || 'none'})`);
+  const { page, errors } = await openFoot(1280, 820);
+  const listed = () => page.evaluate(() => { const b = document.querySelector('[data-p3="update-body"]'), d = document.querySelector('[data-p3="update-drawer"]');
+    return { title: b?.querySelector('.p3-upd-runtitle')?.textContent ?? null, rows: [...b.querySelectorAll('.p3-upd-qrow')].map((r) => `${r.querySelector('.p3-upd-setname')?.textContent}: ${r.querySelector('.p3-upd-setline')?.textContent ?? ''}`),
+      boxes: b.querySelectorAll('[role="checkbox"]').length, buttons: [...d.querySelectorAll('button')].filter((n) => n.checkVisibility() && !n.disabled && !n.closest('[role="tablist"]')).map((n) => n.dataset.key) }; });
+  const expected = { title: 'Reading this file…', rows: ['Style guides: 6 sheets', 'Usage: 2 components', 'Cover: '], boxes: 0, buttons: ['collapse', 'cancel'] };
+  await press(page, 'docs-update');
+  await posted(page, 'file-sets-request', 1);
+  await settle(page);
+  let at = await listed();
+  ok(at.title === expected.title && at.boxes === 0 && canon(at.rows) === canon(expected.rows), `#6801 reading: before the file answers, it says it is reading and lists what Docs will draw (${JSON.stringify(at)})`);
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await post(page, WALK);
+  await posted(page, 'update-check-request', 1);
+  await settle(page);
+  at = await listed();
+  ok(canon({ ...at, buttons: at.buttons.filter((k) => k !== 'close') }) === canon(expected), `#6801 checking: nor while the check is out, with no component listed and nothing to tick (${JSON.stringify(at)})`);
+  await post(page, { type: 'update-check-progress', seq: sentOf(await read(page), 'update-check-request')[0].seq, done: 1, total: 2, next: 'tag', sets: [] });
+  await until(page, 'the check counted', () => document.querySelector('[data-p3="update-docs-count"]')?.textContent === 'Checked 1 of 2 sets');
+  ok(await page.evaluate(() => document.querySelector('[data-p3="update-docs-bar"]').value) === 1, '#6801 checking: the bar moves with the sets checked');
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
 }
 {
-  // What the checkbox over every row does is the person's own choice: every row out stays out in Updates, one ticked after too.
-  // (mutation: `held` not set by it → this)
+  // What the checkbox over every row does, on the list a run that couldn't start leaves, is the person's own choice: every row
+  // out stays out in Updates. (mutation: `held` not set by it → this)
   const { page, errors } = await openFoot(1280, 820);
   await pressFoot(page);
   await posted(page, 'update-check-request', 1);
+  await answerCheck(page, [], FAILED);
   const master = () => hooks.click(page.locator('[data-p3="update-body"] [data-key="master"]'));
   await master();
-  await posted(page, 'update-check-request', 2);
-  await answerCheck(page, ['badge', 'avatar', 'button', 'tag']);
-  ok((await wrote(page)).length === 0 && await ticked(page, 'avatar') === 'true', `Q-DX2 A changed: every row ticked at once while the check is out, nothing starts by itself (${JSON.stringify((await wrote(page)).map((m) => m.type))}, Avatar ${await ticked(page, 'avatar')})`);
-  await master();
+  await settle(page);
+  if (await page.evaluate(() => document.querySelector('[data-p3="update-body"] [data-key="master"]')?.getAttribute('aria-checked') === 'true')) await master();
   await settle(page);
   await page.keyboard.press('Escape');
   const n = sentOf(await read(page), 'file-sets-request').length;
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await posted(page, 'file-sets-request', n + 1);
   await post(page, { ...FOOT_FILE });
-  await answerCheck(page, ['badge', 'avatar', 'button', 'tag']);
+  await until(page, 'the Queue drawn', () => !!document.querySelector('[data-p3="update-drawer"] [data-id="cover"]'));
   const left = [await ticked(page, 'avatar'), await ticked(page, 'cover'), await ticked(page, 'guides')];
   ok(canon(left) === canon(['false', 'false', 'false']), `Q-DX2 A changed: every row unticked at once stays unticked in Updates (${JSON.stringify(left)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
-for (const [id, name] of [['theme', 'Theme'], ['avatar', 'Avatar']]) {
-  // Changed while the check is out, the list is the person's: it waits for Updates' button, and then sends what it shows.
-  // (mutation: `listPressed` leaving `asked` as it was → both)
+{
+  // Changed on the list a run that couldn't start by itself leaves, the list is the person's, and Update file sends what it shows.
   const { page, errors } = await openFoot(1280, 820);
   await pressFoot(page);
   await posted(page, 'update-check-request', 1);
-  await flip(page, id);
-  if (id === 'theme') { await posted(page, 'file-sets-request', 2); await post(page, { ...FOOT_FILE }); }
+  const LIB = checked('badge', { changes: { count: 1, lines: ['Badge loses a size'], kinds: { breaks: 1, retired: 0, leaves: 0 } } });
+  await answerCheck(page, [LIB, 'tag']);
+  await flip(page, 'avatar');
   await posted(page, 'update-check-request', 2);
-  await answerCheck(page, ['badge', 'tag'], {}, 1);
-  await answerCheck(page, ['badge', 'avatar', 'button', 'tag']);
-  ok((await wrote(page)).length === 0 && await ticked(page, id) === 'true', `Q-DX2 A changed: ${name} ticked while the check is out, nothing starts by itself (${JSON.stringify((await wrote(page)).map((m) => m.type))})`);
-  if (id === 'avatar') {
-    await press(page, 'update-go');
-    // Fewer sets than were checked (Button stays out), so the run checks them again first, as Updates does.
-    await posted(page, 'update-check-request', 3);
-    await answerCheck(page, ['badge', 'avatar', 'tag']);
-    await posted(page, 'update-sets', 1);
-    const sent = sentOf(await read(page), 'update-sets')[0];
-    ok(canon([...(sent?.defs ?? [])].sort()) === canon(['avatar', 'badge', 'tag']) && sent.previewHash === 'H3', `Q-DX2 A changed: pressed, the run sends Avatar too, as listed (${JSON.stringify(sent)})`);
-  }
+  await answerCheck(page, [LIB, 'avatar', 'button', 'tag']);
+  ok((await wrote(page)).length === 0 && await ticked(page, 'avatar') === 'true', `Q-DX2 A changed: Avatar ticked there, nothing starts by itself (${JSON.stringify((await wrote(page)).map((m) => m.type))})`);
+  await press(page, 'update-go');
+  // Fewer sets than were checked (Button stays out), so the run checks them again first, as Updates does.
+  await posted(page, 'update-check-request', 3);
+  await answerCheck(page, [LIB, 'avatar', 'tag']);
+  await posted(page, 'update-sets', 1);
+  const sent = sentOf(await read(page), 'update-sets')[0];
+  ok(canon([...(sent?.defs ?? [])].sort()) === canon(['avatar', 'badge', 'tag']) && sent.previewHash === 'H3', `Q-DX2 A changed: pressed, the run sends Avatar too, as listed (${JSON.stringify(sent)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
@@ -1431,6 +1412,115 @@ for (const [w, h] of [[380, 520], [760, 700]]) {
   await page.evaluate(() => document.querySelector('[data-p3="rail-documentation"]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
   await settle(page);
   ok(await page.locator('[data-p3="documentation"]').count() === 0 && await offered(page) === null, `Q-DX3 A library: a file that only uses the library has no Docs page to offer from`);
+  await page.close();
+}
+
+// ── #6801 and Q-DX7 A: what Docs' run says while it draws, and after it ends short ────────────────────────────────────
+console.log('\nwhat a Docs run says while it draws, and after it ends short (#6801, Q-DX7 A)');
+const runNow = (page) => page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'), t = (s) => d.querySelector(s)?.textContent ?? null;
+  return { rows: [...d.querySelectorAll('[data-p3="update-run-row"]')].map((r) => `${r.querySelector('.p3-upd-setname').textContent}: ${r.querySelector('[data-p3="update-run-state"]')?.textContent}`),
+    bar: d.querySelector('[data-p3="update-run-bar"]')?.value ?? null, line: t('[data-p3="update-run-line"]'), stop: t('[data-p3="update-stop"]'), all: d.textContent }; });
+const receiptNow = (page) => page.evaluate(() => { const d = document.querySelector('[data-p3="update-drawer"]'), t = (s) => d.querySelector(s)?.textContent ?? null;
+  return { verdict: t('[data-p3="update-receipt-verdict"]'), sub: t('[data-p3="update-receipt-sub"]'),
+    rows: [...d.querySelectorAll('[data-p3="update-receipt-row"]')].map((r) => `${r.querySelector('.p3-upd-setname').textContent}: ${r.querySelector('[data-p3="update-receipt-word"]').textContent}${r.querySelector('[data-p3="update-receipt-why"]') ? ` | ${r.querySelector('[data-p3="update-receipt-why"]').textContent}` : ''}`),
+    retry: !!d.querySelector('[data-p3="update-receipt-retry"]'), all: d.textContent }; });
+const startDocs = async (page) => {
+  await pressFoot(page);
+  await posted(page, 'update-check-request', 1);
+  await answerCheck(page, ['badge', 'tag']);
+  await posted(page, 'update-sets', 1);
+  await settle(page);
+};
+const USAGE_DONE = { type: 'component-update-result', ok: true, completed: true, headline: '✓ usage drawn for 2 components', summary: 'Drawn.', lines: ['Drawn.'], sets: 2, usage: 2 };
+const toGuides = async (page, result = USAGE_DONE) => {
+  await post(page, result);
+  await posted(page, 'style-guide-catalog-request', 3);
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await posted(page, 'style-guide', 1);
+  await settle(page);
+};
+const toCover = async (page) => {
+  await posted(page, 'update-check-request', 2);
+  await answerCheck(page, []);
+  await posted(page, 'update-sets', 2);
+};
+{
+  const { page, errors } = await openFoot(1280, 820);
+  await startDocs(page);
+  let r = await runNow(page);
+  ok(canon(r.rows) === canon(['Usage: Drawing', 'Style guides: Waiting', 'Cover: Waiting']) && !/Updating component/.test(r.all), `#6801 rows: the row being drawn says so, and nothing says components are updated (${JSON.stringify(r.rows)})`);
+  await post(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 0, total: 0 });
+  await post(page, { type: 'run-progress', run: 'update', phase: 'draw', item: 'tag', done: 1, total: 2 });
+  await settle(page);
+  r = await runNow(page);
+  ok(canon(r.rows) === canon(['Usage: Drawing 2 of 2', 'Style guides: Waiting', 'Cover: Waiting']) && r.bar === 0.5 && r.stop === 'Stop after Usage' && !/Finishing the update/.test(r.all), `#6801 progress: usage says which sheet it is on, and the bar moves (${JSON.stringify({ rows: r.rows, bar: r.bar, stop: r.stop })})`);
+  await press(page, 'update-collapse');
+  await settle(page);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.p3-docs .p3-docs-line')].map((l) => l.textContent));
+  ok(rows.includes('Drawing 2 of 2') && rows.filter((x) => x === 'Waiting').length === 2, `#6801 Docs rows: Docs says it on each row too (${JSON.stringify(rows)})`);
+  await press(page, 'rail-expand').catch(() => {});
+  await toGuides(page);
+  await post(page, { type: 'style-guide-progress', done: 2, total: 6, tableMs: 10 });
+  await settle(page);
+  if (!await page.locator('[data-p3="update-drawer"]').isVisible()) await hooks.click(page.locator('[data-p3="update-file"]'));
+  r = await runNow(page);
+  ok(canon(r.rows) === canon(['Usage: Done', 'Style guides: Drawing 3 of 6', 'Cover: Waiting']) && r.bar > 1.3 && r.bar < 1.4, `#6801 progress: the style guides count their tables, and the bar with them (${JSON.stringify({ rows: r.rows, bar: r.bar })})`);
+  await post(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide: 6 tables', summary: '6 tables drawn' });
+  await toCover(page);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ Cover drawn', summary: 'Cover.', lines: ['Cover.'], sets: 0 });
+  await until(page, 'the receipt', () => !!document.querySelector('[data-p3="update-receipt"]'));
+  const rc = await receiptNow(page);
+  ok(rc.verdict === 'Docs drawn' && !/sets? updated|File updated/.test(rc.all) && /^3 drawn, 0 failed, 0 not run/.test(rc.sub) && !rc.retry, `#6801 result: it says Docs were drawn, not that sets were updated (${JSON.stringify({ verdict: rc.verdict, sub: rc.sub })})`);
+  const runs = sentOf(await read(page), 'update-run').filter((m) => m.on);
+  ok(runs.length === 1 && runs[0].docs === true && canon(runs[0].steps) === canon(['update', 'guides', 'cover']), `#6801 one version: the run tells the host its parts, and that it is Docs' (${JSON.stringify(runs)})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // THE STYLE GUIDES FAIL: the row says why and what stayed, the counts keep drawn, failed and not run apart, and Try again.
+  const { page, errors } = await openFoot(1280, 820);
+  await startDocs(page);
+  await toGuides(page);
+  await post(page, { type: 'style-guide-result', ok: false, headline: '✗ style guide failed', summary: 'style guide failed: the page Semantic tokens is locked' });
+  await until(page, 'the receipt', () => !!document.querySelector('[data-p3="update-receipt"]'));
+  const AFTER = { ...FOOT_DOCS, guides: { ...N, choice: 'all', drawn: ALL_KEYS.slice(0, 2), toDraw: ALL_KEYS.slice(2) }, usage: { ...N, choice: 'all', drawn: ['badge', 'tag', 'divider'] } };
+  await answer(page, AFTER);
+  let rc = await receiptNow(page);
+  const why = 'Couldn’t draw 5 sheets: the page Semantic tokens is locked. The one drawn stays.';
+  ok(/^1 drawn, 1 failed, 1 not run/.test(rc.sub) && rc.rows.includes(`Style guides: Failed | ${why}`) && rc.rows.includes('Cover: Not run | Not run: the last run stopped at Style guides.') && rc.retry,
+    `Q-DX7 A result: the failed row says why and what stayed, and counts keep drawn, failed and not run apart (${JSON.stringify({ sub: rc.sub, rows: rc.rows, retry: rc.retry })})`);
+  await press(page, 'update-collapse').catch(() => {});
+  await page.keyboard.press('Escape');
+  await settle(page);
+  await answer(page, AFTER);
+  const docs = await page.evaluate(() => ({ guides: [...document.querySelectorAll('[data-p3="docs-guides-state"] li')].map((l) => l.textContent), cover: [...document.querySelectorAll('[data-p3="docs-cover-state"] li')].map((l) => l.textContent),
+    foot: document.querySelector('[data-p3="docs-foot-line"]').textContent, retry: document.querySelector('[data-p3="docs-guides-retry"]')?.getAttribute('aria-label') ?? null }));
+  ok(docs.guides[0] === `${why}Try again` && docs.cover[0] === 'Not run: the last run stopped at Style guides.Try again' && docs.foot === 'Stopped at Style guides: 1 drawn, 1 failed, 1 not run.' && docs.retry === 'Try again: Style guides',
+    `Q-DX7 A rows: Docs says the same on the rows, and at its foot (${JSON.stringify(docs)})`);
+  const n = sentOf(await read(page), 'file-sets-request').length;
+  await press(page, 'docs-guides-retry');
+  await posted(page, 'file-sets-request', n + 1);
+  ok(await page.locator('[data-p3="update-drawer"]').isVisible(), 'Q-DX7 A retry: Try again starts Docs’ run again');
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // STOPPED BY THE PERSON: the rows it never ran say so, and the receipt's Try again starts the run again from there.
+  const { page, errors } = await openFoot(1280, 820);
+  await startDocs(page);
+  await toGuides(page);
+  await press(page, 'update-stop');
+  await post(page, { type: 'style-guide-result', ok: true, headline: '✓ style guide: 6 tables', summary: '6 tables drawn' });
+  await until(page, 'the receipt', () => !!document.querySelector('[data-p3="update-receipt"]'));
+  await answer(page, { guides: { ...N, choice: 'all', drawn: ALL_KEYS }, usage: { ...N, choice: 'all', drawn: ['badge'] }, specs: N, cover: FOOT_DOCS.cover });
+  const rc = await receiptNow(page);
+  ok(/^2 drawn, 0 failed, 1 not run/.test(rc.sub) && rc.rows.includes('Cover: Not run | Not run: you stopped the last run.') && rc.retry, `Q-DX7 A stopped: the row not run says the run was stopped (${JSON.stringify({ sub: rc.sub, rows: rc.rows })})`);
+  const n = sentOf(await read(page), 'file-sets-request').length;
+  await press(page, 'update-receipt-retry');
+  await posted(page, 'file-sets-request', n + 1);
+  await until(page, 'the reading view', () => !!document.querySelector('[data-p3="update-docs-reading"]'));
+  ok(true, 'Q-DX7 A retry: from the receipt it reads the file for Docs’ run again');
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
 

@@ -43,8 +43,9 @@ export const lastMoved = (ms: number): string | null => {
 
 /** One reading of the run, as `run-progress` carries it (`write-adapter.ts`). */
 export type RunReading = {
-  readonly run: 'update' | 'apply-theme';
-  readonly phase: 'check' | 'work' | 'finish';
+  readonly run: 'update' | 'apply-theme' | 'specs';
+  /** #6801: `draw`, the update's usage sheets being drawn, after its `finish`. */
+  readonly phase: 'check' | 'work' | 'finish' | 'draw';
   readonly item: string | null;
   readonly done: number;
   readonly total: number;
@@ -60,6 +61,8 @@ export type StripRun = {
   readonly reading: RunReading | null;
   readonly seen: readonly string[];
   readonly updated: { readonly done: number; readonly total: number; readonly finished: boolean } | null;
+  /** #6801: the usage sheet being drawn and how many are done, kept apart from the update's own count. */
+  readonly drawing?: RunReading | null;
   /** #4476: some reading of this run said the host is throttling it. Kept to the run's end, so the note explains a slow
    *  run to a designer who comes back to the window. */
   readonly throttled?: boolean;
@@ -68,7 +71,7 @@ export type StripRun = {
 export const startStripRun = (now: number): StripRun => ({ startedAt: now, heardAt: now, reading: null, seen: [], updated: null });
 
 /** The run after a reading from it. An update's `work` reading names the set it starts, so the set before it is done. */
-export const withReading = (r: StripRun, m: RunReading, now: number): StripRun => ({
+export const withReading = (r: StripRun, m: RunReading, now: number): StripRun => (m.phase === 'draw' ? { ...r, heardAt: now, drawing: m, throttled: !!r.throttled || !!m.throttled } : {
   ...r, heardAt: now, reading: m, throttled: !!r.throttled || !!m.throttled,
   seen: m.run === 'update' && m.phase === 'work' && m.item && !r.seen.includes(m.item) ? [...r.seen, m.item] : r.seen,
 });
@@ -82,7 +85,7 @@ export const heard = (r: StripRun, now: number, throttled = false): StripRun => 
 
 /** The run as a step ends and the next starts: the update's count is kept for the verdict, the step's reading goes. */
 export const stepEnded = (r: StripRun, now: number): StripRun => ({
-  ...r, heardAt: now, reading: null,
+  ...r, heardAt: now, reading: null, drawing: null,
   updated: r.reading?.run === 'update' ? { done: r.reading.done, total: r.reading.total, finished: r.reading.phase === 'finish' } : r.updated,
 });
 
@@ -159,6 +162,14 @@ export const STRIP_COPY = {
     float: 'size and layout variables', color: 'color variables', styles: 'effect and gradient styles', grid: 'grid styles',
     'type-vars': 'type variables', 'text-styles': 'text styles', motion: 'motion variables',
   } as Record<ApplyStageKey, string>,
+  /** #6801, DRAFT: Docs' own run, which changes no component, and what it is drawing. */
+  usage: 'Usage',
+  drawingUsage: (name: string): string => `Drawing usage for ${name}`,
+  drawingSpecs: (name: string): string => `Drawing specs for ${name}`,
+  usageDrawn: (n: number): string => `Usage drawn for ${n} component${n === 1 ? '' : 's'}`,
+  docsDrawn: 'Docs drawn',
+  /** #4882 (Q-DX7 A), DRAFT: how a Docs run that ended short went, row by row. */
+  docsCounts: (drawn: number, failed: number, notRun: number): string => `${drawn} drawn, ${failed} failed, ${notRun} not run`,
   step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding sets', guides: 'Style guides', specs: 'Specs',
     // #3308 (Q3308.4 A), DRAFT.
     cover: 'Cover' } as Record<StepKey, string>,
@@ -210,6 +221,8 @@ export type StripStep = {
   readonly stopping: boolean;
   /** The build queue's set being added and its place, for the `sets` step. */
   readonly queue: { readonly id: string; readonly at: number; readonly of: number } | null;
+  /** #6801: Docs' own Update file, whose update step only draws usage sheets. */
+  readonly docs?: boolean;
 };
 
 /** The strip, from what the panel holds now. Running wins over an agent's run (#3189), which wins over the read after
@@ -231,11 +244,22 @@ export const stripView = (x: {
     let what: string = STRIP_COPY.step[step.step];
     let count: string | null = null;
     let fill: number | null = null;
-    let on: string = STRIP_COPY.stopName[step.step];
+    let on: string = step.docs && step.step === 'update' ? STRIP_COPY.usage : STRIP_COPY.stopName[step.step];
     // What Stop finishes first: the set in the update and the build queue, which stop at a set boundary; else the whole
     // step (Apply Theme is never stopped between its stages: a theme half written is not one the file can use).
     let stopOn: string = on;
-    if (step.step === 'update' && r?.run === 'update') {
+    if (step.docs && step.step === 'update') { what = r?.phase === 'check' ? STRIP_COPY.reading : STRIP_COPY.usage; stopOn = on; }
+    if (step.step === 'update' && run.drawing) {
+      const d = run.drawing;
+      if (d.item) what = STRIP_COPY.drawingUsage(x.nameOf(d.item));
+      on = stopOn = STRIP_COPY.usage;
+      count = STRIP_COPY.of(d.done + 1, d.total);
+      fill = d.total ? d.done / d.total : null;
+    } else if (step.step === 'specs' && r?.run === 'specs' && r.item) {
+      what = STRIP_COPY.drawingSpecs(x.nameOf(r.item));
+      count = STRIP_COPY.of(r.done + 1, r.total);
+      fill = r.total ? r.done / r.total : null;
+    } else if (step.step === 'update' && r?.run === 'update' && !step.docs) {
       if (r.phase === 'check') { what = STRIP_COPY.checking(r.total); on = STRIP_COPY.theCheck; stopOn = on; }
       else if (r.phase === 'work' && r.item) {
         const name = x.nameOf(r.item);
@@ -279,7 +303,7 @@ export const stripView = (x: {
 };
 
 /** One step's result, as Update file's run records it (`StepResult`). */
-type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number };
+type Result = { readonly step: StepKey; readonly ok: boolean; readonly headline: string; readonly warn?: true; readonly sets?: number; readonly usage?: number };
 
 /** Update file's run's result once it has ended (#3170; Activity draws it since #4859). `stopped`: the person asked it to stop. The update's
  *  count is the run's (`StripRun.updated`): a reading of `finish` with fewer sets done than ticked is the host's stop at a
@@ -295,14 +319,19 @@ export const stripVerdict = (x: {
   readonly icons?: boolean;
   /** #6419: how many of a person's edits the run kept: it is then the file that was updated, never only a count of sets. */
   readonly edits?: number;
+  /** #6801: Docs' own run, said in Docs' words. */
+  readonly docs?: boolean;
 }): StripVerdict => {
   const clock = elapsed(x.now - x.run.startedAt);
   // #3308: a step that did all it was asked with problems (`warn`) did not stop the run, so it is not where it stopped.
   const failed = x.results.find((r) => !r.ok && !r.warn);
-  const u = x.results.some((r) => r.step === 'update') ? x.run.updated : null;
+  const u = !x.docs && x.results.some((r) => r.step === 'update') ? x.run.updated : null;
+  // #4882 (Q-DX7 A): a Docs run that ended short counts its rows drawn, failed and not run apart.
+  const failures = x.results.filter((r) => !r.ok && !r.warn && !/^⚠\s*stopped\b/iu.test(r.headline)).length;
+  const tally = STRIP_COPY.docsCounts(x.results.filter((r) => r.ok || r.warn).length, failures, x.steps.length - x.results.length);
   const halted = !!u && u.finished && u.done < u.total;
   const last = x.results[x.results.length - 1];
-  const stepName = (k: StepKey): string => STRIP_COPY.stopName[k];
+  const stepName = (k: StepKey): string => (x.docs && k === 'update' ? STRIP_COPY.usage : STRIP_COPY.stopName[k]);
   const kept = (n: number, of: number): string => (n ? `${STRIP_COPY.kept(n, of - n)} ` : '');
   // The stop the person asked for: after the set the update finished last, or after the step that ran last.
   const short = x.results.length < x.steps.length || halted;
@@ -310,7 +339,7 @@ export const stripVerdict = (x: {
     // Inside the update when it stopped short of its last set; else after the step that ran last.
     const inside = u && last?.step === 'update' && halted;
     const after = inside ? (u.done ? x.nameOf(x.run.seen[u.done - 1]) : STRIP_COPY.theCheck) : last ? stepName(last.step) : STRIP_COPY.theCheck;
-    const count = u ? STRIP_COPY.updatedOf(u.done, u.total) : clock;
+    const count = u ? STRIP_COPY.updatedOf(u.done, u.total) : x.docs ? tally : clock;
     return { tone: 'warn', what: STRIP_COPY.stoppedAfter(after), n: count, say: toastLine('run-stopped', after, count), stopped: true, sub: `${inside ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   if (failed) {
@@ -320,7 +349,7 @@ export const stripVerdict = (x: {
     if (early && /^⚠\s*stopped before\b/iu.test(failed.headline)) return { tone: 'warn', what: STRIP_COPY.stoppedAfter(STRIP_COPY.theCheck), n: clock, say: toastLine('run-stopped', STRIP_COPY.theCheck, clock), stopped: true, sub: `${failed.headline.replace(/^⚠\s*(.)/u, (_m, c: string) => c.toUpperCase())}. ${STRIP_COPY.details}` };
     // Where it stopped: the set the update was writing, else the step.
     const at = failed.step === 'update' && u && x.run.seen[u.done] ? x.nameOf(x.run.seen[u.done]) : stepName(failed.step);
-    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock, say: early ? toastLine('run-stopped', STRIP_COPY.theCheck, clock) : '', stopped: early,
+    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : x.docs ? tally : clock, say: early ? toastLine('run-stopped', STRIP_COPY.theCheck, clock) : '', stopped: early,
       sub: `${failed.headline.replace(/^[✓✗⚠]\s*/, '')}. ${u ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   // #4067: the update's count is its own verdict's sets written to (`wroteTo`), the number its headline gives, never
@@ -328,13 +357,15 @@ export const stripVerdict = (x: {
   // #6016: these two are warned when part or all of what their word names was refused, so their own headline stands for it.
   const partly = (r: Result): boolean => !!r.warn && (r.step === 'setup' || r.step === 'cover');
   const said = (h: string): string => h.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase());
-  const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' ? ((x.icons || x.edits) && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
+  const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' && r.usage ? STRIP_COPY.usageDrawn(r.usage) : r.step === 'update' ? ((x.icons || x.edits) && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
   // #3308: each step that had problems says so in its own headline, after the steps; the line is then a warning.
   const problems = x.results.some((r) => r.warn);
   const warned = x.results.filter((r) => r.warn && !partly(r)).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
-  const wrote = x.results.reduce((k, r) => k + (r.step === 'update' ? r.sets ?? u?.done ?? 0 : 0), 0);
-  const what = words.length === 1 && !(x.edits && wrote) ? words[0] : STRIP_COPY.fileUpdated;
-  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? STRIP_COPY.fileUpdated : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+  // #6801: a set that only got its usage sheet was not updated.
+  const wrote = x.results.reduce((k, r) => k + (r.step === 'update' && !r.usage ? r.sets ?? u?.done ?? 0 : 0), 0);
+  const whole = x.docs ? STRIP_COPY.docsDrawn : STRIP_COPY.fileUpdated;
+  const what = words.length === 1 && !(x.edits && wrote) ? words[0] : whole;
+  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? whole : what, wrote, clock, wrote ? x.edits : 0), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
 };
 
 /** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock

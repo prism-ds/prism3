@@ -309,7 +309,7 @@ export type UiToMain =
    *  next set boundary; the sets already done keep their changes. Nothing running, nothing to stop. */
   | { type: 'update-stop' }
   /** #6722: Update file's run `n` starts (`on`) or has ended, each part of it posted in between: one undo step. */
-  | { type: 'update-run'; n: number; on: boolean }
+  | { type: 'update-run'; n: number; on: boolean; /** #6801: the run's parts, and `docs` for Docs' own, for its one version. */ steps?: string[]; docs?: true }
   /** #4992 S5 (board B9): a person's Stop on the agent's run `id`, from the Updates drawer. The run stops at its next safe
    *  place (`agent-stop.ts` `STOPPABLE`), and the agent's result says a person stopped it. A Stop for a run that is no
    *  longer out, or one with no safe place to stop, is dropped. */
@@ -551,7 +551,7 @@ export interface StyleGuideCatalog {
 export type StyleGuideTableStatus = 'waiting' | 'drawing' | 'done' | 'failed';
 
 /** #3170, #3189: the runs a `run-progress` reading can be from. */
-export type RunProgressKind = 'read' | 'update' | 'apply-theme' | 'capture' | 'adopt';
+export type RunProgressKind = 'read' | 'update' | 'apply-theme' | 'capture' | 'adopt' | 'specs';
 
 /**
  * WHY A RUN IS NOT CLEAN, AS DATA (#3326, owner decision Q3326.1 A; #3308 Q3308.1 A). A verdict's `lines` are prose in the
@@ -686,6 +686,8 @@ export type MainToUi =
     /** #4067: the sets the applied update wrote to (`wroteTo` in `update-apply.ts`), the count its headline gives, so
      *  Update file's run line says the same number. Absent from every other verdict of this kind. */
     sets?: number;
+    /** #6801: set when the run only drew usage sheets: how many components'. No component changed. */
+    usage?: number;
     /** #6419: how each set the applied update reached went (`setResults`). Absent from every other verdict of this kind. */
     results?: SetResult[] }
   /** Result of a `file-setup` scaffold (#1554) — the same `{ok, headline, summary}` shape as
@@ -812,7 +814,8 @@ export type MainToUi =
    *  sink, never to the panel, and the dispatcher streams it over the agent link as progress (#4656).
    *  #3189: also an agent's Capture baseline (`capture`) and Adopt (`adopt`), which the panel never starts: `check`, the
    *  file being read; `work`, the def `item` reached, `done` of `total` before it; `finish`, every def done. */
-  | { type: 'run-progress'; run: RunProgressKind; phase: 'check' | 'work' | 'finish'; item: string | null; done: number; total: number; throttled?: true }
+  /** #6801: `draw`, an update's usage sheets being drawn, `done` of `total` of them, after its `finish`. */
+  | { type: 'run-progress'; run: RunProgressKind; phase: 'check' | 'work' | 'finish' | 'draw'; item: string | null; done: number; total: number; throttled?: true }
   /** Boot read-back (#109): whether an existing Prism3 theme in the file passes the contract, plus a
    *  human summary. Informational — the actual knob-rehydration is `restore-input` below.
    *

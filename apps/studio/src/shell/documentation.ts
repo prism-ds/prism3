@@ -25,7 +25,7 @@
 import { subscribe } from '../state/store';
 import type { ActionState, DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
-import { DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsFoot, docsLines, offersRecommended, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
+import { DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsFoot, docsLines, offersRecommended, type DocsLast, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
 import { glyph, h, hook, marked, pageHead, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
@@ -60,7 +60,9 @@ export type DocumentationLend = {
   readonly update: {
     readonly open: () => void;
     readonly busy: () => boolean;
-    readonly run: () => { readonly what: string; readonly stop: { readonly label: string; readonly disabled: boolean } } | null;
+    readonly run: () => { readonly what: string; readonly stop: { readonly label: string; readonly disabled: boolean }; /** #6801: what each row of Docs' own run is doing. */ readonly rows?: Readonly<Partial<Record<DocsOutput, string>>> } | null;
+    /** #4882 (Q-DX7 A): how Docs' last run went, when it ended short. */
+    readonly last: () => DocsLast | null;
     readonly stop: () => void;
     readonly themeDue: () => boolean;
     readonly adds: () => readonly string[];
@@ -198,11 +200,12 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     page.append(card);
     let said = '';
     paints.push(() => {
-      const r = lend.state.read(), cat = catalog();
-      const lines = !r ? [{ tone: 'none' as const, text: DOCS_COPY.reading }]
+      const r = lend.state.read(), cat = catalog(), going = lend.update.run()?.rows?.[o];
+      // #6801: while Docs' run goes, a row it draws says what it is doing, in place of what the file held before it.
+      const lines = going ? [{ tone: 'due' as const, text: going }] : !r ? [{ tone: 'none' as const, text: DOCS_COPY.reading }]
         : !r.state ? [{ tone: 'bad' as const, text: r.error ?? DOCS_COPY.stateError }]
         // A read that failed keeps the state before it, and says so.
-        : [...docsLines(o, o === 'guides' && cat ? bySheet(r.state.guides, sheetsBy(cat.tables)) : r.state[o]), ...(r.error ? [{ tone: 'bad' as const, text: r.error }] : [])];
+        : [...docsLines(o, o === 'guides' && cat ? bySheet(r.state.guides, sheetsBy(cat.tables)) : r.state[o], lend.update.run() ? null : lend.update.last()), ...(r.error ? [{ tone: 'bad' as const, text: r.error }] : [])];
       const now = JSON.stringify(lines);
       if (now === said) return;
       said = now;
@@ -212,6 +215,14 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
         const mark = glyph(TONE[l.tone]);
         mark.setAttribute('aria-hidden', 'true');
         li.append(mark, h('span', undefined, l.text));
+        // #4882 (Q-DX7 A): Try again is the foot's own button, Update file, beside what it is about.
+        if ('retry' in l && l.retry) {
+          const again = hook(h('button', 'p3-btn p3-btn-ghost p3-docs-retry', DOCS_ROW_COPY.retry), `docs-${o}-retry`);
+          again.type = 'button';
+          again.setAttribute('aria-label', DOCS_ROW_COPY.retryName(DOCS_ROW_COPY.name[o]));
+          again.onclick = () => lend.update.open();
+          li.append(again);
+        }
         return li;
       }));
     });
@@ -462,7 +473,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     root.append(foot);
     cleanups.push(() => foot.remove());
     paints.push(() => {
-      const run = lend.update.run(), r = lend.state.read(), f = docsFoot(r?.state ?? null, catalog()?.setUp !== false), busy = !run && lend.update.busy();
+      const run = lend.update.run(), r = lend.state.read(), f = docsFoot(r?.state ?? null, catalog()?.setUp !== false, lend.update.last()), busy = !run && lend.update.busy();
       const off = run ? null : lend.off();
       const adds = f.runs.includes('usage') || f.runs.includes('specs') ? lend.update.adds() : [];
       say(line, run ? run.what : off ?? (busy ? DOCS_FOOT_COPY.busy : r && !r.state && !f.opens ? DOCS_COPY.stateError : f.text));

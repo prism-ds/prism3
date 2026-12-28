@@ -2155,6 +2155,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-docs-line[data-tone="bad"] > .p3-ico { color: var(--p3-bad-icon); }
 .p3-docs-line[data-tone="bad"] { color: var(--p3-bad-text); }
 .p3-docs-line[data-tone="none"] { color: var(--p3-text-2); }
+.p3-docs-retry { flex: none; margin-left: auto; }
 /* Chosen's one list, for sheets and components alike: what is chosen, then the search and the boxes behind Change. */
 .p3-docs-pick, .p3-docs-picklist { display: grid; gap: var(--p3-space-100); min-width: 0; }
 .p3-docs-pick[hidden], .p3-docs-picklist > [hidden], .p3-docs-picklist[hidden], .p3-docs-boxes > [hidden] { display: none; }

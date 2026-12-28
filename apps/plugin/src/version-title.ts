@@ -18,7 +18,7 @@ import { missingDependencies, presentNames, type DepHost } from './build-deps';
 export type NamedSet = { set: string; name?: string };
 
 export type VersionRun =
-  | { run: 'update'; sets: readonly NamedSet[]; pageOrder?: boolean; canvas?: boolean; about?: boolean; cover?: boolean; pageMoves?: boolean; headers?: boolean }
+  | { run: 'update'; sets: readonly NamedSet[]; /** #6801: only usage sheets are drawn; no component changes. */ usage?: boolean; pageOrder?: boolean; canvas?: boolean; about?: boolean; cover?: boolean; pageMoves?: boolean; headers?: boolean }
   | { run: 'setup'; sets: readonly NamedSet[] }
   | { run: 'build'; sets: readonly NamedSet[] }
   | { run: 'style-guide'; tables: number }
@@ -56,8 +56,9 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
   // Owner-approved wording (#2989, Q3 A, 2026-10-24): Set up file saves one only when it moves sets to their pages.
   if (r.run === 'setup') return { title: `${MARKER} set up the file`, description: `${engine} Sets moved to their pages: ${r.sets.map((s) => s.set).join(', ')}.` };
   const n = r.sets.length;
-  const verb = r.run === 'update' ? 'updated' : 'added';
-  const what = n === 1 ? (r.sets[0].name ?? r.sets[0].set) : n > 1 ? `${n} sets` : r.run === 'update' && r.pageOrder ? 'the page order' : r.run === 'update' && r.canvas ? 'the page canvas' : 'the file';   // the canvas DRAFT (#6692)
+  const usage = r.run === 'update' && !!r.usage;
+  const verb = usage ? 'drew usage for' : r.run === 'update' ? 'updated' : 'added';   // the usage verb DRAFT (#6801)
+  const what = n === 1 ? (r.sets[0].name ?? r.sets[0].set) : n > 1 ? `${n} ${usage ? 'components' : 'sets'}` : r.run === 'update' && r.pageOrder ? 'the page order' : r.run === 'update' && r.canvas ? 'the page canvas' : 'the file';   // the canvas DRAFT (#6692)
   const list = n > 1 ? ` Sets: ${r.sets.map((s) => s.set).join(', ')} (${n}).` : '';
   const pages = r.run === 'update' && r.pageOrder && n > 0 ? ' Page order.' : '';
   // The About frame (#2858) and the library cover (#2859) ride the description, never the title. An Update that is
@@ -68,18 +69,35 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
 
 export type VersionHost = { saveVersionHistoryAsync?(title: string, description?: string): Promise<unknown> };
 
+/** #6801: ONE PRESS OF UPDATE FILE SAVES ONE VERSION. The panel posts a run's parts one by one and each part saves before its
+ *  first write, so one press saved up to four. The first holds the file as it was before the press, which is the way back; the
+ *  later ones are dropped. A press is what one undo takes back (#6722, `undo-step.ts`), so whatever ends that step (an
+ *  agent's write between two parts, a run gone silent) starts another press, which saves again. `steps` are the run's parts, as
+ *  the panel names them; `docs` marks Docs' own Update file, which changes no component. The words are DRAFT. */
+export type Press = { readonly steps: readonly string[]; readonly docs: boolean; saved?: { title: string; description: string; id: string | null } };
+const PART: Readonly<Record<string, string>> = { setup: 'set up', theme: 'theme', update: 'components', sets: 'new sets', guides: 'style guides', specs: 'specs', cover: 'cover' };
+/** The version a run of several parts saves, named for the run and not for the part that happens to save it. */
+const pressVersion = (p: Press): { title: string; description: string } => ({
+  title: `${MARKER} ${p.docs ? 'drew docs' : 'updated the file'}`,
+  description: `Engine ${ENGINE_VERSION}. One Update file: ${p.steps.map((s) => (s === 'update' && p.docs ? 'usage' : PART[s] ?? s)).join(', ')}.`,
+});
+
 /** #6419: told each version's title once Figma has saved it, so the panel can name the way back. `main.ts` sets it. An agent's
  *  node write names its own to the agent. */
-export const onVersion: { say: ((title: string) => void) | null } = { say: null };
+export const onVersion: { say: ((title: string) => void) | null; press: (() => Press | null) | null } = { say: null, press: null };
 
 /** Save the version for `run`, or throw: a host that cannot save one, or refuses, leaves the caller to write nothing. */
 export const saveVersion = async (host: VersionHost, run: VersionRun): Promise<{ title: string; description: string; id: string | null }> => {
   if (!host.saveVersionHistoryAsync) throw new Error('this host cannot save a version');
-  const v = versionOf(run);
+  // An agent's node write names its own version and returns its id, so it always saves.
+  const press = run.run === 'agent-write' ? null : onVersion.press?.() ?? null;
+  if (press?.saved) return press.saved;
+  const v = press && press.steps.length > 1 ? pressVersion(press) : versionOf(run);
   const saved = await host.saveVersionHistoryAsync(v.title, v.description);
   // #5316: the host's `VersionHistoryResult` carries the version's id; an agent's node write returns it.
   const id = saved && typeof saved === 'object' && typeof (saved as { id?: unknown }).id === 'string' ? (saved as { id: string }).id : null;
   if (run.run !== 'agent-write') onVersion.say?.(v.title);
+  if (press) press.saved = { ...v, id };
   return { ...v, id };
 };
 

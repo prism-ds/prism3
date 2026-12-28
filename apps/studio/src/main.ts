@@ -32,7 +32,7 @@ import { afterFrame } from './ui/next-task';
 import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
-import { gripGlyph } from './shell/dom';
+import { gripGlyph, unmarked } from './shell/dom';
 import { caret } from './preview/sections/kit';
 import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
@@ -48,7 +48,9 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { UPDATE_COPY, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type DroppedChoice, type UpdateRun } from './state/update-file';
+import { UPDATE_COPY, leftOutOf, brandFor, choicesHeld, DUE_DEBOUNCE_MS, editsKeptIn, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, templateAlsoOf, themeDueOf, type RunNow, type StepKey, type StepResult, type DroppedChoice, type UpdateRun } from './state/update-file';
+import { DOCS_ROW_COPY, bySheet, docsDue, docsLines, sheetsBy, type DocsLast } from './state/docs-page';
+import type { DocsOutput, DocsState } from '../../plugin/src/messages';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
 import type { BarActions, BarView, ExportRow, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
@@ -1997,7 +1999,7 @@ const pruneShort = (v: { ok: boolean; applied: boolean; count: number }): string
  * kept after it ends, until the next one starts: each step that ended, with its verdict and, when the step ended on a
  * verdict of its own operation, that operation's reading as it stood then (its lines, causes and publish description).
  */
-let activityRun: { readonly n: number; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
+let activityRun: { readonly n: number; /** #6801: Docs' own run. */ readonly docs?: true; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
   readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null;
   /** #4859: the run's elapsed time, m:ss, once it ended (the panel's own clock). Activity's bar row draws it. */
   readonly took?: string | null;
@@ -2014,7 +2016,7 @@ const runReading = (): UpdateReading | null => {
   return {
     n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look, results: r.results ?? null, version: r.version ?? null, edits: editsKeptIn(r.results),
     steps: r.steps.map((step, i) => {
-      const title = STEP_TITLE[step];
+      const title = r.docs && step === 'update' ? STRIP_COPY.usage : STEP_TITLE[step];
       const op = OP_OF_STEP[step];
       const x = r.ended[i];
       if (!x) return { title, op, state: r.done ? 'skip' : i === r.ended.length ? 'running' : 'wait', words: '', lines: [], causes: [], publish: null, ref: null };
@@ -2352,7 +2354,8 @@ const documentationLend: DocumentationLend = {
   update: {
     open: () => openUpdateFile(host.styleGuideCatalog?.catalog.setUp !== false),
     busy: () => !updateRun && (!!host.agentWrite || !!ownWriteView()),
-    run: () => { const v = updateRun ? statusLend.read() : null; return v?.kind === 'running' ? { what: v.what, stop: v.stop } : null; },
+    run: () => { const v = updateRun ? statusLend.read() : null; return v?.kind === 'running' ? { what: v.what, stop: v.stop, ...(updateRun?.docs ? { rows: docsRunRows(updateRun) } : {}) } : null; },
+    last: () => docsLast,
     stop: () => updateFileLend.stop(),
     themeDue: () => liveShown() && themeDueOf(host.liveDue),
     adds: () => (host.fileSets ? templateAlsoOf(componentCatalog(), host.fileSets, []).map(setName) : []),
@@ -2383,6 +2386,40 @@ const panelsClean = (confirm: boolean, hold?: readonly string[], specs = false):
 let updateRun: UpdateRun | null = null;
 /** The last run that ended on a failed step, with that step's words, until the next run starts. */
 let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
+/** #4882 (Q-DX7 A): how Docs' last Update file went, when it ended short; null after one that drew everything it was to. */
+let docsLast: DocsLast | null = null;
+const OUTPUT_OF_STEP: Partial<Record<StepKey, DocsOutput>> = { update: 'usage', guides: 'guides', specs: 'specs', cover: 'cover' };
+const docsEnded = (r: UpdateRun, stopped: boolean): DocsLast | null => {
+  const failed = r.results.filter((x) => !x.ok && !x.warn && !/^⚠\s*stopped\b/iu.test(x.headline)), skipped = r.steps.slice(r.results.length);
+  const at = OUTPUT_OF_STEP[failed[0]?.step ?? r.results[r.results.length - 1]?.step ?? r.steps[0]];
+  if (!at || (!failed.length && !(stopped && skipped.length))) return null;
+  // The step's own words for why, when the host kept no reason by item: its reading's, else its headline without the mark.
+  const why = (x: StepResult): string => {
+    const g = activityRun?.ended[r.results.indexOf(x)]?.reading;
+    const said = unmarked(g?.summary || x.headline);
+    return said.slice(said.indexOf(': ') < 0 ? 0 : said.indexOf(': ') + 2);
+  };
+  return { by: failed.length ? 'failure' : 'person', at, drawn: r.results.filter((x) => x.ok || x.warn).length, failed: failed.length, notRun: skipped.length,
+    why: Object.fromEntries(failed.flatMap((x) => (OUTPUT_OF_STEP[x.step] ? [[OUTPUT_OF_STEP[x.step], why(x)]] : []))),
+    skipped: skipped.flatMap((k) => OUTPUT_OF_STEP[k] ?? []) };
+};
+/** #6801: the count the step running is at, where its host says one: the style guides' tables, the specs, or the usage
+ *  sheets an update draws. */
+const drawCount = (step: StepKey | null): { readonly done: number; readonly total: number } | null => {
+  if (step === 'guides') return host.styleGuideState === 'pending' ? host.styleGuideProgress : null;
+  if (step === 'specs') return stripRun?.reading?.run === 'specs' ? stripRun.reading : null;
+  return step === 'update' ? stripRun?.drawing ?? null : null;
+};
+/** #6801: what each row of Docs' own run is doing. */
+const docsRunRows = (r: UpdateRun): Partial<Record<DocsOutput, string>> => Object.fromEntries(r.steps.flatMap((k, i) => {
+  const o = OUTPUT_OF_STEP[k];
+  return o && i >= r.results.length ? [[o, i > r.results.length ? UPDATE_COPY.rowState.waiting : UPDATE_COPY.drawing(drawCount(k))]] : [];
+}));
+/** #6801: the file's Docs state as Docs' rows read it, the style guides counted in sheets; null until the host has said. */
+const docsRowsNow = (): DocsState | null => {
+  const s = host.docsState?.state, c = host.styleGuideCatalog;
+  return s && c && !c.error ? { ...s, guides: bySheet(s.guides, sheetsBy(c.catalog.tables)) } : s ?? null;
+};
 /** #5410: Docs' style guides are set to None, as the host last said. */
 const guidesNone = (): boolean => readSaved(host.docSettings?.styleGuide)?.choice === 'none';
 /** The style-guide step asked for a fresh catalog and waits for it, to draw with Documentation's saved settings. */
@@ -2414,14 +2451,14 @@ const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string): v
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
-const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null): void => {
+const endStep = (ok: boolean, headline: string, warn = false, own = false, sets: number | null = null, usage: number | null = null): void => {
   if (!updateRun) return;
   const step = stepOf(updateRun);
   const steps = updateRun.steps;
   // #3326 PR 2: the step as Activity draws it. `own`: it ended on its operation's own verdict, so that reading is the step's.
   const reading = own && step ? activityReading().ops[OP_OF_STEP[step]] : null;
   if (activityRun) activityRun = { ...activityRun, ended: [...activityRun.ended, { ok, warn: !ok && warn, headline, reading: reading && reading.state !== 'running' && reading.state !== 'idle' ? reading : null }] };
-  updateRun = stepDone(updateRun, ok, headline, warn, sets);
+  updateRun = stepDone(updateRun, ok, headline, warn, sets, usage);
   if (!ok && !warn && step) updateStopped = { step, headline };
   if (stripRun) stripRun = stepEnded(stripRun, Date.now());
   if (updateRun.done) {
@@ -2429,7 +2466,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #4859 (option C, replacing Q3170.6 A): the strip draws no result line. The run's words, tone and elapsed time go to
     // Activity's bar row and the run's row, and the strip goes when the run ends.
     const ended = Date.now();
-    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length, edits: editsKeptIn(activityRun?.results) }) : null;
+    const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length, edits: editsKeptIn(activityRun?.results), docs: updateRun.docs }) : null;
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
@@ -2444,6 +2481,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // so a step the run never reached reads `skip`.
     if (line) commit.noteActivity('update', line.tone === 'ok', line.what, [line.n, line.sub, ...updateRun.results.map((r) => `${r.step}: ${r.ok ? 'ok' : 'not ok'}, ${r.headline}`)],
       { steps: activitySteps(runReading()) });
+    if (updateRun.docs) docsLast = docsEnded(updateRun, line?.stopped ?? false);
     stripRun = null;
     updateRun = null;
     updatePhase = null;
@@ -2525,7 +2563,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),
   // as past a To add step with problems (#3308). A set that stopped or was refused, or a stop asked for, still ends it.
-  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null); return; }
+  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (activityRun) activityRun = { ...activityRun, ...(m.look ? { look: true } : {}), ...(m.results && step === 'update' ? { results: m.results } : {}) }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null, m.usage ?? null); return; }
   // The build queue posts its sets one after another (`runAfterResult`); the step ends with the queue.
   // #3308: a queue that built every set, some with problems, did all it was asked: the run goes on (`warn`). A set that
   // failed, or a stop that left sets unbuilt, still ends it.
@@ -2622,8 +2660,8 @@ const stripHears = (m: Parameters<typeof reduce>[1]): void => {
   const agent = agentHeard(stripAgent, m);
   if (agent !== stripAgent) { stripAgent = agent; invalidate('host:run'); }
   if (m.kind === 'run-progress') {
-    if (m.run === 'read') stripRead = readHeard(m);
-    else if (stripRun && ((m.run === 'update' && step === 'update' && updatePhase === 'apply') || (m.run === 'apply-theme' && step === 'theme')))
+    if (m.run === 'read') { if (m.phase !== 'draw') stripRead = readHeard({ ...m, phase: m.phase }); }
+    else if (stripRun && ((m.run === 'update' && step === 'update' && updatePhase === 'apply') || (m.run === 'apply-theme' && step === 'theme') || (m.run === 'specs' && step === 'specs')))
       stripRun = withReading(stripRun, { run: m.run, phase: m.phase, item: m.item, done: m.done, total: m.total, throttled: m.throttled }, Date.now());
     // #3308: the cover step's update is heard, so the strip does not read it as silent; its count is not the update's.
     else if (stripRun && m.run === 'update' && step === 'cover' && updatePhase === 'apply') stripRun = heard(stripRun, Date.now(), m.throttled);
@@ -2640,7 +2678,7 @@ const writesMoved = (): void => { invalidate('host:run'); invalidate('host:compo
 const statusLend: StatusLend = {
   read: () => stripView({
     read: stripRead, agent: stripAgent, run: stripRun, now: Date.now(), nameOf: setName,
-    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, stopping: updateRun.stopping, queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
+    step: updateRun && stepOf(updateRun) ? { step: stepOf(updateRun)!, docs: updateRun.docs, stopping: updateRun.stopping, queue: run && currentOf(run) ? { id: currentOf(run)!, at: run.results.length + 1, of: run.ids.length } : null } : null,
   }),
   stop: () => updateFileLend.stop(),
 };
@@ -2661,6 +2699,7 @@ const runNowOf = (): RunNow | null => {
   else if (step === 'theme' && reading?.run === 'apply-theme' && reading.phase === 'work') fill = { done: reading.done, total: reading.total };
   // The build queue's results, while it builds, and once the sets step has ended (`lastRun`, this run's queue by then).
   const results = (run ?? lastRun?.run)?.results ?? [];
+  if (step === 'specs' || step === 'update') fill = drawCount(step) ?? fill;
   return { built: run ? run.ids.slice(0, run.results.length) : [], building: run ? currentOf(run) : null, line, fill,
     failed: results.filter((x) => x.result === 'failed').map((x) => x.id), issues: results.filter((x) => x.result === 'issues').map((x) => x.id),
     clock: elapsed(Date.now() - stripRun.startedAt), still: v.kind === 'running' ? v.still : null };
@@ -2754,6 +2793,13 @@ const updateFileLend: UpdateFileLend = {
       const x = lastRun?.run.results.find((y) => y.id === id)?.result;
       return !x ? null : x === 'failed' ? 'bad' : x === 'issues' ? 'warn' : 'ok';
     } } : null,
+    docs: {
+      due: () => docsDue(docsRowsNow()).map((x) => ({ ...x, name: DOCS_ROW_COPY.name[x.output] })),
+      why: (o) => {
+        const rows = docsRowsNow();
+        return (rows ? docsLines(o, rows[o], docsLast).filter((l) => l.tone === 'bad' || l.retry).map((l) => l.text).join(' ') : docsLast?.why[o]) || null;
+      },
+    },
     ...soloViews(),
   }),
   stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else if (id === 'own:remap') commit.stopRemap(); else commit.postAgentStop(id); },
@@ -2763,15 +2809,16 @@ const updateFileLend: UpdateFileLend = {
   // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
   check: (theme) => { if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); askCheck(defs, theme); },
-  run: (steps, sets, update, holdCover) => {
+  run: (steps, sets, update, holdCover, docs) => {
     if (updateRun || restoreFailure || noBrand()) return;
     updateStopped = null;
     updateReviewed = update?.checked ?? [];
     updateDropped = new Map();
-    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover);
-    activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
+    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover, docs);
+    docsLast = null;
+    activityRun = { n: ++activityRuns, ...(docs ? { docs: true as const } : {}), steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());
-    commit.postUpdateRun(activityRuns, true);   // #6722: before its first part
+    commit.postUpdateRun(activityRuns, true, { steps, docs: !!docs });   // #6722: before its first part
     writesMoved();
     startStep();
   },

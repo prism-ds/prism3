@@ -383,7 +383,7 @@ export type ApplyResult = {
 /** #3170 part 2: one reading of how far an apply has got (`run-progress` in the plugin). `check`, the dry run before the
  *  first write; `work`, `item` (a def id) being written, `done` of `total` finished before it; `finish`, the sets are
  *  done (`done` of them) and the closing writes remain. */
-export type ApplyProgress = { phase: 'check' | 'work' | 'finish'; item: string | null; done: number; total: number };
+export type ApplyProgress = { phase: 'check' | 'work' | 'finish' | 'draw'; item: string | null; done: number; total: number };
 
 type LiveNode = { id?: unknown; key?: unknown; name?: unknown; type?: unknown; children?: readonly unknown[]; parent?: unknown };
 type LiveSet = LiveNode & {
@@ -1569,7 +1569,7 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
  * is saved before the first move; refused or unavailable, the sets stay where they are, and the next dry run lists
  * the moves.
  */
-const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { stood?: ReadonlyMap<string, Stood | null>; furnish?: Furnish; choices?: UpdateChoices; ledger?: readonly ComponentRename[]; nameOf?: (def: string) => string | undefined; reread?: Reread }): Promise<void> => {
+const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { stood?: ReadonlyMap<string, Stood | null>; furnish?: Furnish; choices?: UpdateChoices; ledger?: readonly ComponentRename[]; nameOf?: (def: string) => string | undefined; reread?: Reread; progress?: (p: ApplyProgress) => void; breathe?: () => unknown }): Promise<void> => {
   // #4954: with no draw, nothing due is drawn.
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
@@ -1580,8 +1580,12 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   const waits = async (o: Out): Promise<string> => { const t = targets.find((x) => x.def === o.def), set = t && await liveFor(host, t, o.set, opts.ledger); return set ? (await editsHeld(host as unknown as Pick<PanelApi, 'root'>, o.def, set)).join('; ') : ''; };
   const waited: [Out, string][] = [];
   for (const o of res.outcomes) if (o.refused && waitsOnEdits(o.def)) waited.push([o, await waits(o)]);
+  // #6801: the usage sheets that are a set's only work are counted and said as each is drawn: nothing else reports them.
+  const sheets = res.outcomes.filter((o) => o.furniture?.panels && !o.off && !o.refused);
   for (const o of res.outcomes) {
     const t = targets.find((x) => x.def === o.def);
+    const at = sheets.indexOf(o);
+    if (at >= 0 && opts.progress) { opts.progress({ phase: 'draw', item: o.def, done: at, total: sheets.length }); await opts.breathe?.(); }
     // A set this run leaves as it is, its updates off or refused, gets no labels or panel either: the run may have saved no
     // version, and drawing would build the panels' template (#5826).
     if (!t || t.single || o.off || o.refused) { creditDrawn(o, []); continue; }
@@ -1818,7 +1822,10 @@ export const applyUpdate = async (
   // Refused or unavailable, nothing is written.
   const setIds = [...new Set([...ready.map((x) => x.p.set), ...moving.map((p) => p.set), ...furnishing.map((p) => p.set), ...(relocate ? preview.pageMoves!.map((m) => m.set) : [])])];
   try {
-    res.version = (await saveVersion(host, { run: 'update', sets: setIds.map((set) => ({ set, name: opts.nameOf?.(set) })), pageOrder: reorder, canvas: painting, about: aboutIsWork(preview.about), cover: coverIsWork(preview.cover), pageMoves: relocate, headers: headering })).title;
+    // #6801: only usage sheets to draw: the version says that, not that sets were updated.
+    const usage = !ready.length && !moving.length && !reorder && !painting && !relocate && !retable && !headering && !retiring && !!furnishing.length
+      && furnishing.every((p) => !!p.furniture?.panels && !p.furniture.labels && !p.furniture.backdrops && !p.furniture.clear);
+    res.version = (await saveVersion(host, { run: 'update', usage, sets: setIds.map((set) => ({ set, name: opts.nameOf?.(set) })), pageOrder: reorder, canvas: painting, about: aboutIsWork(preview.about), cover: coverIsWork(preview.cover), pageMoves: relocate, headers: headering })).title;
   } catch (err) {
     res.refusedAll = `the named version could not be saved (${failureDetail(err)}), so nothing was written`;
     return res;
@@ -2276,6 +2283,12 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
   const setsMoved = r.outcomes.filter((o) => o.setMoved).length + (r.rode?.length ?? 0);
   const furnished = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.furniture)).length;
+  // #6801: a run whose every write was a usage sheet changed no component, and says so rather than counting sets updated.
+  const written0 = r.outcomes.filter(wroteTo);
+  const sheetsOnly = !!written0.length && !r.outcomes.some((o) => o.refused || o.stopped) && !r.halted && !r.failed
+    && written0.every((o) => !!o.furniture?.panels && !o.furniture.labels && !o.furniture.backdrops && !o.furniture.clear
+      && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.combined && !o.sizesRemoved && !o.described && !o.moved && !o.setMoved && !o.undrawn)
+    && !r.rode?.length && !r.reordered?.length && !r.relocated?.length && !r.relocatedTables?.length && !r.headers?.length && !r.canvas?.length && !r.icons?.removed.length;
   // #4954: the sets whose draw left part of what was due undrawn (`settle`, `drawnOfDue`).
   const toDraw = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.undrawn)).length;
   // The sets written beside it: a member or the set itself, not the furniture alone, which `wroteTo` also counts.
@@ -2481,6 +2494,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
                       // count and words are the panel's own for the same run (`STRIP_COPY.updated` over this verdict's `sets`).
                       : described ? `✓ ${n(written, 'set')} updated`
                       // DRAFT wording for the owner (#2803, Q379 A): a run whose only work was the canvas furniture.
+                      : sheetsOnly ? `✓ usage drawn for ${n(written0.length, 'component')}`
                       : furnished ? `✓ labels and usage drawn for ${n(furnished, 'set')}`
                         // DRAFT wording for the owner (#4100): a run whose only set work was the icon delete.
                         : icons ? `✓ ${RETIRE_COPY.head(icons.removed.length)}`
@@ -2514,7 +2528,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const head = !framesClause ? headMark : /^⚠ (already up to date|No changes found)$/u.test(headMark) ? `⚠ ${framesClause}` : `${headMark} · ${framesClause}`;
   // #4100: icons removed beside other work are never left out of the headline.
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
-  return { ok, completed, headline: `${head}${unplacedClause}${canvasClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written,
+  return { ok, completed, headline: `${head}${unplacedClause}${canvasClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), ...(sheetsOnly ? { usage: written0.length } : {}), sets: written,
     // #5866: a clean run that still leaves something to look at, so the panel does not let it go with a toast.
     ...(held || whole || breaking ? { look: true as const } : {}), results: setResults(r) };
 };
