@@ -1653,9 +1653,10 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
   const DISABLED_APPEARANCE = (o) => {
     if (['input', 'select', 'textarea'].includes(o.tag)) return 'field';
     const c = new Set(o.cls.split(/\s+/));
-    // The preview's mode control, held on Palettes (#2321): a segment takes the skin of what it draws at rest. The one
-    // selected draws an edge, so outline; the others draw none, so text (as X4 A maps the outline and ghost buttons).
-    if (c.has('p3-mode')) return o.checked === 'true' ? 'outline' : 'text';
+    // A held segment takes the skin of what it draws at rest, the preview's mode control (#2321) and Docs' choices (#4882:
+    // Cover's, until the file is read) alike. The one selected draws an edge, so outline; the others draw none, so text (as
+    // X4 A maps the outline and ghost buttons).
+    if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'outline' : 'text';
     if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
     if (['p3-btn-ghost', 'p3-check'].some((k) => c.has(k))) return 'text';
     return 'outline';

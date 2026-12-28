@@ -407,5 +407,110 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   ok(due?.state === 'stale' && due.edited === true, `#5899 check: the check reads it as edited (${JSON.stringify(due)})`);
 }
 
+/* ── 5. Clean up and the cover (#4882, Q-DX9 A) ───────────────────────────────────────────────────────────────── */
+// Docs › Cover on None leaves the drawn cover; Clean up offers it while nobody has changed it, and removes it on a confirm.
+// Every expectation is typed here: what is offered, what stays, and that nothing goes without the confirm.
+// Mutations, each failing by name: `removableCover` not reading the logo slot → `Q-DX9 logo`; `coverClean` not asking
+// whether the cover is None → `Q-DX9 kept`; `removableCover` taking the first of two → `Q-DX9 copy`; without its
+// `removableCover` not reading the
+// layers' fields → `Q-DX9 styled` and `Q-DX9 hand`.
+{
+  const covers = (): Node[] => (coverPage()?.children ?? []).filter((n) => !!(n as any).getSharedPluginData?.('prism3', 'cover'));
+  for (const c of covers()) (c as any).remove();
+  // Figma finds a text style by id and holds these on it; the shim has no lookup, and its styles hold a font and a size.
+  shim.getStyleByIdAsync = async (id: string) => (await shim.getLocalTextStylesAsync()).find((s: { id: string }) => s.id === id) ?? null;
+  for (const st of await shim.getLocalTextStylesAsync()) Object.assign(st, { lineHeight: { unit: 'PERCENT', value: 150 }, letterSpacing: { unit: 'PERCENT', value: 0 }, textCase: 'ORIGINAL' });
+  await send({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, ['doc-settings']);
+  await coverRun();
+  const cover = covers()[0] as any;
+  if (!cover) throw new Error('premise: a cover is drawn');
+  const clean = async (confirm: boolean): Promise<any> => send({ type: 'panels-clean', of: 'cover', confirm }, ['panels-clean-result']);
+  const offered = async (): Promise<unknown> => { const r = await clean(false); return { of: r?.of, ok: r?.ok, removable: r?.removable, names: (r?.sets ?? []).map((s: any) => s.name) }; };
+  const docsRow = async (): Promise<any> => (await send({ type: 'docs-state-request', seq: 1 }, ['docs-state']))?.state?.cover;
+  const NONE = JSON.stringify({ of: 'cover', ok: true, removable: 0, names: [] }), ONE = JSON.stringify({ of: 'cover', ok: true, removable: 1, names: ['Cover'] });
+
+  const keptOn = await clean(true);
+  ok(keptOn?.ok === false && covers().length === 1 && JSON.stringify(await offered()) === NONE,
+    `Q-DX9 kept: while Docs › Cover is Cover, nothing is offered and a confirm removes nothing (${keptOn?.error})`);
+  await send({ type: 'doc-settings-save', settings: { panels: false, cover: false, styleGuide: null } }, ['doc-settings']);
+  ok(covers().length === 1, 'Q-DX9 none: choosing None removes nothing');
+  ok(JSON.stringify(await offered()) === ONE, `Q-DX9 offered: on None the drawn cover is offered (${JSON.stringify(await offered())})`);
+  const row = await docsRow();
+  ok(row?.choice === 'none' && JSON.stringify(row?.drawn) === '["cover"]' && row?.stays === undefined, `Q-DX9 row: Docs says it is drawn, and Clean up can take it (${JSON.stringify(row)})`);
+
+  // A logo pasted into its slot is nothing to a redraw, and would be lost with the frame.
+  const slot = (cover.children as any[]).find((n) => n.getSharedPluginData('prism3', 'cover-part') === 'logo');
+  const logo = shim.createFrame();
+  slot.appendChild(logo);
+  ok(JSON.stringify(await offered()) === NONE && (await clean(true))?.removed === 0 && covers().length === 1,
+    `Q-DX9 logo: a cover with a logo in its slot is not offered and a confirm leaves it (${JSON.stringify(await offered())})`);
+  ok((await docsRow())?.stays === true, `Q-DX9 logo row: and Docs says Clean up leaves it (${JSON.stringify(await docsRow())})`);
+  logo.remove();
+
+  const words = (cover.children as any[]).find((n) => n.getSharedPluginData('prism3', 'cover-part') === 'brand');
+  const was = words.characters;
+  words.characters = 'Somebody’s own words';
+  ok(JSON.stringify(await offered()) === NONE && (await clean(true))?.removed === 0 && covers().length === 1,
+    `Q-DX9 edited: a cover edited by hand is not offered and a confirm keeps it (${JSON.stringify(await offered())})`);
+  words.characters = was;
+  ok(JSON.stringify(await offered()) === ONE, `Q-DX9 edit undone: with the edit undone it is offered again (${JSON.stringify(await offered())})`);
+
+  const styled: string[] = [];
+  for (const [name, on, set, unset] of [['a shadow', cover, { effects: [{ type: 'DROP_SHADOW' }] }, { effects: [] }], ['a fade', cover, { opacity: 0.5 }, { opacity: 1 }], ['rounded corners', cover, { cornerRadius: 24 }, { cornerRadius: 0 }], ['a turned name', words, { rotation: 4 }, { rotation: 0 }]] as const) {
+    Object.assign(on, set);
+    if (JSON.stringify(await offered()) !== NONE) styled.push(name);
+    Object.assign(on, unset);
+  }
+  ok(!styled.length && JSON.stringify(await offered()) === ONE, `Q-DX9 styled: a shadow, a fade, rounded corners or a turned layer keeps the cover (offered with: ${styled.join(', ') || 'none'})`);
+
+  // #6812's review: hand edits that are not in the fingerprint. Each alone keeps the cover, and undone it is offered again.
+  const [name, subtitle, version] = ['brand', 'subtitle', 'version'].map((part) => (cover.children as any[]).find((n) => n.getSharedPluginData('prism3', 'cover-part') === part));
+  const handEdits: [string, any, string, unknown][] = [
+    ['the version line rewritten', version, 'characters', 'Signed off by us'], ['the version line retyped', version, 'characters', 'v9.9.9'],
+    ['the name underlined', name, 'textDecoration', 'UNDERLINE'], ['the name upper-cased', name, 'textCase', 'UPPER'],
+    ['the name letter-spaced', name, 'letterSpacing', { unit: 'PIXELS', value: 4 }], ['the name line-spaced', name, 'lineHeight', { unit: 'PIXELS', value: 200 }],
+    ['the name re-aligned', name, 'textAlignHorizontal', 'LEFT'], ['the subtitle set at the bottom', subtitle, 'textAlignVertical', 'BOTTOM'],
+    ['the cover turned', cover, 'rotation', 7], ['the cover locked', cover, 'locked', true], ['a blend mode', cover, 'blendMode', 'MULTIPLY'],
+    ['an export setting', cover, 'exportSettings', [{ format: 'PNG' }]], ['a layout grid', cover, 'layoutGrids', [{ pattern: 'GRID' }]],
+    ['a prototype link', name, 'reactions', [{ trigger: { type: 'ON_CLICK' }, actions: [] }]], ['a link on the words', subtitle, 'hyperlink', { type: 'URL', value: 'https://example.com' }],
+    ['a locked text', subtitle, 'locked', true], ['mixed underline', name, 'textDecoration', Symbol('figma.mixed')],
+    ['a variable mode set on it', cover, 'explicitVariableModes', { 'C:1': 'dark' }], ['a bound width', subtitle, 'boundVariables', { width: { type: 'VARIABLE_ALIAS', id: 'V:1' } }],
+    ['the logo slot moved', (cover.children as any[]).find((n) => n.getSharedPluginData('prism3', 'cover-part') === 'logo'), 'x', 4],
+  ];
+  const lost: string[] = [];
+  for (const [what, node, key, value] of handEdits) {
+    const had = Object.getOwnPropertyDescriptor(node, key);
+    const old = node[key];
+    if (had?.configurable) Object.defineProperty(node, key, { configurable: true, enumerable: true, writable: true, value });
+    else node[key] = value;
+    if (JSON.stringify(await offered()) !== NONE || (await clean(true))?.removed !== 0) lost.push(what);
+    if (had?.configurable) Object.defineProperty(node, key, had.get || had.set ? had : { ...had, value: old });
+    else if (had) node[key] = old; else delete node[key];
+    if (!covers().length) throw new Error(`premise: ${what} removed the cover`);
+  }
+  ok(!lost.length, `Q-DX9 hand: each of ${handEdits.length} hand edits keeps the cover (offered with: ${lost.join(', ') || 'none'})`);
+  ok(JSON.stringify(await offered()) === ONE, `Q-DX9 hand undone: with each undone it is offered again (${JSON.stringify(await offered())})`);
+
+  // An agent has no way to the cover (mutation: `agent-protocol.ts` taking `of: 'cover'` → `Q-DX9 agent`).
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'agent-link', on: true });
+  const tried = (await send({ type: 'agent-command', command: envelope('panels-clean', { of: 'cover' }, 'cover-agent') }, ['agent-result']))?.result;
+  ok(tried?.ok === false && /args\.of: specs or tables/.test(JSON.stringify(tried)) && covers().length === 1, `Q-DX9 agent: an agent's panels-clean refuses the cover (${JSON.stringify(tried)?.slice(0, 200)})`);
+
+  const copy = shim.createFrame();
+  copy.setSharedPluginData('prism3', 'cover', cover.getSharedPluginData('prism3', 'cover'));
+  coverPage()!.appendChild(copy);
+  ok(JSON.stringify(await offered()) === NONE && (await clean(true))?.removed === 0 && covers().length === 2,
+    `Q-DX9 copy: with two covers on the page one is somebody’s, so neither is offered (${JSON.stringify(await offered())})`);
+  copy.remove();
+
+  opts.refuseVersion = true;
+  const unsaved = await clean(true);
+  opts.refuseVersion = false;
+  ok(unsaved?.ok === false && unsaved.removed === 0 && covers().length === 1, `Q-DX9 version: a version Figma refuses to save leaves the cover (${unsaved?.error})`);
+  const gone = await clean(true);
+  ok(gone?.ok === true && gone.removed === 1 && gone.removable === 0 && covers().length === 0 && !!frameOn('About this library'),
+    `Q-DX9 removed: a confirm removes the cover and leaves About this library (${JSON.stringify({ ok: gone?.ok, removed: gone?.removed, covers: covers().length })})`);
+}
+
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

@@ -80,10 +80,10 @@ export const specsRow = (choice: OutputChoice, states: ReadonlyMap<string, SpecS
 };
 
 /** The cover, whose one item is `cover`. Added in Docs, it is drawn by the first run of a file not set up, whatever its page holds. */
-export const coverRow = (added: boolean, due: CoverDue | undefined, setUp: boolean): DocsRow => {
+export const coverRow = (added: boolean, due: CoverDue | undefined, setUp: boolean, stays = false): DocsRow => {
   const choice = added ? 'all' as const : 'none' as const;
   const there = due?.state === 'stale' || due?.state === 'current' || due?.state === 'no-version';
-  if (!added) return row(there ? ['cover'] : [], [], [], { choice });
+  if (!added) return row(there ? ['cover'] : [], [], [], { choice, ...(there && stays ? { stays: true as const } : {}) });
   if (due?.state === 'stale') {
     const why: DocsWhy[] = [...(due.redraw ? ['look' as const] : []), ...(due.shows !== undefined ? ['version' as const] : []), ...(due.name ? ['name' as const] : []), ...(due.bind ? ['theme' as const] : [])];
     return row([], [], [{ id: 'cover', why }], { choice });

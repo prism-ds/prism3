@@ -1689,7 +1689,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The entered text follows `dir=\"auto\"`, which the field does not mirror. Figma members are drawn left to right."
+          "description": "RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The value sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first), and reads by its own content with `dir=\"auto\"`, which the field does not mirror. Figma members are drawn left to right."
         },
         {
           "class": "responsive-layout",
@@ -1806,7 +1806,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser's resize handle moves to the bottom-left corner. Set `dir=\"ltr\"` on the counter, so it reads \"0 / 200\" in both directions. Figma members are drawn left to right."
+          "description": "RTL — logical properties mirror the layout: the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser's resize handle moves to the bottom-left corner. The value sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the textarea (Chrome reads the first), and reads by its own content with `dir=\"auto\"`, which the field does not mirror. Set `dir=\"ltr\"` on the counter, so it reads \"0 / 200\" in both directions. Figma members are drawn left to right."
         },
         {
           "class": "responsive-layout",
@@ -6350,7 +6350,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RIGHT TO LEFT — the glyphs mirror with the row: the search glyph sits at the input's start edge and the clear button at its end; the search glyph itself is not flipped."
+          "description": "RIGHT TO LEFT — the glyphs mirror with the row: the search glyph sits at the input's start edge and the clear button at its end; the search glyph itself is not flipped. The value sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first), and reads by its own content with `dir=\"auto\"`, which the field does not mirror."
         }
       ],
       "notes": {
