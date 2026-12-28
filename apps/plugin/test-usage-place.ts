@@ -29,8 +29,9 @@ import { planUsage } from './src/usage-plan';
 import { isEarlierDocs, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
 import { settleRtl } from './src/rtl-block';
-import { seatNewSet } from './src/canvas-furniture';
+import { isRtlNode, seatNewSet } from './src/canvas-furniture';
 import { readSetMark, movedSetsOf } from './src/set-moved';
+import { STAMP_KEY } from './src/write-components';
 import { persistInput } from './src/persist-figma';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -176,13 +177,15 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   is([settleSheets(f.page), at(f.sheets())], [['divider'], [100, 1260]], 'new set/and the sheets make way for it');
 }
 {
-  // A right-to-left set, there first and coming after.
+  // A right-to-left set, there first and coming after. The second carries a build's stamp, or it would read as a designer's own.
+  const stamped = (set: Any): Any => { for (const m of set.children) m.setSharedPluginData('prism3', STAMP_KEY, '1.0.0|0123456789abcdef|1'); return set; };
   const f = await file(), rtl = box(f, 'rtl/divider', 100, 760, 900, 400, 'COMPONENT_SET');
   await f.draw();
   is([at(f.sheets()), at(rtl)], [[100, 1320], [100, 760]], 'right to left/the sheets go under a right-to-left set, which stays next to its component');
   const g = await file(); await g.draw();
   const built = setInDocs(g.host, g.page, 'divider', (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, (_n, i) => i < 2);
-  Object.assign(built._own, { name: 'rtl/divider', x: 100, y: 760, width: 900, height: 400 });
+  Object.assign(stamped(built)._own, { name: 'rtl/divider', x: 100, y: 760, width: 900, height: 400 });
+  ok(isRtlNode(built), 'right to left/the set is read as one');
   is([settleRtl(g.page), settleSheets(g.page), at(built), at(g.sheets())], [0, ['divider'], [100, 760], [100, 1320]], 'right to left/one added later keeps its place, and the sheets make way');
 }
 {
