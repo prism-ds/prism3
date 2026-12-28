@@ -9,7 +9,7 @@
  * part missing`; None saying "up to date" → `none: …`; a failed item said again as due → `failed: said once`; `off` or `unknown`
  * left out → `off`, `unknown`; the empty state read from the choices alone → `empty: …`.
  */
-import { bySheet, docsFoot, docsLines, sheetChoice, sheetItems, sheetsBy, usageSheetsOf, withOption, withSheetPicked } from './src/state/docs-page';
+import { bySheet, docsFoot, docsLines, offersRecommended, sheetChoice, sheetItems, sheetsBy, usageSheetsOf, withOption, withSheetPicked } from './src/state/docs-page';
 import { guidesRunOf, readSaved } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
@@ -44,7 +44,8 @@ is(bySheet(row({ drawn: ['t1', 't2', 't3', 't4'] }), of).drawn, ['color', 'type'
 is(docsLines('guides', bySheet(row({ drawn: ['t1', 't3'], stale: [{ id: 't2', why: ['values'] }] }), of)), [{ tone: 'due', text: '1 sheet out of date: token values changed' }, { tone: 'ok', text: '1 sheet up to date' }], 'sheets: one part out of date is the sheet');
 is(docsLines('guides', bySheet(row({ drawn: ['t1'], toDraw: ['t2', 't3'] }), of)), [{ tone: 'due', text: '1 sheet out of date: tokens were added or removed' }, { tone: 'due', text: '1 sheet to draw' }], 'sheets: a part missing is out of date, a whole one is to draw');
 is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component'] }], failed: [{ id: 'a', reason: 'R' }, { id: 'b', reason: 'R' }] })), [{ tone: 'bad', text: 'Couldn’t draw 2 components: R' }], 'failed: said once, not again as due or to draw');
-is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }], 'cover: under None it says nothing of Clean up, which does not offer it yet');
+is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }, { tone: 'none', text: 'None keeps what is drawn until you remove it in Updates › Clean up.' }], 'cover: under None, as the other rows say');
+is(docsLines('cover', row({ choice: 'none', drawn: ['cover'], stays: true })), [{ tone: 'none', text: 'Cover drawn' }, { tone: 'none', text: 'Edited by hand, so Clean up leaves it.' }], 'cover: an edited one is said to stay');
 
 // ── what Chosen picks (#5410), in sheets ──
 const t = (key: string, group: string | undefined, page: string, drawn?: 'current' | 'changed'): any => ({ key, title: `T ${key}`, kind: 'color', page, rows: 1, ...(group ? { group } : {}), ...(drawn ? { drawn } : {}) });
@@ -80,6 +81,16 @@ const held = row({ toDraw: ['c'], stale: [{ id: 'a', why: ['words'] }, { id: 'b'
 is(usageSheetsOf(held), ['b'], 'foot: a run updates the sheet that waits for nothing');
 is(docsFoot(st({ usage: held })), { runs: ['usage'], text: '1 to update: Usage. Saves a version first.', waits: 'Usage for 2 components waits: the components are out of date too. Update them in Updates.' }, 'foot: a sheet that waits for its component is said, and not counted');
 is(docsFoot(st({ usage: row({ stale: [{ id: 'a', why: ['words'] }], waits: ['a'] }) })), { runs: [], text: 'Nothing to draw.', waits: 'Usage for 1 component waits: the component is out of date too. Update it in Updates.' }, 'foot: only waiting ones, so nothing runs');
+
+// ── the offer (Q-DX3 A) ── (mutations: an array left out of the check → the line naming it; the cover's null read as added → `offer: a cover not read`)
+const bare = { cover: false, usage: { choice: 'none', list: [] }, specs: { choice: 'none', list: [] } } as const;
+is(offersRecommended(st({}), bare, 'none'), true, 'offer: every row at None, nothing drawn');
+is(offersRecommended(st({}), { cover: null, usage: bare.usage }, 'none'), true, 'offer: a cover not read, and no spec choice yet: the state says nothing is there');
+is([offersRecommended(null, bare, 'none'), offersRecommended(st({}), bare, null)], [false, false], 'offer: not before the state and the tables are read');
+is([offersRecommended(st({}), bare, 'all'), offersRecommended(st({}), { ...bare, cover: true }, 'none'), offersRecommended(st({}), { ...bare, usage: { choice: 'chosen', list: [] } }, 'none'), offersRecommended(st({}), { ...bare, specs: { choice: 'all', list: [] } }, 'none')],
+  [false, false, false, false], 'offer: not with any one row chosen');
+is(offersRecommended(st({ specs: row({ choice: 'none', drawn: ['a'] }) }), bare, 'none'), false, 'offer: not with something drawn');
+is([offersRecommended(st({ usage: row({ toDraw: ['a'] }) }), bare, 'none'), offersRecommended(st({ guides: row({ stale: [{ id: 't', why: ['values'] }] }) }), bare, 'none')], [false, false], 'offer: not while the state still lists anything due');
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${executed} assertions executed` : `\n✅ ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

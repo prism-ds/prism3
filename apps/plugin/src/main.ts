@@ -49,7 +49,7 @@ import { availableStylesByFamily, brandFontGapLines } from './preload-fonts';
 import { brandSizeLine } from './brand-size';
 import { fontsNow, listedFace, readLeftOut } from './theme-left-out';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
-import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
+import { APPLY_STAGES, fileAgrees, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans, type ThemeWrite } from './apply-theme';
 import { emissionOf, fnv as fnvOf, themeDue } from './theme-emission';
 import { newerFileMessage } from './build-stamp';
 import { detailOf, readRecord as readValueRecord, recordOf, type ThemeDetail, type ThemeRecord } from './theme-record';
@@ -81,11 +81,11 @@ import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
-import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
+import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, removableCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { varsById } from './drawn';
-import { readRecords } from './component-records';
+import { definitionOf, readRecords } from './component-records';
 import { SheetStopped, drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelBehind, SPEC_PANEL_PRINT, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
@@ -98,9 +98,10 @@ import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './b
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
 import { brandMark, markOf, pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
-import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
+import { contractAsHeld, handModesNote, modeKeysOf, modeNamesOf, modesAsideNote, presumedModesNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
+import { beforeStamps } from './older-file';
 import { heldAgrees, onItsWay, readValues, valuesMoved, wordFor, type FileValues, type WriteNotes } from './file-moved';
 import { facade } from './host-facade';
 import { fontLoader } from './host-lookups';
@@ -543,7 +544,7 @@ const readNow = async (): Promise<Pick<FileSeen, 'mark' | 'values' | 'coming'>> 
 /** Whether the file still has the saved brand, and the word for one on its way, that `now` was read with. */
 const stillAt = (now: Pick<FileSeen, 'mark' | 'coming'>): boolean => brandMark(figma.root).mark === now.mark && onItsWay(figma.root, now.mark) === now.coming;
 const readSeen = async (): Promise<FileSeen> => {
-  const now = await readNow(), sure = await heldAgrees(figma.root, now.mark, now.values, handBack());
+  const now = await readNow(), sure = await fileAgrees(figma, now.mark, now.values, handBack());
   return stillAt(now) ? { ...now, sure } : readSeen();   // a brand arrived during the reads: read what came with it
 };
 /** #6009: the saved brand (`brandMark`) the running `set-override` made its changes on. */
@@ -554,6 +555,15 @@ const holdsBrand = async (mark: string): Promise<FileValues | null> => { const n
 /** #6009: the last brand sent to the panel after open, by number, which it answers (`brand-taken`) once it shows it. */
 let brandSent: { n: number; seen: FileSeen | null } = { n: 0, seen: null };
 const sendBrand = (seen: FileSeen | null): { sent: number } => { brandSent = { n: brandSent.n + 1, seen }; return { sent: brandSent.n }; };
+/** #6804: in a file from before the stamps, whether the record vouches for each place this very write reaches: the look at open was
+ *  about the saved brand's. Once a write, since what it knows has not moved between its two looks. */
+let reaches: { next: ThemeWrite; was: FileSeen } | null = null;
+const writesKnown = async (next: ThemeWrite, was: FileSeen, { mark, values }: Pick<FileSeen, 'mark' | 'values'>): Promise<boolean> => {
+  if (was.replace || !beforeStamps(figma.root) || (reaches?.next === next && reaches.was === was)) return true;
+  if (!(await fileAgrees(figma, mark, values, handBack(), next))) return false;
+  reaches = { next, was };
+  return true;
+};
 /** #6009: why a Theme write may not go on, as a throw `applyTheme` answers. From the panel: the file's brand is not the one
  *  this panel knows, so writing would put an old one back over a teammate's or an agent's. A file with no brand, or
  *  with `input` already, has none to lose. From an agent (#6009, choice 2 A): the panel holds edits the file does not, which the write would then load over.
@@ -561,7 +571,8 @@ const sendBrand = (seen: FileSeen | null): { sent: number } => { brandSent = { n
  *  file still holds that brand with the values it wrote. Answers the file as it was just read, which the
  *  window knows; nothing for an agent's `apply-theme`, which isn't asked about it (`runApplyTheme` then reads it). */
 class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean; variables?: true } | null, readonly line: string, readonly refusal?: OverrideRefusal) { super(line); } }
-const stopTheme = async (input: BrandInput, sink: ActionSink): Promise<FileValues | null | undefined> => {
+const stopTheme = async (next: ThemeWrite, sink: ActionSink): Promise<FileValues | null | undefined> => {
+  const { input } = next;
   if (sink !== uiSink) {
     const held = agentCmd === 'set-override' ? await holdsBrand(overrideFrom) : undefined;
     const reason = held !== undefined ? (held ? null : 'file-moved')
@@ -574,11 +585,12 @@ const stopTheme = async (input: BrandInput, sink: ActionSink): Promise<FileValue
   const was = fileSeen;
   const { mark, values } = now;
   // The reads take turns, so a saved brand can arrive during them: then the check starts again.
-  const go = () => (stillAt(now) ? values : stopTheme(input, sink));
+  const go = () => (stillAt(now) ? values : stopTheme(next, sink));
   if (!mark && values?.bare) return go();   // no theme in the file, so none to lose
   // What this panel knows, unmoved: under the saved brand it knows, or under none.
   if (was?.sure && (!mark || mark === was.mark) && (!now.coming || now.coming === was.coming || now.coming === wordFor(was.mark))
-    && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)) return go();
+    && (was.values && values ? !(await valuesMoved(was.values, values, handBack())) : !!was.replace && !was.values && !values)
+    && await writesKnown(next, was, now)) return go();
   // Or the file shows the values go with its saved brand, and that is the one this panel knows or the one being written.
   if (was && (mark === was.mark || mark === markOf(input)) && await heldAgrees(figma.root, mark, values, handBack())) return go();
   fileTold = { ...now, sure: true, replace: true };
@@ -597,13 +609,14 @@ const VALUES_MOVED_LINE = "Prism3 can't tell whether this file's variables and s
 const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void> => {
   let began: WriteNotes | null = null as WriteNotes | null;   // #5828: set once the write starts, so if it threw a mode may have its new name; #6009
   undone = false;
+  const next: ThemeWrite = { input, choices, modesWere };
   try {
-    await stopTheme(input, sink);
+    await stopTheme(next, sink);
     const asked = panelInput ? canon(panelInput) : null;
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { const known = await stopTheme(input, sink); if (known !== undefined) notes.start(known, true); began = notes; }), themePace(sink), choices, modesWere);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, (notes) => saveVersion(figma, { run: 'apply-theme' }).then(async () => { const known = await stopTheme(next, sink); if (known !== undefined) notes.start(known, true); began = notes; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
     if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
@@ -741,7 +754,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       // #1040 (owner decision A): a style the engine renamed, moved in place by `rename-styles.ts`. Copy DRAFT.
       styleRenamedNote(styleRenames),
       modesAsideNote(modeMoves),   // #5828
-      handModesNote(handModes),   // #5279
+      handModesNote(handModes.filter((m) => !m.presumed)),   // #5279
+      presumedModesNote(handModes),   // #6782
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
     // rather than silently succeeding — it is the difference between "the guess was right" and "the
@@ -2553,11 +2567,13 @@ const docsState = async (seq: number, edits: boolean): Promise<void> => {
     // The theme's variables and styles, across turns: a newer request or a write ends the read where it is.
     const cat = await readStyleGuideCatalog(read, () => { if (over()) throw OVER; });
     if (over()) return busy();
+    const stays = !docs.cover && holdsCover(root) && !(await removableCover(root, figma));
+    if (over()) return busy();
     const rows: DocsState = {
       guides: guidesRow(cat, guidesNow()),
       usage: waits.length ? { ...usageNow, waits } : usageNow,
       specs: specsDocsRow(docs.specs ?? NONE_KEPT, specs),
-      cover: coverRow(!!docs.cover, cover, setUp),
+      cover: coverRow(!!docs.cover, cover, setUp, stays),
     };
     const outputs = ['guides', 'usage', 'specs', 'cover'] as const;
     const state = Object.fromEntries(outputs.map((o) => { const failed = docsFailed.of(o, rows[o]); return [o, failed.length ? { ...rows[o], failed } : rows[o]]; })) as unknown as DocsState;
@@ -3117,6 +3133,24 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'due', outer
   }
 };
 
+/**
+ * THE SAME COMPONENT IN THE OTHER DIRECTION, in this file (#5510): `rtl/text-field` for `text-field`, and back. Only one Prism3 built
+ * counts. Its own page first, where Prism3 puts it. `every`: then the others, for one somebody has moved.
+ */
+const otherWay = async (target: unknown, every: boolean): Promise<unknown> => {
+  type Found = { type: string; name: string; parent?: unknown };
+  const t = target as Found, id = (n: Found): string => { const at = setNameOf(n.name); return currentDefId(sourceIdOf(at)) + n.name.slice(at.length); }, want = id(t), turned = isRtlName(t.name);
+  const is = (n: Found): boolean => n.type === t.type && isRtlName(n.name) !== turned && id(n) === want && prism3Built(n as never);
+  let page: Found | undefined = t;
+  while (page && page.type !== 'PAGE') page = page.parent as Found | undefined;
+  const find = (at: unknown): unknown => (at as { findAllWithCriteria(c: { types: string[] }): Found[] }).findAllWithCriteria({ types: [t.type] }).find(is) ?? null;
+  if (page) await (page as { loadAsync?(): Promise<void> }).loadAsync?.();
+  const here = page ? find(page) : null;
+  if (here || !every) return here;
+  await loadPagesYielding();
+  return find(figma.root);
+};
+
 /** #4365 PR 3: the plans the panel owes, by the read each answers. */
 const sheetPlans = new Map<number, (m: Extract<UiToMain, { type: 'sheet-plan' }>) => void>();
 let sheetReads = 0;
@@ -3143,28 +3177,41 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     if (picked.length !== 1) return no(picked.length ? 'Select one component, then draw its sheet.' : 'Select a component, or a copy of one, then draw its sheet.');
     const target = await targetOf(picked[0]);
     if (typeof target === 'string') return no(`${target}.`);
-    const pause = handBack(), facts = await readFacts(target.target, figma as unknown as FactsHost, { from: target.from, pause });
+    const pause = handBack();
+    // A right-to-left set Prism3 built here is on its component's own sheet (#5510, Q-RC17 A), where the file has that component. Somebody's own
+    // set of that name, or a library's, is another component than this file's, so it gets its own.
+    const set = target.target as XNode & { remote?: boolean }, picksTurned = isRtlName(String(set.name)), own = picksTurned && !set.remote && prism3Built(set) ? await otherWay(target.target, true) : null;
+    if (own) { target.target = own; target.from = undefined; }
+    const facts = await readFacts(target.target, figma as unknown as FactsHost, { from: target.from, pause });
     if (!facts.members.length) return no('Figma gives no variants for this component.');
     let brand: BrandInput | null | undefined;
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
-    const sets = brand === undefined ? null : setsFor(brand);
-    const records = await readRecords(target.target, (id) => sets?.project(sets.find(id)!) ?? null, { pause, vars: await varsById(figma) });
+    // A right-to-left set read by itself has its plans whether or not the brand still lists it.
+    const alone = picksTurned && !own ? sourceIdOf(setNameOf(facts.name)) : '', add = brand && alone in RTL_CHOICES && !brand.rtlComponents?.includes(alone) ? { ...brand, rtlComponents: [...brand.rtlComponents ?? [], alone] } as BrandInput : brand;
+    const sets = add === undefined ? null : setsFor(add);
+    // Only a brand with a right-to-left script has the section, and any other file isn't searched. A component off the list of those a
+    // brand can have has a set beside it or none, so no other page is loaded to look for one.
+    const def = facts.remote || !Object.keys(brand?.typography?.scripts ?? {}).length ? null : definitionOf(target.target);
+    const turned = def && !isRtlName(def) ? await otherWay(target.target, def in RTL_CHOICES) as ComponentSetNode | null : null;
+    const records = await readRecords(target.target, (id) => { const d = sets?.find(id); return d ? sets!.project(d) : null; }, { pause, vars: await varsById(figma) });
     const written = await writtenFor(page as never, { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) });
     const id = ++sheetReads;
     const answer = await new Promise<Extract<UiToMain, { type: 'sheet-plan' }> | null>((resolve) => {
       sheetPlans.set(id, resolve);
       setTimeout(() => resolve(null), SHEET_PLAN_MS);
-      postToUi({ type: 'sheet-facts', id, facts, records, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand === undefined ? {} : { brand }) });
+      postToUi({ type: 'sheet-facts', id, facts, records, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand === undefined ? {} : { brand }), ...(turned?.type === 'COMPONENT_SET' ? { turned: { name: turned.name, members: turned.children.map((c) => c.name) } } : {}) });
     });
     sheetPlans.delete(id);
     if (!answer?.plan) return no('The panel could not lay the sheet out.');
     await saveVersion(figma, { run: 'specs', sets: [{ set: facts.name, name: facts.name }] });
     const parts = fileComponentsPageFor(figma as unknown as Parameters<typeof fileComponentsPageFor>[0]);
     await (parts.page as { loadAsync?(): Promise<void> }).loadAsync?.();
+    const script = turned && (await figma.variables.getLocalVariableCollectionsAsync()).find((c) => c.name === SCRIPT_COLLECTION), modeId = script && turned.explicitVariableModes[script.id];
     const want = target.target as { type: string; children?: readonly SceneNode[] }, same = (a: Record<string, string>, b: Record<string, string>): boolean => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
     const o = await drawSheet(figma as unknown as SheetApi, page as never, parts.page as never, answer.plan, {
       member: (name) => (want.type === 'COMPONENT' ? want : want.children?.find((c) => same(coordinate(c.name), coordinate(name)))) as never,
       variable: async (v) => (await figma.variables.getVariableByIdAsync(v)) as never, pause, left: () => { left = true; },
+      ...(turned ? { turned: { member: (name: string) => turned.children.find((c) => c.name === name) as never, ...(script && modeId ? { pin: { collection: script, modeId } } : {}) } } : {}),
     });
     // Somebody may have moved the sheet to another page, or gone to one: then Figma may refuse this, and the sheet is drawn all the same.
     if (o.sheet) try { page.selection = [o.sheet as unknown as SceneNode]; figma.viewport.scrollAndZoomIntoView([o.sheet as unknown as SceneNode]); } catch { /* it stands, and the result says so */ }
@@ -3178,7 +3225,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
       ...(bare ? ['This file holds no Prism3 brand, so the sheet is in plain colors and type.'] : []),
       ...(lacks.length ? [`Drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}.`] : []),
     ];
-    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
+    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = [...(own && answer.plan.sections.some((s) => s.pair) ? ['It covers both directions.'] : []), ...(o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [])], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
     postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
   } catch (e) {
     if (e instanceof SheetStopped) return e.how === 'deleted' ? no(gone) : notWhole();
@@ -3778,8 +3825,31 @@ const tablesClean = async (confirm: boolean, previewHash: string | null, sink: A
     sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed: gone, kept: 0, error: (e as Error)?.message ?? String(e), ...(missed ? { failed: missed } : {}) });
   }
 };
-const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'specs' | 'tables' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void> => {
+/** #4882 (Q-DX9 A): Clean up's cover, while Docs › Cover is None: the one frame `removableCover` gives, read again after the
+ *  version is saved. The panel's alone: an agent's `panels-clean` takes no `cover`. */
+const coverClean = async (confirm: boolean, sink: ActionSink): Promise<void> => {
+  const of = 'cover' as const;
+  let removed = 0;
+  try {
+    const root = figma.root as unknown as CoverRoot;
+    await figma.root.children.find((p) => p.name.trim() === TAXONOMY.cover)?.loadAsync?.();
+    legacyHasCover = holdsCover(root);
+    const off = (): boolean => docSettingsNow().cover === false;
+    if (confirm && !off()) throw new Error('this file keeps a cover. Set Docs › Cover to None first');
+    if (confirm && await removableCover(root, figma)) {
+      await saveVersion(figma, { run: 'panels', specs: false, cover: true });
+      const frame = await removableCover(root, figma);
+      if (frame) { frame.remove?.(); removed = 1; }
+    }
+    const drawn = holdsCover(root) ? 1 : 0, left = off() ? await removableCover(root, figma) : null;
+    sink.post({ type: 'panels-clean-result', of, ok: true, applied: confirm, drawn, removable: left ? 1 : 0, removed, kept: confirm ? drawn : 0, sets: left ? [{ set: String((left as { id?: unknown }).id ?? ''), name: 'Cover', n: 1 }] : [] });
+  } catch (e) {
+    sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed, kept: 0, error: (e as Error)?.message ?? String(e) });
+  }
+};
+const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'specs' | 'tables' | 'cover' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void> => {
   if (which === 'tables') return tablesClean(confirm, previewHash ?? null, sink);
+  if (which === 'cover') return coverClean(confirm, sink);
   const specs = which === 'specs';
   const kind = specs ? SPECS : undefined, of = specs ? { of: 'specs' as const } : {};
   let r: Awaited<ReturnType<typeof removeUneditedPanels>> | null = null;
@@ -4481,7 +4551,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.
-      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], msg.of === 'specs' ? 'specs' : undefined, undefined, uiSink);
+      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], msg.of === 'specs' || msg.of === 'cover' ? msg.of : undefined, undefined, uiSink);
       return;
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style

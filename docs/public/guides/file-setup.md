@@ -16,7 +16,7 @@ Setting up again is safe: it adds only what is missing, matched by name. <!-- sr
 
 ## The pages it creates
 
-The file's page list ends up in this order: <!-- src: apps/plugin/src/file-taxonomy.ts@"/**\n * THE FILE TAXONOMY (#1554) — the page-per-component structure as EDITABLE DATA, not hardcoded logic.".."*     leaf on this side"#54450f84 --> <!-- src: apps/plugin/src/file-taxonomy.ts@"cover: 'Cover',".."{ page: 'File Components"#f392ef63 -->
+The file's page list ends up in this order: <!-- src: apps/plugin/src/file-taxonomy.ts@"/**\n * THE FILE TAXONOMY (#1554) — the page-per-component structure as EDITABLE DATA, not hardcoded logic.".."*     leaf on this side"#54450f84 --> <!-- src: apps/plugin/src/file-taxonomy.ts@"cover: 'Cover',".."{ page: 'File Components"#a11dffca -->
 
 - `Cover`
 - A divider, then `Foundations`, with `↳ Primitive tokens`, `↳ Semantic tokens` and `↳ Grids & layouts`
@@ -32,7 +32,7 @@ Figma's own empty `Page 1` is removed. It stays if it holds any layer or guide, 
 
 Component pages are not created here. Each component page, such as `↳ Buttons` or `↳ Checkbox`, appears the first time a set for it is added, so a file never holds empty component pages. <!-- src: apps/plugin/src/file-taxonomy.ts@"{ page: 'Buttons', defs".."// #2343 PR 5: the social" --> `↳ Icons & assets`, under Foundations, appears the same way. <!-- src: apps/plugin/src/file-taxonomy.ts@"{ page: 'Icons & assets" --> Pages under Components and Subcomponents sit in alphabetical order. <!-- src: apps/plugin/src/file-taxonomy.ts@"// Alphabetical in the file (".."alphabetical: true,"#e05beba2 --> <!-- src: apps/plugin/src/file-taxonomy.ts@"// Alphabetical in the file too".."alphabetical: true,"#6345de6b -->
 
-A new file has no cover until you add one: open **Docs**, and under **Cover** choose **Add cover to file**. Setup and Update file then draw it on the `Cover` page, with the brand's name and the Prism3 version. A file that already has a cover keeps it. <!-- src: apps/studio/src/shell/documentation.ts@"coverAdd: 'Add cover to file',".."coverAdd: 'Add cover" -->
+A new file has no cover: open **Docs**, and under **Cover** choose **Cover**. Setup and Update file then draw it on the `Cover` page, with the brand's name and the Prism3 version. A file that already has a cover keeps it. <!-- src: apps/studio/src/shell/documentation.ts@"coverChoice: { none: 'None', all: 'Cover' }," --> Choose **None** and Update file draws no cover and leaves the one already drawn, until you remove it in the Updates drawer's **Clean up** tab. <!-- src: apps/studio/src/state/update-file.ts@"cleanCoverLine: 'Cover · set to None in Docs'," -->
 A file with no brand yet gets its cover once the theme is written. <!-- src: apps/plugin/src/cover-frame.ts@"if (brand === null) "#963de7ae -->
 
 ## The helper components

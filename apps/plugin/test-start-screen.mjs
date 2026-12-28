@@ -1013,10 +1013,10 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
   const WRITES = ['apply-theme', 'file-setup', 'update-sets', 'build-components', 'style-guide', 'draw-specs'];
   // The file is not set up until the brand arrives, so a Queue drawn without one has something ticked to run.
   const FILE = { type: 'file-sets', present: [], setUp: false };
-  const boot = async (setUp = false) => {
+  const boot = async (setUp = false, more = {}) => {
     const { page, errors } = await openPanel();
-    await page.evaluate((file) => { window.__p = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; if (m.type === 'restore-input') file.setUp = true; window.__p.push(JSON.parse(JSON.stringify(m)));
-      if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { ...file, seq: m.seq } }, '*'); }); }, { ...FILE, setUp });
+    await page.evaluate((file) => { window.__p = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (!m?.type) return; if (m.type === 'restore-input' && !file.bare) file.setUp = true; window.__p.push(JSON.parse(JSON.stringify(m)));
+      if (m.type === 'file-sets-request') window.postMessage({ pluginMessage: { ...file, seq: m.seq } }, '*'); }); }, { ...FILE, setUp, ...more });
     return { page, errors };
   };
   const got = (page, types) => page.evaluate((t) => window.__p.filter((m) => t.includes(m.type)), types);
@@ -1040,6 +1040,73 @@ console.log('\n4d, with Updates. A brand arrives while Updates is open or closed
     await till(page, () => window.__p.some((m) => m.type === 'apply-theme'));
     return JSON.stringify((await got(page, ['apply-theme'])).map((m) => [m.input?.id, m.replace ?? false]));
   };
+  {
+    // #6804: Update file's run stopped at Theme on the question. "Replace it" goes on with the rest of what was ticked, and the
+    // run says what happened. Mutations: `goOnReplacing` left out of `replace` → `#6804 Replace it`; Cancel or Load keeping the
+    // run (`runAsked`) → `#6804 Cancel`.
+    const { page, errors } = await boot(false, { queued: ['button', 'badge'], due: {}, bare: true });
+    const DLG = '[data-p3="brand-moved-dialog"]';
+    const ASKED = { type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'Nothing was written.', lines: ['Nothing was written.'], brandMoved: { loadable: false, variables: true } };
+    const texts = () => page.evaluate(() => document.querySelector('[data-p3="update-drawer"]')?.innerText ?? '');
+    const order = async () => (await got(page, WRITES)).map((m) => `${m.type}${m.replace ? ' over' : ''}`);
+    const wait = (n) => till(page, ([t, k]) => window.__p.filter((m) => t.includes(m.type)).length >= k, [WRITES, n]);
+    const forget = () => page.evaluate(() => { window.__p = []; });
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await waitStart(page, false);
+    await openUpdates(page);
+    await lists(page);
+    if (!(await page.locator('[data-p3="update-row-theme"]').count())) { await hooks.click(page.locator('[data-key="add-item=theme"]')); await hooks.need(page, '[data-p3="update-row-theme"]'); }
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await wait(1);
+    await post(page, { type: 'file-setup-result', ok: true, headline: '✓ set up', summary: 'Set up.', lines: ['Set up.'] });
+    await wait(2);
+    await post(page, ASKED);
+    await hooks.need(page, DLG);
+    const stopped = await texts();
+    await hooks.click(page.locator('[data-p3="brand-moved-replace"]'));
+    await wait(3);
+    const going = await texts();
+    await post(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'], modes: 'written' });
+    for (const n of [4, 5]) { await wait(n); await post(page, { type: 'component-result', ok: true, headline: '✓ built', summary: 'Built.', lines: ['Built.'], def: n === 4 ? 'button' : 'badge' }); }
+    // Then the cover, checked first, as in every run after Set up file.
+    await till(page, () => window.__p.some((m) => m.type === 'update-check-request'));
+    await post(page, { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [] });
+    await wait(6);
+    await post(page, { type: 'component-update-result', ok: true, headline: '✓ updated', summary: 'Updated.', lines: ['Updated.'] });
+    const over = await till(page, () => !!document.querySelector('[data-p3="update-receipt"]') || /took/.test(document.querySelector('[data-p3="update-drawer"]')?.innerText ?? ''));
+    const ended = await texts(), did = await order();
+    ok(/1 of \d done/.test(stopped) && /Theme\nVariables and styles\nFailed/.test(stopped) && /1 of \d done/.test(going) && !/Not run/.test(going)
+      && JSON.stringify(did) === JSON.stringify(['file-setup', 'apply-theme', 'apply-theme over', 'build-components', 'build-components', 'update-sets']),
+    `#6804 Replace it: the run goes on from Theme with the sets that were ticked, and Set up isn't run again (${JSON.stringify(did)}, ${JSON.stringify(going.slice(0, 160))})`);
+    ok(over && /(\d) of \1 done/.test(ended) && !/Failed|Not run|not applied|Stopped/.test(ended), `#6804 Replace it, the result: every step reads as done, and Theme is not said to have failed (${JSON.stringify(ended.slice(0, 300))})`);
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
+    await lists(page);
+    const queue = await texts();
+    ok(!/not applied|last update stopped/i.test(queue), `#6804 Replace it, after Done: nothing says "not applied" of a theme that was written (${JSON.stringify(queue.slice(0, 200))})`);
+    // Cancel ends it there: nothing is posted, and what a later Theme writes on its own is no failed one either.
+    await forget();
+    if (!(await page.locator('[data-p3="update-row-theme"]').count())) { await hooks.click(page.locator('[data-key="add-item=theme"]')); await hooks.need(page, '[data-p3="update-row-theme"]'); }
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await wait(1);
+    await post(page, { type: 'file-setup-result', ok: true, headline: '✓ set up', summary: 'Set up.', lines: ['Set up.'] });
+    await wait(2);
+    await post(page, ASKED);
+    await hooks.click(page.locator('[data-p3="brand-moved-cancel"]'));
+    await page.waitForTimeout(150);
+    const after = await order(), receipt = await texts();
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'));
+    const said = await texts();
+    await post(page, ASKED);   // asked with no run out, as after a collision's choice: Replace is Theme alone
+    await hooks.click(page.locator('[data-p3="brand-moved-replace"]'));
+    await till(page, () => window.__p.some((m) => m.type === 'apply-theme' && m.replace));
+    await post(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'Applied.', lines: ['Applied.'], modes: 'written' });
+    await page.waitForTimeout(150);
+    const alone = await order(), then = await texts();
+    ok(after.filter((x) => /apply-theme|build/.test(x)).join() === 'apply-theme' && /Stopped at Theme/.test(receipt) && /last update stopped at Theme/i.test(said), `#6804 Cancel: the run stays stopped at Theme, and says so (${JSON.stringify(after)}, ${JSON.stringify(said.slice(0, 200))})`);
+    ok(alone.filter((x) => /apply-theme|build/.test(x)).join() === 'apply-theme,apply-theme over' && !/not applied|last update stopped/i.test(then), `#6804 Cancel, then a Theme written on its own: the old run isn't taken up, and nothing says "not applied" (${JSON.stringify(alone)}, ${JSON.stringify(then.slice(0, 200))})`);
+    ok(errors.length === 0, `no console errors (${errors[0] ?? 'none'})`);
+    await page.close();
+  }
   for (const open of [true, false]) {
     const { page, errors } = await boot();
     await post(page, { type: 'restore-input-empty' });
@@ -1653,9 +1720,10 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
   const DISABLED_APPEARANCE = (o) => {
     if (['input', 'select', 'textarea'].includes(o.tag)) return 'field';
     const c = new Set(o.cls.split(/\s+/));
-    // The preview's mode control, held on Palettes (#2321): a segment takes the skin of what it draws at rest. The one
-    // selected draws an edge, so outline; the others draw none, so text (as X4 A maps the outline and ghost buttons).
-    if (c.has('p3-mode')) return o.checked === 'true' ? 'outline' : 'text';
+    // A held segment takes the skin of what it draws at rest, the preview's mode control (#2321) and Docs' choices (#4882:
+    // Cover's, until the file is read) alike. The one selected draws an edge, so outline; the others draw none, so text (as
+    // X4 A maps the outline and ghost buttons).
+    if (c.has('p3-mode') || c.has('p3-seg-tab')) return o.checked === 'true' ? 'outline' : 'text';
     if (['p3-btn-primary', 'p3-next', 'p3-btn-danger'].some((k) => c.has(k))) return 'filled';
     if (['p3-btn-ghost', 'p3-check'].some((k) => c.has(k))) return 'text';
     return 'outline';

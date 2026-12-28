@@ -286,7 +286,9 @@ type Row = {
   claimedBy: readonly string[];
   /** 'autolayout' — parent-side auto layout, applicable only with a `layoutMode`.
    *  'ink'        — fills/strokes/constraints, claimed by `glyphSvg` on an imported node. */
-  arm?: 'autolayout' | 'ink';
+  arm?: 'autolayout' | 'grid' | 'ink';
+  /** Of a row or a column alone: a grid (#2934) has no single gap, no axis to align along and, here, no border. */
+  line?: true;
 };
 
 const BOXES = ['FRAME', 'COMPONENT_SET'] as const;
@@ -329,16 +331,23 @@ const VISUALLY_SIGNIFICANT: readonly Row[] = [
   // under `layoutMode` (both executors do). Without the arm this row would demand the claim on a
   // non-auto-layout box too — the standalone focus ring, an absolute stroked frame — where the executor
   // correctly makes no such write, and the gate would trip on the fix (#1266).
-  { prop: 'strokesIncludedInLayout', types: BOXES, deflt: 'false, or true on a bordered frame at its rest weight (#4599)', seen: 'whether a border pushes the auto-layout box outwards', claimedBy: ['strokesIncludedInLayout'], arm: 'autolayout' },
-  { prop: 'itemSpacing', types: BOXES, deflt: '0', seen: 'the gap between auto-layout children', claimedBy: ['itemSpacing'], arm: 'autolayout' },
+  { prop: 'strokesIncludedInLayout', types: BOXES, deflt: 'false, or true on a bordered frame at its rest weight (#4599)', seen: 'whether a border pushes the auto-layout box outwards', claimedBy: ['strokesIncludedInLayout'], arm: 'autolayout', line: true },
+  { prop: 'itemSpacing', types: BOXES, deflt: '0', seen: 'the gap between auto-layout children', claimedBy: ['itemSpacing'], arm: 'autolayout', line: true },
   { prop: 'paddingLeft', types: BOXES, deflt: '0', seen: 'inner padding', claimedBy: ['paddingLeft'], arm: 'autolayout' },
   { prop: 'paddingRight', types: BOXES, deflt: '0', seen: 'inner padding', claimedBy: ['paddingRight'], arm: 'autolayout' },
   { prop: 'paddingTop', types: BOXES, deflt: '0', seen: 'inner padding', claimedBy: ['paddingTop'], arm: 'autolayout' },
   { prop: 'paddingBottom', types: BOXES, deflt: '0', seen: 'inner padding', claimedBy: ['paddingBottom'], arm: 'autolayout' },
-  { prop: 'primaryAxisAlignItems', types: BOXES, deflt: "'MIN'", seen: 'children packed to the start instead of spread or centered', claimedBy: ['primaryAxisAlignItems'], arm: 'autolayout' },
-  { prop: 'counterAxisAlignItems', types: BOXES, deflt: "'MIN'", seen: 'children top-aligned instead of centered (#1009 half 1)', claimedBy: ['counterAxisAlignItems'], arm: 'autolayout' },
+  { prop: 'primaryAxisAlignItems', types: BOXES, deflt: "'MIN'", seen: 'children packed to the start instead of spread or centered', claimedBy: ['primaryAxisAlignItems'], arm: 'autolayout', line: true },
+  { prop: 'counterAxisAlignItems', types: BOXES, deflt: "'MIN'", seen: 'children top-aligned instead of centered (#1009 half 1)', claimedBy: ['counterAxisAlignItems'], arm: 'autolayout', line: true },
   { prop: 'primaryAxisSizingMode', types: BOXES, deflt: "'AUTO'", seen: 'hug versus fixed along the layout direction', claimedBy: ['primaryAxisSizingMode', 'layoutSizingHorizontal', 'layoutSizingVertical'], arm: 'autolayout' },
   { prop: 'counterAxisSizingMode', types: BOXES, deflt: "'AUTO'", seen: 'hug versus fixed across the layout direction', claimedBy: ['counterAxisSizingMode', 'layoutSizingHorizontal', 'layoutSizingVertical'], arm: 'autolayout' },
+
+  // A GRID's own (#2934), in place of the four rows above that belong to a row or a column. Known by its columns, which the
+  // executor writes on a grid alone.
+  { prop: 'gridColumnGap', types: ['FRAME'], deflt: '0', seen: 'the gap between the columns', claimedBy: ['gridColumnGap'], arm: 'grid' },
+  { prop: 'gridRowGap', types: ['FRAME'], deflt: '0', seen: 'the gap between the rows', claimedBy: ['gridRowGap'], arm: 'grid' },
+  { prop: 'gridAutoTracks', types: ['FRAME'], deflt: "'NONE'", seen: 'whether a new row appears as cards are added', claimedBy: ['gridAutoTracks'], arm: 'grid' },
+  { prop: 'gridItemsPositioning', types: ['FRAME'], deflt: "'MANUAL'", seen: 'whether cards fill the cells in order', claimedBy: ['gridItemsPositioning'], arm: 'grid' },
 
   // TEXT. `interface TextStyle` in @figma/plugin-typings carries fontSize, textDecoration, fontName,
   // letterSpacing, lineHeight, leadingTrim, paragraphIndent, paragraphSpacing, listSpacing,
@@ -375,7 +384,7 @@ const main = async (): Promise<void> => {
   const failures: string[] = [];
   const typesSeen = new Set<string>();
   const rowsExercised = new Set<string>();
-  const armCounts = { autolayoutApplied: 0, autolayoutSkipped: 0, inkApplied: 0, inkExempt: 0 };
+  const armCounts = { gridApplied: 0, autolayoutApplied: 0, autolayoutSkipped: 0, inkApplied: 0, inkExempt: 0 };
   let defsSwept = 0, nodesChecked = 0, instancesChecked = 0;
 
   for (const def of componentDefs) {
@@ -408,7 +417,7 @@ const main = async (): Promise<void> => {
       }
 
       nodesChecked++;
-      const hasAutoLayout = n.props.has('layoutMode');
+      const hasAutoLayout = n.props.has('layoutMode'), isGrid = n.props.has('gridColumnCount');
       if (n.type === 'FRAME' || n.type === 'COMPONENT_SET') {
         if (hasAutoLayout) armCounts.autolayoutApplied++; else armCounts.autolayoutSkipped++;
       }
@@ -416,7 +425,8 @@ const main = async (): Promise<void> => {
 
       for (const r of VISUALLY_SIGNIFICANT) {
         if (!r.types.includes(n.type)) continue;
-        if (r.arm === 'autolayout' && !hasAutoLayout) continue;
+        if (r.arm === 'autolayout' && (!hasAutoLayout || (isGrid && r.line))) continue;
+        if (r.arm === 'grid') { if (!isGrid) continue; armCounts.gridApplied++; }
         if (r.arm === 'ink' && n.imported) continue;
         rowsExercised.add(r.prop);
         if (!claimed(n, r))
@@ -446,6 +456,7 @@ const main = async (): Promise<void> => {
   // mutation could delete without any gate noticing.
   if (armCounts.autolayoutApplied === 0)
     failures.push('A4 autolayout arm: the arm never applied — no built frame carried a layoutMode, so itemSpacing, the four paddings, both alignments and both sizing modes were never checked on anything.');
+  if (armCounts.gridApplied === 0) failures.push('A4 grid arm: the arm never applied — no built frame was a grid, so its gaps and its rows were never checked on anything.');
   if (armCounts.autolayoutSkipped === 0)
     failures.push('A4 autolayout arm: the arm never skipped — every frame carried a layoutMode, so the inapplicability branch is untested and a mutation deleting it would pass.');
 

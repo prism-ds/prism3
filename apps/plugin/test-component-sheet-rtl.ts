@@ -20,14 +20,31 @@
  *   say nothing of a box packed at its end                    → `rows/Button group`
  *   read a nested component at its default variant             → `rows/Dialog`
  *   drop the parts that never flip                            → `rows/Card number field`, `every/70`
+ *   read a part that always flips as never flipping           → `rows/Pagination item`
  *   read every text as starting at the left                  → `rows/Progress`
  *   leave the alignment out of what code sets                 → `rows/Text field`
  *   list the right-to-left row in its left-to-right order     → `built/`
+ *   look for the set whatever the brand                       → `main/no Arabic`
+ *   go by the set's name and not by who built it              → `main/a set of that name`
+ *   draw the right-to-left set's own sheet                    → `main/rtl/text-field selected`
+ *   go to its component whoever built it, or from a library   → `main/somebody's own set`, `main/a library's`
+ *   say it covers both directions whatever the sheet shows    → `main/no Arabic, and an old`
+ *   mark typing on several lines, or in a box with no bounds  → `typing/text on three lines`, `typing/a wider box`
+ *   lay a set read by itself against the definition           → `main/rtl/text-field with no Text field`
+ *   say to use a hidden part                                  → `pair/a hidden part`
+ *   pick each side's variant by itself                        → `pair/a set without the default variant`
+ *   mark typing at the right end always, or by the box        → `typing/after Arabic`, `typing/textarea`
+ *   mark an always left-to-right field by its words           → `typing/a field that is always`
+ *   leave the copy out of its script's mode                   → `drawn/the right-to-left copy is in the mode`
+ *   leave the words, or the switches, as built                → `drawn/the sample words`, `drawn/the icons`
+ *   set the words on the component                            → `drawn/nothing is set on either component`
  */
 import './fast-yield';
-import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
-import { componentDefs, rtlSets, rtlSpec, type RtlMove, type RtlNodePlan } from '@prism3/engine/components';
-import { DocsHost } from './docs-shim';
+import { EXAMPLE_BRANDS_JSON, brandTheme, type BrandInput } from '@prism3/engine';
+import { RTL_CHOICES, componentDefs, rtlSets, rtlSpec, type RtlMove, type RtlNodePlan } from '@prism3/engine/components';
+import { readFileSync } from 'node:fs';
+import { buildBoth, copySet } from './both-ways';
+import { DocsHost, arabicFiles, wholeFile } from './docs-shim';
 import { hostOf } from './read-compare';
 import { holds, shows, unsaid, visible, type Variant } from './rtl-visible';
 import { foreignChip } from './sheet-fixture';
@@ -38,6 +55,7 @@ import { readRecords } from './src/component-records';
 import { drawSheet } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
 import { RTL_WORDS } from './src/component-sheet-plan';
+import { persistInput } from './src/persist-figma';
 import { outOfDate, type Fingerprint } from './src/component-status';
 import { planFor } from './src/ui/component-sheet';
 
@@ -103,11 +121,13 @@ is(moves('slider').filter((m) => m.includes('/track')), ['field/control/track sp
 is(moves('nav-item').find((m) => m.includes('stroke')), '. stroke when orientation=vertical and selection=selected', 'rows/Nav item: its line changes sides, only down a list and selected');
 is(table(plan(await read('toggle-button', LISTS), LISTS), 'What moves')?.[2], ['Whole component, padding, leading icon true', 'Left and right differ', 'Left and right swap'], 'rows/Toggle button: a swapped padding, by the name its property has in Figma');
 
+is(table(plan(await read('pagination-item', LISTS), LISTS), 'What flips')?.slice(1), [['previousGlyph', 'Flips'], ['gapGlyph', 'Never'], ['nextGlyph', 'Flips']], 'rows/Pagination item: its two arrows always flip, and the dots between never do (#6791)');
+
 console.log('\nevery component\n');
 const defOf = (id: string) => componentDefs.find((d) => d.id === id), specs = componentDefs.map((d) => [d.id, rtlSpec(d, componentDefs)] as const);
 is(specs.filter(([, s]) => !s).map(([id]) => id).sort(), ['_slider-thumb', 'code-input-cell', 'focus-ring', 'provider-logo', 'scrim', 'title', 'veil'], 'every/the seven with nothing to say have no section');
 const has = specs.filter(([, s]) => s && s.moves.length + s.flips.length > 0);
-ok(has.length === 70, `every/70 of 77 have one, each with at least one row (${has.length} of ${specs.length}, Q-RC18 A)`);
+ok(has.length === 71, `every/71 of 78 have one, each with at least one row (${has.length} of ${specs.length}, Q-RC18 A)`);
 is(specs.filter(([, s]) => s?.typing).map(([id, s]) => `${id} ${s!.typing}`).sort(), ['card-number-field ltr', 'number-input ltr', 'password-field auto', 'search-field auto', 'text-field auto', 'textarea auto'], 'every/the six fields people type in say where typing goes on');
 
 console.log('\nevery row, against where things land\n');
@@ -153,6 +173,151 @@ console.log('\ndrawing it\n');
   ok(r.drawn && r.replaced === 1 && page.children.length === 1, 'draw/with Arabic turned on, a redraw takes the place of the sheet drawn before');
   is([s.title, s.line, ...s.tables.flatMap((t) => [t.title!, ...t.head, ...t.rows.flatMap((x) => [x.name, ...x.cells.map((c) => c.text)])])].filter((w) => !said.includes(w)), [], 'draw/every word of the section is on the canvas');
   ok(said.includes(RTL_WORDS.title), 'draw/under its heading');
+}
+
+console.log('\nboth directions, side by side\n');
+const inFile = (id: string) => ({ turned: { name: `rtl/${id}`, members: rtlSets([id], componentDefs, { swapTarget: SWAP_TARGET }).find((s) => s.name === `rtl/${id}`)!.plans.map((p) => Object.entries(p.coord).map(([a, v]) => `${a}=${v}`).join(', ')) } });
+const PX = Object.fromEntries(['core.dimension', 'space', 'radius', 'size', 'border-width', 'icon', 'control'].flatMap((f) => (JSON.parse(readFileSync(new URL(`../../packages/engine/out/figma/aurora/${f}.json`, import.meta.url), 'utf8')).variables as Any[]).map((v): [string, number] => [String(v.name).split('/').slice(1).join('/'), Number(v.value)])));
+/** A docs file with a component built both ways in it. */
+const bothIn = async (id: string, brand = arabic([id])) => {
+  const files = arabicFiles(brandTheme(brand)), f = await buildBoth(id, brand, PX), host = wholeFile((x) => files[x] ?? JSON.parse(readFileSync(new URL(`../../packages/engine/out/figma/aurora/${x}`, import.meta.url), 'utf8')));
+  const tails = new Map<string, string>((await f.shim.variables.getLocalVariablesAsync()).map((v: Any) => [v.id, String(v.name).split('/').slice(1).join('/')])), how = { tail: (x: string) => tails.get(x), px: new Map(Object.entries(PX)) };
+  const script = host.cols.find((c) => c.name === 'script')!, pin = { collection: script, modeId: script.modes.find((m) => m.name === 'arabic')!.modeId }, names = await hostOf(f.shim);
+  const own = f.set(id), rtl = f.set(`rtl/${id}`), facts = await readFacts(own, names), records = await readRecords(own, (d) => plansFor(d, brand));
+  const turned = { name: String(rtl.name), members: (rtl.children as Any[]).map((c) => String(c.name)) }, plan = planFor({ type: 'sheet-facts', id: 1, facts, records, brand, written: [], turned });
+  return { host, script, pin, plan, turned, facts, records, brand, ltr: copySet(host, own, how), rtl: copySet(host, rtl, how, pin), page: host.page('Specs'), parts: host.page('↳ File Components') };
+};
+type Both = Awaited<ReturnType<typeof bothIn>>;
+/** Boxes for the layers a line is placed from, since the stand-in lays nothing out: every text 100 wide at 500, 24 tall. `ink`: where the
+ *  words of one that fills its row are drawn, as Figma gives it. */
+const box = (n: Any, lines = 1, ink = true): void => { for (const t of n.findAll((x: Any) => x.type === 'TEXT')) { t._own.absoluteBoundingBox = { x: 500, y: 200, width: 100, height: 24 * lines }; t._own.width = 100; t._own.height = 24 * lines; if (t.textAutoResize !== 'WIDTH_AND_HEIGHT' && ink) t._own.absoluteRenderBounds = { x: 520, y: 200, width: 60, height: 20 }; } };
+const drawBoth = async (b: Both, more: { lines?: number; ink?: boolean; plan?: SheetPlan; rtl?: boolean; pause?: () => void } = {}) => {
+  const at = (set: Any) => (name: string) => set.children.find((c: Any) => c.name === name);
+  return drawSheet(b.host.api, b.page, b.parts, more.plan ?? b.plan, { member: at(b.ltr), variable: async (id) => ({ id, name: id, resolveForConsumer: () => ({ value: { r: 0, g: 0, b: 0, a: 1 } }) }) as Any, ...(more.rtl === false ? {} : { turned: { member: at(b.rtl), pin: b.pin } }), pause: async () => { more.pause?.(); const s = b.page.children.at(-1); if (s) { s._own.absoluteBoundingBox = { x: 0, y: 0, width: 2000, height: 5000 }; box(s, more.lines, more.ink); } } });
+};
+const stageOf = (sheet: Any): Any => sheet?.findAll((n: Any) => n.name === 'Left to right' && n.type === 'FRAME')[0]?.parent;
+const sides = (sheet: Any): Any[] => stageOf(sheet)?.children ?? [];
+const copyOf = (side: Any): Any => side.children.find((k: Any) => k.type === 'INSTANCE'), lineOf = (sheet: Any): Any => sheet.children.find((n: Any) => n.name === 'Typing goes on here');
+const wordsIn = (n: Any): string[] => n.findAll((x: Any) => { if (x.type !== 'TEXT') return false; for (let p = x; p && p !== n; p = p.parent) if (p.visible === false) return false; return true; }).map((x: Any) => x.characters);
+
+/** Its sheet with only the right-to-left section, so what else a sheet can't draw isn't counted. */
+const onlyRtl = (p: SheetPlan): SheetPlan => ({ ...p, sections: p.sections.filter((s) => s.id === 'rtl') });
+const text = await bothIn('text-field'), pair = rtl(text.plan)!.pair!;
+is(pair.map((s) => [s.member, !!s.turned, s.caption, s.show]), [['status=default, size=medium, state=filled', false, 'Left to right', ['leading icon', 'trailing icon']], ['status=default, size=medium, state=filled', true, 'Right to left. The line is where typing goes on', ['leading icon', 'trailing icon']]], 'pair/Text field: one variant both ways, holding a value, with each icon its row names switched on');
+is(pair.map((s) => s.marks.map((m) => `${m.path.join('/')} ${m.prop} ${m.label}`)), [['control paddingLeft start space/200', 'control paddingRight end space/200'], ['control paddingRight start space/200', 'control paddingLeft end space/200']], 'pair/Text field: the start of its padding is at the left, then at the right');
+is(rtl(planFor({ type: 'sheet-facts', id: 1, ...field, brand: LISTS, written: [] }))!.pair, undefined, 'pair/listed, and the file has no right-to-left set yet: tables only');
+is(JSON.stringify(planFor({ type: 'sheet-facts', id: 1, ...field, brand: PLAIN, written: [], turned: text.turned })), JSON.stringify(without), 'pair/no Arabic: nothing is drawn, to the byte, even with an old right-to-left set in the file');
+is(rtl(planFor({ type: 'sheet-facts', id: 1, ...field, brand: arabic(), written: [], ...inFile('text-field') }))!.line, 'In Figma, use rtl/text-field. In code, use the same component on a dir="rtl" page.', 'pair/a set the brand no longer lists and the file has is named');
+const label = await read('field-label', LISTS), hidden = planFor({ type: 'sheet-facts', id: 1, ...label, brand: LISTS, written: [], turned: { name: '_rtl/field-label', members: label.facts.members.map((m) => m.name) } });
+is([rtl(hidden)!.line, rtl(hidden)!.pair?.length], ['In code, use the same component on a dir="rtl" page.', 2], 'pair/a hidden part is drawn, and is never one to use');
+const few = planFor({ type: 'sheet-facts', id: 1, ...field, brand: LISTS, written: [], turned: { name: 'rtl/text-field', members: ['status=error, size=large, state=rest', 'status=gone, size=large, state=rest'] } });
+is(rtl(few)!.pair!.map((s) => s.member), ['status=error, size=large, state=rest', 'status=error, size=large, state=rest'], 'pair/a set without the default variant: the first both sets have, and never two different ones');
+is(rtl(planFor({ type: 'sheet-facts', id: 1, ...field, brand: LISTS, written: [], turned: { name: 'rtl/text-field', members: ['Kind=other'] } }))!.pair, undefined, 'pair/no variant in common: tables only');
+is(rtl(plan(await read('slider', LISTS), LISTS))!.pair, undefined, 'pair/Slider has no right-to-left set: tables only');
+
+{
+  const before = JSON.stringify([text.ltr, text.rtl].map((s) => s.findAll(() => true).map((n: Any) => [n.name, n._own, n._data, n.explicitVariableModes])));
+  const r = await drawBoth(text), sheet = r.sheet as Any, [left, right] = sides(sheet), line = lineOf(sheet);
+  is([r.drawn, r.undrawn, sides(sheet).length], [true, 0, 2], 'drawn/Text field: both, and nothing left out');
+  ok(copyOf(left).mainComponent.parent === text.ltr && copyOf(right).mainComponent.parent === text.rtl && copyOf(left).mainComponent.name === copyOf(right).mainComponent.name, 'drawn/each is a copy from its own set, of the same variant');
+  is([wordsIn(copyOf(left)), wordsIn(copyOf(right))], [['Label', 'Entered text'], ['التسمية', 'نص مُدخل']], 'drawn/the sample words are Arabic on the right-to-left copy only');
+  is([copyOf(left), copyOf(right)].map((c) => ['leadingVisual', 'trailingVisual'].map((name) => c.findAll((n: Any) => n.name === name)[0].visible)), [[true, true], [true, true]], 'drawn/the icons its row names are shown on both');
+  is([copyOf(left), copyOf(right)].map((c) => c.explicitVariableModes[text.script.id] ?? null), [null, text.pin.modeId], 'drawn/the right-to-left copy is in the mode its set is shown in, and the other is left alone');
+  is([line.x, line.y, line.width, line.height, line.layoutPositioning], [497, 198, 2, 28, 'ABSOLUTE'], 'typing/after Arabic: the line is at the left end of the text');
+  is(JSON.stringify([text.ltr, text.rtl].map((s) => s.findAll(() => true).map((n: Any) => [n.name, n._own, n._data, n.explicitVariableModes]))), before, 'drawn/nothing is set on either component');
+  // What somebody does to the drawing is theirs, as anywhere on a sheet.
+  const again = await drawBoth(text);
+  is([again.replaced, again.kept, text.page.children.length], [1, 0, 1], 'redraw/an untouched sheet is replaced where it stands');
+  sides(again.sheet)[1].children[0].characters = 'My own words';
+  const kept = await drawBoth(text);
+  is([kept.replaced, kept.kept, text.page.children.length], [0, 1, 2], 'redraw/a caption somebody reworded keeps its sheet');
+}
+for (const [id, at, why] of [['card-number-field', 601, 'after digits'], ['password-field', 601, 'after a password\'s dots'], ['number-input', 601, 'after a number'], ['textarea', 517, 'after Arabic, in a box wider than its words']] as const) {
+  const b = await bothIn(id), r = await drawBoth(b, { plan: onlyRtl(b.plan) });
+  is([r.undrawn, lineOf(r.sheet)?.x], [0, at], `typing/${id}, ${why}: the line is at the ${at > 600 ? 'right' : 'left'} end`);
+  if (id === 'password-field') is(wordsIn(copyOf(sides(r.sheet)[1])), ['إظهار', 'التسمية', '••••••••'], 'drawn/Password field: its button is in Arabic too, and its dots stay');
+}
+{
+  const reworded = async (words: string) => { const b = await bothIn('text-field'); for (const t of b.rtl.findAll((n: Any) => n.name === 'value')) t._own.characters = words; return drawBoth(b); };
+  is([lineOf((await reworded('Harbor')).sheet).x, lineOf((await reworded('24 ميناء')).sheet).x, lineOf((await reworded('١٢٣')).sheet).x], [601, 497, 601], 'typing/words somebody put in the set: the line follows their own first letter, and a number has none');
+  const n = await bothIn('card-number-field'); for (const t of n.rtl.findAll((x: Any) => x.name === 'value')) t._own.characters = 'رقم';
+  is(lineOf((await drawBoth(n)).sheet).x, 601, 'typing/a field that is always left to right: at the right end, whatever its words');
+  const b = await bothIn('text-field'), r = await drawBoth(b, { lines: 3 });
+  is([!!lineOf(r.sheet), r.undrawn, sides(r.sheet)[1].children[0].characters], [false, 1, 'Right to left'], 'typing/text on three lines: no line where the end can\'t be told, no caption that says there is one, and it\'s counted');
+  const wide = await bothIn('textarea'), w = await drawBoth(wide, { ink: false, plan: onlyRtl(wide.plan) });
+  is([!!lineOf(w.sheet), w.undrawn], [false, 1], 'typing/a wider box, and Figma won\'t say where its words are: no line');
+  const c = await bothIn('text-field'); c.host.refuse.add('Noto Sans Arabic|Regular');
+  const f = await drawBoth(c);
+  is([f.drawn, f.undrawn > 0, wordsIn(copyOf(sides(f.sheet)[1])).includes('Entered text'), lineOf(f.sheet).x], [true, true, true, 601], 'drawn/no Arabic font here: its own words stay, the line is at their end, and it\'s counted');
+  const g = await bothIn('text-field'), out = await drawBoth(g, { rtl: false });
+  is([out.drawn, out.undrawn, sides(out.sheet).map((x) => x.name)], [true, 1, ['Left to right']], 'drawn/a set deleted meanwhile: the rest is drawn, and it\'s counted');
+}
+is(rtl((await bothIn('select')).plan)!.pair!.map((s) => s.member), ['status=default, size=medium, state=filled', 'status=default, size=medium, state=filled'], 'pair/Select: with a choice made, so both have words of their own');
+{
+  // Every one a brand can list, and what each adds to its sheet.
+  const adds: string[] = [], wrong: string[] = [];
+  for (const id of Object.keys(RTL_CHOICES)) {
+    const b = await bothIn(id), full = onlyRtl(b.plan), bare = { ...full, sections: full.sections.map(({ pair: _, ...s }) => s) } as SheetPlan;
+    const t0 = performance.now(), a = await drawBoth(b, { plan: full }), ms = performance.now() - t0, all = a.sheet!.findAll!(() => true).length, n = sides(a.sheet).length;
+    a.sheet!.remove!();
+    const t1 = performance.now(), c = await drawBoth(b, { plan: bare }), was = performance.now() - t1;
+    if (n !== 2 || !rtl(b.plan)!.pair || a.undrawn || !a.drawn) wrong.push(`${id}: ${a.undrawn} undrawn, ${a.misses.join()}`);
+    adds.push(`${id} ${all - c.sheet!.findAll!(() => true).length} layers (${b.ltr.children.length} variants, ${Math.round(ms - was)} ms)`);
+  }
+  is(wrong, [], 'every/twelve: each one a brand can list is drawn both ways, with nothing left out');
+  console.log(`    adds: ${adds.join(', ')}`);
+}
+
+console.log('\nfrom the selection, through main.ts\n');
+{
+  const b = await bothIn('text-field'), h = b.host, posts: Any[] = [], store: Record<string, string> = { 'prism3/brandInput': '' };
+  const data = { getSharedPluginData: (n: string, k: string) => store[`${n}/${k}`] ?? '', setSharedPluginData: (n: string, k: string, v: string) => { store[`${n}/${k}`] = v; }, getPluginData: () => '', setPluginData: () => undefined };
+  const home = h.page('Text field'), page = b.page, api = h.api;
+  home.appendChild(b.ltr); home.appendChild(b.rtl);
+  let sel: Any[] = [];
+  const cur = new Proxy(page, { get: (t, k) => (k === 'selection' ? sel : t[k]), set: (t, k, v) => { if (k === 'selection') sel = v; else t[k] = v; return true; } });
+  const fig: Any = { ...api, currentPage: cur, viewport: { scrollAndZoomIntoView: () => undefined }, showUI: () => undefined, on: () => undefined, off: () => undefined, notify: () => undefined,
+    root: { ...data, name: 'f', get children() { return h.pages; }, appendChild: () => undefined, insertChild: () => undefined, findAllWithCriteria: api.root.findAllWithCriteria }, createPage: () => h.page('Page'),
+    clientStorage: { getAsync: async () => undefined, setAsync: async () => undefined }, saveVersionHistoryAsync: async () => ({ id: 'v' }), getStyleByIdAsync: async () => null, getNodeByIdAsync: async () => null,
+    variables: { ...api.variables, getVariableByIdAsync: async (id: string) => h.vars.find((v) => v.id === id) ?? null, getVariableCollectionByIdAsync: async (id: string) => h.cols.find((c) => c.id === id) ?? null },
+    ui: { postMessage: (m: Any) => { posts.push(m); if (m.type === 'sheet-facts') queueMicrotask(() => { let p: SheetPlan | null = null; try { p = planFor(m); } catch (e) { console.error(e); } fig.ui.onmessage({ type: 'sheet-plan', id: m.id, plan: p }); }); }, resize: () => undefined, on: () => undefined } };
+  (globalThis as Any).figma = fig; (globalThis as Any).__html__ = ''; (globalThis as Any).PRISM3_BUILD = 'test'; (globalThis as Any).PRISM3_DEV = false; (globalThis as Any).PRISM3_NETWORK = false;
+  await import('./src/main');
+  const run = async (at: Any, brand: BrandInput): Promise<{ v: Any; asked: Any; sheet: Any; said: string }> => {
+    persistInput(fig.root, brand); posts.length = 0; sel = [at];
+    for (const n of [...page.children]) n.remove();
+    fig.ui.onmessage({ type: 'draw-sheet' });
+    for (let i = 0; i < 8000 && !posts.some((p) => p.type === 'component-update-result'); i++) await new Promise((x) => setImmediate(x));
+    const sheet = page.children.find((n: Any) => / specs/.test(n.name));
+    return { v: posts.find((p) => p.type === 'component-update-result'), asked: posts.find((p) => p.type === 'sheet-facts'), sheet, said: sheet ? wordsIn(sheet).join('\n') : '' };
+  };
+  const own = await run(b.ltr, b.brand);
+  const BOTH = 'It covers both directions.';
+  is([own.sheet?.name, own.asked.turned, sides(own.sheet).length, own.v.lines.includes(BOTH)], ['TextField specs', b.turned, 2, false], 'main/Text field selected: its set right to left is found beside it, and both are drawn');
+  const plain = await run(b.ltr, PLAIN);
+  is(['turned' in plain.asked, sides(plain.sheet).length, plain.said.includes('ight to left')], [false, 0, false], 'main/no Arabic: the set isn\'t looked for, and the sheet says nothing of it');
+  const picked = await run(b.rtl, b.brand);
+  is([picked.sheet?.name, picked.asked.facts.name, sides(picked.sheet).length, picked.v.lines.includes(BOTH)], ['TextField specs', 'text-field', 2, true], 'main/rtl/text-field selected: Text field\'s own sheet, with both directions, and the result says so');
+  const off = await run(b.rtl, PLAIN);
+  is([off.sheet?.name, off.v.lines.includes(BOTH), off.said.includes('ight to left')], ['TextField specs', false, false], 'main/no Arabic, and an old right-to-left set selected: nothing says there are two directions, since the sheet has none');
+  b.rtl.remote = true;
+  const lib = await run(b.rtl, b.brand);
+  is([lib.sheet?.name, lib.asked.facts.name, lib.v.lines.includes(BOTH)], ['rtl/text-field specs', 'rtl/text-field', false], 'main/a library\'s right-to-left set selected: a sheet of its own, never this file\'s Text field');
+  b.rtl.remote = false;
+  h.page('Elsewhere').appendChild(b.rtl);
+  is(sides((await run(b.ltr, b.brand)).sheet).length, 2, 'main/its set moved to another page is still found');
+  is((await run(b.rtl, b.brand)).sheet?.name, 'TextField specs', 'main/and so is the component, from the set');
+  const wasData = b.rtl.children.map((c: Any) => ({ ...c._data }));
+  for (const c of b.rtl.children) for (const k of Object.keys(c._data)) delete c._data[k];
+  is((await run(b.ltr, b.brand)).asked.turned, undefined, 'main/a set of that name Prism3 didn\'t build is somebody\'s own, and isn\'t drawn');
+  const theirs = await run(b.rtl, b.brand);
+  is([theirs.sheet?.name, theirs.asked.facts.name, theirs.v.lines.includes(BOTH)], ['rtl/text-field specs', 'rtl/text-field', false], 'main/somebody\'s own set of that name selected: a sheet of its own, never our Text field');
+  b.rtl.children.forEach((c: Any, i: number) => Object.assign(c._data, wasData[i]));
+  for (const p of h.pages) if (p._kids.includes(b.ltr)) b.ltr.remove();
+  for (const brand of [b.brand, arabic()]) {
+    const alone = await run(b.rtl, brand);
+    is([alone.sheet?.name, alone.asked.records.def, !!alone.asked.records.plan, /No definition|no definition/.test(alone.said), alone.said.includes('What moves'), alone.said.includes('What differs')], ['TextField (right to left) specs', 'rtl/text-field', true, false, true, false], `main/rtl/text-field with no Text field in the file${brand === b.brand ? '' : ', and off the brand\'s list'}: a sheet of its own, and it never says no definition has its name`);
+  }
 }
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);

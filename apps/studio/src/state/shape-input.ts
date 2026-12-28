@@ -19,9 +19,11 @@
  * `modeLevers[m]` against the brand's own `density` / `radiusScale`), so a custom mode based on Dark does not
  * follow Dark's override. `autoOf` reads the brand value for that reason, whatever the mode's base.
  */
-import { type Density, type ControlShape, type FieldStyle, type SearchFieldStyle, type TagStyle, type DialogTitleSize, type BannerStyle, type RadioDotShare, type CurrentIndicator, type RaisedSurface, leverManifest } from '@prism3/engine';
+import { type Density, type ControlShape, type FieldStyle, type SearchFieldStyle, type TagStyle, type DialogTitleSize, type BannerStyle, type RadioDotShare, type CurrentIndicator, type RaisedSurface, type BrandInput, leverManifest } from '@prism3/engine';
 import { brandState, getModeLever, getPath, setModeLever, setPath } from './store';
 import { leverInUse } from './lever-in-use';
+
+export type CardGap = NonNullable<NonNullable<BrandInput['layout']>['cardGap']>;
 
 const defaultOf = (key: string): unknown => leverManifest.find((l) => l.key === key)?.default;
 
@@ -34,6 +36,7 @@ export const brandFieldStyle = (): FieldStyle => (getPath(brandState, 'fieldStyl
 export const brandSearchFieldStyle = (): SearchFieldStyle => (getPath(brandState, 'searchFieldStyle') ?? defaultOf('searchFieldStyle') ?? 'follow') as SearchFieldStyle;
 export const brandTagStyle = (): TagStyle => (getPath(brandState, 'tagStyle') ?? defaultOf('tagStyle') ?? 'pill') as TagStyle;
 export const brandDialogTitleSize = (): DialogTitleSize => (getPath(brandState, 'dialogTitleSize') ?? defaultOf('dialogTitleSize') ?? 'large') as DialogTitleSize;
+export const brandCardGap = (): CardGap => (getPath(brandState, 'layout.cardGap') ?? defaultOf('layout.cardGap') ?? 'gutter') as CardGap;
 export const brandBannerStyle = (): BannerStyle => (getPath(brandState, 'bannerStyle') ?? defaultOf('bannerStyle') ?? 'tinted') as BannerStyle;
 export const brandRaisedSurface = (): RaisedSurface => (getPath(brandState, 'raisedSurface') ?? defaultOf('raisedSurface') ?? 'white') as RaisedSurface;
 export const brandCurrentIndicator = (): CurrentIndicator => (getPath(brandState, 'currentIndicator') ?? defaultOf('currentIndicator') ?? 'full') as CurrentIndicator;
@@ -78,6 +81,8 @@ export const setTagStyle = (v: TagStyle): void => { setPath(brandState, 'tagStyl
 export const setDialogTitleSize = (v: DialogTitleSize): void => { setPath(brandState, 'dialogTitleSize', v); };
 /** Banner style (#2924), brand-wide like Dialog title size: one surface for every banner. */
 export const setBannerStyle = (v: BannerStyle): void => { setPath(brandState, 'bannerStyle', v); };
+/** Space between cards (#2934), brand-wide like Banner style: one space for every Card row. */
+export const setCardGap = (v: CardGap): void => { setPath(brandState, 'layout.cardGap', v); };
 /** The dialog surface (#3049), brand-wide like Banner style: the engine reads it in the light-family modes only. */
 export const setRaisedSurface = (v: RaisedSurface): void => { setPath(brandState, 'raisedSurface', v); };
 /** The current page indicator (#3345), brand-wide like Radio dot size: one bar width for every current link. */

@@ -42,6 +42,7 @@ import { SLIDER_STOPS, TRAITS, TRAIT_OPPOSITES, resolveVocabulary } from './voca
 import { leverManifest, leverGroups, buildLeverManifest, identityFields } from './levers';
 import { previewSpec, previewTokenRefs, buildPreviewSpec } from './preview';
 import { resolvePreview, previewSpecFor } from './resolve-preview';
+import { drawPicture } from './picture-draw';
 import { exampleBrands, exampleBrandsJson, EXAMPLE_DESCRIPTIONS, EXAMPLE_IDS } from './emit-brandinput';
 import { brandMaterializer, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { getComponent } from './mcp-components';
@@ -5051,6 +5052,7 @@ it03: {
       tooltip: { keys: [], sizes: [], bare: ['pad-y', 'pad-x'] },
       // #4015 (owner decision A): Dialog's padding per placement and its three gaps, and Button group's gap per layout.
       dialog: { keys: [], sizes: [], bare: ['placement.center.pad', 'placement.bottom.pad', 'placement.full.pad', 'placement.end.pad', 'gap', 'header-gap', 'title-gap'] },
+      'card-row': { keys: [], sizes: [], bare: ['title-gap', 'gap'] },
       'button-group': { keys: [], sizes: [], bare: ['layout.inline.gap', 'layout.stacked.gap', 'layout.fill.gap'] },
       // Divider (#3051, #3143): the labeled divider's label-to-line gap, across a row and down a column.
       divider: { keys: [], sizes: [], bare: ['horizontal.gap', 'vertical.gap'] },
@@ -5118,6 +5120,8 @@ it03: {
       tooltip: { compact: 'bare 2/6', comfortable: 'bare 4/8', spacious: 'bare 6/12' },
       // #4015: the table the owner decided on. Mutation: drop either def's `densitySpacing` → `spacing model: every def's`.
       dialog: { compact: 'bare 20/12/12/20/12/12/6', comfortable: 'bare 24/16/16/24/16/16/8', spacious: 'bare 32/20/20/32/20/20/12' },
+      // Card row (#2934): the title line's gap, and the space down to the cards, as drawn at comfortable.
+      'card-row': { compact: 'bare 16/12', comfortable: 'bare 20/16', spacious: 'bare 24/20' },
       'button-group': { compact: 'bare 8/6/8', comfortable: 'bare 12/8/12', spacious: 'bare 16/12/16' },
       // Divider (#3051, Q3051.4 A; #3143, Q3143.3 A): the label-to-line gap, horizontal / vertical. Comfortable is the
       // owner's space.300, 24px, across a row and space.150, 12px, down a column; the vertical one moves 8/12/16.
@@ -5224,6 +5228,7 @@ it03: {
       toast: ['gap', 'glyph-gap', 'controls-gap'],
       'menu-item': ['gap'],
       dialog: ['gap', 'header-gap', 'title-gap'],
+      'card-row': ['title-gap', 'gap'],
       'button-group': ['layout.inline.gap', 'layout.stacked.gap', 'layout.fill.gap'],
       // #3051, #3143: the labeled divider's label-to-line gap, each orientation's own key.
       divider: ['horizontal.gap', 'vertical.gap'],
@@ -10775,6 +10780,47 @@ arm: {
       `tag contrast (synthetic brands): the tint exists in all ${cells} of 12 synthetic brand × mode cells, the selected label clears 4.5:1 and the check 3:1 on it${bad.length ? ` — ${bad.join('; ')}` : ''}`);
   }
   for (const st of ['', '.hover', '.pressed']) measureTag(`selected outline against the page${st}`, ref(`selected.border${st}`), [], 3);
+
+  // ---- CARD ROW (#2934) ----
+  // Every expected value is typed from the owner's decisions on #2934, never read off the def. Mutations, each failing here by
+  // name: `grid.columns` to 4 → "grid in the slot"; `gap` rebound to `space.300` → "gap follows"; `carousel` added to the
+  // aliases, or `clipsContent` on the container → "no doors closed"; the default of `smallColumns` to 2 → "columns";
+  // `tree.ts` linking the default to a spacing step → "default is the gutter".
+  {
+    const row = componentDefs.find((d) => d.id === 'card-row')!;
+    const parts = row.anatomy!.parts;
+    const GRID = 'Card grid: set Columns here';
+    const members = figmaAnatomySet(row);
+    const slot = members[0]!.root.children.find((c) => c.name === 'items')!, grid = slot.children[0]!;
+    ok(members.length === 1 && slot.type === 'CONTENT_SLOT' && slot.layoutMode === 'VERTICAL' && slot.children.length === 1 && grid.name === GRID && grid.layoutMode === 'GRID' && grid.gridColumns === 3
+      && grid.children.length === 3 && grid.children.every((c) => c.type === 'NESTED_INSTANCE' && c.instanceSizing?.layoutSizingHorizontal === 'FILL') && slot.slotSettings === undefined,
+    `#2934 card-row grid in the slot (Q-CA7 A): one member, whose slot holds a grid of 3 columns with 3 placeholder cards set to Fill, and no limit on the cards (${members.length}, ${grid.name}, ${grid.layoutMode}, ${grid.gridColumns})`);
+    ok(grid.bound.gridColumnGap === 'grid/card-gap' && grid.bound.gridRowGap === 'grid/card-gap' && !('itemSpacing' in grid.bound) && !row.densitySpacing?.includes('card-gap'),
+      `#2934 card-row gap follows the brand setting, across and down, at every density (${JSON.stringify(grid.bound)})`);
+    const prop = (n: string) => row.props.find((p) => p.name === n);
+    ok(JSON.stringify([prop('columns')?.values, prop('columns')?.default, prop('smallColumns')?.values, prop('smallColumns')?.default]) === JSON.stringify([['2', '3', '4'], '3', ['1', '2'], '1']),
+      '#2934 card-row columns (Q-CR2 A, Q-CR5 A, Q-CR6 A): 2, 3 or 4 on a desktop and never more, 1 or 2 on a phone, starting at 1');
+    const ids = [...(row.aliases ?? []), ...(row.ai?.triggerKeywords ?? []), ...row.props.map((p) => p.name), ...Object.keys(parts)].join(' ');
+    ok(!/carousel|scroll|slide|paging|previous|next|dots/i.test(ids) && Object.values(parts).every((p) => !p.clipsContent) && !prop('items')?.maxItems,
+      '#2934 card-row no doors closed: it is not found as a carousel, has no scroll or paging of its own, clips nothing and sets no most cards');
+    const errs = (name: string, patch: Record<string, unknown>): string => validateComponentDef({ ...row, anatomy: { ...row.anatomy!, parts: { ...parts, [name]: { ...parts[name], ...patch } } } } as ComponentDef).errors.join(' | ');
+    ok(!validateComponentDef(row).errors.length && /Figma refuses as a grid/.test(errs('items', { grid: { columns: 3 }, gap: 'card-gap', rowGap: 'card-gap' })) && /whole number of columns/.test(errs(GRID, { grid: { columns: 0 } }))
+      && /without 'rowGap'/.test(errs(GRID, { rowGap: undefined })) && /fills its column already/.test(errs('firstCard', { grow: true })) && /hugs down/.test(errs(GRID, { layout: { ...parts[GRID]!.layout, sizing: { x: 'fill', y: 'fill' } } })),
+    '#2934 a grid is refused on the slot itself, with no columns, with one gap, with a child that grows and when it does not hug down');
+    ok(/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/.test(drawPicture(members[0]!.root as never)), '#2934 card-row picture: three equal columns');
+
+    const brand = (cardGap?: string): BrandInput => ({ ...exampleBrands()['prism3'], ...(cardGap ? { layout: { cardGap } } : {}) }) as BrandInput;
+    const gaps = (b: BrandInput): [string, string, number][] => {
+      const t = brandTheme(b), { tree } = buildTree(t), root = Object.keys(tree)[0]!;
+      const vars = buildFigmaLayout(t).map((f) => f.variables.find((v) => v.name.endsWith('grid/card-gap'))!);
+      return Object.entries(tree[root].grid as Record<string, any>).map(([, g], i) => [String(g['card-gap'].$value).replace(`{${root}.`, '').replace('}', ''), String((vars[i]!.alias as { name: string } | null)?.name).replace(`${root}/`, ''), Number(vars[i]!.value)]);
+    };
+    ok(JSON.stringify(gaps(brand())) === JSON.stringify([['grid.sm.gutter', 'grid/gutter', 16], ['grid.md.gutter', 'grid/gutter', 16], ['grid.lg.gutter', 'grid/gutter', 24], ['grid.xl.gutter', 'grid/gutter', 24], ['grid.2xl.gutter', 'grid/gutter', 32]]),
+      `#2934 space between cards, the default is the gutter (Q571 A): each breakpoint links to its own gutter, in code and in Figma (${JSON.stringify(gaps(brand()))})`);
+    ok(gaps(brand('050')).every(([code, fig, px]) => code === 'space.050' && fig === 'space/050' && px === 4), `#2934 space between cards, set: 4px is the spacing step 050 at every breakpoint (${JSON.stringify(gaps(brand('050'))[0])})`);
+    const refuses = (v: string): boolean => { try { brandTheme(brand(v)); return false; } catch (e) { return /layout\.cardGap/.test((e as Error).message); } };
+    ok(refuses('075') && refuses('12px'), '#2934 space between cards refuses a value it does not offer');
+  }
 
   // ---- CHOICE TILE AND ITS GROUP (#3102) ----
   // Every expected value is typed from the approved page and the owner's decisions of 2026-12-22, never read off the defs.
@@ -20140,7 +20186,7 @@ arm: {
   // the ones that would have gone SILENT.
   const scopeFor = (name: string): string[] => {
     if (name === refLegacyVar('grid/columns')) return [];
-    if (name === refLegacyVar('grid/gutter') || name === refLegacyVar('grid/margin')) return ['GAP'];
+    if (name === refLegacyVar('grid/gutter') || name === refLegacyVar('grid/margin') || name === refLegacyVar('grid/card-gap')) return ['GAP'];
     if (name.startsWith(refLegacyVar('container/')) || name.startsWith(refLegacyVar('breakpoint/'))) return ['WIDTH_HEIGHT'];
     return ['<no family matched>'];
   };
@@ -20258,7 +20304,7 @@ arm: {
 
   // (i) A variable count sanity — the exact shape a Figma-MCP materialiser
   // will import: 11 vars × 5 modes (5 breakpoint + 3 grid + 3 container: max, narrow, min since #2971).
-  ok(layout[0].variables.length === 11, `figma layout: 11 vars per mode (5 breakpoint + 3 grid + 3 container) — got ${layout[0].variables.length}`);
+  ok(layout[0].variables.length === 12, `figma layout: 12 vars per mode (5 breakpoint + 4 grid + 3 container) — got ${layout[0].variables.length}`);
 }
 
 // (19b) CR-08 (#65) — the layout axis must follow the brand's ACTUAL breakpoints, not a hardcoded
@@ -20285,9 +20331,9 @@ arm: {
   const xsCols = xs?.variables.find((v) => v.name === `${aurora.root}/grid/columns`);
   ok(!!xsCols && xsCols.value === brand.grid.xs.columns.$value, `CR-08: the xs grid carries aurora's base column count (${brand.grid.xs.columns.$value}), not dropped`);
   const spaceNames = new Set(dims.space.variables.map((v) => v.name));
-  const dangling = layout.flatMap((l) => l.variables.filter((v) => v.alias && !spaceNames.has(v.alias.name)).map((v) => `${l.$mode}:${v.name}`));
-  ok(dangling.length === 0, `CR-08: every aurora layout alias resolves into space/* across all 6 modes (${dangling.length} dangling)`);
-  ok(layout[0].variables.length === 12, `CR-08: aurora emits 12 vars per mode (6 breakpoint + 3 grid + 3 container), got ${layout[0].variables.length}`);
+  const dangling = layout.flatMap((l) => l.variables.filter((v) => v.alias && !spaceNames.has(v.alias.name) && !(v.name === `${aurora.root}/grid/card-gap` && v.alias.name === `${aurora.root}/grid/gutter`)).map((v) => `${l.$mode}:${v.name}`));
+  ok(dangling.length === 0, `CR-08: every aurora layout alias resolves into space/*, or the card gap into the gutter (#2934), across all 6 modes (${dangling.length} dangling)`);
+  ok(layout[0].variables.length === 13, `CR-08: aurora emits 13 vars per mode (6 breakpoint + 4 grid + 3 container), got ${layout[0].variables.length}`);
 }
 
 // (19c) #1479 — BREAKPOINT-COUNT FLEX. The breakpoint count is a per-brand lever (`layout.breakpoints`)
@@ -27661,7 +27707,7 @@ arm: {
       button: 1,
       'button-destructive': 2, 'button-neutral': 2, 'wallet-button': 2, 'sign-in-button': 2, 'icon-button': 2, 'icon-button-neutral': 2, icon: 2,
       'text-field': 2, textarea: 2, 'password-field': 2, 'code-input': 2, 'search-field': 2, 'card-number-field': 2, 'number-input': 2, select: 2, 'checkbox-row': 2, 'checkbox-group': 2, 'tag-group': 2,
-      'radio-group': 2, 'switch-row': 2, counter: 2, 'button-group': 2, tabs: 2, accordion: 2, list: 2, link: 2, dialog: 2, popover: 2, menu: 2, 'menu-item': 9, 'menu-group': 3, banner: 2, toast: 2, pagination: 2, slider: 2,
+      'radio-group': 2, 'switch-row': 2, counter: 2, 'button-group': 2, 'card-row': 2, tabs: 2, accordion: 2, list: 2, link: 2, dialog: 2, popover: 2, menu: 2, 'menu-item': 9, 'menu-group': 3, banner: 2, toast: 2, pagination: 2, slider: 2,
       'icon-button-destructive': 3, 'segmented-control': 3, badge: 3, tag: 3, divider: 3, spinner: 3, progress: 3, skeleton: 3, veil: 3, image: 3,
       // Tooltip (#4009, generation priority 3, decided in Q-FL2): supports another component, as Badge does.
       tooltip: 3,
@@ -40952,7 +40998,7 @@ arm: {
     && cs.files.has('./cs/x.component-contracts.json') && cs.files.has('./cs/x.component-defs.specs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-contracts.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.0' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/2.1' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -44947,7 +44993,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     };
     ok(where.def && where.ai && where.page, `#2778 ${id}: the build rule ships in docs.implementation, not docs.do, in the def, components.ai.json and the page's Building it in code (${JSON.stringify(where)})`);
   }
-  const WITH = ['_slider-thumb', 'banner', 'button', 'button-destructive', 'button-neutral', 'card-number-field', 'checkbox-control', 'checkbox-group', 'checkbox-row',
+  const WITH = ['_slider-thumb', 'banner', 'button', 'button-destructive', 'button-neutral', 'card-number-field', 'card-row', 'checkbox-control', 'checkbox-group', 'checkbox-row',
     'code-input', 'counter', 'dialog', 'field-message', 'flush-icon-button', 'focus-ring', 'icon-button',
     'icon-button-destructive', 'icon-button-neutral', 'nav-item', 'page-nav', 'pagination', 'pagination-item', 'password-field', 'radio-control', 'radio-group', 'radio-row',
     'search-field', 'segmented-control', 'select', 'slider', 'spinner', 'switch-control', 'switch-row', 'tab-item', 'tag', 'text-field', 'textarea', 'veil',
@@ -50531,6 +50577,7 @@ arm: {
     'toggle-icon-button.selection': { prop: 'selected', map: off('unselected', 'selected'), reason: 'a toggle icon button is pressed by `selected`, rendering aria-pressed (#4112)' },
     'pagination-item.selection': { prop: 'current', map: off('unselected', 'selected'), reason: 'the current page is marked by `current`, rendering aria-current="page", as Link does (#2665, #3554 Q-CC15 A)' },
     // #4981: one member, so the row carries a one-value `orientation` the engine needs to project a set; code has no prop.
+    'card-row.layout': { prop: 'columns', map: { 3: 'grid' }, reason: 'code has no layout prop: a card row is always a grid, three across by default, and the one-value axis is how the engine builds its one member (#2934)' },
     'page-nav.orientation': { prop: 'label', map: { undefined: 'horizontal' }, reason: 'code has no orientation prop: a page navigation is always a horizontal row (#4981: the one-value axis is how the engine projects one member)' },
     'nav-item.selection': { prop: 'current', map: off('unselected', 'selected'), reason: 'a navigation item marks the current page by `current`, rendering aria-current="page" (#4981, as PageNav.Item and Link did)' },
     // #4007 (held for the owner): one member, so the group carries a one-value `type` the engine needs to project a set.
@@ -60957,6 +61004,25 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ] as const) ok(want.test(errs(d)), `#2606 schema refuses ${why} (${errs(d) || 'no error'})`);
 }
 
+// ---- #6767: A TYPED VALUE KEEPS TO THE PAGE'S SIDE ----
+// `dir="auto"` alone puts English text and digits at the left of a right-to-left page (measured in Chromium), so each
+// field asks for the alignment too, where a developer reads it: the component's page and `components.ai.json`. A
+// codeOnly entry reaches neither. SUBJECT: the generated files and the guide, read from disk; the ids are typed here.
+{
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
+  const entries = Object.values(ai.components);
+  const plain = (t: string): string => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
+  for (const [id, element] of [['text-field', 'input'], ['textarea', 'textarea'], ['search-field', 'input'], ['password-field', 'input']]) {
+    const phrases = ['Set dir="auto"', `text-align: -webkit-match-parent and then text-align: match-parent on the ${element}`];
+    const page = plain(readFileSync(resolve(HERE, `./out/components/${id}.md`), 'utf8')), entry = plain(JSON.stringify(entries.find((c) => c.id === id) ?? ''));
+    const missing = [...(phrases.every((x) => page.includes(x)) ? [] : ['page']), ...(phrases.every((x) => entry.includes(x)) ? [] : ['.ai.json'])];
+    ok(missing.length === 0, `#6767 ${id}: its page and .ai.json ask for dir="auto" and the two text-align lines (missing: ${missing.join(', ') || 'none'})`);
+  }
+  const guide = plain(readFileSync(resolve(HERE, '../../docs/public/guides/design-right-to-left.md'), 'utf8'));
+  ok(guide.includes('They also need text-align: match-parent with -webkit-match-parent before it, or English text and digits sit at the left.'),
+    '#6767 the right-to-left guide gives the two lines, and what goes wrong without them');
+}
+
 // ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
 // The oracles are literals: the measured member counts (lg off = -1,524 of 5,219, then -52 more with #3102's 156, then -4 with its one-column 12, then -28 with #2606's 84; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
 // each component may turn off, and the nests the plan listed. None is read back from the resolver.
@@ -61031,7 +61097,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(componentDefs.every((d) => applySizePlan(d, resolveComponentSizes(undefined, componentDefs)) === d), 'componentSizes: no setting narrows no def (the identity, so output is unchanged)');
   // Member counts against the plan's measurement.
   const base = members(componentDefs);
-  ok(base === 5444, `componentSizes: the catalog projects 5,444 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84) — got ${base}`);
+  ok(base === 5445, `componentSizes: the catalog projects 5,445 members (the plan's 5,203, plus Nav item's 16, Title's 28, Spinner's 18px size, Provider logo's four white marks, Choice tile's 120 and its group's 48, less Flush icon button's destructive 60, #5629, plus Number input's 84) — got ${base}`);
   const largeOff = Object.fromEntries(Object.entries(SIZE_CHOICES).filter(([, c]) => c.droppable.includes('large')).map(([id, c]) => [id, c.sizes.filter((x) => x !== 'large')]));
   ok(members(narrowed(largeOff)) - base === -1588, `componentSizes: large off everywhere removes 1,588 members — got ${members(narrowed(largeOff)) - base}`);
   // The nests: a fixed nest keeps its size, and says who for.

@@ -57,6 +57,8 @@ const EXPECTED: Record<string, { slotSettings?: Record<string, unknown>; preferr
   'dialog.body': {},
   // Open (#4008, as Dialog's): the body holds whatever the popover needs, so no limit and no preferred component.
   'popover.body': {},
+  // Open (#2934, owner decision Q-CA7 A): the slot holds the card grid, which a preferred-only slot would flag, and any number of cards.
+  'card-row.items': {},
   // #4007 (OD-M3 A): Menu's items, one at least, the item, and the group and the Divider where the file has them; a group's items, one at least,
   // the item only.
   'menu.items': { slotSettings: { minChildren: 1, allowPreferredValuesOnly: true }, preferred: ['menu-item'], preferredWhenBuilt: ['menu-group', 'divider'] },

@@ -1290,7 +1290,8 @@ const turnSwitch = async (page, sel) => {
   const agree = page.locator('[data-p3="gradients-off-confirm-go"]');
   if (await agree.count()) await hooks.click(agree);
 };
-const goPlace = async (page, place) => {
+const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count() && await t.isVisible()) await hooks.click(t); };
+const goPlace = async (page, place, folded = false) => {
   const { narrow, rail, at } = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return { narrow: f?.dataset.w === 'narrow', rail: f?.dataset.shell === 'rail', at: f?.dataset.place ?? '' }; });
   const [tabSel, subSel] = PLACE_CLICKS[place];
   // #2909: on the plugin's rail, Components is an area of its own (`rail-components`), and Theme's tab row comes back
@@ -1303,6 +1304,8 @@ const goPlace = async (page, place) => {
   }
   if (subSel) await hooks.click(page.locator(subSel));
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
+  // #5484: the settings that measure contrast sit in a closed group; most cases here are about them, so it is opened as a person would.
+  if (place === 'color-contrast' && !folded) await openHow(page);
   await within(page, `goPlace(${place}): the fonts`, page.evaluate(() => document.fonts.ready.then(() => true)));
 };
 
@@ -2888,6 +2891,7 @@ const SEARCH_SAMPLE = [
   { key: 'searchFieldStyle', label: 'Search field style', place: 'components' },
   { key: 'tagStyle', label: 'Tag style', place: 'components' },
   { key: 'bannerStyle', label: 'Banner style', place: 'components' },
+  { key: 'layout.cardGap', label: 'Space between cards', place: 'components' },
   { key: 'controlShape', label: 'Control shape', place: 'components' },
   { key: 'buttonIcons', label: 'Button icons', place: 'components' },
   { key: 'density', label: 'Density', place: 'shape' },
@@ -4501,7 +4505,8 @@ for (const host of ['web', 'figma']) {
         // carries the host's words. Two sets queued (#3129, the file's add queue), the theme not; the first lands, the
         // second is refused.
         await openUpdate({ present: [], setUp: true, queued: ['badge', 'tag'] });
-        await hooks.click(itemToggle(page, 'theme'), WAIT);
+        // #6788: Theme is out of this run. The run above wrote it, so it starts unticked; an earlier arm's may still be in.
+        if ((await itemState(page, 'theme')) === 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
         await postMsg(page, { type: 'file-sets', present: [], setUp: true, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4531,7 +4536,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'doc-settings', settings: { panels, cover: true, styleGuide: null } });
           const lacks = { present: [], setUp: true, queued: ['link', 'badge'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
           await openUpdate(lacks);
-          await hooks.click(itemToggle(page, 'theme'), WAIT);
+          if ((await itemState(page, 'theme')) === 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
           await postMsg(page, { type: 'file-sets', ...lacks });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4563,7 +4568,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
           const abLacks = { present: [], setUp: true, queued: ['link', 'badge', 'tag'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
           await openUpdate(abLacks);
-          await hooks.click(itemToggle(page, 'theme'), WAIT);
+          if ((await itemState(page, 'theme')) === 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
           await postMsg(page, { type: 'file-sets', ...abLacks });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4765,6 +4770,8 @@ for (const host of ['web', 'figma']) {
           ['theme', true, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' }],
         ]) {
           await openUpdate({ present: [], setUp });
+          // #6788: a set-up file's Theme was written by the runs above, so it starts unticked and is ticked here.
+          if ((await itemState(page, 'theme')) !== 'true') { await hooks.click(itemToggle(page, 'theme'), WAIT); await postMsg(page, { type: 'file-sets', present: [], setUp }); }
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
@@ -10129,6 +10136,7 @@ for (const host of ['web', 'figma']) {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
     'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+    'tools/docs-sheets/about.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/component-sheet.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
@@ -14769,7 +14777,7 @@ const COMPONENTS_LEVERS = ['lever-button-icons', 'lever-button-content-size', 'l
   // #3049: and Dialog surface below it, the same block, the same home.
   'lever-raised-surface',
   // #2924: Banner options draws Banner style the same way, its home Components › Banner.
-  'lever-banner-style',
+  'lever-banner-style', 'lever-layout-card-gap',
   // #3086: Radio options draws Radio dot size the same way, its home Components › Radio.
   'lever-radio-dot',
   // #3345: Page navigation options draws Current page indicator the same way, its home Components › Page navigation.
@@ -14779,7 +14787,7 @@ const COMPONENTS_LEVERS = ['lever-button-icons', 'lever-button-content-size', 'l
  *  the move: the levers pane no longer has a section per preview section. */
 // #2905 (Q548, Q10 A): the sections with settings first, then every other component, then Subcomponents.
 // #2909 Q2909.4 A: the shared block is the list's first section.
-const COMPONENTS_LIST_SECTIONS = ['Shared by every component', 'Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents'];
+const COMPONENTS_LIST_SECTIONS = ['Shared by every component', 'Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Card row', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents'];
 // The specimen sections, each on the brand's page; Button options sit between them on the card, in the chrome's inks.
 const COMPONENTS_PREVIEW_SECTIONS = ['Preview', 'Sets in this family'];
 /** The page's copy, verbatim: approved by the owner (2026-10-05), or #2700's wireframe draft. */
@@ -15186,8 +15194,8 @@ for (const host of ['web', 'figma']) {
         };
       });
       const r0 = await read();
-      ok(JSON.stringify(r0.toggles) === JSON.stringify(['Button options', 'Field options', 'Search options', 'Tag options', 'Dialog options', 'Banner options', 'Link options', 'Radio options', 'Page navigation options']) && r0.section === 'Buttons' && r0.label === 'Button options' && r0.inPane && !r0.inPreview,
-        `#2844: ${host} ${w}: one "Button options" line in the Buttons section and one "Field options", one "Search options" (#2952), one "Tag options", one "Dialog options" (#2958), one "Banner options" (#2924), one "Link options" (#2942), one "Radio options" (#3086) and one "Page navigation options" line (#3345), in the list, and not in the preview (${JSON.stringify(r0)})`);
+      ok(JSON.stringify(r0.toggles) === JSON.stringify(['Button options', 'Field options', 'Search options', 'Tag options', 'Dialog options', 'Banner options', 'Card row options', 'Link options', 'Radio options', 'Page navigation options']) && r0.section === 'Buttons' && r0.label === 'Button options' && r0.inPane && !r0.inPreview,
+        `#2844: ${host} ${w}: one "Button options" line in the Buttons section and one "Field options", one "Search options" (#2952), one "Tag options", one "Dialog options" (#2958), one "Banner options" (#2924), one "Card row options" (#2934), one "Link options" (#2942), one "Radio options" (#3086) and one "Page navigation options" line (#3345), in the list, and not in the preview (${JSON.stringify(r0)})`);
       ok(r0.expanded === 'false' && !r0.shown,
         `#2844: ${host} ${w}: the settings are closed when the page opens (aria-expanded=${r0.expanded}, block shown=${r0.shown})`);
       ok(r0.rows === 4 && r0.lineBelowSets,
@@ -15218,7 +15226,7 @@ for (const host of ['web', 'figma']) {
       await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: /^Badge$/ }).first());
       await page.waitForFunction(() => document.querySelector('[data-p3="components-detail-title"]')?.textContent === 'Badge', null, { timeout: 5000 }).catch(() => {});
       const r3 = await read();
-      ok(r3.toggles.length === 9 && r3.expanded === 'true' && r3.title === 'Badge' && r3.shown,
+      ok(r3.toggles.length === 10 && r3.expanded === 'true' && r3.title === 'Badge' && r3.shown,
         `#2844: ${host} ${w}: focusing Badge leaves the Buttons settings line and its open state where they were (${JSON.stringify(r3)})`);
       // Opening the line focuses its section's first set (wireframe v2's rule, #2905): with Badge (Other components) in
       // the preview, close and reopen it, and the preview shows Buttons. (Buttons is the preview's default, so the check
@@ -15358,7 +15366,7 @@ for (const host of ['web', 'figma']) {
           title: document.querySelector('[data-p3="components-detail-title"]')?.textContent ?? null,
         };
       });
-      ok(JSON.stringify(r.titles) === JSON.stringify(['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents']),
+      ok(JSON.stringify(r.titles) === JSON.stringify(['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Card row', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents']),
         `#2905 Q548, #2931 Q579 A, #2958, #2924, #2942, #3086: ${host} ${w}: the sections are Buttons, Fields, Tag, Dialog, Banner, Link, Radio, Other components, Subcomponents (${JSON.stringify(r.titles)})`);
       const D = r.dialogs;
       ok(!!D && JSON.stringify(D.ids) === JSON.stringify(['dialog']) && D.folds + D.families === 0,
@@ -17314,9 +17322,9 @@ const EXPECT_HEADINGS = {
     // #3086: Radio, its Radio options (L2) and Radio dot size (L3), Banner options' way.
     // #2942: Link, its Link options (L2), holding one read-only line and no lever.
     // #3345: Page navigation, its Page navigation options (L2) and Current page indicator (L3), Radio options' way.
-    L1: ['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents'],
+    L1: ['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Card row', 'Link', 'Radio', 'Page navigation', 'Other components', 'Subcomponents'],
     // #2952: Fields' second block, Search options (L2), below Field options, with Search field style (L3).
-    L2: ['Button options', 'Field options', 'Search options', 'Tag options', 'Dialog options', 'Banner options', 'Link options', 'Radio options', 'Page navigation options'],
+    L2: ['Button options', 'Field options', 'Search options', 'Tag options', 'Dialog options', 'Banner options', 'Card row options', 'Link options', 'Radio options', 'Page navigation options'],
     // #5480: Text button hover moved to Color › Interactive's settings card.
     L3: ['Button icons', 'Medium button label & icon', 'Control label weight', 'Button minimum width', 'Field style', 'Search field style', 'Tag style', 'Dialog title size', 'Banner style', 'Radio dot size', 'Current page indicator'],
   },
@@ -17337,7 +17345,7 @@ const HEADING_ADVANCED = {
   motion: ['[data-p3="motion-details"]'],
   // #2844: a family's settings are closed behind their line; the audit reads them open.
   components: ['[data-p3="cp-opts-toggle"][data-key="opts=buttons"]', '[data-p3="cp-opts-toggle"][data-key="opts=fields"]', '[data-p3="cp-opts-toggle"][data-key="opts=search"]', '[data-p3="cp-opts-toggle"][data-key="opts=tags"]',
-    '[data-p3="cp-opts-toggle"][data-key="opts=dialogs"]', '[data-p3="cp-opts-toggle"][data-key="opts=banners"]',
+    '[data-p3="cp-opts-toggle"][data-key="opts=dialogs"]', '[data-p3="cp-opts-toggle"][data-key="opts=banners"]', '[data-p3="cp-opts-toggle"][data-key="opts=cardrows"]',
     '[data-p3="cp-opts-toggle"][data-key="opts=links"]', '[data-p3="cp-opts-toggle"][data-key="opts=radios"]', '[data-p3="cp-opts-toggle"][data-key="opts=pagenavs"]'],
 };
 /** Literal floors, under the counts measured when this landed (per host and theme, all nine pages): headings found, the
@@ -18874,6 +18882,8 @@ const RO_EXCEPTIONS = [
   'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details',
   // #5484: the filters hide rows, and write nothing.
   'changed-filter-all', 'changed-filter-changed', 'changed-filter-below',
+  // #5484: Contrast's fold only shows settings; the pairs near the limit and another mode are places to look.
+  'contrast-how-toggle', 'contrast-near-link', 'contrast-other-mode',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
@@ -22483,7 +22493,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       shared: document.querySelector('[data-p3="components-list"] > [data-p3="cp-settings-tier"] > [data-p3="cp-shared"]') ? [...document.querySelector('[data-p3="components-list"]').children].indexOf(document.querySelector('[data-p3="cp-settings-tier"]')) : -1,
     }));
     ok(JSON.stringify(tiers.caps.map((c) => c.tier)) === JSON.stringify(['components', 'subcomponents']) && tiers.caps.every((c) => c.role === 'group' && /^(Components|Subcomponents) · \d+ sets$/.test(c.named ?? ''))
-      && JSON.stringify(tiers.caps[0]?.sections) === JSON.stringify(['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Link', 'Radio', 'Page navigation', 'Other components']) && JSON.stringify(tiers.caps[1]?.sections) === JSON.stringify(['Subcomponents']),
+      && JSON.stringify(tiers.caps[0]?.sections) === JSON.stringify(['Buttons', 'Fields', 'Tag', 'Dialog', 'Banner', 'Card row', 'Link', 'Radio', 'Page navigation', 'Other components']) && JSON.stringify(tiers.caps[1]?.sections) === JSON.stringify(['Subcomponents']),
       `${where}: Q2909.17 A: Components lists its sections under the tiers, each a group named by its caption, Components then Subcomponents (${JSON.stringify(tiers.caps)})`);
     ok(tiers.empty === 'Content components and Blocks: no component sets yet.', `${where}: Q2909.17 A: the two tiers no definition is in yet are named in one line ("${tiers.empty}")`);
     // The shared block, first in the list after the intro (in its own tier since #3129 R2): Density's read-only line, then Control shape's chips.
@@ -25900,7 +25910,7 @@ if (runs('3298')) {
  *  Page navigation options (#3345) holds its one lever, Current page indicator. */
 const RHYTHM_BLOCKS = {
   'shared-options': 2, 'button-options': 8, 'field-options': 2, 'search-options': 1, 'tag-options': 1,
-  'dialog-options': 2, 'banner-options': 1, 'link-options': 1, 'radio-options': 1, 'page-nav-options': 1,
+  'dialog-options': 2, 'banner-options': 1, 'card-row-options': 1, 'link-options': 1, 'radio-options': 1, 'page-nav-options': 1,
 };
 /** The places, in the order a designer meets them, each with the literal floors of setting rows and of row pairs it must
  *  show (per host, theme and width), the counts measured when this landed. Color › Fills has rows and no pair: each of its
@@ -28873,7 +28883,7 @@ console.log(`\n#4864 — Docs' choices that add are marked new, and the add noti
       ['Style guides back on None, a setting', 'docs-guides-choice-none', '["new","setting"]'],
       ['Style guides on All again, an add', 'docs-guides-choice-all', '["new","setting","new"]'],
       ['Usage on All, an add', 'docs-usage-choice-all', '["new","setting","new","new"]'],
-      ["Cover's switch, a setting", 'docs-cover-switch', '["new","setting","new","new","setting"]'],
+      ['Cover back on None, a setting', 'docs-cover-choice-none', '["new","setting","new","new","setting"]'],
     ];
     for (const [name, role, want] of presses) {
       step = name;
@@ -30424,8 +30434,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await settle(page);
     await openIt();
     const x2 = await pRead(page);
-    ok(is(x2, ['avatar']), `${where}: folded during an agent's write and opened after it ended: Avatar alone is still in (${say(x2)})`);
+    // #6788: Theme's tick was used by the run above, so Theme due again is ticked again.
+    ok(is(x2, ['theme', 'avatar']), `${where}: folded during an agent's write and opened after it ended: Avatar is still in, and Theme, run before and due again (${say(x2)})`);
     // MUTATION: an opening reading the file by whether Theme is due, not by its tick (`themeDueOf` for `themeWanted` in `readAfresh`) → this arm, by name.
+    await again(() => press('theme'));
+    await closeIt();
+    await openIt();
     const own = await page.evaluate(() => [window.__h.theme, window.__h.brand]);
     ok(JSON.stringify(own) === '[true,false]', `${where}: and with Theme due but unticked, that opening reads the sets against the file's own brand (${JSON.stringify(own)})`);
     await setHost((h, t) => { h.theme = t; h.counted(); }, themeWas);
@@ -30980,6 +30994,159 @@ ok(faults.length === 0, `6631 any: every set a run writes is ticked or named, ov
 const FLOORS = { ticked: 150, untickedNamed: 15, 'update-add-needs': 80, 'update-add-also': 60, 'update-panels-also': 15, 'update-specs-also': 15, 'update-panels-row': 20 };
 ok(all.length >= 80 && Object.entries(FLOORS).every(([k, n]) => how[k] >= n), `6631 any: the runs reach every way a set is ticked or named (${JSON.stringify(how)})`);
 } // 6631-any
+// #6788: A TICK CLEARS A ROW'S HOLD FOR GOOD. The issue's steps: everything unticked, Theme ticked, Update file, then the
+// primary color changed. Theme is due and ticked again; so is a component ticked and run; what was left unticked stays out.
+if (runs('6788')) {
+console.log(`\n#6788 — a tick clears a row's hold for good\n${'='.repeat(78)}`);
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6788 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'open';
+  const setHost = (fn, arg) => page.evaluate(`(${fn})(window.__h, ${JSON.stringify(arg ?? null)})`);
+  const click = async (sel) => { await hooks.click(page.locator(sel), WAIT); await settle(page); };
+  const press = async (id) => { await hooks.click(pBox(page, id), WAIT); await settle(page); };
+  const openIt = async () => { await click('[data-p3="update-file"]'); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); await pRest(page); };
+  const closeIt = async () => { await click('[data-p3="update-collapse"]'); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT); };
+  const wrote = (type) => page.waitForFunction((t) => window.__h.writes.some((m) => m.type === t), type, WAIT);
+  const themeApplied = () => setHost((h) => { h.theme = false; h.post({ type: 'apply-result', ok: true, headline: '✓ applied', summary: 's', lines: ['Applied.'] }); });
+  const done = async () => { await click('[data-p3="update-receipt-done"]'); await pRest(page); };
+  /** With the drawer closed, a new primary color; the file then differs from the brand. */
+  const recolor = async (hex) => {
+    await closeIt();
+    // The Color tab is edited wide; Updates is read at the width under test.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await settle(page);
+    await click('[data-p3="tab-color"]');
+    await click('[data-p3="color-sub-palettes"]');
+    await setHost((h) => { h.theme = true; });
+    const k = await page.evaluate(() => window.__h.seq);
+    await hooks.fill(page.locator('[data-p3="primary-hex"]'), hex, WAIT);
+    await page.locator('[data-p3="primary-hex"]').press('Enter', WAIT);
+    await page.waitForFunction((x) => window.__h.seq > x, k, WAIT);
+    if (w !== 1280) await page.setViewportSize({ width: w, height: 760 });
+    await settle(page);
+    await openIt();
+    return pRead(page);
+  };
+  const say = (r) => JSON.stringify([r.on, r.n, r.go]);
+  try {
+    await pHost(page, ['button', 'badge', 'tag']);
+    await setHost((h) => h.post({ type: 'file-sets', present: Object.keys(h.due), setUp: true, due: h.due, queued: [] }));
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+    await openIt();
+
+    step = 'untick all, tick Theme, run, change the color';
+    await click('[data-p3="update-master"]'); await pRest(page);
+    await press('theme'); await pRest(page);
+    await click('[data-p3="update-go"]');
+    await wrote('apply-theme');
+    await themeApplied();
+    await done();
+    const a = await recolor('#00aa55');
+    // MUTATION: `picksAfter` deleting a tick a run carried out, the defect as found → this arm, by name.
+    ok(JSON.stringify(a.on) === '["theme"]' && a.n === 4 && a.go, `${where}: unticked all, Theme ticked and run, then a new color: Theme alone is ticked, and can run (${say(a)})`);
+
+    step = 'a component ticked and run';
+    await press('badge');
+    await click('[data-p3="update-go"]');
+    await wrote('apply-theme');
+    await themeApplied();
+    await wrote('update-sets');
+    await setHost((h) => { h.due.badge = { state: 'current' }; h.post({ type: 'component-update-result', ok: true, completed: true, headline: '✓ updated 1 set', summary: 's', lines: ['done'], sets: 1, results: [{ def: 'badge', did: 'updated' }] }); });
+    await done();
+    await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
+    const b = await recolor('#aa0055');
+    ok(JSON.stringify([...b.on].sort()) === '["badge","theme"]' && b.n === 4, `${where}: Badge ticked and run, then due again: Theme and Badge are ticked, the two never ticked stay out (${say(b)})`);
+
+    step = 'ticked, then gone before a run';
+    await press('tag');
+    await closeIt();
+    await setHost((h) => { h.due.tag = { state: 'current' }; });
+    await openIt();
+    await closeIt();
+    await setHost((h) => { h.due.tag = { state: 'due', reason: 'definition' }; });
+    await openIt();
+    const c = await pRead(page);
+    // MUTATION: the opening's sweep deleting a tick whose row is gone → this arm, by name.
+    ok(c.on.includes('tag') && !c.on.includes('button'), `${where}: Tag ticked, gone at one opening and back at the next: still ticked; Button still out (${say(c)})`);
+    step = 'a used row, not listed, under a new clear made by hand';
+    // Badge's tick is used and Badge isn't listed. Every listed row is then unticked by hand, the last of them clearing the list.
+    await closeIt();
+    await setHost((h) => { h.due.badge = { state: 'current' }; });
+    await openIt();
+    for (const id of (await pRead(page)).on) { await press(id); await pRest(page); }
+    await closeIt();
+    await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
+    await openIt();
+    const d = await pRead(page);
+    // MUTATION: the last-untick clear keeping used ticks (`{ …, cleared: true }` for `cleared(…)`) → this arm, by name.
+    ok(!d.on.includes('badge'), `${where}: the last row unticked by hand holds a row whose tick was used (${say(d)})`);
+
+    // A set added and run with the drawer closed, as the host posts it: the queue answer comes before any read holds the set.
+    step = 'an added set, run with the drawer closed';
+    await closeIt();
+    await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: 'added' } });
+    await setHost((h) => { h.due = { button: { state: 'current' } }; h.queued = ['badge', 'tag']; h.theme = true; });
+    // A fresh count, so none from the case above still says the file holds Badge.
+    await setHost((h) => h.counted());
+    await settle(page);
+    await page.evaluate(() => { window.__built = []; window.__answered = 0; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'build-components') window.__built.push(m.def); if (m?.type === 'add-queue' && m.ids) { window.__h.post({ type: 'add-queue', queued: [...window.__h.queued] }); window.__answered++; } }); });
+    await openIt();
+    await click('[data-p3="update-master"]'); await pRest(page);
+    if ((await pRead(page)).on.length) { await click('[data-p3="update-master"]'); await pRest(page); }
+    await press('theme'); await pRest(page);
+    await press('badge');
+    const applies = await page.evaluate(() => window.__h.writes.filter((m) => m.type === 'apply-theme').length);
+    await click('[data-p3="update-go"]');
+    await page.waitForFunction((n) => window.__h.writes.filter((m) => m.type === 'apply-theme').length > n, applies, WAIT);
+    await page.locator('[data-p3="update-drawer"]').press('Escape');
+    await themeApplied();
+    await page.waitForFunction(() => window.__built.includes('badge'), null, WAIT);
+    await setHost((h) => { h.queued = ['tag']; h.post({ type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 's', lines: ['built'] }); });
+    // The run's last queue write is answered, and the answer drawn, with the drawer still closed.
+    await page.waitForFunction(() => window.__answered > 0, null, WAIT);
+    await settle(page);
+    await settle(page);
+    await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
+    // The run's receipt is what the drawer opens on.
+    await click('[data-p3="update-file"]');
+    await done();
+    const g = await pRead(page);
+    // MUTATION: a set the run built forgotten as one taken out (`builtByRun` not filled) → this arm, by name.
+    ok(g.on.includes('badge') && !g.on.includes('tag'), `${where}: an added set ticked and run with the drawer closed stays ticked when due (${say(g)})`);
+
+    // The same set built by somebody else: the read that drops it from the queue holds it.
+    step = 'a ticked set another write built';
+    await press('tag');
+    await closeIt();
+    await setHost((h) => { h.queued = []; h.due.tag = { state: 'current' }; h.counted(); });
+    await settle(page);
+    await setHost((h) => { h.due.tag = { state: 'due', reason: 'definition' }; });
+    await openIt();
+    const k = await pRead(page);
+    // MUTATION: a set the file now holds forgotten as one taken out (`held` not read) → this arm, by name.
+    ok(k.on.includes('tag'), `${where}: a ticked set another write built stays ticked when due (${say(k)})`);
+
+    // Taken out on Components, which no write built, then in the file and due: the clear holds it, its tick forgotten.
+    step = 'a ticked set taken out of the queue';
+    await closeIt();
+    await setHost((h) => { h.queued = ['title']; h.counted(); });
+    await settle(page);
+    await setHost((h) => { h.queued = []; h.counted(); });
+    await settle(page);
+    await setHost((h) => { h.due.title = { state: 'due', reason: 'definition' }; });
+    await openIt();
+    const m = await pRead(page);
+    // MUTATION: nothing taken out forgotten (`built` always true) → this arm, by name.
+    ok(!m.on.includes('title') && m.on.includes('tag'), `${where}: a ticked set taken out of the queue is forgotten (${say(m)})`);
+    for (const e of errors) ok(false, `${where}: ${e}`);
+  } catch (e) {
+    if (!e.reported) ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally {
+    await ctx.close();
+  }
+}
+} // 6788
 // #6631 with #6646: NO BRAND, THEN ONE. The host's answer that the file has no brand can land after the person has edited the
 // placeholder and changed the Queue, whose choices were for no brand they picked. From then on nothing is listed, ticked, asked or
 // sent, over a file that gives every row that adds a set; and the brand that comes starts from its own defaults. The five ways one
@@ -31201,8 +31368,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await file({ due: { button: DUE, tag: DUE, badge: DUE } });
     await openIt();
     const e2 = await look();
-    // MUTATION: the opening dropping no tick (`own` left as it was) → this arm, by name.
-    ok(is(e1, [[], null]) && is(e2, [[], null]), `${where}: cleared, Tag ticked, its row gone while closed: nothing is in, and it comes back unticked (${say(e1)}; ${say(e2)})`);
+    // #6788: the tick ended Tag's hold for good, so the clear doesn't take Tag back when its row returns.
+    // MUTATION: the opening's sweep deleting the tick (`own` filtered in place of `ticksUsed`) → this arm, by name.
+    ok(is(e1, [[], null]) && is(e2, [['tag'], null]), `${where}: cleared, Tag ticked, its row gone while closed: nothing else is in, and Tag comes back ticked (${say(e1)}; ${say(e2)})`);
 
     step = 'added on Components';
     await closeIt();
@@ -31210,7 +31378,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await openIt();
     const f = await look();
     // MUTATION: a set added while the drawer is closed left to the cleared list (no `withPick(…, true)`) → this arm, by name.
-    ok(is(f[0], ['title']), `${where}: cleared, then Title added on Components: it arrives ticked (${say(f)})`);
+    ok(is(f[0], ['tag', 'title']), `${where}: cleared, then Title added on Components: it arrives ticked (${say(f)})`);
     await press('title');
     await closeIt();
     await openIt();
@@ -31221,7 +31389,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await openIt();
     const g2 = await look();
     // MUTATION: a set taken out of the queue not forgotten (no `withPick(…, null)`) is covered by the tick above.
-    ok(is(g1[0], []) && is(g2[0], ['title']), `${where}: Title unticked stays out; taken out and added again, it arrives ticked (${say(g1)}; ${say(g2)})`);
+    ok(is(g1[0], ['tag']) && is(g2[0], ['tag', 'title']), `${where}: Title unticked stays out; taken out and added again, it arrives ticked (${say(g1)}; ${say(g2)})`);
 
     step = 'the same brand again';
     // MUTATION: a later restore of the brand on screen counted as a load (`!sameBrand` dropped) → this arm, by name.
@@ -31230,7 +31398,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await load('first');
     await openIt();
     const i = await look();
-    ok(is(i[0], []), `${where}: the host restores the same brand again: the cleared list stays clear (${say(i)})`);
+    ok(is(i[0], ['tag']), `${where}: the host restores the same brand again: the cleared list stays clear (${say(i)})`);
 
     step = 'another brand';
     // MUTATION: `forgetOnLoad` clearing nothing → this arm, by name.
@@ -32178,6 +32346,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
     // ── owner call 8: a run whose count crosses a digit boundary ──
     step = 'a fourth run of 13 rows';
+    // #6788: the third run wrote Theme, so it is no longer due. A later count says the file differs again, and the drawer is
+    // opened over it.
+    await postMsg(page, { type: 'file-due', seq: 1e6 + 1, present: S2_FILE.present, theme: true, due: {}, queued: [] });
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     const TWELVE = ['button', 'tag', 'badge', 'avatar', 'divider', 'link', 'spinner', 'skeleton', 'counter', 'progress', 'tooltip', 'veil'];
     // #5207: two more due sets, one the check blocks (Checkbox) and one held in the Queue (Switch): neither runs, so the
     // run's count is still Theme and the twelve, and the foot counts them, "1 held · 1 can't update" (the board's form).
@@ -32232,6 +32407,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // `update-kept-row`, `update-row-panels`, `update-row-guides` → `4992-S2 … every row the press writes is drawn …`, by name.
     step = 'a fifth run: one row of each kind';
     if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    // #6788: as before the fourth run, a later count says Theme is due again.
+    await postMsg(page, { type: 'file-due', seq: 2e6 - 1, present: S2_FILE.present, theme: true, due: {}, queued: [] });
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     const DUE5 = { state: 'due', reason: 'definition' };
     const S5_FILE = { type: 'file-sets', present: ['button', 'select', 'icon', 'badge', 'focus-ring'], setUp: true, setupIncomplete: ['_Label'], queued: [],
       due: { button: DUE5, select: DUE5, icon: { state: 'kept', held: { members: 12, changes: ['border → color/interactive/primary/indicator/rest'] } }, badge: { state: 'current' }, 'focus-ring': { state: 'current' } },
@@ -37453,6 +37634,129 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
 }
 } // 5484-sweep
 
+if (runs('5484-fix')) {
+console.log(`\n#5484 — Contrast: what is below contrast comes first, and is fixed where it is listed\n${'='.repeat(78)}`);
+// Q-CT5 A. EXPECTED is typed: the color set too light, its ratio, its floor and what Automatic gives.
+// MUTATIONS → by name: the button writing nothing (`set.write` dropped, color-contrast.ts) → `Use automatic fixes it in one
+// press`; the list drawn after the settings → `failures come first`; the fold left open → `the settings that measure it are closed`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-fix ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const look = () => page.evaluate(() => {
+    const pane = document.querySelector('[data-p3="contrast-levers"]'), t = (s, r = pane) => r.querySelector(s)?.textContent.trim() ?? null, how = pane.querySelector('[data-p3="contrast-how"]');
+    return { state: t('[data-p3="contrast-state"]'), first: pane.querySelector('.p3-lsec')?.dataset.p3,
+      fixes: [...pane.querySelectorAll('[data-p3="contrast-fix"]')].map((n) => ({ role: n.dataset.role, fixed: n.dataset.fixed ?? null, name: t('.p3-cfix-name', n), line: t('.p3-cfix-line', n), subs: [...n.querySelectorAll('.p3-cfix-words .p3-sub')].map((x) => x.textContent), acts: [...n.querySelectorAll('.p3-cfix-acts button')].map((x) => x.textContent) })),
+      how: pane.querySelector('[data-p3="contrast-how-toggle"]')?.getAttribute('aria-expanded'), howSeen: how?.checkVisibility() ?? null, count: Number(/^(\d+) settings$/.exec(t('[data-p3="contrast-how-toggle"] .p3-sub') ?? '')?.[1]), items: how?.querySelectorAll('.p3-lever, .p3-fillrows').length,
+      focus: document.activeElement?.dataset.p3 ?? null, overhang: pane.scrollWidth > pane.clientWidth + 1 };
+  });
+  const setLight = async () => {
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('[data-p3="fill-pick"][data-role="text.secondary"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="300"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+  };
+  let step = 'opening';
+  try {
+    step = 'nothing to fix';
+    await goPlace(page, 'color-contrast', true);
+    const a = await look();
+    ok(a.state === 'Light passes every check' && a.fixes.length === 0 && a.first === 'contrast-failing', `${where}: #5484 with nothing below contrast it says so (${JSON.stringify(a.state)})`);
+    ok(a.how === 'false' && a.howSeen === false && a.count === a.items && a.count > 0, `${where}: #5484 the settings that measure it are closed, and counted (${JSON.stringify([a.how, a.count, a.items])})`);
+    step = 'one color too light';
+    await setLight();
+    await goPlace(page, 'color-contrast', true);
+    const b = await look();
+    ok(b.first === 'contrast-failing' && b.state === '2 colors are below contrast in Light' && b.fixes.length === 1 && b.fixes[0].role === 'text.secondary' && !b.overhang, `${where}: #5484 failures come first, one fix for a text color and the icon that matches it (${JSON.stringify([b.state, b.fixes.map((x) => x.role)])})`);
+    ok(JSON.stringify([b.fixes[0]?.name, b.fixes[0]?.line, b.fixes[0]?.subs, b.fixes[0]?.acts]) === JSON.stringify(['Secondary text', '2.05:1 on the contrast background, Neutral 050. Text needs 4.5:1.',
+      ['You chose Neutral 300. Automatic is Neutral 550, at 4.87:1.', 'Fixed with it: Secondary icon.'], ['Use automatic', 'Choose another shade']]), `${where}: #5484 it says what fails, what was chosen and what Automatic is (${JSON.stringify(b.fixes[0])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-fix-${host}.png`) });
+    await hooks.click(page.locator('[data-p3="contrast-fix-auto"]'));
+    const c = await look();
+    ok(c.state === 'Light passes every check' && c.fixes.length === 0 && c.focus === 'contrast-state', `${where}: #5484 Use automatic fixes it in one press, and focus goes to the result (${JSON.stringify([c.state, c.focus])})`);
+    step = 'another shade';
+    await setLight();
+    await goPlace(page, 'color-contrast', true);
+    await hooks.click(page.locator('[data-p3="contrast-fix-choose"]'));
+    ok((await page.locator('.p3-picker-hint').textContent()).startsWith('Changed by you. Automatic is Neutral 550. Secondary text needs 4.5:1.'), `${where}: #5484 Choose another shade opens the shades there, with their floor`);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="700"]'));
+    const d = await look();
+    ok(d.state === 'Light passes every check' && d.fixes[0]?.fixed === 'true' && /^Fixed\. It measures \d+\.\d\d:1 now\.$/.test(d.fixes[0]?.line ?? ''), `${where}: #5484 a shade that passes says it is fixed, and its shades stay open (${JSON.stringify(d.fixes)})`);
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+    ok((await look()).fixes.length === 0, `${where}: #5484 closed, the fixed color leaves the list`);
+    step = 'close to the limit';
+    await hooks.click(page.locator('[data-p3="contrast-near-link"]'));
+    const near = await page.evaluate(() => { const b = document.querySelector('[data-p3="contrast-filter-near"]'); return [b?.checkVisibility() ?? false, b?.getAttribute('aria-pressed'), document.activeElement === b]; });
+    ok(JSON.stringify(near) === '[true,"true",true]', `${where}: #5484 Close to the limit shows those pairs in the preview (${JSON.stringify(near)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The review of #6774, one case each, in the built panel. The ratios are typed. MUTATIONS → by name: a shade rated against
+// the failing color's ink → `a fill that moves a link`; the tint read as its solid color → `a see-through ground`; "Fixed"
+// read from the list of cards → `not Fixed while it still fails`.
+{
+  const where = '5484-fix web light 1280, review';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const setShade = async (place, pick, step) => {
+    await goPlace(page, place);
+    await hooks.click(page.locator(pick));
+    await hooks.click(page.locator(`[data-p3="step-picker-step"][data-step="${step}"]`));
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+  };
+  const card = (role) => `[data-p3="contrast-fix"][data-role="${role}"]`;
+  // Every shade's number is in once none is still being measured.
+  const rated = () => page.waitForFunction(() => { const all = [...document.querySelectorAll('[data-p3="contrast-levers"] .p3-step-ratio')]; return all.length > 0 && all.every((n) => /\d:1/.test(n.textContent)); }, null, { timeout: 15000 }).catch(() => {});
+  const shades = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="contrast-levers"] [data-p3="step-picker-step"]')].map((b) => [b.dataset.step, `${b.querySelector('.p3-step-ratio').textContent.trim()}${b.dataset.below ? ' below' : ''}`])));
+  const kept = () => page.evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), document.querySelector('[data-p3="frame"]')?.dataset.place, [...document.querySelectorAll('[data-p3="undo-load"]')].map((b) => b.disabled)]));
+  const reset = async () => { await goPlace(page, 'color-contrast', true); await hooks.click(page.locator('[data-p3="contrast-fix-auto"]').first()); };
+  let step = 'a fill that moves a link';
+  try {
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="foreground.primary"]', '600');
+    await goPlace(page, 'color-contrast', true);
+    const before = await kept();
+    await hooks.click(page.locator(`${card('text.link.rest')} [data-p3="contrast-fix-choose"]`));
+    await rated();
+    const a = await shades();
+    ok(JSON.stringify([a['025'], a['100'], a['450'], a['600']]) === JSON.stringify(['4.92:1', '5.98:1', '15.89:1', '4.02:1 below']), `${where}: #5484 a fill that moves a link shows what the link would measure after each shade (${JSON.stringify([a['025'], a['100'], a['450'], a['600']])})`);
+    ok(before === await kept(), `${where}: #5484 opening the shades keeps the brand as it was stored`);
+    await reset();
+    step = 'a see-through ground';
+    await chooseMode(page, 'dark');
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="text.warning"]', '500');
+    await goPlace(page, 'color-contrast', true);
+    const said = await page.locator(`${card('text.warning')} .p3-cfix-words .p3-sub`).first().textContent();
+    const sw = await page.locator(`${card('text.warning')} .p3-cfix-sw`).evaluate((n) => [n.style.backgroundColor, n.style.color]);
+    await hooks.click(page.locator(`${card('text.warning')} [data-p3="contrast-fix-choose"]`));
+    await rated();
+    const b = await shades();
+    ok(/Automatic is Warning 300, at 5\.45:1\./.test(said) && sw[0] !== sw[1] && JSON.stringify([b['100'], b['300'], b['500']]) === JSON.stringify(['9.89:1', '5.45:1', '2.79:1 below']), `${where}: #5484 a see-through ground is measured as it shows (${JSON.stringify([said, sw, b['100'], b['300'], b['500']])})`);
+    await reset();
+    step = 'not Fixed while it still fails';
+    const stillFails = async (role, pickStep, ratio) => {
+      await goPlace(page, 'color-contrast', true);
+      await hooks.click(page.locator(`${card(role)} [data-p3="contrast-fix-choose"]`));
+      await rated();
+      await hooks.click(page.locator(`[data-p3="contrast-levers"] [data-p3="step-picker-step"][data-step="${pickStep}"]`));
+      const line = await page.locator(`${card(role)} .p3-cfix-line`).first().textContent();
+      const fixed = await page.locator(card(role)).first().getAttribute('data-fixed');
+      ok(fixed === null && !/Fixed/.test(line) && line.includes(ratio), `${where}: #5484 ${role} is not Fixed while it still fails (${JSON.stringify([fixed, line])})`);
+    };
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="foreground.primary"]', '100');
+    await stillFails('text.brand', '025', '2.88:1');
+    await reset();
+    await chooseMode(page, 'light');
+    await setShade('color-interactive', '.p3-pick[data-role="interactive.primary.text.hover"]', '450');
+    await goPlace(page, 'color-contrast', true);
+    const own = await page.locator('[data-p3="contrast-fix"]').first().getAttribute('data-role');
+    await stillFails(own, '025', '1.00:1');
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-fix
+
 if (runs('5484-changed')) {
 console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and the two filters\n${'='.repeat(78)}`);
 // Q-CT4 A, on both pages. EXPECTED is typed: the row pressed, the shade picked and the shade Automatic gives it. The page's
@@ -39132,7 +39436,7 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
     await updatesClosed(page);
     // ── Clean up ──
     step = 'clean-up failed';
-    await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: false, styleGuide: null } });
+    await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: true, styleGuide: null } });
     await updatesOpen(page);
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await until('panels-clean');
@@ -40687,6 +40991,8 @@ for (const how of ['finished', 'stopped after Theme', 'failed at Theme', 'finish
       else await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
       await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
       await pRest(page);
+      // #6788: the first press wrote Theme, so it starts unticked; the second writes it again because it is ticked here.
+      if ((await itemState(page, 'theme')) !== 'true') { await hooks.click(itemToggle(page, 'theme'), WAIT); await pRest(page); }
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
       await page.evaluate(() => { window.__run = []; });
       await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);

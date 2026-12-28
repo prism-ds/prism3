@@ -141,7 +141,7 @@ const FACET_OF: Readonly<Record<string, Facet>> = {
   paints: 'color', gradientFill: 'color', descendantFills: 'color', nestTextInk: 'color', fixedPaint: 'color',
   textStyle: 'type', characters: 'type', textDefault: 'type', textAlignVertical: 'type', textAlignHorizontal: 'type',
   effectStyle: 'effect', zeroOpacity: 'effect',
-  layoutMode: 'layout', primaryAxisAlignItems: 'layout', counterAxisAlignItems: 'layout', layoutAlign: 'layout', clipsContent: 'layout',
+  layoutMode: 'layout', gridColumns: 'layout', primaryAxisAlignItems: 'layout', counterAxisAlignItems: 'layout', layoutAlign: 'layout', clipsContent: 'layout',
 };
 
 /**

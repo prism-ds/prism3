@@ -921,8 +921,10 @@ export const CONTRACT_VERSION = '20.0.0';
  *   (#3917). A def with no `hit-target` token has no key.
  * 2.0.0 (the schema, MAJOR): `prism3-component-defs/2.0`, 80 removed from the brand settings' `radioDot` (#6677, owner
  *   decision Q-RD1 A of 2026-12-26). No field moves: a reader of 1.12 reads 2.0 unchanged.
+ * 2.1.0 (the schema, MINOR): `prism3-component-defs/2.1`, the optional `columnGap` added to a part's spacing (#2934): the
+ *   space across a grid. Only a part that is a grid has the key.
  */
-export const COMPONENT_SCHEMA_VERSION = '2.0.0';
+export const COMPONENT_SCHEMA_VERSION = '2.1.0';
 export const COMPONENT_CONTRACT_VERSION = '9.0.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */

@@ -248,7 +248,7 @@ const specChecks: SpecCheck[] = [];
  *  model's `GEOMETRY`: a key the model's list drops must still be read here, or the drop is invisible (docs/34). */
 const HOST_GEOMETRY: Record<string, string> = {
   paddingTop: 'paddingTop', paddingRight: 'paddingRight', paddingBottom: 'paddingBottom', paddingLeft: 'paddingLeft',
-  itemSpacing: 'gap', counterAxisSpacing: 'rowGap', height: 'height', minHeight: 'minHeight', width: 'width', minWidth: 'minWidth', maxWidth: 'maxWidth',
+  itemSpacing: 'gap', counterAxisSpacing: 'rowGap', gridColumnGap: 'columnGap', gridRowGap: 'rowGap', height: 'height', minHeight: 'minHeight', width: 'width', minWidth: 'minWidth', maxWidth: 'maxWidth',
   // #3506: the corners and the stroke. Each host key names its own corner or side; the model collapses four equal ones to
   // one value (`EDGE_UNIFORM`), and a bound scalar `strokeWeight` reads back on the four per-side keys (#1332).
   topLeftRadius: 'radiusTopLeft', topRightRadius: 'radiusTopRight', bottomRightRadius: 'radiusBottomRight', bottomLeftRadius: 'radiusBottomLeft',
@@ -448,7 +448,8 @@ const specReadback = (spec: ComponentSpec, members: HostNode[], set: HostNode | 
     const bv = (n.boundVariables ?? {}) as Record<string, { id?: unknown }>;
     for (const [prop, v] of Object.entries(part.values) as [string, { token?: string; px?: number; source?: string }][]) {
       facts.claimed++;
-      const key = Object.entries(HOST_GEOMETRY).find(([, p]) => p === prop)?.[0] ?? prop;
+      const keys = Object.entries(HOST_GEOMETRY).filter(([, p]) => p === prop).map(([k]) => k);
+      const key = keys.find((k) => typeof bv[k]?.id === 'string') ?? keys[0] ?? prop;   // a grid's row gap is on its own key (#2934)
       // COMPUTED at paste (#3360): the host must hold an unbound number there; its value is the row read-back's to check.
       // A padding is never negative; a computed gap always is (#6509): it is an overlap.
       if (v.source === 'computed') {

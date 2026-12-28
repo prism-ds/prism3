@@ -26,7 +26,8 @@
  * removes them, and Theme puts back what it needs. A style's field bound to a variable is that variable's, compared there.
  *
  * The value record (`theme-record.ts`) can't stand in for the stamp: it holds what the engine planned, before a font's own
- * spelling, a Skip or Rename, or Figma's rounding.
+ * spelling, a Skip or Rename, or Figma's rounding. A file from before there was a stamp has nothing else, so there it is
+ * compared with those allowed for (`older-file.ts`, #6804).
  *
  * WHAT NO READ HERE CAN SEE: a setting that changes neither a variable nor a style, such as the brand's name, the button
  * icons, the smallest button width or the border weight. Only the saved brand shows those, and the word for it.

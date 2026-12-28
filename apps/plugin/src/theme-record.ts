@@ -54,7 +54,7 @@ const isRgba = (v: unknown): v is Rgba => !!v && typeof v === 'object' && typeof
 /** A color as `#rrggbb`, with its alpha as a fourth pair when it is not opaque. */
 export const hexOf = (c: Rgba): string => `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}${c.a === undefined || hex2(c.a) === 'ff' ? '' : hex2(c.a)}`;
 /** A value as written, in one string, and its kind. */
-const valueOf = (v: unknown): [ValueKind, string] => {
+export const valueOf = (v: unknown): [ValueKind, string] => {
   if (isRgba(v)) return ['c', hexOf(v)];
   if (typeof v === 'number') return ['n', String(+v.toFixed(4))];
   if (typeof v === 'string') return ['s', v];
@@ -64,7 +64,7 @@ const valueOf = (v: unknown): [ValueKind, string] => {
 };
 
 /** A style's print: everything it writes but its description. */
-const stylePrint = (row: object): string => { const { description: _d, ...rest } = row as { description?: unknown }; return fnv(JSON.stringify(rest)); };
+export const stylePrint = (row: object): string => { const { description: _d, ...rest } = row as { description?: unknown }; return fnv(JSON.stringify(rest)); };
 
 type RecordPlans = Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 'fontPlan' | 'motionPlan' | 'stylesPlan' | 'gridPlan' | 'textPlan' | 'animationPlan'> & Partial<Pick<ThemePlans, 'brandPlan'>>;
 /** The record of what Apply Theme writes from these plans, every collection named as `preflightPlanOf` names it. */

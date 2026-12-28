@@ -154,8 +154,9 @@ export const panelsAlsoOf = (catalog: Catalog, f: TemplateFile, first: readonly 
   first && !queued.length ? templateAlsoOf(catalog, f, []).map((id) => displayNameOf(catalog, id)) : [];
 /** #6631: WHAT THE PERSON CHOSE IN THE QUEUE, held apart from the ticks drawn, so a new reading of the file never undoes it.
  *  `own`: each row whose checkbox they pressed, by set id or `item=<row>`, whether or not the row is listed now. `cleared`:
- *  they cleared the list, so a row they never pressed is out, one that arrives later included. `kept`: `Ticks.kept`. */
-export type Picks = { readonly cleared: boolean; readonly own: ReadonlyMap<string, boolean>; readonly kept: Ticks['kept'] };
+ *  they cleared the list, so a row they never pressed is out, one that arrives later included. #6788: null in `own` is a tick
+ *  already used (`ticksUsed`): the clear no longer holds that row, which follows its default. `kept`: `Ticks.kept`. */
+export type Picks = { readonly cleared: boolean; readonly own: ReadonlyMap<string, boolean | null>; readonly kept: Ticks['kept'] };
 export const NO_PICKS: Picks = { cleared: false, own: new Map(), kept: new Map() };
 /** #4882 (Q-DX2 A): what Docs' Update file starts from: the Docs rows, and nothing else in the Queue. */
 export const DOCS_PICKS: Picks = { cleared: true, own: new Map(['panels', 'guides', 'specs', 'cover'].map((k) => [`item=${k}`, true])), kept: new Map() };
@@ -170,16 +171,25 @@ export const picksOver = (held: Picks, was: Picks, now: Picks): Picks => {
   return { cleared: was.cleared === now.cleared ? held.cleared : now.cleared, own: over(held.own, was.own, now.own), kept: over(held.kept, was.kept, now.kept) };
 };
 /** Whether a row is in: as the person left it, else its default, else out once they cleared the list. */
-export const pickedOf = (p: Picks, key: string, byDefault = true): boolean => p.own.get(key) ?? (byDefault && !p.cleared);
+export const pickedOf = (p: Picks, key: string, byDefault = true): boolean => {
+  const own = p.own.get(key);
+  return own ?? (byDefault && (own === null || !p.cleared));
+};
 export const withPick = (p: Picks, ids: readonly string[], on: boolean | null): Picks => {
   const own = new Map(p.own);
   for (const id of ids) if (on === null) own.delete(id); else own.set(id, on);
   return { ...p, own };
 };
+/** #6788: each of `keys` ticked by hand is used: the tick is gone, so it writes nothing again, and the row is not held. An
+ *  untick stays. */
+export const ticksUsed = (own: Picks['own'], keys: readonly string[]): Picks['own'] =>
+  new Map([...own].map(([k, on]) => [k, on && keys.includes(k) ? null : on]));
+/** #6788: a new clear of the list holds every row again, one whose tick was used included. */
+export const cleared = (p: Picks): Picks => ({ ...p, cleared: true, own: new Map([...p.own].filter(([, on]) => on !== null)) });
 /** After a run: the ticks it carried out are used up, so none writes the same row again. Every untick stays, and so does the
  *  tick of a row the run never reached or that failed. */
 export const picksAfter = (p: Picks, done: readonly string[]): Picks =>
-  ({ ...p, own: new Map([...p.own].filter(([k, on]) => !on || !done.includes(k))), kept: new Map([...p.kept].filter(([k]) => !done.includes(k))) });
+  ({ ...p, own: ticksUsed(p.own, done), kept: new Map([...p.kept].filter(([k]) => !done.includes(k))) });
 /** The ticks a reading of the file draws: its defaults (`defaultTicks`) under the person's choices, over the sets it lists. A set
  *  it doesn't list with a checkbox is one a hand-edit choice alone puts in (a Kept edits row), so one the person took out has none. */
 export const ticksWith = (d: Ticks, p: Picks, sets: readonly string[]): Ticks => {
@@ -482,7 +492,7 @@ export const masterOf = (k: number, n: number): 'on' | 'mixed' | 'off' => (n > 0
 
 /** #5198 slice 4: Clean up's groups, in the board's order. A collection is a row in Variables, its stale variables or,
  *  for one no plan writes, the whole collection: the board draws no group of its own for it (asked on #5198). */
-export const CLEAN_GROUPS = ['styles', 'variables', 'modes', 'furniture', 'panels', 'specs', 'tables', 'pages'] as const;
+export const CLEAN_GROUPS = ['styles', 'variables', 'modes', 'furniture', 'panels', 'specs', 'tables', 'cover', 'pages'] as const;
 export type CleanGroup = typeof CLEAN_GROUPS[number];
 
 /** The words of the checklist that Components' tags and History draw on the web too. Each is a constant of its own, and
@@ -819,13 +829,13 @@ export const UPDATE_COPY = {
     return `Couldn’t remove these ${what}: ${why}. Nothing was changed.`;
   },
   cleanUncounted: (what: string, why: string): string => `Couldn’t read the ${what} in this file: ${why.replace(/\.$/, '')}.`,
-  cleanWhat: { panels: 'usage sheets', specs: 'specs sheets', tables: 'style guides' },
+  cleanWhat: { panels: 'usage sheets', specs: 'specs sheets', tables: 'style guides', cover: 'cover' },
   /** #6010, DRAFT: nothing to remove, with what stays named under it. */
   cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's
    *  checkbox list. The group labels, in `CLEAN_GROUPS` order. */
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', furniture: 'Canvas labels and backdrops',
-    panels: 'Usage', specs: 'Specs', tables: 'Style guides', pages: 'Pages' } as Record<CleanGroup, string>,
+    panels: 'Usage', specs: 'Specs', tables: 'Style guides', cover: 'Cover', pages: 'Pages' } as Record<CleanGroup, string>,
   styleKind: { paint: 'Color', text: 'Text', effect: 'Effect', grid: 'Grid' } as Record<string, string>,
   /** The master, its count (`countOf`) muted after it. */
   cleanMaster: 'Remove',
@@ -846,9 +856,11 @@ export const UPDATE_COPY = {
   cleanTableOffLine: 'Style guide · set to None in Docs',
   cleanTablesKeep: 'Style guides edited by hand stay, and aren’t listed here.',
   /** DRAFT (#5392): an empty former page's second line and status word, and the note under Pages. */
+  /** #4882 (Q-DX9 A), DRAFT for the owner: the cover's second line. */
+  cleanCoverLine: 'Cover · set to None in Docs',
   cleanPageLine: 'Page a move left empty · its sets are on their new pages',
   cleanPagesNote: 'A page is listed only while nothing else is on it, and removed only if that is still so.',
-  cleanWord: { stale: 'Stale', panels: 'Set to None', specs: 'Set to None', guides: 'Set to None', retired: 'Retired', empty: 'Empty' },
+  cleanWord: { stale: 'Stale', panels: 'Set to None', specs: 'Set to None', guides: 'Set to None', cover: 'Set to None', retired: 'Retired', empty: 'Empty' },
   /** A held row's second line, in place of its own. */
   cleanHeld: 'Kept · stays for a later clean-up',
   /** The foot's line. DRAFT (#5198 slice 4): the singular, which the board does not draw. */
@@ -1002,6 +1014,8 @@ export type CleanHold =
   /** #5411: a set's spec, with Docs › Specs on None. */
   | { readonly kind: 'spec'; readonly set: string }
   | { readonly kind: 'table'; readonly id: string }
+  /** #4882 (Q-DX9 A): the cover, with Docs › Cover on None. */
+  | { readonly kind: 'cover' }
   | { readonly kind: 'page'; readonly name: string };
 /** What a collection's values are, for its tile (#5381): a color, a number, a string or a boolean. */
 export type CollectionKind = 'color' | 'number' | 'string' | 'boolean';
@@ -1017,7 +1031,9 @@ export type CleanTile = { readonly style: string } | { readonly collection: Coll
 export type CleanItem = { readonly key: string; readonly group: CleanGroup; readonly name: string; readonly line: string; readonly word: string;
   readonly n: number; readonly tile: CleanTile; readonly hold: CleanHold; readonly vars?: readonly string[];
   /** #6140 (Q-HE7 A): it starts unticked, and this says why. */
-  readonly why?: PruneWhy['w'] };
+  readonly why?: PruneWhy['w'];
+  /** #4882: it starts unticked, with no reason to badge: the cover, one frame and often the file's thumbnail. */
+  readonly unticked?: true };
 
 /**
  * #5198 slice 4: Clean up's rows, in `CLEAN_GROUPS` order: a style per row; a collection per row, plan-owned (its stale
@@ -1031,6 +1047,8 @@ export const cleanItemsOf = (o: {
   /** #5411: the specs, counted as the usage panels are, while Docs › Specs is None. */
   readonly specs?: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
   readonly tables: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
+  /** #4882: the cover nobody changed, while Docs › Cover is None. */
+  readonly cover?: { readonly removable: number } | null;
   /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
   readonly offTables?: readonly { readonly id: string; readonly name: string }[];
   readonly setName: (id: string) => string;
@@ -1070,6 +1088,8 @@ export const cleanItemsOf = (o: {
     line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : t.unrecorded ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
     // A run removes the tables nobody changed by itself, so one still listed was edited, moved or copied, or can't be checked.
     ...(off.includes(t) ? {} : { why: t.unrecorded ? 'unchecked' as const : 'edited' as const }) });
+  if (o.cover && o.cover.removable > 0) out.push({ key: 'cover', group: 'cover', name: UPDATE_COPY.cover, n: 1, word: W.cover,
+    line: UPDATE_COPY.cleanCoverLine, tile: { row: 'setup' }, hold: { kind: 'cover' }, unticked: true });
   // #5392: an empty former page per row, named as the Pages panel names it (no "↳ "), held by its full name.
   for (const page of g?.pages ?? []) out.push({ key: `page=${page}`, group: 'pages', name: page.replace(/^↳ /, ''), n: 1, word: W.empty,
     line: UPDATE_COPY.cleanPageLine, tile: { row: 'setup' }, hold: { kind: 'page', name: page } });
@@ -1089,7 +1109,7 @@ export const cleanCountsOf = (items: readonly CleanItem[], held: ReadonlySet<str
  * rows is held, or it has none: that removal is not run at all.
  */
 export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<string>): {
-  readonly prune: PruneHold | null; readonly panels: readonly string[] | null; readonly specs: readonly string[] | null; readonly tables: readonly string[] | null } => {
+  readonly prune: PruneHold | null; readonly panels: readonly string[] | null; readonly specs: readonly string[] | null; readonly tables: readonly string[] | null; readonly cover: boolean } => {
   const of = (kinds: readonly CleanHold['kind'][]): CleanItem[] => items.filter((x) => kinds.includes(x.hold.kind));
   const pruneRows = of(['style', 'collection', 'mode', 'furniture', 'page']);
   const panelRows = of(['panel']);
@@ -1109,6 +1129,7 @@ export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<st
     prune: pruneRows.some((x) => !held.has(x.key)) ? prune : null,
     panels: panelRows.some((x) => !held.has(x.key)) ? heldOf(panelRows).flatMap((h) => (h.kind === 'panel' ? [h.set] : [])) : null,
     specs: specRows.some((x) => !held.has(x.key)) ? heldOf(specRows).flatMap((h) => (h.kind === 'spec' ? [h.set] : [])) : null,
+    cover: of(['cover']).some((x) => !held.has(x.key)),
     tables: tableRows.some((x) => !held.has(x.key)) ? tableRows.flatMap((x) => (!held.has(x.key) && x.hold.kind === 'table' ? [x.hold.id] : [])) : null,
   };
 };

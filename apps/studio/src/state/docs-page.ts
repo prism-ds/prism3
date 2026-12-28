@@ -25,6 +25,8 @@ export const DOCS_ROW_COPY = {
   /** Under None, what is drawn stays: nothing keeps it up to date, so it is not called so. */
   drawn: (what: string): string => `${what} drawn`,
   noneKeeps: 'None keeps what is drawn until you remove it in Updates › Clean up.',
+  /** #4882, DRAFT: a cover under None that Clean up leaves. */
+  stays: 'Edited by hand, so Clean up leaves it.',
   /** Built before Prism3 kept a record, as Updates says of a component it can't judge yet. */
   unknown: (what: string): string => `${what} not checked yet. Check them in Updates.`,
   off: (what: string, n: number): string => `${what} left as ${n === 1 ? 'it is' : 'they are'}: updates are off`,
@@ -123,8 +125,7 @@ export const docsLines = (o: DocsOutput, r: DocsRow): DocsLine[] => {
   if (r.drawn.length) out.push(r.choice === 'none' ? { tone: 'none', text: c.drawn(count(o, r.drawn.length)) } : { tone: 'ok', text: c.upToDate(count(o, r.drawn.length)) });
   if (r.unknown?.length) out.push({ tone: 'none', text: c.unknown(count(o, r.unknown.length)) });
   if (r.off?.length) out.push({ tone: 'none', text: c.off(count(o, r.off.length), r.off.length) });
-  // Clean up doesn't offer a cover yet, so its row says nothing of it.
-  if (r.choice === 'none' && r.drawn.length && o !== 'cover') out.push({ tone: 'none', text: c.noneKeeps });
+  if (r.choice === 'none' && r.drawn.length) out.push({ tone: 'none', text: r.stays ? c.stays : c.noneKeeps });
   return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
 };
 
@@ -144,3 +145,13 @@ export const docsFoot = (s: DocsState | null, setUp = true): DocsFoot => {
   const stale = s.guides.stale.length + s.specs.stale.length + s.cover.stale.length + usageSheetsOf(s.usage).length > 0;
   return { runs, text: runs.length ? c.due(runs.map((o) => DOCS_ROW_COPY.name[o]), stale) : quiet, waits: n ? c.waits(n) : null };
 };
+
+/**
+ * WHETHER DOCS OFFERS THE RECOMMENDED DOCS (#4882, PR 5; Q-DX3 A): only in a file with no docs and no choices, which is every
+ * row at None and nothing of any row drawn. A file with one row chosen, or a sheet drawn under None, keeps what it has and is
+ * offered nothing. Both are read: the record, which a press changes at once, and the host's state, which alone knows what is
+ * drawn. Nothing is offered until both have answered. `guides`: null until the file's tables are read.
+ */
+export const offersRecommended = (s: DocsState | null, rec: { readonly cover: boolean | null; readonly usage: OutputChoice; readonly specs?: OutputChoice }, guides: GuidesChoice | null): boolean =>
+  !!s && guides === 'none' && rec.cover !== true && rec.usage.choice === 'none' && (rec.specs?.choice ?? 'none') === 'none' &&
+  (['guides', 'usage', 'specs', 'cover'] as const).every((o) => !s[o].drawn.length && !s[o].toDraw.length && !s[o].stale.length);

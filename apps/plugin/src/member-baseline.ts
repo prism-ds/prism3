@@ -265,6 +265,14 @@ const SNAP_KEYS = [
   'isExposedInstance', 'componentProperties', 'vectorPaths',
 ] as const;
 
+/** A GRID'S OWN FIELDS (#2934), read on a grid alone, so no record of any other layer moves: the columns someone may set, how
+ *  its rows come and how each is sized, and the space each way. A track is the host's own object, so its type is taken out. */
+const GRID_KEYS = ['gridColumnCount', 'gridAutoTracks', 'gridItemsPositioning', 'gridRowSizes', 'gridColumnGap', 'gridRowGap'] as const;
+const gridFields = (n: Record<string, unknown>): Record<string, unknown> => {
+  if (n.layoutMode !== 'GRID') return {};
+  return Object.fromEntries(GRID_KEYS.map((k) => [k, k === 'gridRowSizes' ? ((n[k] ?? []) as { type?: unknown }[]).map((r) => ({ type: r.type })) : plain(n[k])]));
+};
+
 /** The fields only a text has, and only a box, so a look asks neither for the other's. */
 const OF_TEXT = new Set<string>(['characters', 'fontSize', 'lineHeight', 'fontName', 'letterSpacing', 'textAutoResize', 'textAlignHorizontal', 'textAlignVertical', 'textStyleId']);
 const OF_BOX = /^(layout(Mode|Wrap)|(primary|counter)Axis|itemSpacing|padding|clipsContent|overflow|strokesIncluded|corner|(top|bottom)(Left|Right)|isExposed|componentProperties$|vectorPaths|stroke(Top|Right|Bottom|Left))/;
@@ -474,6 +482,7 @@ export const liveLayer = (raw: unknown, isRoot = false): SnapNode => {
   const n = raw as LiveNode;
   const out: SnapNode = { name: isRoot ? String(n.name ?? '') : layerPart(n), type: String(n.type ?? '') };
   for (const k of readsOf(out.type)) { let v: unknown; try { v = plain(n[k]); } catch { continue; } if (v !== undefined) out[k] = v; }
+  Object.assign(out, gridFields(n));
   stand(out, n, isRoot);
   return out;
 };
@@ -501,6 +510,7 @@ export const snapshotMember = async (root: unknown, forLook = false): Promise<Sn
       const p = plain(v);
       if (p !== undefined) out[k] = p;
     }
+    Object.assign(out, gridFields(n));
     for (const [k, to] of [['textStyleId', 'textStyleName'], ['effectStyleId', 'effectStyleName']] as const)
       if (typeof out[k] === 'string' && out[k]) out[to] = await styleNameOf(out[k] as string);
     Object.defineProperty(out, 'parent', { enumerable: false, value: { width: parentWidth, height: parentHeight } });
@@ -596,7 +606,9 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: 
     // #5896: and the rest of what a person can set that the record doesn't hold.
     ...BLANK, ...Object.keys(DEFAULT), ...Object.keys(UNSTYLED), ...UNHELD.filter((k) => !(k in UNSTYLED) && !(SNAP_KEYS as readonly string[]).includes(k)),
     ...(inside ? ['id'] : [])];
-  return JSON.stringify([(only ? keys.filter((k) => only(n, k)) : inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false, only))]);
+  return JSON.stringify([(only ? keys.filter((k) => only(n, k)) : inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '',
+    // A grid's own fields (#2934), where `only` asks for a box's: not on a nested instance, which an earlier set in the run redraws.
+    ...(n.layoutMode === 'GRID' && (!only || only(n, 'gridColumnCount')) ? [gridFields(n)] : []), kids.map((c) => faceOf(c, inside, false, only))]);
 };
 
 /** #5896: WHAT IS SET ON THE LAYERS INSIDE AN INSTANCE, by the layer's path in it and the field, off the host's own list
@@ -742,6 +754,10 @@ const signatureOf = (n: SnapNode, lean = false): Record<string, unknown> => {
     else if (n[k] !== undefined) sig[k] = round(n[k]);
   }
   for (const k of BOUND_ONLY) { const b = idOf(bv[k]); if (b) sig[k] = `@${b}`; }
+  // One entry for a grid (#2934). Its rows are read as whether each hugs, not how many: they come and go with the cards.
+  if (n.layoutMode === 'GRID')
+    sig.grid = [n.gridColumnCount, n.gridAutoTracks, n.gridItemsPositioning, ((n.gridRowSizes ?? []) as { type?: unknown }[]).every((r) => r.type === 'HUG'),
+      ...(['gridColumnGap', 'gridRowGap'] as const).map((k) => { const b = idOf(bv[k]); return b ? `@${b}` : round(n[k]) ?? null; })];
   for (const k of ['fills', 'strokes'] as const) {
     const v = n[k];
     if (Array.isArray(v)) sig[k] = v.map((p) => paintSig(p, lean));
@@ -772,7 +788,7 @@ export const linkSig = (refs: Record<string, string> | null | undefined): [strin
 /** #5890: a layer's signature in the parts `run-edits.ts` compares apart. A slot's own content link is left out: Figma merges
  *  the variants' slot properties, which re-points it with no edit. */
 export const layerSig = (n: SnapNode): { own: unknown; type: unknown; place: unknown; links: unknown; driven: unknown } => {
-  const { kids: _k, main: _m, refs: _r, ...sig } = signatureOf({ name: n.name, type: n.type, ...Object.fromEntries(readsOf(n.type).map((k) => [k, n[k]])) }, true);
+  const { kids: _k, main: _m, refs: _r, ...sig } = signatureOf({ name: n.name, type: n.type, ...Object.fromEntries([...readsOf(n.type), ...GRID_KEYS].map((k) => [k, n[k]])) }, true);
   const take = (keys: readonly string[]): unknown[] => keys.map((k) => { const v = sig[k]; delete sig[k]; return v ?? null; });
   const place = take(PLACE), type = take(TYPE), driven = take(['visible', 'props']);
   return { own: [sig, n.at!.extra], type, place, driven, links: linkSig(n.componentPropertyReferences as Record<string, string> | null | undefined) };
@@ -850,7 +866,7 @@ export const FIELD_KEYS = [
   'paddingRight', 'paddingBottom', 'paddingLeft', 'cornerRadius', 'topLeftRadius', 'topRightRadius', 'bottomRightRadius',
   'bottomLeftRadius', 'strokeWeight', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight',
   'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'opacity', 'width', 'height', 'fills', 'strokes', 'textStyle',
-  'fontSize', 'lineHeight', 'fontName', 'letterSpacing', 'effectStyle', 'effects', 'refs', 'characters', 'main', 'props',
+  'fontSize', 'lineHeight', 'fontName', 'letterSpacing', 'effectStyle', 'effects', 'refs', 'characters', 'main', 'props', 'grid',
 ] as const;
 export const FIELDS_V = 1;
 /** The code a field outside `FIELD_KEYS` is recorded under, so the diagnostic still says one moved. */

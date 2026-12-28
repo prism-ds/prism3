@@ -26,7 +26,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { instancesOf } from './src/icon-retire';
 import { moveInstances } from './src/set-combine';
 import { DEPRECATED_MARK } from './src/update-plan';
-import { baselineDiff, baselineOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
+import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
 
 const MED_CUR = 'selection=selected, size=medium';
 const linkIn = (m: any): any => below(m).find((n) => n.name === 'link');
@@ -516,5 +516,11 @@ const calm = (before: File, was: [string, string], after: File, now: [string, st
   linkIn(m).rotation = 5;
   const turned = await read(was);
   ok(turned === 'link', `turned/kept: and one turned by hand on a file from an older build isn't read back as untouched ("${turned}")`);
+}
+{
+  // A grid's own fields (#2934) are a person's to change in a variant that merges, and the nested component's in one it nests.
+  const at = (type: string, gridColumnCount: number): any => ({ type: 'COMPONENT', name: 'm', children: [{ type, name: 'cards', layoutMode: 'GRID', gridColumnCount, children: [] }] }), snap = { name: 'm', type: 'COMPONENT' } as SnapNode;
+  const same = (of: (n: any) => string, type: string): boolean => of(at(type, 2)) === of(at(type, 3)), mark = (n: any): string => faceMark(n, snap);
+  ok(!same(mark, 'FRAME') && same(mark, 'INSTANCE') && !same(faceOf, 'FRAME') && !same(faceOf, 'INSTANCE'), `grid/mark: other columns set by hand show in both reads of a variant, and those of a nested component only in the one that isn't kept through the run`);
 }
 done();

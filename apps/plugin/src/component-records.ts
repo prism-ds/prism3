@@ -11,8 +11,10 @@
  * variable by its id, a library's ids are others in another file, and every bound layer would read as edited.
  */
 import { componentDefs, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
-import { coordKey, currentDefId, partRenames } from '@prism3/engine';
+import { coordKey, currentDefId, partRenames, sourceIdOf } from '@prism3/engine';
 import type { RecordFacts } from './component-records-model';
+import { setNameOf } from './build-deps';
+import { isRtlName } from './canvas-furniture';
 import { reaches } from './executor-reach';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { baselineOf, builtByPrism3 } from './member-baseline';
@@ -23,11 +25,12 @@ import { memberStamp, planHalf, revHalf } from './write-components';
 
 type Live = { name?: unknown; type?: unknown; remote?: unknown; children?: readonly unknown[]; parent?: unknown };
 
-/** The definition a component goes by, under its name today or an earlier one. */
+/** The definition a component goes by, under its name today or an earlier one. A right-to-left set goes by its own id,
+ *  `rtl/text-field`, which the brand's catalog has plans for (#5510). */
 export const definitionOf = (target: unknown): string | null => {
   const t = target as Live, name = String(t.name ?? '');
-  const id = currentDefId(t.type === 'COMPONENT_SET' ? name : name.split('/')[0]);
-  const def = componentDefs.find((d) => d.id === id && d.figmaProperties);
+  const id = currentDefId(isRtlName(name) ? setNameOf(name) : t.type === 'COMPONENT_SET' ? name : name.split('/')[0]);
+  const def = componentDefs.find((d) => d.id === sourceIdOf(id) && d.figmaProperties);
   // A set is a set's definition, and a lone component one that builds lone components.
   return def && !!def.figmaProperties?.emitAsComponents === (t.type !== 'COMPONENT_SET') ? id : null;
 };
@@ -40,7 +43,7 @@ export const readRecords = async (target: unknown, plansOf: (def: string) => rea
   // A lone component stands for one value of its definition: `icon/check` is `name=check`.
   const plans = def && !remote ? plansOf(def) : null;
   const planned = new Map((plans ?? []).map((p) => { const name = planComponentName(p); return [set ? coordKey(name) ?? name : name.replace(/^[^=]*=/, ''), p] as const; }));
-  const keyOf = (name: string): string => (set ? coordKey(name) ?? name : name.split('/').slice(1).join('/'));
+  const keyOf = (name: string): string => (set ? coordKey(name) ?? name : name.slice(setNameOf(name).length + 1));
   const read = [];
   for (const n of nodes) { read.push(await readMember(n, String((n as Live).name ?? ''), undefined, remote ? undefined : opts.vars)); await opts.pause?.(); }
   const ours = builtByPrism3(read.map((m) => ({ id: m.id, stamp: m.stamp, recordId: m.baseline?.id })));
