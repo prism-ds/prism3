@@ -91,6 +91,7 @@
     "109": ["slider"],
     "110": [],
     "111": ["card-row"],
-    "112": ["checkbox-group", "radio-group"]
+    "112": ["checkbox-group", "radio-group"],
+    "113": []
   }
 }

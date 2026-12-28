@@ -67,6 +67,8 @@ export class DocsHost {
   wait: ((call: string) => void | Promise<void>) | null = null;
   /** Set to throw at the nth `createInstance` from now, for a draw that fails partway. */
   failInstance = Infinity;
+  /** Whether the host refuses to turn a layer on through its property. */
+  refuseShow = false;
   /** A component the host won't give back, as one deleted from a library it came from. */
   unreadable: ((main: Any) => boolean) | null = null;
   /** On: an instance lists none of its component's properties, as Figma does until the turn after the part was made (#4900). */
@@ -240,6 +242,7 @@ export class DocsHost {
       _retype: (k: string, v: unknown) => { if (raw.componentProperties?.[k]) raw.componentProperties = { ...raw.componentProperties, [k]: { ...raw.componentProperties[k], value: v } }; },
       detachInstance: () => { if (type !== 'INSTANCE') throw new Error('in detachInstance: not an instance'); raw.type = 'FRAME'; raw.mainComponent = null; raw.componentProperties = undefined; return self; },
       setProperties: (p: Record<string, unknown>) => {
+        if (host.refuseShow && Object.values(p).includes(true)) throw new Error('in setProperties: the host refused');
         host.writes++;
         for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
         host.quiet(() => { for (const n of [self, ...raw.findAll(() => true)]) {
@@ -248,6 +251,8 @@ export class DocsHost {
           if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
           if (ref.mainComponent && ref.mainComponent in p) host.swapIn(n, String(p[ref.mainComponent]));
         } });
+        // Figma lists a set property among what the instance overrides, by the one field that holds them all.
+        if (type === 'INSTANCE' && Object.keys(p).some((k) => raw.componentProperties[k].type !== 'VARIANT')) raw._over.add('componentProperties');
         raw.componentProperties = Object.fromEntries(Object.entries(raw.componentProperties).map(([k, d]: Any) => [k, k in p ? { ...d, value: p[k] } : d]));
       },
     };

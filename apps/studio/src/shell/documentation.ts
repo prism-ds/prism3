@@ -79,7 +79,7 @@ export const DOCS_COPY = {
   heading: 'Docs',   // #3553 Q-UI9 A: the rail's word (`RAIL_AREAS`)
   desc: {
     guides: 'The file’s colors, type, sizes and styles, drawn from its own tokens.',
-    usage: 'Usage notes beside each component.',
+    usage: 'Usage notes under each component.',
     specs: 'Measured drawings of the components you choose.',
     cover: 'The brand’s name and Prism3 version, on the Cover page. Update file keeps it current, and makes it the thumbnail unless you set your own.',
   } as Record<DocsOutput, string>,

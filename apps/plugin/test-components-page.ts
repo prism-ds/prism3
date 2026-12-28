@@ -11,13 +11,11 @@
  *
  * THE FLOWS, each from a fresh file unless it says otherwise:
  *   1. `fresh`: Set up file. The page holds its eight nodes in the order typed below, none overlapping, 160 apart.
- *   2. `queued build`: then Link built with Update file's ask (#3308: `_Doc-block`'s four sets first, then `_Doc-block`).
- *      `_Doc-block` lands clear of the rest, and nothing already on the page moves.
+ *   2. `queued build`: then Link built with usage kept. The sheets' shared parts land clear of the rest, and nothing already on
+ *      the page moves.
  *   3. `second setup`: then Set up file again. Nothing is added and nothing moves.
- *   4. `by hand`: Set up file, Badge, Tag, List item and Divider built without the ask, then Set up file again, which
+ *   4. `by hand`: Set up file, Badge, Tag, List item and Divider built, then Set up file again with a spec kept, which
  *      builds `_Doc-block` (#846). It lands clear, and nothing moves.
- *   5. `panels first`: Set up file, Link built without the ask, then Badge, Tag, Divider and List item each built with
- *      the ask, the order #4835's panels-only run posts them in. `_Doc-block` lands clear, and nothing moves.
  *   6. `existing file`: a file set up before this fix, its `_Headings` over its `_Section-header`, both at 0,0, and its
  *      `_Label` deleted. Set up file (and Update file's Set up file step, which posts the same message) moves `_Headings`
  *      off the pair by `placeClear`, once (#4919, owner decision B; this flips #4917's pin, which held the pair as found),
@@ -39,9 +37,8 @@
  *
  * MUTATIONS, each failing by name: `placeClear(page, [sh, hd])` dropped from `buildFileComponents` (the defect) →
  * `#4917 fresh: no two top-level nodes … overlap` (`_Section-header × _Headings`), `#4917 fresh: the row starts at 0,0 …`
- * and the same overlap arm in every later flow; `placeClear(page, [set])` dropped from `ensureDocBlock` → `#4917 queued
- * build: no two …` and `… _Doc-block sits 160 right of the row …`, and `#4917 by hand: no two …`, `#4917 panels first:
- * no two …`; `placeClear` measuring none of the page (`others` empty), which stacks every set onto `_Section-header` as
+ * and the same overlap arm in every later flow; `placeClear` dropped from `ensureDocsParts` → `#4917 queued
+ * build: no two …` and `… they start 160 right …`; from `ensureDocBlock` → `#4917 by hand: no two …`; `placeClear` measuring none of the page (`others` empty), which stacks every set onto `_Section-header` as
  * the owner's screenshot shows → every `no two …` arm, `#4917 fresh: the page's order …` and `#4917 existing file: the
  * rebuilt _Label …`; the host's `setsHug` off (every template set 0 by 0) → every `no two …` arm, by its "unmeasured" list.
  * #4919's, in `tidyLeftoverPair`: moving both sets → `#4919 existing file: nothing already … moves`; never tidying →
@@ -153,8 +150,8 @@ const setUp = async (arm: string): Promise<void> => {
   const r = await send({ type: 'file-setup' }, ['file-setup-result']);
   ok(r?.type === 'file-setup-result' && r.ok === true, `${arm}: Set up file answers ok (${said(r)})`);
 };
-const build = async (arm: string, id: string, ask: boolean): Promise<void> => {
-  const r = await send(ask ? { type: 'build-components', def: id, docBlock: true } : { type: 'build-components', def: id }, ['component-result']);
+const build = async (arm: string, id: string): Promise<void> => {
+  const r = await send({ type: 'build-components', def: id }, ['component-result']);
   ok(r?.type === 'component-result' && r.ok === true && r.completed === true, `${arm}: ${id} builds (${said(r)})`);
 };
 
@@ -201,19 +198,20 @@ console.log('The File Components page is laid out, not stacked (#4917)');
     `#4917 fresh: the row starts at 0,0, its tops in line, 160 between each node (${row[0]?.x},${row[0]?.y}; gaps ${gaps.join(', ')})`);
 }
 
-/* ── 2. queued build: Link with Update file's ask (#3308) ───────────────────────────────────────────────────────── */
+/* ── 2. queued build: Link, with usage kept, so the sheets' shared parts go on the page (#4488) ───────────────────── */
+/** The sheets' shared parts, typed here. */
+const PARTS = ['_Docs-header', '_Docs-section', '_Docs-stage', '_Docs-row', '_Docs-badge', '_Docs-text'];
 {
-  // #4835: a new file starts with usage panels not added; Docs' Add (the panel's `doc-settings-save`) adds them, so the
-  // ask builds `_Doc-block`. A save writes no node, so the page is as Set up file left it.
+  // #4835: a new file starts with usage not added; Docs' Add (the panel's `doc-settings-save`) adds it. A save writes no node,
+  // so the page is as Set up file left it.
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   const before = at();
-  await build('#4917 queued build', 'link', true);
-  ok(page().children.some((n) => n.name === '_Doc-block'), `#4917 queued build: _Doc-block is on the components page (${boxes().map((b) => b.name).join(', ')})`);
+  await build('#4917 queued build', 'link');
+  ok(PARTS.every((p) => page().children.filter((n) => n.name === p).length === 1), `#4917 queued build: each shared part is on the components page, once (${boxes().map((b) => b.name).join(', ')})`);
   clear('#4917 queued build');
   still('#4917 queued build', before);
-  const doc = boxes().find((b) => b.name === '_Doc-block');
-  const right = Math.max(...boxes().filter((b) => b.name !== '_Doc-block').map((b) => b.x + b.w));
-  ok(!!doc && doc.x === right + GAP && doc.y === 0, `#4917 queued build: _Doc-block sits 160 right of the row, top in line (${doc?.x},${doc?.y}; the row ends at ${right})`);
+  const right = Math.max(...boxes().filter((b) => !b.name.startsWith('_Docs-')).map((b) => b.x + b.w)), parts = boxes().filter((b) => b.name.startsWith('_Docs-'));
+  ok(Math.min(...parts.map((b) => b.x)) === right + GAP && parts.every((b) => b.y === 0), `#4917 queued build: they start 160 right of the row, tops in line (${parts.map((b) => `${b.x},${b.y}`).join('; ')}; the row ends at ${right})`);
 
   /* ── 3. second setup: nothing added, nothing moved ──────────────────────────────────────────────────────────────── */
   const again = at();
@@ -223,35 +221,19 @@ console.log('The File Components page is laid out, not stacked (#4917)');
   still('#4917 second setup', again);
 }
 
-/* ── 4. by hand: the four sets built without the ask, then Set up file builds _Doc-block ───────────────────────── */
+/* ── 4. by hand: the four sets `_Doc-block` is made from, then Set up file builds it ───────────────────────────────── */
 {
   freshFile();
   await setUp('#4917 by hand');
-  for (const id of ['badge', 'tag', 'list-item', 'divider']) await build('#4917 by hand', id, false);
+  for (const id of ['badge', 'tag', 'list-item', 'divider']) await build('#4917 by hand', id);
   ok(!page().children.some((n) => n.name === '_Doc-block'), `#4917 by hand: no _Doc-block before the second Set up file (${boxes().map((b) => b.name).join(', ')})`);
-  // #5826: Set up file builds it only while Docs keeps a usage panel or a spec.
-  await send({ type: 'doc-settings-save', settings: { panels: true, cover: null, styleGuide: null } }, ['doc-settings']);
+  // #5826: Set up file builds it only while Docs keeps a spec.
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: null, styleGuide: null, specs: { choice: 'all', list: [] } } }, ['doc-settings']);
   const before = at();
   await setUp('#4917 by hand');
   ok(page().children.some((n) => n.name === '_Doc-block'), `#4917 by hand: Set up file builds _Doc-block (${boxes().map((b) => b.name).join(', ')})`);
   clear('#4917 by hand');
   still('#4917 by hand', before);
-}
-
-/* ── 5. panels first: #4835's order — Docs adds panels, then the template's sets are built, each with the ask ──── */
-{
-  freshFile();
-  await setUp('#4917 panels first');
-  // #4835's order: add usage panels in Docs, then the template's sets are built with the ask.
-  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
-  await build('#4917 panels first', 'link', false);
-  const before = at();
-  for (const id of ['badge', 'tag', 'divider', 'list-item']) {
-    if (componentDefs.some((d) => d.id === id) && !pages.some((p) => p.children.some((n) => n.type === 'COMPONENT_SET' && n.name === id))) await build('#4917 panels first', id, true);
-  }
-  ok(page().children.some((n) => n.name === '_Doc-block'), `#4917 panels first: _Doc-block is on the components page (${boxes().map((b) => b.name).join(', ')})`);
-  clear('#4917 panels first');
-  still('#4917 panels first', before);
 }
 
 /* ── 6. existing file: set up before this fix, then Set up file ──────────────────────────────────────────────────── */

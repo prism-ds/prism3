@@ -60,6 +60,8 @@ import { ABOUT_NS, ABOUT_KEY, ABOUT_NAME } from '../../apps/plugin/src/about-fra
 import { COVER_NS, COVER_KEY, COVER_PART_KEY, COVER_NAME, LOGO_NAME, GROUND_VARIABLE, NAME_INK_VARIABLE, TEXT_INK_VARIABLE } from '../../apps/plugin/src/cover-frame';
 import { DOC_BLOCK_SET, DOC_BLOCK_TYPES, DOC_BLOCK_SIZES, TOP_PADDING, BOTTOM_PADDING, CAPTION, SPECIMEN } from '../../apps/plugin/src/doc-block';
 import { DOC_PANEL_NS, DOC_PANEL_KEY } from '../../apps/plugin/src/doc-panel';
+import { EARLIER_KEY } from '../../apps/plugin/src/sheet-place';
+import { EARLIER_NAME } from '../../apps/plugin/src/earlier-docs';
 import { isEntry } from './entry-point';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -258,15 +260,16 @@ const furniture = () => ({
     source: src(COVER_SRC, 'export const COVER_KEY'),
   },
   usagePanel: {
-    rule: `A usage panel is a frame drawn beside a component set, right of it, from the component's usage docs, and is never part of the set. A new file has none until they are added in Docs. A component page then has at most one, for the components Docs keeps them for, beside the set of the page's lead component (the page's "usagePanelLead", or its one component), covering every set on the page. It carries shared plugin data under namespace "${DOC_PANEL_NS}", key "${DOC_PANEL_KEY}": state "live" for the panel the plugin redraws, "kept" for one a designer edited, which the plugin keeps aside and never removes.`,
+    rule: `A component's usage is one frame of two sheets side by side, Overview and Guidance, drawn from the component's usage docs under its component set, at the set's left edge, and is never part of the set. A new file has none until they are added in Docs. A component page then has at most one, for the components Docs keeps them for, under the set of the page's lead component (the page's "usagePanelLead", or its one component), covering every set on the page. It carries shared plugin data under namespace "${DOC_PANEL_NS}", key "${DOC_PANEL_KEY}": state "live" for the one the plugin redraws, "kept" for one a designer edited, which the plugin never redraws and keeps in the page's "${EARLIER_NAME}" frame, tagged "${EARLIER_KEY}". A file from before the sheets holds a panel right of the set, with the same tag, until its next in-place update.`,
     source: src(DOC_PANEL_SRC, 'export const DOC_PANEL_KEY'),
     tag: { namespace: DOC_PANEL_NS, key: DOC_PANEL_KEY },
-    template: {
-      name: DOC_BLOCK_SET,
-      variantProperties: [{ name: 'Type', values: [...DOC_BLOCK_TYPES] }, { name: 'Size', values: [...DOC_BLOCK_SIZES] }],
-      properties: [{ name: TOP_PADDING, type: 'BOOLEAN' }, { name: BOTTOM_PADDING, type: 'BOOLEAN' }, { name: CAPTION, type: 'BOOLEAN' }, { name: SPECIMEN, type: 'INSTANCE_SWAP' }],
-      source: src(DOC_BLOCK_SRC, 'export const DOC_BLOCK_SET'),
-    },
+  },
+  specsTemplate: {
+    rule: `A specs sheet is drawn from instances of "${DOC_BLOCK_SET}", which the plugin assembles from the file's own Badge, Tag, List Item and Divider sets the first time one is drawn.`,
+    name: DOC_BLOCK_SET,
+    variantProperties: [{ name: 'Type', values: [...DOC_BLOCK_TYPES] }, { name: 'Size', values: [...DOC_BLOCK_SIZES] }],
+    properties: [{ name: TOP_PADDING, type: 'BOOLEAN' }, { name: BOTTOM_PADDING, type: 'BOOLEAN' }, { name: CAPTION, type: 'BOOLEAN' }, { name: SPECIMEN, type: 'INSTANCE_SWAP' }],
+    source: src(DOC_BLOCK_SRC, 'export const DOC_BLOCK_SET'),
   },
   fileTemplates: {
     rule: `Page headers are instances of "${SECTION_HEADER_SET}"; "${HEADINGS_SET}" is a labeling set a designer places by hand. Both live on the Sandbox section's file components page with the furniture templates, and their names start with "_" so a library leaves them out.`,
@@ -327,6 +330,7 @@ const names = (c: any): Map<string, string> => {
   for (const x of c?.canvasFurniture?.components ?? []) m.set(`furniture on ${x}`, '1');
   for (const t of c?.canvasFurniture?.templates ?? []) m.set(`furniture template ${t.name}`, JSON.stringify(t));
   m.set('usage panel', JSON.stringify(c?.canvasFurniture?.usagePanel));
+  m.set('specs template', JSON.stringify(c?.canvasFurniture?.specsTemplate));
   for (const t of c?.canvasFurniture?.fileTemplates?.names ?? []) m.set(`file template ${t}`, '1');
   return m;
 };

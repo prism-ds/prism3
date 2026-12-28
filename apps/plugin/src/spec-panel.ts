@@ -58,11 +58,13 @@ import type { RedlineMark } from './component-sheet-model';
 import { fontLoader, tailFinder } from './host-lookups';
 import { componentSpec, partsBuiltHidden, specMaterialize, type ComponentSpec, type SpecValue, docSections, type ComponentDef, componentDefs, figmaTextStyleName, figmaVarName } from '@prism3/engine/components';
 import { fnv } from './style-guide';
+import { SHEET_CLEAR, sheetSpot } from './sheet-place';
+import { USAGE_WIDTH } from './usage-sheet';
 import { readTag } from './canvas-furniture';
 import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
 import {
-  PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps,
-  panelFamily, panelPrint, panelSpot, panelWidthFor, ownPanel, printMatches, readPanelTag, rerecordPrint, setIds, wholeDraw, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
+  PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SPEC_WIDTH, anatomyMarks, findDocBlock, overlaps,
+  panelFamily, panelPrint, panelSpot, ownPanel, printMatches, readPanelTag, rerecordPrint, setIds, wholeDraw, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
 } from './doc-panel';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, nameCopies, nameLeft, removeOwn, surelyOwn, type SpecTag } from './spec-tag';
 
@@ -71,7 +73,15 @@ export const SPEC_PANEL_PRINT = 'specPanelPrint';
 export const SPEC_PANEL_PLAN = 'specPanelPlan';
 /** On each section frame: the def and the block it draws, `<def>:<section>`. */
 export const SPEC_SECTION_KEY = 'specSection';
-export { SPEC_GAP, SPEC_WIDTH };
+/** THE TITLES (#2970 item 5, owner decision): the spec panel's title and each section's, in px, with their letter-spacing
+ *  in percent. The tracking is the studio's: its 20px page titles take `ls-tightest` (−4%) and its 16px section titles
+ *  `ls-tighter` (−3%), the default theme's values (`theme.ts` `LETTER_SPACINGS`). Written over the block's text style,
+ *  whose face and weight (`title/…/strong`) stay. */
+export const TITLE_TYPE = { size: 18, tracking: -4 } as const;
+export const SECTION_TYPE = { size: 16, tracking: -3 } as const;
+/** Between an edited spec set aside and what is above it. */
+export const SPEC_GAP = 40;
+export { SPEC_WIDTH };
 /** The fixed spec magenta of every redline: not a brand color, so it reads apart from the component it measures. */
 export const REDLINE = { r: 216 / 255, g: 27 / 255, b: 96 / 255 } as const;
 /** A redline's label size, in px, and the room a label row takes. */
@@ -311,8 +321,16 @@ const writeTag = (n: PNode, t: SpecTag): void => n.setSharedPluginData?.(SPEC_PA
 const allSpecPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: SpecTag }[] =>
   (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: SPEC_PANEL_NS, keys: [SPEC_PANEL_KEY] } }) as readonly PNode[])
     .flatMap((node) => { const tag = readSpecTag(node); return tag && !node.removed ? [{ node, tag }] : []; });
-/** Where a drawn spec may stand: its spot now, or beside its set's usage panel when Clean up has taken that one off first. */
-const specSpots = (set: PNode): { x: number; y: number }[] => { const at = panelSpot(set); return [specSpot(set), { x: at.x + panelWidthFor(set) + SPEC_GAP, y: at.y }]; };
+/** Where a drawn spec may stand: in its set's row, right of the usage sheets or where they were, or as the look before put it. */
+const specSpots = (set: PNode): { x: number; y: number }[] => {
+  const u = liveUsagePanel(set), at = specSpot(set);
+  return u ? [at, { x: (u.x ?? 0) + (u.width ?? 0) + SPEC_GAP, y: u.y ?? 0 }] : [at, { x: at.x + USAGE_WIDTH + SHEET_CLEAR, y: at.y }, panelSpot(set)];
+};
+/** The live specs of `set` beside it that are surely Prism3's (`ownSpec`), wherever else in the file one has gone. */
+export const ownSpecsOf = (api: Pick<PanelApi, 'root'>, set: PNode): PNode[] => {
+  const all = allSpecPanels(api).filter((o) => o.tag.state === 'live');
+  return all.filter(({ node, tag }) => tag.set === String(set.id) && node.parent === set.parent && ownSpec(node, tag, false, all)).map((o) => o.node);
+};
 /** Whether a live spec panel is surely Prism3's, never a copy that may be a designer's (#5897, `surelyOwn`). */
 export const ownSpec = (n: PNode, tag: Pick<SpecTag, 'def' | 'set' | 'id'>, setGone = false, all: readonly { node: PNode; tag: Pick<SpecTag, 'def' | 'set' | 'id'> }[] = []): boolean => {
   if (!surelyOwn(n, tag, readSpecTag, specSpots, setGone)) return false;
@@ -348,12 +366,11 @@ export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
 const liveUsagePanel = (set: PNode): PNode | undefined =>
   ((set.parent as PanelParent | null | undefined)?.children as readonly PNode[] | undefined ?? [])
     .find((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? '') && ownPanel(c, t); });
-/** Where the spec panel goes (Q2830.1 B): `SPEC_GAP` right of the set's live usage panel and top-aligned with it. With no
- *  usage panel, in that panel's place (#5412, owner decision 2026-12-22, A); one drawn later moves it right (`drawDocPanel`). */
-export const specSpot = (set: PNode): { x: number; y: number } => {
+/** Where the spec goes (#4488, Q4488.3 A): in the row under its set, right of the usage sheets and level with them, or in their
+ *  place with none (#5412, owner decision 2026-12-22, A). `size`: the spec's own, for a place clear of everything. */
+export const specSpot = (set: PNode, size = { width: SPEC_WIDTH, height: 1 }, skip: ReadonlySet<PNode> = new Set()): { x: number; y: number } => {
   const u = liveUsagePanel(set);
-  if (u) return { x: (u.x ?? 0) + (u.width ?? PANEL_WIDTH) + SPEC_GAP, y: u.y ?? 0 };
-  return panelSpot(set);
+  return u ? { x: (u.x ?? 0) + (u.width ?? 0) + SHEET_CLEAR, y: u.y ?? 0 } : sheetSpot(set, size, skip);
 };
 
 const boxOf = (n: PNode): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 0, height: n.height ?? 0 });
@@ -617,8 +634,8 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     out.sets.push(d.def);
   }
 
-  const at = specSpot(set);
   parent.appendChild(panel);
+  const at = specSpot(set, { width: panel.width ?? 0, height: panel.height ?? 0 }, new Set([panel, ...unedited, ...edited]));
   panel.x = at.x;
   panel.y = at.y;
   // The hex cells, now the swatches resolve in the panel's mode. A variable the file lacks is named once, by `paint`.

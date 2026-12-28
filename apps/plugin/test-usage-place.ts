@@ -1,0 +1,316 @@
+/**
+ * THE USAGE SHEETS ON A PAGE (#4488, PR 6): where they go, what becomes of the drawing before them, and that nothing of
+ * anybody's is lost or covered. Drawn by `usage-draw.ts` into `docs-shim.ts`, which lays nothing out: the frame that holds the two
+ * sheets is given a size here (`laid`), and every place is worked out by hand.
+ *
+ *   npx tsx apps/plugin/test-usage-place.ts
+ *
+ * Mutations, each failing the line named:
+ *   remove an earlier drawing without asking whether it was edited  → `edited/…`
+ *   leave the brand's name out of what a frame shows (`showsKey`)   → `renamed brand/…`
+ *   leave an edited one where it was                                → `edited/…`, in Earlier docs
+ *   skip every set-aside drawing in the search, or take only this component's → `set aside before/…`
+ *   an example not named as one (`specimen`, `usage-sheet.ts`)      → `merged/…`
+ *   take one from another page or a group                           → `edited/one on another page`, `edited/and so does one in a group`
+ *   skip every sheet of the set's own in the search               → `place/two specs sheets nobody can tell apart`
+ *   ask for the usage frame's place alone, not the row's            → `place/with a specs sheet`
+ *   leave `settleEarlier` out, or move it for anything on it        → `earlier/…`
+ *   don't look for what is in the way                               → `place/…`
+ *   leave `settleSheets` out                                        → `grown/…`
+ *   read the sheets as in a new set's way                           → `new set/…`
+ *   take back nothing after a refused write (`wholeDraw`)           → `#5898 sweep`
+ *   don't tell a refused part from a missing one (`drawAnatomy`)    → `#6136 …`
+ *   read the sheets as in the right-to-left block's way             → `right to left/…`
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
+import { componentDefs } from '@prism3/engine/components';
+import { wholeFile, type DocsHost } from './docs-shim';
+import { setInDocs } from './plan-set';
+import { DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelPrint, readPanelTag, usageModes, writePanelTag } from './src/doc-panel';
+import { docPanelDue, drawDocPanel } from './src/usage-draw';
+import { planUsage } from './src/usage-plan';
+import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
+import { earlierIn } from './src/earlier-docs';
+import { settleRtl } from './src/rtl-block';
+import { isRtlNode, seatNewSet } from './src/canvas-furniture';
+import { readSetMark, movedSetsOf } from './src/set-moved';
+import { STAMP_KEY } from './src/write-components';
+import { persistInput } from './src/persist-figma';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+let failed = 0, count = 0;
+const ok = (cond: boolean, label: string): void => { count++; if (cond) console.log(`  ✓ #4488 ${label}`); else { failed++; console.error(`  ✗ #4488 ${label}`); } };
+const is = (got: unknown, want: unknown, label: string): void => { const g = JSON.stringify(got), w = JSON.stringify(want); ok(g === w, g === w ? label : `${label}\n      want ${w}\n      got  ${String(g).slice(0, 700)}`); };
+const HERE = dirname(fileURLToPath(import.meta.url)), W = 4600, H = 3000;
+const def = (id: string) => componentDefs.find((d) => d.id === id)!, names = (id: string): string => def(id)?.name ?? id;
+/** Figma's layout, for the one frame whose size matters here. */
+const laid = (api: Any, h = H): Any => ({ ...api, createFrame: () => { const n = api.createFrame(); for (const [k, v] of [['width', W], ['height', h]] as const) { let own = n._own[k]; Object.defineProperty(n._own, k, { configurable: true, enumerable: true, get: () => (/ usage$/.test(String(n._own.name)) ? v : own), set: (x) => { own = x; } }); } return n; } });
+interface F { host: DocsHost; page: Any; parts: Any; api: Any; set: Any; draw(): Promise<Any>; due(): Promise<number>; sheets(): Any }
+const file = async (id = 'divider', h = H): Promise<F> => {
+  const host = wholeFile((f) => JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma/harbor', f), 'utf8')));
+  const page = host.page('↳ Divider'), parts = host.page('↳ File Components'), brand = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor;
+  host.current = page;
+  const set = setInDocs(host, page, id, brand);
+  Object.assign(set._own, { x: 100, y: 200, width: 900, height: 400 });
+  const api = laid(host.api, h);
+  return { host, page, parts, api, set, draw: () => drawDocPanel(api, set, def(id), { names }), sheets: () => page.children.find((n: Any) => readPanelTag(n)?.state === 'live'),
+    due: async () => docPanelDue(api, set, planUsage(def(id), { modes: (await usageModes(api)).modes, names })) };
+};
+const box = (f: F, name: string, x: number, y: number, width: number, height: number, type = 'FRAME'): Any => { const n = f.host.node(type); Object.assign(n._own, { name, x, y, width, height }); f.page._kids.push(n); n._setParent(f.page); return n; };
+const at = (n: Any): number[] => [n.x, n.y];
+/** The panel the last release drew beside a set: its tag, its plan and its print, on a frame with somebody's words to change. */
+const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
+  const p = box(f, 'Divider usage', 1040, 200, 560, 2400), t = f.host.node('TEXT');
+  Object.assign(t._own, { name: 'text', characters: 'A thin rule between groups of content.' });
+  p._kids.push(t); t._setParent(p);
+  writePanelTag(p, { v: 1, def: 'divider', set: String(f.set.id), state: 'live', ...more });
+  p.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PLAN, '12:abc');
+  p.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(p));
+  f.host.loaded.add('Inter|Regular');
+  return p;
+};
+
+{
+  const f = await file();
+  is(await f.due(), 1, 'due/a set with no sheets is due');
+  const o = await f.draw();
+  is([o.drawn, o.skipped, o.misses], [true, [], []], 'draw/drawn, with nothing missed');
+  is(at(f.sheets()), [100, 760], 'place/under the set, at its left edge, 160 below it');
+  is(await f.due(), 0, 'due/and then it isn’t');
+  is(readSetMark(f.set)?.panel, { id: f.sheets().id, dx: 0, dy: 560, parent: f.page.id }, 'place/recorded on the set');
+  const first = f.sheets().id;
+  const again = await f.draw();
+  is([again.replaced, again.kept, f.page.children.filter((n: Any) => readPanelTag(n)).length, at(f.sheets()), f.sheets().id === first], [1, [], 1, [100, 760], false], 'again/one nobody touched is replaced where it stood');
+}
+{
+  // Somebody moves the set, or the sheets.
+  const f = await file(); await f.draw();
+  f.set.x = 2000;
+  is([await f.due(), await movedSetsOf(new Map([['divider', f.set]]), async (id) => f.page.children.find((n: Any) => n.id === id) ?? null)], [1, ['divider']], 'moved/a set dragged away from its sheets is due');
+  await f.draw();
+  is([at(f.sheets()), await f.due()], [[2000, 760], 0], 'moved/and they follow it');
+  f.sheets().y = 5000;
+  is(await f.due(), 1, 'moved/so is one whose sheets were dragged');
+}
+{
+  // The header names the brand, so one that was renamed has every component's sheets due.
+  const f = await file(), store = new Map<string, string>(), root = f.api.root;
+  Object.assign(root, { getSharedPluginData: (_: string, k: string) => store.get(k) ?? '', setSharedPluginData: (_: string, k: string, v: string) => void store.set(k, v) });
+  const brand = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, headed = (n: string): boolean => f.sheets().findAll((x: Any) => x.type === 'TEXT').some((x: Any) => String(x.characters).startsWith(`${n} / `));
+  persistInput(root, { ...brand, name: 'Aurora' } as BrandInput); await f.draw();
+  const was = [await f.due(), headed('Aurora')];
+  persistInput(root, { ...brand, name: 'Borealis' } as BrandInput);
+  const due = await f.due(); await f.draw();
+  is([was, due, headed('Borealis'), await f.due()], [[0, true], 1, true, 0], 'renamed brand/the sheets are due until they carry its new name');
+}
+{
+  // An older file.
+  const f = await file(); await olderPanel(f);
+  is(await f.due(), 1, 'older panel/one drawn by the last release is due');
+  const o = await f.draw();
+  is([o.replaced, o.kept, f.page.children.filter((n: Any) => n.name === 'Divider usage').length, at(f.sheets()), f.page.children.some(isEarlierDocs)], [1, [], 1, [100, 760], false], 'older panel/untouched, it is replaced by sheets under the set, and nothing is kept');
+}
+{
+  const f = await file(), p = await olderPanel(f);
+  p._kids[0].characters = 'Our own words about this rule.';
+  const o = await f.draw(), earlier = f.page.children.find(isEarlierDocs);
+  is([o.replaced, o.kept], [0, ['Divider usage (edited)']], 'edited/an older panel somebody changed is kept, and the run names it');
+  is([earlier?.name, earlierIn([earlier]).map((n: Any) => [n.id === p.id, n._kids[0].characters])], ['Earlier docs', [[true, 'Our own words about this rule.']]], 'edited/whole, in Earlier docs, with every word in it');
+  ok(earlier.y >= 760 + H, 'edited/which is below the new sheets');
+  is(readPanelTag(p)?.state, 'kept', 'edited/and it is no longer read as Prism3’s');
+  // The new sheets edited in turn, and a note put on them.
+  const s = f.sheets(), t = s.findAll((n: Any) => n.type === 'TEXT' && n.name === 'Caption')[0];
+  t.characters = 'Our caption';
+  s.findAll((n: Any) => n.name === 'Guidance')[0]._own._notes = [{ label: 'Check with the brand team' }];
+  const again = await f.draw(), one = f.page.children.filter(isEarlierDocs);
+  is([again.kept, one.length, earlierIn(one).length], [['Divider usage (edited)'], 1, 2], 'edited/a sheet somebody changed joins it: one Earlier docs, holding both');
+  ok(earlierIn(one)[1].findAll((n: Any) => n.characters === 'Our caption').length === 1 && earlierIn(one)[1].findAll((n: Any) => n._own._notes?.length).length === 1, 'edited/its words and its note with it');
+  is(await f.due(), 0, 'edited/and nothing is due after');
+}
+{
+  // A copy left beside the set by the releases before Earlier docs.
+  const f = await file(), old = await olderPanel(f, { state: 'kept' }); old.name = 'Divider usage (edited)'; old.y = 9000;
+  await f.draw();
+  is(earlierIn(f.page.children.filter(isEarlierDocs)).map((n: Any) => n.id), [old.id], 'edited/a copy an earlier release set aside goes into Earlier docs too');
+}
+{
+  // One set aside when each component had a panel of its own: a family member's joins Earlier docs, and another component's stays
+  // where it is, with the sheets below it.
+  const f = await file('button'), mine = await olderPanel(f, { def: 'button-destructive', state: 'kept' }), theirs = await olderPanel(f, { def: 'tag', state: 'kept' });
+  Object.assign(mine._own, { name: 'Destructive usage (edited)', y: 900 }); Object.assign(theirs._own, { name: 'Tag usage (edited)', x: 2000, y: 900 });
+  await f.draw();
+  is([earlierIn(f.page.children.filter(isEarlierDocs)).map((n: Any) => n.name), theirs.parent === f.page, at(theirs), f.sheets().y], [['Destructive usage (edited)'], true, [2000, 900], 900 + 2400 + 160], 'set aside before/a family member’s goes into Earlier docs, and another component’s is never covered');
+}
+{
+  // An edited one they put on another page, or in a group, stays there.
+  const f = await file(), p = await olderPanel(f), away = f.host.page('Handbook');
+  p._kids[0].characters = 'Our own words about this rule.';
+  away.appendChild(p);
+  const o = await f.draw();
+  is([o.kept, p.parent === away, p._kids[0].characters, f.page.children.some(isEarlierDocs)], [['Divider usage (edited)'], true, 'Our own words about this rule.', false], 'edited/one on another page stays there');
+  const g = await file(), q = await olderPanel(g), group = box(g, 'Our group', 1000, 100, 900, 3000, 'GROUP');
+  q._kids[0].characters = 'Our own words about this rule.';
+  group.appendChild(q);
+  await g.draw();
+  is([q.parent === group, readPanelTag(q)?.state, g.page.children.some(isEarlierDocs)], [true, 'kept', false], 'edited/and so does one in a group');
+}
+{
+  // Earlier docs makes way for a sheet, and for what it grows onto; a note laid on it doesn't move it.
+  const f = await file(), p = await olderPanel(f);
+  p._kids[0].characters = 'Our own words about this rule.';
+  await f.draw();
+  const e = f.page.children.find(isEarlierDocs); Object.assign(e._own, { width: 900, height: 2400 });
+  const y = e.y, note = box(f, 'Note', 200, y + 100, 200, 200);
+  settleSheets(f.page);
+  is([e.y, at(note)], [y, [200, y + 100]], 'earlier/a note somebody laid on it moves neither');
+  note.remove(); f.set._own.height = 1400;
+  settleSheets(f.page);
+  is([at(f.sheets()), e.y >= f.sheets().y + H + 160], [[100, 1760], true], 'earlier/a sheet that reaches it moves it below');
+  const under = box(f, 'Our research', 100, e.y + 2400 + 40, 800, 600), stood = earlierBox(f.page);
+  e._own.height = 5000;
+  settleEarlier(f.page, stood);
+  is(e.y, under.y + 600 + 160, 'earlier/and so does somebody’s own work it has grown onto');
+}
+{
+  // An update merges a variant away and adds a property (#5960), so each example is of another variant and lists another property.
+  // Nobody touched the sheets, so they are replaced, never set aside.
+  const f = await file('text-field'); await f.draw();
+  const shown = f.sheets().findAll((n: Any) => n.type === 'INSTANCE' && ['Example', 'Numbered'].includes(n.parent.name)), last = f.set.children.at(-1);
+  for (const i of shown) i._asInstance(last, { ...Object.fromEntries(Object.entries(i.componentProperties).filter(([, v]: Any) => v.type !== 'VARIANT')), 'New part#9:9': { type: 'BOOLEAN', value: false } });
+  const real = shown.length > 5 && shown.some((i: Any) => i._over.has('componentProperties')), o = await f.draw();
+  is([real, o.replaced, o.kept, f.page.children.some(isEarlierDocs)], [true, 1, [], false], 'merged/sheets whose examples an update moved aren’t read as edited');
+}
+{
+  // The set renamed by the designer, its sheets there: found by the set's id.
+  const f = await file(); await f.draw(); f.set.name = 'Our divider';
+  is(await f.due(), 0, 'renamed set/its sheets are still its own');
+  const o = await f.draw();
+  is([o.replaced, f.page.children.filter((n: Any) => readPanelTag(n)).length], [1, 1], 'renamed set/and are drawn again in place, once');
+}
+{
+  // What is in the way.
+  const f = await file(), taller = box(f, 'other', 1160, 200, 500, 1500, 'COMPONENT_SET'), note = box(f, 'Our research', 300, 2000, 800, 600);
+  await f.draw();
+  is(at(f.sheets()), [100, 2760], 'place/below a taller neighbor and somebody’s own frame, never on them');
+  is([at(taller), at(note)], [[1160, 200], [300, 2000]], 'place/and neither is moved');
+  // A note laid on the sheets, then a redraw.
+  const sticky = box(f, 'Sticky', 400, 3000, 200, 200);
+  await f.draw();
+  is([at(f.sheets()), at(sticky)], [[100, 2760], [400, 3000]], 'place/a note somebody laid on the sheets doesn’t move them');
+}
+{
+  // A specs sheet goes with the usage sheets, and the row keeps off somebody's own work, however far right it reaches.
+  const spec = (f: F, x: number, y: number): Any => { const s = box(f, 'Divider specs', x, y, 1520, 3000); s.setSharedPluginData('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'divider', set: String(f.set.id), state: 'live', id: String(s.id) })); return s; };
+  const f = await file(); await olderPanel(f);
+  const s = spec(f, 1680, 200), theirs = box(f, 'Our research', 4900, 900, 800, 600);
+  await f.draw();
+  is([at(f.sheets()), at(s), at(theirs)], [[100, 1660], [100 + W + 80, 1660], [4900, 900]], 'place/with a specs sheet: the whole row goes below somebody’s own frame');
+  is(await f.due(), 0, 'place/and nothing is due after');
+  // Drawn again: the row stays, a note laid on the specs too, and what is put in the way since isn't.
+  box(f, 'Sticky', 5000, 2000, 200, 200);
+  await f.draw();
+  is([at(f.sheets()), at(s)], [[100, 1660], [100 + W + 80, 1660]], 'place/a note laid on the specs doesn’t move the row');
+}
+{
+  // Two specs sheets from before a sheet named itself (#5897), neither where Prism3 puts one: either may be the designer's copy.
+  const f = await file(), two = [[1100, 900], [9000, 900]].map(([x, y]) => { const s = box(f, 'Divider specs', x, y, 1520, 1000); s.setSharedPluginData('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'divider', set: String(f.set.id), state: 'live' })); return s; });
+  await f.draw();
+  is([two.map(at), at(f.sheets())], [[[1100, 900], [9000, 900]], [100, 2060]], 'place/two specs sheets nobody can tell apart: neither moves, and the sheets go below the one in their way');
+}
+{
+  // A set grows, and a neighbor moves onto the sheets.
+  const f = await file(); await f.draw();
+  const other = box(f, 'other', 1160, 200, 500, 300, 'COMPONENT_SET');
+  is([settleSheets(f.page), at(f.sheets())], [[], [100, 760]], 'grown/nothing moves while every set is clear');
+  f.set._own.height = 1000;
+  is([settleSheets(f.page), at(f.sheets()), await f.due()], [['divider'], [100, 1360], 0], 'grown/the sheets make way for their set, and aren’t due for it');
+  other._own.height = 2000;
+  is([settleSheets(f.page), at(f.sheets())], [['divider'], [100, 2360]], 'grown/and for a set beside it');
+  // Two sets with sheets: each row is clear of the other.
+  const g = await file(); await g.draw();
+  const next = setInDocs(g.host, g.page, 'tag', (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor);
+  Object.assign(next._own, { x: 1160, y: 200, width: 900, height: 400 });
+  await drawDocPanel(g.api, next, def('tag'), { names });
+  const rows = g.page.children.filter((n: Any) => readPanelTag(n)?.state === 'live').map(at);
+  is(rows, [[100, 760], [1160, 760 + H + 160]], 'place/two rows of sheets are never on each other');
+}
+{
+  // A set built later takes its place in the row of sets, as if no sheets were there: 160 past the first one's right edge, level with
+  // it, though it is tall enough to reach the sheets. They then make way for it, and Earlier docs with them.
+  const f = await file(); await f.draw();
+  const next = setInDocs(f.host, f.page, 'tag', (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor);
+  Object.assign(next._own, { x: 5000, y: 200, width: 500, height: 900 });
+  const label = box(f, 'Label', 5000, 150, 60, 20); label.setSharedPluginData('prism3', 'furniture', JSON.stringify({ v: 1, def: 'tag', set: String(next.id), kind: 'label' }));
+  seatNewSet(next, 'tag');
+  is([at(next), at(label)], [[1160, 200], [1160, 150]], 'new set/beside the last one, whatever its sheets reach, with its labels');
+  is([settleSheets(f.page), at(f.sheets())], [['divider'], [100, 1260]], 'new set/and the sheets make way for it');
+}
+{
+  // A right-to-left set, there first and coming after. The second carries a build's stamp, or it would read as a designer's own.
+  const stamped = (set: Any): Any => { for (const m of set.children) m.setSharedPluginData('prism3', STAMP_KEY, '1.0.0|0123456789abcdef|1'); return set; };
+  const f = await file(), rtl = box(f, 'rtl/divider', 100, 760, 900, 400, 'COMPONENT_SET');
+  await f.draw();
+  is([at(f.sheets()), at(rtl)], [[100, 1320], [100, 760]], 'right to left/the sheets go under a right-to-left set, which stays next to its component');
+  const g = await file(); await g.draw();
+  const built = setInDocs(g.host, g.page, 'divider', (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, (_n, i) => i < 2);
+  Object.assign(stamped(built)._own, { name: 'rtl/divider', x: 100, y: 760, width: 900, height: 400 });
+  ok(isRtlNode(built), 'right to left/the set is read as one');
+  is([settleRtl(g.page), settleSheets(g.page), at(built), at(g.sheets())], [0, ['divider'], [100, 760], [100, 1320]], 'right to left/one added later keeps its place, and the sheets make way');
+}
+{
+  // Refused partway: what the set had stays.
+  const f = await file(), p = await olderPanel(f);
+  f.host.failInstance = 20;
+  let threw = false; try { await f.draw(); } catch { threw = true; }
+  f.host.failInstance = Infinity;
+  is([threw, f.page.children.map((n: Any) => n.name), readPanelTag(p)?.state], [true, ['divider', 'Divider usage'], 'live'], 'refused/the set keeps the panel it had, and nothing half-drawn is left');
+  is((await f.draw()).replaced, 1, 'refused/and the next run replaces it');
+}
+{
+  // #5898: refused at any one write, the set keeps what it had, and nothing half-drawn is left on any page. Each call that makes a
+  // layer is refused in turn, and the draw starts from the same page each time.
+  const left: string[] = []; let stopped = 0;
+  for (const what of ['createFrame', 'createText', 'instance'] as const) {
+    // The shared parts are the file's own once they're built, so they are there first.
+    const f = await file(); await f.draw(); f.sheets().remove();
+    const p = await olderPanel(f), layers = (): string => JSON.stringify(f.host.pages.map((x: Any) => x.children.map((n: Any) => n.id))), was = layers();
+    for (let n = 1; n < 80; n++) {
+      let k = 0, threw = false;
+      const api = what === 'instance' ? f.api : { ...f.api, [what]: () => { if (++k === n) throw new Error(`in ${what}: refused`); return f.api[what](); } };
+      if (what === 'instance') f.host.failInstance = n - 1;
+      try { await drawDocPanel(api, f.set, def('divider'), { names }); } catch { threw = true; } finally { f.host.failInstance = Infinity; }
+      if (!threw) break;   // past the last one, so it landed
+      stopped++;
+      if (layers() !== was || readPanelTag(p)?.state !== 'live') left.push(`${what} ${n}`);
+    }
+  }
+  ok(stopped > 20 && !left.length, `#5898 sweep: refused at each of ${stopped} layers in turn, the panel stays and the pages hold what they held (${left.slice(0, 5).join(', ') || 'none left'})`);
+}
+{
+  // #6136: a part Figma won't show is named, and the sheets are drawn.
+  const f = await file('tag'), said = async (): Promise<string[]> => (await drawDocPanel(f.api, f.set, def('tag'), { names })).misses.filter((m: string) => /^part /.test(m));
+  const shown = await said();
+  f.host.refuseShow = true;
+  const hidden = await said();
+  ok(!shown.length && hidden.length > 0 && hidden.every((m) => m.endsWith('stayed hidden, because Figma refused to show it')), `#6136 a part Figma won't show is named, and none is where it shows each (${JSON.stringify([shown, hidden])})`);
+}
+{
+  // #3205: sheets of an earlier look are due, whatever they say.
+  const f = await file(); await f.draw();
+  const s = f.sheets(), plan = s.getSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PLAN);
+  s.setSharedPluginData(DOC_PANEL_NS, DOC_PANEL_PLAN, plan.replace(/^\d+:/, '12:'));
+  is([/^13:/.test(plan), await f.due()], [true, 1], '#3205 look/sheets drawn in an earlier look are due');
+}
+{
+  // A size removed from the set makes the sheets that showed it due.
+  const f = await file('tag'); await drawDocPanel(f.api, f.set, def('tag'), { names });
+  const dueNow = async (): Promise<number> => docPanelDue(f.api, f.set, planUsage(def('tag'), { modes: (await usageModes(f.api)).modes, names }));
+  const was = await dueNow();
+  f.set._kids.splice(0, f.set._kids.length, ...f.set._kids.filter((m: Any) => !/size=large/.test(m.name)));
+  is([was, await dueNow()], [0, 1], 'shown/a size turned off makes its component’s sheets due');
+}
+console.log(failed ? `\n${failed} FAILED of ${count}` : `\n✅ ALL PASS — ${count} assertions executed`);
+if (failed) process.exit(1);

@@ -402,7 +402,7 @@ shared page.
 **Which components get a usage panel or a spec (#5410).** Docs keeps one choice for each: None, All components or Chosen
 components, by family lead (`src/output-choice.ts`, kept in the Docs record, `src/doc-settings.ts`). The panel, an agent's
 `docs-select` and every draw read it. A record from before the choice reads as Chosen with the specs the file holds, settled by
-the file's next in-place update or specs draw. A spec with no usage panel beside its set takes the panel's place (#5412); a draw the choice leaves out is
+the file's next in-place update or specs draw. A spec with no usage sheets under its set takes their place (#5412); a draw the choice leaves out is
 refused (#5416). `test-docs-choices.ts` holds it.
 
 **What each Docs output is in the file (#4882).** `docs-state-request` is answered by `docs-state`: a row each for the style
@@ -411,46 +411,28 @@ guides, usage, specs and the cover, saying what is drawn, to draw, out of date a
 page while that read stands. With `edits`, a second answer adds what somebody edited by hand, which walks every drawn layer. A
 failure's reason is kept while the plugin is open. `test-docs-state.ts` and `test-docs-choices.ts` § 8 and § 10 hold it.
 
-**The usage panel (#846 phase 2, wireframe approved 2026-10-19).** Beside every set the furniture labels, a build or an
-update draws the component's usage doc as a frame at least 560px wide, 40px right of the set and top-aligned with it
-(`src/doc-panel.ts`). Its sections are the engine's doc section model (`component-doc-sections.ts`), the one the
-Markdown page renders, less Building it in code, which is site-only; a section with no data is not drawn. It is built
-from `_Doc-block` instances, a template Set up file makes from the file's own Badge, Tag, List.Item and Divider and its
-semantic variables and text styles (`src/doc-block.ts`), so it follows the brand; Set up file builds it once those four
-sets and a theme are in the file, and says what is missing until then. The panel is tagged `prism3`/`docPanel`, never
-`furniture`, because the labels' clear removes what it finds: a redraw removes an earlier panel only while it still
-holds what was written (the style guide's `fingerprintOf`), and keeps an edited one aside, renamed "(edited)", below
-the new panel, and reported. A panel that would overlap anything on the page is not drawn and the run says so. When a
-Prism3 set later in the row is in the way, the update makes room: a live panel is part of its set's visible box, as
-its labels are, a set with no panel yet reaches as far as its panel will, and the next set goes 160px past it
-(`pageSetMoves`, `respaceLive`, which moves each live panel with its set); anything else, the run says to move. A new
-set is seated with room for its panel (`seatNewSet`) before the panel is drawn. The dry run counts a panel that is
-missing, drawn from an older plan or out of place as "1 usage panel to draw", but not one whose last draw was blocked
-by what is still there, unless the update itself moves it (`docPanelBlockers`). Gated by
-`test-doc-panel.ts`.
+**The usage sheets (#846, #4488).** Under every family's lead set, a build or an update draws the component's usage as one
+frame of two sheets, Overview and Guidance, 2200 wide each and 200 apart. What they say is `src/usage-plan.ts`, from the
+engine's doc section model (`component-doc-sections.ts`), the one the Markdown page renders; a section with no data is not drawn.
+How they look is `src/usage-sheet.ts`, from the shared Docs parts (`src/docs-parts.ts`) on File Components, so they need no other
+set and no Update file builds one for them. Examples are instances of the set's own variants, on a stage pinned to Light and one to
+Dark, and to the inverse ground where the set has it.
 
-**One panel per family, and anatomy markers on their parts (#2927 phase 1, owner decision Q551 A; #2916).** A taxonomy
-page's sets share one panel, drawn beside its lead's set (`lead` in `src/file-taxonomy.ts`: Button, and the Row for
-Checkbox, Radio and Switch); it lists the family's sets under the lede, and merges the members' Do and Don't items into
-the lead's. Only the lead's set makes room for a panel. The members' own panels from before are replaced, or kept aside
-when edited. In Anatomy, repeated parts (`item1`…`item3`) are one entry, and every listed number is on a specimen, on
-its part: found by its path in the def's part tree (so a part in a slot or a nested instance is reached), shown
-through the boolean that hides it, or drawn on one more specimen of the member that holds it. Each marker sits in the
-specimen's gutter with a 1px leader to its part, placed from the host's laid-out boxes (`absoluteBoundingBox`); a part
-that holds another marked part, the root among them, gets a bracket instead. The panel's print leaves out what the set
-puts in it (a specimen's content, sizes, main components), so a rebuilt set no longer reads as a hand edit and leaves
-two panels stacked.
+- **Where** (`src/sheet-place.ts`, Q4488.3 A): 160 under the set, at its left edge, or under whatever is already there. A set never
+  makes room for a sheet and nothing that seats a set reads one as in its way. Once a run's sets are in place, `settleSheets` moves
+  each row a set or its labels has reached. A specs sheet follows 80 to the right, or takes the place where there is no usage.
+- **When** (`src/usage-draw.ts`): `docPanelDue` counts sheets that are missing, drawn from an older plan or look, link to sets that
+  are gone, show variants that changed, or are out of their set's place.
+- **What was there before** goes only once the new sheets stand, and only while it still holds what was drawn
+  (`panelPrint`, `src/doc-panel.ts`). One somebody edited is moved whole, renamed "(edited)", into the page's one "Earlier docs" frame
+  (`src/earlier-docs.ts`), which Clean up offers to remove, unticked. A panel from before the sheets is treated the same.
+- **The tag** is still `prism3`/`docPanel`, never `furniture`, because the labels' clear removes what it finds.
 
-**Wide components, and a family as one component (#2970 items 1 and 4, owner decision Q1–Q5 A).** Every specimen is
-shown at its member's own width: the swap kept the template placeholder's hug, so a member built at a width (Banner at
-480, Checkbox.Row at 320) hugged its content and its text wrapped down to one letter per line. The panel is as wide as
-its widest stage needs, the bracket gutter included, and never narrower than 560 (`panelLayout`); Theming's two modes
-sit side by side unless that row would make the panel 960 or wider, and then they stack. The width is pure on the set,
-so Build's seat, the dry run's spacing and the apply read the same number (`docPanelReaches`), and the spec column moves
-right with a wider panel. A member built wider since makes the panel due. A family's panel is titled with its taxonomy
-page's name ("Checkbox", "Buttons"), its lede the lead's summary; "In this family" is a bulleted list, the lead first,
-each part by its name in the family ("Row") with its own summary's first sentence and a link to its set. In Related, a
-family member reads as its family, linked to the lead's set, once per list, and the panel's own family leaves its lists.
+A taxonomy page's sets share one pair of sheets, under its lead's set (`lead` in `src/file-taxonomy.ts`: Button, and the Row for
+Checkbox, Radio and Switch), titled with the page's name (#2927, #2970). In Anatomy, repeated parts (`item1`…`item3`) are one entry, and
+every number is on an example, on its part: found by its path in the def's part tree, shown through the boolean that hides it, or
+drawn on one more example of the member that holds it (`src/part-markers.ts`, #2916). Gated by `test-usage-sheet.ts`,
+`test-usage-place.ts` and `test-doc-panel.ts`.
 
 **Interactive components (#2466, owner decision Q238 A).** Every set whose `state` axis holds `rest`, `hover` and
 `pressed` (the button family, icon buttons, tag, tab, and the checkbox, radio and switch controls) gets prototype
