@@ -31285,8 +31285,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await file({ due: { button: DUE, tag: DUE, badge: DUE } });
     await openIt();
     const e2 = await look();
-    // MUTATION: the opening dropping no tick (`own` left as it was) → this arm, by name.
-    ok(is(e1, [[], null]) && is(e2, [[], null]), `${where}: cleared, Tag ticked, its row gone while closed: nothing is in, and it comes back unticked (${say(e1)}; ${say(e2)})`);
+    // #6788: the tick ended Tag's hold for good, so the clear doesn't take Tag back when its row returns.
+    // MUTATION: the opening's sweep deleting the tick (`own` filtered in place of `ticksUsed`) → this arm, by name.
+    ok(is(e1, [[], null]) && is(e2, [['tag'], null]), `${where}: cleared, Tag ticked, its row gone while closed: nothing else is in, and Tag comes back ticked (${say(e1)}; ${say(e2)})`);
 
     step = 'added on Components';
     await closeIt();
@@ -31294,7 +31295,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await openIt();
     const f = await look();
     // MUTATION: a set added while the drawer is closed left to the cleared list (no `withPick(…, true)`) → this arm, by name.
-    ok(is(f[0], ['title']), `${where}: cleared, then Title added on Components: it arrives ticked (${say(f)})`);
+    ok(is(f[0], ['tag', 'title']), `${where}: cleared, then Title added on Components: it arrives ticked (${say(f)})`);
     await press('title');
     await closeIt();
     await openIt();
@@ -31305,7 +31306,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await openIt();
     const g2 = await look();
     // MUTATION: a set taken out of the queue not forgotten (no `withPick(…, null)`) is covered by the tick above.
-    ok(is(g1[0], []) && is(g2[0], ['title']), `${where}: Title unticked stays out; taken out and added again, it arrives ticked (${say(g1)}; ${say(g2)})`);
+    ok(is(g1[0], ['tag']) && is(g2[0], ['tag', 'title']), `${where}: Title unticked stays out; taken out and added again, it arrives ticked (${say(g1)}; ${say(g2)})`);
 
     step = 'the same brand again';
     // MUTATION: a later restore of the brand on screen counted as a load (`!sameBrand` dropped) → this arm, by name.
@@ -31314,7 +31315,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     await load('first');
     await openIt();
     const i = await look();
-    ok(is(i[0], []), `${where}: the host restores the same brand again: the cleared list stays clear (${say(i)})`);
+    ok(is(i[0], ['tag']), `${where}: the host restores the same brand again: the cleared list stays clear (${say(i)})`);
 
     step = 'another brand';
     // MUTATION: `forgetOnLoad` clearing nothing → this arm, by name.
