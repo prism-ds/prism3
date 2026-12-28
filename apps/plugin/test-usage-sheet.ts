@@ -102,7 +102,8 @@ const missingFrom = (id: string): string[] => {
   }
   return out;
 };
-is(componentDefs.length, 77, 'words/every component is asked');
+// At least the 77 there were when this was written: a component added since is asked too, without this line moving.
+ok(componentDefs.length >= 77, `words/every component is asked (${componentDefs.length})`);
 for (const d of componentDefs) {
   // One with no panel of its own is on its family's, whose lead is asked.
   if (leads.includes(d)) is(missingFrom(d.id), [], `words/${d.id}: every word and chip its panel holds is on a sheet`);
@@ -348,7 +349,7 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   // Reads outnumber writes about fifteen to one, so writes are held apart. The ceilings are typed: most components make more than their
   // panel, Icon button the most more, at 1.6 times.
   is(heavy, [], 'cost/no component writes more than 1.65 times what its panel did');
-  ok(sum.sheets[2] <= 56000, `cost/all of them together write at most 56,000 times (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
+  ok(sum.sheets[2] <= sum.panel[2] * 1.1, `cost/all of them together write at most 1.1 times what the panels did (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
   console.log(`    ${leads.length} components: sheets ${sum.sheets[0]} layers, ${sum.sheets[1]} calls; panels ${sum.panel[0]} layers, ${sum.panel[1]} calls`);
 }
 
