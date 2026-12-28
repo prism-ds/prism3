@@ -279,7 +279,7 @@ const rtlTables = ({ moves, flips, typing }: NonNullable<SheetRead['rtl']>['spec
   const W = RTL_WORDS, named = (part: string): string => partName(part || ROOT);
   const text = (name: string, ...cells: string[]): SheetTable['rows'][number] => ({ name, cells: cells.map((t) => ({ text: t })) });
   /** `, layout inline`, or `, leading icon true and trailing icon false, or leading icon false and trailing icon true`. */
-  const only = (when?: RtlWhen): string => (when ? `, ${when.map((box) => Object.entries(box).map(([a, v]) => `${axisName(a)} ${v.join(' or ')}`).join(' and ')).join(', or ')}` : '');
+  const only = (when?: RtlWhen): string => (when ? `, ${when.map((box) => Object.entries(box).map(([a, v]) => `${axisName(a)} ${v.join(', ').replace(/, (?=[^,]*$)/, ' or ')}`).join(' and ')).join(', or ')}` : '');
   // Parts beside each other that do the same are one row: `items / item1, item2, item3`.
   const beside = (m: RtlMove): string | null => (m.how === 'side' && m.part ? `${m.part.split('/').slice(0, -1).join('/')}|${m.ltr}|${JSON.stringify(m.when)}` : null);
   const rows = moves.flatMap((m, i): SheetTable['rows'] => {

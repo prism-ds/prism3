@@ -4,10 +4,14 @@
 
 **Read off the mirror, not off prose.** `rtl-spec.ts` mirrors each member with `mirrorLayout`, which the right-to-left sets are built with, and lists what differs. So the sheet can't say a part moves that a set leaves where it is.
 
-**Only what shows.**
+**Only what shows, and only where.** The mirror swaps start and end on every box that says so, seen or not. A row is on the sheet only where a person can see the difference, and it names the variants if it isn't all that have the part.
 - A row inside a row that reverses too is one row, as the approved drawing had it.
-- A box that a child fills looks the same either way, so it has no row.
-- A nested part says which side its content starts at, read at the variant it's nested at. Read at its default, Dialog's three footers all "ended at the right", and only one does.
+- A component as wide as its content has no side to start at, unless another component stretches it (Checkbox row in its group). Two parts drawn the same, such as Divider's lines, trade places unseen.
+- A nested part says which side its content starts at, read at the variant it's nested at.
+- The first review found a wrong row on Tooltip and on Divider. The rule was wrong, not two cases: 206 rows became 197, and 65 of them now name their variants, up from 31.
+- `rtl-visible.ts` is the check: a small layout of its own that places every variant both ways. It holds each row to what moved, in every variant the row names and in none it leaves out.
+
+**A set that a ticked group brings is named too.** The brand stores only `checkbox-group`, and the engine also builds `rtl/checkbox-row`. The sheet reads what each group brings from the Languages list's own data.
 
 **No other brand's sheet changes.** Every component's plan for a brand without Arabic was compared with `main`'s: 77 of 77 the same to the byte. What a sheet keeps to tell whether it's out of date reads the component alone, so turning Arabic on doesn't make one read as out of date either. The section appears at the next redraw.
 

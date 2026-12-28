@@ -6,7 +6,7 @@
  * Sizes are made up, one for each name, so two parts can't match by luck. Only the left-to-right axis is laid out.
  */
 import { figmaAnatomySet, type ComponentDef, type RtlMove, type RtlNodePlan } from '@prism3/engine/components';
-import { mirrorPlan } from '../../packages/engine/rtl-plan';
+import { mirrorPlan } from '@prism3/engine/harness';
 
 type Rect = { x: number; w: number };
 /** `nest`: a component of its own, opened up. */

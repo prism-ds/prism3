@@ -24,3 +24,5 @@ export { uncelled } from './fixtures/banner-uncelled';
 export { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript } from './emit-figma-font';
 /** One member's plan mirrored, for a component no brand can list yet (#6432): `rtlSets` refuses those. */
 export { mirrorPlan } from './rtl-plan';
+// The mirror whole, glyphs too, for the check that holds a sheet's right-to-left rows to where things land (#5510).
+export { mirrorPlan } from './rtl-plan';
