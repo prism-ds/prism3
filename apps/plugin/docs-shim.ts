@@ -354,7 +354,7 @@ export const wholeFile = (readJson: (file: string) => Any, modes?: readonly stri
         valuesByMode: Object.fromEntries(byMode.map((m, i) => [`${name}:${i}`, m.get(v.name)])) } as DocsVar);
     }
   };
-  for (const f of ['core.dimension', 'core.font', 'opacity', 'border-width', 'space', 'size', 'text-spacing', 'icon', 'focus', 'control']) { const j = has(`${f}.json`); if (j) add(j.$collection, [['Default', j]]); }
+  for (const f of ['core.dimension', 'core.font', 'opacity', 'border-width', 'space', 'size', 'text-spacing', 'icon', 'focus', 'control', 'motion']) { const j = has(`${f}.json`); if (j) add(j.$collection, [['Default', j]]); }
   add('type-sets', ['desktop', 'mobile'].flatMap((m): [string, Any][] => { const j = has(`type-sets.${m}.json`); return j ? [[m, j]] : []; }));
   add('script', ['latin', 'arabic'].flatMap((m): [string, Any][] => { const j = has(`script.${m}.json`); return j ? [[m, j]] : []; }));
   add('layout', ['xs', 'sm', 'md', 'lg', 'xl', '2xl'].flatMap((m): [string, Any][] => { const j = has(`layout.${m}.json`); return j ? [[m, j]] : []; }));
@@ -388,4 +388,60 @@ export const themedFile = async (brand: Parameters<typeof themePlans>[0]): Promi
   await runApplyTheme(brand, f as Any);
   const vars = f.vars.map((v: Any) => ({ id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, scopes: v.scopes, valuesByMode: { ...v.valuesByMode }, hiddenFromPublishing: v.hiddenFromPublishing }));
   return new DocsHost(f.collections.map((c: Any) => ({ id: c.id, name: c.name, modes: c.modes.map((m: Any) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.modes[0].modeId })), vars, f.styles.text);
+};
+
+/**
+ * STAND-IN BUTTON, BADGE AND DIVIDER SETS, for the Overview sheet's tests and pictures (#4488): sets named and shaped as
+ * the built ones are (their variant names, a `label` text property, the stamp that marks them Prism3's), drawn with a few
+ * bound layers. They are not the components: the executor's own output needs a richer host than this.
+ */
+export const standInComponents = (host: DocsHost, page: Any): Record<string, Any> => {
+  const api = host.api;
+  const paint = (role: string): Any[] => {
+    const v = host.vars.find((x) => x.name.endsWith(`/${role}`));
+    return v ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0.5, g: 0.5, b: 0.5 }, boundVariables: { color: { type: 'VARIABLE_ALIAS', id: v.id } } }] : [];
+  };
+  host.loaded.add('Inter|Semi Bold');
+  const made: Record<string, Any> = {};
+  const set = (name: string, members: readonly { name: string; build(c: Any): Any }[], label?: string): void => {
+    const nodes = members.map((m) => {
+      const c = api.createComponent();
+      c.name = m.name; c.layoutMode = 'HORIZONTAL'; c.primaryAxisAlignItems = 'CENTER'; c.counterAxisAlignItems = 'CENTER';
+      c.fills = [];
+      m.build(c);
+      c.setSharedPluginData('prism3', 'memberStamp', '1.0.0|0123456789abcdef|1');
+      return c;
+    });
+    const s = api.combineAsVariants(nodes, page);
+    s.name = name;
+    if (label !== undefined) {
+      const id = s.addComponentProperty('label', 'TEXT', label);
+      for (const c of nodes) for (const t of c.findAll((n: Any) => n.type === 'TEXT')) t.componentPropertyReferences = { characters: id };
+    }
+    made[name] = s;
+  };
+  const text = (c: Any, words: string, role: string): void => {
+    const t = api.createText();
+    t.name = 'Label'; t.fontName = { family: 'Inter', style: 'Semi Bold' }; t.fontSize = 14; t.characters = words; t.fills = paint(role);
+    t.textAutoResize = 'WIDTH_AND_HEIGHT';
+    c.appendChild(t);
+    t.layoutSizingHorizontal = 'HUG'; t.layoutSizingVertical = 'HUG';
+  };
+  const hug = (c: Any, x: number, y: number): void => {
+    c.paddingLeft = x; c.paddingRight = x; c.paddingTop = y; c.paddingBottom = y;
+    c.layoutSizingHorizontal = 'HUG'; c.layoutSizingVertical = 'HUG';
+  };
+  set('button', ['default', 'inverse'].flatMap((surface) => ['filled', 'outline'].map((appearance) => ({
+    name: `appearance=${appearance}, size=medium, surface=${surface}, state=rest`,
+    build: (c: Any) => {
+      const p = surface === 'inverse' ? 'inverse/interactive/primary' : 'interactive/primary';
+      text(c, 'Button', `color/${p}/${appearance === 'filled' ? 'on-fill' : 'text/rest'}`);
+      if (appearance === 'filled') c.fills = paint(`color/${p}/fill/rest`); else { c.strokes = paint(`color/${p}/border/rest`); c.strokeWeight = 1; }
+      c.cornerRadius = 8;
+      hug(c, 16, 12);
+    },
+  }))), 'Button');
+  set('badge', [{ name: 'type=status, style=contained', build: (c) => { text(c, 'Status', 'color/text/brand'); c.fills = paint('color/foreground/brand-subtle'); c.cornerRadius = 4; hug(c, 8, 3); } }], 'Status');
+  set('divider', [{ name: 'orientation=horizontal, inset=none', build: (c) => { c.resize(376, 1); c.fills = paint('color/border/secondary'); } }]);
+  return made;
 };

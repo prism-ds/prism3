@@ -74,8 +74,8 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
 {
   const f = file('aurora'), r = await run(f);
   eq([r.misses, r.unbound, r.tables.filter((t) => t.status !== 'created').length], [[], 0, 0], '1: every table is drawn, every specimen bound, nothing missed');
-  eq([across(f.prim), across(f.sem), across(f.grids)], [['Palettes', 'Dimensions', 'Fonts'], ['How to read these', 'Color', 'Interactive color', 'Inverse color', 'Overlays', 'Modes', 'Type', 'Space and size', 'Shape and depth', 'Motion'], ['Grids and layouts']], '1: the sheets of each page, in order');
-  ok([f.prim, f.sem, f.grids].every((p) => p.children.every((n: Any) => n.type === 'FRAME' && n.y === 0 && (n.name === 'How to read these' ? n.x === 0 && n.width === 560 : n.width === 1720 && (n.x - (p === f.sem ? 760 : 0)) % 1920 === 0))), '1: each 1720 wide, side by side, 200 apart');
+  eq([across(f.prim), across(f.sem), across(f.grids)], [['Palettes', 'Dimensions', 'Fonts'], ['How to read these', 'Overview', 'Color', 'Interactive color', 'Inverse color', 'Overlays', 'Modes', 'Type', 'Space and size', 'Shape and depth', 'Motion'], ['Grids and layouts']], '1: the sheets of each page, in order');
+  ok([f.prim, f.sem, f.grids].every((p) => p.children.every((n: Any) => n.type === 'FRAME' && n.y === 0 && (n.name === 'How to read these' ? n.x === 0 && n.width === 560 : n.name === 'Style guide — Overview' ? n.x === 760 && n.width === 2200 : n.width === 1720 && (n.x - (p === f.sem ? 760 + 2400 : 0)) % 1920 === 0))), '1: each 1720 wide but the Overview, 2200, side by side, 200 apart');
   ok([f.prim, f.sem, f.grids].every((p) => p.findAll((n: Any) => n.layoutMode === 'GRID').length === 0), '1: no sheet holds a grid');
   eq(['Type', 'Space and size', 'Shape and depth', 'Motion'].map((s) => sectionsOf(f.sem, s)), [['Text styles', 'Font weight roles', 'Line height roles', 'Letter spacing roles'], ['Space', 'Control height', 'Icon size', 'Control'], ['Radius', 'Border width', 'Effect styles'], ['Animation styles']], '1: the semantic page\'s sections');
   eq([sectionsOf(f.sem, 'Color').slice(-1), sectionsOf(f.prim, 'Dimensions'), sectionsOf(f.prim, 'Fonts'), sectionsOf(f.grids, 'Grids and layouts')], [['Gradient styles'], ['Dimension', 'Opacity'], ['Font family', 'Font size', 'Font weight', 'Line height', 'Letter spacing'], ['Grid styles', 'Container']], '1: gradients close Color; the primitives; the grids over the container widths');
@@ -171,9 +171,9 @@ const print = (n: Any): string => JSON.stringify([n.type, n.name, n.visible, n.c
   const per = async (title: string, rows: number): Promise<number> => (await cost([title])) / rows;
   const each = { style: await per('Text styles', 51), bar: await per('Space', 19), step: await per('Primary', 20), shape: await per('Radius', 10) };
   // The old rows' removal and the section's own marks are in these.
-  ok(each.style <= 12 && each.bar <= 26 && each.step <= 4 && each.shape <= 32, `3: writes a row, a rerun's: a text style 12, a bar 26, a palette step 4, one on a stage 32 at most (${Object.entries(each).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(', ')})`);
+  ok(each.style <= 12 && each.bar <= 26 && each.step <= 4 && each.shape <= 33, `3: writes a row, a rerun's: a text style 12, a bar 26, a palette step 4, one on a stage 33 at most (${Object.entries(each).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(', ')})`);
   const layers = [f.prim, f.sem, f.grids].flatMap((p) => p.findAll((n: Any) => n.type === 'INSTANCE'));
-  ok(layers.length <= 1010, `3: every sheet and the card together are about 1,000 instances, where the tables were 6,826 cells (${layers.length})`);
+  ok(layers.length <= 1030, `3: every sheet and the card together are about 1,000 instances, where the tables were 6,826 cells (${layers.length})`);
   let yields = 0;
   await run(f, { tables: ['Radius'] }, { yieldTo: async () => { yields++; } });
   ok(yields >= 3, `3: a stage of ten hands back to Figma as it goes (${yields} times)`);

@@ -10,6 +10,9 @@
  * properties are called is read off the part once, not off each row, and the words go in last, so nothing is read back after
  * them. `spent` says where the time went. No grid, and no layer sized by its contents while it fills: a block is hidden and has no layout until its last row is in, so the sheet lays out once per section.
  *
+ * THE OVERVIEW (#4488, PR 8) is the one sheet 2200 wide: its note stands in a column beside its sections, as the approved
+ * drawing has it, and its sections are the same 1560. What it shows is planned in `style-guide-overview.ts`.
+ *
  * WHAT A SECTION HOLDS (`blocksOf`): rows, and where a value is better seen as a shape (a corner, a line, a shadow, a height)
  * a stage of shapes, each bound to its variable or its style. A stage and its examples hold other layers, so each is the
  * part's instance, detached.
@@ -23,6 +26,7 @@ import { formatRatio } from '@prism3/engine';
 import { MODE_SLOTS, SECTION_W, SHEET_PAD, SHEET_W, TAB_SLOTS, STRIP_SLOTS, followWidth, type DocsPart, type DocsPartsResult, type ModeColumn, type ModesType, type PartNode, type RowType, type SpecimenType } from './docs-parts';
 import { readRecord, writeRecord } from './file-record';
 import { formatPx, trimNum } from './format-px';
+import { BAR_W as MOTION_W, CARD_COPY, OVERVIEW_GROUP, OVERVIEW_WORDS, RAMP } from './style-guide-overview';
 import { SHOWS_KEY, allOf, carries, goneWith, readCarried, readShows, sameRow, showsRecord, writeCarried, type Carried, type Drawn, type NotKept, type Shown } from './style-guide-notes';
 import type { SgCell, SgContrast, SgMode, SgNode, SgRow, SgTable } from './style-guide';
 
@@ -39,6 +43,13 @@ export const lookOf = (key: string): string => (/^(dimension|grid|animation)\|/.
 export const SHEET_LOOK = 'notes';
 /** The width a sheet had with its side column. */
 const FORMER_SHEET_W = 2200;
+/** The Overview sheet's width, and its note's column: a sheet's padding, the column, the same again, then the sections. */
+export const OVERVIEW_W = 2200;
+const OVERVIEW_COLUMN_W = OVERVIEW_W - SECTION_W - 3 * SHEET_PAD;
+/** A stage's width inside its padding: what a ramp or a motion bar's line spans. */
+const STAGE_W = SECTION_W - 80;
+/** The In use card's width. */
+const USE_W = 440;
 /** The card's width: its texts, and the sheet's padding on each side. */
 export const CARD_W = 400 + 2 * SHEET_PAD;
 /** On an instance Prism3 writes words into: what it last wrote, by property. */
@@ -55,6 +66,8 @@ const ROWS_PER_YIELD = 8;
 
 /** Each sheet by its group's id, in the order they sit side by side: what its header says. */
 export const SHEETS: Readonly<Record<string, string>> = {
+  // Its header says the brand's name (`ledeOf`).
+  overview: '',
   'semantic-colors': 'The color roles for pages, surfaces, text, icons and borders.',
   'interactive-colors': 'The colors of anything people click or tap, at rest and in each state.',
   'inverse-colors': 'The color roles for a dark area on a light page, or a light one on a dark page.',
@@ -79,7 +92,8 @@ const arabicOf = (r: SgRow): SgCell[] => r.cells.filter((c) => c.script);
 /** The brands a Modes sheet has columns for; none where the file has one brand. */
 const brandsIn = (tables: readonly SgTable[]): string[] => [...new Set(tables.flatMap((t) => t.columns ?? []).flatMap((c) => c.brand ?? []))];
 /** What a sheet's header says under its title. */
-const ledeOf = (id: string, tables: readonly SgTable[]): string => {
+const ledeOf = (id: string, tables: readonly SgTable[], brand: string): string => {
+  if (id === OVERVIEW_GROUP) return `${brand || 'The brand'} at a glance. The other sheets hold the names and values.`;
   if (id === 'modes') return `Every mode${brandsIn(tables).length ? ' and brand' : ''} side by side. Contrast is on the color sheets.`;
   if (id !== 'semantic-fonts') return SHEETS[id];
   const t = tables.find((x) => x.type === 'typography'), at = t && t.modes.length > 1 ? ` at ${t.modes[0].name} size` : '';
@@ -94,6 +108,7 @@ const notesOf = (id: string, tables: readonly SgTable[]): readonly (readonly [st
   const say = (...parts: (string | false)[]): string => parts.filter(Boolean).join(' ');
   const note = (choose: string, watch: string): readonly (readonly [string, string])[] => ([['How to choose', choose], ['Watch for', watch]] as const).filter(([, words]) => words);
   switch (id) {
+    case OVERVIEW_GROUP: return [['About', 'Everything here is bound to the brand’s variables and styles, or read from them, so a new brand repaints it. Where this file has Prism3’s button, badge and divider, those are the real components.']];
     case 'semantic-colors': return note(say('Start from the job, not the color. Background is the page. Foreground is anything placed on it: a card, a panel, a dialog.', has('text/primary', 'text/secondary') && 'For text, start with primary and use secondary for supporting copy.'),
       say('Status colors mean status. Use them for a success, a warning or an error, not to decorate.', has('text/on-success') && 'Text on a solid status fill takes the matching on- color, such as on-success.'));
     case 'interactive-colors': return note(say('Pick the intent first.', has('interactive/primary/fill/rest', 'interactive/neutral/fill/rest', 'interactive/destructive/fill/rest') && 'Primary is for the main action in a view, neutral is for the actions beside it, and destructive is for an action that removes something.'),
@@ -187,12 +202,12 @@ const GRID_SPECIMEN_SCALE = 1 / 8;
 export const columnWidth = (frame: number, columns: number, gutter: number, margin: number): number =>
   columns > 0 ? (frame - 2 * margin - (columns - 1) * gutter) / columns : 0;
 /** A shape on a stage: what it shows of its row's variable or style, and what is written under it. */
-type ShapeKind = 'grid' | 'animation' | 'height' | 'square' | 'radius' | 'stroke' | 'opacity' | 'effect' | 'gradient';
-interface Shape { kind: ShapeKind; row: SgRow; caption: string; /** How many share the stage: past nine, each is a little smaller. */ of?: number }
+type ShapeKind = 'card' | 'ramp' | 'duration' | 'grid' | 'animation' | 'height' | 'square' | 'radius' | 'stroke' | 'opacity' | 'effect' | 'gradient';
+interface Shape { kind: ShapeKind; row: SgRow; caption: string; /** How many share the stage: past nine, each is a little smaller. */ of?: number; /** A ramp's steps, or what the In use card is made of. */ rows?: readonly SgRow[]; /** A motion bar's share of the longest. */ share?: number }
 /** One row: the part and type it is an instance of, its words, its layer's name, and what goes on its marks. */
 interface Line { part: 'row' | 'specimen' | 'strip' | 'modes'; type?: RowType | SpecimenType | ModesType; words: Record<string, string | boolean>; name?: string; /** What a sample or a bar shows, so it is pinned to the mode its value is read in. */ row?: SgRow; /** What it stands for, and each of its places, by id: what a note on it is matched by. */ of: { id: string; slots?: readonly string[] }; draw?(h: SheetHost, marks: (SgNode | undefined)[]): void | Promise<void> }
 /** `mode`: the color mode its stage is pinned to, by name, for the shadows drawn for a dark page. */
-interface Block { key: string; title: string; line: string; mode?: string; stage: Shape[]; rows: Line[] }
+interface Block { key: string; title: string; line: string; mode?: string; surface?: 'inverse'; /** The stage's own space between its shapes, where many share a line. */ gap?: number; stage: Shape[]; rows: Line[] }
 
 /** A row's token: a pattern with no style has a name alone. */
 const idOf = (r: SgRow): string => r.variableId || r.name;
@@ -201,7 +216,9 @@ const modesIn = (r: SgRow): string[] => r.cells.map((c) => c.modeId);
 const standsFor = (t: SgTable, b: Block, x: Line | Shape | 'stage' | 'block'): Shown => {
   if (typeof x === 'string') return { kind: x, id: `${t.key}:${b.key}`, name: b.title };
   if ('caption' in x) return { kind: 'shape', id: idOf(x.row), name: x.row.name };
-  const kind = x.part === 'strip' ? 'strip' : x.name === undefined ? 'head' : t.columns ? 'modes' : 'row';
+  // The Overview's type rows show styles the Type sheet shows too, and a style can leave the Overview alone, so they are a
+  // kind of their own: a note on one is never moved to the other sheet (#6524's rows move by kind and token).
+  const kind = x.part === 'strip' ? 'strip' : x.name === undefined ? 'head' : t.columns ? 'modes' : t.overview ? 'sample' : 'row';
   return { kind, id: kind === 'head' ? `${t.key}:${b.key}:${x.of.id}` : x.of.id, ...(x.of.slots ? { slots: x.of.slots } : {}), name: x.name ?? b.title };
 };
 
@@ -312,10 +329,43 @@ const gridWords = (r: SgRow): string => {
   return [`From ${r.cells[0].value}`, `${cols.value} columns${chips(cols, false)}`, `gutter ${gutter.value}${chips(gutter, true)}`, `margin ${margin.value}${chips(margin, true)}`, `each column ${each.value.replace('\n', ' ')}`, `content up to ${max.value}`].join(', ');
 };
 
+/** A section of the Overview: one block, or two for the card on both surfaces. */
+const overviewBlocks = (t: SgTable): Block[] => {
+  const [title, line] = OVERVIEW_WORDS[t.overview!];
+  const block = (more: Partial<Block>): Block => ({ key: '', title, line, stage: [], rows: [], ...more });
+  const family = (r: SgRow): string => r.name.split('/').slice(-2)[0];
+  const num = (r: SgRow): number => r.cells[0]?.num ?? 0;
+  switch (t.overview) {
+    case 'use': {
+      const has = (end: string): SgRow | undefined => t.rows.find((r) => r.name === end || r.name.endsWith(`/${end}`));
+      const on = (ground: SgRow, caption: string): Shape[] => [{ kind: 'card', row: ground, caption, rows: t.rows }];
+      const inverse = has('color/inverse/background/secondary');
+      return [block({ stage: on(has('color/foreground/raised')!, 'On the page') }),
+        ...(inverse ? [block({ key: 'inverse', title: `${title}, inverse`, line: 'The same card on the inverse surface.', surface: 'inverse', stage: on(inverse, 'On the inverse surface') })] : [])];
+    }
+    case 'palette': {
+      const by = new Map<string, SgRow[]>();
+      for (const r of t.rows) { if (!by.has(family(r))) by.set(family(r), []); by.get(family(r))!.push(r); }
+      return [block({ stage: [...by].map(([f, rows]) => ({ kind: 'ramp', row: rows[0], rows, caption: cased(f.replace(/[-_]/g, ' ')) })) })];
+    }
+    case 'type': return [block({ rows: [
+      ...(t.rows.some((r) => arabicOf(r).length) ? [{ part: 'specimen', type: 'scripts-head', words: { Name: '', 'Value 1': 'Latin', 'Value 2': 'Arabic' }, of: { id: 'scripts-head', slots: ['latin', 'arabic'] } } as Line] : []),
+      ...t.rows.map((r) => styleLine(r, cased(r.token.split('/')[0])))] })];
+    // One line of them, smallest first, as the drawing has it.
+    case 'space': return [block({ gap: 28, stage: t.rows.map((row) => ({ kind: 'square', row, caption: trimNum(num(row), 2) })) })];
+    case 'shape': return [block({ stage: t.rows.map((row) => ({ kind: 'radius', row, of: t.rows.length, caption: row.token })) })];
+    case 'depth': return [block({ stage: t.rows.map((row) => ({ kind: 'effect', row, caption: row.token.split('/').pop()! })) })];
+    default: {
+      const most = Math.max(...t.rows.map(num));
+      return [block({ stage: t.rows.map((row) => ({ kind: 'duration', row, share: num(row) / most, caption: `${row.token} · ${row.cells[0].value}` })) })];
+    }
+  }
+};
 /** A table's blocks: itself, or one per group for a table whose every token has a group of its own (Interactive's Primary,
  *  Neutral and Destructive, the text styles' Display and Title, the shadows for a dark page). */
 const blocksOf = (t: SgTable): Block[] => {
   if (t.columns) return modeBlocks(t);
+  if (t.overview) return overviewBlocks(t);
   const root = t.key.split('|')[2] ?? '', path = t.path ?? (/^(typography|shadow|gradient)$/.test(t.type) ? root : root.split('/').slice(1).join('/'));
   const line = (n: number, noun: string, under = ''): string => `${[path, under].filter(Boolean).map((p) => `${p}/`).join('')}${path || under ? '… · ' : ''}${n} ${n === 1 ? noun : `${noun}s`}`;
   const grouped = (): [string, { name: string; row: SgRow }[]][] => {
@@ -412,6 +462,9 @@ export interface SheetHost {
   role(name: string): unknown;
   /** The links added in Dev Mode to the layers on this one's page, by layer id: read once a run. */
   devLinks(n: SgNode): Promise<ReadonlyMap<string, readonly { url: string; name?: string }[]>>;
+  /** An instance of the file's set for this component, at `axes` over its default, with `label` where given; null where the
+   *  file has no set Prism3 built under that name. */
+  live(set: string, axes: Readonly<Record<string, string>>, label?: string): Promise<SgNode | null>;
   /** The color collection's mode of this name, to pin a stage to. */
   modeNamed(name: string): { collection: unknown; modeId: string } | null;
 }
@@ -537,23 +590,32 @@ export const sheetWriter = (h: SheetHost) => {
     const f = h.createFrame();
     f.fills = h.page;
     f.clipsContent = false;
-    lay(f, 'VERTICAL', 0, SHEET_W);
+    const front = id === OVERVIEW_GROUP, width = front ? OVERVIEW_W : SHEET_W;
+    lay(f, 'VERTICAL', 0, width);
     const header = await instance('header', 'group-header');
     if (header) { f.appendChild?.(header); header.layoutSizingHorizontal = 'FILL'; }
-    await texts(notesIn(f), notesOf(id, tables));
+    if (!front) await texts(notesIn(f), notesOf(id, tables));
     const body = frame('Body', 'body'), sections = frame('Sections', 'guides');
     f.appendChild?.(body);
+    if (front) {
+      const column = frame('Notes', 'notes');
+      body.appendChild?.(column);
+      lay(column, 'VERTICAL', 48, OVERVIEW_COLUMN_W);
+      await texts(column, notesOf(id, tables));
+    }
     body.appendChild?.(sections);
     lay(sections, 'VERTICAL', SECTION_GAP, SECTION_W);
     padded(body, SHEET_PAD, SHEET_PAD);
-    lay(body, 'HORIZONTAL', SHEET_PAD, SHEET_W);
+    lay(body, 'HORIZONTAL', SHEET_PAD, width);
     return { frame: f, sections };
   };
 
   /** The header's words, and a tab for each sheet beside this one, its own marked; its notes; and, for a sheet not marked
    *  `SHEET_LOOK`, the layout, which the caller marks once the row is whole. Gives whether a person's work left the column. */
   const head = async (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], tables: readonly SgTable[]): Promise<boolean> => {
-    const laid = readRecord(sheet, LOOK_KEY) === SHEET_LOOK, notes = kids(sheet).find((n) => h.part(n) === 'notes') ?? (laid ? null : notesIn(sheet));
+    // The Overview's note is in its column, and no earlier build laid it out another way.
+    const front = id === OVERVIEW_GROUP, holder = front ? kids(sheet).find((n) => h.part(n) === 'body') : sheet;
+    const laid = front || readRecord(sheet, LOOK_KEY) === SHEET_LOOK, notes = (holder && kids(holder).find((n) => h.part(n) === 'notes')) ?? (laid ? null : notesIn(sheet));
     if (notes) await texts(notes, notesOf(id, tables));
     const kept = !laid && await relay(sheet);
     headWords(sheet, title, id, brand, tabs, tables);
@@ -563,7 +625,7 @@ export const sheetWriter = (h: SheetHost) => {
     const header = kids(sheet).find((n) => h.part(n) === 'group-header');
     if (!header) return;
     const names = tabs.slice(0, TAB_SLOTS);
-    write(header, { Path: `${brand ? `${brand} / ` : ''}Style guides /`, Here: title, Brand: brand, Title: title, Description: ledeOf(id, tables), ...Object.fromEntries(names.map((t, i) => [`Tab ${i + 1} name`, t])) });
+    write(header, { Path: `${brand ? `${brand} / ` : ''}Style guides /`, Here: title, Brand: brand, Title: title, Description: ledeOf(id, tables, brand), ...Object.fromEntries(names.map((t, i) => [`Tab ${i + 1} name`, t])) });
     const find = (name: string): SgNode | null => header.findOne?.((n) => n.name === name) as SgNode | null;
     for (let i = 0; i < TAB_SLOTS; i++) {
       const tab = find(`Tab ${i + 1}`), here = names[i] === title;
@@ -587,9 +649,89 @@ export const sheetWriter = (h: SheetHost) => {
     for (let i = 0; i < g.columns; i++) put(`Column ${i + 1}`, g.margin + i * (cw + g.gutter), cw, paint(g.color ?? { r: 1, g: 0, b: 0, a: 0.1 }));
     return frame;
   };
+  /** A palette in one line, each step a part of it bound to its variable, the brand's own colors taller. */
+  const rampOf = ({ row, rows = [] }: Shape, place: (f: SgNode) => void): void => {
+    const f = h.createFrame(), tall = /\/(primary|accent|secondary)[^/]*\/[^/]+$/.test(row.name) ? RAMP.brand : RAMP.plain;
+    f.name = 'Shape';
+    f.fills = [];
+    place(f);
+    lay(f, 'HORIZONTAL', 0, STAGE_W);
+    f.clipsContent = true;
+    f.cornerRadius = 8;
+    f.strokes = [h.role('color/border/secondary')];
+    f.strokeWeight = 1;
+    f.strokeAlign = 'OUTSIDE';
+    for (const step of rows) {
+      const chip = h.createFrame(), paint = h.paint(step.variableId);
+      chip.name = step.name;
+      f.appendChild?.(chip);
+      chip.resize?.(STAGE_W / rows.length, tall);
+      if (paint) chip.fills = [paint]; else h.unbound('_Docs-example');
+    }
+  };
+  /** How long one movement lasts, as a bar in proportion to the longest, on a line of its own. */
+  const barOf = ({ share = 0 }: Shape, place: (f: SgNode) => void): void => {
+    const f = h.createFrame(), bar = h.createFrame();
+    f.name = 'Shape';
+    f.fills = [];
+    place(f);
+    lay(f, 'HORIZONTAL', 0, STAGE_W);
+    bar.name = 'Bar';
+    f.appendChild?.(bar);
+    bar.resize?.(Math.max(1, share * MOTION_W), 16);
+    bar.cornerRadius = 8;
+    bar.fills = [h.role('color/interactive/primary/fill/rest')];
+  };
+  /** A card of the brand's own surface, corners, shadow and type, with its components where the file has them. The inverse
+   *  one holds what has an inverse look of its own: the text and the buttons. */
+  const useCard = async ({ row: ground, rows = [] }: Shape, place: (f: SgNode) => void): Promise<void> => {
+    const inverse = /(^|\/)inverse\//.test(ground.name), ink = inverse ? 'color/inverse/text' : 'color/text';
+    const f = h.createFrame();
+    f.name = 'Shape';
+    place(f);
+    lay(f, 'VERTICAL', 16, USE_W);
+    f.clipsContent = false;
+    f.paddingTop = 32; f.paddingRight = 32; f.paddingBottom = 32; f.paddingLeft = 32;
+    f.fills = [h.role(inverse ? 'color/inverse/background/secondary' : 'color/foreground/raised')];
+    const corner = rows.find((r) => r.specimen?.kind === 'radius'), shadow = rows.find((r) => r.specimen?.kind === 'effect'), voice = rows.find((r) => r.specimen?.kind === 'style');
+    if (corner) h.bind(f, ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'], corner, 'radius');
+    if (shadow) await h.style(f, 'effect', shadow);
+    const badge = inverse ? null : await h.live('badge', {}, CARD_COPY.badge);
+    if (badge) f.appendChild?.(badge);
+    const words = await instance('text', 'text');
+    if (words) {
+      f.appendChild?.(words);
+      words.layoutSizingHorizontal = 'FILL';
+      fill(words, { Title: CARD_COPY.title, Description: CARD_COPY.body });
+      const title = words.findOne?.((n) => n.name === 'Title') as SgNode | null, body = words.findOne?.((n) => n.name === 'Description') as SgNode | null;
+      if (title && voice) {
+        const cell = latinOf(voice)[0];
+        h.pin([title], voice.collectionId!, cell.modeId);
+        await h.type(title, voice, cell);
+      }
+      if (title) title.fills = [h.role(`${ink}/primary`)];
+      if (body) body.fills = [h.role(`${ink}/secondary`)];
+    }
+    const divider = inverse ? null : await h.live('divider', {});
+    if (divider) { f.appendChild?.(divider); divider.layoutSizingHorizontal = 'FILL'; }
+    const buttons: SgNode[] = [];
+    for (const [appearance, label] of [['filled', CARD_COPY.primary], ['outline', CARD_COPY.secondary]] as const) {
+      const b = await h.live('button', { appearance, surface: inverse ? 'inverse' : 'default' }, label);
+      if (b) buttons.push(b);
+    }
+    if (!buttons.length) return;
+    const line = frame('Buttons', 'buttons');
+    f.appendChild?.(line);
+    lay(line, 'HORIZONTAL', 12, USE_W - 64);
+    for (const b of buttons) line.appendChild?.(b);
+  };
   /** A shape, bound to what it shows, and put where it stands (`place`) before it is painted or bound (#6685). It is a frame of the sheet's own, not in an instance, so its size can be bound. */
-  const shapeOf = async ({ kind, row, of = 1 }: Shape, place: (f: SgNode) => void): Promise<void> => {
+  const shapeOf = async (shape: Shape, place: (f: SgNode) => void): Promise<void> => {
+    const { kind, row, of = 1 } = shape;
     if (kind === 'grid') { place(gridOf(row)); return; }
+    if (kind === 'ramp') { rampOf(shape, place); return; }
+    if (kind === 'duration') { barOf(shape, place); return; }
+    if (kind === 'card') { await useCard(shape, place); return; }
     // As wide as the drawing has it, or as wide as lets a line of them fit the stage.
     const side = Math.max(64, Math.min(120, Math.floor((SECTION_W - 80 + 48) / of) - 48));
     const f = h.createFrame(), size = Math.max(0.01, row.cells[0]?.num ?? 0);
@@ -642,7 +784,7 @@ export const sheetWriter = (h: SheetHost) => {
         // A heading goes over to the new block of its group. One whose group is gone goes with it.
         if (kind === 'heading') { if (!here.length) add(on, { kind, id: `${t.key}:${key}`, name: String(block.name) }); continue; }
         if (kind === 'block' || kind === 'stage') { add(on, here.find((x) => x.kind === kind) ?? { kind, id: `${t.key}:${key}`, name: String(block.name) }); continue; }
-        const like = (x: Shown): boolean => (kind ? x.kind === kind : x.kind === 'row' || x.kind === 'modes') && x.name === name;
+        const like = (x: Shown): boolean => (kind ? x.kind === kind : x.kind === 'row' || x.kind === 'modes' || x.kind === 'sample') && x.name === name;
         const strip = kind || on.type !== 'INSTANCE' ? undefined : here.find((x) => x.kind === 'strip' && x.name === name);
         if (strip) {
           // Its steps are read off its words: the ones it showed, not the ones there are now.
@@ -704,10 +846,11 @@ export const sheetWriter = (h: SheetHost) => {
     /** Each new layer that stands for something, block by block. */
     let drawn: Drawn[] = [];
     const drawStage = async (into: SgNode, block: Block): Promise<void> => {
-      const [v, ex] = [variantOf('stage', 'Surface=default'), variantOf('example', 'Surface=default')];
+      const surface = block.surface ?? 'default', [v, ex] = [variantOf('stage', `Surface=${surface}`), variantOf('example', `Surface=${surface}`)];
       if (!v || !ex) return;
       const stage = opened(make(v, into), 'stage');
       stage.name = 'Stage';
+      if (block.gap !== undefined) stage.itemSpacing = block.gap;
       const mode = block.mode && h.modeNamed(block.mode);
       if (mode) {
         stage.setExplicitVariableModeForCollection?.(mode.collection, mode.modeId);

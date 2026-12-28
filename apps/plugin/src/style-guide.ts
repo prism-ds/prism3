@@ -123,6 +123,8 @@ export type SgContract = readonly {
 }[];
 
 export type { SwatchType, ValueFormat, StyleGuideOptions, DimensionDisplay, FontDisplay } from './messages';
+import { prism3Built } from './canvas-furniture';
+import { OVERVIEW_ID, OVERVIEW_WORDS, overviewTables, type OverviewPart } from './style-guide-overview';
 import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind, StyleGuideCatalogTable, DocsWhy, DocsEdited } from './messages'; import { failureDetail } from './host-detail'; import { readRecord, shareRecords, writeRecord } from './file-record';   // #4253
 import { formatPx, trimNum } from './format-px';
 
@@ -131,7 +133,7 @@ import { formatPx, trimNum } from './format-px';
  *  `shadow` and `gradient` (#2353 batch 2a), its effect styles and its gradient paint styles; and `grid` (#3171), its grid
  *  styles with the layout variables they copy. Everything else is named in the result as a later phase. Matched in any
  *  case. */
-export const PHASE_TYPES = ['color', 'dimension', 'borderWidth', 'opacity', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'typography', 'shadow', 'gradient', 'grid', 'animation'] as const;
+export const PHASE_TYPES = ['color', 'dimension', 'borderWidth', 'opacity', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'typography', 'shadow', 'gradient', 'grid', 'animation', 'overview'] as const;
 /** The font-variable kinds, each its own table (proposed, owner to confirm: one table per kind). */
 export const FONT_KINDS = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing'] as const;
 export type FontKind = (typeof FONT_KINDS)[number];
@@ -252,6 +254,8 @@ export interface SgTable {
   rows: SgRow[];
   /** A table of sizes better seen as shapes: heights, or squares. */
   shape?: 'height' | 'square';
+  /** A section of the Overview sheet (#4488): which one. */
+  overview?: OverviewPart;
   /** A Modes table's places: the modes and brands its cells are in (#4488). */
   columns?: readonly ModeColumn[];
   /** A semantic color table's path below its root, `color/text`: what a sheet's section says once for its rows. */
@@ -607,6 +611,14 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
   if (wantTypes.includes('gradient') && !wantCollections) tables.push(...planGradientStyles(catalog, ix, options, format));
   if (wantTypes.includes('grid') && !wantCollections) tables.push(...planGridTable(catalog, ix, options));
   if (wantTypes.includes('animation') && !wantCollections) tables.push(...planAnimationStyles(catalog));
+  // THE OVERVIEW FIRST (#4488, PR 8), from the tables above. A run narrowed to types without them plans them for it.
+  if (wantTypes.includes('overview') && !wantCollections) {
+    const all = options.types ? planStyleGuide(catalog, contract, { ...options, types: undefined, tables: undefined }).tables : tables;
+    tables.unshift(...overviewTables(all.filter((t) => !t.overview), catalog, SEMANTIC_PAGE, (v) => {
+      const col = ix.collections.get(v.variableCollectionId), n = col ? resolveLiteral(ix, v, defaultMode(col)!) : null;
+      return typeof n === 'number' ? n : null;
+    }));
+  }
   // PHASE 2 TITLES ARE UNIQUE (proposed, owner to confirm): two collections can both hold a font-size table (`core`
   // and `type-sets`), so a title two phase-2 tables share names its collection, "Font size (core)". The tables filter
   // matches a title, so a shared one would draw both. Color titles are phase 1's and unchanged.
@@ -1897,6 +1909,11 @@ const IN_GROUP_KEY = 'prism3-style-guide-in-group';
  *  that the page was given one, so a card a designer deleted isn't drawn again. */
 const CARD_KEY = 'prism3-style-guide-card';
 const PART_KEY = 'prism3-style-guide-part';
+/** `PART_KEY` on a component instance the Overview sheet placed: what is inside it, and its size, are its component's. */
+const LIVE_PART = 'live';
+const isLive = (n: SgNode): boolean => n.type === 'INSTANCE' && readRecord(n, PART_KEY) === LIVE_PART;
+/** Whether a table places components, so a print of it and a search for notes leave what is inside them to their components. */
+const placesComponents = (f: SgNode): boolean => readRecord(f, TABLE_KEY).startsWith('overview|');
 /** The header text a run wrote, so the next run can tell its own words from a designer's. */
 const TITLE_KEY = 'prism3-style-guide-title';
 const DESC_KEY = 'prism3-style-guide-description';
@@ -1921,7 +1938,7 @@ const TABLE_PRINT_V2 = '2:';
 const SECTION_PRINT = '3:';
 const tablePrint = async (wrap: SgNode, unfinished = true): Promise<string> => {
   const instances = isSheetLook(wrap);
-  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances, unfinished })}`;
+  return `${instances ? SECTION_PRINT : TABLE_PRINT_V2}${await fingerprintOf(wrap, { bindings: true, overrides: true, measured: true, instances, unfinished, live: placesComponents(wrap) })}`;
 };
 const tablePrintMatches = async (wrap: SgNode, print: string): Promise<boolean> =>
   !!print && (print.startsWith(TABLE_PRINT_V2) || print.startsWith(SECTION_PRINT) ? (await tablePrint(wrap)) === print : (await fingerprintOf(wrap)) === print);
@@ -2218,7 +2235,7 @@ const instanceKey = (n: SgNode): string | null => {
  * `instances` (#4488) reads each instance as itself (`instanceKey`), not layer by layer; a sheet's section asks for it.
  * `unfinished: false` (#6683) leaves out each block a run was closed in the middle of filling (`filling`).
  */
-export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean; unfinished?: boolean } = {}): Promise<string> => {
+export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; overrides?: boolean; measured?: boolean; instances?: boolean; unfinished?: boolean; live?: boolean } = {}): Promise<string> => {
   const parts: string[] = [];
   // A TITLE CELL IS NOT AN EDIT (owner decision 15): a designer renames rows there, so a table with a title column
   // leaves the title column out (its cells and its "Name" header, which fills the column), and with it the widths that follow the title column's width: the table's own, its
@@ -2229,6 +2246,10 @@ export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; ov
   const fromFont = opts.measured ? fontMeasure() : null;
   const walk = async (n: SgNode, depth: number, inHeader = false): Promise<void> => {
     if (titled && readRecord(n, NAME_CELL_KEY)) return;
+    // A component it placed: a rebuild of the component is not an edit to the sheet. A swap of its variant or words is.
+    if (opts.live && isLive(n)) { parts.push([depth, LIVE_PART, n.name, n.visible === false ? 'hidden' : '', stable(read(n, 'componentProperties'))].join('\u241f')); return; }
+    // What hugs such a component takes its size.
+    const holds = !!opts.live && !!n.findOne?.((k) => isLive(k as SgNode));
     const whole = opts.instances && n.type === 'INSTANCE' ? instanceKey(n) : null;
     if (whole !== null) { parts.push(`${depth}\u241f${whole}`); return; }
     const part = readRecord(n, PART_KEY);
@@ -2238,8 +2259,8 @@ export const fingerprintOf = async (wrap: SgNode, opts: { bindings?: boolean; ov
     // not a designer's edit.
     const bv = opts.instances ? read(n, 'boundVariables') : null;
     const axes = { w: !!boundOf(bv, 'width') || !!fromFont?.(n, 'w'), h: !!boundOf(bv, 'height') || !!fromFont?.(n, 'h') };
-    const w = axes.w || (titled && (depth === 0 || part === 'table' || header)) ? '' : Math.round(n.width ?? 0);
-    const h = axes.h ? '' : Math.round(n.height ?? 0);
+    const w = holds || axes.w || (titled && (depth === 0 || part === 'table' || header)) ? '' : Math.round(n.width ?? 0);
+    const h = holds || axes.h ? '' : Math.round(n.height ?? 0);
     const modes = n.explicitVariableModes && typeof n.explicitVariableModes === 'object'
       ? Object.entries(n.explicitVariableModes as Record<string, unknown>).map(([k, v]) => `${k}=${String(v)}`).sort().join(',') : '';
     const fields = FINGERPRINT_FIELDS.map((k) => boundOf(bv, k === 'cornerRadius' ? 'topLeftRadius' : k) ?? stable(read(n, k)));
@@ -2367,7 +2388,9 @@ const fitToContent = (f: SgNode): void => {
 
 const collectionIdsOf = (catalog: SgCatalog): Set<string> => new Set([...catalog.collections.map((c) => c.id), ...(catalog.textStyles?.length ? [TEXT_STYLES_ID] : []),
   ...(catalog.effectStyles?.length ? [EFFECT_STYLES_ID] : []), ...(catalog.paintStyles?.some((st) => st.paints.some(isGradient)) ? [GRADIENT_STYLES_ID] : []),
-  ...(hasGridTable(catalog) ? [GRID_STYLES_ID] : [])]);
+  ...(hasGridTable(catalog) ? [GRID_STYLES_ID] : []),
+  // The Overview borrows from the others, so it is in the file while any variable collection is.
+  ...(catalog.collections.length ? [OVERVIEW_ID] : [])]);
 
 const gridRowOf = (n: SgNode): number => num(read(n, 'gridRowAnchorIndex'));
 const gridColOf = (n: SgNode): number => num(read(n, 'gridColumnAnchorIndex'));
@@ -2527,12 +2550,13 @@ const recordOf = (n: SgNode): { x: number; y: number } | null => {
  *  proof enough, on a table drawn before this too. A turn inside an instance is its component's own: `_Docs-` parts draw one.
  *  What can't be read counts as one. */
 const carriesNotes = (f: SgNode, alone = false): boolean => {
+  const live = !alone && placesComponents(f);
   const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
   const has = (n: SgNode, inside: boolean): boolean => {
     const x = n as unknown as Record<string, unknown>;
     return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true || !!x.hyperlink || some(x.dashPattern) || x.isMask === true
       || (!inside && !!x.rotation) || (n.type === 'TEXT' && !x.textStyleId && x.textDecoration !== undefined && x.textDecoration !== 'NONE')
-      || (!alone && ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE')));
+      || (!alone && !(live && isLive(n)) && ((n.children ?? []) as SgNode[]).some((c) => has(c, inside || n.type === 'INSTANCE')));
   };
   try { return has(f, false); } catch { return true; }
 };
@@ -3039,6 +3063,21 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     play: (n, row) => { try { n.applyAnimationStyle!(row.variableId, { type: 'CUSTOM' }); } catch { missAt(unboundSpec, 'animation-style', placeOf(row)); } },
     style: (n, kind, row) => setStyle(n, kind, row, placeOf(row)),
     role: (name) => { const v = byTail(roles, name); return v ? colorPaint(v.id) : PLACEHOLDER_PAINT; },
+    live: async (id, axes, label) => {
+      // One set of the name that Prism3 built: a person's own `button` is theirs, and two can't be told apart.
+      const sets = allSets.filter((n) => n.name === id && !n.removed && prism3Built(n as unknown as Parameters<typeof prism3Built>[0]));
+      if (sets.length !== 1) return null;
+      const members = (sets[0].children ?? []) as SgNode[], usual = (sets[0] as { defaultVariant?: SgNode }).defaultVariant ?? members[0];
+      const of = (n: SgNode): Record<string, string> => Object.fromEntries(String(n.name).split(', ').map((p) => p.split('=') as [string, string]));
+      const want = { ...of(usual), ...Object.fromEntries(Object.entries(axes).filter(([k]) => k in of(usual))) };
+      const member = members.find((m) => Object.entries(want).every(([k, v]) => of(m)[k] === v));
+      if (!member?.createInstance || !(await Promise.all(textNodes(member).map((t) => ensureFont(t.fontName)))).every(Boolean)) return null;
+      const i = keep(member.createInstance() as SgNode);
+      writeRecord(i, PART_KEY, LIVE_PART);
+      const key = label === undefined ? undefined : Object.keys(i.componentProperties ?? {}).find((k) => k === 'label' || k.startsWith('label#'));
+      if (key) i.setProperties?.({ [key]: label! });
+      return i;
+    },
     devLinks: async (n) => {
       const p = api.root.children.find((x) => topOf(n, x));
       if (!p?.getDevResourcesAsync) return new Map();
@@ -3084,7 +3123,10 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const sheetFor = async (p: SgPage, t: SgTable): Promise<SgNode> => {
     const had = sheetsOn(p).find((n) => readRecord(n, GROUP_KEY) === t.group);
     if (had) return had;
-    const at = belowPage(p);
+    // A sheet that comes before every one there, as the Overview does in an older file, starts where the row does: the row
+    // is laid from its first sheet, so one left below the page would take the others down to it (#4488).
+    const first = sheetsOn(p)[0], leads = !!first && groupAt(first) && STYLE_GUIDE_GROUPS.findIndex((x) => x.id === t.group) < rankOf(first);
+    const at = leads ? { x: num(first.x), y: num(first.y) } : belowPage(p);
     const { frame: f } = await sheet.build(t.group!, tablesOf(t.group!));
     const title = styleGuideGroup(t.group!)!.title;
     f.name = groupName(t.group!, title);
@@ -3686,7 +3728,7 @@ export const isSetUp = (root: StyleGuideApi['root']): boolean => {
 /** Border width and opacity (#2353) are grouped with spacing and size; the effect and gradient styles (#2353 batch 2a)
  *  are a kind each, as the text styles are. */
 const KIND_OF_TYPE = (type: string): StyleGuideKind =>
-  type === 'color' ? 'color' : type === 'dimension' || type === 'borderWidth' || type === 'opacity' ? 'dimension' : type === 'typography' ? 'text'
+  type === 'color' || type === 'overview' ? 'color' : type === 'dimension' || type === 'borderWidth' || type === 'opacity' ? 'dimension' : type === 'typography' ? 'text'
     : type === 'shadow' ? 'effect' : type === 'gradient' ? 'gradient' : type === 'grid' ? 'grid' : type === 'animation' ? 'animation' : 'font';
 /** The variable kinds whose number is a length, printed in px in the tree. */
 const LENGTH_KINDS: ReadonlySet<VarKind> = new Set<VarKind>(['spacing', 'size', 'radius', 'scale', 'fontSize', 'lineHeight', 'letterSpacing',
@@ -3718,7 +3760,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     return why.length ? { drawn: 'changed', why } : { drawn: 'current' };
   };
   const tableOf = new Map<string, number>();
-  plan.tables.forEach((t, i) => { if (!t.columns) for (const r of t.rows) if (!tableOf.has(r.variableId)) tableOf.set(r.variableId, i); });
+  plan.tables.forEach((t, i) => { if (!t.columns && !t.overview) for (const r of t.rows) if (!tableOf.has(r.variableId)) tableOf.set(r.variableId, i); });
   // A text style's bound font size with no table of its own (the responsive collection's, #2371), and its bound font
   // style (#2353, Q161 A), are drawn in the Text styles table, so the page lists them there, not as a later phase.
   const textTable = plan.tables.findIndex((t) => t.type === 'typography');
@@ -3763,6 +3805,10 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
   // styles share it), and a style-guide-only pattern has a row and no style, so the items are the table's rows.
   const animation = plan.tables.findIndex((t) => t.type === 'animation');
   if (animation >= 0) collections.push({ id: ANIMATION_STYLES_ID, name: 'Animation styles', modes: [], animationStyles: true, items: plan.tables[animation].rows.map((r) => ({ name: r.name, table: animation, value: '' })) });
+  // The Overview's sections (#4488), one item each, listed first: its sheet is first. Their rows are listed where the
+  // sheets after it draw them.
+  const front = plan.tables.flatMap((t, i) => (t.overview ? [{ name: OVERVIEW_WORDS[t.overview][0], table: i, value: '' }] : []));
+  if (front.length) collections.unshift({ id: OVERVIEW_ID, name: 'Overview', modes: [], overviewSheet: true, items: front });
   // The Modes sheet's sections (#4488), one item each: its roles are listed under the sections that draw them first.
   const wide = plan.tables.flatMap((t, i) => (t.columns ? [{ name: t.title, table: i, value: '' }] : []));
   if (wide.length) collections.push({ id: MODES_ID, name: 'Modes', modes: [], modesSheet: true, items: wide });
