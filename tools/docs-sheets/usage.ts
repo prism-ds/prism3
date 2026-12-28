@@ -16,7 +16,7 @@ import { wholeFile } from '../../apps/plugin/docs-shim';
 import { setInDocs } from '../../apps/plugin/plan-set';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from '../../apps/plugin/src/doc-block';
 import { drawOlderPanel, panelWidthFor } from '../../apps/plugin/older-usage-panel';
-import { panelModes } from '../../apps/plugin/src/doc-panel';
+import { usageModes } from '../../apps/plugin/src/doc-panel';
 import { planUsage } from '../../apps/plugin/src/usage-plan';
 import { drawUsage } from '../../apps/plugin/src/usage-sheet';
 import { drawDocPanel } from '../../apps/plugin/src/usage-draw';
@@ -35,7 +35,7 @@ const shot = async (what: string): Promise<void> => {
   const page = host.page('Component'), parts = host.page('↳ File Components');
   host.current = page;
   const set = setInDocs(host, page, id, (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>)[brand]);
-  const { modes, pin } = await panelModes(host.api), plan = planUsage(componentDefs.find((d) => d.id === id)!, { modes, names });
+  const { modes, pin } = await usageModes(host.api), plan = planUsage(componentDefs.find((d) => d.id === id)!, { modes, names });
   const tab = await browser.newPage({ viewport: { width: 4700, height: 1400 }, deviceScaleFactor: 1 });
   const show = async (n: Any, name: string): Promise<void> => {
     const file = join(out, `${name}.html`);

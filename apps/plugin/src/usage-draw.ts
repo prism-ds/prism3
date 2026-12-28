@@ -11,7 +11,7 @@
  * set what it had (#5898).
  */
 import { componentDefs, type ComponentDef } from '@prism3/engine/components';
-import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelModes, panelPrint, panelUnedited, readPanelTag, setIds, wholeDraw, writePanelTag, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
 import { nameCopies, nameLeft, removeOwn } from './spec-tag';
 import { ownSpecsOf } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
@@ -61,7 +61,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const parent = set.parent as PanelParent | null | undefined, parts = partsPageOf(api);
   if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage sheets for ${def.id}: the set has no parent to place them on`); return out; }
   if (!parts) { out.missing = ['File Components']; return out; }
-  const { modes, pin } = await panelModes(api);
+  const { modes, pin } = await usageModes(api);
   const plan = planUsage(def, { modes, names: opts.names, releases: opts.releases, rtl: opts.rtl }), links = usageLinks(api, plan), brand = brandNameOf(savedBrand(api.root));
   // Read before anything is made, and left exactly as they are if the new ones can't be drawn. Its specs too, while they are
   // where they were drawn: a copy of one beside the set is the designer's, and stays where they put it.

@@ -439,13 +439,13 @@ export const groundExample = (set: PNode, member: PNode, ground: RGB): PNode | n
   return near.find(({ m }) => { const k = fixedInk(m); return !!k && contrast(k, ground) >= NON_TEXT_FLOOR; })?.m ?? null;
 };
 
-/** The modes Theming shows: those of the file's color collection (the one holding `color/background/primary`) that
- *  `PANEL_MODES` names, in that order, with each one's collection and id for pinning. None before a theme. */
-export const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ modes: string[]; pin: Map<string, { collection: unknown; modeId: string }> }> => {
+/** The modes the sheets show: those of the file's color collection (the one holding `color/background/primary`) that
+ *  `PANEL_MODES` names, in that order, with each one's collection and id for pinning. None before a theme.
+ *  An added brand's own colors are hidden, and in a collection that has none of these (#6523). */
+export const usageModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ modes: string[]; pin: Map<string, { collection: unknown; modeId: string }> }> => {
   const pin = new Map<string, { collection: unknown; modeId: string }>();
   const vars = api.variables;
   if (!vars?.getLocalVariableCollectionsAsync) return { modes: [], pin };
-  // An added brand's own colors are hidden and in a collection of their own, which has none of these modes (#6523).
   const ground = byTail(boundable(await vars.getLocalVariablesAsync()), 'color/background/primary');
   const cols = await vars.getLocalVariableCollectionsAsync();
   const col = cols.find((c) => c.id === ground?.variableCollectionId);

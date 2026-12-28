@@ -63,7 +63,7 @@ import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { editsHeld, waitsOnEdits } from './item-edits';
 import { failureDetail } from './host-detail';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, panelModes, prism3Set, type HasRtl, type PanelApi, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, prism3Set, usageModes, type HasRtl, type PanelApi, type PNode } from './doc-panel';
 import { docPanelDue } from './usage-draw';
 import { planUsage } from './usage-plan';
 import { isSheetNode } from './sheet-place';
@@ -2149,8 +2149,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   const out: UpdatePreview = { sets: [], missing: [], refused: [] };
   const found: { preview: SetPreview; set: LiveSet; lead: boolean; off?: true }[] = [];
   // The file's modes for the panels' Theming, read once, and only when a target has a panel to check.
-  let modesRead: ReturnType<typeof panelModes> | undefined;
-  const modes = () => (modesRead ??= panelModes(host as unknown as Pick<PanelApi, 'variables'>));
+  let modesRead: ReturnType<typeof usageModes> | undefined;
+  const modes = () => (modesRead ??= usageModes(host as unknown as Pick<PanelApi, 'variables'>));
   // Every set found first, so a set this update renames (#2759) counts as present for the sets that nest it. #3302: a
   // set's members are read below, a set at a time, so the check can say how far it has got.
   const viewed: { t: UpdateTarget; v: Spot }[] = [];

@@ -14,7 +14,7 @@ import { readUpdatesOff } from './src/updates-off';
 import { isRtlNode, readTag, rtlMoves } from './src/canvas-furniture';
 import { readSpecTag, nameCopies, nameLeft, removeOwn } from './src/spec-tag';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, specimenShows, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './src/doc-block';
-import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, NON_TEXT_FLOOR, PANEL_DO_ITEMS, PANEL_FULL_ROWS, PANEL_GAP, PANEL_OMITS, PANEL_PAD, PANEL_WIDTH, SECTION_GAP, anatomyEntry, anatomyMarks, codeRuns, earlierPanels, familyRef, findDocBlock, firstSentences, fixedInk, groundCaption, groundExample, groundIn, hasPanel, lastChangedFor, nameInFamily, overlaps, ownPanel, ownerSet, panelFamily, panelModes, panelPrint, panelSpot, panelUnedited, plain, prism3Set, readPanelTag, setIds, wholeDraw, type HasRtl, type LinkItem, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases, type PanelTag } from './src/doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, NON_TEXT_FLOOR, PANEL_DO_ITEMS, PANEL_FULL_ROWS, PANEL_GAP, PANEL_MODES, PANEL_OMITS, PANEL_PAD, PANEL_WIDTH, SECTION_GAP, anatomyEntry, anatomyMarks, codeRuns, earlierPanels, familyRef, findDocBlock, firstSentences, fixedInk, groundCaption, groundExample, groundIn, hasPanel, lastChangedFor, nameInFamily, overlaps, ownPanel, ownerSet, panelFamily, panelPrint, panelSpot, panelUnedited, plain, prism3Set, readPanelTag, setIds, wholeDraw, type HasRtl, type LinkItem, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases, type PanelTag } from './src/doc-panel';
 import { MARK_DISC, MARK_GAP, MARK_SEP, anatomyMembers, boxOn, containerSides, find, leftBlocks, leftColumns, partMarkers, reveal, showable, shownParts, type AnatomyMark, type Box, type MarkedSpecimen } from './src/part-markers';
 
 const SPEC_GAP = PANEL_GAP;
@@ -399,6 +399,22 @@ export const panelLayout = (set: PNode, def: ComponentDef | undefined = componen
 export const panelWidthFor = (set: PNode): number => panelLayout(set).width;
 
 type PanelDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl };
+/** The modes Theming shows: those of the file's color collection (the one holding `color/background/primary`) that
+ *  `PANEL_MODES` names, in that order, with each one's collection and id for pinning. None before a theme. */
+const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ modes: string[]; pin: Map<string, { collection: unknown; modeId: string }> }> => {
+  const pin = new Map<string, { collection: unknown; modeId: string }>();
+  const vars = api.variables;
+  if (!vars?.getLocalVariableCollectionsAsync) return { modes: [], pin };
+  const ground = byTail(await vars.getLocalVariablesAsync(), 'color/background/primary');
+  const cols = await vars.getLocalVariableCollectionsAsync();
+  const col = cols.find((c) => c.id === ground?.variableCollectionId);
+  if (!col) return { modes: [], pin };
+  for (const m of PANEL_MODES) {
+    const mode = col.modes.find((x) => x.name.toLowerCase() === m);
+    if (mode) pin.set(m, { collection: col, modeId: mode.modeId });
+  }
+  return { modes: [...pin.keys()], pin };
+};
 /**
  * Draw the usage panel for `def`'s family beside `def`'s set fresh: place a new panel beside the set unless something
  * sits there, then remove the set's earlier panels that are unedited (its family's per-def panels among them, #2927) and

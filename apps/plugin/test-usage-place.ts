@@ -23,7 +23,7 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelModes, panelPrint, readPanelTag, writePanelTag } from './src/doc-panel';
+import { DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelPrint, readPanelTag, usageModes, writePanelTag } from './src/doc-panel';
 import { docPanelDue, drawDocPanel } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
 import { isEarlierDocs, settleSheets } from './src/sheet-place';
@@ -50,7 +50,7 @@ const file = async (id = 'divider', h = H): Promise<F> => {
   Object.assign(set._own, { x: 100, y: 200, width: 900, height: 400 });
   const api = laid(host.api, h);
   return { host, page, parts, api, set, draw: () => drawDocPanel(api, set, def(id), { names }), sheets: () => page.children.find((n: Any) => readPanelTag(n)?.state === 'live'),
-    due: async () => docPanelDue(api, set, planUsage(def(id), { modes: (await panelModes(api)).modes, names })) };
+    due: async () => docPanelDue(api, set, planUsage(def(id), { modes: (await usageModes(api)).modes, names })) };
 };
 const box = (f: F, name: string, x: number, y: number, width: number, height: number, type = 'FRAME'): Any => { const n = f.host.node(type); Object.assign(n._own, { name, x, y, width, height }); f.page._kids.push(n); n._setParent(f.page); return n; };
 const at = (n: Any): number[] => [n.x, n.y];
@@ -232,7 +232,7 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
 {
   // A size removed from the set makes the sheets that showed it due.
   const f = await file('tag'); await drawDocPanel(f.api, f.set, def('tag'), { names });
-  const dueNow = async (): Promise<number> => docPanelDue(f.api, f.set, planUsage(def('tag'), { modes: (await panelModes(f.api)).modes, names }));
+  const dueNow = async (): Promise<number> => docPanelDue(f.api, f.set, planUsage(def('tag'), { modes: (await usageModes(f.api)).modes, names }));
   const was = await dueNow();
   f.set._kids.splice(0, f.set._kids.length, ...f.set._kids.filter((m: Any) => !/size=large/.test(m.name)));
   is([was, await dueNow()], [0, 1], 'shown/a size turned off makes its component’s sheets due');
