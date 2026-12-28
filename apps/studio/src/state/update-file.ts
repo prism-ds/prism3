@@ -154,8 +154,9 @@ export const panelsAlsoOf = (catalog: Catalog, f: TemplateFile, first: readonly 
   first && !queued.length ? templateAlsoOf(catalog, f, []).map((id) => displayNameOf(catalog, id)) : [];
 /** #6631: WHAT THE PERSON CHOSE IN THE QUEUE, held apart from the ticks drawn, so a new reading of the file never undoes it.
  *  `own`: each row whose checkbox they pressed, by set id or `item=<row>`, whether or not the row is listed now. `cleared`:
- *  they cleared the list, so a row they never pressed is out, one that arrives later included. `kept`: `Ticks.kept`. */
-export type Picks = { readonly cleared: boolean; readonly own: ReadonlyMap<string, boolean>; readonly kept: Ticks['kept'] };
+ *  they cleared the list, so a row they never pressed is out, one that arrives later included. #6788: null in `own` is a tick
+ *  already used (`ticksUsed`): the clear no longer holds that row, which follows its default. `kept`: `Ticks.kept`. */
+export type Picks = { readonly cleared: boolean; readonly own: ReadonlyMap<string, boolean | null>; readonly kept: Ticks['kept'] };
 export const NO_PICKS: Picks = { cleared: false, own: new Map(), kept: new Map() };
 /** #4882 (Q-DX2 A): what Docs' Update file starts from: the Docs rows, and nothing else in the Queue. */
 export const DOCS_PICKS: Picks = { cleared: true, own: new Map(['panels', 'guides', 'specs', 'cover'].map((k) => [`item=${k}`, true])), kept: new Map() };
@@ -170,16 +171,25 @@ export const picksOver = (held: Picks, was: Picks, now: Picks): Picks => {
   return { cleared: was.cleared === now.cleared ? held.cleared : now.cleared, own: over(held.own, was.own, now.own), kept: over(held.kept, was.kept, now.kept) };
 };
 /** Whether a row is in: as the person left it, else its default, else out once they cleared the list. */
-export const pickedOf = (p: Picks, key: string, byDefault = true): boolean => p.own.get(key) ?? (byDefault && !p.cleared);
+export const pickedOf = (p: Picks, key: string, byDefault = true): boolean => {
+  const own = p.own.get(key);
+  return own ?? (byDefault && (own === null || !p.cleared));
+};
 export const withPick = (p: Picks, ids: readonly string[], on: boolean | null): Picks => {
   const own = new Map(p.own);
   for (const id of ids) if (on === null) own.delete(id); else own.set(id, on);
   return { ...p, own };
 };
+/** #6788: each of `keys` ticked by hand is used: the tick is gone, so it writes nothing again, and the row is not held. An
+ *  untick stays. */
+export const ticksUsed = (own: Picks['own'], keys: readonly string[]): Picks['own'] =>
+  new Map([...own].map(([k, on]) => [k, on && keys.includes(k) ? null : on]));
+/** #6788: a new clear of the list holds every row again, one whose tick was used included. */
+export const cleared = (p: Picks): Picks => ({ ...p, cleared: true, own: new Map([...p.own].filter(([, on]) => on !== null)) });
 /** After a run: the ticks it carried out are used up, so none writes the same row again. Every untick stays, and so does the
  *  tick of a row the run never reached or that failed. */
 export const picksAfter = (p: Picks, done: readonly string[]): Picks =>
-  ({ ...p, own: new Map([...p.own].filter(([k, on]) => !on || !done.includes(k))), kept: new Map([...p.kept].filter(([k]) => !done.includes(k))) });
+  ({ ...p, own: ticksUsed(p.own, done), kept: new Map([...p.kept].filter(([k]) => !done.includes(k))) });
 /** The ticks a reading of the file draws: its defaults (`defaultTicks`) under the person's choices, over the sets it lists. A set
  *  it doesn't list with a checkbox is one a hand-edit choice alone puts in (a Kept edits row), so one the person took out has none. */
 export const ticksWith = (d: Ticks, p: Picks, sets: readonly string[]): Ticks => {
