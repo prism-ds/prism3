@@ -75,7 +75,7 @@ import { facade } from './host-facade';
 import { docSections, partName, type DocSection, type DocSectionId, type ComponentDef, componentDefs, CANVAS_FURNITURE } from '@prism3/engine/components';
 import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet, REGULAR, SEMIBOLD, solid } from './file-components';
-import { fontLoader, tailFinder } from './host-lookups';
+import { boundable, fontLoader, tailFinder } from './host-lookups';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
 import { readUpdatesOff } from './updates-off';
@@ -740,7 +740,8 @@ export const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ mo
   const pin = new Map<string, { collection: unknown; modeId: string }>();
   const vars = api.variables;
   if (!vars?.getLocalVariableCollectionsAsync) return { modes: [], pin };
-  const ground = byTail(await vars.getLocalVariablesAsync(), 'color/background/primary');
+  // An added brand's own colors are hidden and in a collection of their own, which has none of these modes (#6523).
+  const ground = byTail(boundable(await vars.getLocalVariablesAsync()), 'color/background/primary');
   const cols = await vars.getLocalVariableCollectionsAsync();
   const col = cols.find((c) => c.id === ground?.variableCollectionId);
   if (!col) return { modes: [], pin };
@@ -1362,7 +1363,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
-  const variableAt = tailFinder(vars);
+  const variableAt = tailFinder(boundable(vars));
   const loadFont = fontLoader(api);
   /** Each mode's stage ground (#5242): the Specimen block's stage color in that mode, as the file resolves it. */
   const grounds = new Map([...pin].flatMap(([m, { modeId }]) => { const g = groundIn(vars, BLOCK_COLORS.stage, modeId, variableAt); return g ? [[m, g] as const] : []; }));

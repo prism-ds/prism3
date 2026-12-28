@@ -8,6 +8,12 @@
  *
  * Mutations, each failing the line named:
  *   leave out `note(overview, W.changed, …)`                    → `words/<def>`, every component
+ *   draw no States where the set has no property for them       → `words/checkbox-row`, `radio-row`, `switch-row`
+ *   list only the properties the set carries, or leave out one with a single value, or when it is chosen → `words/…`
+ *   leave out the parts that go on and off, or the slots         → `rows/a part that goes on and off`
+ *   leave a size's height out, or a row's empty value unwritten  → `sizes/each caption`, `rows/one with no value`
+ *   show nothing where a property was renamed                    → `renamed/…`
+ *   read an added brand's hidden colors as the roles             → `two brands/…`
  *   cut Avoid when to two sentences                             → `words/…`
  *   leave the stage's mode pin out                              → `draw/Light and Dark`
  *   fill a sheet white                                          → `draw/the brand's page`
@@ -22,7 +28,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
-import { wholeFile, type DocsHost } from './docs-shim';
+import { themedFile, wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from './src/doc-block';
 import { codeRuns, drawDocPanel, leadsPanel, linkLine, panelModes, planDocPanel, wholeDraw } from './src/doc-panel';
@@ -47,18 +53,57 @@ const texts = (n: Any): string[] => layers(n).filter((x) => x.type === 'TEXT').m
 const leads = componentDefs.filter((d) => leadsPanel(d.id));
 
 // ── what they say ──
-/** Every sentence of an example-free panel block, as the panel writes it. */
-const panelWords = (id: string): string[] => {
-  const p = planDocPanel(def(id), { modes: ['light', 'dark'], names });
-  return [p.title, p.lede, ...(p.family ?? []).flatMap((f) => [f.name, f.note ?? '']), ...p.changed.map((l) => l.replace('Last changed in ', '')),
-    // Its drawing's own labels, the chips and the captions have examples in their place.
-    ...p.sections.filter((s) => s.id !== 'styles' && s.id !== 'theming').flatMap((s) => s.blocks).flatMap((b) => (
-      b.type === 'Paragraph' ? [b.text.replace(/^In RTL: ./, '').replace("Don't items", 'Don’t items')] : b.type === 'Field' ? [b.text] : b.type === 'Do-Dont' ? [...b.do, ...b.dont] : b.type === 'Links' ? b.items.map(linkLine) : []))].filter(Boolean);
+/**
+ * EVERY WORD AND EVERY CHIP OF TODAY'S PANEL, block by block, held against the place on the sheets that has it. Nothing is passed over:
+ * a kind of block this doesn't know stops the suite, and what the sheets leave out on purpose is typed in `LEFT_OUT`.
+ */
+const LEFT_OUT = ['Every variant is in the set to the left.'];   // where the set was, which the sheets are now under
+/** The panel's own titles, by what the sheets call them. */
+const TITLED: Record<string, string> = { Purpose: 'About', 'Use when': 'When to use', 'Avoid when': 'When not to use' };
+/** A chip as a sheet says it: a yes or no value reads as on and off. */
+const chip = (c: string): string => ({ True: 'on', False: 'off' } as Record<string, string>)[c] ?? c.toLowerCase();
+const flat = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const missingFrom = (id: string): string[] => {
+  const p = planDocPanel(def(id), { modes: ['light', 'dark'], names }), u = planUsage(def(id), { modes: ['light', 'dark'], names });
+  const sections = u.sheets.flatMap((s) => s.sections), rowsOf = (x: string) => sections.find((s) => s.id === x)?.rows ?? [], out: string[] = [];
+  const all = u.sheets.flatMap((s) => [u.title, u.lede, ...s.notes.flatMap((n) => [n.title, n.text.join(' ')]), ...s.sections.flatMap((x) => [x.line, ...(x.doDont ? [...x.doDont.do, ...x.doDont.dont] : []), ...x.rows.flatMap((r) => [r.name, r.text ?? '', ...(r.links ?? []).map((l) => l.name)])])]);
+  const said = (w: string): void => { if (w && !LEFT_OUT.includes(w) && !all.some((x) => x.includes(w))) out.push(w); };
+  /** A property's values, as its row lists them, and the rest of what the row says. */
+  const property = (axis: string): { values: string[]; rest: string } | undefined => { const t = rowsOf('properties').find((r) => flat(r.name) === flat(axis))?.text; if (t === undefined) return undefined; const at = t.indexOf('.'); return { values: t.slice(0, at).split(' · '), rest: t.slice(at + 1) }; };
+  const bare = (v: string): string => v.replace(/ \(default\)$|, the only one$/, '');
+  [p.title, p.lede, ...(p.family ?? []).flatMap((f) => [f.name, f.note ?? '']), ...p.changed.map((l) => l.replace('Last changed in ', ''))].forEach(said);
+  for (const s of p.sections) for (const b of s.blocks) switch (b.type) {
+    case 'Paragraph': if (b.text.startsWith('In RTL: ')) { said('Right to left'); said(b.text.slice(9)); } else said(b.text.replace("Don't items", 'Don’t items')); break;
+    case 'Field': said(TITLED[b.label] ?? b.label); said(b.text); break;
+    case 'Do-Dont': [...b.do, ...b.dont].forEach(said); break;
+    case 'Links': said(b.label); b.items.map(linkLine).forEach(said); break;
+    case 'Chips': {
+      const x = b.label === 'States' ? sections.find((q) => q.id === 'states') : undefined, row = b.label === 'States' ? undefined : property(b.label);
+      // A state has an example, a place in the States row, or is said to be in code only.
+      const has = x ? [...(x.stages ?? []).flatMap((g) => g.examples.map((e) => e.caption)), ...x.rows.flatMap((r) => (r.text ?? '').split(' · ')), ...(x.line.endsWith(' in code only.') ? x.line.replace(/ exists? in code only\.$/, '').toLowerCase().split(/, | and /) : [])] : row?.values.map(bare) ?? [];
+      for (const c of b.chips) if (!has.includes(chip(c))) out.push(`${b.label}: ${c}`);
+      if (b.note && !row?.rest.includes(b.note)) out.push(`${b.label}: ${b.note}`);
+      break;
+    }
+    case 'Specimen': {
+      // The default, named by each of its values; or one mode's example.
+      const on = b.caption?.replace('Shown on the default member: ', '');
+      if (b.mode) { if (!sections.find((q) => q.id === 'glance')?.stages?.some((g) => g.mode === b.mode && g.examples.length)) out.push(`${b.mode} example`); }
+      else if (on) for (const pair of on.split(', ')) {
+        const [axis, value] = [pair.slice(0, pair.lastIndexOf(' ')), chip(pair.slice(pair.lastIndexOf(' ') + 1)).replace(/-/g, ' ')], row = property(axis), v = value === 'true' ? 'on' : value === 'false' ? 'off' : value;
+        if (!row?.values.some((x) => bare(x) === v && (x !== v || v === 'default'))) out.push(`default ${pair}`);
+      }
+      break;
+    }
+    default: throw new Error(`${id}: a ${b.type} block, which this comparison doesn't read`);
+  }
+  return out;
 };
-const planWords = (p: UsagePlan): string => p.sheets.flatMap((s) => [p.title, p.lede, ...s.notes.map((n) => n.text.join(' ')), ...s.sections.flatMap((x) => [x.line, ...(x.doDont ? [...x.doDont.do, ...x.doDont.dont] : []), ...x.rows.flatMap((r) => [r.name, r.text ?? '', ...(r.links ?? []).map((l) => l.name)])])]).join('\n');
-for (const d of leads) {
-  const p = planUsage(d, { modes: ['light', 'dark'], names }), all = planWords(p);
-  is(panelWords(d.id).filter((w) => !all.includes(w)), [], `words/${d.id}: every word its panel holds is on a sheet`);
+is(componentDefs.length, 77, 'words/every component is asked');
+for (const d of componentDefs) {
+  // One with no panel of its own is on its family's, whose lead is asked.
+  if (leads.includes(d)) is(missingFrom(d.id), [], `words/${d.id}: every word and chip its panel holds is on a sheet`);
+  else ok(!leadsPanel(d.id), `words/${d.id}: no panel of its own today`);
 }
 {
   const p = planUsage(def('button'), { modes: ['light', 'dark'], names, rtl: (id) => id === 'button' });
@@ -69,11 +114,21 @@ for (const d of leads) {
   ok(p.sheets[1].notes[1].text.includes('Use `rtl/button` on right-to-left pages.'), 'plan/right to left: the set to use is named where the brand has one');
   const glance = p.sheets[0].sections[0];
   is(glance.stages!.map((s) => [s.mode ?? 'inverse', s.examples.map((e) => e.caption)]), [['light', ['filled, light', 'outline, light', 'text, light']], ['dark', ['filled, dark', 'outline, dark', 'text, dark']], ['inverse', ['filled, inverse', 'outline, inverse', 'text, inverse']]], 'plan/At a glance: each appearance in Light, in Dark and on the inverse surface');
-  is(p.sheets[0].sections[4].rows.find((r) => r.name === 'size')?.text, 'small · medium (default) · large', 'plan/a size row runs small to large, with the default marked');
+  is(p.sheets[0].sections[4].rows.find((r) => r.name === 'size')?.text, 'small · medium (default) · large. Chosen once, when placed.', 'plan/a size row runs small to large, with the default marked');
   is(p.sheets[0].sections[3].line, 'Inactive exists in code only.', 'plan/States: the one no variant shows is said to be in code only');
   ok(planUsage(def('button'), { modes: [], names }).sheets[0].sections[0].stages!.length === 2, 'plan/a file with no color modes has one plain stage and the inverse one');
   ok(p.hash !== planUsage(def('button'), { modes: ['light'], names }).hash, 'plan/its hash moves with what it says');
-  is(planUsage(def('divider'), { names }).sheets[0].sections.find((x) => x.id === 'properties')!.rows.find((r) => r.name === 'labeled')?.text, 'off (default) · on', 'plan/a yes or no value reads as on and off');
+  is(planUsage(def('divider'), { names }).sheets[0].sections.find((x) => x.id === 'properties')!.rows.find((r) => r.name === 'labeled')?.text, 'off (default) · on. Chosen once, when placed.', 'plan/a yes or no value reads as on and off');
+}
+
+{
+  // The property rows, typed by hand from three components' definitions.
+  const rows = (id: string): Record<string, string | undefined> => Object.fromEntries(planUsage(def(id), { names }).sheets[0].sections.find((x) => x.id === 'properties')!.rows.map((r) => [r.name, r.text]));
+  is([rows('button').width, rows('text-field').style, rows('popover').placement], ['auto (default) · full. Not a property in Figma. Chosen once, when placed.', 'outline, the only one. Not a property in Figma. Chosen once, when placed.', 'bottom, the only one. Chosen once, when placed.'], 'rows/a property the set lacks, and one with a single value, are listed and say so');
+  is(rows('button').surface, 'default · inverse. Chosen once, when placed.', 'rows/a value named default isn’t marked twice');
+  is([rows('button')['leading icon'], rows('popover').header, rows('popover').footer, rows('text-field').message], ['off (default) · on, and another component can take its place', 'off · on (default)', 'off (default) · on', 'off (default) · on'], 'rows/a part that goes on and off, with its default, and a slot whose component can be swapped');
+  const states = planUsage(def('switch-row'), { names }).sheets[0].sections.find((x) => x.id === 'states');
+  is([states?.line, states?.rows, states?.stages], ['Not a property in Figma.', [{ name: 'States', text: 'rest · hover · pressed · pending · focus visible · disabled · read only' }], undefined], 'rows/a set with no state property names its states in words');
 }
 
 // ── how they're drawn ──
@@ -130,6 +185,43 @@ const colorOf = (n: Any, h = F.host): string | undefined => h.vars.find((v) => v
   set.remove(); whole.remove(); f.remove();
 }
 {
+  // A size's caption says how tall it is, and a row with no value shows none, never the part's sample word.
+  const set = setInDocs(F.host, F.page, 'button', F.brand), plan = planUsage(def('button'), { modes, names });
+  for (const m of set.children) m._own.height = { small: 31.6, medium: 40, large: 52 }[/size=(\w+)/.exec(m.name)![1]];
+  const props = plan.sheets[0].sections.find((x) => x.id === 'properties')!; props.rows[0] = { name: 'Nothing said', text: '' };
+  const f = (await drawUsage(F.host.api, F.parts, set, plan, ctx())).frame as Any, named = (n: string): Any => f.findAll((x: Any) => x.name === n)[0];
+  is(named('Sizes').findAll((n: Any) => n.name === 'Caption').map((n: Any) => n.characters), ['small · 32', 'medium · 40 · default', 'large · 52'], 'sizes/each caption says its height, and which is the default');
+  const rowTexts = named('Properties').findAll((n: Any) => n.type === 'INSTANCE' && texts(n).includes('Nothing said'))[0];
+  is(texts(rowTexts).filter((t) => t !== 'Nothing said' && t.trim()), [], 'rows/one with no value shows none');
+  set.remove(); f.remove();
+}
+{
+  // Renamed by hand in the set: a property, then one value. The stages stay, and what couldn't be shown is named.
+  const drawn = async (from: RegExp, to: string): Promise<{ captions: string[][]; misses: string[] }> => {
+    const set = setInDocs(F.host, F.page, 'button', F.brand);
+    for (const m of set.children) m._own.name = m.name.replace(from, to);
+    const d = await drawUsage(F.host.api, F.parts, set, planUsage(def('button'), { modes, names }), ctx()), f = d.frame as Any;
+    const glance = f.findAll((n: Any) => n.name === 'At a glance')[0];
+    const captions = glance ? glance.findAll((n: Any) => n.name === 'Stage').map((x: Any) => x.findAll((n: Any) => n.name === 'Caption').map((n: Any) => n.characters)) : [];
+    set.remove(); f.remove();
+    return { captions, misses: d.misses };
+  };
+  is(await drawn(/appearance=/, 'look='), { captions: [['light'], ['dark'], ['inverse']], misses: ['the set has no appearance property'] }, 'renamed/a property: the default in each mode, and the property is named');
+  is(await drawn(/appearance=outline/, 'appearance=line'), { captions: [['filled, light', 'text, light'], ['filled, dark', 'text, dark'], ['filled, inverse', 'text, inverse']], misses: ['the set has no variant with appearance outline', 'the set has no variant with surface inverse, appearance outline'] }, 'renamed/a value: the others stay, and it is named');
+}
+{
+  // A file with an added brand holds each role again, hidden (#6523): both modes are found, and the dark ground is the role's own.
+const two = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).prism3, host = await themedFile(two), page = host.page('Buttons'), parts = host.page('↳ File Components');
+  host.current = page;
+  await ensureDocsParts(host.api, parts, PARTS);
+  const m = await panelModes(host.api), set = setInDocs(host, page, 'sign-in-button', two);
+  ok(host.vars.some((v) => (v as Any).hiddenFromPublishing && /\/brand\/.*color\/foreground\/primary$/.test(v.name)), 'two brands/the file holds the hidden role');
+  is(m.modes, ['light', 'dark'], 'two brands/Light and Dark are both found');
+  const d = await drawUsage(host.api, parts, set, planUsage(def('sign-in-button'), { modes: m.modes, names }), { modes: m.pin, links: {}, brand: null }), f = d.frame as Any;
+  const on = (i: number): string[] => f.findAll((n: Any) => n.name === 'Stage')[i].findAll((n: Any) => n.name === 'Caption').map((n: Any) => n.characters);
+  is([on(0)[0], on(1)[0]], ['apple, light', 'apple, dark · White'], 'two brands/a black button gives way to the white one on the dark stage, and not on the light one');
+}
+{
   // A provider's black button on the dark stage (#5242).
   const set = setInDocs(F.host, F.page, 'sign-in-button', F.brand), d = await drawUsage(F.host.api, F.parts, set, planUsage(def('sign-in-button'), { modes, names }), ctx()), f = d.frame as Any;
   const dark = f.findAll((n: Any) => n.name === 'Stage')[1], one = dark.children[0];
@@ -169,22 +261,27 @@ const colorOf = (n: Any, h = F.host): string | undefined => h.vars.find((v) => v
   for (const id of DOC_BLOCK_DEFS) setInDocs(O.host, lib, id, O.brand);
   await ensureDocBlock(O.host.api, O.parts);
   O.host.current = O.page;
-  const sum = { sheets: [0, 0], panel: [0, 0] }, over: string[] = [], missed: string[] = [];
+  const sum = { sheets: [0, 0, 0], panel: [0, 0, 0] }, over: string[] = [], heavy: string[] = [], missed: string[] = [];
   for (const x of leads) {
-    const s = setInDocs(F.host, F.page, x.id, F.brand), a = F.host.writes + F.host.reads, d = await drawUsage(F.host.api, F.parts, s, planUsage(x, { modes, names }), ctx());
+    const s = setInDocs(F.host, F.page, x.id, F.brand), a = F.host.writes + F.host.reads, w0 = F.host.writes, d = await drawUsage(F.host.api, F.parts, s, planUsage(x, { modes, names }), ctx());
     await d.mark();
-    const calls = F.host.writes + F.host.reads - a, n = layers(d.frame).length;
+    const calls = F.host.writes + F.host.reads - a, writes = F.host.writes - w0, n = layers(d.frame).length;
     if (d.misses.length) missed.push(`${x.id}: ${d.misses.join('; ')}`);
     s.remove(); (d.frame as Any).remove();
-    const t = setInDocs(O.host, O.page, x.id, O.brand), b = O.host.writes + O.host.reads;
+    const t = setInDocs(O.host, O.page, x.id, O.brand), b = O.host.writes + O.host.reads, w1 = O.host.writes;
     await drawDocPanel(O.host.api, t, x, { names });
-    const was = O.host.writes + O.host.reads - b, panel = O.page.children.find((k: Any) => k.name.endsWith(' usage')), pn = layers(panel).length;
+    const was = O.host.writes + O.host.reads - b, wrote = O.host.writes - w1, panel = O.page.children.find((k: Any) => k.name.endsWith(' usage')), pn = layers(panel).length;
     panel.remove(); t.remove();
     if (n > pn || calls > was) over.push(`${x.id}: ${n} layers and ${calls} calls, over ${pn} and ${was}`);
-    sum.sheets[0] += n; sum.sheets[1] += calls; sum.panel[0] += pn; sum.panel[1] += was;
+    if (writes > wrote * 1.65) heavy.push(`${x.id}: ${writes} writes, over ${wrote}`);
+    sum.sheets[0] += n; sum.sheets[1] += calls; sum.sheets[2] += writes; sum.panel[0] += pn; sum.panel[1] += was; sum.panel[2] += wrote;
   }
   is(missed, [], `every/all ${leads.length} components draw with nothing missed`);
   is(over, [], 'cost/no component’s sheets take more layers or more calls to Figma than its panel');
+  // Reads outnumber writes about fifteen to one, so writes are held apart. The ceilings are typed: most components make more than their
+  // panel, Icon button the most more, at 1.6 times.
+  is(heavy, [], 'cost/no component writes more than 1.65 times what its panel did');
+  ok(sum.sheets[2] <= 56000, `cost/all of them together write at most 56,000 times (${sum.sheets[2]}; the panels, ${sum.panel[2]})`);
   console.log(`    ${leads.length} components: sheets ${sum.sheets[0]} layers, ${sum.sheets[1]} calls; panels ${sum.panel[0]} layers, ${sum.panel[1]} calls`);
 }
 

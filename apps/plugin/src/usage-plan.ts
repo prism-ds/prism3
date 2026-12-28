@@ -48,6 +48,9 @@ export const USAGE_WORDS = {
   sizesLine: 'Chosen once, when placed.',
   statesLine: (codeOnly: readonly string[]): string => (codeOnly.length ? `${cap(listed(codeOnly))} ${codeOnly.length > 1 ? 'exist' : 'exists'} in code only.` : 'How it looks as it is used.'),
   propertiesLine: 'What an instance can change.',
+  noProperty: 'Not a property in Figma.',
+  only: ', the only one',
+  runtime: 'Changes while in use.', placed: 'Chosen once, when placed.',
   linksLine: 'Each name links to its set.',
   accessibilityLine: 'What the built component has to do.',
   contentLine: 'The words inside it.',
@@ -65,7 +68,7 @@ export interface UsageNote { title: string; text: string[]; /** Each text is a p
 /** One example: the axis values it has, by the names the set's variants carry, and its caption. `size`: its height goes in the caption. */
 export interface UsageExample { where: Record<string, string>; caption: string; size?: true; default?: true }
 /** A stage of examples: pinned to a mode, or the inverse one. */
-export interface UsageStage { mode?: string; inverse?: true; examples: UsageExample[] }
+export interface UsageStage { mode?: string; inverse?: true; examples: UsageExample[]; /** Shown where the set has none of them. */ otherwise?: UsageExample }
 /** A row: its name, linked to a def's set where it names one, and its text, or a line of names each linked to theirs. */
 export interface UsageRow { name: string; def?: string; text?: string; links?: LinkItem[] }
 export interface UsageSection { id: string; title: string; line: string; stages?: UsageStage[]; marks?: AnatomyMark[]; doDont?: { do: string[]; dont: string[] }; rows: UsageRow[] }
@@ -79,14 +82,20 @@ const NOT_THE_LOOK = ['size', 'surface', 'width', 'inset'];
 const SIZE_ORDER = ['x-small', 'small', 'medium', 'large', 'x-large'];
 const inOrder = (values: readonly string[]): string[] => [...values].sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b));
 
+type DocAxis = Extract<DocSection, { id: 'styles' }>['axes'][number];
 type Figma = NonNullable<ComponentDef['figmaProperties']>;
 const axesOf = (def: ComponentDef): { name: string; shown: string; values: readonly string[] }[] =>
   (def.figmaProperties?.variantAxes ?? []).map((name) => ({ name, shown: (def.figmaProperties?.variantAxisNames as Record<string, string> | undefined)?.[name] ?? name, values: (def.variants as Record<string, readonly string[]>)[name] ?? [] }));
 
 /** What an instance can change, as the properties panel lists it. */
-const propertyRows = (def: ComponentDef): UsageRow[] => {
-  const f = def.figmaProperties as Figma | undefined;
-  if (!f) return [];
+const propertyRows = (def: ComponentDef, documented: readonly DocAxis[]): UsageRow[] => {
+  const f = (def.figmaProperties ?? {}) as Partial<Figma>;
+  /** A property's values, the first its default, and when it is chosen. `has`: the set carries it. */
+  const axis = (id: string, shown: string, values: readonly string[], has: boolean): UsageRow => {
+    const all = (id === 'size' ? inOrder(values) : values).map((v) => `${words(v)}${v === values[0] && values.length > 1 && words(v) !== 'default' ? USAGE_WORDS.default : ''}`).join(' · ');
+    const kind = documented.find((a) => a.axis === id)?.kind;
+    return { name: shown, text: `${all}${values.length > 1 ? '' : USAGE_WORDS.only}.${has ? '' : ` ${USAGE_WORDS.noProperty}`}${kind ? ` ${kind === 'runtime' ? USAGE_WORDS.runtime : USAGE_WORDS.placed}` : ''}` };
+  };
   const name = (key: string, shown?: string): string => (shown ?? words(key)).replace(/^↳\s*/, '');
   const swaps = Object.entries(f.swaps ?? {}).map(([key, s]) => ({ key, part: typeof s === 'string' ? s : s.part, shown: typeof s === 'string' ? undefined : s.figmaName }));
   const swapped = new Set<string>();
@@ -97,7 +106,9 @@ const propertyRows = (def: ComponentDef): UsageRow[] => {
   };
   return [
     ...Object.entries(f.texts ?? {}).map(([k, t]): UsageRow => ({ name: name(k, t.figmaName), text: USAGE_WORDS.text(t.default) })),
-    ...axesOf(def).filter((a) => a.values.length > 1).map((a): UsageRow => ({ name: a.shown, text: (a.name === 'size' ? inOrder(a.values) : a.values).map((v) => `${words(v)}${v === a.values[0] ? USAGE_WORDS.default : ''}`).join(' · ') })),
+    // Every one the docs have, so none is lost where the set doesn't carry it (Button's width, a field's style).
+    ...axesOf(def).filter((a) => a.values.length).map((a) => axis(a.name, a.shown, a.values, true)),
+    ...documented.filter((a) => !(f.variantAxes ?? []).includes(a.axis)).map((a) => axis(a.axis, words(a.axis), a.values, false)),
     ...(f.slotAxes ?? []).map((s): UsageRow => ({ name: name(s.name, s.figmaName), text: onOff([s.part], false) })),
     ...Object.entries(f.booleans ?? {}).map(([k, b]): UsageRow => { const o = typeof b === 'string' ? { part: b } : b; return { name: name(k, 'figmaName' in o ? o.figmaName : undefined), text: onOff(typeof o.part === 'string' ? [o.part] : o.part, !('default' in o) || o.default !== false) }; }),
     ...swaps.filter((s) => !swapped.has(s.key)).map((s): UsageRow => ({ name: name(s.key, s.shown), text: USAGE_WORDS.swap })),
@@ -134,8 +145,8 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   const inverse = axes.some((a) => a.name === 'surface' && a.values.includes('inverse'));
   const examples = (extra: Record<string, string>, caption: (v: string) => string): UsageExample[] => (look ? look.values.map((v) => ({ where: { ...extra, [look.shown]: v }, caption: caption(words(v)) })) : [{ where: extra, caption: caption('default') }]);
   section(overview, { id: 'glance', title: W.glance, line: W.glanceLine(look && words(look.shown), modes, inverse), rows: [], stages: [
-    ...(modes.length ? modes.map((mode): UsageStage => ({ mode, examples: examples({}, (v) => `${v}, ${mode}`) })) : [{ examples: examples({}, (v) => v) }]),
-    ...(inverse ? [{ inverse: true as const, examples: examples({ surface: 'inverse' }, (v) => `${v}, inverse`) }] : []),
+    ...(modes.length ? modes.map((mode): UsageStage => ({ mode, examples: examples({}, (v) => `${v}, ${mode}`), otherwise: { where: {}, caption: mode } })) : [{ examples: examples({}, (v) => v), otherwise: { where: {}, caption: 'default' } }]),
+    ...(inverse ? [{ inverse: true as const, examples: examples({ surface: 'inverse' }, (v) => `${v}, inverse`), otherwise: { where: { surface: 'inverse' }, caption: 'inverse' } }] : []),
   ] });
 
   const a = of('anatomy');
@@ -150,7 +161,9 @@ export const planUsage = (def: ComponentDef, ctx: { modes?: readonly string[]; n
   if (size) section(overview, { id: 'sizes', title: W.sizes, line: W.sizesLine, rows: [], stages: [{ examples: inOrder(size.values).map((v) => ({ where: { [size.shown]: v }, caption: words(v), size: true as const, ...(v === size.values[0] ? { default: true as const } : {}) })) }] });
   const states = def.figmaProperties?.stateAxis;
   if (states && states.values.length > 1) section(overview, { id: 'states', title: W.states, line: W.statesLine(def.states.filter((s) => !states.values.includes(s)).map(words)), rows: [], stages: [{ examples: states.values.map((v) => ({ where: { [states.name]: v }, caption: words(v) })) }] });
-  section(overview, { id: 'properties', title: W.properties, line: W.propertiesLine, rows: propertyRows(def) });
+  // A set with no property for them, a row that shows what its control does, still names them.
+  else if (def.states.length) section(overview, { id: 'states', title: W.states, line: W.noProperty, rows: [{ name: W.states, text: def.states.map(words).join(' · ') }] });
+  section(overview, { id: 'properties', title: W.properties, line: W.propertiesLine, rows: propertyRows(def, of('styles')?.axes ?? []) });
   if (others.length) section(overview, { id: 'family', title: W.family, line: W.linksLine, rows: [def, ...others].map((d) => ({ name: nameInFamily(name(d.id), fam!.page), def: d.id, text: d === def ? W.itself : firstSentences(d.summary, 1) })) });
   const r = of('related');
   if (r) {
