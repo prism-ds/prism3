@@ -154,6 +154,12 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   }
   // #3308: the owner's first run, once the sets step's problems no longer stop it: every step ran, and the line is a
   // warning that names the sets step's own words. Literal. (mutation: `failed` counting a `warn` step → `verdict/warn`)
+  // #6801 (review of #6816): a set that only got its usage sheet is not counted as updated, in the line or the toast.
+  // Mutation: the sheet-only sets counted as written → `#6801 strip`.
+  const sheets = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ usage drawn for 2 components', sets: 2, usage: 2 }, { step: 'guides', ok: true, headline: '✓' }], steps: ['update', 'guides'], stopped: false, run: startStripRun(T0), now: T0 + 14_000, nameOf, docs: true });
+  ok(JSON.stringify([sheets.what, sheets.say]) === JSON.stringify(['Docs drawn', 'Docs drawn · 0:14']), `#6801 strip: sheets alone are not sets updated (${JSON.stringify([sheets.what, sheets.say])})`);
+  const short = stripVerdict({ results: [{ step: 'update', ok: false, warn: true, headline: '⚠ 1 to draw', sets: 2, usage: 1, missed: ['usage'] }, { step: 'guides', ok: true, headline: '✓' }], steps: ['update', 'guides'], stopped: false, run: startStripRun(T0), now: T0 + 14_000, nameOf, docs: true });
+  ok(JSON.stringify([short.tone, short.what, short.n, short.say]) === JSON.stringify(['warn', 'Some docs weren’t drawn', '1 drawn, 1 failed, 0 not run', 'Some docs weren’t drawn · 0:14']), `#6801 strip missed: a sheet not drawn is never said as drawn (${JSON.stringify([short.tone, short.what, short.n, short.say])})`);
   const warned = stripVerdict({ results: [{ step: 'setup', ok: true, headline: '✓ file set up' }, { step: 'theme', ok: true, headline: '✓ applied' },
     { step: 'sets', ok: false, headline: '⚠ Built 9 sets · 5 with problems', warn: true }, { step: 'guides', ok: true, headline: '✓ drawn' }],
   steps: ['setup', 'theme', 'sets', 'guides'], stopped: false, run: startStripRun(T0), now: T0 + 95_000, nameOf });

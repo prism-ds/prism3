@@ -31,6 +31,14 @@ export const DOCS_ROW_COPY = {
   unknown: (what: string): string => `${what} not checked yet. Check them in Updates.`,
   off: (what: string, n: number): string => `${what} left as ${n === 1 ? 'it is' : 'they are'}: updates are off`,
   failed: (what: string, n: number, why: string): string => `Couldn’t draw ${what}: ${why}${n > 1 ? ', and more' : ''}`,
+  /** #4882 (Q-DX7 A), DRAFT: after a failure, what stayed; and a row the last run didn't get to. */
+  stayed: (n: number): string => `The ${n === 1 ? 'one drawn stays' : `${n} drawn stay`}.`,
+  notRunPerson: 'Not run: you stopped the last run.',
+  notRunAfter: (row: string): string => `Not run: the last run stopped at ${row}.`,
+  retry: 'Try again',
+  retryName: (row: string): string => `Try again: ${row}`,
+  lastRun: (drawn: number, failed: number, notRun: number): string => `Last run: ${drawn} drawn, ${failed} failed, ${notRun} not run.`,
+  stopped: (row: string, drawn: number, failed: number, notRun: number): string => `Stopped at ${row}: ${drawn} drawn, ${failed} failed, ${notRun} not run.`,
   failedRun: (why: string): string => `The last run ended before it drew any: ${why}`,
   why: {
     values: 'token values changed', tokens: 'tokens were added or removed', names: 'a token was renamed', look: 'Prism3 draws them differently now',
@@ -54,8 +62,18 @@ export const DOCS_FOOT_COPY = {
   theme: 'Your theme changes aren’t in this file yet, so sheets are drawn from the theme it has. Apply them in Updates.',
 } as const;
 
-/** One line of a row: `due` asks for a run, `bad` says one failed, `none` is only information. */
-export type DocsLine = { readonly tone: 'ok' | 'due' | 'bad' | 'none'; readonly text: string };
+/** One line of a row: `due` asks for a run, `bad` says one failed, `none` is only information. `retry`: the line offers
+ *  Try again, the foot's own Update file. */
+export type DocsLine = { readonly tone: 'ok' | 'due' | 'bad' | 'none'; readonly text: string; readonly retry?: true };
+
+/** #4882 (Q-DX7 A): how Docs' last Update file went, when it ended short: the row it ended at, its rows drawn, failed and not
+ *  run, why each failed row did (the run's own words, for a failure the host keeps no item of), and the rows it never ran. */
+export type DocsLast = { readonly by: 'person' | 'failure'; readonly at: DocsOutput; readonly drawn: number; readonly failed: number; readonly notRun: number;
+  readonly why: Readonly<Partial<Record<DocsOutput, string>>>; readonly skipped: readonly DocsOutput[];
+  /** The rows it was to draw and didn't; `through`: it went on past every one, so it stopped at none (#6801). */
+  readonly missed: readonly DocsOutput[]; readonly through?: true };
+/** What a row still owes a run; a usage sheet that waits for its component is Updates' to draw. */
+const owedOf = (r: DocsRow): number => r.toDraw.length + r.stale.filter((s) => !r.waits?.includes(s.id)).length;
 
 /** Each table's sheet, by table key: its group, or itself when it stands alone. */
 export type SheetOf = (table: string) => string;
@@ -113,13 +131,23 @@ const whyOf = (stale: DocsRow['stale']): string => {
 };
 
 /** A row's lines, in the order they matter: what failed, what is due, then what stands. `r` is already in sheets for the style guides. */
-export const docsLines = (o: DocsOutput, r: DocsRow): DocsLine[] => {
+export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = null): DocsLine[] => {
   const c = DOCS_ROW_COPY, out: DocsLine[] = [], failed = (r.failed ?? []).filter((f) => f.id !== undefined), run = (r.failed ?? []).find((f) => f.id === undefined);
   const said = new Set(failed.map((f) => f.id));
-  if (failed.length) out.push({ tone: 'bad', text: c.failed(o === 'cover' ? 'the cover' : count(o, failed.length), new Set(failed.map((f) => f.reason)).size, failed[0].reason) });
-  if (run) out.push({ tone: 'bad', text: c.failedRun(run.reason) });
+  const stays = r.drawn.length && o !== 'cover' ? ` ${c.stayed(r.drawn.length)}` : '';
+  const sentence = (s: string): string => (/[.!?]$/u.test(s) ? s : `${s}.`);
+  // The approved design's count: how many of the row's it couldn't draw, when some are drawn.
+  const of = (n: number): string => (o === 'cover' ? 'the cover' : r.drawn.length ? `${n} of ${count(o, n + r.drawn.length)}` : count(o, n));
+  if (failed.length) out.push({ tone: 'bad', retry: true, text: `${sentence(c.failed(of(failed.length), new Set(failed.map((f) => f.reason)).size, failed[0].reason))}${stays}` });
+  if (run) out.push({ tone: 'bad', retry: true, text: `${sentence(c.failedRun(run.reason))}${stays}` });
+  // A step of the last run that failed with nothing the host kept: the run's own words. And a row it never got to.
+  const owed = owedOf(r);
+  const whole = !!run || (owed > 0 && !failed.length && !!last?.why[o]);
+  if (owed && !failed.length && !run && last?.why[o]) out.push({ tone: 'bad', retry: true, text: `${sentence(c.failed(of(owed), 1, last.why[o]!))}${stays}` });
+  if (owed && last?.skipped.includes(o)) out.push({ tone: 'none', retry: true, text: last.by === 'person' ? c.notRunPerson : c.notRunAfter(c.name[last.at]) });
   // An item that failed is said once, with its reason, not again as due.
-  const stale = r.stale.filter((s) => !said.has(s.id)), toDraw = r.toDraw.filter((id) => !said.has(id));
+  // A row that failed whole says so once: what it owes is what it couldn't draw.
+  const stale = whole ? [] : r.stale.filter((s) => !said.has(s.id)), toDraw = whole ? [] : r.toDraw.filter((id) => !said.has(id));
   if (stale.length) out.push({ tone: 'due', text: o === 'cover' ? c.coverStale(whyOf(stale)) : c.stale(count(o, stale.length), whyOf(stale)) });
   if (toDraw.length) out.push({ tone: 'due', text: c.toDraw(count(o, toDraw.length)) });
   if (r.drawn.length) out.push(r.choice === 'none' ? { tone: 'none', text: c.drawn(count(o, r.drawn.length)) } : { tone: 'ok', text: c.upToDate(count(o, r.drawn.length)) });
@@ -134,7 +162,7 @@ export const usageSheetsOf = (r: DocsRow | undefined): string[] => (r ? r.stale.
 
 /** The foot from the rows: which outputs Update file would draw, in the page's order, and the line beside it. Null: still reading. */
 export type DocsFoot = { readonly runs: readonly DocsOutput[]; readonly text: string; readonly waits: string | null; /** A file not set up: the button opens Updates, whose run sets it up. */ readonly opens?: true };
-export const docsFoot = (s: DocsState | null, setUp = true): DocsFoot => {
+export const docsFoot = (s: DocsState | null, setUp = true, last: DocsLast | null = null): DocsFoot => {
   const c = DOCS_FOOT_COPY;
   if (!setUp) return { runs: [], text: c.notSetUp, waits: null, opens: true };
   if (!s) return { runs: [], text: c.reading, waits: null };
@@ -143,7 +171,10 @@ export const docsFoot = (s: DocsState | null, setUp = true): DocsFoot => {
   const runs = order.filter((o) => owed(o) > 0);
   const quiet = order.every((o) => (s[o].choice ?? 'none') === 'none') ? c.none : n || order.some((o) => s[o].unknown?.length) ? c.nothing : c.current;
   const stale = s.guides.stale.length + s.specs.stale.length + s.cover.stale.length + usageSheetsOf(s.usage).length > 0;
-  return { runs, text: runs.length ? c.due(runs.map((o) => DOCS_ROW_COPY.name[o]), stale) : quiet, waits: n ? c.waits(n) : null };
+  // #4882 (Q-DX7 A): while a row the last run failed or never ran is still owed, the foot says how that run went.
+  const short = !!last && runs.some((o) => last.skipped.includes(o) || last.missed.includes(o));
+  const due = c.due(runs.map((o) => DOCS_ROW_COPY.name[o]), stale);
+  return { runs, text: short ? last!.through ? DOCS_ROW_COPY.lastRun(last!.drawn, last!.failed, last!.notRun) : DOCS_ROW_COPY.stopped(DOCS_ROW_COPY.name[last!.at], last!.drawn, last!.failed, last!.notRun) : runs.length ? due : quiet, waits: n ? c.waits(n) : null };
 };
 
 /**
@@ -155,3 +186,7 @@ export const docsFoot = (s: DocsState | null, setUp = true): DocsFoot => {
 export const offersRecommended = (s: DocsState | null, rec: { readonly cover: boolean | null; readonly usage: OutputChoice; readonly specs?: OutputChoice }, guides: GuidesChoice | null): boolean =>
   !!s && guides === 'none' && rec.cover !== true && rec.usage.choice === 'none' && (rec.specs?.choice ?? 'none') === 'none' &&
   (['guides', 'usage', 'specs', 'cover'] as const).every((o) => !s[o].drawn.length && !s[o].toDraw.length && !s[o].stale.length);
+
+/** #6801: what Docs' Update file is about to draw, row by row, for the list it shows while it reads the file. */
+export const docsDue = (s: DocsState | null): { readonly output: DocsOutput; readonly what: string }[] =>
+  (s ? (['guides', 'usage', 'specs', 'cover'] as const).flatMap((o) => { const n = owedOf(s[o]); return n ? [{ output: o, what: o === 'cover' ? '' : count(o, n) }] : []; }) : []);
