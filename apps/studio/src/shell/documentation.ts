@@ -214,14 +214,16 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
         li.dataset.tone = l.tone;
         const mark = glyph(TONE[l.tone]);
         mark.setAttribute('aria-hidden', 'true');
-        li.append(mark, h('span', undefined, l.text));
+        const words = h('div', 'p3-docs-linetext');
+        words.append(h('span', undefined, l.text));
+        li.append(mark, words);
         // #4882 (Q-DX7 A): Try again is the foot's own button, Update file, beside what it is about.
         if ('retry' in l && l.retry) {
           const again = hook(h('button', 'p3-btn p3-btn-ghost p3-docs-retry', DOCS_ROW_COPY.retry), `docs-${o}-retry`);
           again.type = 'button';
           again.setAttribute('aria-label', DOCS_ROW_COPY.retryName(DOCS_ROW_COPY.name[o]));
           again.onclick = () => lend.update.open();
-          li.append(again);
+          words.append(again);
         }
         return li;
       }));

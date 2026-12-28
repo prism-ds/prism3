@@ -35,7 +35,7 @@ is(docsLines('usage', row({ off: ['a'] })), [{ tone: 'none', text: '1 component 
 is(docsLines('specs', row({ drawn: ['a'], toDraw: ['b', 'c'], failed: [{ id: 'b', reason: '"Notes" is in the way' }] })),
   [{ tone: 'bad', retry: true, text: 'Couldn’t draw 1 of 2 components: "Notes" is in the way. The one drawn stays.' }, { tone: 'due', text: '1 component to draw' }, { tone: 'ok', text: '1 component up to date' }], 'failed: said once, with its reason, and the rest still due');
 is(docsLines('specs', row({ toDraw: ['b'], failed: [{ reason: 'the version could not be saved' }] })),
-  [{ tone: 'bad', retry: true, text: 'The last run ended before it drew any: the version could not be saved.' }, { tone: 'due', text: '1 component to draw' }], 'failed: a whole run');
+  [{ tone: 'bad', retry: true, text: 'The last run ended before it drew any: the version could not be saved.' }], 'failed: a whole run');
 is(docsLines('cover', row({ stale: [{ id: 'cover', why: ['version'] }] })), [{ tone: 'due', text: 'Out of date: it shows an earlier Prism3 version' }], 'cover: no count');
 is(docsLines('cover', row({ toDraw: ['cover'] })), [{ tone: 'due', text: 'Cover to draw' }], 'cover: to draw');
 
@@ -47,7 +47,7 @@ is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component']
 is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }], 'cover: under None it says nothing of Clean up, which does not offer it yet');
 // #4882 (Q-DX7 A): how the last run went, on a row that still owes something, and on none that doesn't.
 const last = { by: 'failure', at: 'guides', drawn: 1, failed: 1, notRun: 1, why: { guides: 'the page is locked' }, skipped: ['specs'] } as const;
-is(docsLines('guides', row({ drawn: ['a'], toDraw: ['b', 'c'] }), last), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 of 3 sheets: the page is locked. The one drawn stays.' }, { tone: 'due', text: '2 sheets to draw' }, { tone: 'ok', text: '1 sheet up to date' }], 'last: the run’s own reason, where the host kept none');
+is(docsLines('guides', row({ drawn: ['a'], toDraw: ['b', 'c'] }), last), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 of 3 sheets: the page is locked. The one drawn stays.' }, { tone: 'ok', text: '1 sheet up to date' }], 'last: the run’s own reason, where the host kept none');
 is(docsLines('specs', row({ toDraw: ['a'] }), last), [{ tone: 'none', retry: true, text: 'Not run: the last run stopped at Style guides.' }, { tone: 'due', text: '1 component to draw' }], 'last: a row never run says so');
 is(docsLines('specs', row({ drawn: ['a'] }), last), [{ tone: 'ok', text: '1 component up to date' }], 'last: a row that owes nothing says nothing of it');
 

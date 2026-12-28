@@ -137,10 +137,12 @@ export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = nul
   if (run) out.push({ tone: 'bad', retry: true, text: `${sentence(c.failedRun(run.reason))}${stays}` });
   // A step of the last run that failed with nothing the host kept: the run's own words. And a row it never got to.
   const owed = owedOf(r);
+  const whole = !!run || (owed > 0 && !failed.length && !!last?.why[o]);
   if (owed && !failed.length && !run && last?.why[o]) out.push({ tone: 'bad', retry: true, text: `${sentence(c.failed(of(owed), 1, last.why[o]!))}${stays}` });
   if (owed && last?.skipped.includes(o)) out.push({ tone: 'none', retry: true, text: last.by === 'person' ? c.notRunPerson : c.notRunAfter(c.name[last.at]) });
   // An item that failed is said once, with its reason, not again as due.
-  const stale = r.stale.filter((s) => !said.has(s.id)), toDraw = r.toDraw.filter((id) => !said.has(id));
+  // A row that failed whole says so once: what it owes is what it couldn't draw.
+  const stale = whole ? [] : r.stale.filter((s) => !said.has(s.id)), toDraw = whole ? [] : r.toDraw.filter((id) => !said.has(id));
   if (stale.length) out.push({ tone: 'due', text: o === 'cover' ? c.coverStale(whyOf(stale)) : c.stale(count(o, stale.length), whyOf(stale)) });
   if (toDraw.length) out.push({ tone: 'due', text: c.toDraw(count(o, toDraw.length)) });
   if (r.drawn.length) out.push(r.choice === 'none' ? { tone: 'none', text: c.drawn(count(o, r.drawn.length)) } : { tone: 'ok', text: c.upToDate(count(o, r.drawn.length)) });

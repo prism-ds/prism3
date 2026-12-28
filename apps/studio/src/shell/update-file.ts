@@ -1111,6 +1111,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const body: HTMLElement[] = [runCard({ role: 'update-docs-reading', title: h('h3', 'p3-upd-runtitle', UPDATE_COPY.checkReading), bar, stop: null,
       lines: prog ? [hook(h('p', 'p3-sub p3-upd-runtext', text), 'update-docs-count')] : [] })];
     const due = r.docs?.due() ?? [];
+    queueN = 0;   // the tab counts no Queue while none is listed
     if (due.length) {
       const { grp, list } = group('update-docs-due', UPDATE_COPY.groupDocsOnly);
       for (const x of due) list.append(listRow(r.catalog, { role: 'update-docs-row', id: x.output, tile: { row: DOCS_TILE[x.output] }, name: x.name, box: null, word: null, line: x.what ? line('update-row-line', x.what) : null }));
@@ -1885,6 +1886,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const sheets = docsList && has('update') ? updatable : [];
       if (docsList) {
         const docRows = planned.flatMap((g) => g.rows).filter((x) => x.step !== 'update' && !x.out), cant = planned.filter((g) => g.title === UPDATE_COPY.cantUpdate);
+        // #6801: the run's rows count as Docs counts them, sheets and components, not tables.
+        const due = new Map((r.docs?.due() ?? []).map((x) => [x.output as string, x.what]));
+        for (const [i, x] of docRows.entries()) if (x.step !== 'cover' && due.get(x.step)) docRows[i] = { ...x, line: due.get(x.step)! };
         planned.splice(0, planned.length, { title: UPDATE_COPY.groupDocsOnly, rows: [
           ...(sheets.length ? [{ key: 'panels', name: UPDATE_COPY.panels, step: 'update' as const, ids: sheets, tile: { row: 'usage-panels' as const }, line: UPDATE_COPY.panelsCount(sheets.length), more: false }] : []), ...docRows] }, ...cant);
       }

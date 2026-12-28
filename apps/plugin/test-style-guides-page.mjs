@@ -1486,7 +1486,7 @@ const toCover = async (page) => {
   const AFTER = { ...FOOT_DOCS, guides: { ...N, choice: 'all', drawn: ALL_KEYS.slice(0, 2), toDraw: ALL_KEYS.slice(2) }, usage: { ...N, choice: 'all', drawn: ['badge', 'tag', 'divider'] } };
   await answer(page, AFTER);
   let rc = await receiptNow(page);
-  const why = 'Couldn’t draw 5 sheets: the page Semantic tokens is locked. The one drawn stays.';
+  const why = 'Couldn’t draw 5 of 6 sheets: the page Semantic tokens is locked. The one drawn stays.';
   ok(/^1 drawn, 1 failed, 1 not run/.test(rc.sub) && rc.rows.includes(`Style guides: Failed | ${why}`) && rc.rows.includes('Cover: Not run | Not run: the last run stopped at Style guides.') && rc.retry,
     `Q-DX7 A result: the failed row says why and what stayed, and counts keep drawn, failed and not run apart (${JSON.stringify({ sub: rc.sub, rows: rc.rows, retry: rc.retry })})`);
   await press(page, 'update-collapse').catch(() => {});
