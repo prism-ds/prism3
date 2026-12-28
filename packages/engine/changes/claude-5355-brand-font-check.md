@@ -1,4 +1,0 @@
----
-engine: minor
----
-Plugin: Apply Theme checks every brand's fonts before it writes (#5355). In a file with more than one brand, each brand's font families and their cuts are checked against this Figma's font list (`listAvailableFontsAsync`). When the list can't be read, the check uses the preload's own font loads instead. A missing one is named in the run log with its brand, one line per brand. The theme is still written: a frame switched to that brand shows Figma's missing-font state until the font is installed. The agent paste path's capacity step reports the same thing as `brandFonts`, and it never stops the run. There was also a silent miss in the font preload: a brand's cut that the file's own text styles also produced as a crossed pair failed its load without a word. It's now named as the brand's. A one-brand file's Apply is unchanged. The executor is unchanged, and no emitted token or projected component surface moves.

@@ -1,4 +1,0 @@
----
-engine: minor
----
-Twelve more component definitions carry a content model (#5072, batch 3): Toggle button, Badge, Tag, Tag group, Divider, Accordion, Segmented control and its segment, Link, Button group, Toast and Counter. Each says what its content props hold and what happens when the content does not fit. Text wraps, except the segment's label, which keeps one line as a tab's does. Rows of tags and buttons wrap, and an accordion's panel grows. A length budget is set only where the definition's own prose states a number: a tag (1 word, at most 3), a divider's label (1 word, at most 2) and a segment (2 words). The model ships in `components.ai.json`, the component-defs export and each component's "What it holds" table, and the definitions still to model fall from 25 to 13. The component contract, the token contract and the executor are unchanged.

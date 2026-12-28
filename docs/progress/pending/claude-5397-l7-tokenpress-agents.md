@@ -1,5 +1,0 @@
-## (2026-12-16) — TokenPress agents.md: the legacy files' paths, in plain wording (#5397 L7)
-
-**What changed.** The L5 prompt audit (comment 7723039473 on #5397) found two things in `apps/tokenpress/agents.md`'s opening section. The "don't edit" list named `src/working-code.js` and `src/simple-code.js`, which moved to `src/legacy/`, so the paths no longer resolved. And the section was all-caps pressure wording ("⚠️ CRITICAL", "THE PLUGIN IS WRITTEN IN TYPESCRIPT, NOT JAVASCRIPT!", "❌ NEVER Edit"). The owner approved hunk A on 2026-12-15 (paths and tone). This applies that hunk and nothing else: the two paths now point into `src/legacy/`, and the two headings and the TypeScript line are plain sentences.
-
-**Left as they are.** TokenPress is a guest port (`apps/tokenpress/README.md`), so the change stops at the hunk. The same two old paths still appear later in `agents.md`, in `apps/tokenpress/.claude/instructions.md` and `apps/tokenpress/src/README.md`, and `docs/inventory/surfaces.md` records them as missing. Those are filed as #5454.

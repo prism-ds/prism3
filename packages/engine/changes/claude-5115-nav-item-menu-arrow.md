@@ -1,4 +1,0 @@
----
-engine: minor
----
-A horizontal Nav item can show that it opens a menu (#5115). Its `expansion` property now takes the values a vertical item already had: none, collapsed and expanded. Collapsed shows a 16px down arrow 8px after the label and count, and expanded shows an up arrow; nothing else on the item changes. The arrow takes the item's own icon color, and an item with an arrow is as tall as one without. NavItem goes from 32 to 48 members. The 32 existing members keep their names and layouts, so items already placed do not change. An item is also marked current while the current page is inside its menu, open or closed. The documentation adds the accessibility contract for an item that only opens a menu and for one that is also a page, and PageNav's guidance says to leave the arrow off. No token is added.
