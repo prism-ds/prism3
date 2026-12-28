@@ -22,14 +22,14 @@
 import { brandInternalModes } from './emit-figma-brand';
 import { withCodeSyntax } from './code-syntax';
 import { Theme, defaultTypeMode } from './theme';
-import { buildTree, at, deref } from './tree';
+import { buildTree, at, deref, rowLabelInset, ROW_LABEL_RUNG } from './tree';
 import {
   figmaDimensionDescription, figmaSpaceDescription, figmaRadiusDescription, figmaSizeDescription, figmaIconSizeDescription,
   figmaControlDescription, figmaLabelLineBoxDescription, figmaBodyLineBoxDescription, figmaCaptionLineBoxDescription, figmaBorderWidthDescription, figmaFocusDescription, figmaOpacityDescription, figmaBlurDescription,
   figmaTextSpacingPrimitiveDescription, figmaTextSpacingRoleDescription,
   figmaDurationPrimitiveDescription, figmaDurationDescription, figmaStaggerDescription,
   figmaCurveDescription, figmaEasingRoleDescription, figmaSpringDescription, figmaSpringDurationDescription, figmaDelayDescription, figmaPresetDescription, figmaMotionDistanceDescription,
-  figmaBreakpointDescription, figmaContainerDescription, figmaGridVarDescription,
+  figmaBreakpointDescription, figmaContainerDescription, figmaGridVarDescription, figmaInModes,
 } from './figma-description';
 import { figName, nsName, coreName, CORE_COLLECTION, PRIMITIVE_SCOPES } from './emit-figma-color';
 import type { FigmaVar, FigmaCollectionFile, FigmaEasing } from './emit-figma-color';
@@ -92,7 +92,8 @@ export type FigmaDimsCollections = {
    *  — the FIRST non-colour/shadow axis to be mode-varying, and the load-bearing
    *  precedent for any future mode-varying geometry. Non-wireframe brands untouched. */
   radius: FigmaCollectionFile[];
-  size: FigmaCollectionFile;
+  /** Per-mode since #5279, on the `radius` convention: `Default`, then one entry per mode that sets its own density. */
+  size: FigmaCollectionFile[];
   /** Icon artboard ladder (#324). Its own collection rather than a `size/` sub-branch: an icon size
    *  is chosen independently of the control it sits in (a compact button can carry a large glyph),
    *  and Figma scopes differ — WIDTH_HEIGHT only, no padding sibling. */
@@ -102,8 +103,8 @@ export type FigmaDimsCollections = {
    *  `control.*` family rather than a `size/` sub-branch. Note the reasoning is NOT `icon`'s: a
    *  control box is chosen WITH the control it belongs to, which is exactly why it is density-
    *  derived where the glyph ladder is fixed. Both fields are WIDTH_HEIGHT — a `width` here is a
-   *  switch track's, not a padding sibling. */
-  control: FigmaCollectionFile;
+   *  switch track's, not a padding sibling. Per-mode with `size`, for the same modes (#5279). */
+  control: FigmaCollectionFile[];
   borderWidth: FigmaCollectionFile;
   focus: FigmaCollectionFile;
   opacity: FigmaCollectionFile;
@@ -248,24 +249,33 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
 
   // size — nested { <tShirt>: { height } }, plus `md.min-height`. Emit one FLOAT per leaf, aliasing
   // dimension. No padding: a component binds its spacing from `space/*` (the spacing model).
-  const sizeVars: FigmaVar[] = [];
-  for (const t of byNumericKey(Object.keys(brand.size))) {
-    // `min-height` (#1437) is the interactive target-size floor, present on `md` only; the `if (!leaf)`
-    // guard skips it on the other rungs. It is a HEIGHT (aliases the dimension grid), like `height`.
-    for (const prop of ['height', 'min-height']) {
+  //
+  // MODES (#5279, owner decision A): a mode that sets its own density has its own heights, so it is a mode of `size` and
+  // of `control`. Each leaf's per-mode value is the DTCG override `tree.ts` wrote; a leaf with none holds the Default's.
+  // A mode with no density of its own adds nothing here, whatever else it sets, so its brand's files don't move.
+  const densityModes = Object.keys(theme.dims.sizesByMode ?? {});
+  const inMode = (leaf: any, mode: string): any => (mode === 'Default' ? leaf : leaf.$extensions?.prism3?.modes?.[mode] ?? leaf);
+  // One description covers every mode, so a mode's own px is named in it. An added brand's internal modes are named nowhere.
+  const namedDensityModes = densityModes.filter((m) => !brandInternalModes(theme).has(m));
+  const byMode = (basePx: number, pxIn: (mode: string) => number): Array<[string, number]> =>
+    namedDensityModes.map((m): [string, number] => [m, pxIn(m)]).filter(([, px]) => px !== basePx);
+  const sizeVarsFor = (mode: string): FigmaVar[] =>
+    byNumericKey(Object.keys(brand.size)).flatMap((t) => ['height', 'min-height'].flatMap((prop): FigmaVar[] => {
+      // `min-height` (#1437) is the interactive target-size floor, present on `md` only, so a rung without it is skipped.
+      // It is a HEIGHT (aliases the dimension grid), like `height`.
       const leaf = brand.size[t][prop];
-      if (!leaf) continue;
-      const isAlias = typeof leaf.$value === 'string' && /^\{.+\}$/.test(leaf.$value);
-      sizeVars.push({
+      if (!leaf) return [];
+      const v = inMode(leaf, mode).$value;
+      const base = pxFromValue(tree, leaf.$value);
+      return [{
         name: ns(`size/${t}/${prop}`),
         resolvedType: 'FLOAT',
         scopes: SIZE_HEIGHT_SCOPES,
-        description: figmaSizeDescription(prop, pxFromValue(tree, leaf.$value)),
-        value: pxFromValue(tree, leaf.$value),
-        alias: isAlias ? { type: 'VARIABLE_ALIAS', name: aliasFigName(leaf.$value) } : null,
-      });
-    }
-  }
+        description: figmaInModes(figmaSizeDescription(prop, base), byMode(base, (m) => pxFromValue(tree, inMode(leaf, m).$value))),
+        value: pxFromValue(tree, v),
+        alias: typeof v === 'string' && /^\{.+\}$/.test(v) ? { type: 'VARIABLE_ALIAS', name: aliasFigName(v) } : null,
+      }];
+    }));
 
   // icon — one FLOAT per step, aliasing the dimension grid (the DTCG tier already does; this mirrors
   // it so a Figma component has a variable to bind its visual slot against, which is the whole reason
@@ -286,100 +296,108 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
   // control — one FLOAT per (rung, field) pair, aliasing the dimension grid exactly as the DTCG tier
   // does, so a Figma checkbox/radio/switch has a variable to bind its box against (#900). Names use
   // `/` between rung and field (`control/size/md/height`), matching every sibling collection.
-  const controlVars: FigmaVar[] = [];
-  for (const rung of byNumericKey(Object.keys(brand.control?.size ?? {}))) {
-    // Named rather than read off the leaf keys, deliberately: what Figma carries is an authored
-    // decision, so a field added to the DTCG tier does not reach a client's file until someone puts it
-    // here. `dot` arrived with radio's anatomy (#910); `line-box` with #1201 — the selection-control
-    // alignment box binds it as a variable, so it must be a variable in the client's file, not DTCG-only.
-    // `inset` with #997, for the identical reason: switch's track binds it as PADDING, and a padding
-    // bound to a variable the client's file does not carry resolves to nothing. The authored list is
-    // what caught that — `tools/exporter-comparison/gate.ts` reported the three new paths as
-    // prism3-only on the first run, which is this list's stated purpose working as designed.
-    // `radius` with #1015, and it is the field this list exists for: checkbox's box binds its CORNER to
-    // it, so a client file without the variable renders the corner unbound — the DTCG tier carrying the
-    // value would not help, because nothing in Figma reads DTCG.
-    // `track` + `thumb` with #1425 — the switch's own track height and traveling thumb. `switch-control`
-    // binds both as variables (the track's `height`, the thumb's `size`), so a client file lacking them
-    // would render the switch unbound; both are WIDTH_HEIGHT dimensions like `height`/`dot`. This list
-    // caught them exactly as it caught `inset`: the exporter gate reported the six new paths as prism3-only
-    // on the first run, which is this authored list's stated purpose working as designed.
-    // The rung's own px per field — the Figma line states the arithmetic from these, not from the DTCG prose.
-    const rungPx: Record<string, number> = Object.fromEntries(Object.entries(brand.control.size[rung])
-      .filter(([k]) => !k.startsWith('$')).map(([k, l]: [string, any]) => [k, pxFromValue(tree, l.$value)]));
-    // The radio dot setting's share (#3086), read off the DTCG leaf, where `tree.ts` records it off the default only.
-    const dotShare = brand.control.size[rung].dot?.$extensions?.prism3?.share;
-    if (typeof dotShare === 'number') rungPx.dotShare = dotShare;
-    // `label-inset` with #3153 — an option row's text column binds it as its top PADDING (the first line pushed down
-    // to stay centered on a control taller than the line), so it is GAP-scoped like `inset`.
-    for (const field of ['height', 'width', 'dot', 'line-box', 'inset', 'radius', 'track', 'thumb', 'label-inset']) {
-      const leaf = brand.control.size[rung][field];
+  const controlVarsFor = (mode: string): FigmaVar[] => {
+    const controlVars: FigmaVar[] = [];
+    for (const rung of byNumericKey(Object.keys(brand.control?.size ?? {}))) {
+      // Named rather than read off the leaf keys, deliberately: what Figma carries is an authored
+      // decision, so a field added to the DTCG tier does not reach a client's file until someone puts it
+      // here. `dot` arrived with radio's anatomy (#910); `line-box` with #1201 — the selection-control
+      // alignment box binds it as a variable, so it must be a variable in the client's file, not DTCG-only.
+      // `inset` with #997, for the identical reason: switch's track binds it as PADDING, and a padding
+      // bound to a variable the client's file does not carry resolves to nothing. The authored list is
+      // what caught that — `tools/exporter-comparison/gate.ts` reported the three new paths as
+      // prism3-only on the first run, which is this list's stated purpose working as designed.
+      // `radius` with #1015, and it is the field this list exists for: checkbox's box binds its CORNER to
+      // it, so a client file without the variable renders the corner unbound — the DTCG tier carrying the
+      // value would not help, because nothing in Figma reads DTCG.
+      // `track` + `thumb` with #1425 — the switch's own track height and traveling thumb. `switch-control`
+      // binds both as variables (the track's `height`, the thumb's `size`), so a client file lacking them
+      // would render the switch unbound; both are WIDTH_HEIGHT dimensions like `height`/`dot`. This list
+      // caught them exactly as it caught `inset`: the exporter gate reported the six new paths as prism3-only
+      // on the first run, which is this authored list's stated purpose working as designed.
+      // The rung's own px per field — the Figma line states the arithmetic from these, not from the DTCG prose.
+      const rungPx: Record<string, number> = Object.fromEntries(Object.entries(brand.control.size[rung])
+        .filter(([k]) => !k.startsWith('$')).map(([k, l]: [string, any]) => [k, pxFromValue(tree, l.$value)]));
+      // The radio dot setting's share (#3086), read off the DTCG leaf, where `tree.ts` records it off the default only.
+      const dotShare = brand.control.size[rung].dot?.$extensions?.prism3?.share;
+      if (typeof dotShare === 'number') rungPx.dotShare = dotShare;
+      // `label-inset` with #3153 — an option row's text column binds it as its top PADDING (the first line pushed down
+      // to stay centered on a control taller than the line), so it is GAP-scoped like `inset`.
+      const rowLine = brand.type?.body?.[ROW_LABEL_RUNG[rung] ?? '']?.['line-box'];
+      const insetIn = (m: string): number => rowLabelInset(pxFromValue(tree, inMode(brand.control.size[rung].height, m).$value), pxFromValue(tree, rowLine.$value));
+      for (const field of ['height', 'width', 'dot', 'line-box', 'inset', 'radius', 'track', 'thumb', 'label-inset']) {
+        const leaf = brand.control.size[rung][field];
+        if (!leaf) continue;
+        // `label-inset` has no override to read, being a literal (#296), so a mode's own is computed from that mode's control.
+        const pxIn = (m: string): number => (field === 'label-inset' ? insetIn(m) : pxFromValue(tree, inMode(leaf, m).$value));
+        const v = inMode(leaf, mode).$value;
+        const isAlias = typeof v === 'string' && /^\{.+\}$/.test(v);
+        controlVars.push({
+          name: ns(`control/size/${rung}/${field}`),
+          resolvedType: 'FLOAT',
+          // GAP for `inset`, CORNER_RADIUS for `radius`, WIDTH_HEIGHT for the rest — the same split line
+          // 211 makes for `size.*`, and it is not cosmetic: Figma offers a FLOAT variable only in the
+          // fields its scopes name, so an inset scoped WIDTH_HEIGHT would be invisible in the padding
+          // control that is its only consumer, and a corner scoped the same way invisible in the radius one.
+          scopes: field === 'inset' || field === 'label-inset' ? SIZE_PADDING_SCOPES : field === 'radius' ? RADIUS_SCOPES : SIZE_HEIGHT_SCOPES,
+          description: figmaInModes(figmaControlDescription(field, rungPx, rung), byMode(pxIn('Default'), pxIn)),
+          value: pxIn(mode),
+          alias: isAlias ? { type: 'VARIABLE_ALIAS', name: aliasFigName(v) } : null,
+        });
+      }
+    }
+
+    // `type/label/{rung}/line-box` with #2586 — a title row's glyph box binds it as a variable, exactly as
+    // `control/size/{rung}/line-box` above. It lives in this collection (Q282 A), not in the
+    // viewport-moded `type-sets`: it is one baked px per rung, and a Figma variable cannot multiply the
+    // composite's size by its line height.
+    for (const rung of byNumericKey(Object.keys(brand.type?.label ?? {}))) {
+      const leaf = brand.type.label[rung]?.['line-box'];
       if (!leaf) continue;
-      const isAlias = typeof leaf.$value === 'string' && /^\{.+\}$/.test(leaf.$value);
+      const px = pxFromValue(tree, leaf.$value);
       controlVars.push({
-        name: ns(`control/size/${rung}/${field}`),
+        name: ns(`type/label/${rung}/line-box`),
         resolvedType: 'FLOAT',
-        // GAP for `inset`, CORNER_RADIUS for `radius`, WIDTH_HEIGHT for the rest — the same split line
-        // 211 makes for `size.*`, and it is not cosmetic: Figma offers a FLOAT variable only in the
-        // fields its scopes name, so an inset scoped WIDTH_HEIGHT would be invisible in the padding
-        // control that is its only consumer, and a corner scoped the same way invisible in the radius one.
-        scopes: field === 'inset' || field === 'label-inset' ? SIZE_PADDING_SCOPES : field === 'radius' ? RADIUS_SCOPES : SIZE_HEIGHT_SCOPES,
-        description: figmaControlDescription(field, rungPx, rung),
-        value: pxFromValue(tree, leaf.$value),
-        alias: isAlias ? { type: 'VARIABLE_ALIAS', name: aliasFigName(leaf.$value) } : null,
+        scopes: SIZE_HEIGHT_SCOPES,
+        description: figmaLabelLineBoxDescription(rung, px),
+        value: px,
+        alias: null,
       });
     }
-  }
 
-  // `type/label/{rung}/line-box` with #2586 — a title row's glyph box binds it as a variable, exactly as
-  // `control/size/{rung}/line-box` above. It lives in this single-mode collection (Q282 A), not in the
-  // viewport-moded `type-sets`: it is one baked px per rung, and a Figma variable cannot multiply the
-  // composite's size by its line height.
-  for (const rung of byNumericKey(Object.keys(brand.type?.label ?? {}))) {
-    const leaf = brand.type.label[rung]?.['line-box'];
-    if (!leaf) continue;
-    const px = pxFromValue(tree, leaf.$value);
-    controlVars.push({
-      name: ns(`type/label/${rung}/line-box`),
-      resolvedType: 'FLOAT',
-      scopes: SIZE_HEIGHT_SCOPES,
-      description: figmaLabelLineBoxDescription(rung, px),
-      value: px,
-      alias: null,
-    });
-  }
+    // `type/body/{rung}/line-box` with #3153 — an option row's control cell binds it as its minimum height (the label's
+    // own line box, Q852), beside the label twin above and for the same reason.
+    for (const rung of byNumericKey(Object.keys(brand.type?.body ?? {}))) {
+      const leaf = brand.type.body[rung]?.['line-box'];
+      if (!leaf) continue;
+      const px = pxFromValue(tree, leaf.$value);
+      controlVars.push({
+        name: ns(`type/body/${rung}/line-box`),
+        resolvedType: 'FLOAT',
+        scopes: SIZE_HEIGHT_SCOPES,
+        description: figmaBodyLineBoxDescription(rung, px),
+        value: px,
+        alias: null,
+      });
+    }
 
-  // `type/body/{rung}/line-box` with #3153 — an option row's control cell binds it as its minimum height (the label's
-  // own line box, Q852), beside the label twin above and for the same reason.
-  for (const rung of byNumericKey(Object.keys(brand.type?.body ?? {}))) {
-    const leaf = brand.type.body[rung]?.['line-box'];
-    if (!leaf) continue;
-    const px = pxFromValue(tree, leaf.$value);
-    controlVars.push({
-      name: ns(`type/body/${rung}/line-box`),
-      resolvedType: 'FLOAT',
-      scopes: SIZE_HEIGHT_SCOPES,
-      description: figmaBodyLineBoxDescription(rung, px),
-      value: px,
-      alias: null,
-    });
-  }
-
-  // `type/caption/{rung}/line-box` with #3475 — the small inline Badge's dot cell binds it as its height (one line of
-  // its `caption.md` label, owner Q93 B), beside the label and body twins above and for the same reason.
-  for (const rung of byNumericKey(Object.keys(brand.type?.caption ?? {}))) {
-    const leaf = brand.type.caption[rung]?.['line-box'];
-    if (!leaf) continue;
-    const px = pxFromValue(tree, leaf.$value);
-    controlVars.push({
-      name: ns(`type/caption/${rung}/line-box`),
-      resolvedType: 'FLOAT',
-      scopes: SIZE_HEIGHT_SCOPES,
-      description: figmaCaptionLineBoxDescription(rung, px),
-      value: px,
-      alias: null,
-    });
-  }
+    // `type/caption/{rung}/line-box` with #3475 — the small inline Badge's dot cell binds it as its height (one line of
+    // its `caption.md` label, owner Q93 B), beside the label and body twins above and for the same reason.
+    for (const rung of byNumericKey(Object.keys(brand.type?.caption ?? {}))) {
+      const leaf = brand.type.caption[rung]?.['line-box'];
+      if (!leaf) continue;
+      const px = pxFromValue(tree, leaf.$value);
+      controlVars.push({
+        name: ns(`type/caption/${rung}/line-box`),
+        resolvedType: 'FLOAT',
+        scopes: SIZE_HEIGHT_SCOPES,
+        description: figmaCaptionLineBoxDescription(rung, px),
+        value: px,
+        alias: null,
+      });
+    }
+    return controlVars;
+  };
 
   const borderVars: FigmaVar[] = Object.keys(brand['border-width']).map((key) => {
     const leaf = brand['border-width'][key];
@@ -484,14 +502,16 @@ export const buildFigmaDims = (theme: Theme): FigmaDimsCollections => {
   }
 
   // #4667: each variable's shipped CSS name, where it has one.
-  const c = (name: string, variables: FigmaVar[]): FigmaCollectionFile => withCodeSyntax(tree, { $collection: name, $mode: 'Default', variables });
+  const c = (name: string, variables: FigmaVar[], mode = 'Default'): FigmaCollectionFile => withCodeSyntax(tree, { $collection: name, $mode: mode, variables });
+  const perDensity = (name: string, varsFor: (mode: string) => FigmaVar[]): FigmaCollectionFile[] =>
+    ['Default', ...densityModes].map((m) => c(name, varsFor(m), m));
   return {
     dimension: c(CORE_COLLECTION, dimVars),
     space: c('space', spaceVars),
     radius: radiusFiles,
-    size: c('size', sizeVars),
+    size: perDensity('size', sizeVarsFor),
     icon: c('icon', iconVars),
-    control: c('control', controlVars),
+    control: perDensity('control', controlVarsFor),
     borderWidth: c('border-width', borderVars),
     focus: c('focus', focusVars),
     opacity: c('opacity', opacityVars),

@@ -190,6 +190,8 @@ export const DETAIL_HEADS: readonly string[] = [
   'Figma refused the write (', 'the engine could not plan it (', 'the named version could not be saved (',
   // #4205: Update file's stopped set (`<set>: stopped (…)`) and its run that threw (`The update failed: …`).
   ': stopped (', 'The update failed: ',
+  // #6758: a run whose second check failed (`UPDATE_COPY.checkError`).
+  'Couldn’t check the sets: ',
   // #4253: the component build's and Update file's misses, the slot carry, and the style guide's contrast note. Each
   // miss names a layer Prism3 drew, then the host's refusal in `failureDetail` form after one of these words.
   'REFUSED (', 'REFUSED by the slot (', 'NOT MADE (', 'NOT RECORDED (', 'NOT DELETED (', 'could not be cleared (',

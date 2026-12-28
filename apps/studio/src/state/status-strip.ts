@@ -316,6 +316,8 @@ export const stripVerdict = (x: {
   if (failed) {
     // #6014: a stop heard before anything was written ends the step, and is the person's stop, never a failure of the run.
     const early = x.stopped && /^⚠\s*stopped\b/iu.test(failed.headline);
+    // #6758: and one heard during the check, before any set, reads as every other stop does: a warning, by what it came after.
+    if (early && /^⚠\s*stopped before\b/iu.test(failed.headline)) return { tone: 'warn', what: STRIP_COPY.stoppedAfter(STRIP_COPY.theCheck), n: clock, say: toastLine('run-stopped', STRIP_COPY.theCheck, clock), stopped: true, sub: `${failed.headline.replace(/^⚠\s*(.)/u, (_m, c: string) => c.toUpperCase())}. ${STRIP_COPY.details}` };
     // Where it stopped: the set the update was writing, else the step.
     const at = failed.step === 'update' && u && x.run.seen[u.done] ? x.nameOf(x.run.seen[u.done]) : stepName(failed.step);
     return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock, say: early ? toastLine('run-stopped', STRIP_COPY.theCheck, clock) : '', stopped: early,

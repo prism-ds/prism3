@@ -51,7 +51,10 @@ const alphaColorValue = (rgb: RGB, a: number, fmt: 'rgb' | 'hex') =>
 const ALPHA_STEPS = OPACITY_STEPS;
 /** #3153 (owner Q852, Q3153.1 A): the body rung an option row's label is set in, per control rung — one step below,
  *  for every brand, with no lever. The `label-inset` bake pairs each control rung with it. */
-const ROW_LABEL_RUNG: Record<string, string> = { sm: 'xs', md: 'sm', lg: 'md' };
+export const ROW_LABEL_RUNG: Record<string, string> = { sm: 'xs', md: 'sm', lg: 'md' };
+/** How far an option row's label starts below its control cell's top (#3153): half of what the control is taller than the
+ *  label's line, and 0 where the line is the taller. */
+export const rowLabelInset = (controlPx: number, linePx: number): number => Math.max(0, (controlPx - linePx) / 2);
 
 
 // The order colour roles are written in — and so the order Figma lists the collection in — is `color-order.ts` (#1150, #2860).
@@ -1219,15 +1222,15 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
     // nest, 0 wherever the line is the taller (every corpus brand at comfortable). Switch.Row keeps a fixed
     // line-tall cell (Q3153.2 A), so the track has no inset of its own.
     // A literal (`dimLeaf`) like `line-box`: a half px is a real value here (24px box, 21px line → 1.5px). And, like
-    // `line-box`, one value per rung with NO per-mode override: a literal may not re-value by mode (#296), and the
-    // Figma `control` collection is single-mode, so a `controlsByMode` brand (none in the corpus) keeps the default
-    // mode's inset in a mode whose control is a different size. The code projection can compute it there.
+    // `line-box`, one value per rung with NO per-mode override: a literal may not re-value by mode (#296). Where a mode
+    // has its own density, the code projection computes the inset from that mode's control, and so does the Figma
+    // emission (`emit-figma-dims.ts`, #5279), both through `rowLabelInset`.
     // A rung with no body line box (no corpus brand, but a theme without that body rung) gets no `label-inset`.
     const rowLine = bodyLineBox[ROW_LABEL_RUNG[c.name] ?? ''];
     const rowInsets: Record<string, Token> = {};
     if (rowLine !== undefined) {
       const lr = ROW_LABEL_RUNG[c.name];
-      const li = Math.max(0, (c.height - rowLine) / 2);
+      const li = rowLabelInset(c.height, rowLine);
       rowInsets['label-inset'] = dimLeaf(li, `control.size.${c.name} label-inset — ${li}px, how far an option row's label starts below the top of its control cell: half of the ${c.height}px box less the ${rowLine}px \`type.body.${lr}\` line, and 0 when the line is the taller. Keeps the label's first line centered on the box when the box outgrows the line.`);
     }
     // #1015 — the corner, clamped to this rung's own edge (see `controlRadiusLeaf` above).
