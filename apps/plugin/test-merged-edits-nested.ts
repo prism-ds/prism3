@@ -17,6 +17,7 @@
  *   · what an update changes left out where it also waits (`mergeNotes`) → `table/each`, `moved out/count and meanwhile`; counted by name, or a set turned off meanwhile let through → the latter;
  *   · nothing kept of a set that failed after its merges (`began`) → `moved out/failed`;
  *   · a deleted component counted as there (`outOfFile`) → `deleted/each`, `deleted/readers`, `walk/5 to 10`; a set outside the run not asked whether Prism3 turned it off → `left out/each`, `walk/5 to 10`;
+ *   · why a set waits put in its hash, or a set let go read by its own plan there (`frees`) → `held back/each`; what an update changes left out of the hash → `held back/real`;
  *   · a set let go with nothing said (`freesLine`) → `left out/each`; a designer's own set asked too (`setBuiltByPrism3`) → `left out/a designer's own`;
  *   · Overwrite not counted → `overwrite/both`; a listed variant not compared whole (`changedSince` in `ownSince`) → `switched while saving/each`;
  *   · an earlier name taken for a person's edit (`recordLeft`) → `left/kept`; `turned` dropped → `turned/kept`.
@@ -25,6 +26,7 @@ import { ok, SMALL, SMALL_CUR, MED, below, page, screens, chain, place, CHAIN, r
 import { readdirSync, readFileSync } from 'node:fs';
 import { instancesOf } from './src/icon-retire';
 import { moveInstances } from './src/set-combine';
+import { recheckHolds } from '../studio/src/state/update-file';
 import { DEPRECATED_MARK } from './src/update-plan';
 import { baselineDiff, baselineOf, faceMark, faceOf, readBaseline, readLeft, recordLeft, snapshotMember, withRenamedMains, type Baseline, type SnapNode } from './src/member-baseline';
 
@@ -522,5 +524,48 @@ const calm = (before: File, was: [string, string], after: File, now: [string, st
   const at = (type: string, gridColumnCount: number): any => ({ type: 'COMPONENT', name: 'm', children: [{ type, name: 'cards', layoutMode: 'GRID', gridColumnCount, children: [] }] }), snap = { name: 'm', type: 'COMPONENT' } as SnapNode;
   const same = (of: (n: any) => string, type: string): boolean => of(at(type, 2)) === of(at(type, 3)), mark = (n: any): string => faceMark(n, snap);
   ok(!same(mark, 'FRAME') && same(mark, 'INSTANCE') && !same(faceOf, 'FRAME') && !same(faceOf, 'INSTANCE'), `grid/mark: other columns set by hand show in both reads of a variant, and those of a nested component only in the one that isn't kept through the run`);
+}
+console.log('held back, through the check Studio makes before it writes (#6824)');
+{
+  // Studio checks every set, a person or a refusal holds one back, and Studio checks the rest again before it writes (`recheckHolds`). A set that reads
+  // otherwise there ends the whole run, so nothing that only comes from which sets were asked about may move it.
+  const AGAIN = 'orientation=horizontal, selection=unselected, expansion=none, state=rest', check = (defs: string[]): Promise<any> => send({ type: 'update-check-request', defs }, ['update-check']);
+  const HELD: [string, string, (nav: (n: string) => any) => void, string][] = [
+    ['one another waits for, over an edit', 'nav-item', (nav) => red(nav(SMALL)), "isn't part of this update"],
+    ['one nobody edited', 'nav-item', () => undefined, "isn't part of this update"],
+    ['Icon', 'icon', () => undefined, 'icon/placeholder'],
+    ['Icon, with the nav item waiting', 'icon', (nav) => red(nav(SMALL)), 'icon/placeholder'],
+    ['one refused, over a property added', 'nav-item', () => { for (const m of setOf().children) m.name += ', mine=Default'; }, "isn't part of this update"],
+    ['one refused, over a property renamed', 'nav-item', () => { for (const m of setOf().children) m.name = m.name.replace('size=', 'scale='); }, "isn't part of this update"],
+    ['one refused, a variant there twice', 'nav-item', () => { const c = shim.createComponentFromNode(shim.createFrame()); c.name = MED; setOf().appendChild(c); }, "isn't part of this update"],
+    ['one Prism3 turned off', 'nav-item', () => setOf().setSharedPluginData('prism3', 'updatesOff', 'auto'), 'Turn them back on'],
+    ['one with a deprecated variant the plan builds again', 'nav-item', (nav) => { const m = nav(MED_CUR); m.name = AGAIN.replace('unselected', 'selected'); m.description = `${DEPRECATED_MARK} Prism3 no longer builds this variant.`; }, "isn't part of this update"],
+  ];
+  const wrong: string[] = [];
+  for (const [what, back, make, why] of HELD) {
+    const { nav, links } = await chain(); make(nav);
+    const first = await check(CHAIN), rest = CHAIN.filter((d) => d !== back), again = await check(rest), refused = again.refused.map((x: any) => x.def);
+    const holds = recheckHolds(rest, first.sets, again.sets, refused), moved = again.sets.filter((x: any) => x.hash !== rowOf(first, x.def)?.hash).map((x: any) => x.def);
+    const res = await send({ type: 'update-sets', defs: rest, previewHash: again.previewHash, handEdits: 'keep' }, ['component-update-result']), line = lineOf(res, 'link');
+    const waits = links.every((m) => !m.removed) && line.includes('not updated') && line.includes(why);
+    const went = [...(back === 'icon' ? [] : ['icon: 1 updated in place']), 'focus-ring: already up to date'].every((x) => res.lines.some((l: string) => l.startsWith(x)));
+    if (!holds || !went || !waits) wrong.push(`${what}: ${holds ? 'goes on' : `stops over ${moved.join()}`} [${line}] ${res.headline}`);
+  }
+  ok(HELD.length === 9 && !wrong.length, `held back/each: with one set held back for each of ${HELD.length} reasons, the rest read as they did, the run goes on, and Link waits where it must (${wrong.join('; ') || 'all'})`);
+  // The other direction: what really changed between the two checks still stops it.
+  const REAL: [string, string[], (nav: (n: string) => any, links: any[]) => void][] = [
+    ['the nav item edited', CHAIN, (nav) => red(nav(SMALL))],
+    ['the Link in one switched', CHAIN, (nav) => { const l = linkIn(nav(MED)); l.swapComponent(linkSet().children.find((x: any) => x.name === String(l.mainComponent.name).replace('selection=unselected', 'selection=selected'))); }],
+    ['a Link variant that merges edited', ['icon', 'focus-ring', 'link'], (_nav, links) => red(below(links[0]).find((n) => n.type === 'TEXT'))],
+    ['one moved out', ['icon', 'focus-ring', 'link'], (nav) => { const m = nav(SMALL_CUR); page.appendChild(m); m.name = 'my nav item'; }],
+    ["the nav item's updates turned off by somebody", ['icon', 'focus-ring', 'link'], () => setOf().setSharedPluginData('prism3', 'updatesOff', 'designer')],
+  ];
+  const missed: string[] = [];
+  for (const [what, defs, change] of REAL) {
+    const { nav, links } = await chain(), first = await check(CHAIN); change(nav, links);
+    const again = await check(defs);
+    if (recheckHolds(defs, first.sets, again.sets, again.refused.map((x: any) => x.def))) missed.push(what);
+  }
+  ok(REAL.length === 5 && !missed.length, `held back/real: each of ${REAL.length} real changes between the two checks still stops the run (${missed.join('; ') || 'all'})`);
 }
 done();

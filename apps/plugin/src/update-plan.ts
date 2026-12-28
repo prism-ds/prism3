@@ -1008,9 +1008,11 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
       if (!c || set?.type !== 'COMPONENT_SET' || met.has(c.id) || !setBuiltByPrism3(set)) return;
       met.add(c.id);
       const def = currentDefId(String(set.name), ledger), row = byId.get(String(set.id));
-      // One the plan has again isn't deprecated any more: the update takes the mark off.
-      const marked = (retainedOf(set).has(coordKey(String(c.name)) ?? '') || String(c.description ?? '').startsWith(DEPRECATED_MARK)) && !row?.p.states.some((x) => x.member === c!.name);
-      if (readUpdatesOff(set) === 'designer' || marked) { frees.add(def); return; }
+      // Said by the file alone, whichever sets were asked about. One the plan has again isn't deprecated any more, and the update takes the
+      // mark off, so it can hold too: only its own set's plan says so.
+      const marked = retainedOf(set).has(coordKey(String(c.name)) ?? '') || String(c.description ?? '').startsWith(DEPRECATED_MARK);
+      if (readUpdatesOff(set) === 'designer' || marked) frees.add(def);
+      if (readUpdatesOff(set) === 'designer' || (marked && !row?.p.states.some((x) => x.member === c!.name))) return;
       // The panel never asks about a set whose updates are off, so that one is no row either: its own switch says why.
       const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : readUpdatesOff(set) ? 'off' : 'out' : 'name') : await stays(row) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
       const layered = row?.p.handEdits.some((e) => e.member === c!.name && e.structural) && !row.p.merges?.some((mg) => mg.member === c!.name);
@@ -2584,7 +2586,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     if (by.length) p.heldBy = by;
     if (frees.length) p.frees = frees;
     if (loose.length) p.loose = loose;
-    if (by.length + frees.length + loose.length) p.previewHash = fnv(JSON.stringify([p.previewHash, by, frees, loose]));
+    // What it changes is in the hash. WHY IT WAITS IS NOT: that also depends on which sets were asked about, so a set held back would read
+    // as one changed in the file, and end the run (#6824). The apply works it out again, before its first write and at the merge.
+    if (frees.length + loose.length) p.previewHash = fnv(JSON.stringify([p.previewHash, frees, loose]));
   }
   // #2831: what each published set's update breaks for library consumers, once everything above has named its changes.
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }

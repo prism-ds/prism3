@@ -58,6 +58,10 @@ Q-HE5 A).
   nested carries, the combined sets, the icon and size counts, and the merges. One is left, since it is executor code and only miscounts (#6792). The test file lists them as Figma does.
 - **The panel never asks about a set whose updates are off,** so to `holders` it looked like one left out of the run, and the row said to
   update both together. Its own switch is read now. The tests had only asked about every set at once.
+- **Why a set waits isn't in its hash** (#6824). It depends on which sets were asked about. Studio checks again without the ones held back,
+  read Link as changed in the file, and ended the whole run, with nobody having edited anything. The hash now has only what the update
+  changes beside the set, read off the file alone. The apply works out the wait for itself. `held back/…` asks through Studio's own
+  `recheckHolds`, in both directions.
 - **Each true thing is said whenever it is true** (`mergeNotes`). The check named what an update changes beside its set only where nothing
   made the set wait, so with Overwrite in the same run a moved-out variant changed unnamed. The wait, what changes beside it, and each
   reason a set holds another are now said side by side, in the check, at the merge, and where a run stopped. `table/each` crosses waiting,
