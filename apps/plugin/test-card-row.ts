@@ -81,7 +81,7 @@ const main = async (): Promise<void> => {
   await applyUpdate(host as never, api, targets as never, previewHashOf(pre), {} as never);
   ok(grid.gridColumnCount === 4, `a hand edit is kept: Columns set to 4 on the component stays 4 through an update (${grid.gridColumnCount})`);
 
-  console.log(failed ? `\n❌ ${failed} FAILED` : `\n✅ ALL PASS (${executed})`);
+  console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
   process.exit(failed ? 1 : 0);
 };
 void main();

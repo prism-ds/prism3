@@ -107,7 +107,7 @@ console.log('\nevery component\n');
 const defOf = (id: string) => componentDefs.find((d) => d.id === id), specs = componentDefs.map((d) => [d.id, rtlSpec(d, componentDefs)] as const);
 is(specs.filter(([, s]) => !s).map(([id]) => id).sort(), ['_slider-thumb', 'code-input-cell', 'focus-ring', 'provider-logo', 'scrim', 'title', 'veil'], 'every/the seven with nothing to say have no section');
 const has = specs.filter(([, s]) => s && s.moves.length + s.flips.length > 0);
-ok(has.length === 70, `every/70 of 77 have one, each with at least one row (${has.length} of ${specs.length}, Q-RC18 A)`);
+ok(has.length === 71, `every/71 of 78 have one, each with at least one row (${has.length} of ${specs.length}, Q-RC18 A)`);
 is(specs.filter(([, s]) => s?.typing).map(([id, s]) => `${id} ${s!.typing}`).sort(), ['card-number-field ltr', 'number-input ltr', 'password-field auto', 'search-field auto', 'text-field auto', 'textarea auto'], 'every/the six fields people type in say where typing goes on');
 
 console.log('\nevery row, against where things land\n');
