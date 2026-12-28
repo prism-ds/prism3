@@ -80,7 +80,7 @@ export const floorSteps = (all: readonly { readonly mode: string; readonly roles
     .map((m) => [m, all.find((x) => x.mode === m)?.roles['foreground.brand']?.against ?? ''] as const).filter(([, f]) => f);
 
 /** The color a see-through ground shows as where `ink` reads worst on it, which is what its ratio measures (#5792). */
-const washHex = (m: PairMode, ground: string, ink: string, format: ColorFormat): string | null => {
+export const washHex = (m: PairMode, ground: string, ink: string, format: ColorFormat): string | null => {
   const g = m.roles[ground];
   if (!g?.tint || g.model !== 'ink-on-surface') return null;
   const on = (c: Parameters<typeof hex>[0]): number => contrast(hexToRgb(ink), c);
