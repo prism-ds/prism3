@@ -27,6 +27,9 @@
  *   look for the set whatever the brand                       → `main/no Arabic`
  *   go by the set's name and not by who built it              → `main/a set of that name`
  *   draw the right-to-left set's own sheet                    → `main/rtl/text-field selected`
+ *   go to its component whoever built it, or from a library   → `main/somebody's own set`, `main/a library's`
+ *   say it covers both directions whatever the sheet shows    → `main/no Arabic, and an old`
+ *   mark typing on several lines, or in a box with no bounds  → `typing/text on three lines`, `typing/a wider box`
  *   lay a set read by itself against the definition           → `main/rtl/text-field with no Text field`
  *   say to use a hidden part                                  → `pair/a hidden part`
  *   pick each side's variant by itself                        → `pair/a set without the default variant`
@@ -240,9 +243,9 @@ for (const [id, at, why] of [['card-number-field', 601, 'after digits'], ['passw
   const n = await bothIn('card-number-field'); for (const t of n.rtl.findAll((x: Any) => x.name === 'value')) t._own.characters = 'رقم';
   is(lineOf((await drawBoth(n)).sheet).x, 601, 'typing/a field that is always left to right: at the right end, whatever its words');
   const b = await bothIn('text-field'), r = await drawBoth(b, { lines: 3 });
-  is([lineOf(r.sheet), r.undrawn, sides(r.sheet)[1].children[0].characters], [undefined, 1, 'Right to left'], 'typing/text on three lines: no line where the end can\'t be told, no caption that says there is one, and it\'s counted');
+  is([!!lineOf(r.sheet), r.undrawn, sides(r.sheet)[1].children[0].characters], [false, 1, 'Right to left'], 'typing/text on three lines: no line where the end can\'t be told, no caption that says there is one, and it\'s counted');
   const wide = await bothIn('textarea'), w = await drawBoth(wide, { ink: false, plan: onlyRtl(wide.plan) });
-  is([lineOf(w.sheet), w.undrawn], [undefined, 1], 'typing/a wider box, and Figma won\'t say where its words are: no line');
+  is([!!lineOf(w.sheet), w.undrawn], [false, 1], 'typing/a wider box, and Figma won\'t say where its words are: no line');
   const c = await bothIn('text-field'); c.host.refuse.add('Noto Sans Arabic|Regular');
   const f = await drawBoth(c);
   is([f.drawn, f.undrawn > 0, wordsIn(copyOf(sides(f.sheet)[1])).includes('Entered text'), lineOf(f.sheet).x], [true, true, true, 601], 'drawn/no Arabic font here: its own words stay, the line is at their end, and it\'s counted');
@@ -289,17 +292,26 @@ console.log('\nfrom the selection, through main.ts\n');
     return { v: posts.find((p) => p.type === 'component-update-result'), asked: posts.find((p) => p.type === 'sheet-facts'), sheet, said: sheet ? wordsIn(sheet).join('\n') : '' };
   };
   const own = await run(b.ltr, b.brand);
-  is([own.sheet?.name, own.asked.turned, sides(own.sheet).length], ['TextField specs', b.turned, 2], 'main/Text field selected: its set right to left is found beside it, and both are drawn');
+  const BOTH = 'It covers both directions.';
+  is([own.sheet?.name, own.asked.turned, sides(own.sheet).length, own.v.lines.includes(BOTH)], ['TextField specs', b.turned, 2, false], 'main/Text field selected: its set right to left is found beside it, and both are drawn');
   const plain = await run(b.ltr, PLAIN);
   is(['turned' in plain.asked, sides(plain.sheet).length, plain.said.includes('ight to left')], [false, 0, false], 'main/no Arabic: the set isn\'t looked for, and the sheet says nothing of it');
   const picked = await run(b.rtl, b.brand);
-  is([picked.sheet?.name, picked.asked.facts.name, sides(picked.sheet).length, picked.v.lines.includes('It covers both directions.')], ['TextField specs', 'text-field', 2, true], 'main/rtl/text-field selected: Text field\'s own sheet, with both directions, and the result says so');
+  is([picked.sheet?.name, picked.asked.facts.name, sides(picked.sheet).length, picked.v.lines.includes(BOTH)], ['TextField specs', 'text-field', 2, true], 'main/rtl/text-field selected: Text field\'s own sheet, with both directions, and the result says so');
+  const off = await run(b.rtl, PLAIN);
+  is([off.sheet?.name, off.v.lines.includes(BOTH), off.said.includes('ight to left')], ['TextField specs', false, false], 'main/no Arabic, and an old right-to-left set selected: nothing says there are two directions, since the sheet has none');
+  b.rtl.remote = true;
+  const lib = await run(b.rtl, b.brand);
+  is([lib.sheet?.name, lib.asked.facts.name, lib.v.lines.includes(BOTH)], ['rtl/text-field specs', 'rtl/text-field', false], 'main/a library\'s right-to-left set selected: a sheet of its own, never this file\'s Text field');
+  b.rtl.remote = false;
   h.page('Elsewhere').appendChild(b.rtl);
   is(sides((await run(b.ltr, b.brand)).sheet).length, 2, 'main/its set moved to another page is still found');
   is((await run(b.rtl, b.brand)).sheet?.name, 'TextField specs', 'main/and so is the component, from the set');
   const wasData = b.rtl.children.map((c: Any) => ({ ...c._data }));
   for (const c of b.rtl.children) for (const k of Object.keys(c._data)) delete c._data[k];
   is((await run(b.ltr, b.brand)).asked.turned, undefined, 'main/a set of that name Prism3 didn\'t build is somebody\'s own, and isn\'t drawn');
+  const theirs = await run(b.rtl, b.brand);
+  is([theirs.sheet?.name, theirs.asked.facts.name, theirs.v.lines.includes(BOTH)], ['rtl/text-field specs', 'rtl/text-field', false], 'main/somebody\'s own set of that name selected: a sheet of its own, never our Text field');
   b.rtl.children.forEach((c: Any, i: number) => Object.assign(c._data, wasData[i]));
   for (const p of h.pages) if (p._kids.includes(b.ltr)) b.ltr.remove();
   for (const brand of [b.brand, arabic()]) {

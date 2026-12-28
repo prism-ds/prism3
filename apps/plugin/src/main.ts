@@ -3162,8 +3162,9 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     const target = await targetOf(picked[0]);
     if (typeof target === 'string') return no(`${target}.`);
     const pause = handBack();
-    // A right-to-left set is on its component's own sheet (#5510, Q-RC17 A), where the file has that component.
-    const picksTurned = isRtlName(String((target.target as { name?: unknown }).name)), own = picksTurned ? await otherWay(target.target, true) : null;
+    // A right-to-left set Prism3 built here is on its component's own sheet (#5510, Q-RC17 A), where the file has that component. Somebody's own
+    // set of that name, or a library's, is another component than this file's, so it gets its own.
+    const set = target.target as XNode & { remote?: boolean }, picksTurned = isRtlName(String(set.name)), own = picksTurned && !set.remote && prism3Built(set) ? await otherWay(target.target, true) : null;
     if (own) { target.target = own; target.from = undefined; }
     const facts = await readFacts(target.target, figma as unknown as FactsHost, { from: target.from, pause });
     if (!facts.members.length) return no('Figma gives no variants for this component.');
@@ -3208,7 +3209,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
       ...(bare ? ['This file holds no Prism3 brand, so the sheet is in plain colors and type.'] : []),
       ...(lacks.length ? [`Drawn without ${lacks.slice(0, 3).join(', ')}${lacks.length > 3 ? ` and ${lacks.length - 3} more` : ''}.`] : []),
     ];
-    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = [...(own ? ['It covers both directions.'] : []), ...(o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [])], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
+    const said = o.replaced > 1 ? `Replaced ${o.replaced} sheets for the selected component with one.` : o.replaced ? 'Replaced the sheet for the selected component.' : 'Drew a sheet for the selected component.', carried = [...(own && answer.plan.sections.some((s) => s.pair) ? ['It covers both directions.'] : []), ...(o.written ? [`${o.written} section${o.written === 1 ? '' : 's'} somebody wrote ${o.written === 1 ? 'is' : 'are'} on it as written.`] : [])], headline = `${items.length ? '⚠' : '✓'} drew 1 sheet`;
     postVerdict({ type: 'component-update-result', ok: !items.length, completed: true, headline, summary: [said, ...carried, ...items].join(' '), lines: [said, ...carried, ...items], causes: items.length ? [{ ...runCause(headline, ''), reasons: items }] : [] }, sink);
   } catch (e) {
     if (e instanceof SheetStopped) return e.how === 'deleted' ? no(gone) : notWhole();

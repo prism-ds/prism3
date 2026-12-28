@@ -12,6 +12,8 @@
 
 **Trap: default words.** Select has no text cursor, so it was first drawn at rest, with an English placeholder on its Arabic side. Every component is drawn filled where it can be.
 
+**Trap: a name isn't enough, on either side.** The set somebody selects is checked too: one Prism3 didn't build here, or one from a library, gets a sheet of its own and never this file's Text field. The first review found that. The result says "It covers both directions." only when the sheet shows both.
+
 **#6791** is closed here: Pagination item's two arrows are typed as "Flips".
 
 **`both-ways.ts`** builds a component in both directions with the plugin's own executor and copies it into the docs stand-in. The test and the pictures share it, so the pictures now show nested labels and icons.
