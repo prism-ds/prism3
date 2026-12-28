@@ -31107,6 +31107,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     const k = await pRead(page);
     // MUTATION: a set the file now holds forgotten as one taken out (`held` not read) → this arm, by name.
     ok(k.on.includes('tag'), `${where}: a ticked set another write built stays ticked when due (${say(k)})`);
+
+    // Taken out on Components, which no write built, then in the file and due: the clear holds it, its tick forgotten.
+    step = 'a ticked set taken out of the queue';
+    await closeIt();
+    await setHost((h) => { h.queued = ['title']; h.counted(); });
+    await settle(page);
+    await setHost((h) => { h.queued = []; h.counted(); });
+    await settle(page);
+    await setHost((h) => { h.due.title = { state: 'due', reason: 'definition' }; });
+    await openIt();
+    const m = await pRead(page);
+    // MUTATION: nothing taken out forgotten (`built` always true) → this arm, by name.
+    ok(!m.on.includes('title') && m.on.includes('tag'), `${where}: a ticked set taken out of the queue is forgotten (${say(m)})`);
     for (const e of errors) ok(false, `${where}: ${e}`);
   } catch (e) {
     if (!e.reported) ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
