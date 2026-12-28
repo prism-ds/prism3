@@ -110,9 +110,9 @@ const cover = update([], false);
 let presses = 0;
 const wrote = async (part: Part): Promise<Msg> => { const was = read(), r = await part(); if (read() === was) r.nothing = true; return r; };
 /** One press: the run's start, each part once the one before has answered, its last records, and its end. */
-const press = async (parts: readonly Part[], end = true): Promise<Msg[]> => {
+const press = async (parts: readonly Part[], end = true, about: { steps?: string[]; docs?: true } = {}): Promise<Msg[]> => {
   const n = ++presses, got: Msg[] = [];
-  send({ type: 'update-run', n, on: true });
+  send({ type: 'update-run', n, on: true, ...about });
   for (const p of parts) got.push(await wrote(p));
   if (!end) return got;
   send({ type: 'add-queue', ids: [], on: false });
@@ -288,6 +288,47 @@ const agent = async (cmd: string, args: Record<string, unknown>): Promise<any> =
   await press([theme, async () => { first = read(); const r = await agent('build-components', { def: 'link' }); second = read(); return r; }, add('button-group')]);
   ok(second !== first && read() !== second && undo.after(1) === second && undo.after(2) === first && undo.after(3) === before, '#6722 an agent between two parts: its command is its own step, so the parts on each side of it are one each');
 }
+
+/* ── one press, one version (#6801) ────────────────────────────────────────────────────────────────────────────────── */
+log('\nOne press of Update file saves one version (#6801)');
+const saved: string[] = [];
+const inner = ui.postMessage;
+ui.postMessage = (m: Msg) => { if (m.type === 'version-saved') saved.push(m.title); inner(m); };
+const usageFor = async (list: string[]): Promise<void> => { await answer({ type: 'doc-settings-save', settings: { panels: true, usage: { choice: 'chosen', list }, specs: { choice: 'chosen', list: ['tag', 'badge'] }, cover: true, styleGuide: null } }, 'doc-settings'); await wait(CLOSED); };
+{
+  await usageFor(['badge']); await theme(); await update([...SETS, 'spinner', 'avatar'])(); await usageFor(['badge', 'tag']); await wait(CLOSED);
+  const before = read();
+  versions.length = 0; saved.length = 0;
+  const readings: Msg[] = [];
+  heard = (m) => { if (m.type === 'run-progress') readings.push(m); };
+  const r = await press([update(['tag']), guide('layout|layout-grid|'), specs], true, { steps: ['update', 'guides', 'specs'], docs: true });
+  heard = null;
+  ok(r[0].ok === true && r[0].usage === 1 && r[0].headline === '✓ usage drawn for 1 component', `#6801 words: an update that only drew a usage sheet says that, not that a set was updated (${r[0].headline}, ${r[0].usage})`);
+  const drew = readings.filter((m) => m.run === 'update' && m.phase === 'draw').map((m) => `${m.item} ${m.done}/${m.total}`);
+  ok(J(drew) === J(['tag 0/1']), `#6801 progress: each usage sheet is said as it is drawn (${J(drew)})`);
+  const spec = readings.filter((m) => m.run === 'specs').map((m) => `${m.done}/${m.total}`);
+  ok(spec.length > 0 && spec[0].startsWith('0/'), `#6801 progress: and each spec (${J(spec)})`);
+  ok(versions.length === 1 && versions[0] === before && J(saved) === J(['Saved before Prism3 drew docs']), `#6801 one version: one press saves one, of the file as it was before (${versions.length}: ${J(saved)})`);
+  one('a Docs press with usage', before);
+}
+{
+  await usageFor(['badge', 'tag', 'avatar']);
+  versions.length = 0; saved.length = 0;
+  const r = await press([update(['avatar'])], true, { steps: ['update'], docs: true });
+  ok(r[0].usage === 1 && J(saved).toLowerCase() === J(['saved before prism3 drew usage for avatar']), `#6801 version words: a press that only draws usage says so (${J(saved)}, ${r[0].headline})`);
+}
+{
+  versions.length = 0; saved.length = 0;
+  await press([theme, theme], true, { steps: ['theme', 'theme'] });
+  ok(versions.length === 1 && J(saved) === J(['Saved before Prism3 updated the file']), `#6801 one version: an Updates press of two parts too (${J(saved)})`);
+  versions.length = 0;
+  await press([theme, async () => { await agent('apply-theme', { input: next() }); return theme(); }], true, { steps: ['theme', 'theme'] });
+  ok(versions.length === 3, `#6801 one version: an agent's write between two parts ends the step, so the next part saves again (${versions.length})`);
+  versions.length = 0;
+  await theme(); await wait(CLOSED); await theme(); await wait(CLOSED);
+  ok(versions.length === 2, `#6801 one version: writes outside a press each save their own (${versions.length})`);
+}
+ui.postMessage = inner;
 
 log('\nThe step, on a clock of its own');
 {
