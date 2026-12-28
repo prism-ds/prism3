@@ -1318,6 +1318,122 @@ for (const [w, h] of [[380, 700], [380, 520], [1280, 700]]) {
   await page.close();
 }
 
+// ── Q-DX3 A: the recommended docs, offered in a file with none ──────────────────────────────────────
+// MUTATIONS, each failing by name: the offer read from the record alone (`offersRecommended` without the state) → `Q-DX3 A
+// drawn`; read from the state alone → `Q-DX3 A chosen`; `specs` sent with the press → `Q-DX3 A press`; no hand-on of focus →
+// `Q-DX3 A focus`; the card drawn before the state answers → `Q-DX3 A before`.
+console.log('\nAdd recommended docs, in a file with no docs (#4882, Q-DX3 A)');
+const NO_DOCS = { panels: false, cover: false, styleGuide: null, specs: { choice: 'none', list: [] } };
+const EMPTY = { guides: N, usage: N, specs: N, cover: N };
+const offered = (page) => page.evaluate(() => { const c = document.querySelector('[data-p3="docs-offer"]'); return c?.checkVisibility() ? [...c.children].map((n) => n.textContent) : null; });
+const OFFER = ['No docs in this file yet', 'Style guides and usage for every component, and a cover. Specs stay off until you choose components.', 'Add recommended docs'];
+const focused = (page) => page.evaluate(() => document.activeElement?.dataset?.p3 ?? null);
+const openOffer = async (record = NO_DOCS, state = EMPTY, cat = CAT, w = 1280, h = 820) => {
+  const made = await openPage(w, h, record);
+  await post(made.page, { type: 'docs-leads', leads: ['badge', 'divider', 'tag'] });
+  await post(made.page, { type: 'style-guide-catalog', catalog: cat });
+  await settle(made.page);
+  if (state) await answer(made.page, state);
+  return made;
+};
+{
+  const { page, errors } = await openOffer(NO_DOCS, null);
+  ok(await offered(page) === null, `Q-DX3 A before: nothing is offered until the file's state is read (${JSON.stringify(await offered(page))})`);
+  await answer(page, EMPTY);
+  ok(canon(await offered(page)) === canon(OFFER), `Q-DX3 A new: a file with no docs is offered the recommended ones (${JSON.stringify(await offered(page))})`);
+  ok(sentOf(await read(page), 'doc-settings-save').length === 0, 'Q-DX3 A: offering saves nothing');
+  await answering(page);
+  await page.evaluate(() => document.querySelector('[data-p3="docs-offer-add"]').focus());
+  await page.keyboard.press('Enter');
+  await posted(page, 'doc-settings-save', 1);
+  await settle(page);
+  let st = await read(page);
+  const sent = sentOf(st, 'doc-settings-save');
+  // Typed here: All style guides, All usage and the cover, and no word of specs.
+  ok(sent.length === 1 && sent[0].add === 'new' && canon(sent[0].settings) === canon({ panels: true, cover: true, usage: { choice: 'all', list: [] },
+    styleGuide: { choice: 'all', list: [], added: [], opt: DEFAULT_OPT, tables: null, view: null } }), `Q-DX3 A press: one save, of All style guides, All usage and the cover, with specs left as the file has them (${JSON.stringify(sent)})`);
+  ok(st.sent.filter((m) => WRITE.test(m.type)).length === 1, `Q-DX3 A press: it draws nothing and writes nothing else (${JSON.stringify(st.sent.map((m) => m.type))})`);
+  ok(await offered(page) === null && canon(st.rows.guides.choice) === canon(['None', 'All*', 'Chosen']) && canon(st.rows.usage.choice) === canon(['None', 'All*', 'Chosen']) && canon(st.rows.specs.choice) === canon(['None*', 'All', 'Chosen']),
+    `Q-DX3 A press: the offer goes, and the rows read All, All and None (${JSON.stringify([st.rows.guides.choice, st.rows.usage.choice, st.rows.specs.choice])})`);
+  ok(await focused(page) === 'docs-foot-line', `Q-DX3 A focus: while the file is read again, focus waits on the foot's line (${await focused(page)})`);
+  await answer(page, { guides: { ...N, choice: 'all', toDraw: ALL_KEYS }, usage: { ...N, choice: 'all', toDraw: ['tag'] }, specs: N, cover: { ...N, choice: 'all', toDraw: ['cover'] } });
+  const f = await foot(page);
+  ok(await focused(page) === 'docs-update' && f.go === 'on' && f.line === '3 to draw: Style guides, Usage, Cover. Saves a version first.', `Q-DX3 A focus: then it is on Update file, the second press (${await focused(page)}, ${JSON.stringify(f)})`);
+  // Every row back to None, with nothing drawn: a file with no docs again.
+  await press(page, 'docs-guides-choice-none');
+  await press(page, 'docs-usage-choice-none');
+  ok(await offered(page) === null, 'Q-DX3 A back: with the cover still added, nothing is offered');
+  await press(page, 'docs-cover-switch');
+  await posted(page, 'doc-settings-save', 4);
+  await answer(page, EMPTY);
+  ok(canon(await offered(page)) === canon(OFFER), `Q-DX3 A back: every row set back, the offer returns (${JSON.stringify(await offered(page))})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // Any choice, or anything drawn, keeps the file as it is: no offer.
+  const drawn = { ...CAT, tables: CAT.tables.map((t, i) => (i === 0 ? { ...t, drawn: 'current' } : t)) };
+  for (const [name, record, state, cat] of [
+    ['one row chosen: Usage', { ...NO_DOCS, panels: true, usage: { choice: 'chosen', list: ['tag'] } }, { ...EMPTY, usage: { ...N, choice: 'chosen', toDraw: ['tag'] } }, CAT],
+    ['one row chosen: Specs', { ...NO_DOCS, specs: { choice: 'chosen', list: [] } }, EMPTY, CAT],
+    ['one row chosen: Style guides', { ...NO_DOCS, styleGuide: { choice: 'chosen', list: [], added: [] } }, EMPTY, CAT],
+    ['the cover added', { ...NO_DOCS, cover: true }, EMPTY, CAT],
+    ['a usage sheet drawn under None', NO_DOCS, { ...EMPTY, usage: { ...N, drawn: ['tag'] } }, CAT],
+    ['a spec drawn under None', NO_DOCS, { ...EMPTY, specs: { ...N, drawn: ['tag'] } }, CAT],
+    ['a cover on its page', NO_DOCS, { ...EMPTY, cover: { ...N, drawn: ['cover'] } }, CAT],
+    ['a table from before the choice', NO_DOCS, { ...EMPTY, guides: { ...N, drawn: [ALL_KEYS[0]] } }, drawn],
+  ]) {
+    const { page } = await openOffer(record, state, cat);
+    const kind = /drawn|cover on|table from/.test(name) ? 'drawn' : 'chosen';
+    ok(await offered(page) === null, `Q-DX3 A ${kind}: ${name}: no offer`);
+    ok(sentOf(await read(page), 'doc-settings-save').length === 0, `Q-DX3 A ${kind}: ${name}: and nothing is saved`);
+    await page.close();
+  }
+}
+{
+  // A file not set up is offered too: the choices are kept, and the first Update file draws them.
+  const { page, errors } = await openOffer(NO_DOCS, EMPTY, { ...CAT, tables: [], setUp: false });
+  ok(canon(await offered(page)) === canon(OFFER), `Q-DX3 A not set up: offered (${JSON.stringify(await offered(page))})`);
+  await answering(page);
+  await press(page, 'docs-offer-add');
+  await posted(page, 'doc-settings-save', 1);
+  await settle(page);
+  ok(await offered(page) === null && await focused(page) === 'docs-update' && (await foot(page)).line === 'Opens Updates, which sets this file up first.',
+    `Q-DX3 A not set up: the offer goes, and focus is on Update file, which opens Updates (${await focused(page)}, ${JSON.stringify(await foot(page))})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+// #6330 with the offer on the page: Tab, both ways, never leaves a control under the foot, the offer's button included.
+for (const [w, h] of [[380, 520], [760, 700]]) {
+  const { page } = await openOffer(NO_DOCS, EMPTY, CAT, w, h);
+  const covered = [], reached = new Set();
+  for (const key of ['Tab', 'Shift+Tab']) for (let i = 0; i < 30; i++) {
+    await page.keyboard.press(key);
+    const r = await page.evaluate(() => {
+      const e = document.activeElement, bar = document.querySelector('[data-p3="docs-foot"]');
+      if (!e?.closest('[data-p3="documentation"]')) return null;
+      const a = bar.getBoundingClientRect(), b = e.getBoundingClientRect();
+      return { hook: e.dataset.p3, over: Math.round(Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), wide: b.right > innerWidth };
+    });
+    if (r) { reached.add(r.hook); if (r.over > 0 || r.wide) covered.push(`${key} ${r.hook} by ${r.over}px`); }
+  }
+  ok(reached.has('docs-offer-add') && covered.length === 0, `#6330 with the offer at ${w} × ${h}: Tab reaches its button, and no control is under the foot or past the edge (covered: ${covered.join(', ') || 'none'})`);
+  await page.close();
+}
+{
+  // A file that only uses the library opens on the library home, so Docs, and the offer with it, is not on screen.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  await hooks.watch(page);
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
+  await hooks.need(page, '[data-p3="frame"]');
+  await post(page, { type: 'restore-input-library', library: { name: 'Harbor', versions: ['1.0.0'], instances: 3, bindings: 12, styles: 0 } });
+  await until(page, 'the library home', () => document.querySelector('[data-p3="frame"]').dataset.layout === 'home');
+  await page.evaluate(() => document.querySelector('[data-p3="rail-documentation"]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  await settle(page);
+  ok(await page.locator('[data-p3="documentation"]').count() === 0 && await offered(page) === null, `Q-DX3 A library: a file that only uses the library has no Docs page to offer from`);
+  await page.close();
+}
+
 // ── 380, and forced colors ────────────────────────────────────────────────────────────────────────
 console.log('\nat 380, and in forced colors');
 {

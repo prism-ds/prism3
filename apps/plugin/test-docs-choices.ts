@@ -1242,5 +1242,20 @@ for (const def of ['popover', 'menu', 'page-nav']) {
   ok(posted.some(owed), 'state: after a run: the answer it put off is sent, with nothing asked again');
 }
 
+/* ── #4882 (Q-DX3 A): the offer's one save ───────────────────────────────────────────────────────────────── */
+{
+  // Back to a record with no choices: then the save "Add recommended docs" posts, typed here.
+  await send({ type: 'doc-settings-save', settings: { panels: false, cover: false, styleGuide: { choice: 'none', list: [], added: [] }, usage: { choice: 'none', list: [] }, specs: { choice: 'none', list: [] } } }, ['doc-settings']);
+  const layers = (): string => onPages().map((n) => String(n.id)).join(), was = layers(), versions = shim._versions.length, wrote: string[] = [];
+  const set = (root as any).setSharedPluginData;
+  (root as any).setSharedPluginData = (ns: string, k: string, v: string) => { wrote.push(k); set(ns, k, v); };
+  const r = await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: { choice: 'all' }, usage: { choice: 'all', list: [] } }, add: 'new' }, ['doc-settings']);
+  (root as any).setSharedPluginData = set;
+  const got = record();
+  ok(got.usage?.choice === 'all' && got.panelsAdded === true && got.coverAdded === true && got.styleGuide?.choice === 'all' && eq(got.specs, { choice: 'none', list: [] }) && r?.settings?.cover === true,
+    `offer: the file keeps All style guides, All usage and the cover, and specs stay on None (${JSON.stringify(got)})`);
+  ok(layers() === was && shim._versions.length === versions && wrote.filter((k) => /docSettings/.test(k)).length === 1, `offer: one write of the settings, no layer drawn or removed, and no version saved (${JSON.stringify(wrote)})`);
+}
+
 console.log(failed ? `\n\u274c ${failed} FAILED \u2014 ${executed} assertions executed` : `\n\u2705 ALL PASS \u2014 ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
