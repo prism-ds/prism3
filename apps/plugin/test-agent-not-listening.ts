@@ -61,14 +61,14 @@ ok(!threw && JSON.stringify(shown(w.told())) === NOBODY, `refused: the panel is 
 ok(JSON.stringify(shown(w.record())) === NOBODY, `refused: the file's link record says the same, so an agent does not wait on it (${JSON.stringify(shown(w.record()))})`);
 ok(w.due.length === 0, `refused: no poll and no heartbeat is scheduled, so nothing that waited is run (${JSON.stringify(w.due)})`);
 
-w.link.setOn(false);
-w.link.setOn(true);
+const toggle = (): void => { try { w.link.setOn(false); w.link.setOn(true); } catch { /* read by the next line */ } };
+toggle();
 ok(JSON.stringify(shown(w.told())) === NOBODY, `still refused: off and on again says so again (${JSON.stringify(shown(w.told()))})`);
 
 w.link.setOn(false);
 w.file.refused = false;
 w.send('waited');
-w.link.setOn(true);
+try { w.link.setOn(true); } catch { /* read by the next line */ }
 const waited = JSON.parse(w.data.get(resultKey('waited')) || 'null') as AgentResult | null;
 ok(JSON.stringify(shown(w.told())) === LISTENING, `off and on: once the file reads again the link is listening (${JSON.stringify(shown(w.told()))})`);
 ok(waited?.error?.code === 'stale' && w.ran.length === 0, `off and on: the request that waited is answered stale, not run (${JSON.stringify([waited?.error?.code, w.ran])})`);

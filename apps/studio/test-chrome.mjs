@@ -34392,11 +34392,7 @@ for (const [theme, w, h] of [['light', 380, 420], ['dark', 380, 420], ['light', 
     await hooks.click(page.locator('[data-p3="agent-pair-later"]'), WAIT);
     step = 'nothing listening';
     // #5947 (owner decision A, 2026-12-27): on with no transport draws the "!", and the words say which of the two it is.
-    // The bridge still waits for its code here, so this also holds which line wins.
-    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
-    await postMsg(page, { type: 'agent-bridge-token', token: null });
-    await page.waitForFunction(() => document.querySelector('[data-p3="agent-pair"]')?.hidden === false, null, WAIT).catch(() => {});
-    await hooks.click(page.locator('[data-p3="agent-pair-later"]'), WAIT);
+    // The bridge still waits for its code here ("Not now" above), so this also holds which line wins.
     const deafState = { ...AGENT_ON, standby: false, transports: { mailbox: false, bridge: false } };
     await postMsg(page, { type: 'agent-link-state', state: deafState });
     await page.locator('[data-p3="rail-export"]').focus();
