@@ -439,7 +439,7 @@ export const readsAsEngines = (kind: StyleKind, s: FileStyle): boolean => (kind 
  */
 const RENAMED = / \(Prism3\)$/;
 /** A name with every trailing ` (Prism3)` stripped: what a collision Rename wrote it in place of (#3558, #3869). */
-const unrenamed = (name: string): string => {
+export const unrenamed = (name: string): string => {
   let n = name;
   while (RENAMED.test(n)) n = n.replace(RENAMED, '');
   return n;
