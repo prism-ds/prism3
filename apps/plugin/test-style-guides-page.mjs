@@ -1182,7 +1182,7 @@ const wrote = async (page) => (await read(page)).sent.filter((m) => WRITE.test(m
   await posted(page, 'update-check-request', 1);
   await answerCheck(page, [], FAILED);
   const said = await page.evaluate(() => document.querySelector('[data-p3="update-check-error"]')?.textContent ?? null);
-  ok((await wrote(page)).length === 0 && said === 'Couldn’t check the sets. Close this and try again.', `Q-DX2 A failed check: nothing starts, and Updates says why (${JSON.stringify([(await wrote(page)).map((m) => m.type), said])})`);
+  ok((await wrote(page)).length === 0 && said === 'Couldn’t check the sets: the page could not be loaded. Left out of this update: Badge and Usage. Close this and try again.', `Q-DX2 A failed check: nothing starts, and Updates says why (${JSON.stringify([(await wrote(page)).map((m) => m.type), said])})`);
   await press(page, 'update-go');
   await posted(page, 'style-guide-catalog-request', 3);
   const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-drawer"] .p3-upd-setname')].map((n) => n.textContent));

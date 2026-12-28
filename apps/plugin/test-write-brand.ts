@@ -66,6 +66,11 @@
  *      added brand's frames show the file's own; one of several keeps its colors and fonts; its mode is named in the log
  *      and taken back by name; and Clean up keeps a pinned mode's colors. Mutation: `keepUsedByKeptModes` returning the plan
  *      → `#4472 R: while a layer pins …`.
+ *   S  A MODE'S OWN DENSITY (#5279) — over a file that exists, Dark's heights land in a new `dark` mode and Brand B's in its
+ *      twins; every id holds, and so do a mode and a variable a person added. A `dark` mode a person made steps aside. Mutations: `size` left
+ *      out of `figmaLayered` → `#5279 S: … Brand B's spacious`; the step aside dropped from `reconcileModes` → `#5279 S: … keeps
+ *      its id and values`; `runStepAside` renaming nothing → the same, with a ledger; `baked`
+ *      not set → `#5279 S: the paste with a ledger: … once`; the stamp taken out of its `finally` → `#5279 S: a run stopped …`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -1058,6 +1063,114 @@ const main = async () => {
     ok(palette.length === 20 && shown.length > 3 && kept.includes('pds3/core/palette/unused/500')
       && keepUsedByKeptModes({ ...plan, keptModes: [] }, cols, vars).variables[0]!.names.length === 21,
       `#4472 R: while a layer pins the removed brand's mode, Clean up leaves the ${shown.length} of its colors that mode shows`);
+  }
+
+  // ── S  A MODE'S OWN DENSITY ───────────────────────────────────────────────────────────────────────────────────────
+  console.log("S — a mode's and a brand's own density, over a file that already exists (#5279)");
+  for (const [path, run] of [['Update file', async (f: FileShim, i: BrandInput) => { await apply(i, f); }], ['the agent paste', (f: FileShim, i: BrandInput) => PASTE(i, f)]] as const) {
+    const levers = (i: BrandInput, more: Record<string, unknown>): BrandInput => ({ ...i, modeLevers: { ...(i as any).modeLevers, ...more } }) as BrandInput;
+    const DARK = levers(prism3Alone(), { dark: { density: 'compact' } });
+    const f = fileFor([prism3Alone(), prism3]);
+    await run(f, prism3Alone());
+    // A person's own work in the two collections: a mode of their own on `size`, with a height set in it, and a variable.
+    const size = col(f, 'size'), mine = size.addMode('kiosk'), H = 'pds3/size/md/height';
+    v(f, H).setValueForMode(mine, 72);
+    const own = f.createVariable('kiosk/rail', size, 'FLOAT');
+    own.setValueForMode(size.modes[0].modeId, 96);
+    const was = f.vars.map((x: any) => [x.id, x.name]), sizeId = size.id;
+    const kept = (): boolean => { const now = new Map(f.vars.map((x: any) => [x.id, x.name])); return was.every(([id, n]) => now.get(id) === n) && col(f, 'size').id === sizeId && v(f, H).valuesByMode[mine] === 72 && own.valuesByMode[size.modes[0].modeId] === 96; };
+    const px = (name: string, mode: string): unknown => { let x = at(f, name, mode); if (typeof x === 'string' && x.includes('/brand/')) x = at(f, x, 'prism3'); return typeof x === 'string' ? at(f, x, 'Default') : x; };
+    ok(px(H, 'Default') === 44 && !modeId(size, 'dark'), `#5279 S premise, ${path}: the file has 44px and no dark mode on size (${J(px(H, 'Default'))})`);
+    await run(f, DARK);
+    ok(px(H, 'dark') === 36 && px(H, 'Default') === 44 && px('pds3/control/size/md/track', 'dark') === 24,
+      `#5279 S: ${path}: Dark's compact heights land in a dark mode, and the rest holds: 36px in dark, 44px still in Default (${J([px(H, 'dark'), px(H, 'Default')])})`);
+    ok(kept(), `#5279 S: ${path}: every variable keeps its id and name, the size collection is the same one, and a person's own mode and variable hold`);
+    const before = J(f.vars.length) + JSON.stringify(f.vars.map((x: any) => [x.id, x.valuesByMode]));
+    await run(f, DARK);
+    ok(J(f.vars.length) + JSON.stringify(f.vars.map((x: any) => [x.id, x.valuesByMode])) === before, `#5279 S: ${path}: a second run moves nothing`);
+    // An added brand's own density comes through its twin; taking it off again removes the twin and leaves the height.
+    const TWO = levers(prism3, Object.fromEntries(['brand-b-light', 'brand-b-dark'].map((m) => [m, { ...(prism3 as any).modeLevers?.[m], density: 'spacious' }])));
+    await run(f, TWO);
+    ok(at(f, H, 'Default') === 'pds3/brand/size/md/height' && at(f, 'pds3/brand/size/md/height', 'brand-b') === 'pds3/core/dimension/56' && px(H, 'Default') === 44 && kept(),
+      `#5279 S: ${path}: Brand B's spacious 56px comes through brand, prism3's stays 44px, and every id holds (${J(at(f, 'pds3/brand/size/md/height', 'brand-b'))})`);
+    await run(f, prism3);
+    ok(!v(f, 'pds3/brand/size/md/height') && px(H, 'Default') === 44 && kept(), `#5279 S: ${path}: with Brand B back on the file's density its twin goes and the height stays 44px`);
+  }
+
+  // A PERSON'S OWN `dark` MODE on `size`, `control` and `radius`, made by hand before Dark had these in Figma: it steps aside with
+  // its id and values, by Update file, by the agent paste, and by the paste on a host that refuses shared data (a ledger).
+  {
+    const { mergeLedgers } = await import('./mcp-paste');
+    const DARK = { ...prism3Alone(), modeLevers: { dark: { density: 'compact', radius: 0 } } } as BrandInput;
+    const HAND = [['size', 'pds3/size/md/height', 40, 36], ['control', 'pds3/control/size/md/track', 26, 24], ['radius', 'pds3/radius/md', 77, 0]] as const;
+    const pasteWith = async (input: BrandInput, f: FileShim, ledger?: any): Promise<any> => { const out: any[] = []; for (const st of number(themeScripts(input, ledger ? { ledger } : {}))) out.push(await new AsyncFunction('figma', st.js)(f)); return { reports: out, ledger: mergeLedgers(out) }; };
+    for (const path of ['Update file', 'the agent paste', 'the paste with a ledger'] as const) {
+      const f = path === 'the paste with a ledger' ? new FileShim({ refuseSharedData: true } as any) : fileFor([prism3Alone()]);
+      f.faces = facesFor([prism3Alone()]);
+      const run = async (i: BrandInput, ledger?: any): Promise<any> => path === 'Update file' ? (await apply(i, f)).guarded : pasteWith(i, f, ledger);
+      const first = await run(prism3Alone());
+      const ids = HAND.map(([c, n, px]) => { const id = col(f, c).addMode('dark'); v(f, n).setValueForMode(id, px); return id; });
+      const r = await run(DARK, first.ledger);
+      const held = HAND.map(([c, n], i) => [col(f, c).modes.find((m: any) => m.modeId === ids[i])?.name, v(f, n).valuesByMode[ids[i]!]]);
+      const now = HAND.map(([, n]) => { const t = at(f, n, 'dark'); return typeof t === 'string' ? at(f, t, 'Default') : t; });
+      const modes = HAND.map(([c]) => col(f, c).modes.map((m: any) => m.name).join('+')).join();
+      ok(J(held) === '[["dark-2",40],["dark-2",26],["dark-2",77]]', `#5279 S: ${path}: a person's own dark mode keeps its id and values, as dark-2, on size, control and radius (${J(held)})`);
+      ok(J(now) === '[36,24,0]' && modes === Array(3).fill('Default+dark-2+dark').join(), `#5279 S: ${path}: and Prism3's dark is a mode of its own beside it, once (${J([now, modes])})`);
+      const said = path === 'Update file' ? r.result?.handModes : r.reports.flatMap((x: any) => x.handModes ?? []);
+      ok(J(said?.map((m: any) => `${m.collection}:${m.from}→${m.to}`).sort()) === '["control:dark→dark-2","radius:dark→dark-2","size:dark→dark-2"]', `#5279 S: ${path}: the run names each one (${J(said)})`);
+      await run(DARK, r.ledger);
+      ok(HAND.every(([c]) => col(f, c).modes.length === 3), `#5279 S: ${path}: a second run renames nothing more`);
+    }
+    // A run Figma stops between two modes: the one it added is Prism3's on the next run, not a person's.
+    {
+      const { reconcileModes } = await import('./src/write-figma');
+      const f = fileFor([prism3Alone()]);
+      await apply(prism3Alone(), f);
+      const size = col(f, 'size'), add = size.addMode.bind(size);
+      size.addMode = (n: string) => { if (n === 'late') throw new Error('in addMode: refused'); return add(n); };
+      let threw = '';
+      try { reconcileModes(size, ['Default', 'dark', 'late']); } catch (e) { threw = (e as Error).message; }
+      size.addMode = add;
+      reconcileModes(size, ['Default', 'dark', 'late']);
+      ok(threw.includes('refused') && J(size.modes.map((m: any) => m.name)) === '["Default","dark","late"]', `#5279 S: a run stopped between two modes: the next one finishes it, and takes neither for a person's (${J(size.modes.map((m: any) => m.name))})`);
+    }
+    // At the plan's mode limit: the mode Prism3 needs beside the person's is counted first, so nothing is written.
+    const f = fileFor([prism3Alone()]);
+    await apply(prism3Alone(), f);
+    const id = col(f, 'size').addMode('dark');
+    v(f, 'pds3/size/md/height').setValueForMode(id, 40);
+    for (const n of ['a', 'b']) col(f, 'size').addMode(n);
+    const make = f.createVariableCollection.bind(f);   // a plan that allows four, as section E models one
+    (f as any).createVariableCollection = (name: string) => {
+      const c = make(name), add = c.addMode.bind(c);
+      c.addMode = (n: string) => { if (c.modes.length >= 4) throw new Error('in addMode: Limited to 4 modes only'); return add(n); };
+      return c;
+    };
+    const g = await tryApply(DARK, f);
+    ok(!g.ok && J((g as any).limit) === '{"allowed":4,"needed":5}' && at(f, 'pds3/size/md/height', 'dark') === 40, `#5279 S: with no room for a second dark, the run is refused before any write, and theirs stays (${J(g)})`);
+  }
+
+  // SEVERAL BRANDS, each with its own density, and the file's Dark with one too: the brand mode picks the height, a brand on the
+  // file's density keeps it, and Dark's own mode stays the file's. Then one brand goes, as Studio's Remove does (#6091).
+  {
+    const three = addBrandAsModes(structuredClone(prism3), structuredClone(aurora)).input as BrandInput & Record<string, any>;
+    const at_ = (d: Record<string, string>): BrandInput => ({ ...three, modeLevers: { ...three.modeLevers, dark: { density: 'compact' },
+      ...Object.fromEntries((three.customModes ?? []).filter((c: any) => d[c.brand]).map((c: any) => [c.name, { ...three.modeLevers?.[c.name], density: d[c.brand] }])) } }) as BrandInput;
+    const H = 'pds3/size/md/height', T = 'pds3/brand/size/md/height', K = 'pds3/brand/control/size/md/track';
+    const f = fileFor([three, prism3]);
+    const heights = (n: string): string => ['prism3', 'brand-b', 'aurora'].map((m) => { const t = at(f, n, m); return typeof t === 'string' ? at(f, t, 'Default') : t; }).join();
+    const all = (await apply(at_({ 'brand-b': 'spacious', aurora: 'compact' }), f)).guarded;
+    ok(all.ok && heights(T) === '44,56,36' && heights(K) === '32,40,24' && at(f, H, 'Default') === T && at(f, H, 'dark') === 'pds3/core/dimension/36' && J(col(f, 'size').modes.map((m: any) => m.name)) === '["Default","dark"]',
+      `#5279 S: three brands: a medium button is 44, 56 and 36px and a switch 32, 40 and 24px by brand, and size has Dark's mode and no brand's (${J(all.ok ? [heights(T), heights(K), col(f, 'size').modes.map((m: any) => m.name)] : all)})`);
+    const id = v(f, T).id, aId = modeId(col(f, 'brand'), 'aurora')!;
+    const some = (await apply(at_({ 'brand-b': 'spacious' }), f)).guarded;
+    ok(some.ok && heights(T) === '44,56,44' && v(f, T).id === id, `#5279 S: three brands: aurora back on the file's density is 44px, Brand B stays 56px (${heights(T)})`);
+    // Aurora is set to compact again and removed. Brand B still differs, so the twin and Aurora's mode stay, holding 36px.
+    await apply(at_({ 'brand-b': 'spacious', aurora: 'compact' }), f);
+    const gone = (await apply({ ...prism3, modeLevers: { ...(prism3 as any).modeLevers, dark: { density: 'compact' }, ...Object.fromEntries(['brand-b-light', 'brand-b-dark'].map((m) => [m, { ...(prism3 as any).modeLevers?.[m], density: 'spacious' }])) } } as BrandInput, f)).guarded;
+    ok(gone.ok && heights(T) === '44,56,36' && modeId(col(f, 'brand'), 'aurora') === aId, `#5279 S: three brands: with aurora removed the others hold, and its frames keep 36px while Brand B still differs there (${heights(T)})`);
+    const last = (await apply({ ...prism3, modeLevers: { ...(prism3 as any).modeLevers, dark: { density: 'compact' } } } as BrandInput, f)).guarded;
+    ok(last.ok && !v(f, T) && at(f, H, 'Default') === 'pds3/core/dimension/44' && at(f, H, 'dark') === 'pds3/core/dimension/36', '#5279 S: three brands: once no brand left differs, the height is the file\'s own for every frame, 44px, and Dark keeps 36px');
   }
 
   console.log(`\nplugin brand layer writer: ${failed === 0 ? 'ALL PASS' : `${failed} FAILED`} — ${executed} assertions executed`);

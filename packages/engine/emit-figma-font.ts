@@ -27,6 +27,7 @@ import {
 import { nsName, coreName, CORE_COLLECTION, PRIMITIVE_SCOPES } from './emit-figma-color';
 import { NAMED_WEIGHTS, nearestWeight } from './face-weights';
 import type { FigmaResolvedType, FigmaVar, FigmaCollectionFile } from './emit-figma-color';
+import { brandLayerOf } from './emit-figma-brand';
 import { SCRIPT_COLLECTION, scriptCutVars, scriptLayerOf, type ScriptLayer } from './emit-figma-script';
 
 // Named-instance derivation for fontStyle (fix #5). Numeric weight → the family's
@@ -178,6 +179,23 @@ export const darkHasOwnType = (theme: Theme): boolean => {
   const ty = theme.typography;
   return !!(ty.familiesByMode?.[LIGHT_TYPE_IN_FIGMA] || ty.weightRolesByMode?.[LIGHT_TYPE_IN_FIGMA]
     || ty.composites.some((c) => c.italicDefaultByMode?.[LIGHT_TYPE_IN_FIGMA] !== undefined));
+};
+
+/** One mode or brand whose own heading sizes or text spacing Figma doesn't carry: its name, and whose it shows instead. */
+export type TypeLeftBehind = { name: string; shows: string; sizes: boolean; spacing: boolean };
+/** WHAT A MODE SETS THAT STAYS OUT OF FIGMA (#5279, owner decision A, 2026-12-27): its own heading sizes (`type-sets` already
+ *  uses its modes for desktop and mobile), and its own line heights and letter spacing (a text style holds them as fixed
+ *  percents). The token files keep all three. One entry for Dark and one per added brand, by its name in the `brand`
+ *  collection, for Apply Theme's run log. Empty when no mode sets any. */
+export const typeLeftBehind = (theme: Theme): TypeLeftBehind[] => {
+  const ty = theme.typography;
+  const of = (name: string, shows: string, modes: string[]): TypeLeftBehind[] => {
+    const sizes = modes.some((m) => ty.typeSizesByMode?.[m]);
+    const spacing = modes.some((m) => ty.lineHeightRepointByMode?.[m] || ty.letterSpacingRepointByMode?.[m]);
+    return sizes || spacing ? [{ name, shows, sizes, spacing }] : [];
+  };
+  const [own, ...added] = brandLayerOf(theme)?.brands ?? [];
+  return [...of('Dark', 'Light', ['dark']), ...added.flatMap((b) => of(b.mode, own!.mode, Object.values(b.modes ?? {})))];
 };
 
 // The font primitives are a PER-MODE collection (Phase D — same convention as `radius`): a custom

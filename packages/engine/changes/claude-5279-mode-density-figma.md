@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+A mode that sets its own density now reaches Figma (#5279, owner decision A). The Figma emission gives the `size` and `control` collections one mode per such mode, written as `size.<mode>.json` and `control.<mode>.json` beside `size.Default.json` and `control.Default.json`, and an added brand's density goes through its `brand` twins. An option row's label inset follows the mode's control height. A brand whose modes set no density of their own emits exactly the files it did. A mode's own heading sizes, line heights and letter spacing still don't reach Figma: `typeLeftBehind(theme)`, new on `@prism3/engine/figma`, names each mode or brand that sets them. `FigmaDimsCollections.size` and `.control` are now lists of mode files, as `radius` is. The token files and the CSS are unchanged, and no token name moves.
