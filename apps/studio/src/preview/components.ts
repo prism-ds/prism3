@@ -4,9 +4,9 @@
  * WHAT IT SHOWS: the family in focus (call 9 A, note 1: previews sit with their component). The list and the action
  * bar are the levers pane's (`domains/components.ts`); this pane shows what a row holds:
  *   · its head: the family's label, its set count and members, its category and the page a build places it on (idea 12);
- *   · its preview: the Button specimen for Buttons, small, medium and large, each at its minimum width and widened with
- *     icons, in the brand's action colors on its page (#2049); for every other family, in the plugin, its pictures: one set
- *     at rest, its states, and a switch for its sets and the brand's modes (#5484, `preview/component-preview.ts`);
+ *   · its preview: in the plugin, every family's pictures: one set at rest, its states, and a switch for its sets and the
+ *     brand's modes (#5484, `preview/component-preview.ts`). Under them, for Buttons, the Button specimen, small, medium
+ *     and large, each at its minimum width and widened with icons, in the brand's action colors on its page (#2049);
  *   · its sets: each one's summary, members, what it contains, its spacing at the brand's density and how its last build
  *     in this session went (G9), in the approved set view's own words (`setsView`).
  * With nothing focused, it shows Buttons, the one family with a preview (the wireframe's own default).
@@ -97,10 +97,9 @@ const familyDetail = (row: GroupRow, o: { catalog: Catalog; plugin: boolean; len
   const meta = `${row.family ? `${GROUPS_COPY.sets(row.ids.length)} · ` : ''}${GROUPS_COPY.members(total, unit)}${cat ? ` · ${cat[0].toUpperCase()}${cat.slice(1)}` : ''}`;
   head.append(hook(h('p', 'p3-sub', meta), 'components-detail-meta'));
   if (row.page) head.append(hook(h('p', 'p3-sub p3-cp-where', GROUPS_COPY.page(row.page)), 'components-detail-page'));
-  // Buttons shows its specimen alone, as it did before the other families had pictures (Q-PIC3, the owner's, #6586).
-  const seen = PRISM3_HOST === 'figma' && row.page !== PREVIEW_DEFAULT_PAGE ? componentPreview(o.catalog, row) : null;
+  const seen = PRISM3_HOST === 'figma' ? componentPreview(o.catalog, row) : null;
   const secs: HTMLElement[] = [];
-  // The Button specimen. Its options are the list's (see the header).
+  // The Button specimen, under the pictures (Q-PIC3 B, #6749). Its options are the list's (see the header).
   if (row.page === PREVIEW_DEFAULT_PAGE) {
     const button = palSection(DETAIL_COPY.preview, '');
     button.append(buttonLayoutSection(buttonLayout(), theme, c, { shape: brandControlShape(), modes: theme.modes, copy: BUTTON_PREVIEW_COPY }));

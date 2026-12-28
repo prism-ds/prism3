@@ -2649,7 +2649,7 @@ console.log('\n13. a component\'s details show its picture');
 
   // Every family's details, not four, every set the switch reaches, and every state beside it: each picture is named,
   // no two on a page alike, with something in it. A logo whose outline the build dropped has a path with no size, which is
-  // how Wallet button came to be a black box. Buttons shows its specimen, which `preview/sections` draws.
+  // how Wallet button came to be a black box.
   {
     const { page, errors } = await openPanel();
     await post(page, { type: 'restore-input', input: aurora });
@@ -2682,7 +2682,7 @@ console.log('\n13. a component\'s details show its picture');
     for (let i = 0; i < await names.count(); i++) {
       await hooks.click(names.nth(i));
       const title = await page.locator('[data-p3="components-detail-title"]').textContent();
-      if (done.has(title) || title === 'Buttons') continue;
+      if (done.has(title)) continue;
       done.add(title);
       const listed = await page.locator('[data-p3="component-set"]').evaluateAll((els) => els.map((el) => el.dataset.set));
       const radios = page.locator('[data-p3="component-preview-set"] [role="radio"]');
@@ -2700,7 +2700,7 @@ console.log('\n13. a component\'s details show its picture');
       if (listed.some((id) => !reached.has(id))) unmet.push(`${title}: ${listed.filter((id) => !reached.has(id))}`);
     }
     // The floors are typed: a list that stopped short would pass with an empty `blank`.
-    ok(done.size >= 44 && sets >= 68 && unmet.length === 0, `picture: every set in every family can be reached — ${done.size} families, ${sets} sets; ${unmet.join('; ') || 'all reached'}`);
+    ok(done.has('Buttons') && done.size >= 45 && sets >= 71 && unmet.length === 0, `picture: every set in every family can be reached — ${done.size} families, ${sets} sets; ${unmet.join('; ') || 'all reached'}`);
     // The one state with no picture at the set's sample: a page number is never disabled (a previous or next arrow is).
     ok(pictures >= 200 && blank.join('; ') === 'Pagination item, Disabled has no picture here.', `picture: every set and state is a whole, named picture, or says it has none — ${pictures} read; ${blank.join('; ') || 'none blank'}`);
     ok(errors.length === 0, `picture: no console errors across every family (${errors.slice(0, 1).join('') || 'none'})`);
@@ -2772,9 +2772,17 @@ console.log('\n13b. a component\'s states, sets and modes');
   const radio = (page, group) => page.locator(`[data-p3="${group}"] [role="radio"][aria-checked="true"]`);
   const { page, errors } = await boot(brands.aurora);
   await open(page, 'Button');
-  ok(await seen(page) === null && await page.locator('[data-p3="components-style-guide"] [data-sg-section="button-layout"]').count() === 1, 'details: Buttons shows its specimen and no pictures, as before (Q-PIC3)');
-  await open(page, 'Checkbox');
+  // Q-PIC3 B (#6749): Buttons has the pictures every family has, and its specimen under them.
   let s = await seen(page);
+  const under = await page.evaluate(() => {
+    const pv = document.querySelector('[data-p3="component-preview"]'), sp = document.querySelector('[data-p3="components-style-guide"] [data-sg-section="button-layout"]');
+    return !!pv && !!sp && !!(pv.compareDocumentPosition(sp) & Node.DOCUMENT_POSITION_FOLLOWING) && sp.getBoundingClientRect().top >= pv.getBoundingClientRect().bottom;
+  });
+  ok(s?.name === 'Preview of Button' && s.words.join(', ') === 'Rest, Hover, Pressed, Focus, Disabled' && under, `details: Buttons shows its pictures, with its specimen under them (Q-PIC3 B) — ${s && [s.name, s.words.join(', ')]}, specimen under: ${under}`);
+  const marked = await page.locator('[data-p3="component-preview"] [data-p3="component-picture"]').evaluateAll((els) => [els.length, els.filter((el) => el.hasAttribute('data-specimen')).length]);
+  ok(marked[0] === 6 && marked[1] === 6, `details: each of Buttons' pictures is marked a specimen, so its words are read as the brand's — ${marked[1]} of ${marked[0]}`);
+  await open(page, 'Checkbox');
+  s = await seen(page);
   ok(s?.name === 'Preview of Checkbox group' && s.sets.join(', ') === 'Checkbox control, Checkbox group*, Checkbox row' && s.states.length === 0, `details: Checkbox opens on the group, with a switch for its three sets and no states — ${s && [s.name, s.sets.join(', '), s.states.length]}`);
   await radio(page, 'component-preview-set').focus();
   await page.keyboard.press('ArrowLeft');
