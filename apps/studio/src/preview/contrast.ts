@@ -37,7 +37,7 @@ import { modeLabel } from '../shell/preview';
 import type { PageLends } from './brand';
 import { choice, redrawKept } from '../ui/lever-kit';
 import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs } from '../state/contrast-pairs';
-import { paintGrounds, paintPairs, showRoles, type ContrastNav } from './contrast-views';
+import { paintGrounds, paintPairs, showNear, showRoles, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
 import { SG_SURFACES, el, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { themeBadgeMarks } from './badge-marks';
@@ -54,6 +54,13 @@ let repaintMounted: (() => void) | null = null;
 export const showAllPairs = (): void => {
   view = 'pairs';
   showRoles();
+  repaintMounted?.();
+};
+
+/** #5484 (Q-CT5 A): the pairs close to the limit, By ground, in the mode in view. */
+export const showNearLimit = (): void => {
+  view = 'grounds';
+  showNear();
   repaintMounted?.();
 };
 

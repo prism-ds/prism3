@@ -242,6 +242,13 @@ const resolve = (): boolean => {
     return took;
   }
 };
+/** #5484: the theme the engine would make after `write`, to read what a pick would give before it is made. `write` runs on a
+ *  copy of the brand, so the brand, the theme, undo and storage stay as they are. Null when the engine refuses it. */
+export const themeAfter = (write: () => void): Theme | null => {
+  const live = brandState;
+  brandState = structuredClone(live);
+  try { write(); return brandTheme(brandState); } catch { return null; } finally { brandState = live; }
+};
 export const rebuild = (): void => {
   const back = resolve();
   colorsNow();
