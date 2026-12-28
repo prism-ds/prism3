@@ -39,7 +39,7 @@ Or draw them with the rest of an update:
 
 The drawer's receipt says "Style guides drawn" when the run ends, and History lists each table. If the run went wrong, History's **Update again** opens the Updates drawer again. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."updated: (n: number)" --> <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
 
-![The Style guides row in Docs, first on the page, with its state, its choice and Options.](img/style-guides-light.png)
+![Docs in a file with no docs: the Add recommended docs card, then the Style guides row with its state, its choice and Options.](img/style-guides-light.png)
 
 ## What you get
 
