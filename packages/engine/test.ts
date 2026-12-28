@@ -60957,6 +60957,15 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ] as const) ok(want.test(errs(d)), `#2606 schema refuses ${why} (${errs(d) || 'no error'})`);
 }
 
+// ---- #6767: A TYPED VALUE KEEPS TO THE PAGE'S SIDE ----
+// `dir="auto"` alone starts an empty field, English text and digits at the left of a right-to-left page (measured in
+// Chromium), so each field's right-to-left entry asks for the alignment too. The four ids are typed here, not derived.
+for (const id of ['text-field', 'textarea', 'search-field', 'password-field']) {
+  const rtl = (componentDefs.find((d) => d.id === id)!.anatomy!.codeOnly as { class: string; description: string }[]).filter((c) => c.class === 'right-to-left').map((c) => c.description).join(' ');
+  ok(/`text-align: -webkit-match-parent` and then `text-align: match-parent`/.test(rtl) && /with `dir="auto"`, which the field does not mirror/.test(rtl),
+    `#6767 ${id} right to left: the typed value sits at the page's start side, and reads by its own content`);
+}
+
 // ---- #5556 (owner decisions 2026-12-21): THE SIZES SETTING, `componentSizes` (component-sizes.ts) ----
 // The oracles are literals: the measured member counts (lg off = -1,524 of 5,219, then -52 more with #3102's 156, then -4 with its one-column 12, then -28 with #2606's 84; the plan's 5,203, plus Nav item's 16 from #5115; Title's 28 came later, #2456), the owner's table of what
 // each component may turn off, and the nests the plan listed. None is read back from the resolver.

@@ -928,7 +928,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       class: 'right-to-left',
       disposition: 'unsupported',
       description:
-        'RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The entered text follows `dir="auto"`, which the field does not mirror. Figma members are drawn left to right.',
+        'RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The value sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first), and reads by its own content with `dir="auto"`, which the field does not mirror. Figma members are drawn left to right.',
     },
     {
       class: 'responsive-layout',

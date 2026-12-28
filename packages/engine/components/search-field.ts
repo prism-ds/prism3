@@ -153,7 +153,7 @@ const built: ComponentDef = makeTextField({
       class: 'right-to-left',
       disposition: 'unsupported',
       description:
-        'RIGHT TO LEFT — the glyphs mirror with the row: the search glyph sits at the input\'s start edge and the clear button at its end; the search glyph itself is not flipped.',
+        'RIGHT TO LEFT — the glyphs mirror with the row: the search glyph sits at the input\'s start edge and the clear button at its end; the search glyph itself is not flipped. The value sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first), and reads by its own content with `dir="auto"`, which the field does not mirror.',
     },
   ],
 
