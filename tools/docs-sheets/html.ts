@@ -66,6 +66,8 @@ export const htmlOf = (host: DocsHost, top: Any, stand: Record<string, string> =
         ...(n.textAlignVertical === 'CENTER' && n.textAutoResize === 'NONE' ? [`line-height:${n.height}px`] : []), ...(n.opacity !== undefined && n.opacity !== 1 ? [`opacity:${n.opacity}`] : []));
       return `<div${id(n)} style="${esc(s.join(';'))}">${wordsOf(n)}</div>`;
     }
+    // A glyph: its paths, on the artboard they were drawn on (`both-ways.ts`).
+    if (n._own._art) return `<svg style="${esc([...s, `width:${n.width}px`, `height:${n.height}px`].join(';'))}" viewBox="0 0 ${n._own._art.join(' ')}">${(n.children as Any[]).map((v) => `<path d="${esc(v.vectorPaths.map((p: Any) => p.data).join(' '))}" fill="${color(v, shown(v.fills)[0])}" opacity="${v.opacity ?? 1}"/>`).join('')}</svg>`;
     const bound = (k: string): Any => (n.boundVariables?.[k] ? valueAt(n, n.boundVariables[k].id) : undefined);
     const fills = shown(n.fills), layer = (p: Any): string => {
       if (!p.gradientStops) return `linear-gradient(${color(n, p)},${color(n, p)})`;

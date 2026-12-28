@@ -150,7 +150,9 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 - **One taken off the list stays in the file** and is no longer updated (L8 A).
 - **A component's sheet says what changes,** in one "Right to left" section, only for a brand with a right-to-left script
   (Q-RC17 A). Every component that states how it mirrors has it, 70 of 77 (Q-RC18 A), listed or not. `rtl-spec.ts` reads it
-  from the mirrored plan. The text cursor will be marked on the sheet's own drawing, never added to a component (Q-RC19 A).
+  from the mirrored plan. Where the file has the
+  right-to-left set, the section draws the same variant both ways, side by side. The spot where typing goes on is a line on that
+  drawing, never added to a component (Q-RC19 A). Selecting `rtl/text-field` draws Text field's own sheet.
 - **The list is set in Brand › Languages** (2026-12-22, L1 to L10 A). None start ticked. In the plugin a tick queues the set at
   once. A row or tile that a ticked group brings is shown ticked and can't be unticked alone; the brand stores only the group.
 
