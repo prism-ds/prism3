@@ -179,6 +179,11 @@ export class DocsHost {
         own._links = [...((own._links ?? []) as Any[]).filter((l) => l.end <= start || l.start >= end), ...(to ? [{ start, end, to: { ...to } }] : [])];
         if (host.instanceAbove(self, true)) raw._over.add('hyperlink');
       },
+      /** A run in a style or a face of its own, and a list, kept as asked for (`_runs`, `_list`): both go when the words are written. */
+      setRangeTextStyleIdAsync: async (start: number, end: number, id: string) => { const st = host.styles.find((x) => x.id === id); if (!st) throw new Error(`in setRangeTextStyleIdAsync: no style ${id}`); host.needFont(st.fontName, 'setRangeTextStyleIdAsync'); raw._run(start, end, { style: id }); },
+      setRangeFontName: (start: number, end: number, f: Any) => { host.needFont(f, 'setRangeFontName'); raw._run(start, end, { font: f }); },
+      _run: (start: number, end: number, of: Any) => { if (type !== 'TEXT' || start < 0 || end <= start || end > String(own.characters).length) throw new Error('in setRange: no such range'); host.writes++; own._runs = [...((own._runs ?? []) as Any[]), { start, end, ...of }]; if (host.instanceAbove(self, true)) raw._over.add('styledTextSegments'); },
+      setRangeListOptions: (start: number, end: number, o: { type: string }) => { if (type !== 'TEXT' || start < 0 || end > String(own.characters).length) throw new Error('in setRangeListOptions: no such range'); host.writes++; own._list = o.type === 'NONE' ? undefined : o.type; if (host.instanceAbove(self, true)) raw._over.add('listOptions'); },
       getRangeTextDecoration: () => own.textDecoration ?? 'NONE',
       setRangeTextDecoration: (_s: number, _e: number, v: string) => { self.textDecoration = v; },
       get annotations() { return ((own._notes ?? []) as Any[]).map((n) => ({ ...n, ...(n.labelMarkdown ? { label: n.labelMarkdown.replace(/[*_#]/g, '') } : n.label ? { labelMarkdown: n.label } : {}) })); },
@@ -208,6 +213,8 @@ export class DocsHost {
         const copy = (n: Any, top: boolean): Any => {
           const c = host.node(top ? 'INSTANCE' : n.type);
           c._from(n);
+          // An instance in the component keeps what it is one of, and its own properties.
+          if (!top && n.type === 'INSTANCE') c._asInstance(n.mainComponent, n.componentProperties);
           for (const k of n._kids) { const kc = copy(k, false); c._kids.push(kc); kc._setParent(c); }
           return c;
         };
@@ -235,8 +242,9 @@ export class DocsHost {
         for (const k of Object.keys(p)) if (!raw.componentProperties?.[k]) throw new Error(`in setProperties: Could not find a component property with name: '${k}'`);
         host.quiet(() => { for (const n of [self, ...raw.findAll(() => true)]) {
           const ref = (n._own.componentPropertyReferences ?? {}) as Record<string, string>;
-          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; n._over.add('characters'); }
+          if (ref.characters && ref.characters in p) { host.needFont(n._own.fontName, 'setProperties'); n._own.characters = p[ref.characters]; for (const x of ['_links', '_runs', '_list']) delete n._own[x]; n._over.add('characters'); }
           if (ref.visible && ref.visible in p) n._own.visible = p[ref.visible];
+          if (ref.mainComponent && ref.mainComponent in p) host.swapIn(n, String(p[ref.mainComponent]));
         } });
         raw.componentProperties = Object.fromEntries(Object.entries(raw.componentProperties).map(([k, d]: Any) => [k, k in p ? { ...d, value: p[k] } : d]));
       },
@@ -268,7 +276,7 @@ export class DocsHost {
         }
         (own as Any)[k] = v;
         if (k === 'fills' || k === 'strokes') raw._inked = { ...modes };
-        if (k === 'characters') delete own._links;
+        if (k === 'characters') { delete own._links; delete own._runs; delete own._list; }
         if (type === 'TEXT' && k === 'textAutoResize' && v !== 'NONE') own.height = Math.round(Number(own.fontSize) * 1.5);
         if (host.instanceAbove(self, true)) raw._over.add(String(k));
         // A word retyped in an instance is written into the property the layer is tied to, as Figma writes it.
@@ -290,6 +298,17 @@ export class DocsHost {
   }
   needFont(f: Any, where: string): void { if (!this.loaded.has(faceKey(f))) throw new Error(`in ${where}: Cannot write to node with unloaded font "${f?.family} ${f?.style}"`); }
   instanceAbove(n: Any, self: boolean): boolean { for (let p = self ? n : n?.parent; p; p = p.parent) if (p.type === 'INSTANCE') return true; return false; }
+  /** Another component's layers in an instance, as an instance swap puts them there: it takes the new one's look and size. */
+  swapIn(n: Any, id: string): void {
+    const main = this.pages.flatMap((p) => p.findAll((x: Any) => x.type === 'COMPONENT' && x.id === id))[0];
+    if (!main) throw new Error(`in setProperties: no component ${id}`);
+    const from = main.createInstance(), { name, visible, componentPropertyReferences } = n._own;
+    const at = from.parent._kids.indexOf(from); from.parent._kids.splice(at, 1);
+    Object.assign(n._own, from._own, { name, visible, componentPropertyReferences });
+    n._kids.length = 0;
+    for (const k of from._kids) { n._kids.push(k); k._setParent(n); }
+    n._asInstance(main, from.componentProperties);
+  }
   /** The page new nodes land on, as Figma's current page. */
   current: Any = null;
   page(name: string): Any { const p = this.node('PAGE'); p.name = name; this.pages.push(p); this.current ??= p; return p; }

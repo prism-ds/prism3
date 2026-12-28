@@ -10140,6 +10140,7 @@ for (const host of ['web', 'figma']) {
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/component-sheet.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
+    'tools/docs-sheets/usage.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
@@ -40983,8 +40984,10 @@ for (const how of ['finished', 'stopped after Theme', 'failed at Theme', 'finish
       else await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
       await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
       await pRest(page);
-      // #6788: the first press wrote Theme, so it starts unticked; the second writes it again because it is ticked here.
-      if ((await itemState(page, 'theme')) !== 'true') { await hooks.click(itemToggle(page, 'theme'), WAIT); await pRest(page); }
+      // #6788: the first press used Theme's tick, so its row is held until the reading after that write, which says Theme still differs
+      // here and ticks it again. Waited for, never clicked: the click could land after that tick, and take it away.
+      await page.waitForFunction((row) => document.querySelector(row), ITEM_ROW.theme, WAIT);
+      await pRest(page);
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
       await page.evaluate(() => { window.__run = []; });
       await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);

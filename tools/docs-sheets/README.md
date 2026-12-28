@@ -6,6 +6,7 @@
 npx tsx tools/docs-sheets/draw.ts <out dir> [brand[+arabic] …]
 npx tsx tools/docs-sheets/component-sheet.ts <out dir> [component …]    # a component's sheet (#4365)
 npx tsx tools/docs-sheets/about.ts <out dir> [brand …]    # "About this library" on the Cover page (#4882)
+npx tsx tools/docs-sheets/usage.ts <out dir> [today] [brand/component …]    # the usage sheets, or today's panel (#4488)
 ```
 
 It draws with the plugin's own code into a small in-memory Figma file (`apps/plugin/docs-shim.ts`) over a brand's
@@ -17,5 +18,8 @@ Harbor (quiet, with a tinted page) and Aurora (loud, with a white one). It draws
 variable is painted at its value in the mode its layer is pinned to. It isn't Figma. Text wraps by the browser's own
 measure, and Aurora's Clash Display, which no open source serves, is drawn in Syne.
 
+For the usage sheets, the component is the engine's own plan written as layers (`apps/plugin/plan-set.ts`), so a nested
+component is drawn too. A swappable icon is an outlined square, a provider's logo is left out, and no ratio is held.
+
 **No gate.** A picture is looked at, not asserted. What can be asserted is in `apps/plugin/test-docs-parts.ts`,
-`test-style-guide-sheets.ts` and `test-style-guide-foundations.ts`.
+`test-usage-sheet.ts`, `test-style-guide-sheets.ts` and `test-style-guide-foundations.ts`.

@@ -1,0 +1,117 @@
+/**
+ * A COMPONENT'S SET IN THE DOCS HOST (#4488, PR 6): its engine plans written as `docs-shim.ts` nodes, bound to the brand's
+ * variables and styles, each nested component with its own layers in it, so a sheet's examples hold what a file's would.
+ * For the usage sheets' test and pictures. It imports nothing of the plugin's executor and is no check of it.
+ */
+import { componentDefs, figmaAnatomySet, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
+import type { BrandInput } from '@prism3/engine';
+import type { DocsHost } from './docs-shim';
+import { materializerFor } from './src/brand-def';
+import { SWAP_TARGET } from './src/build-deps';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const PLANS = new Map<string, AnatomyPlan[]>();
+const plansOf = (id: string, brand: BrandInput | null): AnatomyPlan[] => {
+  const key = `${(brand as { id?: string } | null)?.id ?? ''}/${id}`, had = PLANS.get(key);
+  if (had) return had;
+  const def = componentDefs.find((d) => d.id === id);
+  let plans: AnatomyPlan[] = [];
+  try { if (def?.figmaProperties) plans = figmaAnatomySet(materializerFor(brand)(def), { swapTarget: SWAP_TARGET }); } catch { /* one that can't stand alone is an empty box here */ }
+  PLANS.set(key, plans);
+  return plans;
+};
+const LAYOUT = ['layoutMode', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'layoutWrap', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'textAlignVertical', 'clipsContent', 'minWidth', 'minHeight'];
+
+/** `id`'s set on `page`, with every variant whose name `keep` takes. */
+export const setInDocs = (host: DocsHost, page: Any, id: string, brand: BrandInput | null, keep: (name: string, at: number) => boolean = () => true): Any => {
+  const tails = new Map<string, Any>(host.vars.filter((v) => !(v.name.split('/')[1] === 'brand')).map((v) => [v.name.split('/').slice(1).join('/'), v]));
+  const styles = new Map(host.styles.map((s) => [s.name.split('/').slice(1).join('/'), s])), all = new Map(host.styles.map((s) => [s.name, s]));
+  const alias = (v: Any): Any => ({ type: 'VARIABLE_ALIAS', id: v.id });
+  const paint = (tail: string | undefined): Any[] => { const v = tail ? tails.get(tail) : undefined; return v ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 0, g: 0, b: 0 }, boundVariables: { color: alias(v) } }] : []; };
+  const literal = (hex: string | undefined): Any[] => { const m = /^#(..)(..)(..)$/.exec(hex ?? ''); return m ? [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: parseInt(m[1], 16) / 255, g: parseInt(m[2], 16) / 255, b: parseInt(m[3], 16) / 255 } }] : []; };
+  const make = (p: Any, type: string, parent: Any, ink?: string): Any => {
+    const n = host.node(type), o = n._own;
+    Object.assign(o, { name: p.name, visible: p.visible !== false, fills: [], strokes: [], clipsContent: false });
+    if (p.visibleProp) o.componentPropertyReferences = { ...o.componentPropertyReferences, visible: p.visibleProp };
+    for (const k of LAYOUT) if (p[k] !== undefined) o[k] = p[k];
+    const bound: Record<string, Any> = {};
+    for (const [k, tail] of Object.entries((p.bound ?? {}) as Record<string, string>)) {
+      const v = tails.get(tail);
+      if (!v) continue;
+      bound[k] = alias(v);
+      const px = host.valueAt(n, v.id);
+      if (typeof px === 'number') o[k] = px;
+    }
+    if (Object.keys(bound).length) o.boundVariables = bound;
+    Object.assign(o, p.paddingPx ?? {});
+    if (type === 'TEXT') {
+      const s = p.textStyle ? all.get(p.textStyle) ?? styles.get(p.textStyle) : undefined;
+      if (s) Object.assign(o, { textStyleId: s.id, fontName: { ...s.fontName }, fontSize: s.fontSize, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing, boundVariables: { ...bound, ...s.boundVariables } });
+      Object.assign(o, { characters: p.characters ?? p.textDefault ?? '', textAutoResize: 'WIDTH_AND_HEIGHT' });
+    }
+    o.fills = p.literalPaints?.fills ? literal(p.literalPaints.fills[0]) : p.type === 'GLYPH' ? [] : paint(p.paints?.fills ?? (type === 'TEXT' ? ink : undefined));
+    // A border that only holds its space draws nothing (#5434 B).
+    o.strokes = p.paints?.strokes?.endsWith('/transparent') ? [] : p.literalPaints?.strokes ? literal(p.literalPaints.strokes) : paint(p.paints?.strokes);
+    if (o.strokes.length && o.strokeWeight === undefined) o.strokeWeight = 1;
+    if (p.type === 'GLYPH') Object.assign(o, { svg: p.glyphSvg, svgInk: paint(p.paints?.fills ?? p.paints?.strokes ?? ink), width: o.width ?? p.glyphViewBox?.[0] ?? 16, height: o.height ?? p.glyphViewBox?.[1] ?? 16 });
+    // How it sits: its own sizing, then its parent's stretch or share.
+    if (type !== 'TEXT' && o.layoutMode && o.layoutMode !== 'NONE') {
+      const across = o.layoutMode === 'HORIZONTAL' ? ['primaryAxisSizingMode', 'counterAxisSizingMode'] : ['counterAxisSizingMode', 'primaryAxisSizingMode'];
+      o.layoutSizingHorizontal = o[across[0]] === 'FIXED' ? 'FIXED' : 'HUG';
+      o.layoutSizingVertical = o[across[1]] === 'FIXED' ? 'FIXED' : 'HUG';
+    }
+    // A box with no size of its own is a line, not Figma's 100 by 100.
+    if (type === 'FRAME' && !o.layoutMode && p.type !== 'GLYPH') for (const k of ['width', 'height']) if (!bound[k]) o[k] = 1;
+    const cast = p.effectStyle && host.effects.find((x) => x.name === p.effectStyle);
+    if (cast) Object.assign(o, { effectStyleId: cast.id, effects: cast.effects });
+    if (p.placementWidth) { o.width = p.placementWidth; o.layoutSizingHorizontal = 'FIXED'; }
+    if (p.placementHeight) { o.height = p.placementHeight; o.layoutSizingVertical = 'FIXED'; }
+    if (parent) {
+      const along = parent._own.layoutMode === 'HORIZONTAL';
+      if (p.layoutGrow) o[along ? 'layoutSizingHorizontal' : 'layoutSizingVertical'] = 'FILL';
+      if (p.layoutAlign === 'STRETCH') o[along ? 'layoutSizingVertical' : 'layoutSizingHorizontal'] = 'FILL';
+      if (type === 'TEXT' && o.layoutSizingHorizontal === 'FILL') o.textAutoResize = 'HEIGHT';
+      const inset = p.absoluteInset ?? p.cornerInset;
+      if (inset || p.absoluteCenter || p.footPin || p.atNextStart) { o.layoutPositioning = 'ABSOLUTE'; if (p.absoluteCenter) o.centered = true; if (p.absoluteInset) { const by = Number(host.valueAt(n, tails.get(p.absoluteInset)?.id ?? '') ?? 2); o.around = by + Number(host.valueAt(n, tails.get(p.absoluteStrokeInset ?? '')?.id ?? '') ?? 0); } }
+      if (p.zeroOpacity) o.opacity = 0;
+    }
+    return n;
+  };
+  const fill = (p: Any, n: Any, depth: number, ink?: string): void => {
+    for (const c of p.children ?? []) {
+      const nested = c.type === 'NESTED_INSTANCE' && depth < 5 ? plansOf(c.nestTarget, brand) : [];
+      const want = Object.entries((c.nestVariant ?? {}) as Record<string, string>);
+      const main = nested.find((x) => want.every(([k, v]) => planComponentName(x).split(', ').includes(`${k}=${v}`))) ?? nested[0];
+      const type = c.type === 'TEXT' ? 'TEXT' : c.type === 'NESTED_INSTANCE' || c.type === 'INSTANCE_SWAP' ? 'INSTANCE' : 'FRAME', inner = c.nestTextInk ?? c.descendantFills ?? ink;
+      const k = make(main ? { ...main.root, ...Object.fromEntries(Object.entries(c).filter(([key, v]) => v !== undefined && !['children', 'bound', 'type'].includes(key))), bound: { ...main.root.bound, ...c.bound } } : c, type, n, inner);
+      if (c.type === 'INSTANCE_SWAP') { const size = Number(k._own.width === 100 ? 16 : k._own.width); Object.assign(k._own, { width: size, height: size, strokes: paint(c.descendantFills ?? ink), strokeWeight: 2, strokeAlign: 'INSIDE', cornerRadius: 3 }); }
+      n._kids.push(k); k._setParent(n);
+      if (type === 'INSTANCE') k._asInstance(null, {});
+      if (main) fill(main.root, k, depth + 1, inner); else fill(c, k, depth, inner);
+      const texts = Object.entries((c.nestTexts ?? {}) as Record<string, string>);
+      if (texts.length) for (const [prop, words] of texts) { const def = componentDefs.find((d) => d.id === c.nestTarget)?.figmaProperties?.texts?.[prop]; const t = def && k.findAll((x: Any) => x.name === def.part)[0]; if (t) t._own.characters = words; }
+    }
+  };
+  const set = host.node('COMPONENT_SET');
+  set._own.name = id;
+  // Each switch belongs to the nearest instance that holds the layer, or to the set.
+  const own = new Map<string, string>();
+  for (const [i, p] of plansOf(id, brand).entries()) {
+    const name = planComponentName(p);
+    if (!keep(name, i)) continue;
+    const m = make({ ...p.root, name }, 'COMPONENT', null);
+    fill(p.root, m, 0);
+    for (const x of m.findAll(() => true)) {
+      const prop = x._own.componentPropertyReferences?.visible;
+      if (!prop) continue;
+      let up = x.parent;
+      while (up !== m && up.type !== 'INSTANCE') up = up.parent;
+      if (up !== m) { up._asInstance(null, { ...up.componentProperties, [prop]: { type: 'BOOLEAN', value: x._own.visible } }); continue; }
+      if (!own.has(prop)) own.set(prop, set.addComponentProperty(prop, 'BOOLEAN', x._own.visible));
+      x._own.componentPropertyReferences = { visible: own.get(prop) };
+    }
+    set._kids.push(m); m._setParent(set);
+  }
+  page._kids.push(set); set._setParent(page);
+  return set;
+};
