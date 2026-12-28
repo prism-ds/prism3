@@ -22,7 +22,7 @@ import { fontNameError } from './font-name';
 import { faceLacks, knownWeightsOf, NAMED_WEIGHTS, nearestWeight } from './face-weights';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, followedGroup, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, ARABIC_LABEL_MIN, arabicLabelUnder, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, DARK_SHADOW_RGB, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
-import { buildLayout, gridGapNotes } from './theme-layout';
+import { buildLayout, CARD_GAPS, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
 import { fileBrandSlug, generatedBrandModes, modesAsBrands } from './brand-mode';
 
@@ -327,6 +327,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'tagStyle', value: input.tagStyle, options: ['pill', 'underline'] },
     { path: 'dialogTitleSize', value: input.dialogTitleSize, options: ['large', 'medium', 'small'] },
     { path: 'bannerStyle', value: input.bannerStyle, options: ['tinted', 'outlined'] },
+    { path: 'layout.cardGap', value: input.layout?.cardGap, options: CARD_GAPS },
     { path: 'currentIndicator', value: input.currentIndicator, options: ['full', 'partial'] },
     { path: 'buttonIcons', value: input.buttonIcons, options: ['attached', 'edges'] },
     { path: 'buttonContentSize', value: input.buttonContentSize, options: ['match', 'smaller'] },

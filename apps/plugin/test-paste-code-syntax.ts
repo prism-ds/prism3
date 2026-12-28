@@ -66,7 +66,7 @@ const webOf = (f: FileShim): Map<string, string | null> => new Map(f.vars.map((v
 const stampedOf = (w: Map<string, string | null>): number => [...w.values()].filter(Boolean).length;
 /** The unnamed families, by name: the only variables the house brand ships without a WEB code syntax (#4667, Q1 A). */
 const UNNAMED: [string, RegExp, number][] = [
-  ['grid', /^pds3\/grid\//, 3],
+  ['grid', /^pds3\/grid\//, 4],
   ['font style', /^pds3\/core\/font\/style\//, 12],
   ['fluid font', /^pds3\/font-fluid\//, 11],
   ['spring', /^pds3\/motion\/spring\//, 4],

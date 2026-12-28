@@ -102,6 +102,19 @@
       }
     },
     {
+      "name": "rsds/grid/card-gap",
+      "resolvedType": "FLOAT",
+      "scopes": [
+        "GAP"
+      ],
+      "description": "Space between the cards of a row, by breakpoint: sm–md 16px · lg–xl 24px · 2xl 32px",
+      "value": 24,
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "rsds/grid/gutter"
+      }
+    },
+    {
       "name": "rsds/container/max",
       "resolvedType": "FLOAT",
       "scopes": [

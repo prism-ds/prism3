@@ -269,6 +269,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `positionWhen` | one part that sits at the start, center or end by member (a switch's thumb). Never two parts gated to one value each |
 | `center` | a root that centers its children in a full-width bar at one value of an axis (Tabs) |
 | `rowGap` | the space between the lines of a wrapping row |
+| `grid` | equal columns that add their own rows, each child filling its column (Card row). Never the native slot itself, which Figma refuses as a grid: put the grid inside the slot |
 | `overlap` | the step a box's children overlap by, in place of `gap`: a negative gap in Figma, a negative margin in code |
 | `paddingTop` | the space above a part a boolean hides, so the space hides with it |
 | `firstLine` | a glyph beside a text that can wrap, centered on the text's first line |

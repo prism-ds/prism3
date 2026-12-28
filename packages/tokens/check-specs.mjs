@@ -154,7 +154,7 @@ const PLACE = {
   textStyle: ['typography'],                                                                // spec.type[].parts[]
   paddingTop: ['padding', 'top'], paddingRight: ['padding', 'end'],                         // spec.redlines[].parts[].values
   paddingBottom: ['padding', 'bottom'], paddingLeft: ['padding', 'start'],
-  gap: ['itemSpacing'], height: ['height'], minHeight: ['minHeight'],
+  gap: ['itemSpacing'], columnGap: ['itemSpacing'], height: ['height'], minHeight: ['minHeight'],
   width: ['width'], minWidth: ['minWidth'], maxWidth: ['maxWidth'],
   // #3506: the corner and the stroke. One value when uniform; a Corners / Sides object, in logical directions, when not.
   radius: ['cornerRadius'], strokeWidth: ['strokeWeight'],

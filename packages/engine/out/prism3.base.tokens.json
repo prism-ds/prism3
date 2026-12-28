@@ -7824,6 +7824,11 @@
           "$type": "dimension",
           "$value": "{pds3.space.200}",
           "$description": "grid sm margin — 16px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.sm.gutter}",
+          "$description": "grid sm card gap — 16px between the cards of a row (the gutter)"
         }
       },
       "md": {
@@ -7841,6 +7846,11 @@
           "$type": "dimension",
           "$value": "{pds3.space.300}",
           "$description": "grid md margin — 24px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.md.gutter}",
+          "$description": "grid md card gap — 16px between the cards of a row (the gutter)"
         }
       },
       "lg": {
@@ -7858,6 +7868,11 @@
           "$type": "dimension",
           "$value": "{pds3.space.300}",
           "$description": "grid lg margin — 24px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.lg.gutter}",
+          "$description": "grid lg card gap — 24px between the cards of a row (the gutter)"
         }
       },
       "xl": {
@@ -7875,6 +7890,11 @@
           "$type": "dimension",
           "$value": "{pds3.space.400}",
           "$description": "grid xl margin — 32px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.xl.gutter}",
+          "$description": "grid xl card gap — 24px between the cards of a row (the gutter)"
         }
       },
       "2xl": {
@@ -7892,6 +7912,11 @@
           "$type": "dimension",
           "$value": "{pds3.space.600}",
           "$description": "grid 2xl margin — 48px (spacing-scale alias)"
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.2xl.gutter}",
+          "$description": "grid 2xl card gap — 32px between the cards of a row (the gutter)"
         }
       }
     },

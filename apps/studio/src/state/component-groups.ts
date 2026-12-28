@@ -71,7 +71,7 @@ export type GroupRow = {
 };
 
 /** A section: one with settings (`SETTING_SECTIONS`), or Other components, or Subcomponents. */
-export type SectionKind = 'buttons' | 'fields' | 'tags' | 'dialogs' | 'banners' | 'links' | 'radios' | 'pagenavs' | GroupKind;
+export type SectionKind = 'buttons' | 'fields' | 'tags' | 'dialogs' | 'banners' | 'cardrows' | 'links' | 'radios' | 'pagenavs' | GroupKind;
 
 export type GroupSection = {
   readonly kind: SectionKind;
@@ -93,7 +93,7 @@ export type GroupSection = {
  *  size sets (#3086; held to the defs that nest `radio-control`, less Choice tile,
  *  which is no part of the family: Radio's add box would queue it, #3102). Page navigation holds the row and its item, whose
  *  current page's bar Current page indicator sets (#3345). */
-export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 'tags' | 'dialogs' | 'banners' | 'links' | 'radios' | 'pagenavs'; readonly pages: readonly string[]; readonly ids: readonly string[] }[] = [
+export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 'tags' | 'dialogs' | 'banners' | 'cardrows' | 'links' | 'radios' | 'pagenavs'; readonly pages: readonly string[]; readonly ids: readonly string[] }[] = [
   { kind: 'buttons', pages: ['Buttons'], ids: [] },
   // #2888 shipped Search field; Q5 A on #2905 puts it inside Fields, with its own Search options block (#2952).
   // #2428: Code input joins Fields, as the component that nests the cell Field style draws (Q-2789.3 A). Since #2989 (Q656 A)
@@ -105,6 +105,8 @@ export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 
   { kind: 'dialogs', pages: [], ids: ['dialog'] },
   // #2924: Banner style's home (Q693 A: with Banner on the Components page), built as Dialog's is (#2962).
   { kind: 'banners', pages: [], ids: ['banner'] },
+  // #2934: Space between cards' home (Q578), built as Banner's is.
+  { kind: 'cardrows', pages: [], ids: ['card-row'] },
   // #2942 (owner Q3 A): Link's first settings block, a read-only line for the underline, whose home is Theme › Type.
   { kind: 'links', pages: [], ids: ['link'] },
   // #3086: Radio dot size's home (Q578), built as Banner's is (#2924). The whole family: the dot is the control's, and
@@ -116,7 +118,7 @@ export const SETTING_SECTIONS: readonly { readonly kind: 'buttons' | 'fields' | 
 ];
 
 /** A settings block on the page: its key names its disclosure line (`opts=<key>`) and its open state. */
-export type BlockKey = 'buttons' | 'fields' | 'search' | 'tags' | 'dialogs' | 'banners' | 'links' | 'radios' | 'pagenavs';
+export type BlockKey = 'buttons' | 'fields' | 'search' | 'tags' | 'dialogs' | 'banners' | 'cardrows' | 'links' | 'radios' | 'pagenavs';
 
 /** Each section's settings blocks, in the order they draw after its sets (#2952): a section holds a LIST, not one
  *  block, because Fields holds two, Field options and then Search options below it (#2905 Q5 A). Each block has its own
@@ -128,6 +130,7 @@ export const SECTION_BLOCKS: Readonly<Partial<Record<SectionKind, readonly Block
   tags: ['tags'],
   dialogs: ['dialogs'],
   banners: ['banners'],
+  cardrows: ['cardrows'],
   links: ['links'],
   radios: ['radios'],
   pagenavs: ['pagenavs'],
@@ -155,7 +158,7 @@ export const GROUPS_COPY = {
   addAllOf: (label: string): string => `Add all of ${label} to file`,
   addAll: (title: string): string => `Add all ${title} to file`,
   /** Q10 A on #2905: the section titles as drafted in wireframe v2, Tag's included (placed by #2931 Q579 A). */
-  sections: { buttons: 'Buttons', fields: 'Fields', tags: 'Tag', dialogs: 'Dialog', banners: 'Banner', links: 'Link', radios: 'Radio', pagenavs: 'Page navigation', components: 'Other components', subcomponents: 'Subcomponents' } as Record<SectionKind, string>,
+  sections: { buttons: 'Buttons', fields: 'Fields', tags: 'Tag', dialogs: 'Dialog', banners: 'Banner', cardrows: 'Card row', links: 'Link', radios: 'Radio', pagenavs: 'Page navigation', components: 'Other components', subcomponents: 'Subcomponents' } as Record<SectionKind, string>,
   sectionCount: (kind: SectionKind, rows: number, sets: number): string =>
     kind !== 'components' && kind !== 'subcomponents' ? plural(sets, 'set')
       : `${rows} ${kind === 'components' ? 'families and sets' : rows === 1 ? 'entry' : 'entries'} · ${plural(sets, 'set')}`,

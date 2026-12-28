@@ -177,7 +177,7 @@ const SAME = [
   'progress', 'search-field', 'card-number-field', 'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'skeleton',
   'popover', 'step-item', 'steps', 'menu', 'tooltip',
 ] as const;
-/** The 17 defs drawn with a drawing made under another name (this file's header), each with why. Decided (owner, 2026-12-14). */
+/** The defs drawn with a drawing made under another name (this file's header), each with why. Decided (owner, 2026-12-14). */
 const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>> = {
   'tab-item': ['tab', 'the same component: the drawing is named for the file, the def for the tab it is'],
   '_accordion-indicator': ['accordion-indicator', 'the same component, private by its underscore'],
@@ -197,6 +197,7 @@ const READINGS: Readonly<Record<string, readonly [drawing: string, why: string]>
   'number-input': ['text-field', 'a field with buttons in it; a drawing of its own waits for the owner (#2606)'],
   'choice-tile': ['radio-row', 'one option beside its radio; the owner kept the borrowed drawing (#3102, question 7 A on #5905)'],
   'choice-tile-group': ['radio-group', 'a set of options under one choice; the owner kept the borrowed drawing (#3102, question 7 A on #5905)'],
+  'card-row': ['image', 'a row of cards, drawn with images as its placeholders; a drawing of its own waits for the owner (#2934)'],
   'title': ['field-label', 'one line of text over a host; the owner reuses the Field label drawing (#2456, Q-TR11 A)'],
 };
 const DRAWS: Readonly<Record<string, string>> = { ...Object.fromEntries(SAME.map((id) => [id, id])), ...Object.fromEntries(Object.entries(READINGS).map(([id, [d]]) => [id, d])) };

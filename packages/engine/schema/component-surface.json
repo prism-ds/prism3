@@ -521,6 +521,16 @@
         "↳ help text:TEXT"
       ]
     },
+    "card-row": {
+      "members": 1,
+      "sha256": "f7cdb90ce92dd777582b007b07c1d75be045c39b8bff6eb6c5d0a3ef52cc0f9e",
+      "properties": [
+        "items:SLOT",
+        "title:BOOLEAN",
+        "↳ title text:TEXT",
+        "↳ view all:BOOLEAN"
+      ]
+    },
     "switch-control": {
       "members": 40,
       "sha256": "af94492c9ec01d658a7489c687b2c2e49db82f6dc7b039daf76a27c19f71bc0e",

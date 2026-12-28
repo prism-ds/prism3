@@ -28,6 +28,10 @@ const must = <T>(x: T | undefined, what: string): T => {
 //    shipped is collapsed; fixed-stepped is an opt-in modifier (deferred).
 export type Breakpoint = { name: string; px: number };
 export type GridStep = { bp: string; columns: number; gutterPx: number; marginPx: number };
+/** SPACE BETWEEN CARDS (#2934, Q571 A), what `layout.cardGap` takes: the page's own gutter at each breakpoint, or one
+ *  spacing step at every breakpoint. The steps a brand is offered, none to 32px. Key, options and words DRAFT. */
+export const CARD_GAPS = ['gutter', '0', '050', '100', '150', '200', '300', '400'] as const;
+export type CardGap = (typeof CARD_GAPS)[number];
 export type LayoutAxis = {
   breakpoints: Breakpoint[];
   grid: GridStep[];
@@ -35,6 +39,8 @@ export type LayoutAxis = {
   containerMax: number;
   containerNarrow: number;
   containerMin: number;
+  /** The space between the cards of a Card row (`CARD_GAPS`). */
+  cardGap: CardGap;
 };
 /** `container.min` (#2971): the narrowest column a component that lays out across its container holds, 320px, the
  *  WCAG 1.4.10 reflow width and the smallest phone viewport. FIXED, not a lever: the reflow width is the same for
@@ -162,5 +168,5 @@ export const buildLayout = (input: BrandInput['layout'] = {}): LayoutAxis => {
     gutterPx: resolveGap(gutterOverrides[b.name], must(GUTTER_PX[Math.min(i, GUTTER_PX.length - 1)], 'a gutter'), 'gutterOverrides', b.name),
     marginPx: resolveGap(marginOverrides[b.name], must(MARGIN_PX[Math.min(i, MARGIN_PX.length - 1)], 'a margin'), 'marginOverrides', b.name),
   }));
-  return { breakpoints, grid, baseColumns: base, containerMax: input.containerMax ?? 1440, containerNarrow: input.containerNarrow ?? 720, containerMin: CONTAINER_MIN_PX };
+  return { breakpoints, grid, baseColumns: base, containerMax: input.containerMax ?? 1440, containerNarrow: input.containerNarrow ?? 720, containerMin: CONTAINER_MIN_PX, cardGap: input.cardGap ?? 'gutter' };
 };

@@ -95,7 +95,7 @@ const BRAND = o({
     scripts: o({ arabic: o({ 'font*': T, sizes: byGroup(every(N)), lineHeights: byGroup(LADDER), weights: byWeight({ min: 1, max: 1000, whole: true }) }) }),
   }),
   shadow: o({ softness: or(N, T), tint: o({ hue: N, amount: N }) }),
-  layout: o({ breakpoints: [or(N, 'null')], columns: N, columnOverrides: every(N), gutterOverrides: every(N), marginOverrides: every(N), containerMax: or(N, T), containerNarrow: or(N, T) }),
+  layout: o({ breakpoints: [or(N, 'null')], columns: N, columnOverrides: every(N), gutterOverrides: every(N), marginOverrides: every(N), containerMax: or(N, T), containerNarrow: or(N, T), cardGap: T }),
   gradients: or(B, [o({ 'name*': T, kind: T, angle: N, center: [UNIT], shape: T, interpolation: T, samples: { min: 2, max: 32, whole: true }, 'stops*': [o({ 'palette*': T, 'step*': N, 'position*': UNIT })] })]),
   radiusScale: or(N, T), baseMd: N, buttonMinWidthMultiplier: N,
   icons: o({ map: OPEN, glyphs: every(o({ path: ANY, fillRule: ANY })) }),
