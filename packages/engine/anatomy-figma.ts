@@ -75,7 +75,10 @@ export type FigmaNodePlan = {
    *  `NESTED_INSTANCE` already set — neither is a Figma node type either, and both name the build
    *  strategy because that is what an executor branches on. */
   type: 'FRAME' | 'TEXT' | 'INSTANCE_SWAP' | 'NESTED_INSTANCE' | 'GLYPH' | 'CONTENT_SLOT';
-  layoutMode?: 'HORIZONTAL' | 'VERTICAL';
+  layoutMode?: 'HORIZONTAL' | 'VERTICAL' | 'GRID';
+  /** For a `GRID` (#2934, `PartDef.grid`): its columns. Carried only on a grid, whose plan states no alignment or sizing mode:
+   *  those belong to a row or a column. The executors hug it down and add its rows by themselves, each set to Hug. */
+  gridColumns?: number;
   primaryAxisAlignItems?: 'MIN' | 'CENTER' | 'MAX' | 'SPACE_BETWEEN';
   counterAxisAlignItems?: 'MIN' | 'CENTER' | 'MAX' | 'BASELINE';
   /** A ROW THAT WRAPS (#3225, `LayoutDef.wrap`): carried ONLY on a box whose layout declares it, so every other frame's
@@ -627,8 +630,10 @@ export type FigmaNodePlan = {
    *  own axis name (a column's width is its COUNTER axis). A stretched instance whose root hugs goes on
    *  hugging — the supplier (`layoutAlign`) is half of a fill, and this is the other half. Applied by the
    *  PARENT after the append, beside `layoutAlign`, because the child neutralizer returns early on an
-   *  instance. Carried ONLY on a `nest` that fills (`fillsAxis`), so every other plan is byte-identical. */
-  instanceSizing?: { primaryAxisSizingMode?: 'FIXED'; counterAxisSizingMode?: 'FIXED' };
+   *  instance. Carried ONLY on a `nest` that fills (`fillsAxis`), so every other plan is byte-identical.
+   *  And `layoutSizingHorizontal: 'FILL'` on a grid and on each of its children (#2934): a grid has no primary or counter
+   *  axis to name, and Fill is what a cell's card is set to by hand. */
+  instanceSizing?: { primaryAxisSizingMode?: 'FIXED'; counterAxisSizingMode?: 'FIXED'; layoutSizingHorizontal?: 'FILL' };
   /** For the icon instance inside an INSET part (#2380, #1346): the fraction of its parent frame's box the
    *  instance occupies, centered — checkbox's `mark` and `dash` at 0.8. Carried ONLY on that child, so every
    *  other plan is byte-identical.
@@ -856,8 +861,13 @@ export type AnatomyPlan = {
  * belongs on this list; a consumer that compares a plan name against a ROOTED name will find nothing and
  * report every binding missing — which is loud only if that consumer counts what it *did* resolve, which
  * is the lesson of the fourth.
+ *
+ * A page-grid token is one path per breakpoint in code (`grid.md.card-gap`) and one variable with a mode per breakpoint in
+ * Figma (`grid/card-gap`, #2934), so a def names the `md` path, which every brand has, and the breakpoint drops here. The
+ * pattern is written inside: the agent paste lifts this function alone.
  */
-export const figmaVarName = (ref: string): string => ref.replace(/\./g, '/');
+export const figmaVarName = (ref: string): string => ref.replace(/^grid\.(?:xs|sm|md|lg|xl|2xl|3xl)\./, 'grid.').replace(/\./g, '/');
+
 
 /** Composite type ref → the emitted Figma TEXT STYLE name. Note the asymmetry with
  *  `figmaVarName`: text styles drop the `type.` root (`type.label.md.emphasis` →
@@ -1287,7 +1297,7 @@ export const fillsAxis = (def: ComponentDef, name: string, axis: Axis): boolean 
   const parent = parentsOf(def).get(name);
   const p = a.parts[name];
   const pp = parent ? a.parts[parent] : undefined;
-  if (!p || name === a.root || !pp?.layout) return false;
+  if (!p || name === a.root || !pp?.layout || pp.grid) return false;   // a grid's child fills its column (`gridCell`)
   const onMain = mainAxisOf(pp.layout.direction) === axis;
   const declared = p.kind === 'box'
     ? p.layout?.sizing[axis] === 'fill' || (!onMain && !!p.crossAxisFill) || (onMain && !!p.grow)
@@ -2097,9 +2107,9 @@ export const figmaAnatomyPlan = (
     // executors bind `bound` on every node they make, an instance included, so this needs no executor change.
     if (p.kind === 'nest' && p.nestPaddingBlock) { bound.paddingTop = varOf(p.nestPaddingBlock); bound.paddingBottom = varOf(p.nestPaddingBlock); }
     if (p.kind === 'box') {
-      if (p.gap) bound.itemSpacing = varOf(p.gap);
+      if (p.gap) bound[p.grid ? 'gridColumnGap' : 'itemSpacing'] = varOf(p.gap);
       // THE LINE GAP of a wrapping row (#1739, `PartDef.rowGap`). Both executors bind `bound` after `layoutWrap`.
-      if (p.rowGap) bound.counterAxisSpacing = varOf(p.rowGap);
+      if (p.rowGap) bound[p.grid ? 'gridRowGap' : 'counterAxisSpacing'] = varOf(p.rowGap);
       // THE OVERLAP (#6509, `PartDef.overlap`): a negative gap, literal, since no variable holds a negative space.
       if (p.overlap) paddingPx.itemSpacing = -spacePx(resolveKey(p.overlap, 'overlap'));
       if (p.height) bound.height = varOf(p.height);
@@ -2656,6 +2666,8 @@ export const figmaAnatomyPlan = (
       ...(fillAxes.some((a) => a === parentMain) ? { layoutGrow: 1 } : {}),
       ...(fillAxes.some((a) => a !== parentMain) ? { layoutAlign: 'STRETCH' as const } : {}),
       ...(p.kind === 'nest' && fillAxes.length ? { instanceSizing: nestSizingOf(p, fillAxes) } : {}),
+      // A GRID AND ITS CELLS (#2934) fill across, in the words Figma's panel uses.
+      ...(p.grid || (parentName && a.parts[parentName]?.grid) ? { instanceSizing: { layoutSizingHorizontal: 'FILL' as const } } : {}),
       // The literal glyph size (#1340), carried ONLY when a vector sets it so every other glyph's plan is
       // byte-identical — a def-local literal the executor resizes the imported frame to (`PartDef.glyphPx`),
       // not a bound token. It replaces the `size` binding for a marker that must read at a proportion of a
@@ -2728,7 +2740,7 @@ export const figmaAnatomyPlan = (
       // An inset instance's ink travels with it, onto the child (below): the wrapper frame draws nothing.
       ...(descendantFills && glyphInset === undefined ? { descendantFills } : {}),
       ...(nestTextInk ? { nestTextInk } : {}),
-      ...(p.layout
+      ...(p.grid ? { layoutMode: 'GRID' as const, gridColumns: p.grid.columns } : p.layout
         ? {
             layoutMode: p.layout.direction === 'row' ? ('HORIZONTAL' as const) : ('VERTICAL' as const),
             // A traveling child's declared position OVERRIDES the parent's own justify at this

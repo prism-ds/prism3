@@ -8167,6 +8167,12 @@
       "when_to_use": "The margin of the page layout grid from the xs breakpoint up.",
       "resolves_to": "{ads.space.200}"
     },
+    "grid.xs.card-gap": {
+      "$description": "grid xs card gap — 16px between the cards of a row (the gutter)",
+      "meaning": "Layout grid card-gap at the xs breakpoint",
+      "when_to_use": "The card-gap of the page layout grid from the xs breakpoint up.",
+      "resolves_to": "{ads.grid.xs.gutter}"
+    },
     "grid.sm.columns": {
       "$description": "grid sm — 8 columns",
       "meaning": "Layout grid columns at the sm breakpoint",
@@ -8184,6 +8190,12 @@
       "meaning": "Layout grid margin at the sm breakpoint",
       "when_to_use": "The margin of the page layout grid from the sm breakpoint up.",
       "resolves_to": "{ads.space.300}"
+    },
+    "grid.sm.card-gap": {
+      "$description": "grid sm card gap — 16px between the cards of a row (the gutter)",
+      "meaning": "Layout grid card-gap at the sm breakpoint",
+      "when_to_use": "The card-gap of the page layout grid from the sm breakpoint up.",
+      "resolves_to": "{ads.grid.sm.gutter}"
     },
     "grid.md.columns": {
       "$description": "grid md — 12 columns",
@@ -8203,6 +8215,12 @@
       "when_to_use": "The margin of the page layout grid from the md breakpoint up.",
       "resolves_to": "{ads.space.300}"
     },
+    "grid.md.card-gap": {
+      "$description": "grid md card gap — 24px between the cards of a row (the gutter)",
+      "meaning": "Layout grid card-gap at the md breakpoint",
+      "when_to_use": "The card-gap of the page layout grid from the md breakpoint up.",
+      "resolves_to": "{ads.grid.md.gutter}"
+    },
     "grid.lg.columns": {
       "$description": "grid lg — 12 columns",
       "meaning": "Layout grid columns at the lg breakpoint",
@@ -8220,6 +8238,12 @@
       "meaning": "Layout grid margin at the lg breakpoint",
       "when_to_use": "The margin of the page layout grid from the lg breakpoint up.",
       "resolves_to": "{ads.space.400}"
+    },
+    "grid.lg.card-gap": {
+      "$description": "grid lg card gap — 24px between the cards of a row (the gutter)",
+      "meaning": "Layout grid card-gap at the lg breakpoint",
+      "when_to_use": "The card-gap of the page layout grid from the lg breakpoint up.",
+      "resolves_to": "{ads.grid.lg.gutter}"
     },
     "grid.xl.columns": {
       "$description": "grid xl — 12 columns",
@@ -8239,6 +8263,12 @@
       "when_to_use": "The margin of the page layout grid from the xl breakpoint up.",
       "resolves_to": "{ads.space.600}"
     },
+    "grid.xl.card-gap": {
+      "$description": "grid xl card gap — 32px between the cards of a row (the gutter)",
+      "meaning": "Layout grid card-gap at the xl breakpoint",
+      "when_to_use": "The card-gap of the page layout grid from the xl breakpoint up.",
+      "resolves_to": "{ads.grid.xl.gutter}"
+    },
     "grid.2xl.columns": {
       "$description": "grid 2xl — 12 columns",
       "meaning": "Layout grid columns at the 2xl breakpoint",
@@ -8256,6 +8286,12 @@
       "meaning": "Layout grid margin at the 2xl breakpoint",
       "when_to_use": "The margin of the page layout grid from the 2xl breakpoint up.",
       "resolves_to": "{ads.space.600}"
+    },
+    "grid.2xl.card-gap": {
+      "$description": "grid 2xl card gap — 32px between the cards of a row (the gutter)",
+      "meaning": "Layout grid card-gap at the 2xl breakpoint",
+      "when_to_use": "The card-gap of the page layout grid from the 2xl breakpoint up.",
+      "resolves_to": "{ads.grid.2xl.gutter}"
     },
     "space.0": {
       "$description": "`space.0` — 0px (0× 8px base)",
@@ -12481,7 +12517,9 @@
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
         "control.size.sm.height",
+        "grid.sm.card-gap",
         "grid.sm.gutter",
+        "grid.xs.card-gap",
         "grid.xs.gutter",
         "grid.xs.margin",
         "icon.size.2xs",
@@ -12524,7 +12562,9 @@
       "aliased_by": [
         "control.size.lg.height",
         "control.size.sm.track",
+        "grid.lg.card-gap",
         "grid.lg.gutter",
+        "grid.md.card-gap",
         "grid.md.gutter",
         "grid.md.margin",
         "grid.sm.margin",
@@ -12556,8 +12596,10 @@
       "consume": "Private primitive — reference via space / radius / size / border-width / focus.",
       "aliased_by": [
         "control.size.md.track",
+        "grid.2xl.card-gap",
         "grid.2xl.gutter",
         "grid.lg.margin",
+        "grid.xl.card-gap",
         "grid.xl.gutter",
         "icon.size.lg",
         "radius.3xl",

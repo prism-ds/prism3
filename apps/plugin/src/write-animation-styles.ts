@@ -213,6 +213,16 @@ export type AnimationStylesResult = {
 };
 
 /** Writes the plan. Idempotent: a style is found by name and keeps its identity; its entries are replaced. */
+/** The names a row's style may have had, in the order they are looked for (#4764, #4761). */
+const formerNamesOf = (row: AnimationStylesPlan['styles'][number]): string[] =>
+  [formerAnimationStyleName(row.name), ...(row.formerName ? [row.formerName, formerAnimationStyleName(row.formerName)] : [])].filter((n) => n !== row.name);
+/** The styles the plan would write over with no record to tell a person's edit by (#6804): each row's own, or the one it would rename. */
+export const unrecordedOf = (plan: AnimationStylesPlan, local: readonly AnimationStyleNode[]): AnimationStyleNode[] => plan.styles.flatMap((row) => {
+  const under = (n: string) => local.filter((s) => s.name === n), owned = (l: AnimationStyleNode[]) => l.find(isMarkedOwned);
+  const named = under(row.name), s = named.length ? owned(named) : formerNamesOf(row).map((n) => owned(under(n))).find(Boolean);
+  return s && s.animationEntries.length && !recordOf(s) ? [s] : [];
+});
+
 export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: unknown, tick?: Tick, bindIn?: readonly string[]): Promise<AnimationStylesResult> => {
   if (!supportsAnimationStyles(host)) {
     return { written: false, skipped: 'this Figma has no animation styles, so none were written', total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
@@ -246,8 +256,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     // Only Prism3's own (#4777): renaming moves a name someone chose, so a style without the ownership mark is left alone
     // and the row gets a new style, as #1040's pass leaves a client's style (`rename-styles.ts`).
     // #4761: a cross-fade's incoming side also takes over the single style it was before the split, under either separator.
-    const formers = [formerAnimationStyleName(row.name), ...(row.formerName ? [row.formerName, formerAnimationStyleName(row.formerName)] : [])]
-      .filter((n) => n !== row.name);
+    const formers = formerNamesOf(row);
     const former = formers.find((n) => { const f = byName.get(n); return !!f && isMarkedOwned(f); });
     const formerStyle = former === undefined ? undefined : byName.get(former);
     if (!s && former !== undefined && formerStyle) {

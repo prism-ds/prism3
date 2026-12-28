@@ -1204,6 +1204,61 @@
       "sizeDefault": "medium"
     },
     {
+      "id": "card-row",
+      "name": "CardRow",
+      "category": "layout",
+      "states": [],
+      "projectedStates": [],
+      "axes": {
+        "layout": [
+          "grid"
+        ]
+      },
+      "props": [
+        {
+          "name": "items"
+        },
+        {
+          "name": "columns",
+          "default": "3",
+          "values": [
+            "2",
+            "3",
+            "4"
+          ]
+        },
+        {
+          "name": "smallColumns",
+          "default": "1",
+          "values": [
+            "1",
+            "2"
+          ]
+        },
+        {
+          "name": "title"
+        },
+        {
+          "name": "headingLevel",
+          "default": "2",
+          "values": [
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
+        },
+        {
+          "name": "viewAll"
+        },
+        {
+          "name": "aria-label"
+        }
+      ],
+      "sizes": []
+    },
+    {
       "id": "checkbox-control",
       "name": "Checkbox.Control",
       "category": "form",
@@ -7328,6 +7383,14 @@
         "components": [
           "button-group"
         ]
+      },
+      {
+        "values": [
+          "grid"
+        ],
+        "components": [
+          "card-row"
+        ]
       }
     ],
     "offset": [
@@ -8259,6 +8322,9 @@
         "id": "button-neutral"
       },
       {
+        "id": "card-row"
+      },
+      {
         "id": "checkbox-control"
       },
       {
@@ -8451,6 +8517,15 @@
       }
     ],
     "columns": [
+      {
+        "id": "card-row",
+        "default": "3",
+        "values": [
+          "2",
+          "3",
+          "4"
+        ]
+      },
       {
         "id": "choice-tile-group",
         "default": "3",
@@ -8982,6 +9057,17 @@
           "5",
           "6"
         ]
+      },
+      {
+        "id": "card-row",
+        "default": "2",
+        "values": [
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
       }
     ],
     "height": [
@@ -9431,6 +9517,9 @@
       },
       {
         "id": "button-group"
+      },
+      {
+        "id": "card-row"
       },
       {
         "id": "checkbox-group"
@@ -11396,6 +11485,16 @@
         "id": "image"
       }
     ],
+    "smallColumns": [
+      {
+        "id": "card-row",
+        "default": "1",
+        "values": [
+          "1",
+          "2"
+        ]
+      }
+    ],
     "spellCheck": [
       {
         "id": "textarea"
@@ -11646,6 +11745,9 @@
       },
       {
         "id": "banner"
+      },
+      {
+        "id": "card-row"
       },
       {
         "id": "dialog"
@@ -12206,6 +12308,11 @@
         "id": "progress"
       }
     ],
+    "viewAll": [
+      {
+        "id": "card-row"
+      }
+    ],
     "warningPrefix": [
       {
         "id": "field-message",
@@ -12586,6 +12693,15 @@
         "toast"
       ],
       "detail": "the intent axis takes 2 value sets — [default, destructive] in menu-item; [neutral, success] in toast"
+    },
+    {
+      "kind": "axis values",
+      "subject": "axis layout",
+      "components": [
+        "button-group",
+        "card-row"
+      ],
+      "detail": "the layout axis takes 2 value sets — [fill, inline, stacked] in button-group; [grid] in card-row"
     },
     {
       "kind": "axis values",
@@ -13297,9 +13413,10 @@
       "subject": "prop headingLevel",
       "components": [
         "accordion",
-        "banner"
+        "banner",
+        "card-row"
       ],
-      "detail": "headingLevel defaults differ over the same values — 2 in banner; 3 in accordion"
+      "detail": "headingLevel defaults differ over the same values — 2 in banner, card-row; 3 in accordion"
     },
     {
       "kind": "prop default",
@@ -13407,6 +13524,14 @@
         "card-number-field"
       ],
       "detail": "card-number-field has the variant axes style and status and no props of those names"
+    },
+    {
+      "kind": "axis without prop",
+      "subject": "card-row",
+      "components": [
+        "card-row"
+      ],
+      "detail": "card-row has the variant axis layout and no prop of that name"
     },
     {
       "kind": "axis without prop",

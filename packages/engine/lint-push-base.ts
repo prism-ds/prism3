@@ -94,7 +94,7 @@
  * Run: `npx tsx packages/engine/lint-push-base.ts`
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, realpathSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -162,13 +162,24 @@ const json = (path: string, f: (v: any) => void): Edit => edit(path, (t) => { co
 
 /** Number the token deprecations no fold has numbered yet (`{{CONTRACT_VERSION}}`), at the tree's own number. The fold cases
  *  replay a fold about the COMPONENT number: a pending token stamp in the tree they start from is a different fold's work,
- *  and left there it is refused before the number is read (#4165, the first PR to land one). */
+ *  and left there it is refused before the number is read (#4165, the first PR to land one).
+ *
+ *  A token name added or dropped since the last release is that other fold's work too (#2934): its note declares
+ *  `token-contract:`, and the number has not moved yet. So the number goes up by the highest class the pending notes declare,
+ *  as that fold would leave it. With no such note, nothing moves. */
 const settleStamps: Edit = (dir) => {
   const now = CONTRACT_RE.exec(readFileSync(join(dir, VERSION), 'utf8'))!.slice(1, 4).join('.');
   for (const file of [VERSION, CONTRACT]) {
     const t = readFileSync(join(dir, file), 'utf8');
     writeFileSync(join(dir, file), t.replace(/("?since"?: ?)(['"])\{\{CONTRACT_VERSION\}\}\2/g, `$1$2${now}$2`));
   }
+  const notes = join(dir, 'packages/engine/changes');
+  const pending = readdirSync(notes).filter((n) => n.endsWith('.md') && n !== 'README.md').map((n) => /^---\n[\s\S]*?^token-contract: *(\w+)[\s\S]*?^---$/m.exec(readFileSync(join(notes, n), 'utf8'))?.[1]);
+  const [a, b, c] = now.split('.').map(Number) as [number, number, number];
+  const next = pending.includes('breaking') ? `${a + 1}.0.0` : pending.includes('additive') ? `${a}.${b + 1}.0` : pending.includes('fix') ? `${a}.${b}.${c + 1}` : now;
+  if (next === now) return;
+  edit(VERSION, (t) => t.replace(CONTRACT_RE, `export const CONTRACT_VERSION = '${next}';`))(dir);
+  json(CONTRACT, (v) => { v.contractVersion = next; })(dir);
 };
 
 /** `CONTRACT_VERSION` with its MAJOR moved by `by`, the rest kept: a lowered or raised number. */

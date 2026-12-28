@@ -22937,6 +22937,23 @@
               }
             }
           }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.xs.gutter}",
+          "$description": "grid xs card gap — 16px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "ads.grid.xs.gutter",
+              "px": 16,
+              "figma": {
+                "collection": "layout",
+                "mode": "xs",
+                "variable": "grid.card-gap"
+              }
+            }
+          }
         }
       },
       "sm": {
@@ -22985,6 +23002,23 @@
                 "collection": "layout",
                 "mode": "sm",
                 "variable": "grid.margin"
+              }
+            }
+          }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.sm.gutter}",
+          "$description": "grid sm card gap — 16px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "ads.grid.sm.gutter",
+              "px": 16,
+              "figma": {
+                "collection": "layout",
+                "mode": "sm",
+                "variable": "grid.card-gap"
               }
             }
           }
@@ -23039,6 +23073,23 @@
               }
             }
           }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.md.gutter}",
+          "$description": "grid md card gap — 24px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "ads.grid.md.gutter",
+              "px": 24,
+              "figma": {
+                "collection": "layout",
+                "mode": "md",
+                "variable": "grid.card-gap"
+              }
+            }
+          }
         }
       },
       "lg": {
@@ -23087,6 +23138,23 @@
                 "collection": "layout",
                 "mode": "lg",
                 "variable": "grid.margin"
+              }
+            }
+          }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.lg.gutter}",
+          "$description": "grid lg card gap — 24px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "ads.grid.lg.gutter",
+              "px": 24,
+              "figma": {
+                "collection": "layout",
+                "mode": "lg",
+                "variable": "grid.card-gap"
               }
             }
           }
@@ -23141,6 +23209,23 @@
               }
             }
           }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.xl.gutter}",
+          "$description": "grid xl card gap — 32px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "ads.grid.xl.gutter",
+              "px": 32,
+              "figma": {
+                "collection": "layout",
+                "mode": "xl",
+                "variable": "grid.card-gap"
+              }
+            }
+          }
         }
       },
       "2xl": {
@@ -23189,6 +23274,23 @@
                 "collection": "layout",
                 "mode": "2xl",
                 "variable": "grid.margin"
+              }
+            }
+          }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{ads.grid.2xl.gutter}",
+          "$description": "grid 2xl card gap — 32px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "ads.grid.2xl.gutter",
+              "px": 32,
+              "figma": {
+                "collection": "layout",
+                "mode": "2xl",
+                "variable": "grid.card-gap"
               }
             }
           }

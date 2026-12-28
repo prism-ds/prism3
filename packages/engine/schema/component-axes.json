@@ -383,6 +383,20 @@
       "↳ swap leading icon": "INSTANCE_SWAP"
     }
   },
+  "card-row": {
+    "axes": {
+      "layout": [
+        "grid"
+      ]
+    },
+    "members": 1,
+    "properties": {
+      "items": "SLOT",
+      "title": "BOOLEAN",
+      "↳ title text": "TEXT",
+      "↳ view all": "BOOLEAN"
+    }
+  },
   "checkbox-control": {
     "axes": {
       "selection": [

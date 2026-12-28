@@ -1106,7 +1106,7 @@ section('rollout — every def that builds a set: drawn, converged, and clear of
   // takes no furniture. Named here, never derived, so a second one-member set fails by name: the baseline records it with one
   // member, and `rollout/switch` names it as a one-member set missing from this list (#4510).
   // PageNav joins (#4981): its size went with Link's bar, so it builds one member at its one-value `orientation`.
-  const ONE_MEMBER = ['popover', 'menu', 'menu-group', 'page-nav'];
+  const ONE_MEMBER = ['popover', 'menu', 'menu-group', 'page-nav', 'card-row'];
   const SINGLE = ['icon', 'provider-logo', 'scrim', 'spinner'];
   const withSet = componentDefs.filter((d) => d.figmaProperties && !d.figmaProperties.emitAsComponents && !ONE_MEMBER.includes(d.id)).map((d) => d.id);
   const single = componentDefs.filter((d) => d.figmaProperties?.emitAsComponents).map((d) => d.id).sort();

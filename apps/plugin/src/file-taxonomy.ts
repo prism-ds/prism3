@@ -164,6 +164,9 @@ export const TAXONOMY: Taxonomy = {
         // Popover (#4008, owner Q-FL2) — its own page under Components, beside Dialog (owner decision 5 on #4252,
         // 2026-11-19). It nests FlushIconButton and the Button group.
         { page: 'Popover', defs: ['popover'] },
+        // Card row (#2934) — its own page under Components, sorted alphabetically (Q260 A). It nests Image and Link, which the
+        // build places first wherever their pages sort. The page is held for the owner.
+        { page: 'Card row', defs: ['card-row'] },
         // Menu (#4007, owner Q-FL2) — its own page under Components, its item and group beside it (Q656 A: a part only its
         // family nests shares that family's page). The item builds first, then the group, so both slots resolve on the page.
         { page: 'Menu', defs: ['menu-item', 'menu-group', 'menu'], lead: 'menu' },
@@ -256,6 +259,8 @@ export const STANDALONE_NESTED: Readonly<Record<string, string>> = {
   // Skeleton: its own page (#4109, provisional and held for the owner). Image nests it for its loading state (#4113,
   // OD-I4 A); a designer places skeletons in any layout.
   skeleton: 'Skeleton page (#4109); nested by Image for its loading state since #4113',
+  // Image: its own page (#4113). Card row nests it for its placeholder cards; a designer places images anywhere.
+  image: 'Image page (#4113); nested by Card row as its placeholder cards since #2934',
 };
 
 /**
