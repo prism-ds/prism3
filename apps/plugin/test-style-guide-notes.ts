@@ -441,9 +441,9 @@ for (const [what, change] of [['to the section drawn first', (f: Any) => f.set('
 // -- what a row is told by -------------------------------------------------------------------------------------------------
 {
   const h = wholeFile(read), { catalog } = await readCatalog(h.api.variables, h.api.getLocalTextStylesAsync), plan = planStyleGuide(catalog, null, {});
-  const seen = plan.tables.flatMap((t) => t.rows.map((r) => `${t.key} ${r.variableId || r.name}`)), once = plan.tables.filter((t) => !t.columns).flatMap((t) => t.rows.map((r) => r.variableId || r.name));
+  const seen = plan.tables.flatMap((t) => t.rows.map((r) => `${t.key} ${r.variableId || r.name}`)), once = plan.tables.filter((t) => !t.columns && !t.overview).flatMap((t) => t.rows.map((r) => r.variableId || r.name));
   ok(seen.length > 300 && new Set(seen).size === seen.length, `moved/no section draws one token on two rows (${seen.length} rows)`);
-  eq(once.filter((x, i) => once.indexOf(x) !== i), [], 'moved/and outside the Modes sheet no two sections share a token, so a row that changes section is told by it alone');
+  eq(once.filter((x, i) => once.indexOf(x) !== i), [], 'moved/and outside the Modes and Overview sheets no two sections share a token, so a row that changes section is told by it alone');
 }
 
 if (failed) { console.error(`${failed} of ${ran} FAILED`); process.exit(1); }

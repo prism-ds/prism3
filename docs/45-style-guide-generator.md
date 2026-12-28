@@ -188,6 +188,19 @@ The owner chose layout B (Q-VB3): the same "Names" text was on nine of the thirt
 
 The notes, the card and the result's sentence are DRAFT.
 
+### Built (2026-12-28, #4488): the Overview sheet
+
+The last of the brief's sheets (Q4488.1 C): the brand at a glance, first on `↳ Semantic tokens`, after the card.
+
+- **Seven sections:** In use (and the same on the inverse surface), Palette, Type, Space, Shape, Depth and Motion, as the drawing on #4488 has them, with no variable names or contrast figures.
+- **No value of its own.** Each section's rows are borrowed from the tables the other sheets are drawn from (`overviewTables`), so it is chosen, stopped, redrawn, found due and kept as they are. A section the file has nothing for is left out.
+- **The card takes the file's own button, badge and divider** where Prism3 built them, one set of each name; otherwise it holds its words alone. The inverse card has no badge or divider, which have no inverse look of their own. **What a person does to one counts** (review of #6813): each placed component is read layer by layer beside its component (`readPlaced`), and only what differs is recorded, and so is every field Figma lists as changed on the instance, known to Prism3 or not. So a rebuild is no edit, and a person's change is. A size is left out only on an axis that hugs a component. Where the component can't be read, the section is kept. Components built after the sheet make In use due, asked of the sets the catalog read already holds.
+- **2200 wide,** its one note in a 400 column beside the 1560 sections, as drawn. The other sheets have no column (#3928), so whether this one keeps it is a question on the PR.
+- **Tabs.** A tenth sheet's tab didn't fit a 1720 header, so each header closes the gap between its tabs by what they measure, up to the part's own gap (`fitTabs`).
+- **In an older file** it is a new table like the Modes sheet's: listed to draw where Docs keeps all style guides, and not added to a chosen list.
+
+The words are DRAFT.
+
 ### Decided (2026-12-24, #6524): a redrawn row keeps the notes and links on it
 
 A run draws every row of a sheet again. What people put on the old ones is written onto the new ones first (`style-guide-notes.ts`).
