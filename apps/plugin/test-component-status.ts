@@ -10,7 +10,8 @@
  *   say a value differs because someone edited it             → `unexplained/`
  *   count a variant with no record as matching               → `unrecorded/`
  *   keep ids in the fingerprint                              → `print/the same from another file`
- *   call a library component with no record "no definition"  → `library/no record`
+ *   call an unstamped one of our names "no definition"       → `library/no record`
+ *   match a library's records by node id                     → `library/ids that match by chance`
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -110,6 +111,18 @@ is(kinds(await away(asLibrary(btn.set, false))), ['unknown unnamed'], 'library/n
 bound.paddingLeft = keepBound; v.paddingLeft = keepPad; label.fills = keepFills;
 const lib = await away(asLibrary(btn.set, true));
 is([kinds(lib), lib.records.plan], [['unknown library'], null], 'library/unedited: can\'t tell, and it is never laid against this file\'s brand');
+
+{
+  // PUBLISHED EARLIER, READ NOW (the live check's library was published on 0.240.0). Every stamp is an earlier engine's, plan and
+  // revision too, and each variant's id here is the id another variant's record holds, as ids from another file can be.
+  const kids = btn.set.children as Node[], ids = kids.map((k) => String(k.id));
+  const earlier = new Proxy(btn.set, { get: (t, k) => (k === 'remote' ? true : k === 'children' ? turned : Reflect.get(t, k, t)) }), turned: unknown[] = kids.map((n, i) => new Proxy(n, { get: (t, k) => (
+    k === 'remote' ? true : k === 'parent' ? earlier : k === 'id' ? ids[(i + 1) % ids.length]
+      : k === 'getSharedPluginData' ? (ns: string, key: string) => { const v = (t.getSharedPluginData as (a: string, b: string) => string)(ns, key); return key === STAMP_KEY && v ? '0.240.0|0123456789abcdef|3' : v; } : Reflect.get(t, k, t)) }));
+  const old = await away(earlier);
+  is([kinds(old), old.records.byHand, old.records.edits, old.records.stamped === kids.length], [['unknown library'], [], [], true], 'library/ids that match by chance, in a set an earlier engine published: no variant reads as added or edited by hand');
+  is([old.facts.whole, old.facts.members.length === kids.length, outOfDate(printText(fingerprintOf(specOfFacts(clean.facts))), fingerprintOf(specOfFacts(old.facts)))], [true, true, []], 'library/and all of it is read, the same as beside the set');
+}
 
 // THE FINGERPRINT.
 const at = fingerprintOf(specOfFacts(clean.facts)), kept = printText(at);
@@ -222,7 +235,7 @@ const values = (r: Read): string[][] => r.status.flatMap((s) => ('values' in s ?
 // SOMEONE ELSE'S.
 const theirs = { ...clean.records, def: null, stamped: 0, recorded: 0 };
 is(statusOf(theirs, null), [{ is: 'none' }], 'none/a component of this file that Prism3 didn\'t make has no definition');
-is(statusOf({ ...theirs, remote: true }, null).map((x) => x.is === 'unknown' && x.why), ['unnamed'], 'library/no record and no name of ours: still can\'t tell, since nobody has measured whether records travel');
+is(statusOf({ ...theirs, remote: true }, null), [{ is: 'none' }], 'library/no record and no name of ours: no definition, since a published component of ours carries its records');
 is(Object.keys(STATUS_WORDS).length + Object.keys(STATUS_WORDS.why).length, 17, 'the words are all in one place: five statuses, ten reasons and the lines under a status');
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);

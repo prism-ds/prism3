@@ -26,6 +26,7 @@
  * MEASURED ON THE SHIM, NOT ON A REAL HOST: `setProperties` on a placed instance after its set changed. The first run on
  * the master file is that probe, as it was for `slot-migration.ts`.
  */
+import { instancesInFile } from './live-instances';
 import { followsHolder } from './slot-holder';
 import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
 import { changedLine, refusedLine, type LoadFaces } from './slot-carry';
@@ -78,7 +79,7 @@ const instancesOf = async (set: TextMigNode, breathe?: () => Promise<void>): Pro
   let k = 0;
   for (const m of set.children ?? []) {
     if (breathe && ++k % 24 === 0) await breathe();
-    const list = m.getInstancesAsync ? await m.getInstancesAsync() : [];
+    const list = await instancesInFile(m);
     for (const i of list) { const id = String(i.id); if (!seen.has(id)) { seen.add(id); out.push(i); } }
   }
   return out;

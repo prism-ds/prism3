@@ -4,7 +4,7 @@
  *
  *   · THE LIBRARY HOME. The file uses a published Prism3 library and holds no Prism3 tokens of its own (the main thread's
  *     `file-kind.ts` decided it, by a stamp Prism3 wrote). It opens with no dialog: the library, the evidence on this
- *     page, the agent link, and "Set up a brand in this file…", which opens the start window (its X comes back here).
+ *     page, Docs for a file like this (#4882, `library-docs.ts`), the agent link, and "Set up a brand in this file…", which opens the start window (its X comes back here).
  *     Audit and Rebind are later PRs (Q613 4 and 5).
  *   · READING, while the main thread reads the current page (at most 1.5 s, Q613 2 A), so neither the start window nor a
  *     home flashes open and then away.
@@ -65,11 +65,13 @@ export const libraryEvidence = (l: LibraryFileView): string => {
 export type Home = {
   /** The home's region, the page's `main` while it shows. */
   readonly node: HTMLElement;
-  readonly paint: (v: HomeView) => void;
+  /** Null: no home shows now. */
+  readonly paint: (v: HomeView | null) => void;
 };
 
-/** Mount the home's region once. `startBrand` leaves the library home for Start. */
-export const mountHome = (startBrand: () => void): Home => {
+/** Mount the home's region once. `startBrand` leaves the library home for Start. `docs` mounts Docs into the library home, and only
+ *  while that shows (null: none), since it follows the selection. */
+export const mountHome = (startBrand: () => void, docs: ((root: HTMLElement, cleanups: (() => void)[]) => void) | null = null): Home => {
   const node = hook(h('main', 'p3-home'), 'home');
   node.tabIndex = -1;
   const col = h('div', 'p3-home-col');
@@ -93,10 +95,17 @@ export const mountHome = (startBrand: () => void): Home => {
   start.onclick = () => startBrand();
   const row = h('div', 'p3-home-row');
   row.append(start);
-  col.append(reading, head, agentCard, row);
+  const docsAt = h('div', 'p3-home-docsat');
+  let docsOpen: (() => void)[] | null = null;
+  col.append(reading, head, docsAt, agentCard, row);
   node.append(col);
 
-  const paint = (v: HomeView): void => {
+  const paint = (v: HomeView | null): void => {
+    const show = v?.kind === 'library' && !!docs;
+    docsAt.hidden = !show;
+    if (show && !docsOpen) docs!(docsAt, docsOpen = []);
+    else if (!show && docsOpen) { for (const c of docsOpen) c(); docsOpen = null; }
+    if (!v) return;
     node.dataset.kind = v.kind;
     reading.hidden = v.kind !== 'reading';
     head.hidden = v.kind === 'reading';

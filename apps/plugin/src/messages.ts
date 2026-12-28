@@ -25,7 +25,7 @@
 import type { BrandInput, MatchTargets } from '@prism3/engine';
 import type { ComponentFacts } from './component-facts-model';
 import type { RecordFacts } from './component-records-model';
-import type { SheetPlan, TurnedSet } from './component-sheet-model';
+import type { SheetPick, SheetPlan, TurnedSet } from './component-sheet-model';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
 /** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
@@ -221,6 +221,9 @@ export type UiToMain =
   /** #4365 PR 3: draw one sheet for the selected component, whoever made it. The main thread reads it and asks the panel for
    *  the plan (`sheet-facts`), which the panel answers with `sheet-plan`; then it draws, and posts one `component-update-result`. */
   | { type: 'draw-sheet' }
+  /** #4882 (PR 11): Docs' strip for the selected component is on screen, or has left it. A read; answered with `sheet-pick`
+   *  now and as the selection moves, until it leaves. */
+  | { type: 'sheet-watch'; on: boolean }
   | { type: 'sheet-plan'; id: number; plan: SheetPlan | null }
   /** #4469 (owner decision A): Docs › Spec drawings' Export manifest. A read of the file's component manifest, never
    *  refused by the run guard; answered with one `component-manifest`. */
@@ -917,6 +920,8 @@ export type MainToUi =
   | { type: 'component-manifest'; text: string | null; error?: string }
   /** #5410: every component a usage or a specs sheet can be drawn for, by def id, in the engine's order: Docs' lists. */
   | { type: 'docs-leads'; leads: readonly string[] }
+  /** #4882 (PR 11): the component selected now, and the sheets on this page (`sheet-watch`). */
+  | { type: 'sheet-pick'; pick: SheetPick }
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
   | { type: 'saved-input'; input: BrandInput | null; error?: string; sent?: number }

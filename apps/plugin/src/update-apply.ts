@@ -47,13 +47,14 @@
  * the nodes kept as hand edits, and its prototype reactions against the ones the plan gives it (#2466), unless they
  * were kept as a hand edit. Either failing makes the verdict a failure.
  */
+import { instancesInFile } from './live-instances';
 import { failureDetail, missesLine } from './apply-summary';
 import { diffAnatomy, layerPart, type HostNode, planComponentName, planSetLayout, planSetProperties, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan } from '@prism3/engine/components';
 import { combineOf, coordKey, keptSwitch, partRenames, type ComponentRename, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceMark, keepOverLeft, leaveMember, needsUpgrade, readBaseline, recordLeft, recordLinks, snapshotMember, upgradeRecord, writeUpgrade, type Edits, type OwnershipRead, type SnapNode, faceOf, markUnproven, propId, writeBaseline } from './member-baseline';
 import { acrossSetWrites, any, asRead, changedSince, createRunEdits, isDue, isGone, lookOf, saysNow, type AsRead, type Look, type Meanwhile, type RunEdits } from './run-edits';
 import { drivenIn, freedIn, stillSays, type Driven, type Removed } from './freed-words';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
@@ -69,7 +70,7 @@ import { editsHeld, waitsOnEdits } from './item-edits';
 import { docPanelReaches, isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -227,6 +228,8 @@ export type SetOutcome = {
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
    *  surviving member, then the member removed. Each with how many instances moved. Absent when none. */
   merged?: { member: string; into: string; instances: number }[];
+  /** #5896 — what those merges changed beside the set: sets nobody updates any more, and variants moved out of theirs (`changesLine`). */
+  frees?: string[]; loose?: string[];
   /** #5629 — the old sets this one took over from, as `SetPreview.combine` lists them, with what was moved. */
   combined?: NonNullable<SetPreview['combine']>;
   /** #5629 — the placed instances still on the old set that stepped aside, each named, so the designer can find it. */
@@ -838,7 +841,7 @@ const takeOver = async (host: ApplyHost, t: UpdateTarget, live: LiveSet, out: Se
         const from = kidsOf(x.set).find((k) => idOf(k) === m.id) as OldMember | undefined;
         const to = m.to === null ? undefined : kidsOf(live).find((k) => coordKey(String(k.name ?? '')) === m.to) as OldMember | undefined;
         if (from && to && (!m.edited || out.handEdits === 'overwrite')) { pairs.push({ from, to }); continue; }
-        const stuck = (await from?.getInstancesAsync?.()) ?? [];
+        const stuck = await instancesInFile(from);
         left.push(...stuck);
         if (m.why === 'own') did.own = (did.own ?? 0) + stuck.length;
         else if (m.why === 'unbuilt') did.unbuilt = (did.unbuilt ?? 0) + stuck.length;
@@ -983,7 +986,14 @@ const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<s
   });
 };
 
-const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
+/** #5896: does a variant this update merges away hold a person's work that its check didn't list? Asked of a set before its first write,
+ *  and of the sets around it before the ones they nest merge, so both get one answer. */
+const ownSince = async (t: UpdateTarget, mg: NonNullable<SetPreview['merges']>[number], gone: unknown, into: unknown, since: Pick<SinceCheck, 'members' | 'renamed'>, ledger?: readonly ComponentRename[]): Promise<boolean> => {
+  const was = since.members.get(idOf(gone)), now = mg.own && await snapshotMember(gone);
+  return now ? faceMark(gone, now) !== mg.face || !was || !!changedSince(was, now, since.renamed)
+    : ownWorkNow(gone, mg.member, into, mg.into, { was, renamed: since.renamed }, mg.other, mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === mg.linked), ledger });
+};
+const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, preview: SetPreview, live: LiveSet, opts: { description?: string; descriptionFor?: (componentName: string) => string | undefined; yieldTo?: (ms?: number) => Promise<void>; chunk?: number; handEdits: HandEditChoice; noBaseline: NoRecordChoice; around: (p: SetPreview) => ReturnType<ReturnType<typeof holders>>; ledger?: readonly ComponentRename[]; marked?: unknown[]; breathe?: () => Promise<void>; edits: RunEdits; since: SinceCheck; /** #6660: filled as the run removes the set's properties. */ removed: Removed; /** #4421: the outcome, once the set's own writes start. */ began?: (out: SetOutcome) => void }): Promise<SetOutcome> => {
   const p = withOrderMoves(preview, t, opts.handEdits, opts.noBaseline);
   const out: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: opts.handEdits, identity: [], content: [], misses: [] };
   const work = plan(p, opts.handEdits, opts.noBaseline);
@@ -998,7 +1008,50 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const held = heldOf(p, work.members, opts.handEdits, plans);
   if (held) out.held = held;
 
-  // ── A SINGLE-COMPONENT DEF'S OWN NAME (#3148), first: each component under the earlier id takes the current one, in
+  // ── MERGES (#3392), before anything else is written: a member an axis the ledger merges collapses onto the coordinate of the
+  // member it merges into. Every instance of it placed in the file is swapped onto that member, at the width it had (the
+  // merged axis set only the width, so its overrides carry across), and the member is removed, so the rename block below
+  // never sees two members land on one coordinate.
+  // #5896: READ AGAIN FIRST, SINCE ONE MAY HOLD A PERSON'S WORK. If any does that no one was shown, the set waits, Overwrite or
+  // not, with nothing in it written. Every wait comes before the last look, so no edit falls between that look and the merge.
+  const NONE = new Set<string>();
+  const merging = (p.merges ?? []).flatMap((mg) => {
+    // By coordinate: a single component's own name is `<def>/<value>` (#4017), under its earlier id until the rename below.
+    const nameNow = (c: LiveNode): string => (t.single && p.setRename ? renamedComponent(String(c.name ?? ''), p.setRename) : String(c.name ?? ''));
+    const at = (name: string): MergeNode | undefined => kidsOf(live).find((c) => coordKey(namesFor(t).coordOf(nameNow(c))) === coordKey(name)) as MergeNode | undefined;
+    const gone = at(mg.member), into = at(mg.into);
+    return gone && into ? [{ mg, gone, into, was: faceOf(gone, NONE), placed: [] as MergeInstance[], own: false }] : [];
+  });
+  for (const x of merging) {
+    const { mg, gone, into } = x;
+    x.own = await ownSince(t, mg, gone, into, opts.since, opts.ledger);
+    x.placed = await instancesInFile(gone);
+  }
+  // And the sets that nest this one, as they stand now.
+  const { by, frees, loose } = merging.length ? await opts.around(preview) : { by: [], frees: [], loose: [] };
+  // One moved out, or turned off, once the run began: nobody was shown that it changes.
+  const shown = [...preview.loose ?? []];
+  for (const x of [...frees.filter((f) => !preview.frees?.includes(f)), ...loose.filter((l) => { const i = shown.indexOf(l); if (i >= 0) shown.splice(i, 1); return i < 0; })]) by.push({ set: x, why: 'since' });
+  // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
+  try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
+  const why = [waitsFor(merging.flatMap((x) => (x.own || faceOf(x.gone, NONE) !== x.was ? [{ ...x.mg, own: true as const }] : []))), waitsWith(by)].filter(Boolean).join('. ');
+  if (why) { out.refused = why; return out; }
+  if (frees.length) out.frees = frees;
+  if (loose.length) out.loose = loose;
+  if (frees.length + loose.length) opts.began?.(out);   // a throw from here on still says what the merges changed
+  for (const { mg, gone, into, placed } of merging) {
+    for (const i of placed) {
+      const w = Number(i.width), h = Number(i.height);
+      i.swapComponent?.(into);
+      if (Number.isFinite(w) && Math.abs(Number(i.width) - w) > 0.5) i.resize?.(w, Number.isFinite(Number(i.height)) ? Number(i.height) : h);
+    }
+    gone.remove?.();
+    // A single def's `live` is a list the reader made, which the host doesn't keep (#4017).
+    if (t.single) (live as { children?: LiveNode[] }).children = kidsOf(live).filter((c) => c !== (gone as unknown));
+    (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
+  }
+
+  // ── A SINGLE-COMPONENT DEF'S OWN NAME (#3148), next: each component under the earlier id takes the current one, in
   // place, so it keeps its id and key and every placed instance keeps pointing at it. Everything below reads the
   // components by the current id, as the dry run did.
   // Prism3's own only, owned by the stamp, never the name: the shared member test (`builtByPrism3`, #2510) the dry run
@@ -1016,8 +1069,6 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // rest are compared on the read the record below takes anyway, or, where this set's own writes would change what it says,
   // on one of their own first. A member that changed is still marked and takes the set-wide writes, and its layers are left.
   const { edits, since, removed } = opts;
-  // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
-  try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
   const early = new Map<string, Edits>(), asWas = new Map<string, { look: Look; driven: Driven }>();
   /** #6660: each variant this update leaves, as it reads before the set's properties change. */
   const others: [LiveNode, SnapNode][] = [];
@@ -1095,7 +1146,6 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // ── TURNED-OFF VARIANTS STILL AS RECORDED (#5556). A property renamed, removed, retyped or added on the set changes their
   // layers too, and the build never records them, so each would read as edited by hand. Each one as recorded now is recorded
   // again after the build. NEVER one a person changed: it is compared whole (`faceOf`, inside instances) across every wait.
-  const NONE = new Set<string>();
   let clean: { c: LiveNode; was: string }[] = [];
   if (p.sizesOff) {
     const off = new Map(p.sizesOff.map((s) => [s.id, s] as const));
@@ -1124,31 +1174,6 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const coord = toCoord(String(c.name ?? ''));
       if (work.members.has(movedTo.get(coord) ?? coord)) rename(c);
     }
-  }
-
-  // ── MERGES (#3392), before the identity is read and before the renames: a member an axis the ledger merges collapses
-  // onto the coordinate of the member it merges into. Every instance of it placed in the file is swapped onto that
-  // member, at the width it had (the merged axis set only the width, so its overrides carry across), and the member is
-  // removed, so the rename block below never sees two members land on one coordinate.
-  for (const mg of p.merges ?? []) {
-    const kids = kidsOf(live);
-    // By coordinate: a single component's own name is `<def>/<value>` (#4017).
-    const at = (c: LiveNode): string | null => coordKey(namesFor(t).coordOf(String(c.name ?? '')));
-    const gone = kids.find((c) => at(c) === coordKey(mg.member)) as MergeNode | undefined;
-    const into = kids.find((c) => at(c) === coordKey(mg.into)) as MergeNode | undefined;
-    if (!gone || !into) continue;
-    const held = clean.map((x) => faceOf(x.c, NONE));
-    const placed = (await gone.getInstancesAsync?.()) ?? [];
-    clean = clean.filter((x, i) => faceOf(x.c, NONE) === held[i]);
-    for (const i of placed) {
-      const w = Number(i.width), h = Number(i.height);
-      i.swapComponent?.(into);
-      if (Number.isFinite(w) && Math.abs(Number(i.width) - w) > 0.5) i.resize?.(w, Number.isFinite(Number(i.height)) ? Number(i.height) : h);
-    }
-    gone.remove?.();
-    // A single def's `live` is a list the reader made, which the host doesn't keep (#4017).
-    if (t.single) (live as { children?: LiveNode[] }).children = kids.filter((c) => c !== gone);
-    (out.merged ??= []).push({ member: mg.member, into: mg.into, instances: placed.length });
   }
 
   // ── THE IDENTITY BEFORE ─────────────────────────────────────────────────────────────────────────────────
@@ -1711,6 +1736,13 @@ export const applyUpdate = async (
   const ordered = nestedFirst(targets);
   const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];
   const furnishing: (SetPreview & { def: string })[] = [];
+  // #5896: every set of the run with the choice made for it, so a set waits for one it is used in only where that one is left.
+  const goers: Goer[] = [], refusedDefs = new Set(preview.refused.map((x) => x.def));
+  for (const t of ordered) {
+    const p = t.single ? undefined : preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def)), set = p && await liveFor(host, t, p.set, opts.ledger);
+    if (p && set) goers.push({ p, set, overwrite: choiceFor(opts.choices, p.set) === 'overwrite' });
+  }
+  const heldNow = holders(goers, refusedDefs, opts.ledger);
   for (const t of ordered) {
     const p = preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def));
     const live = p ? await liveFor(host, t, p.set, opts.ledger) : undefined;
@@ -1720,7 +1752,9 @@ export const applyUpdate = async (
     // UPDATES OFF (#2956, skip-and-report): left as it is, whatever its plan or its blockers say, and reported calmly.
     // Nothing on it is written, so every hand edit on it stays where the designer left it.
     if (p.updatesOff) { res.outcomes.push({ def: t.def, set: p.set, off: p.updatesOff, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
-    const why = preflight(p);
+    const own = choiceFor(opts.choices, p.set) === 'overwrite' ? '' : waitsFor(p.merges);
+    const goer = p.merges && goers.find((g) => g.p === p);
+    const why = preflight(p) ?? ([own, goer ? waitsWith((await heldNow(goer)).by) : ''].filter(Boolean).join('. ') || null);
     if (why) { res.outcomes.push({ def: t.def, set: p.set, refused: why, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
     // Nothing for the build's pass to do. `noBaseline` counts (#2364): a set whose members all lack a record reads no
     // `update`, and was called already up to date. A member from an earlier plugin (`revisionUnknown`) does not (#2379):
@@ -1762,6 +1796,19 @@ export const applyUpdate = async (
   }
   views.clear();
   const renamed = new Map<string, string>();
+  /** #5896: which sets keep one from merging, asked again right before it does: a variant edited since the check isn't rewritten. */
+  const around = async (p: SetPreview): ReturnType<ReturnType<typeof holders>> => {
+    const now = goers.map((g): Goer => {
+      const r = ready.find((x) => x.p === g.p), since = checked.get(g.p);
+      return !r || !since ? g : { ...g, changed: async (c) => {
+        const mg = g.p.merges?.find((x) => x.member === (c as LiveNode).name), into = mg && kidsOf(r.live).find((x) => x.name === mg.into), was = since.members.get(idOf(c));
+        return mg ? !!into && ownSince(r.t, mg, c, into, { ...since, renamed }, opts.ledger) : !was || !!changedSince(was, await snapshotMember(c), renamed);
+      } };
+    });
+    // A component with no set (Spinner) merges only onto the same drawing at the same size, so nothing that uses one changes.
+    const row = now.find((g) => g.p === p);
+    return row ? holders(now, refusedDefs, opts.ledger)(row) : { by: [], frees: [], loose: [] };
+  };
   // #3803: A KEPT CARRY THIS VERSION CAN'T READ, on a set with no write to clear it. A set the build writes clears it
   // there (#3796 review B2); a set with nothing else to do kept it, so the dry run named it on every check. It is cleared
   // here, for every set given that reaches no write and was not refused, after any named version and never on a stop
@@ -1981,16 +2028,16 @@ export const applyUpdate = async (
     if (mig || tmig || nmig) {
       const tick = opts.breathe && pacer(opts.breathe);
       for (const m of kidsOf(fresh) as (LiveNode & { getInstancesAsync?(): Promise<readonly unknown[]> })[]) {
-        const placed = ((await m.getInstancesAsync?.()) ?? []).map((i) => [i, stillSays(i, removed)] as const);
+        const placed = (await instancesInFile(m)).map((i) => [i, stillSays(i, removed)] as const);
         if (placed.length) edits.guard(m, () => placed.every(([i, same]) => isGone(i) || same()));
         await tick?.();
       }
     }
     let begun: SetOutcome | undefined;
-    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
+    const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
       // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
       // recorded as built: its checks didn't finish.
-      if (begun?.keptDefaults || begun?.notKept) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
+      if (begun?.keptDefaults || begun?.notKept || begun?.frees || begun?.loose) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
       throw err;
     });
     checked.delete(p);
@@ -2324,6 +2371,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
     // #5922 (DRAFT wording): the instances this set left to the component that holds them, which the check had named alone.
     for (const c of [o.carried, o.carriedText]) if (c?.follows.length) lines.push(...c.follows.slice(0, FOLLOWS_NAMED), ...(c.follows.length > FOLLOWS_NAMED ? [`${o.set}: ${n(c.follows.length - FOLLOWS_NAMED, 'more instance')} inside other instances, not changed here.`] : []));
+    // #5896: what its merges changed beside it, which a set stopped after them did too.
+    if (changesLine(o, true)) lines.push(`${o.set}: ${changesLine(o, true)}.`);
     if (o.stopped) {
       causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped, ...contentClause(o)]));
       if (o.meanwhile) lines.push(...meanwhileLines(o.set, o.meanwhile));

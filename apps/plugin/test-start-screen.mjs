@@ -2188,6 +2188,68 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   ok(stay.start && writes.length === 0, `a held area does not open, and nothing is written — ${JSON.stringify({ start: stay.start, writes })}`);
   await page.close();
 }
+// #4882 PR 11 (Q-DX11 A): Docs in a file that only uses the library: Specs and the strip for the selected component, alone. The
+// words and every state are typed here. Mutations: keep the watch on as the home goes → `strip/leaving`; follow the selection while
+// a sheet is drawn → `strip/busy`; drop the hand-over of focus → `strip/drawn`; leave the section its inherited color → `strip/dark`.
+{
+  const { page, errors } = await openPanel({ width: 380, height: 760 });
+  const read = () => page.evaluate(() => {
+    const q = (k) => document.querySelector(`[data-p3="${k}"]`), said = (k) => (q(k)?.checkVisibility() ? q(k).textContent : null), go = q('docs-strip-draw');
+    return { docs: [...document.querySelectorAll('[data-p3="home"] [data-p3^="docs-"]')].filter((n) => n.checkVisibility()).map((n) => n.dataset.p3), name: said('docs-strip-name'), about: said('docs-strip-about'), specs: said('library-docs-state'),
+      go: said('docs-strip-draw') && go.querySelector('[data-p3="label-idle"]').textContent, off: go?.getAttribute('aria-disabled') ?? null, result: said('docs-sheet-result'), focus: document.activeElement?.dataset?.p3 ?? null };
+  });
+  const until = async (f) => { for (let i = 0; i < 40; i++) { const r = await read(); if (f(r)) return r; await page.waitForTimeout(50); } return read(); };
+  const pick = (picked, sheets) => post(page, { type: 'sheet-pick', pick: { picked, sheets } });
+  await page.evaluate(() => { window.__said = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['sheet-watch', 'draw-sheet', 'doc-settings-save'].includes(m.type)) window.__said.push(m); }); });
+  const asked = (type) => page.evaluate((t) => window.__said.filter((m) => m.type === t), type);
+  await post(page, { type: 'doc-settings', settings: { panels: false, cover: null, styleGuide: null } });
+  await post(page, { type: 'restore-input-library', library: LIB });
+  await hooks.need(page, '[data-p3="library-docs"]');
+  await pick(null, 0);
+  let r = await until((x) => (x.specs ?? '').startsWith('Select'));
+  ok(JSON.stringify(r.docs) === '["docs-sheet-unwritten"]' && r.specs === 'Select a component in Figma, or a copy of one placed from a library, and draw its specs on this page.', `#4882 strip/nothing selected: Docs is Specs alone, with no strip, and it says what to do — ${JSON.stringify(r)}`);
+  ok(JSON.stringify(await asked('sheet-watch')) === '[{"type":"sheet-watch","on":true}]', '#4882 strip/the selection is followed while the home shows');
+  const card = { name: 'Button', ours: true, library: true, drawn: false };
+  await pick(card, 0);
+  r = await until((x) => !!x.name);
+  ok(r.name === 'Selected: Button' && r.go === 'Draw specs for Button' && r.about === 'From a Prism3 library. Specs not drawn on this page.' && r.specs === 'Not drawn', `#4882 strip/a placed copy: its name, where it is from, and one press — ${JSON.stringify(r)}`);
+  const overlap = await page.evaluate(() => { const a = document.querySelector('[data-p3="library-docs-state"]').getBoundingClientRect(), b = document.querySelector('[data-p3="docs-sheet-unwritten"]').previousSibling.getBoundingClientRect(), home = document.querySelector('[data-p3="home"]'); return { gap: b.top - a.bottom, over: home.scrollWidth - home.clientWidth }; });
+  ok(overlap.gap >= 0 && overlap.over <= 0, `#4882 strip/at 380 nothing overlaps or runs off the side — ${JSON.stringify(overlap)}`);
+  await hooks.click(page.locator('[data-p3="docs-strip-draw"]'));
+  await pick({ ...card, name: 'Dialog' }, 0);
+  r = await until((x) => x.off === 'true');
+  await page.waitForTimeout(100); r = await read();
+  await page.locator('[data-p3="docs-strip-draw"]').dispatchEvent('click');
+  ok((await asked('draw-sheet')).length === 1 && r.name === 'Selected: Button' && r.off === 'true', `#4882 strip/busy: one press draws once, and the strip keeps the name being drawn — ${JSON.stringify(r)}`);
+  await post(page, { type: 'component-update-result', ok: true, completed: true, headline: '✓ drew 1 sheet', summary: 'Drew a sheet for the selected component.', lines: [], causes: [] });
+  await pick(null, 1);
+  r = await until((x) => !x.name && !!x.result);
+  ok(r.name === null && /drew 1 sheet/.test(r.result ?? '') && r.focus === 'docs-sheet-result' && r.specs.startsWith('1 component drawn on this page. Can’t tell from this file whether a library component matches its definition.'), `#4882 strip/drawn: the sheet is selected, the strip goes, and focus moves to the result — ${JSON.stringify(r)}`);
+  await pick({ name: 'Promo card', ours: false, library: false, drawn: true }, 1);
+  r = await until((x) => !!x.name);
+  ok(r.about === 'Not a Prism3 component. Its specs are drawn from its layers; sections nobody has written read “Needs an author”. Specs drawn on this page. Drawing again replaces them, and keeps what somebody changed.', `#4882 strip/a component that isn't Prism3's says so — ${r.about}`);
+  await hooks.click(page.locator('[data-p3="docs-sheet-unwritten"]'));
+  await page.waitForTimeout(50);
+  const kept = (await asked('doc-settings-save')).map((m) => m.settings.sheetLeaveOut);
+  r = await read();
+  ok(JSON.stringify(kept) === '[true]' && !r.about.includes('Needs an author'), `#4882 strip/the sections nobody has written can be left off, and the strip stops promising them — ${JSON.stringify({ kept, about: r.about })}`);
+  await hooks.click(page.locator('[data-p3="home-start"]'));
+  await waitStart(page, true);
+  ok((await asked('sheet-watch')).at(-1)?.on === false && !(await page.locator('[data-p3="library-docs"]').count()), '#4882 strip/leaving the home stops following the selection');
+  ok(errors.length === 0, `#4882 strip/no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+{
+  const page = await browser.newPage({ viewport: { width: 380, height: 760 } });
+  await page.goto(`${ORIGIN}/?figma=dark`);
+  await page.waitForSelector('#app', { state: 'attached' });
+  await post(page, { type: 'restore-input-library', library: LIB });
+  await post(page, { type: 'sheet-pick', pick: { picked: { name: 'Button', ours: true, library: true, drawn: false }, sheets: 0 } });
+  await page.waitForSelector('[data-p3="docs-strip-name"]', { state: 'visible', timeout: 4000 }).catch(() => {});
+  const inks = await page.evaluate(() => ['home-title', 'docs-strip-name'].map((k) => getComputedStyle(document.querySelector(`[data-p3="${k}"]`)).color));
+  ok(inks[0] === inks[1], `#4882 strip/dark: a heading in Docs has the home's own ink — ${JSON.stringify(inks)}`);
+  await page.close();
+}
 {
   // The library home's button goes to Start (Q5345.7 A).
   const { page } = await openPanel();

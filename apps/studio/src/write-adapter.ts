@@ -17,6 +17,7 @@
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
+import type { SheetPick } from '../../plugin/src/component-sheet-model';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold, SetResult, DocsRow, DocsState, DocsWhy } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ScanScope, ScopeRead } from './state/scan-scope';
@@ -156,6 +157,8 @@ export type HostMessage =
   | { kind: 'component-manifest'; text: string | null; error: string | null }
   // #5410 — every component a usage or a specs sheet can be drawn for, by def id.
   | { kind: 'docs-leads'; leads: readonly string[] }
+  // #4882 (PR 11) — the component selected in Figma, and the sheets on its page, while Docs' strip is on screen.
+  | { kind: 'sheet-pick'; pick: SheetPick }
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
   | { kind: 'saved-input'; input: unknown; error: string | null; sent?: number }
@@ -332,6 +335,8 @@ export interface HostCommit {
   postDrawSpecs(): void;
   /** #4365 PR 3: Docs › Specs' Draw sheet, for the component selected in Figma (`draw-sheet`). Figma only; inert on the web. */
   postDrawSheet(): void;
+  /** #4882 (PR 11): Docs' strip came on screen, or left it (`sheet-watch`). Figma only; inert on the web. */
+  watchSheetPick(on: boolean): void;
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
   requestManifest(): void;
@@ -988,6 +993,11 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
   'docs-leads': (m) => (Array.isArray(m.leads) ? { kind: 'docs-leads', leads: (m.leads as unknown[]).filter(str) } : null),
+  // #4882 (PR 11). A selection with no name to say reads as nothing selected.
+  'sheet-pick': (m) => {
+    const x = (m.pick ?? {}) as Record<string, unknown>, p = x.picked as Record<string, unknown> | null | undefined;
+    return { kind: 'sheet-pick', pick: { sheets: typeof x.sheets === 'number' ? x.sheets : 0, picked: p && str(p.name) && p.name ? { name: p.name, ours: p.ours === true, library: p.library === true, drawn: p.drawn === true } : null } };
+  },
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null, ...sentOf(m.sent) }),
   // Q5976.4.5. The panel checks each set before it offers it (`state/kept-work.ts`).
@@ -1201,6 +1211,9 @@ const figmaCommit = (): HostCommit => ({
   postDrawSheet() {
     post({ type: 'draw-sheet' });
   },
+  watchSheetPick(on) {
+    post({ type: 'sheet-watch', on });
+  },
   requestManifest() {
     post({ type: 'manifest-export' });
   },
@@ -1256,6 +1269,7 @@ const webCommit = (): HostCommit => ({
   saveDocSettings() {/* no file on web (#2909) */},
   postDrawSpecs() {/* no canvas on web (#2830) */},
   postDrawSheet() {/* no canvas on web (#4365) */},
+  watchSheetPick() {/* nor a selection (#4882) */},
   requestManifest() {/* no file on web (#4469) */},
   requestDocsLeads() {/* no Docs on web (#5410) */},
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
