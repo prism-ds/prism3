@@ -126,6 +126,18 @@ export const handModesNote = (modes: readonly HandMode[]): string => {
   return `Kept ${one ? 'a mode' : 'modes'} you made, under ${one ? 'a new name' : 'new names'}, since Prism3 writes one with that name (${[...by].map(([move, cols]) => `${move} on ${cols.join(' and ')}`).join(', ')}). Layers set to ${one ? 'it stay on it' : 'them stay on them'}`;
 };
 
+/** The same, for the ones Prism3 only presumes are its own (#6782): nothing says who made them, so the line doesn't. DRAFT copy. */
+export const presumedModesNote = (modes: readonly HandMode[]): string => {
+  const line = movesOf(modes.filter((m) => m.presumed)), one = modes.filter((m) => m.presumed).length === 1;
+  return line && `Renamed ${one ? 'a mode' : 'modes'} Prism3 writes again (${line}). ${one ? 'It is' : 'They are'} from before it kept track of its modes, so it can't tell who made ${one ? 'it' : 'them'}. Layers set to ${one ? 'it stay on it, with the values it' : 'them stay on them, with the values they'} had`;
+};
+/** Each move once, with the collections it was made in: `dark→dark-2 on size and control`. */
+const movesOf = (modes: readonly HandMode[]): string => {
+  const by = new Map<string, string[]>();
+  for (const { from, to, collection } of modes) by.set(`${from}→${to}`, [...(by.get(`${from}→${to}`) ?? []), collection]);
+  return [...by].map(([move, cols]) => `${move} on ${cols.join(' and ')}`).join(', ');
+};
+
 /** The style rename pass's rules for the renamed modes' own shadow styles, `shadow-<mode>/<step>`. */
 export const modeStyleRules = (renames: readonly ModeRename[]): StyleRule[] => renames.map(({ from, to }) => ({
   id: `mode-${from}`, since: '', why: 'Q-HC2, #5828: the custom mode was renamed',

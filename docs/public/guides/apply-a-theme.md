@@ -78,6 +78,8 @@ Four more cases stop the theme before it starts:
 Run Update file with **Theme** in the Queue after any change. <!-- src: apps/studio/src/state/update-file.ts@"theme: 'Theme'," -->
 Content Prism3 wrote is updated in place, and a renamed token moves to its new name rather than being written twice. <!-- src: apps/plugin/src/apply-theme.ts@"stampEmission(host.root, '".."const mig = await beginMigration"#2218dd43 -->
 
-A font weight variable the brand no longer uses is removed, and the result names each weight it removed. A weight variable that another variable points at is kept. <!-- src: apps/plugin/src/retire-weights.ts@"/**\n * A FONT WEIGHT VARIABLE THE BRAND NO LONGER WRITES IS REMOVED ON RE-APPLY (#4474).".."* and reported, since removing it would break that alias.\n *"#a940ae64 -->
+A font weight variable the brand no longer uses is removed, and the result names each weight it removed. A weight variable that another variable points at is kept, and so is one you gave its own value in a mode you added. <!-- src: apps/plugin/src/retire-weights.ts@"/**\n * A FONT WEIGHT VARIABLE THE BRAND NO LONGER WRITES IS REMOVED ON RE-APPLY (#4474).".."* (#6782): the removal would take that value with it.\n *"#b23fced9 -->
+
+A mode you added to `core` is yours. Update file doesn't change the values in it, so they don't follow the brand either. A `core` variable that is new in that run starts there with the brand's value. <!-- src: apps/plugin/src/write-figma.ts@"// A one-mode plan into a `core` with more modes (#1729)".."row.valuesByMode[0], tick);" -->
 
 A token the brand no longer produces is reported, not deleted. To remove those, use the **Clean up** tab: see [Update a Figma file](update-a-file-safely.md#remove-what-the-brand-no-longer-uses). <!-- src: apps/studio/src/state/update-file.ts@"tabClean: 'Clean up'" -->
