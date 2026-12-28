@@ -49,7 +49,7 @@ import { availableStylesByFamily, brandFontGapLines } from './preload-fonts';
 import { brandSizeLine } from './brand-size';
 import { fontsNow, listedFace, readLeftOut } from './theme-left-out';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
-import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
+import { APPLY_STAGES, fileAgrees, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
 import { emissionOf, fnv as fnvOf, themeDue } from './theme-emission';
 import { newerFileMessage } from './build-stamp';
 import { detailOf, readRecord as readValueRecord, recordOf, type ThemeDetail, type ThemeRecord } from './theme-record';
@@ -543,7 +543,7 @@ const readNow = async (): Promise<Pick<FileSeen, 'mark' | 'values' | 'coming'>> 
 /** Whether the file still has the saved brand, and the word for one on its way, that `now` was read with. */
 const stillAt = (now: Pick<FileSeen, 'mark' | 'coming'>): boolean => brandMark(figma.root).mark === now.mark && onItsWay(figma.root, now.mark) === now.coming;
 const readSeen = async (): Promise<FileSeen> => {
-  const now = await readNow(), sure = await heldAgrees(figma.root, now.mark, now.values, handBack());
+  const now = await readNow(), sure = await fileAgrees(figma, now.mark, now.values, handBack());
   return stillAt(now) ? { ...now, sure } : readSeen();   // a brand arrived during the reads: read what came with it
 };
 /** #6009: the saved brand (`brandMark`) the running `set-override` made its changes on. */

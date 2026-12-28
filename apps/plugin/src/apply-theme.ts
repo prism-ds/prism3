@@ -31,7 +31,8 @@ import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeigh
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
 import { brandMark, markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
-import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type WriteNotes } from './file-moved';
+import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type FileValues, type WriteNotes } from './file-moved';
+import { recordAgrees } from './older-file';
 import { beforeMoves, handModesOf, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
@@ -77,6 +78,12 @@ export const plansOfTheme = (theme: Theme) => withSharedTree(() => {
   return { theme, textPlan, colorFiles, colorPlan, floatPlan, fontPlan, motionPlan, brandPlan, animationPlan, stylesPlan, gridPlan };
 });
 export type ThemePlans = ReturnType<typeof themePlans>;
+
+/** Whether the file's values are its saved brand's: by the stamp, or, for a file from before there was one, by the record of what
+ *  its last Theme wrote (#6804, `older-file.ts`). The saved brand is read as every build reads it, repaired. */
+export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues | null, tick?: () => Promise<void>): Promise<boolean> =>
+  await heldAgrees(host.root, mark, now, tick)
+  || (!!now && !!mark && await recordAgrees(host, () => { const saved = restoreInput(host.root); return saved && themePlans(saved); }, tick));
 
 /** #3170 Q3170.5 A: Apply Theme's seven write stages, in the order `runApplyTheme` writes them. The panel's status strip
  *  counts them (n of 7) and names each (`apps/studio/src/state/status-strip.ts`). */
@@ -175,10 +182,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE NAMED VERSION (#2828), after the pre-flight passed and before the first write, so a refused apply saves none.
       // The rename pass below is a write too. A host that refuses throws here and nothing is written.
       await beforeWrite?.(notes);
-      // #6009: what the file holds as the write starts, known only when it is what the saved brand's stamp says (`file-moved.ts`).
+      // #6009: what the file holds as the write starts, known only when it is the saved brand's (`fileAgrees`).
       if (!notes.started) {
         const { mark } = brandMark(host.root), now = await readValues(host, tick);
-        notes.start(now, (!mark && !!now?.bare) || await heldAgrees(host.root, mark, now, tick));
+        notes.start(now, (!mark && !!now?.bare) || await fileAgrees(host, mark, now, tick));
       }
       // THE IN-PROGRESS MARK (#3697 M3): the print of what was written is cleared before the first write and stamped again
       // after the last. A run that throws part-way, or a plugin closed mid-run, leaves new variables under the old stored

@@ -46,9 +46,9 @@
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
-import { NS, storedInput } from './src/persist-figma';
+import { NS, brandMark, storedInput } from './src/persist-figma';
 import { EMISSION_KEY } from './src/theme-emission';
-import { COMING_KEY, HELD_KEY, readValues } from './src/file-moved';
+import { COMING_KEY, HELD_KEY, readValues, wordFor } from './src/file-moved';
 import * as store from '../studio/src/state/store';
 import * as FB from '../studio/src/state/file-brands';
 
@@ -365,7 +365,7 @@ ok(c2?.ok === false && c2?.brandMoved?.variables === true && values() === at312,
 file.root.setSharedPluginData(NS, HELD_KEY, '');
 await reopen();
 const c3 = await send({ type: 'apply-theme', input: withHue(313) }, 'apply-result');
-ok(c3?.ok === false && c3?.brandMoved?.variables === true, `#6009 can't tell/no stamp: a file another tool or an older Prism3 wrote is asked about (${c3?.ok}, ${JSON.stringify(c3?.brandMoved)})`);
+ok(c3?.ok === false && c3?.brandMoved?.variables === true, `#6009 can't tell/no stamp: with a word for a brand and no stamp, a write may be part-way, so it asks (${c3?.ok}, ${JSON.stringify(c3?.brandMoved)})`);
 
 /* ── an agent's set-override, which writes the whole saved brand ── */
 console.log('\nan agent saves a color override');
@@ -554,6 +554,118 @@ console.log('\nthe file\'s brand loaded, then Undo reset');
   const mid = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
   ok(wroteB?.ok === true && mid?.ok === false && hueIn(held()) === 140, `#6009 undo/during the write: an Undo pressed while the loaded brand is written still asks after it (${wroteB?.ok}, ${mid?.ok}, hue ${hueIn(held())})`);
   await settle(A);
+}
+
+/* ── a file an older Prism3 wrote (#6804) ── */
+console.log('\na file last written before the stamp, or with an older saved brand');
+// An older engine's file: every value Theme wrote for one brand, saved as another, so today's plans of the saved brand differ from
+// the file in colors, shadows and the gradient, as an engine update makes them. It has the value record, and no stamp or word.
+// Three real older versions were run over the same check for the PR (#6804). Mutations: the record not asked
+// (`recordAgrees` false) → `#6804 older/…` below, all of `quiet`; believed without comparing (true) → `#6804 older/<edit> by hand`;
+// the word not looked at → `#6804 older/another window writing`.
+{
+  const WROTE = withHue(140, { ...gradient(45), shadow: { softness: 1.8 } }), SAVED = withHue(312, gradient(135));
+  const blob = (dot: number | null): void => {
+    const b = JSON.parse(file.root.getSharedPluginData(NS, 'brandInput'));
+    b.input = { ...structuredClone(SAVED), ...(dot === null ? {} : { radioDot: dot }) };
+    file.root.setSharedPluginData(NS, 'brandInput', JSON.stringify(b));
+  };
+  /** The record's parts, as many as its index names: a longer one's last parts can still be there after them. */
+  const parts = (): [string, string][] => Array.from({ length: JSON.parse(file.root.getSharedPluginData(NS, 'themeRecord')).parts }, (_, i) => [`${NS}/themeRecord.${i}`, file.root.getSharedPluginData(NS, `themeRecord.${i}`)]);
+  const older = async (dot: number | null = null): Promise<void> => { await settle(WROTE); for (const k of [...file.rootData.keys()]) if (k.startsWith(`${NS}/${HELD_KEY}`) || k === `${NS}/${COMING_KEY}`) file.rootData.delete(k); blob(dot); };
+  const mineNow = { ...SAVED, density: 'compact' } as BrandInput;
+  const press = async (): Promise<any> => { await reopen(); return send({ type: 'apply-theme', input: mineNow }, 'apply-result'); };
+  const coreCol = file.collections.find((c: any) => c.name === 'core'), someVar = (re: RegExp): any => file.vars.find((v: any) => re.test(v.name) && typeof Object.values(v.valuesByMode)[0] !== 'undefined' && (Object.values(v.valuesByMode)[0] as any)?.type !== 'VARIABLE_ALIAS');
+  const undoLater: (() => void)[] = [];
+  /** What an earlier Theme left behind: a renamed token's old variable, marked as Theme's own. */
+  const leftover = (): void => { const v = file.createVariable('pds/was/renamed', coreCol, 'FLOAT'); v.description = 'As Theme describes its own.'; v.setValueForMode(coreCol.modes[0].modeId, 4); undoLater.push(() => v.remove()); };
+  /** A token this version names otherwise: the file, and the record, hold the old name. */
+  const renamed = (): void => {
+    const v = file.vars.find((x: any) => /border-width\//.test(x.name)), was = v.name, name = `${was}-was`;
+    const all = parts(), text = all.map(([, t]) => t).join('');
+    if (!text.includes(`"${was}":`)) throw new Error('premise: the record names the token');
+    v.name = name;
+    const now = text.replace(`"${was}":`, `"${name}":`);
+    all.forEach(([k], i) => file.rootData.set(k, i === all.length - 1 ? now.slice(i * 28_000) : now.slice(i * 28_000, (i + 1) * 28_000)));
+    undoLater.push(() => v.remove());
+  };
+  /** Every number as Figma gives it back, at float32. */
+  const float32 = (): void => { const f = (x: any): any => (typeof x === 'number' ? Math.fround(x) : Array.isArray(x) ? x.map(f) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, f(y)])) : x); for (const v of file.vars as any[]) v.valuesByMode = f(v.valuesByMode); for (const l of Object.values(file.styles)) for (const s of l as any[]) for (const k of ['effects', 'paints', 'layoutGrids']) if (s[k]) s[k] = f(s[k]); };
+  const done = (): void => { while (undoLater.length) undoLater.pop()!(); };
+  for (const [name, set] of [
+    ['last written by an earlier version', () => older()],
+    ['a value moved on opening', () => older(80)],
+    ['a value moved on opening, with a stamp', async () => { await settle(SAVED); const b = JSON.parse(file.root.getSharedPluginData(NS, 'brandInput')); b.input.radioDot = 80; file.root.setSharedPluginData(NS, 'brandInput', JSON.stringify(b)); for (const k of [HELD_KEY, COMING_KEY]) restamp(k); }],
+    ["a renamed token's old variable left behind", async () => { await older(80); leftover(); }],
+    ['a token since renamed', async () => { await older(); renamed(); }],
+    ["Figma's float32", async () => { await older(80); float32(); }],
+  ] as [string, () => Promise<void>][]) {
+    await set();
+    const at = held() as any;
+    const r = await press();
+    ok(r?.ok === true && !r?.brandMoved && (held() as any)?.density === 'compact', `#6804 older/${name}: nobody changed anything, so nothing is asked and the theme is written (${r?.ok}, ${JSON.stringify(r?.brandMoved)}, saved dot ${at?.radioDot ?? 'none'})`);
+    const next = await press();
+    ok(next?.ok === true, `#6804 older/${name}, then again: nor at the next Update file (${next?.ok}, ${JSON.stringify(next?.brandMoved)})`);
+    done();
+  }
+  /** The stamp and the word name the saved brand by a hash, as the version that saved it wrote them. */
+  function restamp(k: string): void {
+    const w = wordFor(brandMark(file.root as any).mark), t = file.root.getSharedPluginData(NS, k);
+    file.root.setSharedPluginData(NS, k, k === COMING_KEY ? w : JSON.stringify({ ...JSON.parse(t), brand: w }));
+  }
+  // A version saved then and restored now holds all of it: the values, the styles and the saved brand's data.
+  const snap = () => { const data = new Map(file.rootData), vars = file.vars.map((v: any) => [v, structuredClone(v.valuesByMode)] as const), looks = Object.values(file.styles).flat().map((s: any) => [s, structuredClone(s.effects), structuredClone(s.paints), structuredClone(s.boundVariables)] as const);
+    return () => { file.rootData.clear(); for (const [k, v] of data) file.rootData.set(k, v); for (const [v, m] of vars) v.valuesByMode = structuredClone(m); for (const [s, e, p, b] of looks) { if (e) s.effects = structuredClone(e); if (p) s.paints = structuredClone(p); s.boundVariables = structuredClone(b); } }; };
+  await older(80);
+  const restore = snap();
+  await press();
+  restore();
+  const whileOpen = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
+  ok(whileOpen?.ok === false && !!whileOpen?.brandMoved, `#6804 older/restored under an open panel: a version restored while Prism3 is open is a change it didn't make, so it asks (${whileOpen?.ok}, ${JSON.stringify(whileOpen?.brandMoved)})`);
+  const reopened = await press();
+  ok(reopened?.ok === true, `#6804 older/restored, then opened: the restored file is as its own version left it, so nothing is asked (${reopened?.ok}, ${JSON.stringify(reopened?.brandMoved)})`);
+
+  // What somebody did change, in the same older file, before Prism3 was opened on it or while it was open.
+  const edits: [string, () => void | Promise<unknown>][] = [
+    ['a color', () => { const v = someVar(/palette\/primary\/600$/); v.valuesByMode[Object.keys(v.valuesByMode)[0]!] = { r: 1, g: 0, b: 0.4, a: 1 }; }],
+    ['a size', () => { const v = someVar(/radius\//); v.valuesByMode[Object.keys(v.valuesByMode)[0]!] = 77; }],
+    ['a shadow', () => { const s = file.styles.effect[0]; s.effects = s.effects.map((e: any, i: number) => (i ? e : { ...e, radius: 77 })); }],
+    ['a gradient', () => { const s = file.styles.paint[0]; s.paints = [{ ...s.paints[0], gradientTransform: [[1, 0, 0], [0, 1, 0]] }]; }],
+    ['a text style', () => { const s = file.styles.text[0]; s.lineHeight = { unit: 'PERCENT', value: 222 }; }],
+    ['a text style taken off its variable', () => { const s = file.styles.text[0]; s.setBoundVariable('fontSize', null); }],
+    ['a mode', () => { const c = file.collections.find((x: any) => x.name === 'color'), m = c.addMode('mine'); undoLater.push(() => c.removeMode(m)); }],
+  ];
+  for (const [name, edit] of edits) for (const open of [false, true]) {
+    await older(80);
+    if (open) { await reopen(); await send({ type: 'saved-input-request' }, 'saved-input'); }   // answered once the read made at open has ended
+    await edit();
+    const now = [values(), styles()].join();
+    const r = open ? await send({ type: 'apply-theme', input: mineNow }, 'apply-result') : await press();
+    // A mode a person adds holds no value of Theme's, so an open panel's own comparison lets it by, as before #6804.
+    if (!(open && name === 'a mode')) ok(r?.ok === false && r?.brandMoved?.variables === true && [values(), styles()].join() === now, `#6804 older/${name} by hand${open ? ', panel open' : ''}: it can't tell whose that is, so it asks and writes nothing (${r?.ok}, ${JSON.stringify(r?.brandMoved)})`);
+    done();
+  }
+  for (const [name, change] of [
+    ['another window writing', async () => { file.rootData.set(`${NS}/${COMING_KEY}`, '00000000'); }],
+    ['another window, its brand not here', () => windowWrites(withHue(20))],
+    ['an older version part-way', async () => { file.root.setSharedPluginData(NS, 'themeRecord', ''); file.root.setSharedPluginData(NS, EMISSION_KEY, ''); }],
+    ['no value record', async () => { file.root.setSharedPluginData(NS, 'themeRecord', ''); }],
+    ['a record from another write', async () => { file.root.setSharedPluginData(NS, EMISSION_KEY, 'other'); }],
+  ] as [string, () => Promise<unknown>][]) {
+    await older(80);
+    await change();
+    const now = values(), r = await press();
+    ok(r?.ok === false && r?.brandMoved?.variables === true && values() === now, `#6804 older/${name}: nothing shows the values are the saved brand's, so it asks (${r?.ok}, ${JSON.stringify(r?.brandMoved)})`);
+  }
+  // An agent writes first, over what the older file left: its write is known, and so is the leftover it didn't touch.
+  await older(80); leftover();
+  await reopen(); await due(SAVED, false);
+  const viaAgent = await agent(withHue(200));
+  toMain({ type: 'brand-taken', sent: posted.find((m) => m.type === 'restore-input')?.sent });
+  const after = await send({ type: 'apply-theme', input: withHue(201) }, 'apply-result');
+  ok(viaAgent?.ok === true && after?.ok === true, `#6804 older/an agent first: what an earlier Theme left behind isn't somebody else's afterwards (${viaAgent?.ok}, ${after?.ok}, ${JSON.stringify(after?.brandMoved)})`);
+  done();
+  await settle(withHue(312));
 }
 
 /* ── what the check costs ── */
