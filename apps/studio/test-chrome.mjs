@@ -37492,6 +37492,69 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// The review of #6774, one case each, in the built panel. The ratios are typed. MUTATIONS → by name: a shade rated against
+// the failing color's ink → `a fill that moves a link`; the tint read as its solid color → `a see-through ground`; "Fixed"
+// read from the list of cards → `not Fixed while it still fails`.
+{
+  const where = '5484-fix web light 1280, review';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const setShade = async (place, pick, step) => {
+    await goPlace(page, place);
+    await hooks.click(page.locator(pick));
+    await hooks.click(page.locator(`[data-p3="step-picker-step"][data-step="${step}"]`));
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+  };
+  const card = (role) => `[data-p3="contrast-fix"][data-role="${role}"]`;
+  // Every shade's number is in once none is still being measured.
+  const rated = () => page.waitForFunction(() => { const all = [...document.querySelectorAll('[data-p3="contrast-levers"] .p3-step-ratio')]; return all.length > 0 && all.every((n) => /\d:1/.test(n.textContent)); }, null, { timeout: 15000 }).catch(() => {});
+  const shades = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="contrast-levers"] [data-p3="step-picker-step"]')].map((b) => [b.dataset.step, `${b.querySelector('.p3-step-ratio').textContent.trim()}${b.dataset.below ? ' below' : ''}`])));
+  const kept = () => page.evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), document.querySelector('[data-p3="frame"]')?.dataset.place, [...document.querySelectorAll('[data-p3="undo-load"]')].map((b) => b.disabled)]));
+  const reset = async () => { await goPlace(page, 'color-contrast', true); await hooks.click(page.locator('[data-p3="contrast-fix-auto"]').first()); };
+  let step = 'a fill that moves a link';
+  try {
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="foreground.primary"]', '600');
+    await goPlace(page, 'color-contrast', true);
+    const before = await kept();
+    await hooks.click(page.locator(`${card('text.link.rest')} [data-p3="contrast-fix-choose"]`));
+    await rated();
+    const a = await shades();
+    ok(JSON.stringify([a['025'], a['100'], a['450'], a['600']]) === JSON.stringify(['4.92:1', '5.98:1', '15.90:1', '4.03:1 below']), `${where}: #5484 a fill that moves a link shows what the link would measure after each shade (${JSON.stringify([a['025'], a['100'], a['450'], a['600']])})`);
+    ok(before === await kept(), `${where}: #5484 opening the shades keeps the brand as it was stored`);
+    await reset();
+    step = 'a see-through ground';
+    await chooseMode(page, 'dark');
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="text.warning"]', '500');
+    await goPlace(page, 'color-contrast', true);
+    const said = await page.locator(`${card('text.warning')} .p3-cfix-words .p3-sub`).first().textContent();
+    const sw = await page.locator(`${card('text.warning')} .p3-cfix-sw`).evaluate((n) => [n.style.backgroundColor, n.style.color]);
+    await hooks.click(page.locator(`${card('text.warning')} [data-p3="contrast-fix-choose"]`));
+    await rated();
+    const b = await shades();
+    ok(/Automatic is Warning 300, at 5\.46:1\./.test(said) && sw[0] !== sw[1] && JSON.stringify([b['100'], b['300'], b['500']]) === JSON.stringify(['9.90:1', '5.46:1', '2.80:1 below']), `${where}: #5484 a see-through ground is measured as it shows (${JSON.stringify([said, sw, b['100'], b['300'], b['500']])})`);
+    await reset();
+    step = 'not Fixed while it still fails';
+    const stillFails = async (role, pickStep, ratio) => {
+      await goPlace(page, 'color-contrast', true);
+      await hooks.click(page.locator(`${card(role)} [data-p3="contrast-fix-choose"]`));
+      await rated();
+      await hooks.click(page.locator(`[data-p3="contrast-levers"] [data-p3="step-picker-step"][data-step="${pickStep}"]`));
+      const line = await page.locator(`${card(role)} .p3-cfix-line`).first().textContent();
+      const fixed = await page.locator(card(role)).first().getAttribute('data-fixed');
+      ok(fixed === null && !/Fixed/.test(line) && line.includes(ratio), `${where}: #5484 ${role} is not Fixed while it still fails (${JSON.stringify([fixed, line])})`);
+    };
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="foreground.primary"]', '100');
+    await stillFails('text.brand', '025', '2.88:1');
+    await reset();
+    await chooseMode(page, 'light');
+    await setShade('color-interactive', '.p3-pick[data-role="interactive.primary.text.hover"]', '450');
+    await goPlace(page, 'color-contrast', true);
+    const own = await page.locator('[data-p3="contrast-fix"]').first().getAttribute('data-role');
+    await stillFails(own, '025', '1.00:1');
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-fix
 
 if (runs('5484-changed')) {
