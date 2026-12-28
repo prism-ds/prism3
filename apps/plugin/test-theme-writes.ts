@@ -116,7 +116,7 @@ console.log('Theme again, nothing changed (#6595)');
   ok(f.vars.length > 1500 && f.styles.text.length > 50, `same/premise: the default brand's full theme (${f.vars.length} variables, ${f.styles.text.length} text styles)`);
   ok(vars === 0 && text === 0, `same/writes: no variable and no text style is written (${vars} and ${text}; 18,586 and 664 before)`);
   ok(unlinked === 0, `same/links: no value that links is set plain on the way (${unlinked})`);
-  ok(reads > 1000 && reads < 295_000, `same/reads: under 295,000 reads of variables and collections (${reads})`);
+  ok(reads > 1000 && reads < 330_000, `same/reads: under 330,000 reads of variables and collections, the check before a write and its notes among them (${reads})`);
   ok(differing(was, linesOf(f)).length === 0, 'same/file: the file is as it was');
 }
 {

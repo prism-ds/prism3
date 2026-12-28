@@ -84,7 +84,7 @@ ok(bundle.length > 0 && !bundle.includes('__prism3Messages'), `the deployed bund
 // the lends and mounts that reach these modules are gated on the `PRISM3_HOST` define (`main.ts`, `shell/frame.ts`), and
 // the web build drops each module whole (about 43 KB gzip). The oracle is the source map's `sources`, the files esbuild
 // kept, against three paths typed here; each path must still exist, so a rename fails here, not as a clean bundle.
-const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src/shell/documentation.ts'];
+const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src/shell/brand-moved.ts', 'src/shell/documentation.ts'];
 {
   const mapFile = join(HERE, 'public/dist/main.js.map');
   const kept: string[] = existsSync(mapFile) ? (JSON.parse(readFileSync(mapFile, 'utf8')).sources as string[]) : [];

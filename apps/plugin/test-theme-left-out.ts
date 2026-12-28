@@ -168,7 +168,8 @@ console.log('\n2. #6017: a run that left something out');
   const write = hit.setValueForMode;
   for (const m of Object.keys(hit.valuesByMode)) hit.valuesByMode[m] = 1;   // changed since, so Theme has it to write (#6595)
   hit.setValueForMode = () => { throw new Error('in setValueForMode: no permission'); };
-  const ref = await apply(aurora), due = await row(aurora);
+  await apply(aurora);   // #6009: a value changed by hand is asked about first, so the answer is Replace it
+  const ref = await send({ type: 'apply-theme', input: aurora, replace: true }, 'apply-result'), due = await row(aurora);
   hit.setValueForMode = write;
   ok(ref?.ok === false && due.due === true && due.line === null, `#6017 refused: after a refused value Theme stays due (${ref?.headline}, ${J(due)})`);
   const clean = await apply(aurora), upToDate = await row(aurora);
@@ -211,7 +212,7 @@ console.log('\n#5828: a custom mode renamed in the panel, through main.ts');
   const none = await send({ type: 'apply-theme', input: { ...withMode('sale'), icons: { glyphs: { big: { path: 'M2 2h20v20H2z'.repeat(12_000) } } } } }, 'apply-result');
   const vars = file.getLocalVariablesAsync.bind(file);
   let calls = 0;
-  file.getLocalVariablesAsync = async (...a: any[]) => { if (++calls > 3) throw new Error('the host stopped'); return (vars as any)(...a); };
+  file.getLocalVariablesAsync = async (...a: any[]) => { if (++calls > 5) throw new Error('the host stopped'); return (vars as any)(...a); };
   const part = await send({ type: 'apply-theme', input: withMode('deal'), modesWere: { deal: ['sale'] } }, 'apply-result');
   file.getLocalVariablesAsync = vars;
   ok(r?.modes === 'written' && none?.ok === false && !('modes' in none) && part?.ok === false && part.modes === 'part', `#5828 main: said: written, nothing for a refusal, and part-way for a run that stopped (${J([r?.modes, none?.headline, none?.modes, part?.headline, part?.modes])})`);

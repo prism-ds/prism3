@@ -557,8 +557,10 @@ const swapPages = (): void => {
 
 // ── Apply Theme through main.ts: the panel's posts its readings, an agent's none ──
 {
+  // #6009: this shim lists no variables, so the plugin can't tell whether the file moved, and asks; Replace goes on.
+  await send({ type: 'apply-theme', input: BRAND }, ['apply-result']);
   posted.length = 0;
-  const v = await send({ type: 'apply-theme', input: BRAND }, ['apply-result']);
+  const v = await send({ type: 'apply-theme', input: BRAND, replace: true }, ['apply-result']);
   const rs = posted.filter((m) => m?.type === 'run-progress' && m.run === 'apply-theme');
   ok(!!v && rs[0]?.phase === 'check' && rs[0].total === 7, `apply/panel: the panel's Apply Theme posts its check reading first, over 7 stages (${J(rs[0])})`);
 }

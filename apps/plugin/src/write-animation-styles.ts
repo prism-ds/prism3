@@ -60,6 +60,7 @@
  */
 import type { AnimationEntryKind, AnimationEntryRow, AnimationStylesPlan } from '@prism3/engine/figma';
 import { formerAnimationStyleName } from '@prism3/engine/figma';
+import type { Tick } from './write-figma';
 import { bindingTargets } from './binding-targets';
 import { failureDetail } from './host-detail';
 import { canon } from './persist-figma';
@@ -212,7 +213,7 @@ export type AnimationStylesResult = {
 };
 
 /** Writes the plan. Idempotent: a style is found by name and keeps its identity; its entries are replaced. */
-export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: unknown, tick?: () => Promise<void>, bindIn?: readonly string[]): Promise<AnimationStylesResult> => {
+export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: unknown, tick?: Tick, bindIn?: readonly string[]): Promise<AnimationStylesResult> => {
   if (!supportsAnimationStyles(host)) {
     return { written: false, skipped: 'this Figma has no animation styles, so none were written', total: plan.styles.length, created: 0, entries: 0, bound: 0, misses: [] };
   }
@@ -372,6 +373,7 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     // Q-MF4 A: the record, read back off the host after the write, so a value the host rounded or filled in is recorded
     // as the host holds it.
     try { s.setSharedPluginData?.(NOT_CARRIED_NS, WRITTEN_KEY, entriesPrint(s)); } catch { /* best-effort, as the ownership mark is */ }
+    tick?.wrote?.(s);
     await tick?.();
   }
   // Q-MF3 A: Prism3's own styles that no row wrote, read after the loop so a style renamed in place is under its new name.

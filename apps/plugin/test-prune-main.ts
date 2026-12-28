@@ -125,6 +125,12 @@ const send = async (raw: any, kinds: readonly string[], ms = 120_000): Promise<a
   return null;
 };
 
+/** A Theme write where the file is not as main.ts last read it, or holds what it can't vouch for: it asks, and Replace goes on (#6009). */
+const themeOver = async (b: unknown): Promise<any> => {
+  const asked = await send({ type: 'apply-theme', input: b }, ['apply-result']);
+  if (!asked?.brandMoved) throw new Error(`premise: a file main.ts can't vouch for is asked about (${asked?.headline})`);
+  return send({ type: 'apply-theme', input: b, replace: true }, ['apply-result']);
+};
 // The brand, applied by main.ts itself.
 const applied = await send({ type: 'apply-theme', input }, ['apply-result']);
 if (applied?.type !== 'apply-result' || !applied.ok) throw new Error(`premise: Apply Theme did not run clean (${JSON.stringify(applied)?.slice(0, 400)})`);
@@ -141,7 +147,9 @@ if (applied?.type !== 'apply-result' || !applied.ok) throw new Error(`premise: A
   shared.setSharedPluginData(...at, held);
   const opened = await send({ type: 'ui-ready' }, ['restore-input', 'restore-input-error', 'restore-input-empty']);
   ok(opened?.type === 'restore-input' && opened.input?.name === 2026, `brand types/open: the stored brand reaches the panel as stored (${opened?.type})`);
-  const refused = await send({ type: 'apply-theme', input: wrong }, ['apply-result']);
+  // #6009: that brand is not the one Theme last wrote here, so the panel asks first; Replace goes on.
+  await send({ type: 'apply-theme', input: wrong }, ['apply-result']);
+  const refused = await send({ type: 'apply-theme', input: wrong, replace: true }, ['apply-result']);
   ok(refused?.ok === false && String(refused.summary).includes('name: 2026 is invalid') && shared.getSharedPluginData(...at) === held,
     `brand types/refused: a Theme write of it is refused by name, and stores nothing (${refused?.summary})`);
   const again = await send({ type: 'apply-theme', input }, ['apply-result']);
@@ -359,7 +367,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
     plant(() => fs.createEffectStyle(), `${effectGroup}/zz-earlier`),
     plant(() => fs.createTextStyle(), 'Marketing/Hero'),
   ];
-  const again = await send({ type: 'apply-theme', input }, ['apply-result']);
+  const again = await themeOver(input);   // styles with Prism3's mark that main.ts didn't write
   const NOTE = '⚠ 3 styles the brand no longer writes (text: 2, effect: 1). Nothing was deleted — Update file › Clean up lists them';
   const lines: string[] = again?.lines ?? [];
   ok(applied?.lines?.length > 0 && !(applied.lines as string[]).some((l) => l.includes('the brand no longer writes')),
@@ -422,7 +430,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const legal = add(() => fs.createTextStyle(), 'body/legal', false), promo = add(() => fs.createEffectStyle(), 'shadow/promo card', false);
   const free = add(() => fs.createTextStyle(), 'body/zz-old', true), used = add(() => fs.createTextStyle(), 'body/zz-used', true);
   fs.styleConsumers.set(used.id, [{ node: { name: 'Hero title' }, fields: ['textStyleId'] }]);
-  const re = await send({ type: 'apply-theme', input }, ['apply-result']);
+  const re = await themeOver(input);
   const noted = ((re?.lines ?? []) as string[]).filter((l) => /styles? the brand no longer writes/.test(l));
   ok(noted.length === 1 && noted[0].includes('⚠ 2 styles the brand no longer writes (text: 2)'), `#6010 main/apply names no designer's style: the result counts Prism3's two leftovers, not the designer's (${JSON.stringify(noted)})`);
   const pv = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
@@ -454,8 +462,11 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   if (!white) throw new Error('premise: the applied file holds no `…/core/palette/white`');
   const wname = String(white.name);
   white.resolvedType = 'STRING'; white.valuesByMode = { m: 'hand-typed' };
-  const refused = await send({ type: 'apply-theme', input }, ['apply-result']);
-  if (refused?.ok !== false) throw new Error(`premise: a retyped palette variable is not a collision (${refused?.headline})`);
+  // #6009: its value was changed by hand, so the panel asks first; Replace goes on to the collision.
+  const asked = await send({ type: 'apply-theme', input }, ['apply-result']);
+  if (asked?.brandMoved?.variables !== true) throw new Error(`premise: a value changed by hand is asked about (${asked?.headline})`);
+  const refused = await send({ type: 'apply-theme', input, replace: true }, ['apply-result']);
+  if (refused?.ok !== false || !refused.collisions?.length) throw new Error(`premise: a retyped palette variable is not a collision (${refused?.headline})`);
   const key = `variable:core:${wname}`;
   const again = await send({ type: 'apply-theme', input, collisions: { [key]: 'rename' } }, ['apply-result']);
   const renamed = file.vars.find((v: any) => v.name === `${wname} (Prism3)`);
@@ -550,7 +561,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const ROLE = 'pds3/color/background/primary';
   const role = (): any => file.vars.find((v: any) => v.name === ROLE && !v.removed);
   const roleId = role()?.id;
-  const a2 = await send({ type: 'apply-theme', input: P }, ['apply-result']);
+  const a2 = await themeOver(P);
   const OFFER = 'Old brand modes: brand-b on core and color. The brand collection holds that brand now. Nothing was removed — Update file › Clean up offers to remove them';
   ok(a2?.ok === true && (a2.lines as string[]).includes(OFFER) && !!modeOf('color', 'brand-b') && !!modeOf('core', 'brand-b'),
     `#5356 main/apply offers, removes nothing: after converting, both old brand-b modes are still there and the run log offers Clean up (${JSON.stringify(((a2?.lines ?? []) as string[]).filter((l) => l.includes('brand mode')))})`);
@@ -662,7 +673,8 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const clear = (): void => { for (const m of core().modes.slice(1)) core().removeMode(m.modeId); };
   const about = (r: any): string[] => ((r?.lines ?? []) as string[]).filter((l) => /^(Leftover|Old brand) mode/.test(l));
   const apply = async (b: BrandInput): Promise<any> => {
-    const r = await send({ type: 'apply-theme', input: b }, ['apply-result']);
+    let r = await send({ type: 'apply-theme', input: b }, ['apply-result']);
+    if (r?.brandMoved) r = await send({ type: 'apply-theme', input: b, replace: true }, ['apply-result']);   // #6009: `writeOld` leaves no stamp
     if (r?.ok !== true) throw new Error(`premise: Apply Theme did not run clean (${JSON.stringify(r)?.slice(0, 400)})`);
     return r;
   };

@@ -33,11 +33,11 @@ export type OverrideChange =
   | { readonly mode: string; readonly role: string; readonly palette: string; readonly step: string }
   | { readonly mode: string; readonly role: string; readonly clear: true };
 
-/** Why one change, or the whole list, is refused. The first group is per change; the last five refuse the whole run. */
+/** Why one change, or the whole list, is refused. The first group is per change; the last six refuse the whole run. */
 export type OverrideRefusalReason =
   | 'below-minimum' | 'clamped' | 'unknown-role' | 'unknown-palette' | 'unknown-step' | 'ground' | 'follows-source' | 'locked'
   | 'nothing-to-clear' | 'unknown-mode' | 'not-customizable'
-  | 'theme-unsaved' | 'no-brand' | 'unreadable-brand' | 'brand-moved' | 'changes-moved';
+  | 'theme-unsaved' | 'no-brand' | 'unreadable-brand' | 'brand-moved' | 'changes-moved' | 'file-moved';
 
 /** A refusal. `index` is the change it is about, or null when no one change owns it (a whole-run refusal, or a pair that
  *  went below its minimum on a role no change named). A `below-minimum` refusal carries the pair. */
@@ -112,6 +112,8 @@ export const OVERRIDE_COPY = {
   brandMoved: "Not saved — the file's brand changed after the preview. Preview again.",
   /** DRAFT (OWNER DECISION on #3693): a confirm whose changes are not the ones its preview hashed. */
   changesMoved: "Not saved — these changes aren't the ones previewed. Preview them first.",
+  /** DRAFT (#6009): the file's variables or styles aren't the ones its saved brand wrote, or Prism3 can't tell. */
+  fileMoved: "Not saved — Prism3 can't tell whether this file's variables and styles are its saved brand's, so this could put an older brand back. Run Update file with Theme ticked, then preview again.",
   noBrand: 'Not saved — this file holds no Prism3 brand. Run Update file with Theme ticked first.',
   /** DRAFT (OWNER DECISION on #3394's PR): a stored brand this build can't read (`restoreInput` throws). */
   unreadableBrand: "Not saved — this file's brand was saved by a Prism3 build this plugin can't read. Update the plugin, then try again.",
@@ -316,9 +318,9 @@ export const overrideVerdict = (plan: OverridePlan, applied: boolean): { ok: boo
 };
 
 /** A whole-run refusal: one reason, no change owns it. */
-export const wholeRunRefusal = (reason: 'theme-unsaved' | 'no-brand' | 'unreadable-brand' | 'brand-moved' | 'changes-moved'): OverrideRefusal => ({
+export const wholeRunRefusal = (reason: 'theme-unsaved' | 'no-brand' | 'unreadable-brand' | 'brand-moved' | 'changes-moved' | 'file-moved'): OverrideRefusal => ({
   index: null, mode: null, role: null, reason,
-  line: reason === 'theme-unsaved' ? OVERRIDE_COPY.themeUnsaved : reason === 'brand-moved' ? OVERRIDE_COPY.brandMoved : reason === 'changes-moved' ? OVERRIDE_COPY.changesMoved : reason === 'no-brand' ? OVERRIDE_COPY.noBrand : OVERRIDE_COPY.unreadableBrand,
+  line: reason === 'file-moved' ? OVERRIDE_COPY.fileMoved : reason === 'theme-unsaved' ? OVERRIDE_COPY.themeUnsaved : reason === 'brand-moved' ? OVERRIDE_COPY.brandMoved : reason === 'changes-moved' ? OVERRIDE_COPY.changesMoved : reason === 'no-brand' ? OVERRIDE_COPY.noBrand : OVERRIDE_COPY.unreadableBrand,
 });
 
 /** The structured facts an agent reads beside the verdict (`data`). The brand itself is not repeated. */

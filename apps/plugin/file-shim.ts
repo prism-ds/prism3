@@ -51,7 +51,7 @@ export class FileShim {
     let inside = 0;
     for (const k of Object.getOwnPropertyNames(FileShim.prototype)) {
       const d = Object.getOwnPropertyDescriptor(FileShim.prototype, k)!;
-      if (['constructor', 'id', 'shared', 'style', 'rootRecord'].includes(k) || typeof d.value !== 'function') continue;
+      if (['constructor', 'id', 'shared', 'style', 'rootRecord', 'otherWindow'].includes(k) || typeof d.value !== 'function') continue;
       const f = d.value as (...a: unknown[]) => unknown;
       Object.defineProperty(this, k, { configurable: true, writable: true, value: (...a: unknown[]) => {
         if (!inside) this.calls++;
@@ -75,6 +75,17 @@ export class FileShim {
   get root() { return this.shared(this.rootData); }
   rootRecord(): Record<string, string> { return Object.fromEntries(this.rootData); }
   get variables(): any { return this; }
+  /**
+   * #6009: THE SAME FILE IN ANOTHER WINDOW, as step 2 of its live check went: the variables that window writes are in this
+   * one, and what it writes on the root (the saved brand, its print and its record) is not. Figma documents no order
+   * between the two, and no promise that the second arrives. `deliver` is the root's data arriving here after all.
+   */
+  otherWindow(): { host: any; deliver(): void } {
+    const theirs = new Map(this.rootData);
+    const root = this.shared(theirs);
+    const host = new Proxy({}, { get: (_, k) => { if (k === 'root') return root; const v = Reflect.get(this, k, this); return typeof v === 'function' ? v.bind(this) : v; } });
+    return { host, deliver: () => { this.rootData.clear(); for (const [k, v] of theirs) this.rootData.set(k, v); } };
+  }
 
   async getLocalVariableCollectionsAsync(): Promise<any[]> { return [...this.collections]; }
   async getLocalVariablesAsync(type?: string): Promise<any[]> { return type ? this.vars.filter((v) => v.resolvedType === type) : [...this.vars]; }

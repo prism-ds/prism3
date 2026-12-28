@@ -27,6 +27,8 @@ import { brandTheme, type BrandInput, EXAMPLE_BRANDS_JSON as exampleBrands } fro
 import { applyAnimationStylesPlan, animationStylesLeftNotes, animationStylesNote, type AnimationStylesResult } from './src/write-animation-styles';
 import { planStyleGuide } from './src/style-guide';
 import { FileShim } from './file-shim';
+import { heldAgrees, readValues } from './src/file-moved';
+import { markOf } from './src/persist-figma';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { themeDue, emissionOf } from './src/theme-emission';
 
@@ -624,6 +626,12 @@ console.log('\nApply Theme completes when the host throws on one animation entry
   const saved = !!run && !themeDue(file.root as any, brand, () => emissionOf(themePlans(brand)));
   ok(!threw && !!as && as.written && as.entries === wantEntries - 1 && as.misses.filter((m) => m.includes(REFUSAL)).length === 1 && saved,
     `#4690: Apply Theme completes and saves the brand when the host throws on one animation entry, which is a named miss (threw: ${threw || 'no'}; ${as?.entries ?? 0} of ${wantEntries - 1} entries; refusal misses: ${as?.misses.filter((m) => m.includes(REFUSAL)).length ?? 0}; brand saved: ${saved})`);
+  const now = await readValues(file as any), print = markOf(brand);
+  const seen = await heldAgrees(file.root as any, print, now);
+  const animations = (await anim.getLocalCustomAnimationStylesAsync()).map((s: any) => s.id);
+  const other = new Map(now!.vars).set(animations[0], { '': 'theirs' });
+  ok(animations.length > 0 && animations.every((id: string) => now!.vars.has(id)) && seen && !(await heldAgrees(file.root as any, print, { ...now!, vars: other })),
+    `#6009: Apply Theme's stamp holds its ${animations.length} animation styles as it left them, and tells one changed since (${seen})`);
 }
 
 console.log('\n#4764: plain slashes, and a file holding the former spaced names is renamed in place');

@@ -74,6 +74,15 @@ export const storedInput = (root: SharedDataPort): BrandInput | null => deserial
 export const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x));
 
+/** A brand as `brandMark` reads it back from a file: through the same serialize and parse, keys sorted. */
+export const markOf = (input: BrandInput): string => canon(deserializeBrandInput(serializeBrandInput(input)));
+/** #6009: which brand the file holds, to tell whether it changed: '' for none, and the stored text itself for one this
+ *  build can't read. `loadable`: whether it can. */
+export const brandMark = (root: SharedDataPort): { mark: string; loadable: boolean } => {
+  try { const held = storedInput(root); return { mark: held ? canon(held) : '', loadable: !!held }; } catch { /* the text itself, below */ }
+  try { return { mark: root.getSharedPluginData(NS, KEY), loadable: false }; } catch { return { mark: '', loadable: false }; }
+};
+
 /**
  * #3081 Q810 A: whether the file holds `input` as its brand, as Apply Theme stores it (`persistInput`). Update file's
  * badge counts unapplied Theme changes as one item from this. It does not use the panel's `isDirty`: that baseline is
@@ -83,7 +92,7 @@ export const canon = (v: unknown): string => JSON.stringify(v, (_, x) => (x && t
 export const holdsInput = (root: SharedDataPort, input: BrandInput): boolean => {
   try {
     const held = storedInput(root);
-    return !!held && canon(held) === canon(deserializeBrandInput(serializeBrandInput(input)));
+    return !!held && canon(held) === markOf(input);
   } catch { return false; }
 };
 

@@ -420,6 +420,9 @@ const describesOwnName = (kind: StyleKind, s: FileStyle): boolean => {
   const d = (s.description ?? '').trim(), own = s.name.split(/[\/-]/).join(' ');
   return kind === 'text' && s.name.includes('/') && (d === own || (d.startsWith(`${own} — `) && TEXT_TAIL.test(d.slice(own.length))));
 };
+/** #6009: whether a style with no mark (one the agent paste wrote through its ledger, or from before the mark) reads as the engine's, with
+ *  no plan in hand. */
+export const readsAsEngines = (kind: StyleKind, s: FileStyle): boolean => (kind === 'text' ? describesOwnName(kind, s) : isEngineDescription(kind, s.description ?? '', []));
 
 /**
  * Compute what an opt-in prune would remove — pure, namespace-guarded, reusing `orphansOf` and
