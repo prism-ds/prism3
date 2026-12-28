@@ -917,6 +917,9 @@ const ownView = (n: SgNode, spec: (c: PNode) => SgNode = (c) => printView(c as u
     return Reflect.get(printView(n), k);
   },
 }) as SgNode;
+/** A layer as `printView` reads it, with each instance read through what it sets itself (#3303): what a sheet of parts is
+ *  printed from, so a restyled part isn't an edit (`about-frame.ts`, #4882). */
+export const asLeft = (n: SgNode): SgNode => ownView(n);
 /** A print in the third form (#3303): a specimen read as `printView` reads it. Exported so a test can age a panel to it. */
 export const printV3 = async (n: PNode): Promise<string> => `${PRINT_V3}${await fingerprintOf(ownView(n as unknown as SgNode))}`;
 /**

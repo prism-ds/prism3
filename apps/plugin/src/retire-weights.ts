@@ -11,17 +11,18 @@
  * `<prefix>` is the `…/font/weight/` the font plan itself writes, inside the collection that plan writes, so it never
  * reaches a variable outside Prism3's own font tier. It runs after the type-vars stage, so every weight role already
  * aliases its new weight. A weight variable another variable still aliases (a designer's own alias into it) is kept
- * and reported, since removing it would break that alias.
+ * and reported, since removing it would break that alias. So is one a person gave a value of its own in a mode they added
+ * (#6782): the removal would take that value with it.
  *
  * Compiled under `tsconfig.main.json`. Port-shaped, so the Node file shim drives it.
  */
 import type { VarCollectionPlan } from '@prism3/engine/figma';
-import type { VariablesApi } from './write-figma';
+import { provenModeIds, type VariablesApi } from './write-figma';
 
 export type RetiredWeights = {
   /** weight variables removed, by name, sorted. */
   removed: string[];
-  /** unplanned weight variables kept because another variable aliases them, by name, sorted. */
+  /** unplanned weight variables kept because another variable aliases them or a person set a value in them, by name, sorted. */
   kept: string[];
 };
 
@@ -47,9 +48,13 @@ export const retireUnusedWeights = async (vars: VariablesApi, plans: readonly Va
     if (!stale.length) continue;
     const staleIds = new Set(stale.map((v) => v.id));
     const aliased = new Set(all.filter((v) => !staleIds.has(v.id)).flatMap(aliasTargets));
+    const proven = provenModeIds(col), ours = col.modes.find((m) => proven.includes(m.modeId))?.modeId;
+    const theirs = ours ? col.modes.map((m) => m.modeId).filter((id) => !proven.includes(id)) : [];
     for (const v of stale) {
       const name = v.name;   // read first: a removed variable throws on every read, as the host's does
-      if (aliased.has(v.id) || !v.remove) { kept.push(name); continue; }
+      // 0 is Figma's blank, which an earlier Prism3 left there as it made the variable: nobody set it.
+      const set = theirs.some((id) => v.valuesByMode[id] && JSON.stringify(v.valuesByMode[id]) !== JSON.stringify(v.valuesByMode[ours!]));
+      if (aliased.has(v.id) || set || !v.remove) { kept.push(name); continue; }
       v.remove();
       removed.push(name);
     }

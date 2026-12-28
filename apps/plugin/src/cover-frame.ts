@@ -112,7 +112,7 @@ export const brandNameOf = (brand: { id: string; name?: string } | null | undefi
   brand ? (brand.name?.trim() || readableId(brand.id)) : null;
 /** The brand the file holds (`persist-figma.ts`), or null for none, an unreadable one, or a root that keeps no
  *  plugin data. */
-const savedBrand = (root: unknown): { id: string; name?: string } | null => {
+export const savedBrand = (root: unknown): { id: string; name?: string } | null => {
   const r = root as Partial<SharedDataPort> | null;
   if (typeof r?.getSharedPluginData !== 'function') return null;
   try { return restoreInput(r as SharedDataPort); } catch { return null; }

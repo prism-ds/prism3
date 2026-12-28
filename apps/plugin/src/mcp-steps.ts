@@ -360,7 +360,7 @@ export const runCapacity = async (raw: unknown): Promise<StepReport> => {
     const found = await capacityOf({ modes: d.modes }, planned, preflightApiOf(figma as unknown as ThemeHost));
     // #5279: the modes a person made under a planned name, which the write steps rename. Read here, before the first of them.
     const hand = handModesOf(await (figma as unknown as ThemeHost).variables.getLocalVariableCollectionsAsync(), d.modes ?? []);
-    if (hand.length) r.handModes = hand.map(({ collection, from, to }) => ({ collection, from, to }));
+    if (hand.length) r.handModes = hand.map(({ of: _of, modeId: _id, ...m }) => m);
     if (found?.variableLimit) r.variableLimit = found.variableLimit;
     if (found?.limit) r.limit = found.limit;
     r.ok = !found;
@@ -385,7 +385,7 @@ export const runCapacity = async (raw: unknown): Promise<StepReport> => {
 export const runStepAside = (raw: unknown) => writeStep(raw, 'step-aside', async (host, d, r) => {
   const hand = handModesOf(await host.variables.getLocalVariableCollectionsAsync(), d.modes as NonNullable<PreflightPlan['modes']>);
   for (const m of hand) m.of.renameMode(m.modeId, m.to);
-  r.handModes = hand.map(({ collection, from, to }) => ({ collection, from, to }));
+  r.handModes = hand.map(({ of: _of, modeId: _id, ...m }) => m);
 });
 
 /** COLOR (#108): a slice of the `WritePlan` — palette rows, `color` create rows, or `color` alias rows. */
