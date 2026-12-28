@@ -86,9 +86,12 @@ export type ThemeWrite = { input: BrandInput; choices?: CollisionChoices; modesW
  *  repaired, as every build reads it. */
 export const fileAgrees = async (host: ThemeHost, mark: string, now: FileValues | null, tick?: () => Promise<void>, next?: ThemeWrite): Promise<boolean> => {
   if (await heldAgrees(host.root, mark, now, tick)) return true;
-  if (!now || !mark || !beforeStamps(host.root)) return false;
-  const saved = restoreInput(host.root), write = next ?? (saved && { input: saved });
-  return !!write && recordAgrees(host, () => saved && themePlans(saved), (stand) => dryWrite(write, stand, tick), tick);
+  if (!now || !mark) return false;
+  try {
+    if (!beforeStamps(host.root)) return false;
+    const saved = restoreInput(host.root), write = next ?? (saved && { input: saved });
+    return !!write && await recordAgrees(host, () => saved && themePlans(saved), (stand) => dryWrite(write, stand, tick), tick);
+  } catch { return false; }   // a saved brand this build can't read
 };
 /** One Theme write over the stand-in `dry-run.ts` gives it. It saves no version, and asks the file nothing. */
 export const dryWrite = ({ input, choices, modesWere }: ThemeWrite, stand: ThemeHost, tick: () => Promise<void> = async () => undefined): Promise<unknown> =>

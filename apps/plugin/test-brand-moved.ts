@@ -801,6 +801,14 @@ console.log('\nan older file with two brands, and every place Theme writes in on
     const r = await pressOn({ ...house, ...extra } as BrandInput), kept = file.vars.filter((v: any) => v.variableCollectionId === size.id && v.valuesByMode[m] === 3).length;
     ok(stops ? r?.ok === false && !!r?.brandMoved && kept > 0 : r?.ok === true && kept > 0, `#6804 next/${name}: ${stops ? 'it would write a mode the last Theme left alone, so it asks' : 'a mode it leaves alone is no reason to ask, and keeps its values'} (${r?.ok}, ${J(r?.brandMoved)}, ${kept} kept)`);
   }
+  // A saved brand this build can't read, in a file from before the stamps: it can't tell, so it asks. It never fails.
+  // Mutation: the saved brand read outside `fileAgrees`' `try` → `#6804 unreadable/…`.
+  await settle(house); unstamp(file);
+  file.root.setSharedPluginData(NS, 'brandInput', JSON.stringify({ v: 9999, input: { from: 'a newer build' } }));
+  await send({ type: 'ui-ready' }, 'restore-input-error');
+  const odd = await send({ type: 'apply-theme', input: house }, 'apply-result');
+  const over = await send({ type: 'apply-theme', input: house, replace: true }, 'apply-result');
+  ok(odd?.ok === false && odd?.brandMoved?.variables === true && over?.ok === true, `#6804 unreadable/an older file: it asks, and Replace writes (${odd?.ok}, ${J(odd?.brandMoved)}, "${odd?.summary}", ${over?.ok})`);
   // Q6804-2: what an engine update moves too, and a stamp doesn't compare.
   await settle(house); unstamp(file);
   const one = file.vars.find((v: any) => /radius\//.test(v.name));
