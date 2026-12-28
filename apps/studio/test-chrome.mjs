@@ -34392,30 +34392,49 @@ for (const [theme, w, h] of [['light', 380, 420], ['dark', 380, 420], ['light', 
     await hooks.click(page.locator('[data-p3="agent-pair-later"]'), WAIT);
     step = 'nothing listening';
     // #5947 (owner decision A, 2026-12-27): on with no transport draws the "!", and the words say which of the two it is.
-    // The bridge still waits for its code here ("Not now" above), so this also holds which line wins.
+    // A token is handed over first, so the bridge asks for no code and the "!" can only be this one's.
     const deafState = { ...AGENT_ON, standby: false, transports: { mailbox: false, bridge: false } };
+    const overAgent = async () => {
+      await page.locator('[data-p3="rail-export"]').focus();
+      await hooks.hover(page.locator('[data-p3="agent-toggle"]'));
+      await settle(page);
+      const x = await read();
+      await page.mouse.move(w - 1, h - 1);
+      return x;
+    };
+    await postMsg(page, { type: 'agent-link-state', state: off });
+    await postMsg(page, { type: 'agent-bridge-token', token: 'kept' });
     await postMsg(page, { type: 'agent-link-state', state: deafState });
     await page.locator('[data-p3="rail-export"]').focus();
     await hooks.hover(page.locator('[data-p3="agent-toggle"]'));
     await settle(page);
     const d0 = await read();
-    // MUTATION (#5947): `deaf` dropped from the mark's guard or from the line (`agent-link-ui.ts` `renderSays`) → this arm.
-    ok(d0.needs === true && d0.tip === DEAF && d0.tipIn && d0.says === DEAF && d0.name === 'Agent on',
-      `${where}: #5947: with the link on and nothing listening, Agent shows the "!", and its tooltip and description say no agent can connect (${JSON.stringify([d0.needs, d0.tip, d0.tipIn, d0.says, d0.name])})`);
+    // MUTATION (#5947): `deaf` dropped from the mark's guard (`agent-link-ui.ts` `renderSays`) → this arm, by name.
+    ok(d0.pair === null && d0.needs === true && d0.tip === DEAF && d0.tipIn && d0.says === DEAF && d0.name === 'Agent on',
+      `${where}: #5947: with the link on and nothing listening, Agent shows the "!", and its tooltip and description say no agent can connect (${JSON.stringify([d0.pair, d0.needs, d0.tip, d0.tipIn, d0.says, d0.name])})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5947-deaf-${theme}-${w}.png`) });
     await page.mouse.move(w - 1, h - 1);
-    // Standby is another window listening, not nobody: no "!" of its own.
+    // Standby is another window listening, not nobody.
     await postMsg(page, { type: 'agent-link-state', state: { ...deafState, standby: true } });
-    await settle(page);
-    const d1 = await read();
-    ok(d1.says === NEEDS_CODE, `${where}: #5947: a window on standby does not say that no agent can connect (${JSON.stringify(d1.says)})`);
-    await postMsg(page, { type: 'agent-link-state', state: off });
-    await settle(page);
-    const d2 = await read();
+    const d1 = await overAgent();
     await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
-    await settle(page);
-    const d3 = await read();
-    ok(d2.needs === null && d2.says === null && d3.says !== DEAF, `${where}: #5947: off takes it away, and on and listening does not bring it back (${JSON.stringify([d2.needs, d2.says, d3.says])})`);
+    const d2 = await overAgent();
+    ok(d1.needs === null && d1.says === null && d2.needs === null && d2.says === null,
+      `${where}: #5947: a window on standby shows no "!", nor does one that is listening (${JSON.stringify([d1.needs, d1.says, d2.needs, d2.says])})`);
+    // Both at once: no transport, and the bridge waits for its code. The words are the ones that say nothing can connect.
+    await postMsg(page, { type: 'agent-link-state', state: off });
+    await postMsg(page, { type: 'agent-bridge-token', token: null });
+    await postMsg(page, { type: 'agent-link-state', state: AGENT_ON });
+    await page.waitForFunction(() => document.querySelector('[data-p3="agent-pair"]')?.hidden === false, null, WAIT).catch(() => {});
+    await hooks.click(page.locator('[data-p3="agent-pair-later"]'), WAIT);
+    const d3 = await overAgent();
+    await postMsg(page, { type: 'agent-link-state', state: deafState });
+    const d4 = await overAgent();
+    await postMsg(page, { type: 'agent-link-state', state: off });
+    const d5 = await overAgent();
+    // MUTATION (#5947): the code's line placed before the nothing-listening one (`renderSays`) → this arm, by name.
+    ok(d3.says === NEEDS_CODE && d4.needs === true && d4.says === DEAF && d5.needs === null && d5.says === null,
+      `${where}: #5947: with the code missing too, the words say no agent can connect, and off takes the "!" away (${JSON.stringify([d3.says, d4.needs, d4.says, d5.needs, d5.says])})`);
     step = 'the tooltip';
     await postMsg(page, { type: 'agent-link-state', state: off });
     await page.locator('[data-p3="rail-export"]').focus();

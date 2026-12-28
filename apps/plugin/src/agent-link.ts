@@ -402,7 +402,15 @@ export const createAgentLink = (deps: AgentLinkDeps) => {
     const raw = readLink();
     const other = holderOf(raw);
     if (other !== null && other !== state.session) stand(raw, { on: true, since });
-    else acquire({ on: true, since });
+    else {
+      // #5947: a file that refuses the switch-on's reads leaves nothing listening. Say so (the panel's "!"), and start no
+      // poll: the waiting entries were not retired, so a poll would run them. Off and on again tries afresh.
+      try { acquire({ on: true, since }); } catch {
+        stopBeat();
+        publish({ transports: { mailbox: false, bridge: state.transports.bridge } });
+        return;
+      }
+    }
     timer = deps.schedule(loop, MAILBOX.pollMs);
   };
 
