@@ -72,7 +72,7 @@ The panel has no picture of a right-to-left set, and the brand preview shows no 
 
 Card numbers and typed passwords sit at the right, under their label. The digits keep their usual order, and the card tile moves to the left. <!-- src: packages/engine/components/card-number-field.ts@"}), { control: 'reverses', content: 'reverses', leadingVisual: 'per-glyph', value: 'never', cardMark: 'never' });"#2d3a874d -->
 
-Parts whose names start with an underscore belong to the sets. Figma leaves them out of a published library, and you don't place them yourself. <!-- src: packages/engine/rtl-plan.ts@" *    - `rtl/<component>`".." *                          and an icon that has to be drawn mirrored"#3d4b9195 -->
+Parts whose names start with an underscore belong to the sets. Figma leaves them out of a published library, and you don't place them yourself. <!-- src: packages/engine/rtl-plan.ts@" *    - `rtl/<component>`".." *                          Switch control, and an icon that has to be drawn mirrored"#ef64b79e -->
 
 ## Change or remove them later
 
