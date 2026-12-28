@@ -7,3 +7,5 @@ A component's usage as Overview and Guidance: `usage-plan.ts` says what is on ea
 - **The numbered markers moved to `part-markers.ts`,** as they were, so the panel and the sheets draw one number in one look. `PANEL_FORMAT` is unchanged, and no drawn panel reads as due.
 - **Trap: `drawMarkers` grows the padding of whatever is passed as the stage.** On a sheet that is a frame around each example and not the stage, or a caption would sit in the gutter.
 - **`plan-set.ts` is a fixture.** It writes the engine's plans as layers, nested components included. It is no check of the executor.
+- **Every word and chip of the panel is compared, for all 77 components.** The first test passed over the chips, and three rows' States and twelve components' values were on neither sheet. A property the set doesn't carry now has a row that says so, and each row says when it is chosen.
+- **An added brand's hidden colors are not the roles (#6523).** `panelModes` and both drawings' backgrounds read past them, which today's panel didn't.

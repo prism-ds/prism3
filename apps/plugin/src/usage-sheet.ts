@@ -26,6 +26,7 @@ import { CODE_STYLE, TOOL_MONO, variantValues } from './doc-block';
 import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
 import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen, type AnatomyMark } from './part-markers';
 import { byTail } from './brand-type';
+import { boundable, tailFinder } from './host-lookups';
 import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageStage } from './usage-plan';
 import { contrast, formatRatio, type RGB } from '@prism3/engine';
 
@@ -77,9 +78,22 @@ export const memberFor = (set: PNode, where: Readonly<Record<string, string>>): 
 };
 /** An example's caption: a size says its height, and which one is the default. */
 const captionOf = (e: UsageExample, m: PNode): string => [e.caption, ...(e.size ? [String(Math.round(Number(m.height ?? 0)))] : []), ...(e.default ? ['default'] : [])].join(' · ');
+/** What a stage shows from `set`, and what the set has no variant for. A size the brand turned off is simply left out. A property
+ *  or a value that isn't there under its name, renamed by hand say, is named, and a stage left with nothing shows `otherwise`. */
+const shownOn = (set: PNode, g: UsageStage): { found: { e: UsageExample; m: PNode }[]; lost: string[] } => {
+  const has = variantValues(set.children?.[0]?.name), lost = new Set<string>(), found: { e: UsageExample; m: PNode }[] = [];
+  for (const e of g.examples) {
+    const m = memberFor(set, e.where), gone = Object.keys(e.where).filter((k) => !(k in has));
+    if (m) found.push({ e, m });
+    else if (gone.length) for (const k of gone) lost.add(`the set has no ${k} property`);
+    else if (!e.size) lost.add(`the set has no variant with ${Object.entries(e.where).map(([k, v]) => `${k} ${words(v)}`).join(', ')}`);
+  }
+  const m = !found.length && g.otherwise ? memberFor(set, g.otherwise.where) : undefined;
+  return { found: m ? [{ e: g.otherwise!, m }] : found, lost: [...lost] };
+};
 /** Every example a plan draws from `set`, by its place: the variant and its caption. What moves when the set's sizes do. */
 export const usageExamples = (set: PNode, plan: UsagePlan): string[] =>
-  plan.sheets.flatMap((s) => s.sections).flatMap((s) => (s.stages ?? []).flatMap((g) => g.examples.flatMap((e) => { const m = memberFor(set, e.where); return m ? [`${m.id} ${captionOf(e, m)}`] : []; })));
+  plan.sheets.flatMap((s) => s.sections).flatMap((s) => (s.stages ?? []).flatMap((g) => shownOn(set, g).found.map(({ e, m }) => `${m.id} ${captionOf(e, m)}`)));
 
 type Placed = PartNode & { componentProperties?: Record<string, unknown>; setProperties?(p: Record<string, string>): void };
 type Face = Parameters<Kit['text']>[2];
@@ -172,7 +186,9 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     if (own || name.runs.length) await dress(textIn(n, 'Name'), name.runs, own ? [{ at: 0, to: name.text.length, id: own }] : []);
   };
 
-  const ground = (mode: string): RGB | null => { const m = ctx.modes.get(mode); return m ? groundIn(vars, 'color/foreground/primary', m.modeId) : null; };
+  // A brand added to the file holds each role again, hidden, and none of those follows the mode (#6523).
+  const roleAt = tailFinder(boundable(vars));
+  const ground = (mode: string): RGB | null => { const m = ctx.modes.get(mode); return m ? groundIn(vars, 'color/foreground/primary', m.modeId, roleAt) : null; };
   const stage = (into: PartNode, inverse: boolean): PartNode => {
     const v = got.parts.stage?.children?.find((c) => c.name === `Surface=${inverse ? 'inverse' : 'default'}`)?.createInstance?.() as PartNode & { detachInstance?(): PartNode } | undefined;
     if (v) made.push(v as unknown as PNode);
@@ -199,7 +215,8 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     return { spec: i, frame: f, stage };
   };
   const drawStage = async (into: PartNode, g: UsageStage): Promise<void> => {
-    const found = g.examples.flatMap((e) => { const m = memberFor(set, e.where); return m ? [{ e, m }] : []; });
+    const { found, lost } = shownOn(set, g);
+    lost.forEach(miss);
     if (!found.length) return;
     const s = stage(into, !!g.inverse), pin = g.mode ? ctx.modes.get(g.mode) : undefined, on = g.mode ? ground(g.mode) : null;
     if (pin) s.setExplicitVariableModeForCollection?.(pin.collection, pin.modeId);

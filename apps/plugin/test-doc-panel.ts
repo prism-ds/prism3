@@ -2931,8 +2931,9 @@ const specPage = async (name: string) => {
   const u = await drawDocPanel(counted, set, def('button'), { names });
   const panel = panelsOn(p).find((n) => tagOf(n).state === 'live')!;
   ok(u.drawn && fonts.length > 0 && fonts.length === new Set(fonts).size, `lookups/usage fonts: each font is loaded once in a draw (${fonts.length} loads of ${new Set(fonts).size})`);
-  // The file's modes are found before the panel is drawn, by a search of their own, and the shared parts and the sheets each make a list: six reads, however many layers there are.
-  ok(Math.max(...read.values()) <= 6, `lookups/usage names: no variable's name is read again for each layer painted (${Math.max(...read.values())} reads at most)`);
+  // The file's modes are found before the panel is drawn, by a search of their own, the shared parts and the sheets each make a list, and the
+  // search and the sheets' list leave out an added brand's hidden colors (#6523): seven reads, however many layers there are.
+  ok(Math.max(...read.values()) <= 7, `lookups/usage names: no variable's name is read again for each layer painted (${Math.max(...read.values())} reads at most)`);
   const sheets = panel.children.map(boundTo);
   ok(sheets.length === 2 && sheets.every((b) => b === first('color/background/primary')), `lookups/usage binds: each sheet is bound to the first variable of its name (${sheets})`);
 

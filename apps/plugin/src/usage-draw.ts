@@ -24,9 +24,10 @@ import { brandNameOf, savedBrand } from './cover-frame';
 import { fnv } from './style-guide';
 import type { DocsPartsApi, DocsPartsPage } from './docs-parts';
 
-/** The variants a frame's examples were drawn from, and their captions: a size added, removed or resized makes it due. */
+/** What a frame shows of the file: the variants its examples were drawn from with their captions, and the brand's name in its
+ *  header. A size added, removed or resized makes it due, and so does a brand that was renamed. */
 export const DOC_PANEL_SHOWS = 'docPanelShows';
-const showsKey = (set: PNode, plan: UsagePlan): string => fnv(JSON.stringify(usageExamples(set, plan)), false);
+const showsKey = (set: PNode, plan: UsagePlan, brand: string | null): string => fnv(JSON.stringify([brand, usageExamples(set, plan)]), false);
 /** The page the shared parts stand on; null in a file never set up, which draws no sheets. */
 export const partsPageOf = (api: Pick<PanelApi, 'root'>): DocsPartsPage | null => fileComponentsPageOf(api as unknown as Parameters<typeof fileComponentsPageOf>[0]) as unknown as DocsPartsPage | null;
 /** THE SETS THE ROWS LINK TO (#2970 item 3): each def the plan names, by its one set in the file. */
@@ -38,14 +39,14 @@ export const usageLinks = (api: Pick<PanelApi, 'root'>, plan: UsagePlan): Record
 };
 
 /** THE DRY RUN'S CHECK: 1 when an update would draw the set's sheets. Due when there are none, or they were drawn from another
- *  plan, link to sets that are gone, show variants that changed, or are out of their set's place. */
+ *  plan, link to sets that are gone, show variants that changed or a brand's old name, or are out of their set's place. */
 export const docPanelDue = (api: Pick<PanelApi, 'root'>, set: PNode, plan: UsagePlan): number => {
   if (!set.parent || !partsPageOf(api)) return 0;
   const live = earlierPanels(api, set, plan.def);
   if (live.length !== 1) return 1;
   const p = live[0], data = (k: string): string => p.getSharedPluginData?.(DOC_PANEL_NS, k) ?? '';
   return readPanelTag(p)?.set === String(set.id) && data(DOC_PANEL_PLAN) === `${PANEL_FORMAT}:${plan.hash}` && data(DOC_PANEL_LINKS) === JSON.stringify(usageLinks(api, plan))
-    && data(DOC_PANEL_SHOWS) === showsKey(set, plan) && !sheetMisplaced(set, p) ? 0 : 1;
+    && data(DOC_PANEL_SHOWS) === showsKey(set, plan, brandNameOf(savedBrand(api.root))) && !sheetMisplaced(set, p) ? 0 : 1;
 };
 
 export type UsageDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl };
@@ -61,14 +62,14 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   if (!parent || typeof parent.insertChild !== 'function') { out.skipped.push(`No usage sheets for ${def.id}: the set has no parent to place them on`); return out; }
   if (!parts) { out.missing = ['File Components']; return out; }
   const { modes, pin } = await panelModes(api);
-  const plan = planUsage(def, { modes, names: opts.names, releases: opts.releases, rtl: opts.rtl }), links = usageLinks(api, plan);
+  const plan = planUsage(def, { modes, names: opts.names, releases: opts.releases, rtl: opts.rtl }), links = usageLinks(api, plan), brand = brandNameOf(savedBrand(api.root));
   // Read before anything is made, and left exactly as they are if the new ones can't be drawn. Its specs too, while they are
   // where they were drawn: a copy of one beside the set is the designer's, and stays where they put it.
   const specs = ownSpecsOf(api, set);
   const edited: PNode[] = [], unedited: PNode[] = [];
   for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
 
-  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand: brandNameOf(savedBrand(api.root)) }, made);
+  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand }, made);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
   parent.appendChild(frame);
@@ -85,7 +86,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const family = fam && fam.members.length > 1 ? { family: fam.page } : {};
   writePanelTag(frame, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live', ...family });
   frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_LINKS, JSON.stringify(links));
-  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_SHOWS, showsKey(set, plan));
+  frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_SHOWS, showsKey(set, plan, brand));
   frame.setSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT, await panelPrint(frame));
   // The first earlier one goes while the new one can still be taken back. From then on nothing here throws.
   const clear = (p: PNode | undefined): void => { if (p) { removeOwn(p, DOC_PANEL_KEY); out.replaced++; } };

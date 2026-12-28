@@ -572,6 +572,9 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
     '#3081 file-due: the recount lands in liveDue, leaves fileSets as it was, and invalidates host:update alone');
   const l0 = step(l1.next, { kind: 'file-due', seq: 3, present: [], theme: false, error: null, due: {}, queued: [] });
   ok(l0.next === l1.next && l0.topics.length === 0, '#3081 file-due: an answer older than the one held changes nothing and invalidates nothing');
+  // #6788: a clean apply takes "Theme is due" off the held recount; a failed one leaves it.
+  const applied = (ok0: boolean) => step(l1.next, { kind: 'apply-result', ok: ok0, headline: 'h', summary: 's', lines: null, collisions: null, chosen: null, brandMoved: null }).next.liveDue?.theme;
+  ok(applied(true) === false && applied(false) === true, `#6788 apply-result: a clean write leaves Theme not due in the held recount, a failed one keeps it (${applied(true)}, ${applied(false)})`);
   // #3110: the answer at open, from the ledger alone, lands as partial, starts the pass, and never replaces a full read.
   const part = step(init, { kind: 'file-sets', present: ['button'], setUp: false, error: null, due, queued: [], partial: true, atOpen: true });
   ok(part.next.fileSets?.partial === true && part.next.handPass === 'running', '#3110: the answer at open lands marked partial and starts the hand-edit pass');

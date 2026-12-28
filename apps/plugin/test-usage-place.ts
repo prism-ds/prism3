@@ -7,6 +7,7 @@
  *
  * Mutations, each failing the line named:
  *   remove an earlier drawing without asking whether it was edited  → `edited/…`
+ *   leave the brand's name out of what a frame shows (`showsKey`)   → `renamed brand/…`
  *   leave an edited one where it was                                → `edited/…`, in Earlier docs
  *   don't look for what is in the way                               → `place/…`
  *   leave `settleSheets` out                                        → `grown/…`
@@ -30,6 +31,7 @@ import { earlierIn } from './src/earlier-docs';
 import { settleRtl } from './src/rtl-block';
 import { seatNewSet } from './src/canvas-furniture';
 import { readSetMark, movedSetsOf } from './src/set-moved';
+import { persistInput } from './src/persist-figma';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let failed = 0, count = 0;
@@ -85,6 +87,17 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   is([at(f.sheets()), await f.due()], [[2000, 760], 0], 'moved/and they follow it');
   f.sheets().y = 5000;
   is(await f.due(), 1, 'moved/so is one whose sheets were dragged');
+}
+{
+  // The header names the brand, so one that was renamed has every component's sheets due.
+  const f = await file(), store = new Map<string, string>(), root = f.api.root;
+  Object.assign(root, { getSharedPluginData: (_: string, k: string) => store.get(k) ?? '', setSharedPluginData: (_: string, k: string, v: string) => void store.set(k, v) });
+  const brand = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).harbor, headed = (n: string): boolean => f.sheets().findAll((x: Any) => x.type === 'TEXT').some((x: Any) => String(x.characters).startsWith(`${n} / `));
+  persistInput(root, { ...brand, name: 'Aurora' } as BrandInput); await f.draw();
+  const was = [await f.due(), headed('Aurora')];
+  persistInput(root, { ...brand, name: 'Borealis' } as BrandInput);
+  const due = await f.due(); await f.draw();
+  is([was, due, headed('Borealis'), await f.due()], [[0, true], 1, true, 0], 'renamed brand/the sheets are due until they carry its new name');
 }
 {
   // An older file.

@@ -18,7 +18,7 @@ import { facade } from './host-facade';
 import { partName, type DocSectionId, type ComponentDef, componentDefs, CANVAS_FURNITURE } from '@prism3/engine/components';
 import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet } from './file-components';
-import { tailFinder } from './host-lookups';
+import { boundable, tailFinder } from './host-lookups';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
@@ -445,7 +445,8 @@ export const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ mo
   const pin = new Map<string, { collection: unknown; modeId: string }>();
   const vars = api.variables;
   if (!vars?.getLocalVariableCollectionsAsync) return { modes: [], pin };
-  const ground = byTail(await vars.getLocalVariablesAsync(), 'color/background/primary');
+  // An added brand's own colors are hidden and in a collection of their own, which has none of these modes (#6523).
+  const ground = byTail(boundable(await vars.getLocalVariablesAsync()), 'color/background/primary');
   const cols = await vars.getLocalVariableCollectionsAsync();
   const col = cols.find((c) => c.id === ground?.variableCollectionId);
   if (!col) return { modes: [], pin };

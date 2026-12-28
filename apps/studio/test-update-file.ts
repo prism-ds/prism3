@@ -42,7 +42,7 @@
  * answer overtaken by a newer request never shows`.
  */
 import { readFileSync } from 'node:fs';
-import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, pickedOf, picksAfter, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, leftOutOf, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, NO_PICKS, cleared, pickedOf, picksAfter, ticksUsed, ticksWith, withPick, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -768,7 +768,14 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   const t = ticksWith(D, clear, []);
   ok(same([t.setup, t.theme, t.panels, t.guides, t.specs, t.cover], [false, true, false, false, false, false]), '#6631 rows: cleared, then Theme ticked: Theme alone of the rows that are not sets');
   const ran = picksAfter(withPick({ ...clear, kept: new Map([['icon', 'overwrite'], ['tag', 'accept']]) }, ['tag'], false), ['item=theme', 'tag', 'icon']);
-  ok(ran.cleared && same([...ran.own], [['button', true], ['tag', false]]) && same([...ran.kept], []), `#6631 after a run: what ran is used up, the untick and the tick it never reached stay (${JSON.stringify([...ran.own])})`);
+  ok(ran.cleared && same([...ran.own], [['button', true], ['item=theme', null], ['tag', false]]) && same([...ran.kept], []), `#6631 after a run: what ran is used up, the untick and the tick it never reached stay (${JSON.stringify([...ran.own])})`);
+  // #6788: a used tick holds nothing: the row follows its default under the clear. Mutations, each failing by name: `picksAfter`
+  // deleting the tick → `#6788 used:`; `ticksUsed` using an untick too → `#6788 untick:`; `cleared` keeping a used tick → `#6788 again:`.
+  ok(pickedOf(ran, 'item=theme') && !pickedOf(ran, 'item=theme', false) && on(ran, ['button', 'tag', 'badge']).join() === 'button',
+    `#6788 used: Theme ticked and run follows its default, and nothing else comes in (${on(ran, ['button', 'tag', 'badge']).join()})`);
+  ok(!pickedOf({ ...ran, own: ticksUsed(ran.own, ['tag']) }, 'tag'), '#6788 untick: an unticked row is not one whose tick was used');
+  const again = cleared(ran);
+  ok(!pickedOf(again, 'item=theme') && pickedOf(again, 'button') && !pickedOf(again, 'tag'), `#6788 again: a new clear holds a used row again (${JSON.stringify([...again.own])})`);
   // MUTATION: `ticksWith` keeping every choice (`kept: p.kept`) → this arm, by name.
   const hand = { ...some, kept: new Map([['tag', 'overwrite'], ['badge', 'accept']] as const) };
   ok(same([...ticksWith(D, hand, []).kept], [['badge', 'accept']]) && same([...ticksWith(D, hand, ['tag']).kept], [['tag', 'overwrite'], ['badge', 'accept']]) && same([...ticksWith(D, { ...hand, cleared: true }, []).kept], []),
