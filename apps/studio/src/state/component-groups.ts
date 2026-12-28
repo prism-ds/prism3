@@ -158,7 +158,7 @@ export const GROUPS_COPY = {
   addAllOf: (label: string): string => `Add all of ${label} to file`,
   addAll: (title: string): string => `Add all ${title} to file`,
   /** Q10 A on #2905: the section titles as drafted in wireframe v2, Tag's included (placed by #2931 Q579 A). */
-  sections: { buttons: 'Buttons', fields: 'Fields', tags: 'Tag', dialogs: 'Dialog', banners: 'Banner', links: 'Link', radios: 'Radio', pagenavs: 'Page navigation', components: 'Other components', subcomponents: 'Subcomponents' } as Record<SectionKind, string>,
+  sections: { buttons: 'Buttons', fields: 'Fields', tags: 'Tag', dialogs: 'Dialog', banners: 'Banner', cardrows: 'Card row', links: 'Link', radios: 'Radio', pagenavs: 'Page navigation', components: 'Other components', subcomponents: 'Subcomponents' } as Record<SectionKind, string>,
   sectionCount: (kind: SectionKind, rows: number, sets: number): string =>
     kind !== 'components' && kind !== 'subcomponents' ? plural(sets, 'set')
       : `${rows} ${kind === 'components' ? 'families and sets' : rows === 1 ? 'entry' : 'entries'} · ${plural(sets, 'set')}`,
