@@ -9,8 +9,9 @@
  * NEVER BESIDE THE SET. What is read is the component, found from whatever is selected (`targetOf`): the set, one of its
  * variants, a layer inside one, or an INSTANCE in any file, through its main component. A library's set is read through
  * the instance's own main, never imported: an import adds to the file (`agent-write-guard.ts`, #5333), and reading must
- * not. Figma says such a main "does not always have a parent", so its set may be out of reach: then the one variant is
- * read and `whole` is false, and nothing is said about which variants are missing.
+ * not. One copy is enough to read the whole published set, its records and its variables' names (measured in Figma, #4365).
+ * Figma still says such a main "does not always have a parent". Where it has none, the one variant is read and `whole` is
+ * false, and nothing is said about which variants are missing.
  *
  * WHAT AN INSTANCE HOLDS is only what this component sets on it. A nested instance reads its own component's values
  * through, so its fields are cut to the ones it overrides (`ownOverrides`, the as-built record's rule); the rest belong to
@@ -264,7 +265,7 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
   return {
     v: 1, id: str(get(target, 'id')), name: str(get(target, 'name')), kind: isSet ? 'set' : 'component',
     ...(str(get(target, 'key')) ? { key: str(get(target, 'key')) } : {}),
-    remote, whole: isSet ? !remote : !loose, ...(opts.from ? { from: opts.from } : {}),
+    remote, whole: !loose, ...(opts.from ? { from: opts.from } : {}),
     ...(str(get(target, 'description')) ? { description: str(get(target, 'description')) } : {}),
     properties, members, vars: named, styles: styled, problems,
   };

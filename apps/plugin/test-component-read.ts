@@ -8,7 +8,7 @@
  * Mutations, each failing the line named:
  *   show a bound value's px when its variable has no name   → `unread/a variable with no name`
  *   read an instance's fields without `ownOverrides`         → `instance/only what is set on it`
- *   list missing variants for a library's set               → `library/says nothing of missing variants`
+ *   call a library's set part of one                        → `library/one copy gives the whole set`
  *   name a variant's lost set by its values                 → `library/no set in reach`
  *   drop the repeat number of a same-named layer            → `parts/same names stay apart`
  *   sort by layer order                                     → `order/rows follow the properties`
@@ -66,7 +66,7 @@ const inst = node('INSTANCE', 'Chip', { getMainComponentAsync: async () => main 
 const t = await targetOf(inst);
 ok(typeof t !== 'string' && t.target === lib && t.from === 'instance', 'library/an instance leads to its set');
 const l = specOfFacts(await readFacts(lib, host, { from: 'instance' }));
-is([l.remote, l.whole, l.members, l.missing], [true, false, 3, null], 'library/says nothing of missing variants: Figma may not hand over the whole list');
+is([l.remote, l.whole, l.members, l.missing], [true, true, 3, s.missing], 'library/one copy gives the whole set, so the variant it lacks is named as it is beside the set');
 is(JSON.stringify(l.colors) === JSON.stringify(s.colors) && JSON.stringify(l.redlines) === JSON.stringify(s.redlines), true, 'library/the values are the ones read beside the set');
 const lone = node('COMPONENT', 'Size=S, State=Rest', { ...chip('S', 'Rest'), remote: true, parent: null });
 Object.defineProperty(lone, 'componentPropertyDefinitions', { get: () => { throw new Error('Can only get definitions of a set'); } });

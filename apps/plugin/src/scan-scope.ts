@@ -49,18 +49,23 @@ export const readScope = (host: ScopeHost): ScanScope => {
   };
 };
 
-/** The watch: `set(true)` posts the facts and follows the selection, `set(false)` stops. `again` posts them afresh. */
-export const scopeWatch = (host: () => ScopeHost, post: (scope: ScanScope) => void): { set: (on: boolean) => void; again: () => void } => {
+export type SelectionWatch = { set: (on: boolean) => void; again: () => void };
+/** The watch: `set(true)` posts what `read` gives and follows the selection, `set(false)` stops. `again` posts it afresh. A read
+ *  that waits is passed over once a later one has started, so the last selection is always the one posted. */
+export const selectionWatch = <T>(host: () => Pick<ScopeHost, 'on' | 'off'>, read: () => T | Promise<T>, post: (facts: T) => void): SelectionWatch => {
   let on = false;
   let due: ReturnType<typeof setTimeout> | null = null;
-  let last = '';
+  let last = '', reads = 0;
   const send = (): void => {
     due = null;
     if (!on) return;
-    let scope: ScanScope;
-    try { scope = readScope(host()); } catch { return; }      // a layer gone mid-read: the next move reads again
-    const text = JSON.stringify(scope);
-    if (text !== last) { last = text; post(scope); }
+    const at = ++reads;
+    const put = (facts: T): void => {
+      const text = JSON.stringify(facts);
+      if (on && at === reads && text !== last) { last = text; post(facts); }
+    };
+    // A layer gone mid-read: the next move reads again.
+    try { const facts = read(); if (facts instanceof Promise) facts.then(put).catch(() => undefined); else put(facts); } catch { /* as above */ }
   };
   const moved = (): void => { due ??= setTimeout(send, SETTLE_MS); };
   const again = (): void => { last = ''; send(); };
@@ -73,3 +78,5 @@ export const scopeWatch = (host: () => ScopeHost, post: (scope: ScanScope) => vo
     },
   };
 };
+/** The scope control's. */
+export const scopeWatch = (host: () => ScopeHost, post: (scope: ScanScope) => void): SelectionWatch => selectionWatch(host, () => readScope(host()), post);

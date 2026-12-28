@@ -692,8 +692,12 @@ those guards out. With seven areas the rail tightens its tiles below 466px (`rai
 - ✅ **The library's name** comes from the enabled-library list, by the key of a stamped collection that a layer or a
   Prism3 instance binds to. With no such collection, with two Prism3 libraries in use, or with a lookup that fails or
   outlasts the budget, the home says "Prism3 library". The name never changes which window opens.
-- ⏭ **Not measured in Figma** (#2979): whether those stamps travel with a published library, and how long the check takes
-  on a large page. If they don't travel, a real library file opens Start.
+- ✅ **Docs on the library home** (#4882, PR 11; `library-docs.ts`) — Specs and a strip for the selected component, alone.
+  `sheet-watch` follows the selection while the home shows, and `src/sheet-pick.ts` answers with the component's name, its
+  stamp and this page's sheets. One placed copy gives the whole published set, so nothing is imported.
+- ✅ **Measured in Figma** (#4365): a published component carries its stamp and records into a file that uses it.
+- ⏭ **Not measured in Figma** (#2979): whether a collection's and a style's stamps travel too, and how long the check takes
+  on a large page. Where none does, a page with only variables or styles from the library opens Start.
 
 **Checking it in a real file.** It needs a published Prism3 library, a second file that has it enabled, and the
 development build (`run-code` isn't in the release).

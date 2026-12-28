@@ -9,7 +9,7 @@ Everything in this guide works in both places. Writing the brand to a Figma file
 
 The first time Studio opens, it opens on Start. Your brand color comes first, with a small preview of what it makes, and **Other ways to start** lists the rest. <!-- src: apps/studio/src/state/start-review.ts@"others: 'Other ways to start'" -->
 
-In Figma, a file that uses a published Prism3 library and has no Prism3 theme of its own can open on the library home instead. It names the library when it can, says what the page uses from it, and has the **Agent link** switch. To give the file its own brand, choose **Set up a brand in this file…**, which opens Start. If the plugin can't confirm the library from the current page, it opens on Start. <!-- src: apps/studio/src/shell/home.ts@"export const HOME_COPY".."unnamed: 'Prism3 library'," -->
+In Figma, a file that uses a published Prism3 library and has no Prism3 theme of its own can open on the library home instead. It names the library when it can, says what the page uses from it, and has the **Agent link** switch. Under **Docs** there, it draws a specs sheet for the component you select. To give the file its own brand, choose **Set up a brand in this file…**, which opens Start. If the plugin can't confirm the library from the current page, it opens on Start. <!-- src: apps/studio/src/shell/home.ts@"export const HOME_COPY".."unnamed: 'Prism3 library'," -->
 
 | Way to start | What it does |
 |---|---|

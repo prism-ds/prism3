@@ -1853,6 +1853,7 @@
           ],
           "messages": [
             "draw-sheet",
+            "sheet-watch",
             "sheet-plan"
           ]
         }

@@ -32,10 +32,6 @@ export type Status =
   | { is: 'older'; members: number; values: Difference[] }
   | { is: 'unknown'; why: UnknownReason; count: number; values: Difference[] };
 
-/** WHETHER A PUBLISHED COMPONENT CARRIES PRISM3'S RECORDS INTO ANOTHER FILE. Not measured: the live check on #4365 asks. While
- *  it is false, a library component with no record says "can't tell", never "no definition". */
-export const RECORDS_TRAVEL = false;
-
 /** Every word a status shows, in one place. The five statuses are approved (Q4365.6 A). */
 export const STATUS_WORDS = {
   matches: 'Matches the definition',
@@ -141,7 +137,8 @@ const partOf = (path: string): string => (path === '.' ? ROOT : path.replace(/[\
 
 /** What a component's status is. `differences` null where the definition could not be laid against it. */
 export const statusOf = (r: RecordFacts, differences: Difference[] | null): Status[] => {
-  if (!r.def && !r.stamped) return r.remote && !RECORDS_TRAVEL ? [{ is: 'unknown', why: 'unnamed', count: r.members, values: [] }] : [{ is: 'none' }];
+  // A published component carries Prism3's records into another file (measured in Figma, #4365), so one with neither isn't Prism3's.
+  if (!r.def && !r.stamped) return [{ is: 'none' }];
   const out: Status[] = [], values = r.remote ? [] : differences ?? [];
   const parts = new Map<string, number>();
   for (const e of r.edits) parts.set(partOf(e.part), Math.max(parts.get(partOf(e.part)) ?? 0, e.members));
