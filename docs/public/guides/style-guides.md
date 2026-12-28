@@ -15,6 +15,8 @@ Write the theme first if you want the color sheets to show contrast. They read i
 
 ## Choose what to draw
 
+In a file with no docs yet, Docs offers **Add recommended docs**: every style guide, usage for every component, and a cover, with specs left off. It makes those choices and draws nothing until you choose Update file. <!-- src: apps/studio/src/shell/documentation.ts@"offer: 'Add recommended docs'," -->
+
 1. Open **Docs** in the rail. Its first row is **Style guides**, which says what this file holds: how many sheets are up to date, out of date, to draw or left out. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'documentation" --> <!-- src: apps/studio/src/state/docs-page.ts@"export const docsLines" -->
 2. Choose what this file keeps. <!-- src: apps/studio/src/shell/documentation.ts@"choice: { none: 'None', all: 'All', chosen: 'Chosen' }"#a5649dfd -->
    - **None**: Update file draws no sheets. Sheets already drawn stay until you remove them in the Updates drawer's **Clean up** tab.

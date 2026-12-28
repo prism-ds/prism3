@@ -8,6 +8,9 @@
  * and for components. Style guides keeps its options behind Options. One row isn't there yet: Cover keeps its add and its
  * switch until build brief PR 7.
  *
+ * A FILE WITH NO DOCS is offered the recommended ones (Q-DX3 A): one press chooses All style guides, All usage and the cover,
+ * and leaves specs at None (`offersRecommended`). Nothing is chosen until then.
+ *
  * CHOOSING DRAWS NOTHING. The one button at the foot, Update file, draws what the rows say is to draw or out of date (Q-DX2 A):
  * it opens Updates on a run of the Docs rows alone (`openUpdateFile`), so there is still one write. The components, Theme and
  * the add queue are left to Updates. An option changed asks for the drawn sheets again (`withOption`). Specs also has Draw
@@ -22,7 +25,7 @@
 import { subscribe } from '../state/store';
 import type { ActionState, DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
-import { DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsFoot, docsLines, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
+import { DOCS_FOOT_COPY, DOCS_ROW_COPY, bySheet, docsFoot, docsLines, offersRecommended, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
 import { glyph, h, hook, marked, pageHead, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
@@ -95,6 +98,10 @@ export const DOCS_COPY = {
   stateError: 'Couldn’t read what is drawn in this file.',
   /** A catalog the host could not read (owner decision SG4). */
   readError: "Couldn't read this file's variables. Close the page and open it again.",
+  /** #4882 (Q-DX3 A): the offer in a file with no docs, in the words the design drew. DRAFT for the owner. */
+  offerTitle: 'No docs in this file yet',
+  offerDesc: 'Style guides and usage for every component, and a cover. Specs stay off until you choose components.',
+  offer: 'Add recommended docs',
   /** #4762 (owner decision, 2026-12-02: line B, approved as written). */
   notSetUp: 'This file isn’t set up yet. The first Update file sets it up.',
   /** #5414, DRAFT for the owner: the add, until Cover is a row like the others (build brief PR 7). */
@@ -283,6 +290,25 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     paints.push(paint);
   };
 
+  // ── The offer (#4882, Q-DX3 A): a file with no docs ──
+  /** Set by the offer's press, which takes its own card away: focus goes on to Update file as soon as it can be pressed. */
+  let follow = false;
+  const offer = hook(h('div', 'p3-docs-card'), 'docs-offer');
+  offer.setAttribute('role', 'group');
+  const offerTitle = h('h2', 'p3-lsec-title', DOCS_COPY.offerTitle);
+  offerTitle.id = 'p3-docs-offer-h';
+  offer.setAttribute('aria-labelledby', offerTitle.id);
+  const offerGo = hook(h('button', 'p3-btn p3-btn-primary', DOCS_COPY.offer), 'docs-offer-add');
+  offerGo.type = 'button';
+  offer.append(offerTitle, h('p', 'p3-sub p3-lsec-desc', DOCS_COPY.offerDesc), offerGo);
+  page.append(offer);
+  paints.push(() => {
+    const cat = catalog(), rec = known(), off = lend.off();
+    offer.hidden = !(cat && lend.read() && offersRecommended(lend.state.read()?.state ?? null, { cover: rec.cover, usage: usageOf(rec), specs: rec.specs }, guidesChoiceOf(cat, readSaved(rec.styleGuide)).choice));
+    offerGo.disabled = off !== null;
+    if (off) offerGo.title = off; else offerGo.removeAttribute('title');
+  });
+
   // ── Style guides ──
   {
     const { card, headRow } = row('guides');
@@ -415,6 +441,17 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     go.type = 'button';
     go.setAttribute('aria-describedby', `${line.id} ${more.id}`);
     go.onclick = () => lend.update.open();
+    // One save of the three choices, specs left as the file has them. It writes no sheet: Update file, next, draws them.
+    offerGo.onclick = () => {
+      const cat = catalog();
+      if (!cat || offerGo.disabled) return;
+      const was = readSaved(known().styleGuide), next = withSheetChoice(cat, guideRec(), 'all');
+      line.tabIndex = -1;
+      follow = true;
+      line.focus({ preventScroll: true });
+      saveWith({ styleGuide: next, usage: { choice: 'all', list: usageOf(known()).list }, panels: true, cover: true }, 'new', changedOf(was, next));
+      paintAll();
+    };
     const stop = hook(h('button', 'p3-btn p3-btn-page', ''), 'docs-stop');
     stop.type = 'button';
     stop.onclick = () => lend.update.stop();
@@ -433,6 +470,9 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
       stop.hidden = !run;
       if (run) { stop.textContent = run.stop.label; stop.disabled = run.stop.disabled; }
       if (had && document.activeElement !== go && document.activeElement !== stop) (run ? stop : go).focus({ preventScroll: true });
+      // The offer's press left focus on the line while the file was read again. Moved elsewhere since, it stays there.
+      if (follow && document.activeElement !== line) follow = false;
+      if (follow && !go.hidden && !go.disabled) { follow = false; go.focus({ preventScroll: true }); }
     });
   }
 

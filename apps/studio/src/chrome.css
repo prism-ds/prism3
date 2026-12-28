@@ -2152,6 +2152,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-review-foot.p3-docs-foot { display: flex; flex: none; align-items: center; gap: var(--p3-space-200); color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-normal); }
 .p3-docs-foottext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .p3-docs-foottext > p { margin: 0; }
+.p3-docs-foottext > p:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 .p3-docs-foot > .p3-btn { flex: none; }
 .p3-docs-foot [hidden] { display: none; }
 .p3-frame[data-w="narrow"] .p3-review-foot.p3-docs-foot { flex-wrap: wrap; justify-content: flex-end; gap: var(--p3-space-100); padding-block: var(--p3-space-100); }
