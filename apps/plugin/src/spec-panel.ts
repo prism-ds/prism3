@@ -357,7 +357,7 @@ export const specSpot = (set: PNode): { x: number; y: number } => {
 };
 
 const boxOf = (n: PNode): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 0, height: n.height ?? 0 });
-const rect = (n: PNode): Box => {
+export const rect = (n: PNode): Box => {
   const r = n.absoluteBoundingBox;
   if (r) return { x: r.x, y: r.y, width: r.width, height: r.height };
   let x = 0, y = 0;
@@ -370,7 +370,7 @@ const find = (n: PNode | undefined, name: string): PNode | undefined => {
 };
 const findText = (n: PNode | undefined, name: string): PNode | undefined =>
   n?.type === 'TEXT' && n.name === name ? n : (n?.children ?? []).reduce<PNode | undefined>((f, c) => f ?? findText(c, name), undefined);
-const locate = (root: PNode, path: readonly string[]): PNode | undefined => { let at: PNode | undefined = root; for (const s of path) at = find(at, s); return at; };
+export const locate = (root: PNode, path: readonly string[]): PNode | undefined => { let at: PNode | undefined = root; for (const s of path) at = find(at, s); return at; };
 const propKey = (n: PNode, name: string): string | undefined => Object.keys(n.componentProperties ?? {}).find((k) => k === name || k.startsWith(`${name}#`));
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined);
 

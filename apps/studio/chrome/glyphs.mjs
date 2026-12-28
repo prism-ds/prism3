@@ -184,9 +184,11 @@ export const NEVER_DRAWN = {
 export const FACE_LACKS = {
   0x241f: { files: ['apps/plugin/src/style-guide.ts'], why: 'a key separator joined into a cache key, never drawn' },
   0x2500: { files: ['apps/plugin/src/build-telemetry.ts'], why: 'the console readout\'s rule (#684), never posted to the UI' },
-  // The letters of the style guides' Arabic sample (#5818). Inter has no Arabic.
-  ...Object.fromEntries([0x0621, 0x0623, 0x0627, 0x0636, 0x0644, 0x0645, 0x0646, 0x0648, 0x064a].map((cp) => [cp,
-    { files: ['apps/plugin/src/docs-parts.ts'], why: 'the Arabic sample a sheet shows, drawn on the canvas in the brand\'s own Arabic font, never in the UI' }])),
+  // The letters of the Arabic samples: the style guides' (#5818) and a component sheet's (#5510). Inter has no Arabic.
+  ...Object.fromEntries([['apps/plugin/src/docs-parts.ts', [0x0621, 0x0623, 0x0627, 0x0636, 0x0644, 0x0645, 0x0646, 0x0648, 0x064a]],
+    ['apps/plugin/src/component-sheet-plan.ts', [0x0625, 0x0627, 0x0629, 0x062a, 0x062d, 0x062e, 0x062f, 0x0630, 0x0631, 0x0633, 0x0635, 0x0636, 0x0638, 0x0639, 0x0644, 0x0645, 0x0646, 0x0647, 0x0648, 0x064a, 0x064f]]]
+    .flatMap(([, cps], _, all) => cps.map((cp) => [cp, { files: all.filter(([, own]) => own.includes(cp)).map(([f]) => f),
+      why: 'an Arabic sample a sheet shows, drawn on the canvas in the brand\'s own Arabic font, never in the UI' }]))),
 };
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => {
