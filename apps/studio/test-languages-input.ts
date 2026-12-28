@@ -119,12 +119,12 @@ console.log('\n7. Choosing the components (PR 11b)');
   const chosen = (): string => L.rtlChosen().map((x) => `${x.choice.name}${x.heldBy.length ? ` < ${x.heldBy.join()}` : ''}`).join('; ');
   const arabic = { ...structuredClone(brands.prism3), typography: { ...structuredClone(brands.prism3.typography), scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as BrandInput;
   const was = load(arabic), out = tree();
-  ok(chosen() === '' && L.rtlSelectAll().length === 9 && now() === was, 'reading the list writes nothing');
+  ok(chosen() === '' && L.rtlSelectAll().length === 10 && now() === was, 'reading the list writes nothing');
   ok(L.setRtlListed(['checkbox-group'], true) === null && list() === '["checkbox-group"]', `a tick stores what was ticked and not what it brings (${list()})`);
   ok(chosen() === 'Checkbox row < Checkbox group; Checkbox group', `the group brings its row, which it holds (${chosen()})`);
   ok(L.setRtlListed(['text-field'], true) === null && list() === '["checkbox-group","text-field"]' && tree() === out, `another tick joins it, and no token moves (${list()})`);
-  ok(JSON.stringify(L.rtlSelectAll()) === '["textarea","select","password-field","card-number-field","number-input","radio-group","choice-tile-group"]', `Select all lists the rest, but not a row a group brings (${L.rtlSelectAll().join()})`);
-  ok(L.setRtlListed(L.rtlSelectAll(), true) === null && L.rtlChosen().length === 12 && L.rtlSelectAll().length === 0, `and that makes all twelve (${L.rtlChosen().length})`);
+  ok(JSON.stringify(L.rtlSelectAll()) === '["textarea","select","password-field","card-number-field","number-input","radio-group","choice-tile-group","switch-row"]', `Select all lists the rest, but not a row a group brings (${L.rtlSelectAll().join()})`);
+  ok(L.setRtlListed(L.rtlSelectAll(), true) === null && L.rtlChosen().length === 13 && L.rtlSelectAll().length === 0, `and that makes all thirteen (${L.rtlChosen().length})`);
   ok(L.setRtlListed([...L.rtlListed()], false) === null && now() === was, 'the last one unticked leaves the brand as it was, byte for byte');
   // A row listed by hand beside its group stays listed when the group goes.
   load({ ...arabic, rtlComponents: ['radio-row', 'radio-group'] } as BrandInput);
