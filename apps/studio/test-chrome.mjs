@@ -6064,7 +6064,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     const rows = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="rtl-set"]')].map((n) => [n.querySelector('.p3-check-name').textContent,
       `${n.getAttribute('aria-checked') === 'true' ? 'on' : 'off'}${n.getAttribute('aria-disabled') === 'true' ? ', held' : ''}: ${n.querySelector('.p3-check-note').textContent}`])));
     const line = async () => { await goPlace(page, 'components'); return page.evaluate(() => { const n = document.querySelector('[data-p3="shared-rtl"]'); return n && `${n.querySelector('.p3-lever-name').textContent}: ${n.querySelector('.p3-readout').textContent}`; }); };
-    await page.evaluate(() => { window.__rtlq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue') window.__rtlq.push(`${m.on ? '+' : '-'}${m.ids.join()}`); }); });
+    await page.evaluate(() => { window.__rtlq = []; window.__rtlHeard = 0; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request' && m.input?.rtlComponents?.includes('checkbox-group')) window.__rtlHeard++; if (m?.type === 'add-queue') window.__rtlq.push(`${m.on ? '+' : '-'}${m.ids.join()}`); }); });
     const posted = async (n) => { await page.waitForFunction((k) => window.__rtlq.length >= k, n, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(60); return page.evaluate(() => window.__rtlq.splice(0).join(' ')); };
     ok(await line() === 'Right-to-left components: Off', `${where}: Components says they are off while Arabic is (${await line()})`);
     await hooks.click(q('shared-rtl-link'));
@@ -6095,6 +6095,8 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     } else {
       ok(await posted(1) === '+rtl/checkbox-group', `${where}: the group is listed and queued at once`);
       // The file: Text field and Select built. Select is on no list.
+      // The host hears of the tick first: a brand it sends before that is held, and the edit stays (#6009).
+      await page.waitForFunction(() => window.__rtlHeard > 0, null, { timeout: 5000 });
       await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field', 'password-field'] } });
       await postMsg(page, { type: 'file-sets', present: ['button', 'rtl/text-field', 'rtl/select'], setUp: true, due: {}, queued: [] });
       await goPlace(page, 'brand');
