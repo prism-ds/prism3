@@ -30416,8 +30416,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await settle(page);
     await openIt();
     const x2 = await pRead(page);
-    ok(is(x2, ['avatar']), `${where}: folded during an agent's write and opened after it ended: Avatar alone is still in (${say(x2)})`);
+    // #6788: Theme's tick was used by the run above, so Theme due again is ticked again.
+    ok(is(x2, ['theme', 'avatar']), `${where}: folded during an agent's write and opened after it ended: Avatar is still in, and Theme, run before and due again (${say(x2)})`);
     // MUTATION: an opening reading the file by whether Theme is due, not by its tick (`themeDueOf` for `themeWanted` in `readAfresh`) → this arm, by name.
+    await again(() => press('theme'));
+    await closeIt();
+    await openIt();
     const own = await page.evaluate(() => [window.__h.theme, window.__h.brand]);
     ok(JSON.stringify(own) === '[true,false]', `${where}: and with Theme due but unticked, that opening reads the sets against the file's own brand (${JSON.stringify(own)})`);
     await setHost((h, t) => { h.theme = t; h.counted(); }, themeWas);
@@ -30972,6 +30976,89 @@ ok(faults.length === 0, `6631 any: every set a run writes is ticked or named, ov
 const FLOORS = { ticked: 150, untickedNamed: 15, 'update-add-needs': 80, 'update-add-also': 60, 'update-panels-also': 15, 'update-specs-also': 15, 'update-panels-row': 20 };
 ok(all.length >= 80 && Object.entries(FLOORS).every(([k, n]) => how[k] >= n), `6631 any: the runs reach every way a set is ticked or named (${JSON.stringify(how)})`);
 } // 6631-any
+// #6788: A TICK CLEARS A ROW'S HOLD FOR GOOD. The issue's steps: everything unticked, Theme ticked, Update file, then the
+// primary color changed. Theme is due and ticked again; so is a component ticked and run; what was left unticked stays out.
+if (runs('6788')) {
+console.log(`\n#6788 — a tick clears a row's hold for good\n${'='.repeat(78)}`);
+for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
+  const where = `6788 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
+  let step = 'open';
+  const setHost = (fn, arg) => page.evaluate(`(${fn})(window.__h, ${JSON.stringify(arg ?? null)})`);
+  const click = async (sel) => { await hooks.click(page.locator(sel), WAIT); await settle(page); };
+  const press = async (id) => { await hooks.click(pBox(page, id), WAIT); await settle(page); };
+  const openIt = async () => { await click('[data-p3="update-file"]'); await hooks.need(page, '[data-p3="update-drawer"]', WAIT); await pRest(page); };
+  const closeIt = async () => { await click('[data-p3="update-collapse"]'); await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, WAIT); };
+  const wrote = (type) => page.waitForFunction((t) => window.__h.writes.some((m) => m.type === t), type, WAIT);
+  const themeApplied = () => setHost((h) => { h.theme = false; h.post({ type: 'apply-result', ok: true, headline: '✓ applied', summary: 's', lines: ['Applied.'] }); });
+  const done = async () => { await click('[data-p3="update-receipt-done"]'); await pRest(page); };
+  /** With the drawer closed, a new primary color; the file then differs from the brand. */
+  const recolor = async (hex) => {
+    await closeIt();
+    // The Color tab is edited wide; Updates is read at the width under test.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await settle(page);
+    await click('[data-p3="tab-color"]');
+    await click('[data-p3="color-sub-palettes"]');
+    await setHost((h) => { h.theme = true; });
+    const k = await page.evaluate(() => window.__h.seq);
+    await hooks.fill(page.locator('[data-p3="primary-hex"]'), hex, WAIT);
+    await page.locator('[data-p3="primary-hex"]').press('Enter', WAIT);
+    await page.waitForFunction((x) => window.__h.seq > x, k, WAIT);
+    if (w !== 1280) await page.setViewportSize({ width: w, height: 760 });
+    await settle(page);
+    await openIt();
+    return pRead(page);
+  };
+  const say = (r) => JSON.stringify([r.on, r.n, r.go]);
+  try {
+    await pHost(page, ['button', 'badge', 'tag']);
+    await setHost((h) => h.post({ type: 'file-sets', present: Object.keys(h.due), setUp: true, due: h.due, queued: [] }));
+    await page.waitForFunction(() => window.__h.seq > 0, null, WAIT);
+    await openIt();
+
+    step = 'untick all, tick Theme, run, change the color';
+    await click('[data-p3="update-master"]'); await pRest(page);
+    await press('theme'); await pRest(page);
+    await click('[data-p3="update-go"]');
+    await wrote('apply-theme');
+    await themeApplied();
+    await done();
+    const a = await recolor('#00aa55');
+    // MUTATION: `picksAfter` deleting a tick a run carried out, the defect as found → this arm, by name.
+    ok(JSON.stringify(a.on) === '["theme"]' && a.n === 4 && a.go, `${where}: unticked all, Theme ticked and run, then a new color: Theme alone is ticked, and can run (${say(a)})`);
+
+    step = 'a component ticked and run';
+    await press('badge');
+    await click('[data-p3="update-go"]');
+    await wrote('apply-theme');
+    await themeApplied();
+    await wrote('update-sets');
+    await setHost((h) => { h.due.badge = { state: 'current' }; h.post({ type: 'component-update-result', ok: true, completed: true, headline: '✓ updated 1 set', summary: 's', lines: ['done'], sets: 1, results: [{ def: 'badge', did: 'updated' }] }); });
+    await done();
+    await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
+    const b = await recolor('#aa0055');
+    ok(JSON.stringify([...b.on].sort()) === '["badge","theme"]' && b.n === 4, `${where}: Badge ticked and run, then due again: Theme and Badge are ticked, the two never ticked stay out (${say(b)})`);
+
+    step = 'ticked, then gone before a run';
+    await press('tag');
+    await closeIt();
+    await setHost((h) => { h.due.tag = { state: 'current' }; });
+    await openIt();
+    await closeIt();
+    await setHost((h) => { h.due.tag = { state: 'due', reason: 'definition' }; });
+    await openIt();
+    const c = await pRead(page);
+    // MUTATION: the opening's sweep deleting a tick whose row is gone → this arm, by name.
+    ok(c.on.includes('tag') && !c.on.includes('button'), `${where}: Tag ticked, gone at one opening and back at the next: still ticked; Button still out (${say(c)})`);
+    for (const e of errors) ok(false, `${where}: ${e}`);
+  } catch (e) {
+    if (!e.reported) ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally {
+    await ctx.close();
+  }
+}
+} // 6788
 // #6631 with #6646: NO BRAND, THEN ONE. The host's answer that the file has no brand can land after the person has edited the
 // placeholder and changed the Queue, whose choices were for no brand they picked. From then on nothing is listed, ticked, asked or
 // sent, over a file that gives every row that adds a set; and the brand that comes starts from its own defaults. The five ways one
@@ -32170,6 +32257,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
     // ── owner call 8: a run whose count crosses a digit boundary ──
     step = 'a fourth run of 13 rows';
+    // #6788: the third run wrote Theme, so it is no longer due. A later count says the file differs again, and the drawer is
+    // opened over it.
+    await postMsg(page, { type: 'file-due', seq: 1e6 + 1, present: S2_FILE.present, theme: true, due: {}, queued: [] });
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     const TWELVE = ['button', 'tag', 'badge', 'avatar', 'divider', 'link', 'spinner', 'skeleton', 'counter', 'progress', 'tooltip', 'veil'];
     // #5207: two more due sets, one the check blocks (Checkbox) and one held in the Queue (Switch): neither runs, so the
     // run's count is still Theme and the twelve, and the foot counts them, "1 held · 1 can't update" (the board's form).
@@ -32224,6 +32318,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // `update-kept-row`, `update-row-panels`, `update-row-guides` → `4992-S2 … every row the press writes is drawn …`, by name.
     step = 'a fifth run: one row of each kind';
     if (await page.locator('[data-p3="update-receipt-done"]').count()) await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    // #6788: as before the fourth run, a later count says Theme is due again.
+    await postMsg(page, { type: 'file-due', seq: 2e6 - 1, present: S2_FILE.present, theme: true, due: {}, queued: [] });
+    await page.locator('[data-p3="update-tab-queue"]').focus();
+    await page.keyboard.press('Escape');
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
     const DUE5 = { state: 'due', reason: 'definition' };
     const S5_FILE = { type: 'file-sets', present: ['button', 'select', 'icon', 'badge', 'focus-ring'], setUp: true, setupIncomplete: ['_Label'], queued: [],
       due: { button: DUE5, select: DUE5, icon: { state: 'kept', held: { members: 12, changes: ['border → color/interactive/primary/indicator/rest'] } }, badge: { state: 'current' }, 'focus-ring': { state: 'current' } },

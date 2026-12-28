@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, templateAlsoOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, pickedOf, picksAfter, picksOver, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, templateAlsoOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
@@ -1669,7 +1669,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (settle && !docsRun && !rereading && (checkedFor === null || (answered && !answered.error && chk !== staleCheck))) {
       settle = false;
       const there = new Set([...drawnRows.map((x) => x.id), ...lateRows.map((x) => x.id), ...unrec, ...blocked]);
-      picks = { ...picks, own: new Map([...picks.own].filter(([k, on]) => !on || there.has(k.replace(/^item=/, '')))),
+      picks = { ...picks, own: ticksUsed(picks.own, [...picks.own.keys()].filter((k) => !there.has(k.replace(/^item=/, '')))),
         kept: new Map([...picks.kept].filter(([id]) => offered.has(id) || blocked.includes(id))) };
       if (retireFor !== retireKey(answered?.retire)) retireFor = null;
       if (sizesFor !== sizesKey(sizesOfferFor(answered?.sizes, ticked))) sizesFor = null;
@@ -1702,7 +1702,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #6631: the last tick unticked by hand clears the list, as the master does. A set that waits for Theme keeps its own tick
     // through that, and unticking Theme itself over one is no clear, since the set is still to come.
     const coming = queue.filter((id) => waits(id) && pickedOf(picks, id));
-    if (pressed && n > 0 && k === 0 && !(coming.length && pressed.endsWith('item=theme'))) choose({ ...withPick(picks, coming, true), cleared: true });
+    if (pressed && n > 0 && k === 0 && !(coming.length && pressed.endsWith('item=theme'))) choose(cleared(withPick(picks, coming, true)));
     pressed = null;
     if (n > 0) {
       const state = masterOf(k, n);
