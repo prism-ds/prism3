@@ -1584,6 +1584,12 @@ export type PartFields = {
    *  where the label is 21. Zeroing the instance's block padding takes that floor down to the button's one text line,
    *  so the row is the label's line again. The text stays centered on the row, so nothing it draws moves. */
   nestPaddingBlock?: string;
+  /** For a `nest` part that fills its parent's width: the nested component's own layers down to its texts fill too, on
+   *  this instance only (#6199). A row hugs its label (#4473), and Figma has no layer that both hugs a text and wraps it,
+   *  so the row can't do both. Its GROUP can: with the row and the boxes and texts inside it set to fill, a long label
+   *  wraps at the width the group has, whatever it is, and a row placed alone still hugs. Measured in real Figma on
+   *  2026-12-27 (#6199). The projection reads which layers from the nested def (`nestFillOf`). */
+  nestFill?: true;
   /** For `absolute`: the binding key giving the size of the VISIBLE GAP between this part's inner edge
    *  and its parent's bounds. The focus ring's `focus.ring.offset` — at offset 2 an unbroken 2px sliver
    *  of background separates the ring from the control's own border (WCAG 1.4.11, target 3:1).
@@ -1831,7 +1837,7 @@ export type AbsoluteKey = 'when' | 'presentWhen' | 'inset' | 'nests' | 'nesting'
 export type NestKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'crossAxisFill' | 'grow' | 'aspectLock' | 'fixedPaint'
   | 'literal' | 'nests' | 'nesting' | 'overrides' | 'hostInk' | 'hostInkStates' | 'prefersWhenBuilt' | 'nestItemPrefers' | 'nestTexts'
-  | 'nestPaddingBlock' | 'stackCentered';
+  | 'nestPaddingBlock' | 'nestFill' | 'stackCentered';
 export type VectorKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'paintSlot' | 'inset'
   | 'glyph' | 'mappedGlyphs' | 'glyphScale' | 'glyphPx' | 'tileEdge' | 'corner' | 'scaleWithParent' | 'stackCentered';
@@ -6295,6 +6301,8 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     }
     if (p.nestPaddingBlock !== undefined && p.kind !== 'nest')
       e.push(`anatomy part '${n}' declares 'nestPaddingBlock' but is kind '${p.kind}' — only a nested instance takes its padding as an override; a box states its own 'padding'`);
+    if (p.nestFill !== undefined && (p.kind !== 'nest' || !(p.crossAxisFill || p.grow)))
+      e.push(`anatomy part '${n}' declares 'nestFill' but is not a 'nest' that fills its parent ('crossAxisFill' or 'grow') — the layers inside fill the width the instance is given, and one that hugs is given none (#6199)`);
     if (p.nestTexts && p.kind !== 'nest')
       e.push(`anatomy part '${n}' declares 'nestTexts' but is kind '${p.kind}' — only an in-flow nested instance carries text overrides`);
     if ((p.nesting?.kind === 'nest-fixed' || p.nesting?.kind === 'nest-exposed') && p.nesting.follow) {

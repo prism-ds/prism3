@@ -19,6 +19,7 @@
  * knew what was being asserted about it would be a different kind of object.
  */
 
+import { componentDefs } from '@prism3/engine/components';
 import hostDescriptors from './host-descriptors.json';
 
 export type Node = Record<string, unknown>;
@@ -603,6 +604,10 @@ export const fixHostMethods = <T extends object>(o: T): T => {
   }
   return o;
 };
+
+/** The defs some host fills inside (`PartDef.nestFill`, #6199), by id: what a catalog instance's layers are read from. */
+const filledInside = new Map(componentDefs.flatMap((d) => Object.values(d.anatomy?.parts ?? {})).filter((p) => p.kind === 'nest' && p.nestFill)
+  .map((p) => [p.nests!, componentDefs.find((d) => d.id === p.nests)!.anatomy!] as const));
 
 export const makeShim = (opts: ShimOpts = {}) => {
   const names = opts.liveVars ?? new Set(opts.vars ?? []);
@@ -2045,7 +2050,39 @@ export const makeShim = (opts: ShimOpts = {}) => {
               try { take(live); } finally { readFrom = outer; }
               return out;
             };
-            inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...textsOf()].filter(pred) : [vec]);
+            // #6199 — THE BOXES AND TEXTS IT LAYS OUT, each with a width sizing of its own, as Figma's sublayers have: the main's until
+            // one is written here (`_sized`, by layer name, which a swap to another main keeps). A FILL written inside a layer that
+            // hugs freezes that layer (FIXED), as the host does. A live main gives its own layers; a catalog name, those of the def
+            // it names, and only where some host fills them, so no other reader meets a layer it did not before.
+            const sized = (inst._sized ??= {}) as Record<string, string>;
+            Object.defineProperty(inst, '_sized', { configurable: true, enumerable: false, writable: true, value: sized });
+            type Laid = { name: string; type: string; up: string | null; own: string; node?: Node };
+            const laidOut = (): Laid[] => {
+              const live = inst._liveMain as Node | undefined;
+              if (live) {
+                const down = (n: Node, up: string | null): Laid[] => ((n.children as Node[] | undefined) ?? []).filter((c) => c.type === 'FRAME' || c.type === 'TEXT')
+                  .flatMap((c) => [{ name: String(c.name), type: String(c.type), up, own: fixedOnX(c) ? 'FILL' : 'HUG', node: c }, ...down(c, String(c.name))]);
+                return down(live, null);
+              }
+              const a = filledInside.get(owner === PAGE_OWNER ? name : owner.name);
+              const down = (n: string, up: string | null): Laid[] => (a!.parts[n]!.children ?? []).filter((c) => ['box', 'text'].includes(a!.parts[c]!.kind))
+                .flatMap((c) => [{ name: c, type: a!.parts[c]!.kind === 'text' ? 'TEXT' : 'FRAME', up, own: 'HUG' }, ...down(c, c)]);
+              return a ? down(a.root, null) : [];
+            };
+            const withSizing = (t: Node, l: Laid): Node => Object.defineProperty(t, 'layoutSizingHorizontal', { configurable: true, enumerable: false,
+              get: () => sized[l.name] ?? l.own,
+              set: (v: string) => {
+                sized[l.name] = v;
+                const up = laidOut().find((x) => x.name === l.up);
+                if (v === 'FILL' && up && (sized[up.name] ?? up.own) === 'HUG') sized[up.name] = 'FIXED';
+              } });
+            const layersOf = (): Node[] => {
+              const texts = textsOf(), all = laidOut();
+              const missing = all.filter((l) => l.type !== 'TEXT' || !texts.some((t) => t.name === l.name));
+              for (const t of texts) { const l = all.find((x) => x.type === 'TEXT' && x.name === t.name); if (l) withSizing(t, l); }
+              return [...missing.map((l) => withSizing({ name: l.name, type: l.type, id: `I${String(inst.id)};${String(l.node?.id ?? l.name)}` } as unknown as Node, l)), ...texts];
+            };
+            inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...layersOf()].filter(pred) : [vec]);
             // #2645 — ITS PROPERTIES: a live member's are its set's (a plain live component's, its own), read when
             // asked, so a property the executor declares later is there; a catalog name's are `componentProps'`.
             // #2317 — an opaque component this run did not build, and `componentProps` does not declare, carries
@@ -2138,7 +2175,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
                 }
               };
               take(main);
-              if (items.length) inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...items, ...textsOf()].filter(pred) : [vec, ...items]);
+              if (items.length) inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...items, ...layersOf()].filter(pred) : [vec, ...items]);
             }
             // AN INSTANCE INHERITS ITS MAIN COMPONENT'S ROOT BINDINGS (#1388, #1290) — the focus-ring
             // component binds width/height to its `nominal-side`, so a nested ring carries those bindings

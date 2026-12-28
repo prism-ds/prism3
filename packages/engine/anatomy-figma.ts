@@ -311,6 +311,10 @@ export type FigmaNodePlan = {
    *  so the Password field's nested Button reads "Show" rather than its set's "Button". An instance override, so
    *  the nested set's own default is untouched. Present only when declared, so every other plan is byte-identical. */
   nestTexts?: Record<string, string>;
+  /** For a `NESTED_INSTANCE` whose part declares `nestFill` (#6199): the layers inside it to set to fill across, outermost
+   *  first, by name. Written by the PARENT after the append, once the instance itself fills: a layer set to fill inside one
+   *  that hugs freezes the outer one's width. Carried only by a part that declares it. */
+  nestFill?: string[];
   /** For a `NESTED_INSTANCE`: taken out of the auto-layout flow, sized to its parent's bounds grown by
    *  the `inset` variable's value on every side.
    *
@@ -1220,6 +1224,20 @@ const nestPreferOf = (defId: string, part: string, p: PartDef): string => {
 const oneTextOf = (defId: string, part: string, p: PartDef): void => {
   const texts = Object.entries(componentDefs.find((x) => x.id === p.nests)?.anatomy?.parts ?? {}).filter(([, q]) => q.kind === 'text').map(([n]) => n);
   if (texts.length !== 1) throw new Error(`${defId}: anatomy part '${part}' pushes its label ink into '${p.nests}', which draws ${texts.length} texts [${texts.join(', ')}] and must draw one (#3038)`);
+};
+
+/** The layers `nestFill` sets to fill (#6199), outermost first: every text the nested component lays out, and every box between
+ *  its root and one of them. A box with no text in it (the control's cell) keeps hugging. */
+const nestFillOf = (defId: string, part: string, p: PartDef): string[] => {
+  const a = componentDefs.find((x) => x.id === p.nests)?.anatomy;
+  const down = (n: string): string[] => {
+    const q = a!.parts[n]!;
+    const inside = (q.children ?? []).flatMap(down);
+    return q.kind === 'text' ? [n] : q.kind === 'box' && inside.length ? [n, ...inside] : [];
+  };
+  const names = a ? down(a.root).slice(1) : [];
+  if (!names.length) throw new Error(`${defId}: anatomy part '${part}' fills the layers of '${p.nests}', which lays out no text (#6199)`);
+  return names;
 };
 
 /**
@@ -2690,6 +2708,7 @@ export const figmaAnatomyPlan = (
       // The per-instance overrides (#2645), ONLY on a part that declares them, so every other plan is byte-identical.
       ...((p.kind === 'absolute' || p.kind === 'nest') && p.overrides ? { nestOverrides: nestOverridesOf(def.id, name, p, def.brandGlyphs) } : {}),
       ...(p.kind === 'nest' && p.nestTexts ? { nestTexts: p.nestTexts } : {}),
+      ...(p.kind === 'nest' && p.nestFill ? { nestFill: nestFillOf(def.id, name, p) } : {}),
       ...(p.kind === 'absolute' && p.inset ? { absoluteInset: varOf(p.inset) } : {}),
       // The stroke to compensate for (#801), projected only alongside an inset — on its own it has
       // nothing to correct, and the schema rejects that shape before the projection sees it.

@@ -447,7 +447,7 @@ const instanceInsides = (n: LiveNode): SnapNode[] => {
   const nested = setInside(n).map((x): SnapNode => ({ name: String(x.name ?? ''), type: 'INSTANCE', componentProperties: plain(x.componentProperties) }));   // #2781
   return nested.concat((Array.isArray(found) ? found : []).filter((v) => ['VECTOR', 'TEXT'].includes(String((v as LiveNode)?.type))).map((v) => {
     const out: SnapNode = { name: String((v as LiveNode).name ?? ''), type: String((v as LiveNode).type) };
-    for (const k of out.type === 'TEXT' ? ['fontSize', 'lineHeight', 'fills'] : ['fills']) {
+    for (const k of out.type === 'TEXT' ? ['fontSize', 'lineHeight', 'fills', 'layoutSizingHorizontal'] : ['fills']) {
       let got: unknown;
       try { got = (v as LiveNode)[k]; } catch { got = undefined; }
       const p = plain(got);

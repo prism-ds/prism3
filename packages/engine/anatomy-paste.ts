@@ -589,6 +589,7 @@ const hasGlyph = (n: FigmaNodePlan): boolean => n.type === 'GLYPH' || n.children
 const hasNestTexts = (n: FigmaNodePlan): boolean => !!n.nestTexts || n.children.some(hasNestTexts);
 const hasNestPrefer = (n: FigmaNodePlan): boolean => !!n.nestPrefer || n.children.some(hasNestPrefer);
 const hasNestInk = (n: FigmaNodePlan): boolean => !!n.nestTextInk || n.children.some(hasNestInk);
+const hasNestFill = (n: FigmaNodePlan): boolean => !!n.nestFill || n.children.some(hasNestFill);
 const hasCentered = (n: FigmaNodePlan): boolean => !!n.absoluteCenter || n.children.some(hasCentered);
 const hasCenterOn = (n: FigmaNodePlan): boolean => !!n.absoluteCenterOn || n.children.some(hasCenterOn);
 const hasAspect = (n: FigmaNodePlan): boolean => !!n.aspectRatio || !!n.aspectLock || n.children.some(hasAspect);
@@ -597,7 +598,7 @@ const hasAbsoluteInset = (n: FigmaNodePlan): boolean => !!n.absoluteInset || n.c
 /** The preamble for a payload: \`swapAdvice\` only when an INSTANCE_SWAP node or property can read it. */
 const payloadPreambleFor = (keepSwapAdvice: boolean): string => cutPayloadRegion(PAYLOAD_PREAMBLE, 'SWAP_ADVICE', keepSwapAdvice);
 const payloadBuildFor = (roots: FigmaNodePlan[], mode?: ScriptModeRef): string =>
-  [['SWAP_NODE', hasSwapNode], ['NEST_TEXTS', hasNestTexts], ['NEST_INK', hasNestInk], ['NEST_PREFER', hasNestPrefer], ['NEST_PREFER_MISS', hasNestPrefer], ['GLYPH', hasGlyph], ['GLYPH_CLAIM', hasGlyph], ['CENTER_ON', hasCenterOn], ['CENTERED', hasCentered], ['ASPECT', hasAspect], ['EFFECT', hasEffect], ['ABSOLUTES', hasAbsoluteInset]]
+  [['SWAP_NODE', hasSwapNode], ['NEST_TEXTS', hasNestTexts], ['NEST_INK', hasNestInk], ['NEST_FILL', hasNestFill], ['NEST_PREFER', hasNestPrefer], ['NEST_PREFER_MISS', hasNestPrefer], ['GLYPH', hasGlyph], ['GLYPH_CLAIM', hasGlyph], ['CENTER_ON', hasCenterOn], ['CENTERED', hasCentered], ['ASPECT', hasAspect], ['EFFECT', hasEffect], ['ABSOLUTES', hasAbsoluteInset]]
     .reduce((src, [tag, has]) => cutPayloadRegion(src, tag as string, roots.some(has as (n: FigmaNodePlan) => boolean)), PAYLOAD_BUILD)
     .replace('/*__SLOTS__*/', roots.some(hasContentSlot) ? PAYLOAD_SLOTS : PAYLOAD_NO_SLOTS).replace(MIN_LINES_SLOT, roots.some(hasMinLines) ? measured(PAYLOAD_MIN_LINES, 'c.minLines', 'node', mode) : '')
     .replace(PIN_LIFT_SLOT, roots.some(hasPin) ? PAYLOAD_PIN_LIFT : '')
@@ -1010,6 +1011,9 @@ ${LITERAL_READBACK_SLOT}
     // guard on a line of its own costs 25 bytes in every chunk's shell. (Chosen when the #536 probe grid had to
     // stay one chunk; #1798 replaced that rule with the indivisible-unit headroom and a tested split.)
     ${GRID_CELL_SLOT}if(c.layoutAlign)kid.layoutAlign=c.layoutAlign;if(c.layoutGrow)kid.layoutGrow=c.layoutGrow;Object.assign(kid,c.instanceSizing);
+    /*<NEST_FILL*/if(c.nestFill){const L=kid.findAll?kid.findAll(x=>x.type==='FRAME'||x.type==='TEXT'):[];for(const f of c.nestFill){const l=L.find(x=>x.name===f);
+      if(l)try{l.layoutSizingHorizontal='FILL';}catch(e){misses.push(c.name+'.nestFill.'+f+' -> REFUSED ('+(e&&e.message?e.message:String(e))+')');continue;}
+      if(!l||l.layoutSizingHorizontal!=='FILL')misses.push(c.name+'.nestFill.'+f+' -> '+(l?'DISCARDED (set FILL, reads '+l.layoutSizingHorizontal+')':'no such layer inside this instance; a long text in it will not wrap'));}}/*NEST_FILL>*/
 ${MIN_LINES_SLOT}${MAX_WIDTH_SLOT}
 ${PIN_LIFT_SLOT}${NEXT_LIFT_SLOT}
   }${GRID_ROWS_SLOT}

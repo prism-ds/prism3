@@ -148,6 +148,7 @@ const ADMITS: Readonly<Record<string, readonly Kind[]>> = {
   overrides: ['absolute', 'nest'],
   nestTexts: ['nest'],
   nestPaddingBlock: ['nest'],
+  nestFill: ['nest'],
   inset: ['absolute', 'vector', 'box'],
   strokeInset: ['absolute'],
   drawnInside: ['absolute'],

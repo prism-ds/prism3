@@ -270,6 +270,8 @@ export interface CompNode {
   paddingBottom?: unknown;
   layoutAlign?: unknown;
   layoutGrow?: unknown;
+  /** Read and written only on a layer INSIDE a nested instance (#6199), where this call is the one measured in Figma. */
+  layoutSizingHorizontal?: string;
   blendMode?: unknown;
   effects?: unknown;
   visible?: boolean;
@@ -3111,6 +3113,19 @@ const writeComponentSet = async (
       // In a grid (#2934) the card's own width binding goes first: a bound width is a set one, and would not fill.
       if (n.gridColumns && kid.type === 'INSTANCE') kid.setBoundVariable?.('width', null);
       if (c.instanceSizing) Object.assign(kid, c.instanceSizing);
+      // THE LAYERS INSIDE IT FILL TOO (#6199, `FigmaNodePlan.nestFill`), so a long label wraps at the width this instance has.
+      // After the mode above, and outermost first: inside a layer that hugs, a fill freezes that layer's width instead. A layer
+      // somebody gave a width of its own is left. Read back. Lockstep with the paste executor.
+      if (c.nestFill) {
+        const inside = (kid.findAll?.((x) => x.type === 'FRAME' || x.type === 'TEXT') ?? []) as CompNode[];
+        for (const f of c.nestFill) {
+          const l = inside.find((x) => x.name === f);
+          if (l && (l.layoutSizingHorizontal === 'FILL' || (ex && l.layoutSizingHorizontal === 'FIXED'))) continue;
+          try { if (l) wr(l).layoutSizingHorizontal = 'FILL'; }
+          catch (err) { misses.push(`${c.name}.nestFill.${f} -> REFUSED (${failureDetail(err)})`); continue; }
+          if (l?.layoutSizingHorizontal !== 'FILL') misses.push(`${c.name}.nestFill.${f} -> ${l ? `DISCARDED (set FILL, reads ${String(l.layoutSizingHorizontal)})` : 'no such layer inside this instance; a long text in it will not wrap'}`);
+        }
+      }
       // THE HUGGING WRAP'S MAX WIDTH (#1762, `FigmaNodePlan.maxWidth`): the text hugs and wraps at this width,
       // so the sibling after it sits after the last word. Applied here, after the append, because Figma takes a
       // max width only on an auto-layout frame or its direct child. Read back. Lockstep with the paste executor.

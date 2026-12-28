@@ -299,6 +299,7 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `nestItemPrefers` | the same, for a default item inside the component you nest (Dialog's Cancel) |
 | `nestTexts` | the older way to set a nested instance's text. A new def uses `overrides` |
 | `nestPaddingBlock` | the nested instance's own block padding, overridden in Figma only (Password field's Show) |
+| `nestFill` | the layers inside the nested instance, down to its texts, fill the width its host gives it, so a row that hugs alone wraps a long label in its group (Checkbox group) |
 | `hostInk` | the ink of the host's that a nested component takes, because the host lays a ground under it: `icon` for its glyph (Counter), `label` for its words (Banner's action). One ink in every state of the nested component |
 | `hostInkStates` | the states `hostInk` is pushed at, for a host that also keys `icon` at rest (Number input: `disabled`) |
 | `fixedPaint` | content that keeps its own colors, such as a provider's logo |
