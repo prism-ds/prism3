@@ -4413,9 +4413,8 @@ const specPage = async (name: string) => {
   const u = await drawDocPanel(counted, set, def('button'), { names });
   const panel = panelsOn(p).find((n) => tagOf(n).state === 'live')!;
   ok(u.drawn && fonts.length > 0 && fonts.length === new Set(fonts).size, `lookups/usage fonts: each font is loaded once in a draw (${fonts.length} loads of ${new Set(fonts).size})`);
-  // The file's modes are found before the panel is drawn, by a search of their own, and each list leaves out an added brand's
-  // hidden colors (#6523), so a name is read five times at most, however many layers there are.
-  ok(Math.max(...read.values()) <= 5, `lookups/usage names: no variable's name is read again for each layer painted (${Math.max(...read.values())} reads at most)`);
+  // The file's modes are found before the panel is drawn, by a search of their own that reads each name twice.
+  ok(Math.max(...read.values()) <= 3, `lookups/usage names: no variable's name is read again for each layer painted (${Math.max(...read.values())} reads at most)`);
   ok(boundTo(panel) === first('color/background/primary'), `lookups/usage binds: the panel is bound to the first variable of its name (${boundTo(panel)})`);
 
   // A font Figma refuses is asked for by each text that needs it, as before, and never taken as loaded.

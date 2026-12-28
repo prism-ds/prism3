@@ -23,7 +23,7 @@
  */
 import { SECTION_W, SHEET_PAD, badgePart, ensureDocsParts, followWidth, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
 import { CODE_STYLE, TOOL_MONO, variantValues } from './doc-block';
-import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
+import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, panelModes, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
 import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen } from './part-markers';
 import { byTail } from './brand-type';
 import { boundable, tailFinder } from './host-lookups';
@@ -38,6 +38,9 @@ export const USAGE_GAP = 200;
 /** Between the Do list and the Don't list. */
 const TWO_GAP = 24;
 const STAGE_GAP = 16;
+
+/** The modes the sheets show. An added brand's own colors are hidden, and in a collection that has none of these (#6523). */
+export const usageModes = (api: Pick<PanelApi, 'variables'>): ReturnType<typeof panelModes> => panelModes(api, boundable);
 
 /** A mode of the file's colors, for a stage to be pinned to. */
 export interface UsageMode { collection: unknown; modeId: string }

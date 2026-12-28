@@ -14,6 +14,8 @@
  *   leave a size's height out, or a row's empty value unwritten  → `sizes/each caption`, `rows/one with no value`
  *   show nothing where a property was renamed                    → `renamed/…`
  *   read an added brand's hidden colors as the roles             → `two brands/…`
+ *   read past them in today's panel too, or move one of its marks → `today’s panel/…`
+ *   leave a section's last row undrawn, or the last Don’t        → `every/no planned word is left undrawn`
  *   cut Avoid when to two sentences                             → `words/…`
  *   leave the stage's mode pin out                              → `draw/Light and Dark`
  *   fill a sheet white                                          → `draw/the brand's page`
@@ -30,11 +32,12 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { themedFile, wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
+import { drawDocPanel as drawOnMain } from './older-usage-panel';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from './src/doc-block';
-import { codeRuns, drawDocPanel, leadsPanel, linkLine, panelModes, planDocPanel, wholeDraw } from './src/doc-panel';
+import { codeRuns, drawDocPanel, leadsPanel, linkLine, planDocPanel, wholeDraw } from './src/doc-panel';
 import { badgePart, ensureDocsParts, headerPart, rowPart, sectionPart, stagePart, textPart } from './src/docs-parts';
 import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
-import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
+import { drawUsage, memberFor, usageExamples, usageModes, type UsageContext } from './src/usage-sheet';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let failed = 0, count = 0;
@@ -134,7 +137,7 @@ for (const d of componentDefs) {
 // ── how they're drawn ──
 const F = fileOf('harbor');
 await ensureDocsParts(F.host.api, F.parts, PARTS);
-const { modes, pin } = await panelModes(F.host.api);
+const { modes, pin } = await usageModes(F.host.api);
 const ctx = (more: Partial<UsageContext> = {}): UsageContext => ({ modes: pin, links: {}, brand: 'Harbor', ...more });
 const colorOf = (n: Any, h = F.host): string | undefined => h.vars.find((v) => v.id === n.fills?.[0]?.boundVariables?.color?.id)?.name.split('/').slice(1).join('/');
 {
@@ -214,7 +217,7 @@ const colorOf = (n: Any, h = F.host): string | undefined => h.vars.find((v) => v
 const two = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).prism3, host = await themedFile(two), page = host.page('Buttons'), parts = host.page('↳ File Components');
   host.current = page;
   await ensureDocsParts(host.api, parts, PARTS);
-  const m = await panelModes(host.api), set = setInDocs(host, page, 'sign-in-button', two);
+  const m = await usageModes(host.api), set = setInDocs(host, page, 'sign-in-button', two);
   ok(host.vars.some((v) => (v as Any).hiddenFromPublishing && /\/brand\/.*color\/foreground\/primary$/.test(v.name)), 'two brands/the file holds the hidden role');
   is(m.modes, ['light', 'dark'], 'two brands/Light and Dark are both found');
   const d = await drawUsage(host.api, parts, set, planUsage(def('sign-in-button'), { modes: m.modes, names }), { modes: m.pin, links: {}, brand: null }), f = d.frame as Any;
@@ -232,7 +235,7 @@ const two = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).prism
 {
   // The brand's title font isn't on this computer.
   const B = fileOf('aurora'); await ensureDocsParts(B.host.api, B.parts, PARTS); B.host.current = B.page;
-  const set = setInDocs(B.host, B.page, 'divider', B.brand), m = await panelModes(B.host.api), plan = planUsage(def('divider'), { modes: m.modes, names });
+  const set = setInDocs(B.host, B.page, 'divider', B.brand), m = await usageModes(B.host.api), plan = planUsage(def('divider'), { modes: m.modes, names });
   const face = B.host.styles.find((s) => /\/?display\//.test(s.name))!.fontName;
   B.host.refuse.add(`${face.family}|${face.style}`); B.host.loaded.delete(`${face.family}|${face.style}`);
   let d: Awaited<ReturnType<typeof drawUsage>> | null = null, why = '';
@@ -244,7 +247,7 @@ const two = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).prism
 {
   // The host refuses partway: nothing is left on the page, and the shared parts stay.
   const G = fileOf('harbor'); G.host.current = G.page;
-  const set = setInDocs(G.host, G.page, 'button', G.brand), m = await panelModes(G.host.api), plan = planUsage(def('button'), { modes: m.modes, names });
+  const set = setInDocs(G.host, G.page, 'button', G.brand), m = await usageModes(G.host.api), plan = planUsage(def('button'), { modes: m.modes, names });
   await ensureDocsParts(G.host.api, G.parts, PARTS);
   for (const at of [0, 1, 9, 30]) {
     G.host.failInstance = at;
@@ -255,17 +258,80 @@ const two = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).prism
   }
 }
 
+// ── today's panel, which still ships ──
+/**
+ * TODAY'S PANEL IS `main`'S, LAYER FOR LAYER, in each example file and in one with an added brand: drawn by `src/doc-panel.ts` and by
+ * the file as it stood before this change (`older-usage-panel.ts`), over the same set. Compared: every layer in order with all that was
+ * written to it, its modes, its stored data and what it is a copy of; where it stands; and what the run says. A layer's id is read as its
+ * place in the page, since no two drawings share one.
+ */
+const dump = (page: Any, said: unknown): string[] => {
+  const all = layers(page), place = new Map(all.map((n, i) => [String(n.id), `#${i}`]));
+  const named = (v: unknown): unknown => (typeof v === 'string' ? v.replace(/\b\d+:\d+\b/g, (x) => place.get(x) ?? x) : v);
+  const plainOf = (v: Any): Any => (v && typeof v === 'object' ? (v._own ? `layer ${v.name}` : Array.isArray(v) ? v.map(plainOf) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plainOf(x)]))) : named(v));
+  return [...all.map((n, i) => `${i} ${n.name}: ${JSON.stringify(plainOf([n.type, n._own, n._data, n.explicitVariableModes, n.type === 'INSTANCE' ? n.mainComponent?.name : undefined, n._kids.length]))}`), `the run: ${JSON.stringify(plainOf(said))}`];
+};
+{
+  const brands = EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>, files: [string, DocsHost, BrandInput][] = [];
+  for (const b of Object.keys(brands)) files.push([b, fileOf(b).host, brands[b]]);
+  files.push(['two brands', await themedFile(brands.prism3), brands.prism3]);
+  ok(files[files.length - 1][1].vars.some((v) => (v as Any).hiddenFromPublishing), 'today’s panel/one file holds an added brand');
+  for (const [file, host, brand] of files) {
+    const lib = host.page('Library'), parts = host.pages.find((p) => p.name === '↳ File Components') ?? host.page('↳ File Components'), page = host.page('Compared');
+    for (const id of DOC_BLOCK_DEFS) setInDocs(host, lib, id, brand);
+    await ensureDocBlock(host.api, parts);
+    host.current = page;
+    const off: string[] = []; let compared = 0;
+    for (const x of leads) {
+      const set = setInDocs(host, page, x.id, brand), had = { ...set._data };
+      const drawn = async (draw: typeof drawDocPanel): Promise<string[]> => {
+        const said = await draw(host.api, set, x, { names }), out = dump(page, said);
+        for (const n of [...page.children]) if (n !== set) n.remove();
+        for (const k of Object.keys(set._data)) delete set._data[k];
+        Object.assign(set._data, had);
+        return out;
+      };
+      const now = await drawn(drawDocPanel), was = await drawn(drawOnMain as unknown as typeof drawDocPanel), at = now.findIndex((l, i) => l !== was[i]);
+      if (at >= 0 || now.length !== was.length) off.push(`${x.id}: ${String(now[at]).slice(0, 160)}, was ${String(was[at]).slice(0, 160)}`);
+      compared += was.length;
+      set.remove();
+    }
+    is(off.slice(0, 3), [], `today’s panel/${file}: the same as main’s, for all ${leads.length} components (${compared} layers and lines)`);
+    ok(compared > leads.length * 100, `today’s panel/${file}: with panels to compare`);
+  }
+}
+
+/** What a drawing leaves out of its plan: a title, a note, a section's line, a row (its name and its text on one part), a Do or a Don't. */
+const undrawn = (plan: UsagePlan, frame: Any): string[] => {
+  const word = (w: string): string => codeRuns(w).text, all = texts(frame), out: string[] = [];
+  const parts = layers(frame).filter((n) => n.type === 'INSTANCE' && ['Name', 'Value 1'].every((k) => n.findAll((t: Any) => t.type === 'TEXT' && t.name === k).length === 1)).map((n) => texts(n));
+  const said = (w: string): void => { if (w && !all.some((t) => t.includes(word(w)))) out.push(w); };
+  [plan.title, plan.lede].forEach(said);
+  for (const s of plan.sheets) {
+    for (const n of s.notes) [n.title, ...n.text].forEach(said);
+    for (const x of s.sections) {
+      [x.title, x.line, ...(x.doDont?.do ?? []), ...(x.doDont?.dont ?? [])].forEach(said);
+      for (const r of x.rows) {
+        const text = r.links ? r.links.map((l) => word(l.name)).join(' · ') : word(r.text ?? ''), i = parts.findIndex((t) => t.includes(word(r.name)) && (!text || t.includes(text)));
+        if (i < 0) out.push(`${x.title}: ${r.name}`); else parts.splice(i, 1);
+      }
+    }
+  }
+  return out;
+};
+
 // ── what they cost, beside today's panel in the same file model ──
 {
   const O = fileOf('harbor'), lib = O.host.page('Library');
   for (const id of DOC_BLOCK_DEFS) setInDocs(O.host, lib, id, O.brand);
   await ensureDocBlock(O.host.api, O.parts);
   O.host.current = O.page;
-  const sum = { sheets: [0, 0, 0], panel: [0, 0, 0] }, over: string[] = [], heavy: string[] = [], missed: string[] = [];
+  const sum = { sheets: [0, 0, 0], panel: [0, 0, 0] }, over: string[] = [], lost: string[] = [], heavy: string[] = [], missed: string[] = [];
   for (const x of leads) {
-    const s = setInDocs(F.host, F.page, x.id, F.brand), a = F.host.writes + F.host.reads, w0 = F.host.writes, d = await drawUsage(F.host.api, F.parts, s, planUsage(x, { modes, names }), ctx());
+    const s = setInDocs(F.host, F.page, x.id, F.brand), a = F.host.writes + F.host.reads, w0 = F.host.writes, plan = planUsage(x, { modes, names }), d = await drawUsage(F.host.api, F.parts, s, plan, ctx());
     await d.mark();
     const calls = F.host.writes + F.host.reads - a, writes = F.host.writes - w0, n = layers(d.frame).length;
+    lost.push(...undrawn(plan, d.frame).map((w) => `${x.id}: ${w}`));
     if (d.misses.length) missed.push(`${x.id}: ${d.misses.join('; ')}`);
     s.remove(); (d.frame as Any).remove();
     const t = setInDocs(O.host, O.page, x.id, O.brand), b = O.host.writes + O.host.reads, w1 = O.host.writes;
@@ -277,6 +343,7 @@ const two = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).prism
     sum.sheets[0] += n; sum.sheets[1] += calls; sum.sheets[2] += writes; sum.panel[0] += pn; sum.panel[1] += was; sum.panel[2] += wrote;
   }
   is(missed, [], `every/all ${leads.length} components draw with nothing missed`);
+  is(lost.slice(0, 5), [], 'every/no planned word is left undrawn');
   is(over, [], 'cost/no component’s sheets take more layers or more calls to Figma than its panel');
   // Reads outnumber writes about fifteen to one, so writes are held apart. The ceilings are typed: most components make more than their
   // panel, Icon button the most more, at 1.6 times.

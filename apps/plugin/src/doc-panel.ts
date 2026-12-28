@@ -75,7 +75,7 @@ import { facade } from './host-facade';
 import { docSections, partName, type DocSection, type DocSectionId, type ComponentDef, componentDefs, CANVAS_FURNITURE } from '@prism3/engine/components';
 import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet, REGULAR, SEMIBOLD, solid } from './file-components';
-import { boundable, fontLoader, tailFinder } from './host-lookups';
+import { fontLoader, tailFinder } from './host-lookups';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
 import { readUpdatesOff } from './updates-off';
@@ -735,13 +735,14 @@ export const groundExample = (set: PNode, member: PNode, ground: RGB): PNode | n
 };
 
 /** The modes Theming shows: those of the file's color collection (the one holding `color/background/primary`) that
- *  `PANEL_MODES` names, in that order, with each one's collection and id for pinning. None before a theme. */
-export const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ modes: string[]; pin: Map<string, { collection: unknown; modeId: string }> }> => {
+ *  `PANEL_MODES` names, in that order, with each one's collection and id for pinning. None before a theme. `of` says which of the file's
+ *  variables to look among: all of them for the panel, and the sheets leave out an added brand's hidden ones
+ *  (`usageModes`). */
+export const panelModes = async (api: Pick<PanelApi, 'variables'>, of: <T extends { name: string }>(all: readonly T[]) => readonly T[] = (all) => all): Promise<{ modes: string[]; pin: Map<string, { collection: unknown; modeId: string }> }> => {
   const pin = new Map<string, { collection: unknown; modeId: string }>();
   const vars = api.variables;
   if (!vars?.getLocalVariableCollectionsAsync) return { modes: [], pin };
-  // An added brand's own colors are hidden and in a collection of their own, which has none of these modes (#6523).
-  const ground = byTail(boundable(await vars.getLocalVariablesAsync()), 'color/background/primary');
+  const ground = byTail(of(await vars.getLocalVariablesAsync()), 'color/background/primary');
   const cols = await vars.getLocalVariableCollectionsAsync();
   const col = cols.find((c) => c.id === ground?.variableCollectionId);
   if (!col) return { modes: [], pin };
@@ -1363,7 +1364,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
-  const variableAt = tailFinder(boundable(vars));
+  const variableAt = tailFinder(vars);
   const loadFont = fontLoader(api);
   /** Each mode's stage ground (#5242): the Specimen block's stage color in that mode, as the file resolves it. */
   const grounds = new Map([...pin].flatMap(([m, { modeId }]) => { const g = groundIn(vars, BLOCK_COLORS.stage, modeId, variableAt); return g ? [[m, g] as const] : []; }));
