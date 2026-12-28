@@ -31061,6 +31061,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     ok(c.on.includes('tag') && !c.on.includes('button'), `${where}: Tag ticked, gone at one opening and back at the next: still ticked; Button still out (${say(c)})`);
     step = 'a used row, not listed, under a new clear made by hand';
     // Badge's tick is used and Badge isn't listed. Every listed row is then unticked by hand, the last of them clearing the list.
+    await closeIt();
+    await setHost((h) => { h.due.badge = { state: 'current' }; });
+    await openIt();
     for (const id of (await pRead(page)).on) { await press(id); await pRest(page); }
     await closeIt();
     await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
