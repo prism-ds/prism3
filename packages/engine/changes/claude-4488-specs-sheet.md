@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+A component's specs in the Figma file are one kind of sheet, whichever way it is drawn (#4488, #6803). Update file, an agent's `draw-specs` and Draw sheet for selection all draw the same sheet, read from the component set itself, in the look of the other Docs sheets, with the component in each state over its color table. It stands under the set, right of its usage sheets, and one of them is counted in Docs. Each set of a family gets a sheet of its own. The next Update file replaces a file's earlier specs, and one somebody edited by hand is kept whole in "Earlier docs". A sheet is no longer refused when something is in its place: the row goes under it. Drawing specs no longer builds `_Doc-block`, or Badge, Tag, List Item and Divider for it. In `figma-conventions.json`, `specsSheet` replaces `specsTemplate`.

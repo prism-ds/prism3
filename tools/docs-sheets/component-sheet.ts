@@ -1,5 +1,6 @@
 /**
- * PICTURES OF A COMPONENT'S SHEET (#4365 PR 3): `npx tsx tools/docs-sheets/component-sheet.ts <out dir> [component …]`. A component is built
+ * PICTURES OF A COMPONENT'S SHEET (#4365 PR 3): `npx tsx tools/docs-sheets/component-sheet.ts <out dir> [component …]`. `harbor/button` draws the whole sheet,
+ * as it stands beside its usage, and a name alone the right-to-left section, with Arabic. A component is built
  * by the plugin's own executor in the component stand-in, read, and planned by the panel's code; the sheet is drawn by the
  * plugin's drawing into `docs-shim.ts`, over a brand's committed emission, and laid out by a browser. The browser's boxes
  * are handed back before the measurements are drawn, as Figma's layout would be. Not a gate: `test-component-sheet.ts` is.
@@ -68,7 +69,7 @@ const shoot = async (name: string, host: DocsHost, m: Parameters<typeof planFor>
     // The sheet's own mode, set on its page as a person would, so every hex is the one its swatch shows.
     if (pin) specs.setExplicitVariableModeForCollection(pin.collection, pin.modeId);
     const r = await drawSheet({ ...api, createText }, specs, parts, plan, {
-      member: (name) => at(set, name),
+      member: (name) => at(set, name), tabs: ['Overview', 'Guidance', 'Specs'],
       ...(turned ? { turned: { member: (name: string) => at(turned.set, name), pin: turned.pin } } : {}),
       variable: async (id) => { const t = ids(id), v = host.vars.find((x) => x.id === id || (t && x.name.endsWith(`/${t}`))); return v ? { ...v, resolveForConsumer: (n: Any) => ({ value: resolved(n, v.id) }) } as Any : null; },
       pause: async () => { if (++paused === rows + 1) await layout(); },
@@ -84,7 +85,7 @@ const shoot = async (name: string, host: DocsHost, m: Parameters<typeof planFor>
 };
 
 /** Our components, each with a brand, or the ones named, with Arabic; `arabic` turns Arabic on and lists the component where a brand can, and shows the section that adds (#5510). */
-for (const [b, id, arabic] of only.length ? only.map((id) => ['aurora', id, true] as const) : [['aurora', 'button', false], ['aurora', 'text-field', true], ['aurora', 'password-field', true], ['aurora', 'card-number-field', true], ['aurora', 'slider', true], ['aurora', 'button', true]] as const) {
+for (const [b, id, arabic] of only.length ? only.map((id) => (id.includes('/') ? [id.split('/')[0], id.split('/')[1], false] as const : ['aurora', id, true] as const)) : [['aurora', 'button', false], ['aurora', 'text-field', true], ['aurora', 'password-field', true], ['aurora', 'card-number-field', true], ['aurora', 'slider', true], ['aurora', 'button', true]] as const) {
   const own = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>)[b], px = numbers(b), lists = arabic && id in RTL_CHOICES;
   const brand = (arabic ? { ...own, typography: { ...own.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, ...(lists ? { rtlComponents: [id] } : {}) } : own) as BrandInput;
   const f = await buildBoth(id, brand, Object.fromEntries(px)), set = f.set(id), rtl = lists ? f.set(`rtl/${id}`) : undefined;

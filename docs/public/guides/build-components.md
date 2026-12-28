@@ -25,7 +25,7 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#e7f44734 -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#9b08f4ba -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button, and Scrim before Dialog, whose examples are drawn on one;
 - creates the set's page if the file does not have it, and switches Figma to that page;
@@ -75,7 +75,7 @@ Icons and provider logos build onto `↳ Icons & assets` under Foundations. <!--
 
 <!-- DRAFT copy for the owner (#2996, Q2996.1 hybrid A): the wording, where it sits and the file's path are the owner's to decide. -->
 
-**Docs** › **Specs** draws "Measured drawings of the components you choose." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'Measured drawings" --> Choose the components there, then **Update file** at the foot of the page draws their specs. On the same page, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/state/docs-page.ts@"go: 'Update file'," --> <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
+**Docs** › **Specs** draws "Measured drawings of the components you choose." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'Measured drawings" --> Choose the components there, then **Update file** at the foot of the page draws their specs. <!-- src: apps/studio/src/state/docs-page.ts@"go: 'Update file'," --> Each component set gets a sheet of its own, under the set and beside its usage. **Draw sheet for selection** draws the same sheet for the component you select in Figma, even one Prism3 didn't make. <!-- src: apps/studio/src/shell/documentation.ts@"sheetDraw: 'Draw sheet for selection'" --> On the same page, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
 
 For a written spec of any component, use Spectacular. It reads a component set in your Figma file and writes its anatomy, props and styles.
 

@@ -15,7 +15,7 @@
  */
 import { coverRow, docsFailures, guidesRow, reasonIn, specsRow, usageRow, usageWaits, type SpecState } from './src/docs-state';
 import { panelBehind, type LedgerEntry } from './src/as-built-ledger';
-import { planSpecPanel, specPanelBehind, SPEC_PANEL_PLAN } from './src/spec-panel';
+import { specKey, specPanelBehind, SPEC_PANEL_PLAN } from './src/spec-panel';
 import { componentDefs } from '@prism3/engine/components';
 import type { DocsRow, StyleGuideCatalog } from './src/messages';
 import { DEFAULT_OPTIONS } from '../studio/src/state/style-guides';
@@ -68,12 +68,20 @@ is(specsRow({ choice: 'all', list: [] }, states), { choice: 'all', drawn: ['badg
 is(specsRow({ choice: 'chosen', list: ['link'] }, states), { choice: 'chosen', drawn: ['badge'], toDraw: ['link'], stale: [{ id: 'tag', why: ['component'] }, { id: 'divider', why: ['look'] }] }, 'specs: chosen: one drawn outside the list stays up to date, one deleted outside it stays gone');
 is(specsRow({ choice: 'none', list: ['link'] }, states), { choice: 'none', drawn: ['badge', 'tag', 'divider'], toDraw: [], stale: [] }, 'specs: none');
 {
-  const def = componentDefs.find((d) => d.id === 'badge')!, plan = planSpecPanel(def);
+  const def = componentDefs.find((d) => d.id === 'badge')!, key = specKey({ name: 'badge', children: [] } as never, def, { materialize: (d) => d });
   const drawnFrom = (hash: string): any => ({ getSharedPluginData: (_n: string, k: string) => (k === SPEC_PANEL_PLAN ? hash : '') });
-  const [, body] = plan.hash.split(':');
-  ok(specPanelBehind(drawnFrom(plan.hash), plan) === null, 'specs: why: drawn from today\'s plan, it is not behind');
-  ok(specPanelBehind(drawnFrom(`1:${body}`), plan) === 'look', 'specs: why: drawn in an earlier format, a newer Prism3 draws it another way');
-  ok(specPanelBehind(drawnFrom(`${plan.hash.split(':')[0]}:0000`), plan) === 'component', 'specs: why: drawn in this format from another plan, the component or its settings changed');
+  const [, body] = key.split(':');
+  ok(specPanelBehind(drawnFrom(key), key) === null, 'specs: why: drawn from today\'s plan, it is not behind');
+  ok(specPanelBehind(drawnFrom(`3:${body}`), key) === 'look', 'specs: why: drawn in an earlier format, a newer Prism3 draws it another way');
+  ok(specPanelBehind(drawnFrom(`4:0000`), key) === 'component', 'specs: why: drawn in this format from another plan, the component or its settings changed');
+}
+
+// A component is counted once, by its family's lead, whichever of its sets a sheet is for (#4488 PR 7).
+{
+  const lead = (id: string): string => (id === 'button-neutral' ? 'button' : id), of = (...s: [string, SpecState][]) => new Map(s);
+  is(specsRow({ choice: 'chosen', list: ['button'] }, of(['button', 'current'], ['button-neutral', 'missing']), lead), { choice: 'chosen', drawn: [], toDraw: ['button'], stale: [] }, 'specs: family: picked, with one sheet of two drawn, it is to draw');
+  is(specsRow({ choice: 'chosen', list: [] }, of(['button', 'missing'], ['button-neutral', 'current']), lead), { choice: 'chosen', drawn: ['button'], toDraw: [], stale: [] }, 'specs: family: not picked, the one drawn is up to date and none is added');
+  is(specsRow({ choice: 'all', list: [] }, of(['button', 'current'], ['button-neutral', 'component']), lead), { choice: 'all', drawn: [], toDraw: [], stale: [{ id: 'button', why: ['component'] }] }, 'specs: family: behind while any sheet of it is');
 }
 
 /* -- the cover -- */

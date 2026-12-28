@@ -30,7 +30,6 @@ import { changedOf, addOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedSty
 import { glyph, h, hook, pageHead, pendingLabel, setBusy, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
 import { SHEET_COPY, sheetResult, unwrittenSwitch, type SheetLend } from './selection-sheet';
-import { UPDATE_COPY } from '../state/update-file';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
 /** #4864: which Docs add a save is (`doc-settings-save`'s `add`): `new` changes what Update file has to draw, `again` re-adds what it holds. */
@@ -57,7 +56,7 @@ export type DocumentationLend = {
   readonly askLeads: () => void;
   /** #4882 (Q-DX2 A): the button at the foot. `open` starts Update file on the Docs rows, in Updates; `run` is that write while
    *  it goes, or any run of it, with its Stop; `busy`: another write holds the file. `themeDue`: the theme on screen isn't in
-   *  the file. `adds`: the components a usage or a specs sheet is made from that the file lacks, which a run builds first. */
+   *  the file. */
   readonly update: {
     readonly open: () => void;
     readonly busy: () => boolean;
@@ -66,7 +65,6 @@ export type DocumentationLend = {
     readonly last: () => DocsLast | null;
     readonly stop: () => void;
     readonly themeDue: () => boolean;
-    readonly adds: () => readonly string[];
   };
   /** #4469: Export manifest: its last state, and the request, which the host answers with the file's manifest. */
   readonly manifest: {
@@ -464,9 +462,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     paints.push(() => {
       const run = lend.update.run(), r = lend.state.read(), f = docsFoot(r?.state ?? null, catalog()?.setUp !== false, lend.update.last()), busy = !run && lend.update.busy();
       const off = run ? null : lend.off();
-      const adds = f.runs.includes('usage') || f.runs.includes('specs') ? lend.update.adds() : [];
       say(line, run ? run.what : off ?? (busy ? DOCS_FOOT_COPY.busy : r && !r.state && !f.opens ? DOCS_COPY.stateError : f.text));
-      say(more, run || off || busy ? '' : [adds.length ? UPDATE_COPY.alsoAdds(adds) : null, f.waits, lend.update.themeDue() ? DOCS_FOOT_COPY.theme : null].filter(Boolean).join(' '));
+      say(more, run || off || busy ? '' : [f.waits, lend.update.themeDue() ? DOCS_FOOT_COPY.theme : null].filter(Boolean).join(' '));
       const had = document.activeElement === go || document.activeElement === stop;
       go.hidden = !!run;
       go.disabled = !!off || busy || !(f.runs.length || f.opens);

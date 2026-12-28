@@ -19,6 +19,7 @@
  * (`named.length`) → `G2 a rebuild`; the panel not told the brand's sets (`rtlSets`), or told of Arabic type only for a brand that lists some, `waitsForTheme`
  * ignoring the list, `offRowsOf` reading only what the file calls off → `K`; `stood` not passed to `settleRtlAfterUpdate`, or to `headerOver` → `J`.
  */
+import { answerSheets } from './sheet-answer';
 import { makeShim, type Node } from './component-shim';
 import { settleRtl } from './src/rtl-block';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
@@ -528,6 +529,7 @@ console.log('\nM. usage sheets and specs after a right-to-left set has landed (#
   for (const n of panels()) leave(n);
   const b = await build('text-field');
   ok(panels().length === 1 && over() === '' && places() === was, `M the usage sheet drawn next lies over none of it, and nothing moves (${panels().length}, ${over() || 'clear'}, ${said(b)})`);
+  answerSheets(shim.ui);
   const specs = await send({ type: 'draw-specs' }, ['component-update-result', 'component-result', 'panels-result', 'spec-result']).catch((e) => ({ error: String(e) }));
   const sheet = page.children.find((n) => data(n, 'specPanel') !== '');
   ok(!!sheet && !/sits where the sheet goes/.test(JSON.stringify(specs)) && places() === was, `M and Draw specs has its place too (${JSON.stringify(specs).slice(0, 200)})`);

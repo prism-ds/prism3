@@ -69,7 +69,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const edited: PNode[] = [], unedited: PNode[] = [];
   for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
 
-  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand }, made);
+  const d = await drawUsage(api as PanelApi & DocsPartsApi, parts, set, plan, { modes: pin, links, brand, specs: specs.length > 0 }, made);
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
   parent.appendChild(frame);

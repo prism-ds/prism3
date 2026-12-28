@@ -26,7 +26,11 @@ export interface PairSide {
   /** Where typing goes on: the text it's marked on. `ltr`: its words are always left to right. `without`: the caption where it can't be marked. */
   typing?: { path: string[]; ltr?: true; without: string };
 }
-export interface SheetTable { title?: string; /** The columns after the name; empty for one plain column. */ head: string[]; rows: { name: string; cells: SheetCell[] }[] }
+export interface SheetTable {
+  title?: string; /** The columns after the name; empty for one plain column. */ head: string[]; rows: { name: string; cells: SheetCell[] }[];
+  /** The variant each column describes, on a stage over the table (#4488). `inverse`: they are made for an inverse surface. */
+  shows?: { inverse?: true; of: { member: string; caption: string }[] };
+}
 export interface SheetSection {
   id: string; title: string; line: string;
   /** A section people write (Q4365.5 A): which one, and what its frame says until somebody has. */

@@ -50,7 +50,7 @@ import { boundPaint, foreignChip, foreignHost, node, solid, varOf, type N } from
 import { buildSet, plansFor } from './sheet-harness';
 import { readFacts } from './src/component-facts';
 import { readRecords } from './src/component-records';
-import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, SHEET_OPEN, SHEET_PIECE, UNFINISHED, breakName, drawSheet, writtenFor, type SheetResult } from './src/component-sheet';
+import { AUTHOR_KEY, AUTHOR_PRINT, SHEET_KEY, SHEET_OPEN, SHEET_PIECE, UNFINISHED, breakName, drawSheet, sheetsOf, writtenOn, type SheetResult } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
 import { CELL_LIMIT } from './src/component-sheet-plan';
 import { outOfDate, fingerprintOf, STATUS_WORDS } from './src/component-status';
@@ -116,6 +116,7 @@ const btn = await buildSet('button', AURORA), bf = await readFacts(btn.set, awai
 const ours = planFor({ type: 'sheet-facts', id: 1, facts: bf, records: br, brand: AURORA, written: [] });
 is([ours.title, ours.path, ours.column[0].text, ours.column[2].title], ['Button', 'Aurora / Components /', `${STATUS_WORDS.matches}\n${STATUS_WORDS.under.matches}`, 'Names'], 'plan/Button, its brand, that it matches, and the root its names leave off');
 is(row(ours, 'spacing', 'Whole component, min width'), ['104 · derived', '88 · derived', '128 · derived'], 'plan/a number Prism3 calculates says derived, not raw');
+is(section(ours, 'measure')!.example!.marks.filter((m) => m.prop === 'minHeight' || m.prop === 'height').map((m) => m.label), ['min height size/md/height'], '#1758 plan/a minimum height is labeled as one on the drawing, never as a set height');
 const spacing = section(ours, 'spacing')!.tables;
 is([spacing[0].rows.length > 8, spacing[1].title, spacing[1].rows.map((r) => r.name)], [true, 'Inset default, leading icon true, trailing icon false', ['Whole component, padding left', 'leadingVisual, height', 'leadingVisual, width']], 'plan/a later table lists only the rows that differ from the first');
 const flush = spacing.find((t) => t.title === 'Inset flush, leading icon false, trailing icon false')!;
@@ -136,6 +137,17 @@ ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] =
   ok(cells <= CELL_LIMIT + 100 && cut.length > 0 && /^\d+ more rows not drawn/.test(cut[0]) && rows(big, 'limits').length === 13, `plan/the limit: a sheet stops at about ${CELL_LIMIT} cells and counts what it left (${cells} cells; ${cut[0]})`);
 }
 is(breakName('color/inverse/interactive/primary/fill/rest', 177), 'color/inverse/\ninteractive/primary/\nfill/rest', 'draw/a long name breaks after a slash');
+
+{
+  // THE STATES, ON A STAGE OVER EACH COLOR TABLE (#4488 PR 7): the variant each column describes. Names typed from Button's own set.
+  const colors = section(ours, 'color')!.tables.filter((t) => t.head.length), at = (t: string) => colors.find((x) => x.title === t)!, M = (appearance: string, surface: string, state: string): string => `appearance=${appearance}, surface=${surface}, inset=default, size=medium, state=${state}, leading icon=false, trailing icon=false`;
+  is(at('Appearance filled, surface default, inset default').shows, { of: ['rest', 'hover', 'pressed', 'pending', 'focus-visible', 'disabled'].map((x) => ({ member: M('filled', 'default', x), caption: x })) }, 'states/each column’s own variant, at the default of every property the table doesn’t name');
+  is([at('Appearance outline, surface inverse, inset default').shows?.inverse, at('Appearance outline, surface inverse, inset default').shows?.of[1].member], [true, M('outline', 'inverse', 'hover')], 'states/the ones made for an inverse surface stand on one');
+  ok(colors.every((t) => t.shows?.of.length === t.head.length), 'states/every color table has its states over it');
+  ok(ours.sections.filter((s) => s.id !== 'color').every((s) => s.tables.every((t) => !t.shows)), 'states/and no other table has');
+  is(section(theirs, 'color')!.tables[0].shows, { of: [{ member: 'Size=S, State=Rest', caption: 'Rest' }, { member: 'Size=L, State=Hover', caption: 'Hover' }] }, 'states/somebody else’s component: Hover is shown in the size that has it, and no variant is made up');
+  ok(section(ours, 'color')!.line.includes('color/border/transparent holds the width of a border that isn’t shown') && !section(theirs, 'color')!.line.includes('transparent'), 'plan/a border that only holds its width is named once in words, where there is one (#5637)');
+}
 
 console.log('\ndrawing it, in a file with no component in it\n');
 const text = (n: Any): string[] => [...(n.type === 'TEXT' && n.visible !== false ? [String(n.characters)] : []), ...(n.visible === false ? [] : n.type === 'TEXT' ? [] : n.children.flatMap(text))];
@@ -162,7 +174,7 @@ const every = [theirs.title, ...theirs.column.flatMap((c) => [c.title, c.text]),
 const unsaid = every.filter((w) => !said.replace(/\/\n/g, '/').includes(w));
 is(unsaid, [], `draw/every word of the plan is on the canvas (${every.length})`);
 ok(f.host.pages[1].children.length === 5, `draw/the parts go on their own page (${f.host.pages[1].children.map((n: Any) => n.name).join(', ')})`);
-is(JSON.parse(sheet.getSharedPluginData('prism3', SHEET_KEY)), { id: 'COMPONENT_SET:Chip', name: 'Chip', key: 'k' }, 'draw/it keeps the component by key and id, never by place');
+is(JSON.parse(sheet.getSharedPluginData('prism3', SHEET_KEY)), { id: 'COMPONENT_SET:Chip', name: 'Chip', key: 'k', at: String(sheet.id) }, 'draw/it keeps the component by key and id, never by place, and its own id beside them');
 {
   const raw = sheet.findAll((n: Any) => n.name === 'Swatch' && JSON.stringify(n.fills[0]?.color) === '{"r":1,"g":1,"b":1}');
   ok(raw.length > 0 && raw.every((n: Any) => n.strokes.length === 1 && n.strokes[0].color.r > 0.8 && n.strokes[0].color.r < 0.9 && n.strokeWeight === 1), `draw/a white swatch has a gray edge in a file with no brand (${raw.length})`);
@@ -193,10 +205,10 @@ const write = (g: ReturnType<typeof file>, s: Any, id: string, words: string): A
 const tag = { id: theirs.component.id, name: 'Chip', key: 'k' };
 {
   const g = file(), a = (await g.draw()).sheet as Any;
-  is([frameOf(a, 'purpose').parent.name, text(frameOf(a, 'purpose')), await writtenFor(g.specs, tag)], ['Purpose', ['Needs an author'], []], 'authors/each section has one frame of its own, and a new one is not written');
+  is([frameOf(a, 'purpose').parent.name, text(frameOf(a, 'purpose')), await writtenOn(sheetsOf(g.specs.children, tag))], ['Purpose', ['Needs an author'], []], 'authors/each section has one frame of its own, and a new one is not written');
   const wrote = write(g, a, 'purpose', 'A small label people can pick.'), id = wrote.id;
   const more = g.host.node('TEXT'); more.characters = 'And a second layer.'; wrote.appendChild(more);
-  is(await writtenFor(g.specs, tag), ['purpose'], 'authors/writing is found by the component, from its id or its key');
+  is(await writtenOn(sheetsOf(g.specs.children, tag)), ['purpose'], 'authors/writing is found by the component, from its id or its key');
   const b = await g.draw(planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: ['purpose'], leaveOut: true })), now = frameOf(b.sheet, 'purpose');
   ok(b.replaced && !b.kept && b.written === 1 && g.specs.children.length === 1 && now.id === id && now.children.length === 2 && text(now)[0] === 'A small label people can pick.', 'authors/writing in a frame is no edit of the sheet: a redraw replaces the sheet and moves the very same frame, with the option off');
   ok(now.parent.children.length === 2 && !frameOf(b.sheet, 'use') && text(b.sheet).includes('3 sections nobody has written are left out.'), 'authors/it is in the place of the empty one, and the other three are counted');
@@ -229,7 +241,7 @@ console.log('\nwhat people do to it while it is still being drawn\n');
   const jot = (g: ReturnType<typeof file>) => (s: Any): boolean => { const t = g.host.node('TEXT'); g.host.loaded.add('Inter|Regular'); t.characters = 'a note to self'; s.appendChild(t); return true; };
   {
     const g = file(), a = await g.draw(theirs, during(g, type(g, 'purpose', 'Typed while it drew.')));
-    is([await writtenFor(g.specs, tag), text(frameOf(a.sheet, 'purpose'))], [['purpose'], ['Typed while it drew.']], 'while/words typed in a new frame are found as written');
+    is([await writtenOn(sheetsOf(g.specs.children, tag)), text(frameOf(a.sheet, 'purpose'))], [['purpose'], ['Typed while it drew.']], 'while/words typed in a new frame are found as written');
     const b = await g.draw();
     ok(b.replaced && !b.kept && b.written === 1 && text(frameOf(b.sheet, 'purpose'))[0] === 'Typed while it drew.', 'while/words typed in a new frame are carried by the next draw, which replaces the sheet');
   }
