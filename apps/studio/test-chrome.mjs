@@ -4504,7 +4504,8 @@ for (const host of ['web', 'figma']) {
         // carries the host's words. Two sets queued (#3129, the file's add queue), the theme not; the first lands, the
         // second is refused.
         await openUpdate({ present: [], setUp: true, queued: ['badge', 'tag'] });
-        await hooks.click(itemToggle(page, 'theme'), WAIT);
+        // #6788: Theme is out of this run. The run above wrote it, so it starts unticked; an earlier arm's may still be in.
+        if ((await itemState(page, 'theme')) === 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
         await postMsg(page, { type: 'file-sets', present: [], setUp: true, queued: ['badge', 'tag'] });
         await openComps(page, WAIT);
         await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4534,7 +4535,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'doc-settings', settings: { panels, cover: true, styleGuide: null } });
           const lacks = { present: [], setUp: true, queued: ['link', 'badge'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
           await openUpdate(lacks);
-          await hooks.click(itemToggle(page, 'theme'), WAIT);
+          if ((await itemState(page, 'theme')) === 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
           await postMsg(page, { type: 'file-sets', ...lacks });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4566,7 +4567,7 @@ for (const host of ['web', 'figma']) {
           await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
           const abLacks = { present: [], setUp: true, queued: ['link', 'badge', 'tag'], docBlockLacks: ['badge', 'tag', 'list-item', 'divider'] };
           await openUpdate(abLacks);
-          await hooks.click(itemToggle(page, 'theme'), WAIT);
+          if ((await itemState(page, 'theme')) === 'true') await hooks.click(itemToggle(page, 'theme'), WAIT);
           await postMsg(page, { type: 'file-sets', ...abLacks });
           await openComps(page, WAIT);
           await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
@@ -4768,6 +4769,8 @@ for (const host of ['web', 'figma']) {
           ['theme', true, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' }],
         ]) {
           await openUpdate({ present: [], setUp });
+          // #6788: a set-up file's Theme was written by the runs above, so it starts unticked and is ticked here.
+          if ((await itemState(page, 'theme')) !== 'true') { await hooks.click(itemToggle(page, 'theme'), WAIT); await postMsg(page, { type: 'file-sets', present: [], setUp }); }
           await settleWrites(page);
           await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
           await updatesClosed(page);
