@@ -31059,6 +31059,54 @@ for (const [theme, w] of [['light', 1280], ['dark', 380]]) {
     const c = await pRead(page);
     // MUTATION: the opening's sweep deleting a tick whose row is gone → this arm, by name.
     ok(c.on.includes('tag') && !c.on.includes('button'), `${where}: Tag ticked, gone at one opening and back at the next: still ticked; Button still out (${say(c)})`);
+    step = 'a used row, not listed, under a new clear made by hand';
+    // Badge's tick is used and Badge isn't listed. Every listed row is then unticked by hand, the last of them clearing the list.
+    for (const id of (await pRead(page)).on) { await press(id); await pRest(page); }
+    await closeIt();
+    await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
+    await openIt();
+    const d = await pRead(page);
+    // MUTATION: the last-untick clear keeping used ticks (`{ …, cleared: true }` for `cleared(…)`) → this arm, by name.
+    ok(!d.on.includes('badge'), `${where}: the last row unticked by hand holds a row whose tick was used (${say(d)})`);
+
+    // A set added and run with the drawer closed, as the host posts it: the queue answer comes before any read holds the set.
+    step = 'an added set, run with the drawer closed';
+    await closeIt();
+    await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: 'added' } });
+    await setHost((h) => { h.due = { button: { state: 'current' } }; h.queued = ['badge', 'tag']; h.theme = true; });
+    await page.evaluate(() => { window.__built = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'build-components') window.__built.push(m.def); if (m?.type === 'add-queue' && m.ids) window.__h.post({ type: 'add-queue', queued: [...window.__h.queued] }); }); });
+    await openIt();
+    await click('[data-p3="update-master"]'); await pRest(page);
+    if ((await pRead(page)).on.length) { await click('[data-p3="update-master"]'); await pRest(page); }
+    await press('theme'); await pRest(page);
+    await press('badge');
+    const applies = await page.evaluate(() => window.__h.writes.filter((m) => m.type === 'apply-theme').length);
+    await click('[data-p3="update-go"]');
+    await page.waitForFunction((n) => window.__h.writes.filter((m) => m.type === 'apply-theme').length > n, applies, WAIT);
+    await page.locator('[data-p3="update-drawer"]').press('Escape');
+    await themeApplied();
+    await page.waitForFunction(() => window.__built.includes('badge'), null, WAIT);
+    await setHost((h) => { h.queued = ['tag']; h.post({ type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 's', lines: ['built'] }); });
+    await settle(page);
+    await setHost((h) => { h.due.badge = { state: 'due', reason: 'definition' }; });
+    // The run's receipt is what the drawer opens on.
+    await click('[data-p3="update-file"]');
+    await done();
+    const g = await pRead(page);
+    // MUTATION: a set the run built forgotten as one taken out (`builtByRun` not filled) → this arm, by name.
+    ok(g.on.includes('badge') && !g.on.includes('tag'), `${where}: an added set ticked and run with the drawer closed stays ticked when due (${say(g)})`);
+
+    // The same set built by somebody else: the read that drops it from the queue holds it.
+    step = 'a ticked set another write built';
+    await press('tag');
+    await closeIt();
+    await setHost((h) => { h.queued = []; h.due.tag = { state: 'current' }; h.counted(); });
+    await settle(page);
+    await setHost((h) => { h.due.tag = { state: 'due', reason: 'definition' }; });
+    await openIt();
+    const k = await pRead(page);
+    // MUTATION: a set the file now holds forgotten as one taken out (`held` not read) → this arm, by name.
+    ok(k.on.includes('tag'), `${where}: a ticked set another write built stays ticked when due (${say(k)})`);
     for (const e of errors) ok(false, `${where}: ${e}`);
   } catch (e) {
     if (!e.reported) ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

@@ -439,6 +439,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let rechecking = false;
   /** The not-yet-recorded sets a check found an update would change: listed as due sets are, ticked or not, for the opening. */
   const found = new Set<string>();
+  /** #6788: the rows a run carried out. A set among them leaves the queue because it was built, not taken out. */
+  const builtByRun = new Set<string>();
   /** The control the next repaint focuses, set by a removal or Add whose own button the repaint drops. */
   let refocus: string | null = null;
   /** #4217: a control an answer still out will draw (Clean up's result line, after Remove). Until it lands, focus waits
@@ -552,7 +554,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     docsRun = null;
     picks = NO_PICKS;
     over.clear(); dropped.clear(); seenEdits.clear();
-    found.clear();
+    found.clear(); builtByRun.clear();
     retireFor = sizesFor = null;
     cleanHeld.clear(); cleanAsked.clear();
     ticks = null;
@@ -2306,6 +2308,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         // #6631: what the run carried out is used up; every other choice stays.
         const done = receipt.groups.flatMap((g) => g.rows).filter((x) => x.tone === 'ok' || x.tone === 'warn').flatMap((x) => [`item=${x.row.key}`, ...x.row.ids]);
         picks = picksAfter(picks, done);
+        for (const id of done) builtByRun.add(id);
         // What was read before the run says nothing of the file it left.
         seenEdits.clear();
         for (const id of done) dropped.delete(id);
@@ -2334,11 +2337,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (r.noBrand) forget();
     else if ((brandless || loaded) && open && !r.run) readAfresh();
     // #6631: a set added on Components arrives ticked, a cleared list or an earlier untick notwithstanding; one taken out
-    // there is forgotten. With the drawer open its own rows handle both.
+    // there is forgotten. With the drawer open its own rows handle both. #6788: one that left because it was built keeps its
+    // pick: a run carried it out, or the file holds it.
     if (r.queue) {
       if (seenQueue && !open) {
-        picks = withPick(picks, seenQueue.filter((id) => !r.queue!.includes(id)), null);
-        picks = withPick(picks, r.queue.filter((id) => !seenQueue!.includes(id)), true);
+        const built = (id: string): boolean => builtByRun.has(id) || !!r.liveDue?.present.includes(id) || !!r.fileSets?.present.includes(id);
+        const added = r.queue.filter((id) => !seenQueue!.includes(id));
+        for (const id of added) builtByRun.delete(id);
+        picks = withPick(picks, seenQueue.filter((id) => !r.queue!.includes(id) && !built(id)), null);
+        picks = withPick(picks, added, true);
       }
       seenQueue = r.queue;
     }
