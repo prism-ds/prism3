@@ -4,7 +4,10 @@
  *
  * A NEW REASON GOES HERE. The check's lists take only a `Reason`, and only this file makes one, so a sentence written where it is
  * used doesn't compile (`typecheck-plugin`). Studio matches the text, so a reworded reason needs its match there reworded too.
+ * One that carries an error takes the error itself and writes it with `failureDetail`, so no caller can pass Figma's message raw.
  */
+import { failureDetail } from './host-detail';
+
 declare const listed: unique symbol;
 export type Reason = string & { readonly [listed]: true };
 
@@ -39,8 +42,8 @@ const all = {
   fonts: (some: string) => `fonts: ${some} will not load, so text could not be written`,
   partOff: (name: string) => `${name} is part of this component now, and its updates are off. Turn them on first`,
   // #2456, #6758: what it waits for, and what couldn't be read. DRAFT.
-  unread: (why: string) => `It waits, because Prism3 couldn't read it (${why})`,
-  unreadIn: (name: string, why: string) => `It waits for ${name}, because Prism3 couldn't read it (${why})`,
+  unread: (e: unknown) => `It waits, because Prism3 couldn't read it (${failureDetail(e)})`,
+  unreadIn: (name: string, e: unknown) => `It waits for ${name}, because Prism3 couldn't read it (${failureDetail(e)})`,
   losesBanners: (some: string) => `It waits, because it would lose text edited by hand on the banners in ${some}. Reset that text, then run Update file again`,
   losesItems: (some: string) => `It waits, because it would lose text edited by hand on the items in ${some}. Reset that text, then run Update file again`,
   losesLines: (k: number, some: string) => `It waits, because it would lose lines on ${k === 1 ? 'a sheet' : 'sheets'} edited by hand: ${some}. Copy the words you need, delete ${k === 1 ? 'that sheet' : 'those sheets'}, then run Update file again`,
@@ -48,7 +51,7 @@ const all = {
   notCoordinate: (name: string) => `Prism3 names a variant that is not a coordinate: ${name}`,
   contradicts: (why: string) => `Prism3's properties for this set contradict each other: ${why}`,
   ledger: (why: string) => `Prism3 couldn't follow its own renames for this set: ${why}`,
-  noPlan: (why: string) => `the engine could not plan it (${why})`,
+  noPlan: (e: unknown) => `the engine could not plan it (${failureDetail(e)})`,
 };
 type Say<F> = F extends (...a: infer A) => string ? (...a: A) => Reason : never;
 export const WHY = all as unknown as { readonly [K in keyof typeof all]: Say<(typeof all)[K]> };

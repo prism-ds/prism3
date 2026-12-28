@@ -64,7 +64,6 @@ import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
 import { editsHeld, waitsOnEdits } from './item-edits';
-import { failureDetail } from './host-detail';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
@@ -2343,7 +2342,7 @@ const pageViews = (found: readonly PageSet[], reach: PanelReach = 0) => {
 };
 
 /** Why a set waits when its check threw (#6758). DRAFT. */
-const unreadWhy = (e: unknown): Reason => WHY.unread(failureDetail(e));
+const unreadWhy = (e: unknown): Reason => WHY.unread(e);
 
 /** The component name a target's set goes by: its def's first plan's, else the def id. */
 const targetName = (t: UpdateTarget): string => t.plans[0]?.component ?? t.def;

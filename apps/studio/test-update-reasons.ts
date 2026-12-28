@@ -28,9 +28,9 @@ const CASES: { [K in keyof typeof WHY]: [Parameters<(typeof WHY)[K]>, string] } 
   earlier: [['nav-item'], 'nests Nav item, which this file holds as an earlier component'], absent: [['icon/close', 'icon'], 'needs Icon, which this file doesn’t have'],
   variables: [[2, 'a, b'], 'needs 2 variables'], textStyles: [[1, 'Body/md'], 'a text style this file doesn’t have: Body/md'], effectStyles: [[2, 'a, b'], 'effect styles this file doesn’t have: a, b'],
   swaps: [[1, 'icon/close'], 'swaps to Icon'], fonts: [['Inter Bold'], 'fonts won’t load: Inter Bold'], partOff: [['old-button'], 'Old button is part of it now'],
-  unread: [['Error: no'], 'couldn’t read it (Error: no)'], unreadIn: [['"Tag usage"', 'Error: no'], 'waits for "Tag usage"'], losesBanners: [['"Tag usage"'], 'on the banners in "Tag usage"'],
+  unread: [[new Error('no')], 'couldn’t read it (Error: no)'], unreadIn: [['"Tag usage"', new Error('no')], 'waits for "Tag usage"'], losesBanners: [['"Tag usage"'], 'on the banners in "Tag usage"'],
   losesItems: [['list: type=ordered'], 'on the items in list: type=ordered'], losesLines: [[1, '"Tag usage"'], 'lines on a sheet edited by hand: "Tag usage"'],
-  notCoordinate: [['x'], FAULT], contradicts: [['x'], FAULT], ledger: [['x'], FAULT], noPlan: [['x'], FAULT],
+  notCoordinate: [['x'], FAULT], contradicts: [['x'], FAULT], ledger: [['x'], FAULT], noPlan: [[new Error('x')], FAULT],
 };
 const nameOf = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ');
 const lineOf = (k: keyof typeof WHY): string => (WHY[k] as (...a: unknown[]) => string)(...((CASES[k]?.[0] ?? ['x', 'x', 'x']) as unknown[]));

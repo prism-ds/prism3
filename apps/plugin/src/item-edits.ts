@@ -14,7 +14,6 @@
  */
 import { DOC_PANEL_KEY, DOC_PANEL_NS, findDocBlock, panelUnedited, UNPRINTED, type PanelApi, type PNode } from './doc-panel';
 import { SPEC_PANEL_KEY, SPEC_PANEL_NS, tagIsOwn } from './spec-tag';
-import { failureDetail } from './host-detail';
 import { WHY, type Reason } from './update-reasons';
 
 type Root = Pick<PanelApi, 'root'>;
@@ -74,7 +73,7 @@ export const editsHeld = async (api: Root, def: string, set: unknown, breathe?: 
   if (!own.size) return [];
   const sets: string[] = [], panels: string[] = [], unread: Reason[] = [];
   const edited = async (name: () => string, read: () => Promise<boolean>): Promise<boolean> => {
-    try { return await read(); } catch (e) { unread.push(WHY.unreadIn(name(), failureDetail(e))); return false; }
+    try { return await read(); } catch (e) { unread.push(WHY.unreadIn(name(), e)); return false; }
   };
   const look = async (n: PNode, ns: string, key: string, read: (tag: Tag) => Promise<boolean>): Promise<void> => {
     let tag: Tag | null = null;

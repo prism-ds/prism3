@@ -22829,9 +22829,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       await page.waitForFunction(() => window.__ia2.some((m) => m.type === 'update-sets'), null, { timeout: 5000 }).catch(() => {});
       const sent = await page.evaluate(() => window.__ia2.filter((m) => m.type === 'update-sets'));
       // #5252: the pick travels as Button's own choice (`sets`), over `handEdits`, which stays Keep for every other set.
-      const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'keep', sets: { button: 'overwrite' } };
+      const UPD = { type: 'update-sets', defs: ['button', 'select'], previewHash: 'H-1', handEdits: 'keep', sets: { button: 'overwrite' }, seen: { button: ['hb', ''], select: ['hs', ''] } };   // #6824: each set as the check read it
       ok(sent.length === 1 && canon(sent[0]) === canon(UPD),
-        `${where}: Q2909.8 A, #3023 Q701 B, #5252: with Theme unticked, the update posts the ticked sets with the check's own hash, Button's picked Overwrite as its own choice, and no brand, so the host lays the stored one (${sent.length ? wireDiff(sent[0], UPD) : 'nothing posted'})`);
+        `${where}: Q2909.8 A, #3023 Q701 B, #5252: with Theme unticked, the update posts the ticked sets with the check's own hash, each set's hash as it read them, Button's picked Overwrite as its own choice, and no brand, so the host lays the stored one (${sent.length ? wireDiff(sent[0], UPD) : 'nothing posted'})`);
       // The run ends on the update's verdict, and the due read after it measures against the brand the run left in the
       // file: with Theme unticked, the stored one, so the badge does not flag the sets the run just wrote (#3023).
       step = 'the due read after the run';

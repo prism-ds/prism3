@@ -2858,7 +2858,7 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
       // #5556: read against its component's own sizes for a right-to-left set (#5510).
       const sizes = await sizesLeftOut(componentDefs.find((x) => x.id === sourceIdOf(d.id))!, sizing, plans, tick);
       targets.push({ def: d.id, plans: cat.whole(d, plans), ...(script ? { scriptMode: script } : {}), ...(sizes ? { sizes } : {}), ...(d.figmaProperties?.emitAsComponents ? { single: true } : {}), ...(leadsPanel(d.id) && keeps(panels, d.id) ? { doc: { def: d, names: defName, rtl: hasRtl(cat) } } : {}) });
-    } catch (e) { refused.push({ def: d.id, reason: WHY.noPlan(failureDetail(e)) }); }
+    } catch (e) { refused.push({ def: d.id, reason: WHY.noPlan(e) }); }
     if (Array.isArray(log)) log.push({ stage: 'target', ms: 0, def: d.id });
   }
   return { targets, unknown: null, refused, panels };
