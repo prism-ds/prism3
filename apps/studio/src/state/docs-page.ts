@@ -131,7 +131,8 @@ export const docsLines = (o: DocsOutput, r: DocsRow, last: DocsLast | null = nul
   const said = new Set(failed.map((f) => f.id));
   const stays = r.drawn.length && o !== 'cover' ? ` ${c.stayed(r.drawn.length)}` : '';
   const sentence = (s: string): string => (/[.!?]$/u.test(s) ? s : `${s}.`);
-  const of = (n: number): string => (o === 'cover' ? 'the cover' : count(o, n));
+  // The approved design's count: how many of the row's it couldn't draw, when some are drawn.
+  const of = (n: number): string => (o === 'cover' ? 'the cover' : r.drawn.length ? `${n} of ${count(o, n + r.drawn.length)}` : count(o, n));
   if (failed.length) out.push({ tone: 'bad', retry: true, text: `${sentence(c.failed(of(failed.length), new Set(failed.map((f) => f.reason)).size, failed[0].reason))}${stays}` });
   if (run) out.push({ tone: 'bad', retry: true, text: `${sentence(c.failedRun(run.reason))}${stays}` });
   // A step of the last run that failed with nothing the host kept: the run's own words. And a row it never got to.

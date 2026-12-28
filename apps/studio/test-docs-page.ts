@@ -33,9 +33,9 @@ is(docsLines('specs', row({ choice: 'none', drawn: ['a'] })), [{ tone: 'none', t
 is(docsLines('usage', row({ unknown: ['a', 'b'] })), [{ tone: 'none', text: '2 components not checked yet. Check them in Updates.' }], 'unknown: said, never as up to date');
 is(docsLines('usage', row({ off: ['a'] })), [{ tone: 'none', text: '1 component left as it is: updates are off' }], 'off: said, never as due');
 is(docsLines('specs', row({ drawn: ['a'], toDraw: ['b', 'c'], failed: [{ id: 'b', reason: '"Notes" is in the way' }] })),
-  [{ tone: 'bad', text: 'Couldn’t draw 1 component: "Notes" is in the way' }, { tone: 'due', text: '1 component to draw' }, { tone: 'ok', text: '1 component up to date' }], 'failed: said once, with its reason, and the rest still due');
+  [{ tone: 'bad', retry: true, text: 'Couldn’t draw 1 of 2 components: "Notes" is in the way. The one drawn stays.' }, { tone: 'due', text: '1 component to draw' }, { tone: 'ok', text: '1 component up to date' }], 'failed: said once, with its reason, and the rest still due');
 is(docsLines('specs', row({ toDraw: ['b'], failed: [{ reason: 'the version could not be saved' }] })),
-  [{ tone: 'bad', text: 'The last run ended before it drew any: the version could not be saved' }, { tone: 'due', text: '1 component to draw' }], 'failed: a whole run');
+  [{ tone: 'bad', retry: true, text: 'The last run ended before it drew any: the version could not be saved.' }, { tone: 'due', text: '1 component to draw' }], 'failed: a whole run');
 is(docsLines('cover', row({ stale: [{ id: 'cover', why: ['version'] }] })), [{ tone: 'due', text: 'Out of date: it shows an earlier Prism3 version' }], 'cover: no count');
 is(docsLines('cover', row({ toDraw: ['cover'] })), [{ tone: 'due', text: 'Cover to draw' }], 'cover: to draw');
 
@@ -43,8 +43,13 @@ const of = sheetsBy([{ key: 't1', group: 'color' }, { key: 't2', group: 'color' 
 is(bySheet(row({ drawn: ['t1', 't2', 't3', 't4'] }), of).drawn, ['color', 'type', 't4'], 'sheets: four tables are three sheets');
 is(docsLines('guides', bySheet(row({ drawn: ['t1', 't3'], stale: [{ id: 't2', why: ['values'] }] }), of)), [{ tone: 'due', text: '1 sheet out of date: token values changed' }, { tone: 'ok', text: '1 sheet up to date' }], 'sheets: one part out of date is the sheet');
 is(docsLines('guides', bySheet(row({ drawn: ['t1'], toDraw: ['t2', 't3'] }), of)), [{ tone: 'due', text: '1 sheet out of date: tokens were added or removed' }, { tone: 'due', text: '1 sheet to draw' }], 'sheets: a part missing is out of date, a whole one is to draw');
-is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component'] }], failed: [{ id: 'a', reason: 'R' }, { id: 'b', reason: 'R' }] })), [{ tone: 'bad', text: 'Couldn’t draw 2 components: R' }], 'failed: said once, not again as due or to draw');
+is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component'] }], failed: [{ id: 'a', reason: 'R' }, { id: 'b', reason: 'R' }] })), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 components: R.' }], 'failed: said once, not again as due or to draw');
 is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }], 'cover: under None it says nothing of Clean up, which does not offer it yet');
+// #4882 (Q-DX7 A): how the last run went, on a row that still owes something, and on none that doesn't.
+const last = { by: 'failure', at: 'guides', drawn: 1, failed: 1, notRun: 1, why: { guides: 'the page is locked' }, skipped: ['specs'] } as const;
+is(docsLines('guides', row({ drawn: ['a'], toDraw: ['b', 'c'] }), last), [{ tone: 'bad', retry: true, text: 'Couldn’t draw 2 of 3 sheets: the page is locked. The one drawn stays.' }, { tone: 'due', text: '2 sheets to draw' }, { tone: 'ok', text: '1 sheet up to date' }], 'last: the run’s own reason, where the host kept none');
+is(docsLines('specs', row({ toDraw: ['a'] }), last), [{ tone: 'none', retry: true, text: 'Not run: the last run stopped at Style guides.' }, { tone: 'due', text: '1 component to draw' }], 'last: a row never run says so');
+is(docsLines('specs', row({ drawn: ['a'] }), last), [{ tone: 'ok', text: '1 component up to date' }], 'last: a row that owes nothing says nothing of it');
 
 // ── what Chosen picks (#5410), in sheets ──
 const t = (key: string, group: string | undefined, page: string, drawn?: 'current' | 'changed'): any => ({ key, title: `T ${key}`, kind: 'color', page, rows: 1, ...(group ? { group } : {}), ...(drawn ? { drawn } : {}) });
