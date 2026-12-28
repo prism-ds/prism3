@@ -290,9 +290,10 @@ const boxOf = (n: PNode): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 
  *  `inverse-bg` is the designer's (Q172.5) and still blocks, as does another set's furniture, which stands for that set.
  *  Shared by the draw and the dry run, so the two cannot disagree. Nor do right-to-left sets (#5510) that start below the set:
  *  an update moves those under what is drawn (`settleRtl`), unless one with its updates off holds them (`rtlMoves`).
- *  One beside the set is where somebody put it, and blocks as anything else does (#6802). */
-const blockersAt = (kids: readonly PNode[], spot: Box, skip: ReadonlySet<PNode>, set: PNode): PNode[] =>
-  kids.filter((c) => !skip.has(c) && !(isRtlNode(c as never) && rtlMoves(kids) && (c.y ?? 0) >= (set.y ?? 0) + (set.height ?? 0)) && !c.removed && readTag(c as never)?.set !== String(set.id ?? '\u0000') && !ownSpecPanel(c, set) && overlaps(spot, boxOf(c)));
+ *  One beside the set is where somebody put it, and blocks as anything else does (#6802). A build moves none, so every
+ *  one blocks there (`rtlStays`, #6815). */
+const blockersAt = (kids: readonly PNode[], spot: Box, skip: ReadonlySet<PNode>, set: PNode, rtlStays = false): PNode[] =>
+  kids.filter((c) => !skip.has(c) && !(isRtlNode(c as never) && !rtlStays && rtlMoves(kids) && (c.y ?? 0) >= (set.y ?? 0) + (set.height ?? 0)) && !c.removed && readTag(c as never)?.set !== String(set.id ?? '\u0000') && !ownSpecPanel(c, set) && overlaps(spot, boxOf(c)));
 /** The set's live spec panel (#2830): it sits right of the usage panel and moves right when the usage panel is drawn
  *  further right (`drawOlderPanel`), so it never keeps the usage panel out. */
 const ownSpecPanel = (c: PNode, set: PNode): boolean => { const t = readSpecTag(c); return t?.state === 'live' && t.set === String(set.id ?? '\u0000'); };
@@ -399,7 +400,7 @@ export const panelLayout = (set: PNode, def: ComponentDef | undefined = componen
 };
 export const panelWidthFor = (set: PNode): number => panelLayout(set).width;
 
-type PanelDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl };
+type PanelDrawOptions = { names?: (id: string) => string; releases?: PanelReleases; rtl?: HasRtl; rtlStays?: boolean };
 /** The modes Theming shows: those of the file's color collection (the one holding `color/background/primary`) that
  *  `PANEL_MODES` names, in that order, with each one's collection and id for pinning. None before a theme. */
 const panelModes = async (api: Pick<PanelApi, 'variables'>): Promise<{ modes: string[]; pin: Map<string, { collection: unknown; modeId: string }> }> => {
@@ -838,7 +839,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   const kids = parent.children as readonly PNode[];
   const kept = kids.filter((c) => readPanelTag(c)?.state === 'kept' && readPanelTag(c)?.def === def.id);
   const movers = new Set<PNode>([panel, ...unedited, ...edited.filter((e) => e.parent === parent), ...kept]);
-  const hits = blockersAt(kids, box(panel), movers, set);
+  const hits = blockersAt(kids, box(panel), movers, set, opts.rtlStays);
   if (hits.length) {
     // Recorded, so the dry run does not list it as due again until the spot is clear (`docPanelBlockers`).
     writeBlocked(parent, String(set.id ?? ''), { h: panel.height ?? 0, w: panel.width ?? PANEL_WIDTH, plan: plan.hash });

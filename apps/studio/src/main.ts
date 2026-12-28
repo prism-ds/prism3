@@ -500,6 +500,8 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (m.kind === 'version-saved' && updateRun && activityRun && !activityRun.version) activityRun = { ...activityRun, version: m.title };
   // #2909: Update file's run moves to its next step on the verdict of the one out, before this message's topics fire.
   if (PRISM3_HOST === 'figma') advanceUpdate(m, prev);
+  // #6804: a Theme written since the run that stopped at it, on a collision's choice, was applied after all.
+  if (m.kind === 'apply-result' && m.ok && updateStopped?.step === 'theme') updateStopped = null;
   // #3081 Q810 A: a write's verdict, or a fresh read of the file's sets, may change what Update file would change.
   // #6713: Theme's own write moves what is due as a brand change does, so an open Queue takes the count that covers it.
   if (m.kind === 'apply-result') brandMoved(); else if (DUE_AFTER.has(m.kind)) recountDue();
@@ -1997,14 +1999,15 @@ const pruneShort = (v: { ok: boolean; applied: boolean; count: number }): string
  * kept after it ends, until the next one starts: each step that ended, with its verdict and, when the step ended on a
  * verdict of its own operation, that operation's reading as it stood then (its lines, causes and publish description).
  */
-let activityRun: { readonly n: number; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
+type ActivityRun = { readonly n: number; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
   readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null;
   /** #4859: the run's elapsed time, m:ss, once it ended (the panel's own clock). Activity's bar row draws it. */
   readonly took?: string | null;
   /** #5866: the toast's words for it, whether the person stopped it, and whether it left something to look at. */
   readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean;
   /** #6419: how each set the update reached went, and the title of the first version the run saved, its way back. */
-  readonly results?: readonly SetResult[]; readonly version?: string } | null = null;
+  readonly results?: readonly SetResult[]; readonly version?: string };
+let activityRun: ActivityRun | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
 const OP_OF_STEP: Readonly<Record<StepKey, OpKey>> = { setup: 'filesetup', theme: 'apply', update: 'components', sets: 'components', guides: 'styleguide', specs: 'specs', cover: 'components' };
@@ -2220,9 +2223,9 @@ const collisionsLend: CollisionsLend = {
  *  Reset does, with its Undo; Replace runs the apply again for the brand the refusal was about; Cancel leaves both. */
 const brandMovedLend: BrandMovedLend = {
   read: () => host.brandMoved,
-  load: () => { setHost({ brandMoved: null }); hostChanged(); resetAsked = true; loadAsked = true; commit.requestSavedInput(); },
-  replace: () => runApply(undefined, true),
-  cancel: () => { setHost({ brandMoved: null }); hostChanged(); },
+  load: () => { runAsked = null; setHost({ brandMoved: null }); hostChanged(); resetAsked = true; loadAsked = true; commit.requestSavedInput(); },
+  replace: () => { if (runAsked) goOnReplacing(); else runApply(undefined, true); },
+  cancel: () => { runAsked = null; setHost({ brandMoved: null }); hostChanged(); },
 };
 /** Prune stale: a dry run first, whose count the confirm dialog shows (#1521). */
 const runPrune = (): void => {
@@ -2382,6 +2385,28 @@ const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 
 let updateRun: UpdateRun | null = null;
 /** The last run that ended on a failed step, with that step's words, until the next run starts. */
 let updateStopped: { readonly step: StepKey; readonly headline: string } | null = null;
+/** #6804: Update file's run as it was before its Theme step ended on the question of #6009, for "Replace it" to go on with. */
+let runAsked: { readonly run: UpdateRun; readonly activity: ActivityRun | null } | null = null;
+/** #6804: "Replace it" during Update file: the run again, at its Theme step, which writes over the file, and then the rest of what
+ *  was ticked. The steps before Theme keep their results. It is a run of its own to undo and to time: the question stood between. */
+const goOnReplacing = (): void => {
+  if (!runAsked || updateRun || applyBusy() || restoreFailure || noBrand()) return;
+  const { run: r, activity } = runAsked;
+  beginRun(r);
+  // The version saved before the question lacks what the file held by then, unless an earlier step of the run was after it.
+  if (activity && activityRun) activityRun = { ...activity, n: activityRun.n, ...(activity.ended.length ? {} : { version: undefined }) };
+  startStep(true);
+};
+/** Update file's run `r` starts, or goes on. */
+const beginRun = (r: UpdateRun): void => {
+  runAsked = null;
+  updateStopped = null;
+  updateRun = r;
+  activityRun = { n: ++activityRuns, steps: [...r.steps], ended: [], done: false, kind: null, verdict: null };
+  stripRun = startStripRun(Date.now());
+  commit.postUpdateRun(activityRuns, true);   // #6722: before its first part
+  writesMoved();
+};
 /** #5410: Docs' style guides are set to None, as the host last said. */
 const guidesNone = (): boolean => readSaved(host.docSettings?.styleGuide)?.choice === 'none';
 /** The style-guide step asked for a fresh catalog and waits for it, to draw with Documentation's saved settings. */
@@ -2464,13 +2489,13 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
 };
 /** Start the step the run is on. A write that refuses to start (its own run is out, the panel's or an agent's) ends the
  *  step as failed with the reason, so the run never waits on a verdict that is not coming. */
-const startStep = (): void => {
+const startStep = (replace?: true): void => {
   const step = updateRun ? stepOf(updateRun) : null;
   if (!step || !updateRun) return;
   if (stripRun) stripRun = heard(stripRun, Date.now());
   const busy = 'This step is already running. Try again when it ends.';
   if (step === 'setup') { runFileSetup(!!updateRun.holdCover); if (host.fileSetupState !== 'pending') { endStep(false, busy); return; } }
-  else if (step === 'theme') { runApply(); if (host.applyState !== 'pending') { endStep(false, busy); return; } }
+  else if (step === 'theme') { runApply(undefined, replace); if (host.applyState !== 'pending') { endStep(false, busy); return; } }
   else if (step === 'update') {
     const u = updateRun.update;
     if (!u || componentBusy()) { endStep(false, busy); return; }
@@ -2506,7 +2531,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   if (step === 'setup' && m.kind === 'file-setup-result') { endStep(m.ok, m.headline, m.completed === true, true); return; }
   // #4876: a run that drew every spec, some with a note, did all it was asked (`completed`).
   if (step === 'specs' && m.kind === 'component-update-result') { endStep(m.ok, m.headline, m.completed, true); return; }
-  if (step === 'theme' && m.kind === 'apply-result') { endStep(m.ok, m.headline, false, true); return; }
+  if (step === 'theme' && m.kind === 'apply-result') { if (!m.ok && m.brandMoved) runAsked = { run: updateRun!, activity: activityRun }; endStep(m.ok, m.headline, false, true); return; }
   if ((step === 'update' || step === 'cover') && updatePhase === 'recheck' && m.kind === 'update-check') {
     const u = inPlaceOf(step)!;
     // #6014: Stop pressed while the sets were checked again. The host's own words for a Stop before the first write.
@@ -2764,14 +2789,9 @@ const updateFileLend: UpdateFileLend = {
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); askCheck(defs, theme); },
   run: (steps, sets, update, holdCover) => {
     if (updateRun || restoreFailure || noBrand()) return;
-    updateStopped = null;
     updateReviewed = update?.checked ?? [];
     updateDropped = new Map();
-    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover);
-    activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
-    stripRun = startStripRun(Date.now());
-    commit.postUpdateRun(activityRuns, true);   // #6722: before its first part
-    writesMoved();
+    beginRun(startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover));
     startStep();
   },
   stop: () => {

@@ -20,6 +20,7 @@
  * ignoring the list, `offRowsOf` reading only what the file calls off → `K`; `stood` not passed to `settleRtlAfterUpdate`, or to `headerOver` → `J`.
  */
 import { makeShim, type Node } from './component-shim';
+import { settleRtl } from './src/rtl-block';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
 import { COMPONENT_RENAMES, EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput, type ComponentRename } from '@prism3/engine';
 import { catalogFor } from './src/catalog';
@@ -539,6 +540,52 @@ console.log('\nM. usage sheets and specs after a right-to-left set has landed (#
   const put = places();
   const h = await build('text-field'), low = Math.max(...page.children.filter(inBlock).map((n) => box(n)[3]));
   ok(panels().length === 1 && over() === '' && places() === put && Number(panels()[0]!.y) >= low + 160, `M a set put where the sheets go keeps its place, and they are drawn below it (${panels()[0]?.y} under ${low}, ${over() || 'clear'}, ${said(h)})`);
+}
+
+console.log('\nN. three places a right-to-left set can be caught (#6815)');
+{
+  persistInput(root as never, brand);
+  const panel = (page: ShimPage): Node | undefined => page.children.find((n) => /"state":"live"/.test(data(n, 'docPanel')));
+  const places = (ns: Node[]): string => JSON.stringify(ns.map((n) => [n.name, n.x, n.y]));
+  const unit = (page: ShimPage, name: string): Node[] => { const set = page.children.find((n) => n.name === name)!; return page.children.filter((n) => n === set || data(n, 'furniture').includes(`"set":"${(set as any).id}"`)); };
+  const shift = (ns: Node[], x: number, y: number): void => { const [dx, dy] = [x - Math.min(...ns.map((n) => Number(n.x))), y - Math.min(...ns.map((n) => Number(n.y)))]; for (const n of ns) { n.x = Number(n.x) + dx; n.y = Number(n.y) + dy; } };
+  const field = pageNamed('Text field'), clear = (page: ShimPage): void => { for (const n of [...page.children]) leave(n); };
+
+  // 1. One somebody has put below the component, where its sheets go.
+  clear(field);
+  await build('text-field');
+  await build('rtl/text-field');
+  const set = setOf('text-field') as any, lowest = (page: ShimPage): number => Math.max(...page.children.filter(inBlock).map((n) => Number(n.y) + Number(n.height)));
+  shift(field.children.filter(inBlock), set.x + 40, set.y + set.height + 160);
+  leave(panel(field)!);
+  const put = places(field.children.filter(inBlock));
+  for (const [how, run] of [['a build', () => build('text-field')], ['an update', () => update(['text-field'])]] as const) {
+    const r = await run();
+    ok(places(field.children.filter(inBlock)) === put && Number(panel(field)?.y) >= lowest(field) + 160, `N ${how} moves no right-to-left set below its component, and draws the sheets under it (${panel(field)?.y} under ${lowest(field)}, ${said(r)})`);
+    leave(panel(field)!);
+  }
+
+  // 2. A person's own small component, far to the left and far below, and in nobody's row.
+  clear(field);
+  await build('text-field');
+  const left = setOf('text-field') as any, theirs = shim.createComponent() as any;
+  theirs.name = 'Our chip';
+  field.appendChild(theirs);
+  theirs.resize(80, 40); theirs.x = left.x - 20000; theirs.y = left.y + 9000;
+  await build('rtl/text-field');
+  const at = Math.min(...field.children.filter(inBlock).map((n) => Number(n.x)));
+  ok(at > Number(left.x) - 4000 && at < Number(left.x), `N a component of theirs far off doesn't send the new set out to it (${at}, component at ${left.x}, theirs at ${theirs.x})`);
+
+  // 3. A set the component now lies over, and another it doesn't.
+  const boxes = pageNamed('Checkbox');
+  clear(boxes);
+  await build('checkbox-row');
+  await build('checkbox-group');
+  await build('rtl/checkbox-group');
+  const row = setOf('checkbox-row') as any, old = unit(boxes, 'rtl/checkbox-row');
+  shift(old, row.x + 40, row.y + row.height - 20);
+  const [wasOld, wasNew] = [places(old), places(unit(boxes, 'rtl/checkbox-group'))], far = settleRtl(boxes);
+  ok(far > 0 && places(old) !== wasOld && places(unit(boxes, 'rtl/checkbox-group')) === wasNew, `N a component that grew over one right-to-left set moves that one, and not the other (${far}, ${places(unit(boxes, 'rtl/checkbox-group')) === wasNew ? 'the other stayed' : 'both moved'})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
