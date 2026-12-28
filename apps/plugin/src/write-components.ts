@@ -204,6 +204,12 @@ export interface CompNode {
   primaryAxisAlignItems?: unknown;
   counterAxisAlignItems?: unknown;
   layoutWrap?: unknown;
+  /** #2934 — a grid: its columns, its rows (added by themselves, each with its own sizing) and how children fill it. */
+  gridColumnCount?: unknown;
+  gridAutoTracks?: unknown;
+  gridItemsPositioning?: unknown;
+  gridRowSizes?: { type: unknown }[];
+  layoutSizingVertical?: unknown;
   primaryAxisSizingMode?: unknown;
   counterAxisSizingMode?: unknown;
   /** #1343a/#1345 — the auto-layout minimum width. Written only where the plan carries it (`select`'s
@@ -1699,7 +1705,9 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
     // as "applicable only on auto-layout frames". Gated on the plan's `layoutMode` rather than a live
     // read for the reason in the header — and when there is no auto-layout there is no gap and no
     // padding to see, so this is an inapplicable property rather than an unclaimed one.
-    if (n?.layoutMode) {
+    // A grid (#2934) has a gap each way, both bound, and no border: only its padding is left to claim.
+    if (n?.layoutMode === 'GRID') for (const pad of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom'] as const) set(pad as keyof CompNode, 0);
+    else if (n?.layoutMode) {
       // A gap the plan writes as literal px (#6509's overlap) is claimed where the sides are, below.
       if (!('itemSpacing' in bound) && n.paddingPx?.itemSpacing === undefined) set('itemSpacing', 0);
       for (const pad of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom'] as const)
@@ -2695,6 +2703,15 @@ const writeComponentSet = async (
           if (n.placementHeight && node.height !== n.placementHeight) misses.push(`${n.name}.placementHeight -> DISCARDED (set ${n.placementHeight}, reads ${String(node.height)})`);
         }
         node.layoutMode = n.layoutMode;
+        // A GRID (#2934, `FigmaNodePlan.gridColumns`): its columns, then rows it adds by itself as cards are added, filled in
+        // order. It hugs down. Read back. Lockstep with the paste executor.
+        if (n.gridColumns) {
+          if (node.gridColumnCount !== n.gridColumns) node.gridColumnCount = n.gridColumns;
+          node.gridAutoTracks = 'ROWS';
+          node.gridItemsPositioning = 'ROW_AUTO_FLOW';
+          node.layoutSizingVertical = 'HUG';
+          if (node.gridColumnCount !== n.gridColumns) misses.push(`${n.name}.gridColumns -> DISCARDED (set ${n.gridColumns}, reads ${String(node.gridColumnCount)})`);
+        } else {
         node.primaryAxisAlignItems = n.primaryAxisAlignItems;
         node.counterAxisAlignItems = n.counterAxisAlignItems;
         // AN OLD GROWTH GOES FIRST (#1758), in place: Figma drops a hug written on an axis the layer still grows along, and
@@ -2702,9 +2719,10 @@ const writeComponentSet = async (
         if (ex && !n.layoutGrow && node.layoutGrow === 1) node.layoutGrow = 0;
         node.primaryAxisSizingMode = n.primaryAxisSizingMode;
         node.counterAxisSizingMode = n.counterAxisSizingMode;
+        }
         // A ROW THAT WRAPS (#3225, `FigmaNodePlan.layoutWrap`), after `layoutMode`: Figma wraps a horizontal frame only.
         // In place, a frame the plan no longer wraps is set back. Read back. Lockstep with the paste executor.
-        if (n.layoutWrap || node.layoutWrap === 'WRAP') {
+        if (!n.gridColumns && (n.layoutWrap || node.layoutWrap === 'WRAP')) {
           node.layoutWrap = n.layoutWrap ?? 'NO_WRAP';
           if (node.layoutWrap !== (n.layoutWrap ?? 'NO_WRAP')) misses.push(`${n.name}.layoutWrap -> DISCARDED (set ${n.layoutWrap ?? 'NO_WRAP'}, reads ${String(node.layoutWrap)})`);
         }
@@ -3090,6 +3108,8 @@ const writeComponentSet = async (
       if (c.layoutGrow) kid.layoutGrow = c.layoutGrow;
       // A FILLING NEST'S OWN MODE (#1751): the stretch above is only the supplier — an instance whose root
       // hugs goes on hugging until its own mode on that axis is FIXED. Lockstep with the paste executor.
+      // In a grid (#2934) the card's own width binding goes first: a bound width is a set one, and would not fill.
+      if (n.gridColumns && kid.type === 'INSTANCE') kid.setBoundVariable?.('width', null);
       if (c.instanceSizing) Object.assign(kid, c.instanceSizing);
       // THE HUGGING WRAP'S MAX WIDTH (#1762, `FigmaNodePlan.maxWidth`): the text hugs and wraps at this width,
       // so the sibling after it sits after the last word. Applied here, after the append, because Figma takes a
@@ -3128,6 +3148,13 @@ const writeComponentSet = async (
     // A fresh frame's offered children stay its in-place parent's to remove: one that did not fit is removed there.
     // Nor is one Prism3 never read, or one somebody changed since (#5890).
     if (ex) for (const k of pool) if (!paired.has(k) && (!during?.knows(ex) || during.mayDrop(k, at$(layerPart(k))))) k.remove?.();
+    // EVERY ROW OF A GRID HUGS (#2934), set once the children are in, since the rows exist only then. A row left as Figma makes
+    // it lets the next row's cards overlap its own. Read back. Lockstep with the paste executor.
+    if (n.gridColumns && !(ex && during?.theirs(ex))) {
+      for (const r of (node.gridRowSizes ?? []) as { type: unknown }[]) r.type = 'HUG';
+      if (ex) during?.wrote(ex);
+      if (!((node.gridRowSizes ?? []) as { type: unknown }[]).every((r) => r.type === 'HUG')) misses.push(`${n.name}.gridRowSizes -> DISCARDED (a row that does not hug lets the next one overlap it)`);
+    }
     // #5890: every pass below places children built above, with waits since. One somebody changed meanwhile stays where they put it.
     if (ex && during) {
       for (const kid of byPart.values()) if (during.theirs(kid)) held.add(kid);

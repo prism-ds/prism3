@@ -947,6 +947,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
    *  node's `textAutoResize` (HEIGHT / NONE hold the width)? */
   const fixedOnX = (n: Node): boolean => {
     if (n.type === 'TEXT') return n.textAutoResize === 'HEIGHT' || n.textAutoResize === 'NONE';
+    if (n.layoutSizingHorizontal === 'FILL') return true;   // a grid, or a card in one (#2934)
     const lm = n.type === 'INSTANCE' ? (n._main as Node | undefined)?.layoutMode : n.layoutMode;
     return (lm === 'VERTICAL' ? n.counterAxisSizingMode : n.primaryAxisSizingMode) === 'FIXED';
   };
@@ -955,6 +956,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
   const fillsX = (n: Node): boolean => {
     const p = n.parent as Node | null;
     if (!opts.layoutModel || !p || !p.layoutMode || n.layoutPositioning === 'ABSOLUTE' || !fixedOnX(n)) return false;
+    if (p.layoutMode === 'GRID') return n.layoutSizingHorizontal === 'FILL';
     return p.layoutMode === 'VERTICAL' ? n.layoutAlign === 'STRETCH' : n.layoutGrow === 1;
   };
   const innerX = (p: Node): number => (p.width as number) - padX(p) - strokeX(p);
@@ -989,6 +991,15 @@ export const makeShim = (opts: ShimOpts = {}) => {
     const p = n.parent as Node;
     return ((p.height as number) || 0) - padY(p) - strokeY(p);
   };
+  // ── A GRID (#2934), as measured in Figma on that issue: equal columns, children in order, rows added by themselves. A row
+  // that hugs is as tall as its tallest card; one that does not gives its cards no height, so the next row overlaps them.
+  const gridGap = (p: Node, k: 'gridColumnGap' | 'gridRowGap'): number => (p.boundVariables as Record<string, { value?: number }>)[k]?.value ?? (typeof p[k] === 'number' ? p[k] as number : 0);
+  const gridColumn = (p: Node): number => Math.max(0, (innerX(p) - ((p.gridColumnCount as number) - 1) * gridGap(p, 'gridColumnGap')) / (p.gridColumnCount as number));
+  const gridRows = (p: Node): number[] => {
+    const kids = flowOf(p), cols = p.gridColumnCount as number;
+    return (p.gridRowSizes as { type: string }[]).map((r, i) => (r.type === 'HUG' ? Math.max(0, ...kids.slice(i * cols, (i + 1) * cols).map((c) => (c.height as number) || 0)) : 0));
+  };
+  const gridTop = (p: Node, row: number): number => gridRows(p).slice(0, row).reduce((a, h) => a + h + gridGap(p, 'gridRowGap'), 0);
   const gapOf = (p: Node): number => (p.boundVariables as Record<string, { value?: number }>).itemSpacing?.value ?? (typeof p.itemSpacing === 'number' ? p.itemSpacing : 0);
   /** A node's own width FLOOR — a literal `minWidth`, or one bound to a variable. An INSTANCE that sets none keeps
    *  its main's, as on the host, where an instance inherits every property it does not override (Q152.3: a row's
@@ -1009,6 +1020,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
     if (!fillsX(n)) return undefined;
     const p = n.parent as Node;
     if (p.layoutMode === 'VERTICAL') return Math.max(0, innerX(p));
+    if (p.layoutMode === 'GRID') return gridColumn(p);
     // ALONG A ROW the growers share what the rest of the row leaves. In a FIXED row (its own mode, or an
     // instance's main laid out at the instance's width) that can be LESS than their content — a row too
     // narrow shrinks them, which is how a long message comes to wrap. A HUGGING row is at least as wide as
@@ -1219,6 +1231,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (node._absolute && p && typeof node._fromRight === 'number') return ((p.width as number) || 0) - ((node.width as number) || 0) - node._fromRight;
         if (node._absolute && p && typeof node._fromMidX === 'number') return placed(node, 'X', (((p.width as number) || 0) - ((node.width as number) || 0)) / 2 + node._fromMidX);
         if (node._absolute || !p || !p.layoutMode) return node._x as number;
+        if (p.layoutMode === 'GRID') return (flowOf(p).indexOf(node) % (p.gridColumnCount as number)) * (gridColumn(p) + gridGap(p, 'gridColumnGap'));
         const bv = p.boundVariables as Record<string, { value?: number }>;
         const gap = gapOf(p);
         // A LITERAL padding (#1667's reserve beside a pinned icon) counts when the side is not bound.
@@ -1257,6 +1270,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (node._absolute && p && typeof node._fromBottom === 'number') return ((p.height as number) || 0) - ((node.height as number) || 0) - node._fromBottom;
         if (node._absolute && p && typeof node._fromMidY === 'number') return placed(node, 'Y', (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + node._fromMidY);
         if (node._absolute || !p || !p.layoutMode) return node._y as number;
+        if (p.layoutMode === 'GRID') return gridTop(p, Math.floor(flowOf(p).indexOf(node) / (p.gridColumnCount as number)));
         // A LITERAL top padding counts where no variable is bound (#3360: the first-line pair writes a number).
         // The top border counts where it is in layout (#4599), and a centered child moves by half the difference of the
         // two borders, which is zero wherever they match.
@@ -1303,7 +1317,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         const flow = shown;
         // Max, not sum: the row is HORIZONTAL, so the cross axis hugs the tallest child. A COLUMN (under
         // `layoutModel`) stacks its children, so its main axis is their sum plus the gaps between them.
-        const content = opts.layoutModel && node.layoutMode === 'VERTICAL'
+        const content = node.layoutMode === 'GRID' ? Math.max(0, gridTop(node, gridRows(node).length) - gridGap(node, 'gridRowGap')) : opts.layoutModel && node.layoutMode === 'VERTICAL'
           ? flow.reduce((a, c) => a + ((c.height as number) || 0), 0) + Math.max(0, flow.length - 1) * gapOf(node)
           // …a child stretched across this row's height counts at its own content height (`stretchFloorsHug`).
           : flow.reduce((a, c) => Math.max(a, (stretchesY(c) ? contentHeight(c) : (c.height as number)) || 0), 0);
@@ -1545,6 +1559,25 @@ export const makeShim = (opts: ShimOpts = {}) => {
             throw new Error('in set_strokesIncludedInLayout: The strokesIncludedInLayout property is only available on auto-layout frames');
           node._strokesInLayout = v;
         },
+      });
+    }
+    // A GRID'S FIELDS (#2934), refused where the host refuses them: off a grid, and on a native slot, which can't be one. Rows
+    // come with the cards; the first is `FLEX`, as the host makes it, and a new one takes the last row's sizing.
+    if (type === 'FRAME') {
+      let mode: unknown = node.layoutMode, cols = 1, tracks = 'NONE', flow = 'MANUAL';
+      const rows: { type: string }[] = [];
+      const field = (k: string, get: () => unknown, set?: (v: never) => void): void => {
+        Object.defineProperty(node, k, { configurable: true, enumerable: k === 'layoutMode', get: () => (k === 'layoutMode' || mode === 'GRID' ? get() : undefined),
+          set: (v: never) => { if (k !== 'layoutMode' && mode !== 'GRID') throw new Error(`in set_${k}: only available on grid frames`); set?.(v); } });
+      };
+      field('layoutMode', () => mode, (v: unknown) => { if (v === 'GRID' && node.type === 'SLOT') throw new Error('in set_layoutMode: GRID layoutMode cannot be applied to Slot frames'); mode = v; });
+      field('gridColumnCount', () => cols, (v: number) => { cols = v; });
+      field('gridAutoTracks', () => tracks, (v: string) => { tracks = v; });
+      field('gridItemsPositioning', () => flow, (v: string) => { flow = v; });
+      field('gridRowSizes', () => {
+        const want = tracks === 'ROWS' ? Math.max(1, Math.ceil(flowOf(node).length / cols)) : 1;
+        while (rows.length < want) rows.push({ type: rows.at(-1)?.type ?? 'FLEX' });
+        return rows.slice(0, want);
       });
     }
     // #1009 / #1302 — `textAlignVertical` THROWS on every non-TEXT node, as Figma does. Without the throw
@@ -2073,6 +2106,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
                   const w = fillWidth(inst), h = boundPx('height');
                   if (h !== undefined) return h;
                   if (w === undefined) return main.height;
+                  const held = main._targetAspectRatio as { x: number; y: number } | undefined;
+                  if (held) return (w * held.y) / held.x;   // a locked main keeps its shape (#1316)
                   main._forcedWidth = w;
                   try { return main.height; } finally { delete main._forcedWidth; }
                 },

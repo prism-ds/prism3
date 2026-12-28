@@ -274,6 +274,22 @@ export const FIELDS: Record<string, FieldCheck> = {
     },
   },
   layoutMode: { check: (p, n) => (n.layoutMode === p ? null : str(n.layoutMode)) },
+  // #2934 — a grid's columns, and with them what a grid needs to hold together: it hugs down, adds its own rows, and every row
+  // hugs, or the cards of the next row overlap it.
+  gridColumns: {
+    show: (p) => `gridColumns ${String(p)}`,
+    check: (p, n) => {
+      const rows = (n.gridRowSizes as { type?: unknown }[] | undefined) ?? [];
+      const off = [
+        ...(n.gridColumnCount === p ? [] : [`gridColumnCount ${str(n.gridColumnCount)}`]),
+        ...(n.gridAutoTracks === 'ROWS' ? [] : [`gridAutoTracks ${str(n.gridAutoTracks)}`]),
+        ...(n.gridItemsPositioning === 'ROW_AUTO_FLOW' ? [] : [`gridItemsPositioning ${str(n.gridItemsPositioning)}`]),
+        ...(n.layoutSizingVertical === 'HUG' ? [] : [`layoutSizingVertical ${str(n.layoutSizingVertical)}`]),
+        ...(rows.length && rows.every((r) => r.type === 'HUG') ? [] : [`rows ${rows.map((r) => str(r.type)).join('/') || 'none'}`]),
+      ];
+      return off.length ? off.join(', ') : null;
+    },
+  },
   primaryAxisAlignItems: { check: (p, n) => (n.primaryAxisAlignItems === p ? null : str(n.primaryAxisAlignItems)) },
   counterAxisAlignItems: { check: (p, n) => (n.counterAxisAlignItems === p ? null : str(n.counterAxisAlignItems)) },
   // #3225 — a row that wraps (`LayoutDef.wrap`), carried only where the plan states it.

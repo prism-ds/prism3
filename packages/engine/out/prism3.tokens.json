@@ -34126,6 +34126,23 @@
               }
             }
           }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.sm.gutter}",
+          "$description": "grid sm card gap — 16px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.grid.sm.gutter",
+              "px": 16,
+              "figma": {
+                "collection": "layout",
+                "mode": "sm",
+                "variable": "grid.card-gap"
+              }
+            }
+          }
         }
       },
       "md": {
@@ -34174,6 +34191,23 @@
                 "collection": "layout",
                 "mode": "md",
                 "variable": "grid.margin"
+              }
+            }
+          }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.md.gutter}",
+          "$description": "grid md card gap — 16px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.grid.md.gutter",
+              "px": 16,
+              "figma": {
+                "collection": "layout",
+                "mode": "md",
+                "variable": "grid.card-gap"
               }
             }
           }
@@ -34228,6 +34262,23 @@
               }
             }
           }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.lg.gutter}",
+          "$description": "grid lg card gap — 24px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.grid.lg.gutter",
+              "px": 24,
+              "figma": {
+                "collection": "layout",
+                "mode": "lg",
+                "variable": "grid.card-gap"
+              }
+            }
+          }
         }
       },
       "xl": {
@@ -34279,6 +34330,23 @@
               }
             }
           }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.xl.gutter}",
+          "$description": "grid xl card gap — 24px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.grid.xl.gutter",
+              "px": 24,
+              "figma": {
+                "collection": "layout",
+                "mode": "xl",
+                "variable": "grid.card-gap"
+              }
+            }
+          }
         }
       },
       "2xl": {
@@ -34327,6 +34395,23 @@
                 "collection": "layout",
                 "mode": "2xl",
                 "variable": "grid.margin"
+              }
+            }
+          }
+        },
+        "card-gap": {
+          "$type": "dimension",
+          "$value": "{pds3.grid.2xl.gutter}",
+          "$description": "grid 2xl card gap — 32px between the cards of a row (the gutter)",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "pds3.grid.2xl.gutter",
+              "px": 32,
+              "figma": {
+                "collection": "layout",
+                "mode": "2xl",
+                "variable": "grid.card-gap"
               }
             }
           }

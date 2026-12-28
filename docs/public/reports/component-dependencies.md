@@ -25,8 +25,9 @@ Generated from the component definitions and the emission by `packages/engine/em
 | field-label | card-number-field, checkbox-group, choice-tile-group, code-input, counter, number-input, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, number-input, password-field, radio-group, search-field, segmented-control, select, slider, text-field, textarea |
 | field-message | card-number-field, checkbox-group, choice-tile-group, code-input, counter, number-input, password-field, progress, radio-group, search-field, select, slider, text-field, textarea | card-number-field, checkbox-group, choice-tile-group, code-input, counter, number-input, password-field, progress, radio-group, search-field, select, slider, text-field, textarea |
 | flush-icon-button | banner, breadcrumb-item, counter, dialog, number-input, popover, toast | banner, breadcrumb-item, breadcrumbs, counter, dialog, number-input, popover, toast |
-| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, choice-tile, counter, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, dialog, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, number-input, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
-| link | banner, breadcrumb-item, breadcrumbs, step-item | banner, breadcrumb-item, breadcrumbs, step-item, steps |
+| focus-ring | _slider-thumb, accordion, button, button-destructive, button-neutral, checkbox-control, choice-tile, counter, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu-item, nav-item, pagination-item, radio-control, segmented-control-segment, sign-in-button, switch-control, tab-item, tag, toggle-button, toggle-icon-button, wallet-button | _slider-thumb, accordion, banner, breadcrumb-item, breadcrumbs, button, button-destructive, button-group, button-neutral, card-row, checkbox-control, checkbox-group, checkbox-row, choice-tile, choice-tile-group, counter, dialog, flush-icon-button, icon-button, icon-button-destructive, icon-button-neutral, link, menu, menu-group, menu-item, nav-item, number-input, page-nav, pagination, pagination-item, password-field, popover, radio-control, radio-group, radio-row, segmented-control, segmented-control-segment, sign-in-button, slider, step-item, steps, switch-control, switch-row, tab-item, tabs, tag, tag-group, toast, toggle-button, toggle-icon-button, wallet-button |
+| image | card-row | card-row |
+| link | banner, breadcrumb-item, breadcrumbs, card-row, step-item | banner, breadcrumb-item, breadcrumbs, card-row, step-item, steps |
 | list-item | list | list |
 | menu-item | menu, menu-group | menu, menu-group |
 | nav-item | page-nav | page-nav |
@@ -35,7 +36,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | radio-control | choice-tile, radio-row | choice-tile, choice-tile-group, radio-group, radio-row |
 | radio-row | radio-group | radio-group |
 | segmented-control-segment | segmented-control | segmented-control |
-| skeleton | image | image |
+| skeleton | image | card-row, image |
 | spinner | button, button-destructive, button-neutral, icon-button, icon-button-destructive, icon-button-neutral | banner, button, button-destructive, button-group, button-neutral, dialog, icon-button, icon-button-destructive, icon-button-neutral, password-field, popover, toast |
 | step-item | steps | steps |
 | switch-control | switch-row | switch-row |
@@ -64,6 +65,7 @@ A component not in this table is nested by nothing; a change to it reaches only 
 | button-group | 2 | button | button, focus-ring, spinner |
 | button-neutral | 1 | focus-ring, spinner | focus-ring, spinner |
 | card-number-field | 1 | field-label, field-message | field-label, field-message |
+| card-row | 2 | image, link | focus-ring, image, link, skeleton |
 | checkbox-control | 1 | focus-ring | focus-ring |
 | checkbox-group | 3 | checkbox-row, field-label, field-message | checkbox-control, checkbox-row, field-label, field-message, focus-ring |
 | checkbox-row | 2 | checkbox-control | checkbox-control, focus-ring |
@@ -166,6 +168,10 @@ Depth is 0 for a component that nests nothing, and one more than its deepest chi
 | button-neutral | spinner | overlay | spinner | swap | — | — | — |
 | card-number-field | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=regular, state=rest | size | emphasis, weight |
 | card-number-field | message | nest | field-message | nest-fixed | status=default | status | — |
+| card-row | firstCard | nest | image | nest-fixed | ratio=4:3, status=empty | — | — |
+| card-row | secondCard | nest | image | nest-fixed | ratio=4:3, status=empty | — | — |
+| card-row | thirdCard | nest | image | nest-fixed | ratio=4:3, status=empty | — | — |
+| card-row | viewAll | nest | link | nest-fixed | style=inline, weight=default, size=medium, surface=default, tone=interactive, state=rest | — | — |
 | checkbox-control | focusRing | absolute | focus-ring | nest-fixed | surface=default | — | — |
 | checkbox-group | label | nest | field-label | nest-exposed | size=medium, emphasis=primary, weight=bold, state=rest | size | emphasis, weight |
 | checkbox-group | message | nest | field-message | nest-fixed | status=error | status | — |

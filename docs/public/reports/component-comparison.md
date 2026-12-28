@@ -10,7 +10,7 @@ Peers come from three groupings, each derived from the definitions:
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [component-comparison.json](component-comparison.json). All reports: [index](index.md).
 
-## Findings (150)
+## Findings (152)
 
 ### axis values
 
@@ -21,6 +21,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **axis indicator** — the indicator axis takes 2 value sets — [chevron, plus-minus] in _accordion-indicator, accordion; [checkbox, radio] in choice-tile
 - **axis inset** — the inset axis takes 2 value sets — [default, flush] in button, button-destructive, button-neutral; [inset, middle-inset, none] in divider
 - **axis intent** — the intent axis takes 2 value sets — [default, destructive] in menu-item; [neutral, success] in toast
+- **axis layout** — the layout axis takes 2 value sets — [fill, inline, stacked] in button-group; [grid] in card-row
 - **axis orientation** — the orientation axis takes 2 value sets — [horizontal, vertical] in divider, nav-item, step-item, steps; [horizontal] in page-nav
 - **axis placement** — the placement axis takes 3 value sets — [bottom] in menu, popover; [bottom, center, end, full] in dialog; [bottom, end, start, top] in tooltip
 - **axis provider** — the provider axis takes 2 value sets — [apple, facebook, google] in sign-in-button; [apple-pay, google-pay, paypal, shop-pay] in wallet-button
@@ -42,6 +43,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **button-destructive** — button-destructive has the variant axis width and no prop of that name
 - **button-neutral** — button-neutral has the variant axis width and no prop of that name
 - **card-number-field** — card-number-field has the variant axes style and status and no props of those names
+- **card-row** — card-row has the variant axis layout and no prop of that name
 - **checkbox-control** — checkbox-control has the variant axes selection and status and no props of those names
 - **checkbox-group** — checkbox-group has the variant axis status and no prop of that name
 - **checkbox-row** — checkbox-row has the variant axis status and no prop of that name
@@ -79,7 +81,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **prop arrow** — arrow defaults differ over the same values — false in popover; true in tooltip
 - **prop decorative** — decorative defaults differ over the same values — false in avatar; true in divider
 - **prop dismissible** — dismissible defaults differ over the same values — false in banner; true in toast
-- **prop headingLevel** — headingLevel defaults differ over the same values — 2 in banner; 3 in accordion
+- **prop headingLevel** — headingLevel defaults differ over the same values — 2 in banner, card-row; 3 in accordion
 - **prop hideLabel** — hideLabel defaults differ over the same values — false in code-input, select; true in counter, search-field, slider
 - **prop label** — label defaults differ over the same values — Breadcrumb in breadcrumbs; Loading in spinner; Pagination in pagination
 - **prop max** — max defaults differ over the same values — 100 in progress, slider; 99 in badge
@@ -221,6 +223,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | button-group | form | — | — |
 | button-neutral | form | rest, hover, pressed, pending, focus-visible, disabled, inactive | rest, hover, pressed, pending, focus-visible, disabled |
 | card-number-field | form | rest, hover, pending, filled, focus-visible, focus-visible-filled, disabled, read-only, empty | rest, hover, filled, focus-visible, focus-visible-filled, disabled, read-only |
+| card-row | layout | — | — |
 | checkbox-control | form | rest, hover, pressed, focus-visible, disabled | rest, hover, pressed, focus-visible, disabled |
 | checkbox-group | form | — | — |
 | checkbox-row | form | rest, hover, pressed, focus-visible, disabled, read-only | — |
@@ -332,6 +335,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | kind | ancestor, current, overflow | breadcrumb-item |
 | labeled | false, true | divider, pagination-item |
 | layout | fill, inline, stacked | button-group |
+|  | grid | card-row |
 | offset | control, field | focus-ring |
 | orientation | horizontal, vertical | divider, nav-item, step-item, steps |
 |  | horizontal | page-nav |
@@ -480,6 +484,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | button | — | — |
 |  | button-destructive | — | — |
 |  | button-neutral | — | — |
+|  | card-row | — | — |
 |  | checkbox-control | — | — |
 |  | flush-icon-button | — | — |
 |  | icon-button | — | — |
@@ -516,6 +521,8 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | nav-item | — | — |
 |  | popover | — | — |
 |  | tooltip | — | — |
+| columns | card-row | 3 | 2, 3, 4 |
+|  | choice-tile-group | 3 | 1, 2, 3, 4 |
 | count | nav-item | — | — |
 |  | pagination | — | — |
 |  | tab-item | — | — |
@@ -605,6 +612,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | wallet-button | false | — |
 | headingLevel | accordion | 3 | 2, 3, 4, 5, 6 |
 |  | banner | 2 | 2, 3, 4, 5, 6 |
+|  | card-row | 2 | 2, 3, 4, 5, 6 |
 | height | image | — | — |
 |  | skeleton | — | — |
 | helpText | card-number-field | — | — |
@@ -699,6 +707,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | textarea | false | — |
 | items | breadcrumbs | — | — |
 |  | button-group | — | — |
+|  | card-row | — | — |
 |  | checkbox-group | — | — |
 |  | choice-tile-group | — | — |
 |  | list | — | — |
@@ -1012,6 +1021,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | title | default | default, inverse |
 | title | accordion | — | — |
 |  | banner | — | — |
+|  | card-row | — | — |
 |  | dialog | — | — |
 |  | popover | — | — |
 |  | title | — | — |

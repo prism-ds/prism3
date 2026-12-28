@@ -466,6 +466,54 @@
       ]
     },
     {
+      "from": "card-row",
+      "to": "image",
+      "part": "firstCard",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "ratio": "4:3",
+        "status": "empty"
+      }
+    },
+    {
+      "from": "card-row",
+      "to": "image",
+      "part": "secondCard",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "ratio": "4:3",
+        "status": "empty"
+      }
+    },
+    {
+      "from": "card-row",
+      "to": "image",
+      "part": "thirdCard",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "ratio": "4:3",
+        "status": "empty"
+      }
+    },
+    {
+      "from": "card-row",
+      "to": "link",
+      "part": "viewAll",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "style": "inline",
+        "weight": "default",
+        "size": "medium",
+        "surface": "default",
+        "tone": "interactive",
+        "state": "rest"
+      }
+    },
+    {
       "from": "checkbox-control",
       "to": "focus-ring",
       "part": "focusRing",
@@ -2725,6 +2773,21 @@
       "affectedByChange": [],
       "inheritedBy": []
     },
+    "card-row": {
+      "nests": [
+        "image",
+        "link"
+      ],
+      "nestsTransitively": [
+        "focus-ring",
+        "image",
+        "link",
+        "skeleton"
+      ],
+      "nestedBy": [],
+      "affectedByChange": [],
+      "inheritedBy": []
+    },
     "checkbox-control": {
       "nests": [
         "focus-ring"
@@ -3035,6 +3098,7 @@
         "button-destructive",
         "button-group",
         "button-neutral",
+        "card-row",
         "checkbox-control",
         "checkbox-group",
         "checkbox-row",
@@ -3138,8 +3202,12 @@
       "nestsTransitively": [
         "skeleton"
       ],
-      "nestedBy": [],
-      "affectedByChange": [],
+      "nestedBy": [
+        "card-row"
+      ],
+      "affectedByChange": [
+        "card-row"
+      ],
       "inheritedBy": []
     },
     "link": {
@@ -3153,12 +3221,14 @@
         "banner",
         "breadcrumb-item",
         "breadcrumbs",
+        "card-row",
         "step-item"
       ],
       "affectedByChange": [
         "banner",
         "breadcrumb-item",
         "breadcrumbs",
+        "card-row",
         "step-item",
         "steps"
       ],
@@ -3497,6 +3567,7 @@
         "image"
       ],
       "affectedByChange": [
+        "card-row",
         "image"
       ],
       "inheritedBy": []
@@ -3794,6 +3865,7 @@
     "button-group": 2,
     "button-neutral": 1,
     "card-number-field": 1,
+    "card-row": 2,
     "checkbox-control": 1,
     "checkbox-group": 3,
     "checkbox-row": 2,
