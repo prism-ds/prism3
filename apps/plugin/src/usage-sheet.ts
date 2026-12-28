@@ -1,0 +1,293 @@
+/**
+ * A COMPONENT'S TWO USAGE SHEETS, DRAWN (#4488, Q4488.2 A): Overview and Guidance (`usage-plan.ts`), 2200 wide, side by side
+ * in one frame, from the shared Docs parts (`docs-parts.ts`), on the brand's own page color (Q4488.5 A).
+ *
+ *   usage ─┬ Overview ── header, body ─┬ notes       the narrow column, a Text part for each
+ *          │                           └ sections    heading, stages of examples, rows
+ *          └ Guidance ── the same
+ *
+ * ONE FRAME HOLDS BOTH, and it has no fill of its own. It is what carries the set's tag, so everything that finds a set's
+ * usage, moves it, prints it or cleans it up has one layer to ask, as it had with one panel.
+ *
+ * WHAT A PIECE COSTS. A note, a heading, a row and a badge are one instance each, its words written in one `setProperties`.
+ * An example is a real instance of the set's own variant, placed and not swapped in, so it can't show another component
+ * (#4900), at the width the variant has. Nothing here is a grid, and no layer is sized twice.
+ *
+ * PINNED BEFORE IT IS FILLED: a stage takes its mode before the examples go on it, as a sheet's marks do (#6685).
+ *
+ * WHERE A PART CAN'T BE USED (a font this computer lacks), its words are drawn as plain texts in the same place, and the
+ * font is named. No word is left out for a font.
+ *
+ * It places nothing: the caller puts the frame on the page (`drawUsage` returns it), then asks for the numbered markers
+ * (`mark`), which need the host's layout.
+ */
+import { SECTION_W, SHEET_PAD, badgePart, ensureDocsParts, followWidth, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
+import { CODE_STYLE, TOOL_MONO, variantValues } from './doc-block';
+import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
+import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen } from './part-markers';
+import { byTail } from './brand-type';
+import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageStage } from './usage-plan';
+import { contrast, formatRatio, type RGB } from '@prism3/engine';
+
+/** The narrow column, and a sheet with it: the approved drawing's 2200. */
+export const NOTES_W = 400;
+export const USAGE_SHEET_W = SECTION_W + NOTES_W + 3 * SHEET_PAD;
+/** Between the two sheets, as between two style guide sheets. */
+export const USAGE_GAP = 200;
+/** Between the Do list and the Don't list. */
+const TWO_GAP = 24;
+const STAGE_GAP = 16;
+
+/** A mode of the file's colors, for a stage to be pinned to. */
+export interface UsageMode { collection: unknown; modeId: string }
+export interface UsageContext {
+  modes: ReadonlyMap<string, UsageMode>;
+  /** The sets the rows link to, by def id. */
+  links: Readonly<Record<string, string>>;
+  /** The brand's name, or null in a file with none. */
+  brand: string | null;
+  /** Hands the thread back, between sections. */
+  pause?: () => Promise<void>;
+}
+export interface UsageDrawing {
+  /** The frame that holds the sheets, where the host put it. */
+  frame: PNode;
+  /** What could not be drawn or written, each once. */
+  misses: string[];
+  /** A mode whose example stays the default though it reads under the floor there (#5242). */
+  grounds: string[];
+  built: string[];
+  /** Draw the numbers on the anatomy, once the frame is where it stays. Returns how many parts have one. */
+  mark(): Promise<number>;
+}
+
+/** The set's variant for an example: the one with these values that is otherwise nearest the default, the set's first; none
+ *  where the set has no such value. */
+export const memberFor = (set: PNode, where: Readonly<Record<string, string>>): PNode | undefined => {
+  const all = set.children ?? [], base = variantValues(all[0]?.name);
+  let best: PNode | undefined, most = -1;
+  for (const m of all) {
+    const v = variantValues(m.name);
+    if (!Object.entries(where).every(([k, x]) => v[k] === x)) continue;
+    const same = Object.keys(base).filter((k) => v[k] === base[k]).length;
+    if (same > most) { best = m; most = same; }
+  }
+  return best;
+};
+/** An example's caption: a size says its height, and which one is the default. */
+const captionOf = (e: UsageExample, m: PNode): string => [e.caption, ...(e.size ? [String(Math.round(Number(m.height ?? 0)))] : []), ...(e.default ? ['default'] : [])].join(' · ');
+/** Every example a plan draws from `set`, by its place: the variant and its caption. What moves when the set's sizes do. */
+export const usageExamples = (set: PNode, plan: UsagePlan): string[] =>
+  plan.sheets.flatMap((s) => s.sections).flatMap((s) => (s.stages ?? []).flatMap((g) => g.examples.flatMap((e) => { const m = memberFor(set, e.where); return m ? [`${m.id} ${captionOf(e, m)}`] : []; })));
+
+type Placed = PartNode & { componentProperties?: Record<string, unknown>; setProperties?(p: Record<string, string>): void };
+type Face = Parameters<Kit['text']>[2];
+/** How a part's words look where the part itself can't be used. */
+const PLAIN: Record<string, readonly [Face, 'ink' | 'quiet']> = { Title: ['heading', 'ink'], Name: ['body', 'ink'], Label: ['badge', 'ink'] };
+
+/** Draw the plan's sheets. `made` lists every layer made here that isn't in the frame yet, for the caller to take back
+ *  if the host refuses partway (`wholeDraw`). */
+export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPartsPage, set: PNode, plan: UsagePlan, ctx: UsageContext, made: PNode[] = []): Promise<UsageDrawing> => {
+  const misses: string[] = [], grounds: string[] = [], W = USAGE_WORDS;
+  const miss = (m: string): void => { if (!misses.includes(m)) misses.push(m); };
+  const got = await ensureDocsParts(api, partsPage, [headerPart, sectionPart, stagePart, rowPart, badgePart, textPart]);
+  got.misses.forEach(miss);
+  made.length = 0;   // the shared parts are the file's from here on
+  const k = await kitOf(api, partsPage, miss);
+  const vars = (api.variables ? await api.variables.getLocalVariablesAsync() : []) as readonly PanelVariable[];
+
+  // THE PARTS, each ready only where every font in it loads: a word can't be written into one otherwise.
+  const plainRow = got.parts.row?.children?.find((v) => v.name === 'Type=plain');
+  const ready = new Set<PartNode>();
+  const badge = (type: 'do' | 'dont'): PartNode | undefined => got.parts.badge?.children?.find((v) => v.name === `Type=${type}`);
+  const fonts = new Map<string, Promise<boolean>>();
+  const loads = (f: { family: string; style: string }): Promise<boolean> => { const key = `${f.family} ${f.style}`; if (!fonts.has(key)) fonts.set(key, api.loadFontAsync(f).then(() => true, () => { miss(key); return false; })); return fonts.get(key)!; };
+  for (const part of [got.parts.header, got.parts.section, got.parts.text, plainRow, badge('do'), badge('dont')]) {
+    if (!part?.createInstance) continue;
+    let all = true;
+    for (const t of part.findAll?.((n) => n.type === 'TEXT') ?? []) all = (typeof t.fontName === 'object' && await loads(t.fontName as { family: string; style: string })) && all;
+    if (all) ready.add(part);
+  }
+  for (const part of [got.parts.header, got.parts.text]) if (part && ready.has(part)) followWidth(part);
+
+  const add = (into: PartNode, n: PartNode): PartNode => { into.appendChild?.(n); return n; };
+  /** An instance of a part in `into`, `width` wide, its words set by name; or the same words as plain texts. */
+  const place = async (part: PartNode | undefined, into: PartNode, say: Record<string, string>, width: number, name: DocsPart): Promise<PartNode> => {
+    const i = part && ready.has(part) ? part.createInstance!() as Placed : undefined;
+    if (i) {
+      made.push(i as unknown as PNode);
+      add(into, i);
+      if (Math.abs(Number(i.width ?? width) - width) > 0.5) i.layoutSizingHorizontal = 'FILL';
+      const own = Object.keys(i.componentProperties ?? {}), props: Record<string, string> = {};
+      for (const [word, text] of Object.entries(say)) { const key = own.find((x) => x.replace(/#[^#]*$/, '') === word); if (key) props[key] = text; else miss(`${part!.name} has no ${word}`); }
+      i.setProperties?.(props);
+      return i;
+    }
+    const f = k.frame(name === 'row' ? 'Row' : 'Words', 'VERTICAL', { itemSpacing: 4, padding: { t: 12, r: 0, b: 12, l: 0 } });
+    add(into, f);
+    k.wide(f, width);
+    for (const [word, text] of Object.entries(say)) if (text.trim() && !/^(Path|Here|Brand|Tab \d+ name)$/.test(word)) k.wide(add(f, await k.text(word, text, ...(name === 'header' && word === 'Title' ? ['title', 'ink'] as const : PLAIN[word] ?? ['body', 'quiet'] as const))), width);
+    return f;
+  };
+  const textIn = (n: PartNode, name: string): PNode | undefined => find(n as unknown as PNode, name);
+
+  /** How a code span is drawn, asked for once, at the first one: the file's code style, else the tool's own mono (#3552 Q-UG2 A, #4806). */
+  type Code = { style: string } | { font: { family: string; style: string } };
+  let code: Promise<Code | null> | undefined;
+  const codeOf = async (): Promise<Code | null> => {
+    const s = byTail(((await api.getLocalTextStylesAsync?.()) ?? []) as readonly { id: string; name: string; fontName?: { family: string; style: string } }[], CODE_STYLE);
+    if (s) return !s.fontName || await loads(s.fontName) ? { style: s.id } : null;
+    for (const font of TOOL_MONO) try { await api.loadFontAsync(font); return { font }; } catch { /* the next face */ }
+    miss(`no monospace face (${TOOL_MONO.map((f) => f.family).join(', ')}), so code is drawn as plain text`);
+    return null;
+  };
+  /** The spans of a text just written: code in its style, and names as links. `runs` and `links` are places in the written words. */
+  const dress = async (t: PNode | undefined, runs: readonly [number, number][], links: readonly { at: number; to: number; id: string }[] = [], bullets = false): Promise<void> => {
+    if (!t) return;
+    if (runs.length) {
+      const c = await (code ??= codeOf());
+      if (c) for (const [a, b] of runs) try { if ('style' in c) await t.setRangeTextStyleIdAsync?.(a, b, c.style); else t.setRangeFontName?.(a, b, c.font); } catch { miss('code is drawn as plain text'); }
+    }
+    try {
+      for (const l of links) { t.setRangeHyperlink?.(l.at, l.to, { type: 'NODE', value: l.id }); t.setRangeTextDecoration?.(l.at, l.to, 'UNDERLINE'); }
+      if (bullets) t.setRangeListOptions?.(0, String(t.characters).length, { type: 'UNORDERED' });
+    } catch { miss('some links or bullets are not set'); }
+  };
+  const linkTo = (def: string | undefined): string | undefined => (def ? ctx.links[def] : undefined);
+
+  const row = async (into: PartNode, r: UsageRow): Promise<void> => {
+    const name = codeRuns(r.name), links: { at: number; to: number; id: string }[] = [], runs: [number, number][] = [];
+    let text = '';
+    for (const [i, part] of (r.links ? r.links.map((l) => ({ ...codeRuns(l.name), id: linkTo(l.def) })) : [{ ...codeRuns(r.text ?? ''), id: undefined }]).entries()) {
+      if (i) text += ' · ';
+      runs.push(...part.runs.map(([a, b]): [number, number] => [a + text.length, b + text.length]));
+      if (part.id) links.push({ at: text.length, to: text.length + part.text.length, id: part.id });
+      text += part.text;
+    }
+    // A part with no caption keeps its row, and its value is then a space: the part's own sample word never shows.
+    const n = await place(plainRow, into, { Name: name.text, 'Value 1': text || ' ' }, SECTION_W, 'row'), own = linkTo(r.def);
+    if (runs.length || links.length) await dress(textIn(n, 'Value 1'), runs, links);
+    if (own || name.runs.length) await dress(textIn(n, 'Name'), name.runs, own ? [{ at: 0, to: name.text.length, id: own }] : []);
+  };
+
+  const ground = (mode: string): RGB | null => { const m = ctx.modes.get(mode); return m ? groundIn(vars, 'color/foreground/primary', m.modeId) : null; };
+  const stage = (into: PartNode, inverse: boolean): PartNode => {
+    const v = got.parts.stage?.children?.find((c) => c.name === `Surface=${inverse ? 'inverse' : 'default'}`)?.createInstance?.() as PartNode & { detachInstance?(): PartNode } | undefined;
+    if (v) made.push(v as unknown as PNode);
+    // A layer can't go in an instance, so the stage is the part's copy, detached.
+    const s = v?.detachInstance?.() ?? k.wide(k.rounded(k.frame('Stage', 'HORIZONTAL', { itemSpacing: 48, padding: { t: 56, r: 40, b: 56, l: 40 } })), SECTION_W);
+    if (v) made.push(s as unknown as PNode);
+    s.name = 'Stage';
+    return add(into, s);
+  };
+  /** One example and its caption. `room`: in a frame of its own, whose padding the numbers' gutters grow (`drawMarkers`). */
+  const example = async (into: PartNode, m: PNode, caption: string, ink: 'quiet' | 'inverseQuiet', room = false): Promise<{ spec: PNode; frame: PartNode; stage: PartNode } | undefined> => {
+    const i = m.createInstance?.();
+    if (!i) { miss(`an example of ${plan.def}`); return undefined; }
+    made.push(i);
+    const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), stage = room ? k.frame('Numbered', 'VERTICAL') : f;
+    f.clipsContent = false;
+    stage.clipsContent = false;
+    add(into, f);
+    if (room) add(f, stage);
+    add(stage, i as unknown as PartNode);
+    if (caption) add(f, await k.text('Caption', caption, 'note', ink));
+    return { spec: i, frame: f, stage };
+  };
+  const drawStage = async (into: PartNode, g: UsageStage): Promise<void> => {
+    const found = g.examples.flatMap((e) => { const m = memberFor(set, e.where); return m ? [{ e, m }] : []; });
+    if (!found.length) return;
+    const s = stage(into, !!g.inverse), pin = g.mode ? ctx.modes.get(g.mode) : undefined, on = g.mode ? ground(g.mode) : null;
+    if (pin) s.setExplicitVariableModeForCollection?.(pin.collection, pin.modeId);
+    for (const { e, m } of found) {
+      // A provider's own colors don't follow the mode, so its example is the variant that reads on this ground (#5242).
+      const shown = on ? groundExample(set, m, on) : m, ink = shown ? null : fixedInk(m);
+      if (ink && on) grounds.push(`The ${g.mode} example of ${plan.def} is drawn at ${formatRatio(contrast(ink, on))} on its ground, under the ${NON_TEXT_FLOOR}:1 floor for a non-text mark; no member of its set clears it, so it shows the default`);
+      await example(s, shown ?? m, groundCaption(captionOf(e, m), m, shown ?? m), g.inverse ? 'inverseQuiet' : 'quiet');
+    }
+  };
+  /** The numbered examples: the default, then one more for each variant that shows a part the ones before it don't. */
+  const marked: MarkedSpecimen[] = [];
+  const drawAnatomy = async (into: PartNode, s: UsageSection): Promise<void> => {
+    const first = set.children?.[0], was = variantValues(first?.name);
+    const on = stage(into, false);
+    let left = [...s.marks ?? []];
+    for (const { member } of anatomyMembers(set, left)) {
+      const now = variantValues(member.name);
+      const x = await example(on, member, member === first ? '' : W.shown(Object.keys(now).filter((a) => now[a] !== was[a]).map((a) => `${a} ${words(now[a])}`).join(', ') || String(member.name)), 'quiet', true);
+      const here = x ? left.filter((m) => reveal(x.spec, m.path, () => undefined)) : [];
+      // One that held the parts and could not show them says nothing the first doesn't.
+      if (!here.length && member !== first) { x?.frame.remove?.(); continue; }
+      left = left.filter((m) => !here.includes(m));
+      if (x && here.length) marked.push({ spec: x.spec, stage: x.stage as unknown as PNode, marks: here });
+    }
+    for (const m of left) miss(`part ${m.n} (${m.part}) is shown by no member of ${plan.def}'s set`);
+  };
+  const doDont = async (into: PartNode, d: { do: string[]; dont: string[] }): Promise<void> => {
+    const two = add(into, k.frame('Do and Don’t', 'HORIZONTAL', { itemSpacing: TWO_GAP })), width = (SECTION_W - TWO_GAP) / 2, inner = width - 80;
+    k.wide(two, SECTION_W);
+    for (const [type, items] of [['do', d.do], ['dont', d.dont]] as const) {
+      if (!items.length) continue;
+      const col = k.paint(k.rounded(k.frame(type === 'do' ? 'Do' : 'Don’t', 'VERTICAL', { padding: { t: 32, r: 40, b: 32, l: 40 } })), 'stage');
+      add(two, col);
+      k.wide(col, width);
+      const b = badge(type), mark = b?.createInstance?.();
+      if (mark) { made.push(mark as unknown as PNode); add(col, mark); } else add(col, await k.text('Label', type === 'do' ? 'Do' : 'Don’t', 'badge', 'ink'));
+      for (const [i, item] of items.entries()) {
+        const { text, runs } = codeRuns(item), t = await k.text('Item', text, 'body', 'ink'), line = k.frame(`Item ${i + 1}`, 'VERTICAL', { padding: { t: 14, r: 0, b: 14, l: 0 } });
+        add(line, t); add(col, line);
+        k.wide(line, inner); k.wide(t, inner);
+        if (i < items.length - 1) k.ruled(line);
+        await dress(t as unknown as PNode, runs);
+      }
+      // As tall as the other one.
+      try { col.layoutSizingVertical = 'FILL'; } catch { /* each hugs its own */ }
+    }
+  };
+
+  const outer = k.frame(`${plan.title} usage`, 'HORIZONTAL', { itemSpacing: USAGE_GAP });
+  outer.clipsContent = false;
+  const tabs = plan.sheets.map((s) => W.sheets[s.id]);
+  for (const s of plan.sheets) {
+    const sheet = add(outer, k.frame(W.sheets[s.id], 'VERTICAL'));
+    k.wide(sheet, USAGE_SHEET_W);
+    k.paint(sheet, 'page');
+    const header = await place(got.parts.header, sheet, { Path: `${ctx.brand ? `${ctx.brand} / ` : ''}Components /`, Here: plan.title, Brand: ctx.brand || ' ', Title: plan.title, Description: codeRuns(plan.lede).text, ...Object.fromEntries(tabs.map((t, i) => [`Tab ${i + 1} name`, t])) }, USAGE_SHEET_W, 'header');
+    // The tabs name the sheets there are, and this one has the dot.
+    for (const t of header.findAll?.((n) => /^Tab \d+$/.test(String(n.name))) ?? []) {
+      const i = Number(String(t.name).slice(4)) - 1, here = plan.sheets[i] === s;
+      if (i >= tabs.length) { t.visible = false; continue; }
+      if (here) for (const n of t.children ?? []) if (n.type === 'TEXT') k.paint(n, 'ink'); else n.visible = true;
+    }
+    const body = add(sheet, k.frame('Body', 'HORIZONTAL', { itemSpacing: SHEET_PAD, padding: { t: SHEET_PAD, r: SHEET_PAD, b: SHEET_PAD, l: SHEET_PAD } }));
+    k.wide(body, USAGE_SHEET_W);
+    const notes = add(body, k.frame('Notes', 'VERTICAL', { itemSpacing: 40 })), main = add(body, k.frame('Sections', 'VERTICAL', { itemSpacing: SHEET_PAD }));
+    k.wide(notes, NOTES_W); k.wide(main, SECTION_W);
+    for (const n of s.notes) {
+      const lines = n.text.map(codeRuns), runs: [number, number][] = [];
+      let at = 0;
+      for (const l of lines) { runs.push(...l.runs.map(([a, b]): [number, number] => [a + at, b + at])); at += l.text.length + 1; }
+      const i = await place(got.parts.text, notes, { Title: n.title, Description: lines.map((l) => l.text).join('\n') }, NOTES_W, 'text');
+      if (runs.length || n.list) await dress(textIn(i, 'Description'), runs, [], n.list);
+    }
+    for (const x of s.sections) {
+      const sec = add(main, k.frame(x.title, 'VERTICAL')), line = codeRuns(x.line);
+      k.wide(sec, SECTION_W);
+      const h = await place(got.parts.section, sec, { Title: x.title, Description: line.text }, SECTION_W, 'section');
+      if (line.runs.length) await dress(textIn(h, 'Description'), line.runs);
+      if (x.stages?.length || x.marks?.length) {
+        const stages = add(sec, k.frame('Stages', 'VERTICAL', { itemSpacing: STAGE_GAP }));
+        k.wide(stages, SECTION_W);
+        if (x.marks?.length) await drawAnatomy(stages, x);
+        for (const g of x.stages ?? []) await drawStage(stages, g);
+        // Every size or state its set lacks: no empty section, unless it has rows.
+        if (!stages.children?.length) { stages.remove?.(); if (!x.rows.length) { sec.remove?.(); continue; } }
+      }
+      if (x.doDont) await doDont(sec, x.doDont);
+      for (const r of x.rows) await row(sec, r);
+      await ctx.pause?.();
+    }
+  }
+  const markers = partMarkers(api, misses);
+  return { frame: outer as unknown as PNode, misses, grounds, built: got.built, mark: () => markers.drawMarkers(marked, { into: (a) => a.stage! }) };
+};
