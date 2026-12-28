@@ -40911,6 +40911,8 @@ for (const how of ['finished', 'stopped after Theme', 'failed at Theme', 'finish
       else await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
       await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
       await pRest(page);
+      // #6788: the first press wrote Theme, so it starts unticked; the second writes it again because it is ticked here.
+      if ((await itemState(page, 'theme')) !== 'true') { await hooks.click(itemToggle(page, 'theme'), WAIT); await pRest(page); }
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
       await page.evaluate(() => { window.__run = []; });
       await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
