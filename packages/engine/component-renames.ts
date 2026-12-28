@@ -43,8 +43,9 @@ export type ComponentRename =
    *  can set (Dialog's width-only `size`), its members collapse onto shared coordinates once it goes. The member on
    *  `into` takes the coordinate in place, keeping its id; each member on another value of the axis MERGES into it: an
    *  update swaps every instance of it placed in the file onto the surviving member at the width it had, then removes
-   *  it, so the set keeps no deprecated member on the old axis and no two members on one coordinate. */
-  | { readonly def: string; readonly kind: 'merge'; readonly axis: string; readonly into: string; readonly issue: number }
+   *  it, so the set keeps no deprecated member on the old axis and no two members on one coordinate. `gone` lists those other
+   *  values (#5896): a record of an instance nested in another set may still name one. */
+  | { readonly def: string; readonly kind: 'merge'; readonly axis: string; readonly into: string; readonly gone: readonly string[]; readonly issue: number }
   /** Repeating rows behind Figma-only BOOLEAN properties replaced by one native SLOT property (#2649, owner decision
    *  Q307 A). `booleans` are the removed properties' panel names; `rows` are the old row layers, in their order in the
    *  member, as direct children of the layer that held them (`from`). An update moves each placed instance's VISIBLE
@@ -237,7 +238,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // #3392 A (owner, 2026-11-18): Dialog's `size` axis is no variant. It only set the centered panel's width, so the
   // `medium` members (the default, built at 560) take each coordinate in place, keeping their ids and every placed
   // instance, and the `small` and `large` members merge into them (see the `merge` kind).
-  { def: 'dialog', kind: 'merge', axis: 'size', into: 'medium', issue: 3392 },
+  { def: 'dialog', kind: 'merge', axis: 'size', into: 'medium', gone: ['small', 'large'], issue: 3392 },
   // #3554 (owner decisions 2026-11-11). Q-CC2 A: Code input's fourth rung is spelled `x-large`, hyphenated like every
   // other off-ladder rung (`x-small`), so a member built at `size=xlarge` lands on `size=x-large` and keeps its id. Q-CC6 A:
   // Slider's message toggle is `message`, as on every other field, so a placed slider keeps whether its message shows.
@@ -292,10 +293,10 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   // the twin cannot be declared: the twin's component already holds that name.
   ...(['minus-filled', 'plus-filled', 'plus-circle', 'plus-circle-filled', 'eye-filled', 'eye-off-filled'] as const)
     .map((value) => ({ def: 'icon', kind: 'drop', axis: 'name', value, issue: 5123 }) as const),
-  { def: 'link', kind: 'merge', axis: 'selection', into: 'unselected', issue: 4981 },
+  { def: 'link', kind: 'merge', axis: 'selection', into: 'unselected', gone: ['selected'], issue: 4981 },
   { def: 'page-nav-item', kind: 'def', to: 'nav-item', issue: 4981 },
-  { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
-  { def: 'page-nav', kind: 'merge', axis: 'size', into: 'medium', issue: 4981 },
+  { def: 'nav-item', kind: 'merge', axis: 'size', into: 'medium', gone: ['small'], issue: 4981 },
+  { def: 'page-nav', kind: 'merge', axis: 'size', into: 'medium', gone: ['small'], issue: 4981 },
   // #5094 — the re-point above kept each placed item's node and its current state, but not its label: PageNav.Item's
   // label was an override on its nested `link` instance's `label`, which the rebuilt member no longer holds. The update
   // carries each placed item's label into NavItem's own `label`. Anything else set on the nested link (its trailing
@@ -581,8 +582,8 @@ export const unaccounted = (before: AxesBaseline, after: AxesBaseline, ledger: r
       const axisMove = mine.find((r) => r.kind === 'axis' && r.from === axis) as { to: string } | undefined;
       const axisNow = axisMove ? axisMove.to : axis;
       if (!a.axes[axisNow]) {
-        if (!mine.some((r) => (r.kind === 'drop' && r.axis === axis && r.value === undefined) || (r.kind === 'merge' && r.axis === axis && values.includes(r.into))))
-          bad.push(`${def}: axis '${axis}' is gone — needs { kind: 'axis', from: '${axis}', to }, { kind: 'drop', axis: '${axis}' } or { kind: 'merge', axis: '${axis}', into }`);
+        if (!mine.some((r) => (r.kind === 'drop' && r.axis === axis && r.value === undefined) || (r.kind === 'merge' && r.axis === axis && values.includes(r.into) && values.every((v) => v === r.into || r.gone.includes(v)))))
+          bad.push(`${def}: axis '${axis}' is gone — needs { kind: 'axis', from: '${axis}', to }, { kind: 'drop', axis: '${axis}' } or { kind: 'merge', axis: '${axis}', into, gone } with every other value in 'gone'`);
         continue;
       }
       for (const v of values) {

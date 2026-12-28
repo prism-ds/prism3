@@ -23073,6 +23073,14 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // MUTATION: the held row keeps its line (`line: check`) → this arm, by name.
       ok(JSON.stringify(tg.subLines) === '["Prism3 update"]' && tg.repeated === 0 && /variants change/.test(tg.buttonLine ?? ''),
         `${where}: #5252 option D: Select's row says only why it is due (#5867), and no row says "Updated after Theme"; Button keeps its check line (${JSON.stringify([tg.subLines, tg.repeated, tg.buttonLine])})`);
+      // #5896: what its update changes beside it is said on this row too, since the run goes on to make it after Theme.
+      // MUTATION: the line kept off every blocked row (`!shown.blocked` alone) → this arm, by name.
+      const CHANGES = 'Its update changes 1 component moved out of a set ("my nav item").';
+      await postMsg(page, { type: 'update-check', previewHash: 'H-TB0', missing: [], refused: [], sets: [TB0[0], { ...TB0[1], rebuilds: CHANGES }] });
+      await page.waitForFunction(() => !!document.querySelector('[data-p3="update-group-after-theme"] [data-p3="update-set-rebuilds"]'), null, { timeout: 5000 }).catch(() => {});
+      const said = await page.evaluate(() => document.querySelector('[data-p3="update-group-after-theme"] [data-id="select"] [data-p3="update-set-rebuilds"]')?.textContent ?? null);
+      ok(said === CHANGES, `${where}: #5896 a set held for Theme still says what its update changes beside it (${JSON.stringify(said)})`);
+      await postMsg(page, { type: 'update-check', previewHash: 'H-TB0', missing: [], refused: [], sets: TB0 });
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-go"]'));
       await updatesClosed(page);

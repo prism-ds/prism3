@@ -610,7 +610,7 @@ for (const values of [['a'], ['a', 'b']]) {
   // An axis Prism3 took away still goes, by either kind of ledger entry, on a def's former name too.
   const w = await world(true);
   for (const m of w.set.children as Node[]) m.name = `${m.name}, extra=a`;
-  for (const [what, ledger] of [['drop', [{ def: 'tag', kind: 'drop', axis: 'extra', issue: 1 }]], ['merge', [{ def: 'tag', kind: 'merge', axis: 'extra', into: 'a', issue: 1 }]],
+  for (const [what, ledger] of [['drop', [{ def: 'tag', kind: 'drop', axis: 'extra', issue: 1 }]], ['merge', [{ def: 'tag', kind: 'merge', axis: 'extra', into: 'a', gone: [], issue: 1 }]],
     ['former def', [{ def: 'old-tag', kind: 'def', to: 'tag', issue: 1 }, { def: 'old-tag', kind: 'drop', axis: 'extra', issue: 1 }]]] as const) {
     const p = (await previewUpdate(w.host, [{ def: 'tag', plans }], undefined, ledger)).sets[0];
     ok(!p.blockers.length && p.renames.length === plans.length && p.renames.every((x) => !x.to.includes('extra')), `#5928 Prism3's axis removed (${what}): the variants are renamed without it (${p.blockers[0] ?? `${p.renames.length} renamed`})`);

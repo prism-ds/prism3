@@ -15,6 +15,7 @@
  *
  * NOTHING IS REMOVED. The old set stays, for files that use the library.
  */
+import { instancesInFile } from './live-instances';
 import { failureDetail } from './host-detail';
 
 type Prop = { type?: string; value?: unknown };
@@ -32,7 +33,7 @@ export const saidInstance = (i: PlacedNode): string => `placed instance "${Strin
 const differs = (a: number, b: number): boolean => Math.abs(a - b) > 0.5;
 
 const bare = (k: string): string => k.replace(/#[^#]*$/, '');
-const placedOf = async (m: OldMember): Promise<PlacedNode[]> => (await m.getInstancesAsync?.()) ?? [];
+const placedOf = (m: OldMember): Promise<PlacedNode[]> => instancesInFile(m);
 const nested = (i: PlacedNode): boolean => {
   for (let q = i.parent as PlacedNode | null | undefined; q; q = q.parent as PlacedNode | null | undefined) if (q.type === 'INSTANCE') return true;
   return false;

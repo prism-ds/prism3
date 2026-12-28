@@ -2120,7 +2120,9 @@ export const makeShim = (opts: ShimOpts = {}) => {
             // #4070 — and the property definitions Figma's live node holds: a variant's on its set (`parent`), a plain
             // component's on itself. Non-enumerable, so the descriptor still serializes as before.
             const defsOn = (o: object, holder: Node | null | undefined): object => Object.defineProperty(o, 'componentPropertyDefinitions', { enumerable: false, get: () => holder?.componentPropertyDefinitions });
-            Object.defineProperty(mainNow, 'parent', { enumerable: true, get: () => (ownerNode && ownerNode.type === 'COMPONENT_SET' ? defsOn({ name: String(ownerNode.name), type: owner.type }, ownerNode) : { ...owner }) });
+            // #5896 — and its way up, as Figma's live node has it: the set's variants, the page, the file.
+            const above = (o: object, node: Node | null | undefined): object => Object.defineProperties(o, { children: { enumerable: false, get: () => node?.children }, parent: { enumerable: false, get: () => node?.parent ?? (node?.type === 'DOCUMENT' ? null : shim.root) } });
+            Object.defineProperty(mainNow, 'parent', { enumerable: true, get: () => (ownerNode && ownerNode.type === 'COMPONENT_SET' ? above(defsOn({ name: String(ownerNode.name), type: owner.type }, ownerNode), ownerNode) : above({ ...owner }, ownerNode)) });
             if (main && !(ownerNode && ownerNode.type === 'COMPONENT_SET')) defsOn(mainNow, main);
             Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: mainNow });
             // …and the call the host offers for it under `documentAccess: dynamic-page`, which the paste reads (#5510).
@@ -2657,7 +2659,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         for (const n of kidNames)
           for (const kv of n.split(', ')) {
             const [k, v] = kv.split('=');
-            const d = (out[k] ??= { type: 'VARIANT', variantOptions: [] });
+            const d = (out[k] ??= { type: 'VARIANT', defaultValue: v, variantOptions: [] });
             if (!d.variantOptions!.includes(v)) d.variantOptions!.push(v);
           }
         return Object.assign(out, defs);
@@ -2868,6 +2870,7 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
   // methods it installs are not fields; nor is `boundVariables`, which the view below records as it is written.
   const NOT_FIELDS = new Set(['parent', 'children', 'findAll', 'findOne', 'mainComponent', 'componentProperties', 'setProperties', 'id', 'key', 'type', 'boundVariables']);
   const over = new Set<string>();
+  const inside = new Map<string, Record<string, unknown> & { id: string; fields: string[] }>();
   const mainOf = (t: Node): Node | undefined => {
     const m = t.mainComponent as { name?: string; parent?: { name?: string; type?: string } } | undefined;
     if (!m?.parent || m.parent.type !== 'COMPONENT_SET') return undefined;
@@ -2902,8 +2905,11 @@ export const figmaInstances = (page: Page) => (raw: Node): Node => {
         const inner = [...((t._innerTexts as Map<unknown, Node> | undefined) ?? [])].filter(([m, x]) => ('_ink' in x || '_shown' in x) && (!live || texts.has(m)));
         // #2781: and an instance inside whose own properties were set here (`nestedItems`).
         const nested = ((t.children as Node[] | undefined) ?? []).filter((c) => c.type === 'INSTANCE' && c._setHere);
-        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] }))];
+        return [...(over.size ? [{ id: t.id, overriddenFields: [...over] }] : []), ...nested.map((c) => ({ id: c.id, overriddenFields: ['componentProperties'] })), ...inner.map(([, x]) => ({ id: x.id, overriddenFields: [...('_ink' in x ? ['fills', 'boundVariables'] : []), ...('_shown' in x ? ['visible'] : [])] })), ...[...inside.values()].map((x) => ({ id: x.id, overriddenFields: x.fields }))];
       }
+      // #5896: a layer inside the instance, edited there: it is listed under its own id, and a search answers with it. `null` takes every such edit back.
+      if (k === 'editInside') return (name: string | null, set: Record<string, unknown> = {}) => { if (name === null) { inside.clear(); return; } inside.set(name, { name, ...set, type: 'TEXT', id: `I${String(t.id)};${name}`, fields: Object.keys(set) }); };
+      if (k === 'findAll' && inside.size) return (f?: (n: unknown) => boolean) => [...(Reflect.get(t, k, r) as (f?: unknown) => { name?: unknown }[])(f).filter((n) => !inside.has(String(n.name))), ...[...inside.values()].filter((n) => !f || f(n))];
       if (k === 'boundVariables') return bvView;
       // `mainComponent` is the live main on the host, so its own bindings read from it.
       if (k === 'mainComponent') {

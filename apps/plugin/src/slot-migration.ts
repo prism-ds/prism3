@@ -39,6 +39,7 @@
  * what a designer does by hand, and `setProperties` on a fresh instance. Neither has been probed through the plugin
  * API on a real file yet; the first run on the master file is that probe, and a refusal there is a miss by name.
  */
+import { instancesInFile } from './live-instances';
 import { followsHolder } from './slot-holder';
 import type { ComponentRename } from '@prism3/engine'; import { layerPart } from '@prism3/engine/components'; import { failureDetail } from './host-detail';   // #4253
 import { changedLine, refusedLine, type LoadFaces } from './slot-carry';
@@ -132,7 +133,7 @@ const instancesOf = async (set: MigNode, breathe?: () => Promise<void>): Promise
   let k = 0;
   for (const m of set.children ?? []) {
     if (breathe && ++k % 24 === 0) await breathe();
-    const list = m.getInstancesAsync ? await m.getInstancesAsync() : [];
+    const list = await instancesInFile(m);
     for (const i of list) { const id = String(i.id); if (!seen.has(id)) { seen.add(id); out.push(i); } }
   }
   return out;
