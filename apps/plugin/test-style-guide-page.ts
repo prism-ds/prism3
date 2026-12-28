@@ -35,7 +35,12 @@
  * 60 ms a call: each table is then past the budget and the run holds after it, as it would over a real file.
  */
 import { envelope, sendSnippet } from './agent-snippets';
-import { DocsHost } from './docs-shim';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DocsHost, standInComponents, wholeFile } from './docs-shim';
+import { ensureDocsParts } from './src/docs-parts';
+import { runStyleGuide } from './src/style-guide';
 
 const J = JSON.stringify;
 let failed = 0;
@@ -52,7 +57,7 @@ const PRIM = '↳ Primitive tokens';
 const SEM = '↳ Semantic tokens';
 const SETS = [{ name: '_style-guide-swatches', type: 'COMPONENT_SET', children: [] }, { name: '_style-guide-text-cells', type: 'COMPONENT_SET', children: [] }];
 /** Which cell sets the file holds: both, one of the two, or none. */
-const file = { sets: true as boolean | 'swatch' | 'text', pages: [] as string[], throwOnRead: false, versions: [] as string[][], live: null as DocsHost | null };
+const file = { sets: true as boolean | 'swatch' | 'text', pages: [] as string[], throwOnRead: false, versions: [] as string[][], live: null as DocsHost | null, brand: false };
 const cellSets = (): unknown[] => (file.sets === true ? SETS : file.sets === 'swatch' ? [SETS[0]] : file.sets === 'text' ? [SETS[1]] : []);
 // The cell sets sit on the first page, so a page-by-page search (#3170, the catalog's read) finds what the root's does.
 const pageNode = (name: string, i: number) => ({ name, type: 'PAGE', children: [] as unknown[], appendChild: () => undefined, findAllWithCriteria: () => (i === 0 ? cellSets() : []) });
@@ -95,12 +100,12 @@ const host: Record<string, unknown> = {
   loadFontAsync: async (f: unknown) => { await file.live?.api.loadFontAsync(f); },
   ...Object.fromEntries(['createFrame', 'createText', 'createComponent', 'combineAsVariants'].map((k) => [k, (...a: unknown[]) => file.live!.api[k](...a)])),
   variables: {
-    getLocalVariableCollectionsAsync: async () => cols,
-    getLocalVariablesAsync: async () => vars,
-    setBoundVariableForPaint: (p: unknown) => p,
+    getLocalVariableCollectionsAsync: async () => (file.brand ? file.live!.cols : cols),
+    getLocalVariablesAsync: async () => (file.brand ? file.live!.vars : vars),
+    setBoundVariableForPaint: (p: unknown, field: string, v: never) => (file.brand ? file.live!.api.variables.setBoundVariableForPaint(p, field, v) : p),
   },
-  getLocalTextStylesAsync: async () => styles,
-  getLocalEffectStylesAsync: async () => [], getLocalPaintStylesAsync: async () => [], getLocalGridStylesAsync: async () => [],
+  getLocalTextStylesAsync: async () => (file.brand ? file.live!.styles : styles),
+  getLocalEffectStylesAsync: async () => (file.brand ? file.live!.effects : []), getLocalPaintStylesAsync: async () => [], getLocalGridStylesAsync: async () => [],
   listAvailableFontsAsync: async () => [],
 };
 const g = globalThis as Record<string, unknown>;
@@ -306,5 +311,26 @@ section('agent stop — a person stops an agent\'s style guide from the Updates 
 }
 
 g.setTimeout = realSetTimeout;
+section('#4488 the Overview, built since — components built after the sheet, as Docs reads them');
+{
+  // A brand's whole file with the In use section drawn and no components; then they are built.
+  const read = (f: string): unknown => JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/figma/harbor', f), 'utf8'));
+  const live = wholeFile(read as never);
+  const fc = live.page('↳ File Components'); live.page(PRIM); live.page(SEM);
+  await runStyleGuide(live.api, null, { tables: ['Overview, in use'] }, { yieldTo: async () => undefined, parts: (want) => ensureDocsParts(live.api, fc as never, want) });
+  standInComponents(live, fc);
+  const searched: string[][] = [];
+  for (const p of live.pages) { const find = p.findAllWithCriteria; Object.defineProperty(p, 'findAllWithCriteria', { value: (c: { types: string[] }) => { searched.push(c.types); return find(c); }, configurable: true }); }
+  file.live = live; file.brand = true; file.throwOnRead = false;
+  posted.length = 0;
+  await toMain({ type: 'style-guide-catalog-request' });
+  // A whole file hands back more times than the small one, and the pace is by the clock.
+  for (let i = 0; i < 4000 && !ofType('style-guide-catalog').length; i++) await step();
+  const tables = (ofType('style-guide-catalog')[0]?.catalog?.tables ?? []) as { title: string; drawn?: string; why?: string[] }[];
+  ok(J(tables.filter((t) => t.drawn === 'changed').map((t) => [t.title, t.why])) === J([['Overview, in use', ['look']]]), `overview/built-since: In use reads as due once its components are built (${J(tables.filter((t) => t.drawn).map((t) => [t.title, t.drawn]))})`);
+  ok(searched.length > 0 && searched.every((t) => t.join() !== 'COMPONENT_SET'), `overview/built-since: from the sets the read already holds, with no search of its own (${J(searched.filter((t) => t.join() === 'COMPONENT_SET').length)} searches)`);
+  file.brand = false; file.live = null;
+}
+
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);
 process.exit(failed === 0 ? 0 : 1);

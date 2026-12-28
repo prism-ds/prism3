@@ -68,7 +68,7 @@ import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText
 import { ensureFileComponents } from './file-components';
 import { ensureDocsParts } from './docs-parts';
 import type { DocsPartsApi, DocsPartsPage, DocsPartsResult } from './docs-parts';
-import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogPace, behindSections, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
+import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogPace, behindSections, cardSetsIn, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -3548,7 +3548,7 @@ const readStyleGuideCatalog = async (known?: FileRead, check?: () => void) => {
       // #4762: the token pages too, every one loaded by the read above, so each table says whether the file holds it and
       // whether a run would redraw it (Update file offers Style guides from that).
       figma.root.children as unknown as Parameters<typeof catalogFor>[3],
-      await behindSections(figma.root.children as unknown as Parameters<typeof behindSections>[0], handBack()));
+      await behindSections(figma.root.children as unknown as Parameters<typeof behindSections>[0], handBack(), cardSetsIn(read)));
   }
 };
 

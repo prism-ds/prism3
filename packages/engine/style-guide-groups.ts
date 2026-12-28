@@ -20,6 +20,9 @@
  * container guide is one whose every variable is a `container/*` width, a fact the plugin reads off each name segment,
  * as it reads `inverse`.
  *
+ * THE OVERVIEW (#4488, Q4488.1 C) is the brand at a glance, and comes first: before every other sheet, on the semantic page.
+ * Its sections borrow their rows from the other guides, so it is told apart by its own type, `overview`.
+ *
  * EVERY GROUP BUT EARLIER DOCS IS A SHEET (#4488), side by side on its page. On the semantic page Type, Space and size,
  * Shape and depth, and Motion follow the color sheets. A radius table sits with Shape and depth, and gradient styles with Color. Scrim and Veil have a sheet of their own, Overlays, after
  * Inverse color, so Color and Inverse color pair one to one (#2964, Q596 A). "Overlays" is DRAFT.
@@ -48,6 +51,7 @@ export interface StyleGuideGroup {
 
 /** In the order the groups stack down each page (Q378 Q2 A). */
 export const STYLE_GUIDE_GROUPS: readonly StyleGuideGroup[] = [
+  { id: 'overview', tier: 'semantic', title: 'Overview' },
   { id: 'palettes', tier: 'primitive', title: 'Palettes' },
   { id: 'dimensions', tier: 'primitive', title: 'Dimensions' },
   { id: 'primitive-fonts', tier: 'primitive', title: 'Fonts' },
@@ -87,6 +91,7 @@ export interface StyleGuideGuideFacts {
 
 /**
  * The group a guide is drawn in on a fresh file, by type and tier, or null for a type with no group.
+ *   • the overview's own sections: Overview;
  *   • color: Palettes (primitive) · Color (semantic) · Interactive color (semantic, the interactive family) · Inverse
  *     color (semantic, an inverse family) · Overlays (semantic, scrim and veil) · Modes (semantic, every mode and brand);
  *   • dimension, border width, opacity: Dimensions (primitive); semantic: Shape and depth for a border width or a guide
@@ -99,6 +104,7 @@ export interface StyleGuideGuideFacts {
  */
 export const styleGuideGroupOf = (g: StyleGuideGuideFacts): string | null => {
   const primitive = g.tier === 'primitive';
+  if (g.type === 'overview') return 'overview';
   if (g.type === 'grid' || (g.type === 'dimension' && g.container)) return 'grids';
   if (g.type === 'color') return primitive ? 'palettes' : g.modes ? 'modes' : g.inverse ? 'inverse-colors' : g.interactive ? 'interactive-colors' : g.overlay ? 'overlays' : 'semantic-colors';
   if (g.type === 'dimension' || g.type === 'borderWidth' || g.type === 'opacity') {

@@ -43,20 +43,22 @@ The drawer's receipt says "Style guides drawn" when the run ends, and History li
 
 ## What you get
 
-Each sheet is 1720px wide, on the brand's own page color, and the sheets sit side by side on their page. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#a9f0eef3 -->
+Each sheet is on the brand's own page color, and the sheets sit side by side on their page. The Overview is 2200px wide, and the others 1720px. <!-- src: packages/engine/style-guide-groups.ts@"export const STYLE_GUIDE_GROUPS".."];"#60d23a3f -->
 
 | Page | Sheets |
 |---|---|
 | `↳ Primitive tokens` | Palettes, Dimensions, Fonts |
-| `↳ Semantic tokens` | Color, Interactive color, Inverse color, Overlays, Modes, Type, Space and size, Shape and depth, Motion |
+| `↳ Semantic tokens` | Overview, Color, Interactive color, Inverse color, Overlays, Modes, Type, Space and size, Shape and depth, Motion |
 | `↳ Grids & layouts` | Grids and layouts |
 
-Under each sheet's header are two short notes, **How to choose** and **Watch for**, about what is on that sheet. <!-- src: apps/plugin/src/style-guide-sheet.ts@"[['How to choose', choose]" --> A card called "How to read these" comes first on `↳ Semantic tokens`. It explains the names, swatches and contrast lines once, for every sheet. <!-- src: apps/plugin/src/style-guide-sheet.ts@"['How to read these', 'Every swatch" -->
+**Overview** comes first and shows the brand at a glance, with no variable names or contrast figures: a card in use on a page and on an inverse surface, each color family from light to dark, the main type, space, corners, shadows, and how long movement lasts. Where the file has Prism3's button, badge and divider, the card uses them. You can choose or leave out each of its sections, and in a file whose choice is all style guides, **Update file** lists it to draw. <!-- src: packages/engine/style-guide-groups.ts@"id: 'overview', tier: 'semantic', title: 'Overview'" --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
+
+Under each other sheet's header are two short notes, **How to choose** and **Watch for**, about what is on that sheet. <!-- src: apps/plugin/src/style-guide-sheet.ts@"[['How to choose', choose]" --> A card called "How to read these" comes first on `↳ Semantic tokens`. It explains the names, swatches and contrast lines once, for every sheet. <!-- src: apps/plugin/src/style-guide-sheet.ts@"['How to read these', 'Every swatch" -->
 
 - The color sheets have a row for each role: its short name, then its value in Light and in Dark, with a swatch, the palette step it comes from, and its contrast, such as "6.79:1, needs 4.5". <!-- src: apps/plugin/src/style-guide-sheet.ts@"export const contrastLine" --> Overlays holds the scrim and veil.
 - Modes shows every color role in every mode, such as high contrast. With more than one brand, the roles that change with the brand come first, with each brand's modes side by side. A file with Light and Dark alone, and one brand, doesn't need this sheet and doesn't get it. <!-- src: apps/plugin/src/style-guide.ts@"const planModes = (".."return [];"#6bb779e8 -->
 - Palettes shows each palette as a line of swatches in the order of its steps.
-- Type shows each text style in its own font, with its size and line height. In a file with Arabic, the Arabic sits in the same row. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const ledeOf".."};"#f3a113cb -->
+- Type shows each text style in its own font, with its size and line height. In a file with Arabic, the Arabic sits in the same row. <!-- src: apps/plugin/src/style-guide-sheet.ts@"const ledeOf".."};"#d7301cad -->
 - Space and size draws bars at four times their size, so small steps can be told apart. A long set of steps is drawn at a smaller scale. The line under each title says which.
 - Shape and depth, Motion, and Grids and layouts show each corner, line, shadow, animation and grid on a stage, with its name and value under it.
 

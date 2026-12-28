@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { animationsOf, arabicFiles, themedFile, wholeFile } from '../../apps/plugin/docs-shim';
+import { animationsOf, arabicFiles, standInComponents, themedFile, wholeFile } from '../../apps/plugin/docs-shim';
 import { badgePart, ensureDocsParts, examplePart, headerPart, modesPart, rowPart, sectionPart, specimenPart, stagePart, stripPart, textPart } from '../../apps/plugin/src/docs-parts';
 import { planStyleGuide, readCatalog, runStyleGuide } from '../../apps/plugin/src/style-guide';
 import { isSheet } from '../../apps/plugin/src/style-guide-sheet';
@@ -39,7 +39,8 @@ for (const b of brands.length ? brands : ['harbor', 'aurora', 'aurora+arabic', '
   if (got.misses.length) console.log(`${b}: not found: ${got.misses.join('; ')}`);
   shots.push({ name: `parts-${b}`, html: `<div style="background:#d4d4d2;padding:40px;display:grid;gap:40px;justify-items:start;width:max-content">${Object.values(got.parts).map((n) => `<div style="background:${b === 'harbor' ? '#E9E9E8' : '#fff'}">${htmlOf(host, n, STAND)}</div>`).join('')}</div>` });
 
-  // The sheets, drawn by a real run.
+  // The sheets, drawn by a real run. The Overview's card takes a file's own components: here, stand-ins for them.
+  standInComponents(host, page);
   for (const n of ['↳ Primitive tokens', '↳ Semantic tokens', '↳ Grids & layouts']) host.page(n);
   const contract = resolveAllModes(brandTheme(input));
   const a = host.api, { catalog } = await readCatalog(a.variables, a.getLocalTextStylesAsync, { effect: a.getLocalEffectStylesAsync, paint: a.getLocalPaintStylesAsync, grid: a.getLocalGridStylesAsync, animation: a.getLocalCustomAnimationStylesAsync });
@@ -48,6 +49,9 @@ for (const b of brands.length ? brands : ['harbor', 'aurora', 'aurora+arabic', '
   const r = await runStyleGuide(host.api, contract, { tables }, { yieldTo: async () => undefined, parts: (want) => ensureDocsParts(host.api, page as never, want), brand: input.name });
   console.log(`${b}: ${r.tables.map((t) => `${t.title} ${t.status}`).join(', ')}; ${host.writes - started} writes; ${r.misses.join('; ') || 'nothing missed'}`);
   for (const f of host.pages.slice(1).flatMap((p) => p.children)) shots.push({ name: `${f.name.replace(/^Style guide — /, '').toLowerCase().replace(/ /g, '-')}-${b}`, html: htmlOf(host, f, STAND) });
+  // The Overview again with its frame in Dark, where the file has that mode.
+  const front = host.pages.flatMap((p) => p.children).find((f) => f.name === 'Style guide — Overview'), colors = host.cols.find((c) => c.name === 'color')!, dark = colors.modes.find((m) => m.name === 'dark');
+  if (front && dark) { front.setExplicitVariableModeForCollection(colors, dark.modeId); shots.push({ name: `overview-${b}-dark`, html: htmlOf(host, front, STAND) }); }
 
   // Each stage holds what it is for, an example and the badges, so a caption is seen on its own ground, in Light and in Dark.
   const [stage, example, badge] = [got.parts.stage, got.parts.example, got.parts.badge] as any[], color = host.cols.find((c) => c.name === 'color')!; // eslint-disable-line @typescript-eslint/no-explicit-any

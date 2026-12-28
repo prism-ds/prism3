@@ -529,6 +529,8 @@ export interface StyleGuideCatalogCollection {
   animationStyles?: true;
   /** #4488: the Modes sheet's sections, as one more entry: an item per section, not per variable. */
   modesSheet?: true;
+  /** The Overview sheet's sections (#4488), one item each. */
+  overviewSheet?: true;
 }
 /** What the Build style guides page shows before a run (S11.2). */
 export interface StyleGuideCatalog {
