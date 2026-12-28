@@ -52,6 +52,10 @@ Q-HE5 A).
 - **A variant moved out of its set is named, not held** (`loose`). Moving it out is what the row advises, and what lets the sets go on, so
   holding Link for it would never end. But what it nests is still merged away, so the check and the result name it, and say to
   detach that instance to keep it. One moved out once the run began holds Link until the next check, since nobody was shown it.
+- **Each true thing is said whenever it is true** (`mergeNotes`). The check named what an update changes beside its set only where nothing
+  made the set wait, so with Overwrite in the same run a moved-out variant changed unnamed. The wait, what changes beside it, and each
+  reason a set holds another are now said side by side, in the check, at the merge, and where a run stopped. `table/each` crosses waiting,
+  moved out, Keep or Overwrite, and which sets are ticked: every row keeps a switched Link or names it before and after.
 - **The rule for a recorded name works forward, from Prism3's side only.** Two versions of it read the recorded name back and then tried to prove
   nobody had switched the instance. Each used something from the file (its defaults, its option names), and each merged away a switch
   by hand: once to the plain Link, once in a Link whose option somebody had renamed. Now `landsOn` works out where Prism3 puts a

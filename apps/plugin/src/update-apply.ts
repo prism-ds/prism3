@@ -1028,13 +1028,15 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // And the sets that nest this one, as they stand now.
   const { by, frees, loose } = merging.length ? await opts.around(preview) : { by: [], frees: [], loose: [] };
   // One moved out, or turned off, once the run began: nobody was shown that it changes.
-  for (const x of [...frees.filter((f) => !preview.frees?.includes(f)), ...loose.filter((l) => !preview.loose?.includes(l))]) by.push({ set: x, why: 'since' });
+  const shown = [...preview.loose ?? []];
+  for (const x of [...frees.filter((f) => !preview.frees?.includes(f)), ...loose.filter((l) => { const i = shown.indexOf(l); if (i >= 0) shown.splice(i, 1); return i < 0; })]) by.push({ set: x, why: 'since' });
   // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
   try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
-  const why = waitsWith(by) || waitsFor(merging.flatMap((x) => (x.own || faceOf(x.gone, NONE) !== x.was ? [{ ...x.mg, own: true as const }] : [])));
+  const why = [waitsFor(merging.flatMap((x) => (x.own || faceOf(x.gone, NONE) !== x.was ? [{ ...x.mg, own: true as const }] : []))), waitsWith(by)].filter(Boolean).join('. ');
   if (why) { out.refused = why; return out; }
   if (frees.length) out.frees = frees;
   if (loose.length) out.loose = loose;
+  if (frees.length + loose.length) opts.began?.(out);   // a throw from here on still says what the merges changed
   for (const { mg, gone, into, placed } of merging) {
     for (const i of placed) {
       const w = Number(i.width), h = Number(i.height);
@@ -2026,7 +2028,7 @@ export const applyUpdate = async (
     const o = carryOnly ? { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] } as SetOutcome : await applySet(host, api, t, p, fresh, { description: opts.descriptionOf?.(t.def), ...(t.single && opts.descriptionForOf?.(t.def) ? { descriptionFor: opts.descriptionForOf(t.def) } : {}), yieldTo: opts.yieldTo, chunk: opts.chunk, handEdits: choiceFor(opts.choices, p.set), noBaseline: noRecordFor(opts.choices, p.set), ledger: opts.ledger, marked, breathe: opts.breathe, edits, removed, around, since: { ...(checked.get(p) ?? { members: new Map(), definitions: null }), renamed }, began: (x) => { begun = x; } }).finally(() => leaveMembers(marked, t, edits, opts.breathe)).catch((err: unknown) => {
       // #4421: a throw after the set moved still says what became of its placed copies. As a set that stopped, so it isn't
       // recorded as built: its checks didn't finish.
-      if (begun?.keptDefaults || begun?.notKept) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
+      if (begun?.keptDefaults || begun?.notKept || begun?.frees || begun?.loose) res.outcomes.push({ ...begun, stopped: begun.stopped ?? failureDetail(err) });
       throw err;
     });
     checked.delete(p);
@@ -2344,6 +2346,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
     // #5922 (DRAFT wording): the instances this set left to the component that holds them, which the check had named alone.
     for (const c of [o.carried, o.carriedText]) if (c?.follows.length) lines.push(...c.follows.slice(0, FOLLOWS_NAMED), ...(c.follows.length > FOLLOWS_NAMED ? [`${o.set}: ${n(c.follows.length - FOLLOWS_NAMED, 'more instance')} inside other instances, not changed here.`] : []));
+    // #5896: what its merges changed beside it, which a set stopped after them did too.
+    if (changesLine(o, true)) lines.push(`${o.set}: ${changesLine(o, true)}.`);
     if (o.stopped) {
       causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped, ...contentClause(o)]));
       if (o.meanwhile) lines.push(...meanwhileLines(o.set, o.meanwhile));
@@ -2404,7 +2408,6 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     }
     if (o.sizesLeft) lines.push(o.sizesStopped ? SIZES_COPY.stopped : SIZES_COPY.how);
     // #2956: this run turned the set's updates off by itself, with the approved reason.
-    if (changesLine(o, true)) lines.push(`${o.set}: ${changesLine(o, true)}.`);
     if (o.turnedOff) lines.push(UPDATES_OFF_COPY.turnedOff(o.set));
     // #4954 review B2: furniture still to draw makes the run a warning, as a missing template does (`templateCauses`):
     // the set reads "updated with problems", its reason the line's own to-draw clause. No copy of its own.

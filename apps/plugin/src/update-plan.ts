@@ -994,14 +994,14 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
   };
   const of = async (r: Goer): Promise<Held> => {
     if (known.has(r)) return known.get(r)!;
-    const by = new Map<string, HeldBy['why']>(), frees = new Set<string>(), loose = new Set<string>(), met = new Set<unknown>();
+    const by = new Map<string, HeldBy>(), frees = new Set<string>(), loose = new Map<unknown, string>(), hold = (set: string, why: HeldBy['why']): void => { by.set(`${set}|${why}`, { set, why }); }, met = new Set<unknown>();
     if (busy.has(r)) return { by: [], frees: [], loose: [] };
     busy.add(r);
     const read = async (i: unknown): Promise<void> => {
       let c = (i as UseNode).parent;
       while (c && c.type !== 'COMPONENT' && c.type !== 'INSTANCE') c = c.parent;
       const set = c?.type === 'COMPONENT' ? c.parent : null;   // inside another instance, it is that one's component that uses it
-      if (c?.type === 'COMPONENT' && set?.type !== 'COMPONENT_SET' && (c as { getSharedPluginData?(ns: string, k: string): string }).getSharedPluginData?.(NS, STAMP_KEY)) loose.add(String(c.name));
+      if (c?.type === 'COMPONENT' && set?.type !== 'COMPONENT_SET' && (c as { getSharedPluginData?(ns: string, k: string): string }).getSharedPluginData?.(NS, STAMP_KEY)) loose.set(c.id, String(c.name));
       if (!c || set?.type !== 'COMPONENT_SET' || met.has(c.id) || !setBuiltByPrism3(set)) return;
       met.add(c.id);
       const def = currentDefId(String(set.name), ledger), row = byId.get(String(set.id));
@@ -1011,15 +1011,15 @@ export const holders = (rows: readonly Goer[], refused: ReadonlySet<string>, led
       const why0 = !row ? (componentDefs.some((d) => d.id === sourceIdOf(def)) ? refused.has(def) ? 'line' : 'out' : 'name') : await stays(row) ?? (rewritten(row, String(c.name)) && !await row.changed?.(c) ? null : 'edited');
       const layered = row?.p.handEdits.some((e) => e.member === c!.name && e.structural) && !row.p.merges?.some((mg) => mg.member === c!.name);
       const why = layered && (why0 === 'edited' || why0 === 'off') ? 'layer' : why0;
-      if (why && (!by.has(def) || why === 'layer')) by.set(def, why);
+      if (why) hold(def, why);
     };
     for (const mg of r.p.merges ?? []) {
       let all: readonly unknown[] = [];
-      try { all = (await member(r, mg.member)?.getInstancesAsync?.()) ?? []; } catch { by.set(UNREAD_SET, 'line'); }
-      for (const i of all) try { await read(i); } catch { by.set(UNREAD_SET, 'line'); }
+      try { all = (await member(r, mg.member)?.getInstancesAsync?.()) ?? []; } catch { hold(UNREAD_SET, 'line'); }
+      for (const i of all) try { await read(i); } catch { hold(UNREAD_SET, 'line'); }
     }
     busy.delete(r);
-    const out = { by: [...by].map(([set, why]) => ({ set, why })), frees: [...frees], loose: [...loose] };
+    const out = { by: [...by.values()], frees: [...frees], loose: [...loose.values()].sort() };
     known.set(r, out);
     return out;
   };
@@ -3054,7 +3054,7 @@ const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDat
   ...(p.mergedSlots ? [mergedSlotsLine(p.mergedSlots)] : []),
 ]);
 /** The notes on a set's row in Update file: the layers rebuilt, the variants an unfinished update left, then its properties. */
-const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), waitsLine(p), p.blockers.length || waitsLine(p) || !changesLine(p) ? '' : `${changesLine(p)}.`, ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
+const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), ...mergeNotes(p), ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
 /** #5928, DRAFT: why a set is refused over a variant property Prism3 didn't make. */
 const ownAxisBlocker = (name: string): string => `the set has a variant property named "${name}" that Prism3 didn't make, and an update would remove it. Remove it yourself to update this set, or turn the set's updates off`;
 /** #5928, DRAFT: the same, where it reads as one of Prism3's own that somebody renamed. */
@@ -3093,15 +3093,18 @@ export const looseLine = (names: readonly string[] | undefined, done = false): s
   const l = names ?? [], more = l.length - DIFFERENCE_LINES, one = l.length === 1;
   if (!l.length) return '';
   const who = `${n(l.length, 'component')} moved out of a set (${l.slice(0, DIFFERENCE_LINES).map((x) => `"${x}"`).join(', ')}${more > 0 ? ` and ${more} more` : ''})`;
-  return done ? `It changed ${who}: a variant ${one ? 'it nests' : 'they nest'} was merged away, so ${one ? 'it shows' : 'they show'} the one that stays`
-    : `It changes ${who}: a variant ${one ? 'it nests' : 'they nest'} is merged away, so ${one ? 'it' : 'they'} will show the one that stays. To keep ${one ? 'it as it is' : 'them as they are'}, detach that instance first`;
+  return done ? `Its update changed ${who}: a variant ${one ? 'it nests' : 'they nest'} was merged away, so ${one ? 'it shows' : 'they show'} the one that stays`
+    : `Its update changes ${who}: a variant ${one ? 'it nests' : 'they nest'} is merged away, so ${one ? 'it' : 'they'} will show the one that stays. To keep ${one ? 'it as it is' : 'them as they are'}, detach that instance first`;
 };
 /** What a merge changes beside its own set, as sentences. */
 export const changesLine = (x: { frees?: readonly string[]; loose?: readonly string[] }, done = false): string => [freesLine(x.frees), looseLine(x.loose, done)].filter(Boolean).join('. ');
-/** The same on the set's row and in the check, before anyone confirms. */
-const waitsLine = (p: Pick<SetPreview, 'merges' | 'blockers' | 'updatesOff' | 'heldBy'>): string => {
-  const why = p.blockers.length || p.updatesOff ? '' : [waitsFor(p.merges), waitsWith(p.heldBy)].filter(Boolean).join('. ');
-  return why && `This set won't update as it is. ${why}.`;
+/** #5896: each of these is said whenever it is true, never one in place of another: Overwrite in the same run ends a wait, and the changes
+ *  behind it then happen. A set only Theme blocks goes on once Theme has run, so it says them too. */
+const goesOn = (p: Pick<SetPreview, 'blockers' | 'updatesOff' | 'themeBlocked'>): boolean => (!p.blockers.length || !!p.themeBlocked) && !p.updatesOff;
+/** Why the set waits and what its merge changes, on its row and in the check, before anyone confirms. */
+const mergeNotes = (p: SetPreview): string[] => {
+  const why = goesOn(p) ? [waitsFor(p.merges), waitsWith(p.heldBy)].filter(Boolean).join('. ') : '';
+  return [why && `This set won't update as it is. ${why}.`, goesOn(p) && changesLine(p) ? `${changesLine(p)}.` : ''].filter(Boolean);
 };
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.
@@ -3361,7 +3364,7 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
       ...propertyNotes(p).map((l) => `${p.set} · ${l}.`),
       // #5891: the members an unfinished update was part-way through.
       ...(partWayLine(p) ? [`${p.set} · ${partWayLine(p)}`] : []),
-      ...(waitsLine(p) ? [`${p.set} · ${waitsLine(p)}`] : changesLine(p) && !p.blockers.length ? [`${p.set} · ${changesLine(p)}.`] : []),
+      ...mergeNotes(p).map((l) => `${p.set} · ${l}`),
       // #2649: the rows moving into the slot, every placed instance named with what moves and what can't carry over.
       ...(p.slotMigration && !p.blockers.length ? migrationLines(p.set, p.slotMigration) : []),
       // #3225: the slot text moving into its property, every carried instance named.

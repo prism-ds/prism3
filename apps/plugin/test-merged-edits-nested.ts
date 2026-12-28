@@ -14,6 +14,8 @@
  *   · where Prism3 would have put a name not asked (`landsOn`), or the older name still in the file no bar (`stillThere`) → `class/a person's`;
  *   · no set held by another (`holders` empty) → `waits/…`, `left out/each`; any one of its reasons dropped → `left out/each`; not asked again at the merge → `during/…`;
  *   · a variant moved out not named, or not held once the run began (`loose`) → `moved out/…`; a layer added by hand given the wrong advice → `layer/advice`;
+ *   · what an update changes left out where it also waits (`mergeNotes`) → `table/each`, `moved out/count and meanwhile`; counted by name, or a set turned off meanwhile let through → the latter;
+ *   · nothing kept of a set that failed after its merges (`began`) → `moved out/failed`;
  *   · a set let go with nothing said (`freesLine`) → `left out/each`; a designer's own set asked too (`setBuiltByPrism3`) → `left out/a designer's own`;
  *   · Overwrite not counted → `overwrite/both`; a listed variant not compared whole (`changedSince` in `ownSince`) → `switched while saving/each`;
  *   · an earlier name taken for a person's edit (`recordLeft`) → `left/kept`; `turned` dropped → `turned/kept`.
@@ -209,7 +211,7 @@ console.log('three deep, and a set whose updates are off');
     page.appendChild(m); m.name = 'my nav item';
     if (detached) { const l = linkIn(m); m.children.splice(m.children.indexOf(l), 1); note(m); }
     const r = await runOf(CHAIN), at = rowOf(r.check, 'link').rebuilds ?? '', line = r.lines.filter((x) => x.includes('my nav item')).join();
-    const named = at.includes('It changes 1 component moved out of a set ("my nav item")') && at.includes('detach that instance first') && line.startsWith('link: It changed 1 component moved out of a set ("my nav item")');
+    const named = at.includes('Its update changes 1 component moved out of a set ("my nav item")') && at.includes('detach that instance first') && line.startsWith('link: Its update changed 1 component moved out of a set ("my nav item")');
     if (!told || !links.every((x) => x.removed) || m.removed || (detached ? !!at || !!line : !named)) says.push(`${what}: ${told} [${at}] [${line}]`);
   }
   ok(!says.length, `moved out/named: a variant moved out whose Link still changes is named in the check and in the result, and one whose Link was detached isn't touched (${says.join('; ') || 'all 3'})`);
@@ -218,6 +220,50 @@ console.log('three deep, and a set whose updates are off');
   during.onSave = () => { page.appendChild(m); m.name = 'my nav item'; };
   const r = await runOf(CHAIN);
   ok(links.every((x) => !x.removed) && lineOf(r, 'link').includes(`"my nav item" uses, and this update's check didn't show that`), `moved out/meanwhile: moved out once the run began, it holds Link until the next check (${lineOf(r, 'link')})`);
+}
+{
+  // THE TABLE. A switched Link, in a variant that merges or one moved out, with every other thing that can be going on. Each row keeps the switch, or
+  // the check names the variant before anyone confirms, whatever else its line has to say, and the result names it after.
+  const lost: string[] = [], tally = { kept: 0, named: 0 };
+  for (const waiting of [false, true]) for (const moved of [false, true]) for (const how of ['keep', 'overwrite']) for (const defs of [CHAIN, ['icon', 'focus-ring', 'link'], ['icon', 'nav-item']]) {
+    const { nav } = await chain(), m = nav(SMALL), l = linkIn(m);
+    l.swapComponent(linkSet().children.find((x: any) => x.name === String(l.mainComponent.name).replace('selection=unselected', 'selection=selected')));
+    if (waiting) red(nav(SMALL_CUR));
+    const name = moved ? 'my nav item' : SMALL;
+    if (moved) { page.appendChild(m); m.name = name; }
+    const r = await runOf(defs, how), checked = r.check.sets.map((x: any) => x.rebuilds ?? '').join(' '), said = r.lines.join(' ');
+    // In its set and overwritten, it is what the person chose to write over, and the check had named it.
+    const kept = !m.removed && l.mainComponent.name.includes('selection=selected'), named = checked.includes(name) && (said.includes(name) || (!moved && how === 'overwrite'));
+    tally[kept ? 'kept' : 'named']++;
+    if (!kept && !named) lost.push(`${waiting ? 'waiting' : 'nothing else'}, ${moved ? 'moved out' : 'in its set'}, ${how}, ${defs.length === 2 ? 'nav item alone' : defs.length === 3 ? 'Link alone' : 'both'}: [${checked}] [${lineOf(r, 'link')}]`);
+  }
+  ok(tally.kept + tally.named === 24 && tally.named === 7 && !lost.length, `table/each: 24 ways to update around a switched Link, ${tally.kept} keep it and ${tally.named} name it first and after (${lost.join('; ') || 'none lost'})`);
+}
+{
+  // Turned off by somebody, or a second one moved out under the same name, once the run began; and a set somebody turned off beside one that waits.
+  const wrong: string[] = [];
+  for (const [what, before, during0, held] of [
+    ['turned off meanwhile', () => undefined, () => setOf().setSharedPluginData('prism3', 'updatesOff', 'designer'), true],
+    ['a second of the same name', (nav) => { const m = nav(SMALL_CUR); page.appendChild(m); m.name = 'my nav item'; }, (nav) => { const m = nav(MED_CUR); page.appendChild(m); m.name = 'my nav item'; }, true],
+    ['two of one name', (nav) => { for (const x of [SMALL_CUR, MED_CUR]) { const m = nav(x); page.appendChild(m); m.name = 'my nav item'; } }, () => undefined, false],
+  ] as [string, (nav: (n: string) => any) => void, (nav: (n: string) => any) => void, boolean][]) {
+    const { nav, links } = await chain(); before(nav);
+    during.onSave = () => during0(nav);
+    const r = await runOf(CHAIN), line = r.lines.filter((x) => x.startsWith('link: ')).join(' '), at = rowOf(r.check, 'link').rebuilds ?? '';
+    if (held ? links.some((x) => x.removed) || !line.includes("this update's check didn't show that") : !links.every((x) => x.removed) || !at.includes('changes 2 components') || !line.includes('changed 2 components')) wrong.push(`${what}: [${at}] [${line}]`);
+  }
+  // Both at once, as the check has them: a page nav that waits, and a nav item set somebody turned off, over one Link.
+  const { nav } = await chain(), other = nav(SMALL_CUR); red(nav(SMALL)); page.appendChild(other); other.name = 'my nav item';
+  const check = await send({ type: 'update-check-request', defs: CHAIN }, ['update-check']), at = rowOf(check, 'link').rebuilds ?? '';
+  if (!at.includes("won't update as it is") || !at.includes('"my nav item"')) wrong.push(`waits and changes: [${at}]`);
+  ok(!wrong.length, `moved out/count and meanwhile: each is counted by itself, a change nobody was shown holds Link, and a wait hides none of it (${wrong.join('; ') || 'all'})`);
+}
+{
+  // Figma fails right after Link's merges: the moved-out one has changed by then, so the result still names it.
+  const { nav, links } = await chain(), m = nav(MED_CUR); page.appendChild(m); m.name = 'my nav item';
+  const last = links[links.length - 1], from = last.remove; last.remove = function (this: any) { from.call(this); throw new Error('in remove: not now'); };
+  const r = await runOf(CHAIN), said = r.lines.join(' ');
+  ok(links.every((x) => x.removed) && said.includes('not now') && said.includes('link: Its update changed 1 component moved out of a set ("my nav item")'), `moved out/failed: where the update fails after its merges, the result still names what they changed (${said.slice(0, 400)})`);
 }
 {
   // A layer added by hand, which Overwrite keeps: the row says what does work, and it does.
