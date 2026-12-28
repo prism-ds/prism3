@@ -21,6 +21,7 @@ import { EXAMPLE_BRANDS_JSON, brandTheme, parseDesignMd, resolveAllModes, type B
 import { DocsHost, animationsOf, arabicFiles, standInComponents, themedFile, wholeFile } from './docs-shim';
 import { ensureDocsParts, headerPart } from './src/docs-parts';
 import { behindSections, catalogFor, readCatalog, runStyleGuide, untouchedTables } from './src/style-guide';
+import { readPlaced } from './src/style-guide-placed';
 import type { StyleGuideOptions } from './src/messages';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -250,6 +251,35 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
   const gapOn = (name: string): number => named(f.sem.children.find((n: Any) => n.name === name), 'Tabs')[0].itemSpacing;
   eq([gapOn('Style guide — Color'), gapOn('Style guide — Motion'), gapOn('Style guide — Overview')], [28, 28, 72], '8: ten tabs of 130 on a 1720 sheet close up to 28, and keep the part’s 72 where they fit');
   eq(named(f.host.pages.find((p: Any) => p.name === PRIM).children.find((n: Any) => n.name === 'Style guide — Palettes'), 'Tabs')[0].itemSpacing, 72, '8: and a page of three keeps it');
+}
+
+{
+  // A field already listed when the sheet was drawn: its value is what tells. Asked of the reader itself.
+  const f = harbor(), sets = standInComponents(f.host, f.fc);
+  await run(f);
+  const button = all(shapes(sheetOf(f), 'in use')[0].shape).find((n) => n.type === 'INSTANCE' && n.mainComponent?.parent === sets.button), label = button.children[0];
+  const how = { look: () => [], stable: (v: unknown) => JSON.stringify(v) ?? '', fixed: () => false };
+  const read = async (): Promise<string> => (await readPlaced(button, how)).edits.join();
+  label.somethingFigmaAdds = 'one';
+  const one = await read();
+  label.somethingFigmaAdds = 'two';
+  ok(one !== await read(), '6: a listed field on no list, changed again, reads differently');
+  // Part of a label set in another case: Figma lists the text's runs, and no field of the layer's own.
+  label._over.add('styledTextSegments');
+  let cut = 'ORIGINAL', style = 'S:1', height = 20;
+  const fake = { ...button, getMainComponentAsync: () => button.getMainComponentAsync(), id: button.id, name: button.name, type: 'INSTANCE', componentProperties: button.componentProperties, overrides: button.overrides,
+    children: [Object.assign(Object.create(null), { id: label.id, type: 'TEXT', name: label.name, getStyledTextSegments: () => [{ start: 0, end: 4, characters: 'Book', textCase: cut, textStyleId: style, lineHeight: height }] })] };
+  const runsOf = async (): Promise<string> => (await readPlaced(fake as never, how)).edits.find((e) => e.includes('~styledTextSegments'))!;
+  const as = await runsOf();
+  cut = 'UPPER';
+  ok(as !== await runsOf(), '6: a run of a label set in another case reads differently');
+  const styled = await runsOf();
+  height = 40;
+  eq(await runsOf(), styled, '6: a styled run’s line height is its style’s, which a theme moves');
+  style = '';
+  const bare = await runsOf();
+  height = 60;
+  ok(bare !== await runsOf(), '6: a run in no style has its line height read');
 }
 
 // ── 3. Chosen, left out, an older file ────────────────────────────────────────────────────────────────────────────
