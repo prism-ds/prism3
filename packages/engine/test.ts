@@ -53433,7 +53433,7 @@ arm: {
     // Mutations: 'switch-control' out of `RTL_PARTS`, so the row keeps the left-to-right control → `#6818`.
     const SIDE: Record<string, string> = { off: 'MAX', on: 'MIN' };
     const thumbs = (byName.get('_rtl/switch-control')?.plans ?? []).map((p) => `${planComponentName(p as AnatomyPlan)} ${p.root.primaryAxisAlignItems}`);
-    const wantThumbs = ['off', 'on'].flatMap((sel) => ['medium', 'small'].flatMap((size) => ['default', 'error'].flatMap((status) => ['rest', 'disabled'].map((state) => `selection=${sel}, size=${size}, status=${status}, state=${state} ${SIDE[sel]}`))));
+    const wantThumbs = ['off', 'on'].flatMap((sel) => ['medium', 'small'].flatMap((size) => ['default', 'error'].flatMap((status) => ['rest', 'disabled'].map((state) => `selection=${sel}, status=${status}, size=${size}, state=${state} ${SIDE[sel]}`))));
     const rows = (byName.get('rtl/switch-row')?.plans ?? []).map((p) => {
       const [first] = p.root.children, c = first?.children[0];
       return `${first?.name} ${c?.nestTarget} ${c?.nestVariant?.selection} ${c?.nestVariant?.state}`;
