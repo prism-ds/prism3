@@ -81,7 +81,7 @@ const inOrder = (values: readonly string[]): string[] => [...values].sort((a, b)
 
 type Figma = NonNullable<ComponentDef['figmaProperties']>;
 const axesOf = (def: ComponentDef): { name: string; shown: string; values: readonly string[] }[] =>
-  (def.figmaProperties?.variantAxes ?? []).map((name) => ({ name, shown: def.figmaProperties?.variantAxisNames?.[name] ?? name, values: def.variants[name] ?? [] }));
+  (def.figmaProperties?.variantAxes ?? []).map((name) => ({ name, shown: (def.figmaProperties?.variantAxisNames as Record<string, string> | undefined)?.[name] ?? name, values: (def.variants as Record<string, readonly string[]>)[name] ?? [] }));
 
 /** What an instance can change, as the properties panel lists it. */
 const propertyRows = (def: ComponentDef): UsageRow[] => {

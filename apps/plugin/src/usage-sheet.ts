@@ -110,6 +110,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
   }
   for (const part of [got.parts.header, got.parts.text]) if (part && ready.has(part)) followWidth(part);
 
+  const drop = (n: PartNode | undefined): void => { (n as unknown as PNode | undefined)?.remove?.(); };
   const add = (into: PartNode, n: PartNode): PartNode => { into.appendChild?.(n); return n; };
   /** An instance of a part in `into`, `width` wide, its words set by name; or the same words as plain texts. */
   const place = async (part: PartNode | undefined, into: PartNode, say: Record<string, string>, width: number, name: DocsPart): Promise<PartNode> => {
@@ -217,7 +218,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
       const x = await example(on, member, member === first ? '' : W.shown(Object.keys(now).filter((a) => now[a] !== was[a]).map((a) => `${a} ${words(now[a])}`).join(', ') || String(member.name)), 'quiet', true);
       const here = x ? left.filter((m) => reveal(x.spec, m.path, () => undefined)) : [];
       // One that held the parts and could not show them says nothing the first doesn't.
-      if (!here.length && member !== first) { x?.frame.remove?.(); continue; }
+      if (!here.length && member !== first) { drop(x?.frame); continue; }
       left = left.filter((m) => !here.includes(m));
       if (x && here.length) marked.push({ spec: x.spec, stage: x.stage as unknown as PNode, marks: here });
     }
@@ -281,7 +282,7 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
         if (x.marks?.length) await drawAnatomy(stages, x);
         for (const g of x.stages ?? []) await drawStage(stages, g);
         // Every size or state its set lacks: no empty section, unless it has rows.
-        if (!stages.children?.length) { stages.remove?.(); if (!x.rows.length) { sec.remove?.(); continue; } }
+        if (!stages.children?.length) { drop(stages); if (!x.rows.length) { drop(sec); continue; } }
       }
       if (x.doDont) await doDont(sec, x.doDont);
       for (const r of x.rows) await row(sec, r);
