@@ -11,12 +11,12 @@
  * set what it had (#5898).
  */
 import { componentDefs, type ComponentDef } from '@prism3/engine/components';
-import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_LINKS, DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, PANEL_FORMAT, earlierPanels, ownPanel, panelFamily, panelPrint, panelUnedited, readPanelTag, setIds, usageModes, wholeDraw, writePanelTag, type Box, type HasRtl, type PNode, type PanelApi, type PanelOutcome, type PanelParent, type PanelReleases } from './doc-panel';
 import { nameCopies, nameLeft, removeOwn } from './spec-tag';
 import { ownSpecsOf } from './spec-panel';
 import { linkedDefs, planUsage, type UsagePlan } from './usage-plan';
 import { drawUsage, usageExamples } from './usage-sheet';
-import { SHEET_CLEAR, settleEarlier, sheetMisplaced, sheetSpot } from './sheet-place';
+import { SHEET_CLEAR, earlierBox, settleEarlier, sheetMisplaced, sheetSpot } from './sheet-place';
 import { keepEarlier } from './earlier-docs';
 import { markAnchor } from './set-moved';
 import { fileComponentsPageOf } from './file-setup';
@@ -73,11 +73,17 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   const frame = d.frame, kids = (): readonly PNode[] => parent.children as readonly PNode[];
   Object.assign(out, { misses: d.misses, grounds: d.grounds });
   parent.appendChild(frame);
-  const kept = kids().filter((c) => readPanelTag(c)?.state === 'kept'), own = new Set<PNode>([frame, ...unedited, ...edited, ...kept]);
+  // What an earlier release set aside for a member of this family goes to Earlier docs with what this draw sets aside. Another
+  // component's stays where it is, and is in the way as anybody's own work is.
+  const members = new Set(fam?.members ?? [def.id]), kept = kids().filter((c) => { const t = readPanelTag(c); return t?.state === 'kept' && members.has(t.def); });
+  const own = new Set<PNode>([frame, ...unedited, ...edited, ...kept, ...specs]);
   // Where the last sheets stood, unless they were a panel beside the set.
   const old = unedited.find((p) => p.parent === parent && !sheetMisplaced(set, p));
-  const size = (): { width: number; height: number } => ({ width: Number(frame.width ?? 0), height: Number(frame.height ?? 0) });
-  const put = (): void => { const at = sheetSpot(set, size(), own, old && { x: Number(old.x), y: Number(old.y), width: Number(old.width), height: Number(old.height) }); frame.x = at.x; frame.y = at.y; };
+  // The place is for the whole row: the sheets, then the set's specs on the right, level with them (Q4488.3 A).
+  const row = (lead: PNode): Box => ({ x: Number(lead.x ?? 0), y: Number(lead.y ?? 0), width: specs.reduce((w, sp) => w + SHEET_CLEAR + Number(sp.width ?? 0), Number(lead.width ?? 0)), height: Math.max(...[lead, ...specs].map((n) => Number(n.height ?? 0))) });
+  const beside = (lead: PNode): boolean => specs.every((sp) => Number(sp.y) === Number(lead.y) && Number(sp.x) >= Number(lead.x) + Number(lead.width));
+  const was = old && (beside(old) ? row(old) : { x: Number(old.x), y: Number(old.y), width: Number(old.width), height: Number(old.height) });
+  const put = (): void => { const at = sheetSpot(set, row(frame), own, was); frame.x = at.x; frame.y = at.y; };
   put();
   out.marked = await d.mark();
   // The numbers grow their examples' room, so the place is asked for again at the sheets' final height.
@@ -96,9 +102,10 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
   markAnchor(set, 'panel', frame);
   try {
     unedited.forEach(clear);
-    // The set's specs follow on the right, level with it (Q4488.3 A).
-    for (const sp of specs) { sp.x = Number(frame.x) + Number(frame.width) + SHEET_CLEAR; sp.y = Number(frame.y); }
-    for (const e of [...edited, ...kept.filter((k) => readPanelTag(k)?.def === def.id)]) {
+    let right = Number(frame.x) + Number(frame.width);
+    for (const sp of specs) { sp.x = right + SHEET_CLEAR; sp.y = Number(frame.y); right = Number(sp.x) + Number(sp.width); }
+    const stood = earlierBox(parent);
+    for (const e of [...edited, ...kept]) {
       const fresh = edited.includes(e);
       if (fresh) {
         nameCopies(e, DOC_PANEL_KEY);
@@ -109,7 +116,7 @@ const draw = async (api: PanelApi, set: PNode, def: ComponentDef, opts: UsageDra
       if (e.parent === parent) await keepEarlier(api, parent, e);
       if (fresh) out.kept.push(String(e.name));
     }
-    settleEarlier(parent);
+    settleEarlier(parent, stood);
     // #5977: what is left with no id is a copy or an original nobody can tell from one, so it is named here.
     nameCopies(frame, DOC_PANEL_KEY);
     nameLeft(parent, def.id, setIds(api), DOC_PANEL_KEY);

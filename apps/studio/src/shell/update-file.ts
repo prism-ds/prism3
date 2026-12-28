@@ -200,7 +200,7 @@ export type UpdateFileLend = {
    *  tick, which picks the brand the read that follows measures against. */
   readonly setUpdatesOff: (def: string, off: boolean, theme: boolean) => void;
   /** #3137 Q3137.7 A: count the drawn usage panels (`confirm` false), or remove the unedited ones (`panels-clean`). */
-  readonly panelsClean: (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover') => void;
+  readonly panelsClean: (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover', /** #4488: the drawings in Earlier docs to remove. */ take?: readonly string[]) => void;
   /** #3129: queue `ids` in the file (`on`), or take them out (`add-queue`). `add`: Components' own add (#4940); Update
    *  file's writes never pass it, so they show no add notice. */
   readonly queueSets: (ids: readonly string[], on: boolean, add?: boolean) => void;
@@ -2305,7 +2305,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       }
       removeOut = true;
       // #5198 slice 4: each removal leaves the rows Clean up held.
-      if (k === 'prune') lend.pruneDelete(removal.prune); else if (k === 'panels') lend.panelsClean(true, removal.panels); else if (k === 'specs') lend.panelsClean(true, removal.specs, 'specs'); else if (k === 'earlier') lend.panelsClean(true, removal.earlier, 'earlier'); else if (k === 'cover') lend.panelsClean(true, undefined, 'cover'); else lend.cleanUp(removal.tables);
+      if (k === 'prune') lend.pruneDelete(removal.prune); else if (k === 'panels') lend.panelsClean(true, removal.panels); else if (k === 'specs') lend.panelsClean(true, removal.specs, 'specs'); else if (k === 'earlier') lend.panelsClean(true, undefined, 'earlier', removal.earlier); else if (k === 'cover') lend.panelsClean(true, undefined, 'cover'); else lend.cleanUp(removal.tables);
     }
   };
   /** #5866: what the Updates button draws, its count and an unseen result, held as it was when a run began until the run ends:

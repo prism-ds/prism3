@@ -40,9 +40,9 @@ const ours = (n: PNode): boolean => n.type === 'COMPONENT_SET' || n.type === 'CO
 /** The nearest clear place under `set` for something `size` big. `skip`: what this draw replaces or moves. `was`: where the row
  *  stood; it stays there while that is clear of every set, and what already lay over it is not in its way. */
 export const sheetSpot = (set: PNode, size: { width: number; height: number }, skip: ReadonlySet<PNode>, was?: Box): { x: number; y: number } => {
-  const id = String(set.id), under = num(set.y) + num(set.height) + SHEET_BELOW, x = num(set.x);
+  const under = num(set.y) + num(set.height) + SHEET_BELOW, x = num(set.x);
   const stays = was && Math.abs(was.x - x) < 0.5 && was.y >= under - 0.5 ? was : undefined;
-  const there = kidsOf(set.parent).filter((n) => n !== set && !skip.has(n) && !n.removed && n.visible !== false && sheetOf(n) !== id && !isEarlierDocs(n));
+  const there = kidsOf(set.parent).filter((n) => n !== set && !skip.has(n) && !n.removed && n.visible !== false && !isEarlierDocs(n));
   const boxes = there.filter((n) => ours(n) || !stays || !meets(stays, box(n))).map(box);
   const at = { x, y: stays ? stays.y : under, width: size.width, height: size.height };
   for (let hit = true; hit;) {
@@ -84,9 +84,12 @@ export const settleSheets = (page: unknown): string[] => {
   settleEarlier(page);
   return moved;
 };
-/** Keep Earlier docs at the bottom of its page, clear of everything a run drew. */
-export const settleEarlier = (page: unknown): void => {
+/** Where Earlier docs stands on a page that has it. */
+export const earlierBox = (page: unknown): Box | undefined => { const f = kidsOf(page).find(isEarlierDocs); return f && box(f); };
+/** Keep Earlier docs at the bottom of its page, clear of everything a run drew and of what it has grown onto. `was`: where it stood
+ *  before anything was added to it. What somebody laid on it there, a note say, doesn't move it. */
+export const settleEarlier = (page: unknown, was: Box | undefined = earlierBox(page)): void => {
   const kids = kidsOf(page), frame = kids.find(isEarlierDocs);
-  if (!frame || !kids.some((n) => n !== frame && !n.removed && n.visible !== false && meets(box(frame), box(n), 0))) return;
+  if (!frame || !kids.some((n) => n !== frame && !n.removed && n.visible !== false && meets(box(frame), box(n)) && (ours(n) || !was || !meets(was, box(n))))) return;
   frame.y = Math.max(...kids.filter((n) => n !== frame && !n.removed && n.visible !== false).map((n) => num(n.y) + num(n.height))) + SHEET_BELOW;
 };

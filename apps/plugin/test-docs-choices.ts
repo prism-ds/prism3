@@ -1034,14 +1034,19 @@ for (const tags of ['with an id', 'from before'] as const) {
   {
     // #4488 (Q4488.6 A): the edited usage is in the page's one Earlier docs, whole, and Clean up counts it whatever Docs keeps. It
     // goes only when asked for, once a version is saved, and the frame goes with the last one. EXPECTED typed here. (mutations:
-    // `keepEarlier` not called → `earlier: kept`; `dropEarlier` not called → `earlier: removed`; `hold` ignored → `earlier: held`)
+    // `keepEarlier` not called → `earlier: kept`; `dropEarlier` not called → `earlier: removed`; every drawing taken, whatever `take` names → `earlier: held` and `earlier: since`)
     const mine = kept.find((n) => tagIn(n, 'docPanel'))! as any, frames = (): any[] => onPages().filter((n) => n.name === 'Earlier docs');
     const ask = async (more: object = {}): Promise<any> => send({ type: 'panels-clean', of: 'earlier', confirm: false, ...more }, ['panels-clean-result']);
     const count = await ask();
     ok(frames().length === 1 && mine.parent === frames()[0] && wordsIn(mine, 'Our own docPanel words') && eq(count?.sets, [{ set: mine.id, name: 'Badge usage (edited)', n: 1 }]), `earlier: kept: the edited usage is in one Earlier docs frame, its words in it, and Clean up counts it (${JSON.stringify(count?.sets)})`);
-    const held = await ask({ confirm: true, hold: [mine.id] });
-    ok(held?.removed === 0 && onPages().includes(mine), `earlier: held: left unticked, it stays (${held?.removed})`);
-    const before = shim._versions.length, sheets = own('docPanel')[0], gone = await ask({ confirm: true, hold: [] });
+    // Asked for by name alone: one the list never held, set aside by a run since, is left whoever asks for the others.
+    const held = await ask({ confirm: true, hold: [] });
+    ok(held?.removed === 0 && onPages().includes(mine) && held?.sets?.length === 1, `earlier: held: one that isn't asked for by name stays, and is still listed (${held?.removed})`);
+    const later = shim.createFrame() as any; later.name = 'Badge usage (edited) 2'; frames()[0].appendChild(later);
+    later.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def: 'badge', set: set().id, state: 'kept', id: String(later.id) }));
+    const first = await ask({ confirm: true, take: [later.id] });
+    ok(first?.removed === 1 && onPages().includes(mine) && !onPages().includes(later) && eq(first?.sets?.map((x: any) => x.set), [mine.id]), `earlier: since: of two, only the one ticked goes, and the other is listed (${JSON.stringify([first?.removed, first?.sets])})`);
+    const before = shim._versions.length, sheets = own('docPanel')[0], gone = await ask({ confirm: true, take: [mine.id] });
     ok(gone?.removed === 1 && !onPages().includes(mine) && !frames().length && shim._versions.length === before + 1 && onPages().includes(sheets) && s.stay(), `earlier: removed: once ticked, it goes with its frame, after a version is saved; the sheets in use and the copies stay (${gone?.removed}, ${frames().length})`);
     // An agent's Clean up never lists or takes one.
     const asked = parseCommand({ v: 1, id: 'a1', cmd: 'panels-clean', args: { of: 'earlier' }, issuedAt: new Date().toISOString() });

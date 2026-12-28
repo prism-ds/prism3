@@ -9,6 +9,10 @@
  *   remove an earlier drawing without asking whether it was edited  → `edited/…`
  *   leave the brand's name out of what a frame shows (`showsKey`)   → `renamed brand/…`
  *   leave an edited one where it was                                → `edited/…`, in Earlier docs
+ *   skip every set-aside drawing in the search, or take only this component's → `set aside before/…`
+ *   take one from another page or a group                           → `edited/one on another page`, `edited/and so does one in a group`
+ *   ask for the usage frame's place alone, not the row's            → `place/with a specs sheet`
+ *   leave `settleEarlier` out, or move it for anything on it        → `earlier/…`
  *   don't look for what is in the way                               → `place/…`
  *   leave `settleSheets` out                                        → `grown/…`
  *   read the sheets as in a new set's way                           → `new set/…`
@@ -26,7 +30,7 @@ import { setInDocs } from './plan-set';
 import { DOC_PANEL_NS, DOC_PANEL_PLAN, DOC_PANEL_PRINT, panelPrint, readPanelTag, usageModes, writePanelTag } from './src/doc-panel';
 import { docPanelDue, drawDocPanel } from './src/usage-draw';
 import { planUsage } from './src/usage-plan';
-import { isEarlierDocs, settleSheets } from './src/sheet-place';
+import { earlierBox, isEarlierDocs, settleEarlier, settleSheets } from './src/sheet-place';
 import { earlierIn } from './src/earlier-docs';
 import { settleRtl } from './src/rtl-block';
 import { isRtlNode, seatNewSet } from './src/canvas-furniture';
@@ -131,6 +135,44 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   is(earlierIn(f.page.children.filter(isEarlierDocs)).map((n: Any) => n.id), [old.id], 'edited/a copy an earlier release set aside goes into Earlier docs too');
 }
 {
+  // One set aside when each component had a panel of its own: a family member's joins Earlier docs, and another component's stays
+  // where it is, with the sheets below it.
+  const f = await file('button'), mine = await olderPanel(f, { def: 'button-destructive', state: 'kept' }), theirs = await olderPanel(f, { def: 'tag', state: 'kept' });
+  Object.assign(mine._own, { name: 'Destructive usage (edited)', y: 900 }); Object.assign(theirs._own, { name: 'Tag usage (edited)', x: 2000, y: 900 });
+  await f.draw();
+  is([earlierIn(f.page.children.filter(isEarlierDocs)).map((n: Any) => n.name), theirs.parent === f.page, at(theirs), f.sheets().y], [['Destructive usage (edited)'], true, [2000, 900], 900 + 2400 + 160], 'set aside before/a family member’s goes into Earlier docs, and another component’s is never covered');
+}
+{
+  // An edited one they put on another page, or in a group, stays there.
+  const f = await file(), p = await olderPanel(f), away = f.host.page('Handbook');
+  p._kids[0].characters = 'Our own words about this rule.';
+  away.appendChild(p);
+  const o = await f.draw();
+  is([o.kept, p.parent === away, p._kids[0].characters, f.page.children.some(isEarlierDocs)], [['Divider usage (edited)'], true, 'Our own words about this rule.', false], 'edited/one on another page stays there');
+  const g = await file(), q = await olderPanel(g), group = box(g, 'Our group', 1000, 100, 900, 3000, 'GROUP');
+  q._kids[0].characters = 'Our own words about this rule.';
+  group.appendChild(q);
+  await g.draw();
+  is([q.parent === group, readPanelTag(q)?.state, g.page.children.some(isEarlierDocs)], [true, 'kept', false], 'edited/and so does one in a group');
+}
+{
+  // Earlier docs makes way for a sheet, and for what it grows onto; a note laid on it doesn't move it.
+  const f = await file(), p = await olderPanel(f);
+  p._kids[0].characters = 'Our own words about this rule.';
+  await f.draw();
+  const e = f.page.children.find(isEarlierDocs); Object.assign(e._own, { width: 900, height: 2400 });
+  const y = e.y, note = box(f, 'Note', 200, y + 100, 200, 200);
+  settleSheets(f.page);
+  is([e.y, at(note)], [y, [200, y + 100]], 'earlier/a note somebody laid on it moves neither');
+  note.remove(); f.set._own.height = 1400;
+  settleSheets(f.page);
+  is([at(f.sheets()), e.y >= f.sheets().y + H + 160], [[100, 1760], true], 'earlier/a sheet that reaches it moves it below');
+  const under = box(f, 'Our research', 100, e.y + 2400 + 40, 800, 600), stood = earlierBox(f.page);
+  e._own.height = 5000;
+  settleEarlier(f.page, stood);
+  is(e.y, under.y + 600 + 160, 'earlier/and so does somebody’s own work it has grown onto');
+}
+{
   // The set renamed by the designer, its sheets there: found by the set's id.
   const f = await file(); await f.draw(); f.set.name = 'Our divider';
   is(await f.due(), 0, 'renamed set/its sheets are still its own');
@@ -147,6 +189,19 @@ const olderPanel = async (f: F, more: Any = {}): Promise<Any> => {
   const sticky = box(f, 'Sticky', 400, 3000, 200, 200);
   await f.draw();
   is([at(f.sheets()), at(sticky)], [[100, 2760], [400, 3000]], 'place/a note somebody laid on the sheets doesn’t move them');
+}
+{
+  // A specs sheet goes with the usage sheets, and the row keeps off somebody's own work, however far right it reaches.
+  const spec = (f: F, x: number, y: number): Any => { const s = box(f, 'Divider specs', x, y, 1520, 3000); s.setSharedPluginData('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'divider', set: String(f.set.id), state: 'live', id: String(s.id) })); return s; };
+  const f = await file(); await olderPanel(f);
+  const s = spec(f, 1680, 200), theirs = box(f, 'Our research', 4900, 900, 800, 600);
+  await f.draw();
+  is([at(f.sheets()), at(s), at(theirs)], [[100, 1660], [100 + W + 80, 1660], [4900, 900]], 'place/with a specs sheet: the whole row goes below somebody’s own frame');
+  is(await f.due(), 0, 'place/and nothing is due after');
+  // Drawn again: the row stays, a note laid on the specs too, and what is put in the way since isn't.
+  box(f, 'Sticky', 5000, 2000, 200, 200);
+  await f.draw();
+  is([at(f.sheets()), at(s)], [[100, 1660], [100 + W + 80, 1660]], 'place/a note laid on the specs doesn’t move the row');
 }
 {
   // A set grows, and a neighbor moves onto the sheets.

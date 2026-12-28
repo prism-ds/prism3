@@ -1093,8 +1093,8 @@ export const cleanCountsOf = (items: readonly CleanItem[], held: ReadonlySet<str
 
 /**
  * #5198 slice 4: what Remove sends for the rows held: the prune's `hold` (styles, collections, modes, sets' furniture),
- * the usage panels' held sets, and the retired tables to remove (the ones not held). Each is null when every one of its
- * rows is held, or it has none: that removal is not run at all.
+ * the usage panels' held sets, and the retired tables and the drawings in Earlier docs to remove (the ones not held).
+ * Each is null when every one of its rows is held, or it has none: that removal is not run at all.
  */
 export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<string>): {
   readonly prune: PruneHold | null; readonly panels: readonly string[] | null; readonly specs: readonly string[] | null; readonly tables: readonly string[] | null; readonly earlier: readonly string[] | null; readonly cover: boolean } => {
@@ -1118,7 +1118,7 @@ export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<st
     prune: pruneRows.some((x) => !held.has(x.key)) ? prune : null,
     panels: panelRows.some((x) => !held.has(x.key)) ? heldOf(panelRows).flatMap((h) => (h.kind === 'panel' ? [h.set] : [])) : null,
     specs: specRows.some((x) => !held.has(x.key)) ? heldOf(specRows).flatMap((h) => (h.kind === 'spec' ? [h.set] : [])) : null,
-    earlier: earlierRows.some((x) => !held.has(x.key)) ? heldOf(earlierRows).flatMap((h) => (h.kind === 'earlier' ? [h.id] : [])) : null,
+    earlier: earlierRows.some((x) => !held.has(x.key)) ? earlierRows.flatMap((x) => (!held.has(x.key) && x.hold.kind === 'earlier' ? [x.hold.id] : [])) : null,
     cover: of(['cover']).some((x) => !held.has(x.key)),
     tables: tableRows.some((x) => !held.has(x.key)) ? tableRows.flatMap((x) => (!held.has(x.key) && x.hold.kind === 'table' ? [x.hold.id] : [])) : null,
   };

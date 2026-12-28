@@ -13,7 +13,7 @@
  * `seatRtl` never moving → `B left`, `C` and `M`; a set sent under or right of its component → `C Checkbox` and `M`; a right-to-left set left out of what a sheet keeps off (`sheetSpot`) → `I`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`;
  * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
- * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `settleRtl` counting a sheet → `test-usage-place.ts` `right to left`.
+ * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `settleSheets` not run after an update → `N a set that reaches`; `settleRtl` counting a sheet → `test-usage-place.ts` `right to left`.
  * `formerDefIds` or `currentDefId` reading a right-to-left id as it is, or `readPresent` keeping the name it found → `L`.
  * the build refusing only when no set of the name is Prism3's (`!named.some(prism3Built)`) → `G2` both rows; refusing whenever there is one
  * (`named.length`) → `G2 a rebuild`; the panel not told the brand's sets (`rtlSets`), or told of Arabic type only for a brand that lists some, `waitsForTheme`
@@ -586,6 +586,14 @@ console.log('\nN. three places a right-to-left set can be caught (#6815)');
   shift(old, row.x + 40, row.y + row.height - 20);
   const [wasOld, wasNew] = [places(old), places(unit(boxes, 'rtl/checkbox-group'))], far = settleRtl(boxes);
   ok(far > 0 && places(old) !== wasOld && places(unit(boxes, 'rtl/checkbox-group')) === wasNew, `N a component that grew over one right-to-left set moves that one, and not the other (${far}, ${places(unit(boxes, 'rtl/checkbox-group')) === wasNew ? 'the other stayed' : 'both moved'})`);
+
+  // 4. Update file moves a component's sheets out of the way of a set beside it, though that component isn't in the run (#4488).
+  for (const n of boxes.children.filter(inBlock)) leave(n);
+  const sheets = panel(boxes) as any, group = setOf('checkbox-group') as any;
+  shift(unit(boxes, 'checkbox-group'), row.x, sheets.y + 200);
+  leave(unit(boxes, 'checkbox-group').find((n) => n !== group)!);
+  const low = Number(group.y) + Number(group.height), r = await update(['checkbox-group']);
+  ok(panel(boxes) === sheets && Number(sheets.y) >= low + 160, `N a set that reaches another component's sheets in an update moves them (${sheets.y} under ${low}, ${said(r)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

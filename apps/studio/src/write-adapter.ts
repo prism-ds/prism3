@@ -390,7 +390,7 @@ export interface HostCommit {
   postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
    *  Figma only; inert on the web. */
-  postPanelsClean(confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover'): void;
+  postPanelsClean(confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover', /** #4488: the drawings in Earlier docs to remove. */ take?: readonly string[]): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean,
@@ -1187,8 +1187,8 @@ const figmaCommit = (): HostCommit => ({
   postAgentStop(id) {
     post({ type: 'agent-stop', id });
   },
-  postPanelsClean(confirm, hold, of) {
-    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}), ...(of ? { of } : {}) });
+  postPanelsClean(confirm, hold, of, take) {
+    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}), ...(of ? { of } : {}), ...(confirm && take?.length ? { take: [...take] } : {}) });
   },
   saveDocSettings(settings, add) {
     post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });

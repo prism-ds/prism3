@@ -3810,11 +3810,13 @@ const coverClean = async (confirm: boolean, sink: ActionSink): Promise<void> => 
     sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed, kept: 0, error: (e as Error)?.message ?? String(e) });
   }
 };
-const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'specs' | 'tables' | 'earlier' | 'cover' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void> => {
+const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'specs' | 'tables' | 'earlier' | 'cover' | undefined, previewHash: string | null | undefined, sink: ActionSink, take: readonly string[] = []): Promise<void> => {
   if (which === 'tables') return tablesClean(confirm, previewHash ?? null, sink);
   if (which === 'cover') return coverClean(confirm, sink);
   const specs = which === 'specs';
-  const kind = specs ? SPECS : which === 'earlier' ? EARLIER : undefined, of = which ? { of: which } : {};
+  const all = specs ? SPECS : which === 'earlier' ? EARLIER : undefined, of = which ? { of: which } : {};
+  // Each drawing in Earlier docs is somebody's, so a removal reads only the ones ticked: one set aside since they were listed stays.
+  const kind = confirm && all === EARLIER ? { ...EARLIER, live: (root: Parameters<PanelKind['live']>[0]) => EARLIER.live(root).filter(({ tag }) => take.includes(tag.set)) } : all;
   let r: Awaited<ReturnType<typeof removeUneditedPanels>> | null = null;
   try {
     if (specs && confirm && (docSettingsNow().specs ?? NONE_KEPT).choice !== 'none') throw new Error('this file keeps specs. Set Docs › Specs to None first');
@@ -3835,9 +3837,9 @@ const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'sp
     if (now.sets.some((s) => !hold.includes(s.set))) await saveVersion(figma, { run: 'panels', specs });
     // #5198 slice 4: the sets Clean up held keep their panels.
     r = await removeUneditedPanels(api, new Set(hold), kind);
-    if (kind === EARLIER) for (const p of figma.root.children) dropEarlier(p);
+    if (all === EARLIER) for (const p of figma.root.children) dropEarlier(p);
     sink.data({ panelsClean: r });
-    const c = await panelsCleanCount(api, kind);
+    const c = await panelsCleanCount(api, all);
     sink.post({ type: 'panels-clean-result', ...of, ok: r.misses.length === 0, applied: true, drawn: c.drawn, removable: c.removable, removed: r.removed, kept: r.kept, sets: c.sets, ...(r.misses.length ? { error: r.misses.join('; '), failed: r.misses.length } : {}) });
   } catch (e) {
     sink.post({ type: 'panels-clean-result', ...of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed: r?.removed ?? 0, kept: r?.kept ?? 0, error: (e as Error)?.message ?? String(e), ...(r?.misses.length ? { failed: r.misses.length } : {}) });
@@ -4519,7 +4521,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.
-      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], msg.of === 'specs' || msg.of === 'earlier' || msg.of === 'cover' ? msg.of : undefined, undefined, uiSink);
+      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], msg.of === 'specs' || msg.of === 'earlier' || msg.of === 'cover' ? msg.of : undefined, undefined, uiSink, Array.isArray(msg.take) ? msg.take.filter((x) => typeof x === 'string') : []);
       return;
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style

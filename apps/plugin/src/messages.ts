@@ -316,7 +316,10 @@ export type UiToMain =
    *  agent's `panels-clean`. Answered with one `panels-clean-result`. */
   | { type: 'panels-clean'; confirm: boolean; /** #5411: the specs, not the usage sheets; #4488: the usage drawings in Earlier docs. #4882: or the cover. */ of?: 'specs' | 'earlier' | 'cover';
       /** #5198 slice 4: a removal leaves the panels of these sets (by set id), the Usage panels rows Clean up held. */
-      hold?: string[] };
+      hold?: string[];
+      /** #4488: `earlier` only: the drawings to remove, by layer id. Each is somebody's work, so one the panel didn't list, or
+       *  that wasn't ticked, is never removed. */
+      take?: string[] };
 
 /** One set as the scoped check reads it (#2909): its members, what an update would do to them, and whether it is blocked. */
 export type CheckedSet = {

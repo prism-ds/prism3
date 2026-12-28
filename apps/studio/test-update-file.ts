@@ -597,11 +597,11 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   const at = (key: string) => items.find((x) => x.key === key);
   {
     // #4488 (Q4488.6 A): what somebody edited, kept in Earlier docs: a row for each drawing, saying why it starts unticked, taken only
-    // when ticked, and by its own layer. (mutations: the row with no `why` → `earlier rows`; a held one sent → `earlier removal`)
+    // when ticked, and by its own layer. (mutations: the row with no `why` → `earlier rows`; the held ones sent → `earlier removal`)
     const kept = cleanItemsOf({ groups: null, panels: null, tables: [], setName: String, earlier: { sets: [{ set: '7:1', name: 'Button usage (edited)', n: 1 }, { set: '7:2', name: 'Tag usage (edited)', n: 1 }] } });
     ok(same(kept.map((x) => [x.key, x.group, x.name, x.n, x.why]), [['earlier=7:1', 'earlier', 'Button usage (edited)', 1, 'edited'], ['earlier=7:2', 'earlier', 'Tag usage (edited)', 1, 'edited']]), `#4488 earlier rows: one for each drawing, each with a reason to start unticked (${JSON.stringify(kept)})`);
-    ok(cleanRemovalOf(kept, new Set(kept.map((x) => x.key))).earlier === null && same(cleanRemovalOf(kept, new Set(['earlier=7:2'])).earlier, ['7:2']) && cleanRemovalOf(kept, new Set(['earlier=7:2'])).panels === null,
-      '#4488 earlier removal: none while all are unticked; one ticked leaves the other, and no usage sheet in use is in it');
+    ok(cleanRemovalOf(kept, new Set(kept.map((x) => x.key))).earlier === null && same(cleanRemovalOf(kept, new Set(['earlier=7:2'])).earlier, ['7:1']) && cleanRemovalOf(kept, new Set(['earlier=7:2'])).panels === null,
+      '#4488 earlier removal: none while all are unticked; one ticked is the one named, and no usage sheet in use is in it');
   }
   ok(same(items.map((x) => [x.group, x.name, x.n]), [['styles', 'shadow/elevated-3', 1], ['styles', 'Display/XL', 1], ['variables', 'color', 2], ['variables', 'space', 1],
     ['variables', 'old-motion', 3], ['modes', 'wireframe', 1], ['furniture', 'Button', 2], ['furniture', 'Tag', 1], ['panels', 'Checkbox', 3], ['panels', 'Slider', 1], ['tables', 'Elevation', 1]]),

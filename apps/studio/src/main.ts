@@ -2370,13 +2370,13 @@ const documentationLend: DocumentationLend = {
 };
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
-const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover'): void => {
+const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover', take?: readonly string[]): void => {
   const slot = of === 'specs' ? 'specsClean' : of === 'earlier' ? 'earlierClean' : of === 'cover' ? 'coverClean' : 'panelsClean';
   if (!commit.isFigma || host[slot].busy) return;
   if (confirm && (updateRun || restoreFailure)) return;
   setHost({ [slot]: { ...host[slot], busy: confirm ? 'remove' : 'count', verdict: null, unread: null } });
   invalidate('host:update');
-  commit.postPanelsClean(confirm, hold, of);
+  commit.postPanelsClean(confirm, hold, of, take);
 };
 
 // ---- Update file (#2909 IA v2 phase 1) ------------------------------------------------------------------
@@ -2520,6 +2520,8 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     commit.postAddQueue([], false);
     askFileSets(runTheme(steps));
     commit.requestHandEdits();
+    // #4488: the run may have set drawings aside, so a list of Earlier docs already read is read again.
+    if (host.earlierClean.count) panelsClean(false, undefined, 'earlier');
     updateChanged();
     commit.postUpdateRun(n, false);   // #6722: after the run's last records, History's among them
     return;
