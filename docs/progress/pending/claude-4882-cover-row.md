@@ -4,6 +4,10 @@
 
 **The logo slot is why "edited" is not enough.** `coverPrint` leaves the slot out on purpose, so a pasted logo never counts against a redraw. A removal takes the whole frame, so `removableCover` reads the slot as well: anything in it, or a fill or stroke on it, keeps the cover. It also keeps every cover while two frames carry the record, since a duplicate carries it too and one of them is somebody's.
 
+**Offered only as drawn (review of #6812).** The first build listed the edits it knew to look for, on top of the fingerprint, and a rewritten version line, an underline or a lock got through. A removal now reads every field of each layer against what Prism3 sets or Figma gives a new layer, and anything it can't read keeps the cover. So a cover in the first design is never offered. The fingerprint stays as it was, since it answers another question: what an Update must not redraw.
+
+**A trap for tests:** the component shim has no `getStyleByIdAsync`, and its text styles hold no case, spacing or line height. A test of the cover's removal supplies both, or every styled text reads as "can't tell".
+
 **The row starts unticked**, unlike the sheets under Clean up: it is one frame and often the file's thumbnail. That is a reading for the owner, on the PR.
 
 **About this library** is still drawn on the Cover page under None, as #5414 decided on 2026-12-22 (#6801, point 5). The row now says so.

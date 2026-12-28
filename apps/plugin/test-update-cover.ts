@@ -417,7 +417,8 @@ const coverRun = async (extra: object = {}): Promise<any> => {
 {
   const covers = (): Node[] => (coverPage()?.children ?? []).filter((n) => !!(n as any).getSharedPluginData?.('prism3', 'cover'));
   for (const c of covers()) (c as any).remove();
-  // A text style on the real host holds these; the shim's holds a font and a size.
+  // Figma finds a text style by id and holds these on it; the shim has no lookup, and its styles hold a font and a size.
+  shim.getStyleByIdAsync = async (id: string) => (await shim.getLocalTextStylesAsync()).find((s: { id: string }) => s.id === id) ?? null;
   for (const st of await shim.getLocalTextStylesAsync()) Object.assign(st, { lineHeight: { unit: 'PERCENT', value: 150 }, letterSpacing: { unit: 'PERCENT', value: 0 }, textCase: 'ORIGINAL' });
   await send({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, ['doc-settings']);
   await coverRun();
