@@ -1207,6 +1207,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // no Remove. The rows, the hand-edit count and the saves line count only the sets that can run.
     const blocked = [...new Set([...blockedDueOf(listed, answered, t.theme), ...listed.filter((id) => refusedBy.has(id)), ...(t.panels ? panelSets.filter((id) => refusedBy.has(id)) : [])])];
     const updating = listed.filter((id) => !blocked.includes(id));
+    // #6758: after a check that failed, this run writes no set. Each ticked one keeps its tick and says it is left out, and the
+    // line at the top says why.
+    const unchecked = !!answered?.error;
     const ticked = [...t.update].filter((id) => !blocked.includes(id));
     // Theme's state words (#3422 Q44 A): "Up to date" only when the recount measured the file and found it matching
     // (Q44.2 A); "Differs from the brand" when it found it differing; nothing when nothing was compared.
@@ -1460,7 +1463,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const d = f.due[id];
       const shown = lineOf(id);
       const on = t.update.has(id);
-      counted.push(on);
+      if (!unchecked) counted.push(on);
       const name = nameOf(id);
       // The second line: the check's ("4 of 30 variants change") once it has read the set; while it reads, "Checking…";
       // before it, nothing (#3302 Q3302.2 A). #5867: why it is due heads the line, unless that is the brand's settings, the
@@ -1490,9 +1493,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // foot's one "Hand edits" select is gone; each set carries its own choice, which the update sends by def (`sets`).
       const hand = sw === 'hand';
       if (hand) extra.unshift(...droppedLine(id));
-      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: { comp: id }, name, line: held && !why ? null : check, held: !on, end: menu, extra, late: held,
+      (held ? afterTheme : comps.list).append(pickRow({ role: 'update-due-row', id, tile: { comp: id }, name, line: held && !why ? null : check, held: !on || unchecked, end: menu, extra, late: held,
         // #5867: a held row still says why it is due: the reason, then that it is held.
-        ...(why ? { heldLine: `${why.textContent} · ${UPDATE_COPY.held}` } : {}),
+        ...(unchecked && on ? { heldLine: UPDATE_COPY.notChecked } : why ? { heldLine: `${why.textContent} · ${UPDATE_COPY.held}` } : {}),
         badge: hand ? handBadge() : null, choice: hand ? handChoice('update-hand-choice', `hand=${id}`, id, () => {}) : null,
         word: null,
         box: pick(on ? 'update-remove-due' : 'update-add-back', on ? `remove-due=${id}` : `add-due=${id}`, name, on, () => {
@@ -1511,7 +1514,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       sub.append(head, hook(h('p', 'p3-sub p3-upd-sub', UPDATE_COPY.afterThemeWhy(n)), 'update-after-theme-why'), afterTheme);
       comps.list.after(sub);
     }
-    if (chk && chk !== 'pending' && chk.error && (updating.length || (docsRun && checkedFor?.length))) comps.grp.append(hook(h('p', 'p3-sg-error', UPDATE_COPY.checkError), 'update-check-error'));
     // #3421 (Q39 A): each set whose last update kept hand edits over changes the plan makes, what they hold back, and its
     // own choice in the status word's place: Keep (it stays listed), Overwrite, or Accept as baseline.
     for (const id of keptSets) {
@@ -1521,13 +1523,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // #5198 slice 1: a Kept edits row has no checkbox; its choice is its in or out. Overwrite or Accept as baseline runs
       // it, so it counts for the master and the foot, as the tab counts it (`keptRun`); Keep leaves it as it is, uncounted.
       // #6631: so the choice is kept as its tick or untick too, for when Theme makes it a row with a checkbox.
-      if ((t.kept.get(id) ?? 'keep') !== 'keep') counted.push(true);
+      if (!unchecked && (t.kept.get(id) ?? 'keep') !== 'keep') counted.push(true);
       const shownK = (t.kept.get(id) ?? 'keep') !== 'keep' ? lineOf(id) : undefined;
       // The owner (2026-12-09, #5200): "Hand-edited" is a quiet badge right after the name; the choice stands alone in the
       // status column, named by its old label (`keptChoice`), so the second line keeps the row's full width. The badge is
       // a hairline pill of its own (`.p3-upd-handbadge`, the owner's option B; #5251: not the top bar count's class): the Style guide's tag fills with `fill-1`, the
       // drawer body's own ground, so it would draw no edge there.
       comps.list.append(pickRow({ role: 'update-kept-row', id, tile: { comp: id }, name: nameOf(id), box: null, choice: sw,
+        ...(unchecked && (t.kept.get(id) ?? 'keep') !== 'keep' ? { held: true, heldLine: UPDATE_COPY.notChecked } : {}),
         line: d?.state === 'kept' ? hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.keptLine(d.held)), 'update-kept-held') : null,
         word: null, badge: handBadge(),
         extra: [...droppedLine(id), ...(shownK ? [hook(h('p', 'p3-sub p3-upd-setline p3-upd-will', UPDATE_COPY.checked(shownK, t.theme, nameOf)), 'update-set-check'),
@@ -1593,9 +1596,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (panelsAlso.length) extra.push(hook(h('p', 'p3-sub p3-upd-setline', UPDATE_COPY.alsoAdds(panelsAlso)), 'update-panels-also'));
       // The scoped check reads the panel sets only while they are in, so a hold or a check asks it again over the new scope.
       const on = t.panels;
-      counted.push(on);
+      if (!unchecked) counted.push(on);
       const flip = (): void => { own('item=panels', !on); ticks = { ...t, panels: !on }; checkedFor = null; };
-      docs.list.append(pickRow({ role: 'update-row-panels', id: 'panels', tile: { row: 'usage-panels' }, name: UPDATE_COPY.panels, held: !on, extra,
+      docs.list.append(pickRow({ role: 'update-row-panels', id: 'panels', tile: { row: 'usage-panels' }, name: UPDATE_COPY.panels, held: !on || unchecked, ...(unchecked && on ? { heldLine: UPDATE_COPY.notChecked } : {}), extra,
         line: line('update-panels-count', UPDATE_COPY.panelsCount(panelRun.length)), word: null,
         box: pick('update-pick', on ? 'remove-item=panels' : 'add-item=panels', UPDATE_COPY.panels, on, flip, on ? 'add-item=panels' : 'remove-item=panels') }));
     }
@@ -1685,7 +1688,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     // A version is saved before the update, the out-of-date sets and the panels alike (#3137): said on the foot's line, by the
     // button it is about (#5867).
-    const saves = retireOn || ticked.length > 0 || (t.panels && panelRun.length > 0) || keptSets.some((id) => (t.kept.get(id) ?? 'keep') !== 'keep');
+    const saves = !unchecked && (retireOn || ticked.length > 0 || (t.panels && panelRun.length > 0) || keptSets.some((id) => (t.kept.get(id) ?? 'keep') !== 'keep'));
 
     // A tick left on from when the row was listed never runs a step the Queue no longer shows.
     const t2 = listedTicks(ticks ?? t, guides);
@@ -1770,6 +1773,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (offErr && r.updatesOffError) {
       const e = r.updatesOffError;
       body.find((b) => b.dataset.p3 === 'update-group-off')?.querySelector(`[data-key="${CSS.escape(`turn-${e.off ? 'off' : 'on'}=${e.def}`)}"]`)?.setAttribute('aria-describedby', offErr.id);
+    }
+
+    // #6758: why the check failed and what is left out of this update, at the top, where the list opens.
+    const failedNote = unchecked && checkedFor?.length ? hook(h('div', 'p3-sg-note p3-sg-warn p3-upd-warn'), 'update-check-error') : null;
+    if (failedNote) {
+      const left = [...ticked.map(nameOf), ...keptSets.filter((id) => (t.kept.get(id) ?? 'keep') !== 'keep').map(nameOf), ...(t.panels && panelRun.length ? [UPDATE_COPY.panels] : [])];
+      failedNote.id = 'p3-upd-checkerror';
+      failedNote.append(glyph('warn'), h('span', 'p3-sg-warn-text', UPDATE_COPY.checkError(answered!.error!, left)));
+      body.splice(rd ? 1 : 0, 0, failedNote);
     }
 
     // The update waits on the check's answer: its counts are what the person reviews, and its hash what the update echoes.
@@ -1863,7 +1875,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3713 (3 of 4): a disabled Update file says why, and names it as its description. A set that can run but was held
     // makes it "the queue is empty", not the blocked sets' fault. The empty Queue says it in its own words above.
     const why = goWhyOf({ off: r.off, waiting: waiting || rereading, steps: steps.length, blocked: updating.length ? [] : blocked.map(nameOf), agent: r.agent?.title ?? null, counting: countOut });
-    if (why) {
+    // #6758: with only sets ticked, the check's own line is the reason, not an empty queue.
+    if (failedNote && !steps.length && !r.off) go.setAttribute('aria-describedby', failedNote.id);
+    else if (why) {
       const p = hook(h('p', 'p3-sub p3-upd-gowhy', why), 'update-go-why');
       p.id = 'p3-upd-gowhy';
       go.setAttribute('aria-describedby', p.id);
