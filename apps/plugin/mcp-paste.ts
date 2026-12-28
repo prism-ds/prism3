@@ -247,8 +247,8 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   // writes: the step reads it as unstamped, so `stampOwnedModes` seeds its stamp with every mode it holds now (the
   // pre-#1581 presumption), a designer's mode included, and `mergeLedgers` unions that seed into the merged ledger. No
   // mode is duplicated or removed (`claimModes` matches by name), and the pre-flight still reads the ledger whole. The
-  // over-claim reaches nothing that reads mode ids but `runStepAside` (#5279), which then leaves such a mode where it is: in a
-  // ledger every other paste step reads a stamp only as present or absent, and the plugin's opt-in mode prune reads the stamp on the live collection, never a ledger (#4770). The one presence
+  // seed is also listed as presumed (`modes:presumed`, #6782), so no step writes over such a mode, and `runStepAside` (#5279)
+  // moves it aside when its name is planned. The plugin's opt-in mode prune reads the stamp on the live collection, never a ledger (#4770). The one presence
   // read in a write step, the motion retype (`replacesOnRetype`), reads it absent and refuses rather than replaces.
   const renames = renameMap().collections;
   const ledgerFor = (names: readonly string[]): { ledger?: Ledger } => {

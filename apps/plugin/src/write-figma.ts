@@ -242,6 +242,9 @@ export const claimModes = (modes: readonly VarMode[], planned: readonly string[]
 /** The key the engine's mode provenance lives under, on the COLLECTION. Read by the prune detector
  *  through `ownedModeIds`; written by `stampOwnedModes` on every apply. */
 const MODES_OWNED_KEY = 'modes:owned';
+/** The key for the listed modes that are only PRESUMED Prism3's (#6782): in the collection before its first stamp, and never
+ *  written by an apply since. Clean up may offer them; nothing may write over them (`provenModeIds`). */
+const MODES_PRESUMED_KEY = 'modes:presumed';
 
 /**
  * The mode ids this collection's stamp marks as NOT the designer's (#1581) — `[]` when there is no stamp,
@@ -253,11 +256,17 @@ const MODES_OWNED_KEY = 'modes:owned';
  * else's plugin has written into the same namespace. Host-measured: an unset key reads back `''`, and a
  * value written as `''` REMOVES the key, so `''` is a safe absent sentinel in both directions.
  */
-export const ownedModeIds = (collection: VarCollection): string[] => {
+export const ownedModeIds = (collection: VarCollection): string[] => modeIdsUnder(collection, MODES_OWNED_KEY);
+/** The stamped modes an apply is known to have written (#6782): the ones whose values are Prism3's to write over. */
+export const provenModeIds = (collection: VarCollection): string[] => {
+  const presumed = modeIdsUnder(collection, MODES_PRESUMED_KEY);
+  return ownedModeIds(collection).filter((id) => !presumed.includes(id));
+};
+const modeIdsUnder = (collection: VarCollection, key: string): string[] => {
   let raw = '';
   try {
     // namespace convention — 579 Lane 2; DRY later
-    raw = collection.getSharedPluginData?.('prism3', MODES_OWNED_KEY) ?? '';
+    raw = collection.getSharedPluginData?.('prism3', key) ?? '';
   } catch { return []; }
   if (!raw) return [];
   try {
@@ -303,15 +312,22 @@ export const ownedModeIds = (collection: VarCollection): string[] => {
  * only ever "which presumption for the modes that predate the record", and the one that loses no cleanup
  * is the one that also changes no current behavior. Reversing it is one line — drop `seed`.
  *
+ * The presumption reaches Clean up's offer, which the designer confirms, and no write (#6782): a seeded mode this apply did not
+ * write is also listed under `modes:presumed`, until an apply writes it, and `provenModeIds` leaves it out.
+ *
  * Returns the stamp as written, so a caller can assert it; never throws (a shim without the method, or a
  * host that refuses the write, leaves the file exactly as a pre-#1581 apply would).
  */
 export const stampOwnedModes = (collection: VarCollection, written: Iterable<string>): string[] => {
   const prior = ownedModeIds(collection);
   const seed = prior.length === 0 ? collection.modes.map((m) => m.modeId) : [];
-  const union = [...new Set([...prior, ...seed, ...written])];
+  const wrote = [...written];
+  const union = [...new Set([...prior, ...seed, ...wrote])];
+  const was = prior.length ? modeIdsUnder(collection, MODES_PRESUMED_KEY) : seed;
+  const presumed = was.filter((id) => !wrote.includes(id));
   try {
     // namespace convention — 579 Lane 2; DRY later
+    if (presumed.length !== (prior.length ? was.length : 0)) collection.setSharedPluginData?.('prism3', MODES_PRESUMED_KEY, presumed.length ? JSON.stringify(presumed) : '');
     collection.setSharedPluginData?.('prism3', MODES_OWNED_KEY, JSON.stringify(union));
   } catch { /* provenance is best-effort: an apply never fails because a stamp could not be written */ }
   return union;
@@ -320,9 +336,9 @@ export const stampOwnedModes = (collection: VarCollection, written: Iterable<str
 /** A person's mode under a name the plan writes, and the name it takes instead. */
 export type ModeAside = { modeId: string; from: string; to: string };
 /**
- * THE MODES A PERSON MADE UNDER A PLANNED NAME (#5279): in a collection Prism3 has stamped, one the stamp doesn't list. Someone
- * who wanted a compact Dark made a `dark` mode on `size` by hand, and claiming it by name would write over its values. Each
- * steps aside to the first free `‹name›-2`, under its own id, so its values and the layers set to it hold (as #5828 does).
+ * THE MODES A PERSON MADE UNDER A PLANNED NAME (#5279): in a collection Prism3 has stamped, one the stamp doesn't list, or
+ * only presumes (#6782). Someone who wanted a compact Dark made a `dark` mode on `size` by hand, and claiming it by name would
+ * write over its values. Each steps aside to the first free `‹name›-2`, under its own id, so its values and the layers set to it hold (as #5828 does).
  *
  * With no stamp there is no knowledge, so nothing steps aside. `reconcileModes` stamps what it added even when Figma
  * refuses the next mode, so a run that stops part-way leaves none of Prism3's own unlisted. Read-only.
@@ -330,7 +346,7 @@ export type ModeAside = { modeId: string; from: string; to: string };
 export const modesAsideOf = (collection: VarCollection, planned: readonly string[]): ModeAside[] => {
   const modes = collection.modes;
   if (modes.length < 2) return [];   // its one mode is the default one
-  const owned = new Set(ownedModeIds(collection));
+  const owned = new Set(provenModeIds(collection));
   if (!owned.size) return [];
   const used = new Set([...modes.map((m) => m.name), ...planned]);
   return [...claimModes(modes, planned)].filter(([, id]) => !owned.has(id)).map(([from, modeId]) => {
@@ -591,11 +607,19 @@ export const unownedCore = async (
  * per-mode face (the default theme's Brand B) gives `core` a second mode while its palette and dimension rows stay one
  * value each. A row a plan gives one value is that value in EVERY mode its collection holds, so it is written to each,
  * not to the first: a mode the write skipped kept whatever it held before, which on a re-apply is the last apply's
- * value. `extraModes` writes it into the modes beyond those a plan names.
+ * value.
+ *
+ * EXCEPT A PERSON'S (#6782). `ours` are the modes beyond the plan's that Prism3 is known to have written (`provenModeIds`), and
+ * every row fills them. In any other, the values are a person's, so a row writes there only as it makes the variable (`isNew`),
+ * which Figma would otherwise leave blank. Read once per collection, not once per variable.
  */
-const writeExtraModes = (v: Variable, collection: VarCollection, planned: Record<string, string>, value: Rgba | VariableAlias | number | string | FigmaEasing, tick?: Tick): void => {
-  const covered = new Set(Object.values(planned));
-  for (const m of collection.modes) if (!covered.has(m.modeId)) put(v, m.modeId, value, tick);
+const modesBeyond = (collection: VarCollection, planned: Iterable<string>): { ours: string[]; all: string[] } => {
+  const covered = new Set(planned), proven = provenModeIds(collection);
+  const all = collection.modes.map((m) => m.modeId).filter((id) => !covered.has(id));
+  return { ours: all.filter((id) => proven.includes(id)), all };
+};
+const writeExtraModes = (v: Variable, beyond: ReturnType<typeof modesBeyond>, isNew: boolean, value: Rgba | VariableAlias | number | string | FigmaEasing, tick?: Tick): void => {
+  for (const id of isNew ? beyond.all : beyond.ours) put(v, id, value, tick);
 };
 /** The modes a pass ADDS to a collection that already holds variables (#1729): each variable that pass does not plan
  *  takes its default mode's value there, as Figma copies it when a mode is added, so the new mode never reads a row
@@ -689,16 +713,20 @@ export const applyWritePlan = async (plan: WritePlan, vars: VariablesApi, mig?: 
   // Unresolved bindings (pass 3) and refused code-syntax writes (passes 1 and 2, #4667): every one is named here.
   const misses: string[] = [];
   let paletteCreated = 0;
+  // The first mode Prism3 wrote, not the first in the list: a person can move their own there (#6782).
+  const ownCore = pal ? provenModeIds(pal.collection) : [];
+  const palModeId = pal ? (pal.collection.modes.find((m) => ownCore.includes(m.modeId)) ?? pal.collection.modes[0]).modeId : '';
+  const palBeyond = pal ? modesBeyond(pal.collection, [palModeId]) : null;
   if (pal) for (const row of plan.palette) {
-    const palModeId = pal.collection.modes[0].modeId;
     let v = pal.byName.get(row.name);
+    const isNew = !v;
     if (!v) { v = vars.createVariable(row.name, pal.collection, 'COLOR'); pal.byName.set(row.name, v); paletteCreated++; }
     v.scopes = row.scopes;
     v.description = row.description;
     v.hiddenFromPublishing = row.hidden;
     writeCodeSyntax(v, row, misses);
     put(v, palModeId, row.value, tick);
-    writeExtraModes(v, pal.collection, { first: palModeId }, row.value, tick);   // a primitive is one value in every `core` mode (#1729)
+    writeExtraModes(v, palBeyond!, isNew, row.value, tick);   // a primitive is one value in every `core` mode (#1729)
     await tick?.();
   }
 
@@ -860,8 +888,10 @@ export const applyFloatPlan = async (
     modeIdsByCollection.set(p.name, modeIds);
 
     let created = 0;
+    const beyond = modesBeyond(collection, Object.values(modeIds));
     for (const row of p.create) {
       let v = byName.get(row.name);
+      const isNew = !v;
       if (!v) { v = vars.createVariable(row.name, collection, 'FLOAT'); byName.set(row.name, v); created++; }
       v.scopes = row.scopes;
       v.description = row.description;
@@ -870,7 +900,7 @@ export const applyFloatPlan = async (
       p.modes.forEach((m, i) => put(v!, modeIds[m], row.valuesByMode[i], tick));
       // A one-mode plan into a `core` with more modes (#1729): a primitive is one value in every mode. Only there: an old
       // brand mode left on `radius` keeps what it held, so a layer still set to it looks as it did (#5642, docs/47 §2.12).
-      if (p.modes.length === 1 && row.valuesByMode[0] !== undefined && row.name.split('/')[1] === 'core') writeExtraModes(v, collection, modeIds, row.valuesByMode[0], tick);
+      if (p.modes.length === 1 && row.valuesByMode[0] !== undefined && row.name.split('/')[1] === 'core') writeExtraModes(v, beyond, isNew, row.valuesByMode[0], tick);
       await tick?.();
     }
     const createNames = p.create.map((r) => r.name);
@@ -991,6 +1021,8 @@ export const applyVarCollectionPlan = async (
 ): Promise<VarCollectionApplyResult> => {
   const collections: VarCollectionApplyResult['collections'] = [];
   const modeIdsByCollection = new Map<string, Record<string, string>>();
+  /** A `core` variable this run made, and the modes the plan doesn't name, where it takes the first planned mode's value (#6782). */
+  const fill = new Map<Variable, string[]>();
   const byNameGlobal = new Map<string, Variable>();
   // Host refusals (#680) — collected across both passes, reported rather than thrown.
   const refused: VarCollectionApplyResult['refused'] = [];
@@ -1015,6 +1047,7 @@ export const applyVarCollectionPlan = async (
     await fillAddedModes(vars, collection, modesBefore, new Set(p.rows.map((r) => r.name)), tick);
 
     let created = 0;
+    const { all: beyond } = modesBeyond(collection, Object.values(modeIds));
     for (const row of p.rows) {
       let v = byName.get(row.name);
       // The motion retype (#2412, Q293 A): delete the 0.235.0 FLOAT and create the TIMING under the same name.
@@ -1024,7 +1057,10 @@ export const applyVarCollectionPlan = async (
         replaced.push(row.name);
         v = undefined;
       }
-      if (!v) { v = vars.createVariable(row.name, collection, row.resolvedType); byName.set(row.name, v); created++; }
+      if (!v) {
+        v = vars.createVariable(row.name, collection, row.resolvedType); byName.set(row.name, v); created++;
+        if (beyond.length && row.name.split('/')[1] === 'core') fill.set(v, beyond);
+      }
       // Figma refuses a `scopes` write on TIMING and EASING (#2412, spike #2403), and a refusal here would abort
       // the apply, so those rows never write one: they stay `ALL_SCOPES`, which is what the emission states.
       if (!UNSCOPED_TYPES.includes(row.resolvedType)) v.scopes = row.scopes;
@@ -1032,6 +1068,7 @@ export const applyVarCollectionPlan = async (
       v.hiddenFromPublishing = row.hidden;
       writeCodeSyntax(v, row, misses);
       p.modes.forEach((m, i) => setSurviving(v!, modeIds[m], m, row.valuesByMode[i], refused, tick));
+      for (const id of fill.get(v) ?? []) setSurviving(v, id, id, row.valuesByMode[0], refused, tick);
       await tick?.();
     }
     const rowNames = p.rows.map((r) => r.name);
@@ -1071,6 +1108,7 @@ export const applyVarCollectionPlan = async (
         const before = refused.length;
         setSurviving(v, modeIds[m], m, vars.createVariableAlias(tv), refused, tick);
         if (refused.length === before) bound++;
+        if (i === 0) for (const id of fill.get(v) ?? []) setSurviving(v, id, id, vars.createVariableAlias(tv), refused, tick);
       });
       await tick?.();
     }

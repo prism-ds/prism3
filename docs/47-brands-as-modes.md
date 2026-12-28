@@ -464,6 +464,10 @@ expects to rebuild the Prism3 template, which clears its extra modes there.
 
 **Not built when recorded.** The run log named an old mode only where its name matched a brand in the file (#5356).
 
+**Whose values an extra mode holds (#6782).** Theme fills an extra `core` mode only when the mode stamp shows an apply wrote it.
+In any other, a person's values stay as they are, and Theme writes there only as it makes a variable, so nothing new reads as
+blank. A mode found in a file with no stamp is listed under `modes:presumed` as well: Clean up offers it, and no write touches it.
+
 ### 4.10 Decided (2026-12-24, #4472): the shadcn theme keeps shadcn's own dark rule, so a light section inside a dark page stays out
 
 Q-WB1 A. The shadcn/ui and Tailwind themes switch dark on shadcn's `.dark` alone. An element inside `.dark` can change brand
