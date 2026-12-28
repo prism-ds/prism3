@@ -518,7 +518,9 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'apply-result':
       // A bad result opens its own detail; a clean one closes whatever was open, whose counts would
       // otherwise sit beside a pill that has just been replaced.
-      return { ...s, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen, brandMoved: m.ok ? null : m.brandMoved };
+      // #6788: a clean write leaves the file holding the brand, so the held recount's "Theme is due" is no longer true. The
+      // recount that follows says so again if the brand has moved since.
+      return { ...s, liveDue: m.ok && s.liveDue ? { ...s.liveDue, theme: false } : s.liveDue, applyState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines }, openDetail: m.ok ? null : 'apply', collisions: m.ok ? null : m.collisions, collisionsChosen: m.ok || !m.collisions ? null : m.chosen, brandMoved: m.ok ? null : m.brandMoved };
     case 'component-result': {
       // The progress clears with the verdict, so a next build's first render cannot show this run's fraction.
       // S8.2 (G9): the verdict that answers the panel's own pending build is recorded against the set it posted.

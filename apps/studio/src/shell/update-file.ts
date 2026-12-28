@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import { rtlEntry, type Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, templateAlsoOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, pickedOf, picksAfter, picksOver, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offRowsOf, waitsForTheme, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, templateAlsoOf, keptChoicesOf, DOCS_PICKS, NO_PICKS, cleared, pickedOf, picksAfter, picksOver, ticksUsed, ticksWith, unrecordedOf, withPick, type Picks, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type DroppedChoice, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun, SET_STATUS_WORD, versionWords } from '../state/update-file';
 import { brandChangeLines } from '../state/file-brands';
 import { shownName } from '../state/brand-input';
 import { STARTER_COPY, starterToAdd } from '../state/starter-set';
@@ -444,6 +444,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let rechecking = false;
   /** The not-yet-recorded sets a check found an update would change: listed as due sets are, ticked or not, for the opening. */
   const found = new Set<string>();
+  /** #6788: the rows a run carried out. A set among them leaves the queue because it was built, not taken out. */
+  const builtByRun = new Set<string>();
   /** The control the next repaint focuses, set by a removal or Add whose own button the repaint drops. */
   let refocus: string | null = null;
   /** #4217: a control an answer still out will draw (Clean up's result line, after Remove). Until it lands, focus waits
@@ -557,7 +559,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     docsRun = null;
     picks = NO_PICKS;
     over.clear(); dropped.clear(); seenEdits.clear();
-    found.clear();
+    found.clear(); builtByRun.clear();
     retireFor = sizesFor = null;
     cleanHeld.clear(); cleanAsked.clear();
     ticks = null;
@@ -1674,7 +1676,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (settle && !docsRun && !rereading && (checkedFor === null || (answered && !answered.error && chk !== staleCheck))) {
       settle = false;
       const there = new Set([...drawnRows.map((x) => x.id), ...lateRows.map((x) => x.id), ...unrec, ...blocked]);
-      picks = { ...picks, own: new Map([...picks.own].filter(([k, on]) => !on || there.has(k.replace(/^item=/, '')))),
+      picks = { ...picks, own: ticksUsed(picks.own, [...picks.own.keys()].filter((k) => !there.has(k.replace(/^item=/, '')))),
         kept: new Map([...picks.kept].filter(([id]) => offered.has(id) || blocked.includes(id))) };
       if (retireFor !== retireKey(answered?.retire)) retireFor = null;
       if (sizesFor !== sizesKey(sizesOfferFor(answered?.sizes, ticked))) sizesFor = null;
@@ -1707,7 +1709,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #6631: the last tick unticked by hand clears the list, as the master does. A set that waits for Theme keeps its own tick
     // through that, and unticking Theme itself over one is no clear, since the set is still to come.
     const coming = queue.filter((id) => waits(id) && pickedOf(picks, id));
-    if (pressed && n > 0 && k === 0 && !(coming.length && pressed.endsWith('item=theme'))) choose({ ...withPick(picks, coming, true), cleared: true });
+    if (pressed && n > 0 && k === 0 && !(coming.length && pressed.endsWith('item=theme'))) choose(cleared(withPick(picks, coming, true)));
     pressed = null;
     if (n > 0) {
       const state = masterOf(k, n);
@@ -2312,6 +2314,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         // #6631: what the run carried out is used up; every other choice stays.
         const done = receipt.groups.flatMap((g) => g.rows).filter((x) => x.tone === 'ok' || x.tone === 'warn').flatMap((x) => [`item=${x.row.key}`, ...x.row.ids]);
         picks = picksAfter(picks, done);
+        for (const id of done) builtByRun.add(id);
         // What was read before the run says nothing of the file it left.
         seenEdits.clear();
         for (const id of done) dropped.delete(id);
@@ -2340,11 +2343,15 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (r.noBrand) forget();
     else if ((brandless || loaded) && open && !r.run) readAfresh();
     // #6631: a set added on Components arrives ticked, a cleared list or an earlier untick notwithstanding; one taken out
-    // there is forgotten. With the drawer open its own rows handle both.
+    // there is forgotten. With the drawer open its own rows handle both. #6788: one that left because it was built keeps its
+    // pick: a run carried it out, or the file holds it.
     if (r.queue) {
       if (seenQueue && !open) {
-        picks = withPick(picks, seenQueue.filter((id) => !r.queue!.includes(id)), null);
-        picks = withPick(picks, r.queue.filter((id) => !seenQueue!.includes(id)), true);
+        const built = (id: string): boolean => builtByRun.has(id) || !!r.liveDue?.present.includes(id) || !!r.fileSets?.present.includes(id);
+        const added = r.queue.filter((id) => !seenQueue!.includes(id));
+        for (const id of added) builtByRun.delete(id);
+        picks = withPick(picks, seenQueue.filter((id) => !r.queue!.includes(id) && !built(id)), null);
+        picks = withPick(picks, added, true);
       }
       seenQueue = r.queue;
     }
