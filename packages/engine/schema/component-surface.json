@@ -443,7 +443,7 @@
     },
     "checkbox-row": {
       "members": 6,
-      "sha256": "23401aa25916434f7859fbe50e2e7e3ad3eaa7e25465fdc10627df7e27245aaa",
+      "sha256": "3a59d3f15cc19ea102176a0bbc7fdbc210ae9b8f9708641b0b33e19795be2aa1",
       "properties": [
         "help:BOOLEAN",
         "label:TEXT",
@@ -452,7 +452,7 @@
     },
     "checkbox-group": {
       "members": 6,
-      "sha256": "cb92a9045cb493517982ea30e3de86acf1746c7ac90a93fd99e0a27f243b87a2",
+      "sha256": "f85f7c82372ecdcc0915382bf87ef594b6992a0765523f639f9a0da7cd968279",
       "properties": [
         "help:BOOLEAN",
         "items:SLOT",
@@ -466,7 +466,7 @@
     },
     "radio-row": {
       "members": 6,
-      "sha256": "a5e49f9b613b79bb047d72d9df3bc30d2160675bfe4b8565156a9418e46c2c13",
+      "sha256": "6a8bc2133f227aed65d102063cdaf676b511bf0282d850b0df5bf74babb198a6",
       "properties": [
         "help:BOOLEAN",
         "label:TEXT",
@@ -475,7 +475,7 @@
     },
     "radio-group": {
       "members": 6,
-      "sha256": "465311b66ad13d7324c7da4a969787a89b5c70bd266acc43fd6b2979b2372452",
+      "sha256": "8135af17eb6614a1a2a36d3c2522affce3a46798d9eb5823941f4a3e13bc7695",
       "properties": [
         "help:BOOLEAN",
         "items:SLOT",

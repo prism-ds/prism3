@@ -392,13 +392,13 @@ export const radioRow: ComponentDef = {
         type: 'size.{size}.text',
         // HUGS ITS TEXT (#4473, owner decision A), as Switch.Row's label does, so the row is as wide as the label. It
         // used to FILL the row and wrap (#1424), which needed the row's 320 build width and held a placed row at 320.
-        // In code a long label still wraps at its container's width (`codeOnly`).
+        // A group fills these layers on the rows it holds (`nestFill`, #6199), so there a long label wraps.
         // Maintainer detail, out of the reader caption (#3610): The accessible name AND the second half of the hit
-        // target. Rich content in code; a plain text node in Figma. It hugs its text in Figma (#4473); in code it wraps at its
+        // target. Rich content in code; a plain text node in Figma. Placed alone, it hugs its text in Figma (#4473); in code it wraps at its
         // container's width. The accessible name of the CHOICE is the group's label,
         // which no part here can carry — an option label alone announces "radio button, 1 of 3" with no indication of
         // what is being chosen.
-        note: 'This option\'s name, and part of what a person clicks; the row is as wide as its label.',
+        note: 'This option\'s name, and part of what a person clicks. The row is as wide as its label, and in a group a long label wraps at the group\'s width.',
       },
       // THE HELPER TEXT (#3153, owner Q853 A). Helper text under the label: one type step below it, in the muted
       // ink, starting at the label's edge (it is the text column's second child), a small fixed gap above it. Hidden
@@ -454,7 +454,7 @@ export const radioRow: ComponentDef = {
         class: 'localization',
         disposition: 'lowered',
         description:
-          'text expansion — in code option labels wrap rather than truncate, and the control stays on the first line (#1201); in Figma the row hugs its label (#4473) and a label does not wrap. Horizontal option rows are fragile under expansion (German up to about 300%), which is part of why the group is vertical (brief §9). The Figma members carry the English placeholder only.',
+          'text expansion — in code option labels wrap rather than truncate, and the control stays on the first line (#1201); in Figma a row placed alone hugs its label (#4473), which stays on one line, and in a Radio.Group it wraps at the group\'s width (#6199). Horizontal option rows are fragile under expansion (German up to about 300%), which is part of why the group is vertical (brief §9). The Figma members carry the English placeholder only.',
       },
     ],
   },

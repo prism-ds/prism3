@@ -32095,6 +32095,11 @@ arm: {
                 // #2456 — its text layers, found by a search and never as children, one per TEXT property `compTexts` gives
                 // the component, at this file's text metrics. Mirrors `apps/plugin/component-shim.ts`.
                 const texts = Object.keys(opts.compTexts?.[owner.type === 'PAGE' ? name : owner.name] ?? {}).map((k) => ({ name: k, type: 'TEXT', ...(opts.textMetrics ?? { fontSize: 16, lineHeight: { unit: 'PERCENT', value: 150 } }) }));
+                // #6199 — the boxes and texts it lays out, for a def some host fills inside (`nestFill`), each hugging until written.
+                const inside = owner.type === 'PAGE' ? name : owner.name;
+                if (componentDefs.some((d) => Object.values(d.anatomy?.parts ?? {}).some((p) => p.nestFill && p.nests === inside)))
+                  for (const [k, p] of Object.entries(componentDefs.find((d) => d.id === inside)!.anatomy!.parts))
+                    if ((p.kind === 'box' || p.kind === 'text') && !texts.some((t) => t.name === k)) texts.push({ name: k, type: p.kind === 'text' ? 'TEXT' : 'FRAME', layoutSizingHorizontal: 'HUG' } as never);
                 inst.findAll = (pred?: (n: unknown) => boolean) => (pred ? [vec, ...texts].filter(pred) : [vec]);
                 Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: { name, type: 'COMPONENT', parent: { ...owner } } });
                 // #2343 PR 4 — the main component's own extent, which the paste executor reads for a slot under `aspectLock`:

@@ -90,6 +90,7 @@
     "108": ["choice-tile-group"],
     "109": ["slider"],
     "110": [],
-    "111": ["card-row"]
+    "111": ["card-row"],
+    "112": ["checkbox-group", "radio-group"]
   }
 }

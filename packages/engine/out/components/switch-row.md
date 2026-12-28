@@ -22,7 +22,7 @@ Shown on the default member: size `medium`, status `default`.
 
 1. **Row** — The setting's text and the switch, centered on each other. Stretched to a panel's width, the switch sits at the trailing edge.
 2. **Text stack** — The label and the helper text under it, starting at the label's edge.
-3. **Label** — The setting's name, and part of what a person clicks; it stays the same when the switch changes.
+3. **Label** — The setting's name, and part of what a person clicks; it stays the same when the switch changes. The row is as wide as its label. In a set width, set the text column and the label to Fill container, and a long label wraps.
 4. **Description** (optional) — The optional helper text under the label: what turning the setting on does, in the muted text color, one type step smaller. Hidden by default.
 5. **Control** — The switch, centered on the setting's text; it follows the row's size, status and selection.
 

@@ -289,7 +289,7 @@ export const switchRow: ComponentDef = {
         // Enable and Disable is this component's most common copy bug. Rich content in code; a plain text node in
         // Figma. Must NOT become hardcoded "On"/"Off" text beside the name, which duplicates the screen-reader output
         // and does not localize.
-        note: 'The setting\'s name, and part of what a person clicks; it stays the same when the switch changes.',
+        note: 'The setting\'s name, and part of what a person clicks; it stays the same when the switch changes. The row is as wide as its label. In a set width, set the text column and the label to Fill container, and a long label wraps.',
       },
       // THE HELPER TEXT (#5435, Checkbox.Row's Q853 A). Helper text under the label: one type step below it, in the
       // muted ink, a small fixed gap above it. Hidden by default behind the `helpText` boolean, so a row without one

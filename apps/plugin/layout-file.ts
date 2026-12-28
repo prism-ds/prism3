@@ -5,7 +5,7 @@
  * `file('spacious')` is the same at another density: the plugin's own spacing for it, over the engine's tokens built at it.
  */
 import { readFileSync } from 'node:fs';
-import { applySpacingDensity, componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type ComponentDef } from '@prism3/engine/components';
+import { applySpacingDensity, componentDefs, rtlSets, type AnatomyPlan, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type ComponentDef } from '@prism3/engine/components';
 import { brandTheme, buildTree, type BrandInput } from '@prism3/engine';
 import { applyComponentPlan } from './src/write-components';
 import { prebuildDependencies } from './src/build-deps';
@@ -57,7 +57,13 @@ export const file = (density?: Density) => {
   const shim = makeShim({ ...facts, comps: [SWAP_TARGET], liveRoot: true, page, layoutModel: true, stretchFloorsHug: true });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
-  return { page, async add(d: ComponentDef) {
+  /** A component's right-to-left set and what it nests, its left-to-right parts already in the file. */
+  const addRtl = async (id: string): Promise<void> => {
+    for (const s of rtlSets([id], projected.map((d) => materializeForBrand(d, null)), { swapTarget: SWAP_TARGET }))
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural
+      if (!page.children.some((c) => c.name === s.name)) await applyComponentPlan(s.plans as AnatomyPlan[], shim as any, {});
+  };
+  return { page, addRtl, async add(d: ComponentDef) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural
     await prebuildDependencies(d, { defs: componentDefs, project, host: shim as any, build });
     if (!page.children.some((c) => c.name === d.id)) await build(d);

@@ -41,7 +41,7 @@ const plansWas = plans.map((p) => {
 const plansOlder = plansWas.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { if (n.characters) n.characters = 'Older'; n.children.forEach(walk); }; walk(q.root); return q; });
 /** Any set's plans with no spacing, as an older build of it. */
 const spaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => l.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { for (const k of Object.keys(n.bound ?? {})) if (/^(padding|itemSpacing)/.test(k)) n.bound[k] = 'space/0'; n.children.forEach(walk); }; walk(q.root); return q; });
-const PLACED = ['layoutAlign', 'layoutGrow', 'maxWidth', 'minLines', 'instanceSizing', 'zeroOpacity', 'pin', 'atNextStart', 'absoluteInset', 'absoluteCenter', 'cornerInset', 'footPin', 'glyphInset'];
+const PLACED = ['layoutAlign', 'layoutGrow', 'maxWidth', 'minLines', 'instanceSizing', 'nestFill', 'zeroOpacity', 'pin', 'atNextStart', 'absoluteInset', 'absoluteCenter', 'cornerInset', 'footPin', 'glyphInset'];
 /** Any set's plans with nothing its parent writes on a child once it is built, as an older build of it. */
 const unplaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => spaced(l).map((p) => { const walk = (n: any): void => { for (const k of PLACED) delete n[k]; n.children.forEach(walk); }; walk(p.root); return p; });
 /** Any set's plans with each label in another of today's text styles. */
