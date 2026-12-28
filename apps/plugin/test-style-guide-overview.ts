@@ -44,8 +44,10 @@ const run = (f: File, options: StyleGuideOptions = { tables: OVERVIEW }) =>
   runStyleGuide(f.host.api, resolveAllModes(brandTheme(f.input)), options, { yieldTo: async () => undefined, parts: (want) => ensureDocsParts(f.host.api, f.fc, want), brand: 'Harbor' });
 const catalog = async (f: File) => {
   const a = f.host.api, read = await readCatalog(a.variables, a.getLocalTextStylesAsync, { effect: a.getLocalEffectStylesAsync, paint: a.getLocalPaintStylesAsync, grid: a.getLocalGridStylesAsync });
-  return catalogFor(read.catalog, resolveAllModes(brandTheme(f.input)), true, f.host.pages, await behindSections(f.host.pages));
+  return catalogFor(read.catalog, resolveAllModes(brandTheme(f.input)), true, f.host.pages, await behindSections(f.host.pages, undefined, componentSets(f)));
 };
+/** The file's sets, as the plugin's own read of its components holds them. */
+const componentSets = (f: File): unknown[] => f.host.pages.flatMap((p: Any) => p.findAllWithCriteria({ types: ['COMPONENT_SET'] }));
 const due = async (f: File): Promise<string[]> => (await catalog(f)).tables.filter((t) => t.drawn === 'changed').map((t) => t.title);
 const sheetOf = (f: File): Any => f.sem.children.find((n: Any) => n.name === 'Style guide — Overview');
 const all = (n: Any): Any[] => (n ? [n, ...(n.findAll(() => true) as Any[])] : []);
@@ -163,14 +165,26 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
     }],
     // An icon swapped for one that looks the same: only the property tells.
     ['a button’s icon swapped', ({ button }) => button._asInstance(button.mainComponent, { ...button.componentProperties, 'icon#9:9': { type: 'INSTANCE_SWAP', value: 'other' } })],
+    // Figma lists these as changed on the instance, and no print of a table reads them.
+    ['a button label’s text case', ({ layer }) => { layer.textCase = 'UPPER'; }],
+    ['a button label’s letter spacing', ({ layer }) => { layer.letterSpacing = { unit: 'PIXELS', value: 2 }; }],
+    ['a button label’s line height', ({ layer }) => { layer.lineHeight = { unit: 'PIXELS', value: 40 }; }],
+    ['a button label’s text alignment', ({ layer }) => { layer.textAlignHorizontal = 'RIGHT'; }],
+    ['a button’s label alignment', ({ button }) => { button.primaryAxisAlignItems = 'MAX'; }],
+    ['a button’s clip content', ({ button }) => { button.clipsContent = !button.clipsContent; }],
+    ['one side of a button’s stroke', ({ button }) => { button.strokeBottomWeight = 4; }],
+    ['a field on no list, on a button', ({ button }) => { button.somethingFigmaAdds = 'on'; }],
+    ['a field on no list, on a layer inside one', ({ layer }) => { layer.somethingFigmaAdds = 'on'; }],
     ['a button moved out of the line', ({ button }) => button.remove()],
     ['a button whose component can’t be read', ({ button }) => button._asInstance(null, button.componentProperties)],
   ];
   for (const [what, edit] of mine) ok(!(await offered(edit)), `6: ${what} is kept`);
   /** The same change to the component's layer and to the placed one, as a rebuild of the component reaches both. */
+  const rebuilt = (n: Any, field: string, v: unknown): void => { n[field] = v; n._over.delete(field); };
   const theirs: [string, Parameters<typeof offered>[0]][] = [
-    ['a rebuilt label color', ({ layer, main }) => { main.children[0].fills = red; layer.fills = red; }],
-    ['a layer its builder locked', ({ layer, main }) => { main.children[0].locked = true; layer.locked = true; }],
+    ['a rebuilt label color', ({ layer, main }) => { main.children[0].fills = red; rebuilt(layer, 'fills', red); }],
+    ['a rebuilt letter spacing', ({ layer, main }) => { main.children[0].letterSpacing = { unit: 'PIXELS', value: 1 }; rebuilt(layer, 'letterSpacing', { unit: 'PIXELS', value: 1 }); }],
+    ['a layer its builder locked', ({ layer, main }) => { main.children[0].locked = true; rebuilt(layer, 'locked', true); }],
     ['a note its builder left', ({ layer, main }) => { main.children[0].annotations = [{ label: 'Theirs' }]; layer.annotations = [{ label: 'Theirs' }]; }],
     ['a rebuilt height, and what hugs it', ({ button, main, light, section }) => { main.layoutSizingVertical = 'HUG'; button.resize(button.width, 60); light.resize(light.width, 500); light.parent.resize(light.parent.width, 600); section.resize(section.width, 900); }],
     ['a new variant axis', ({ sets }) => { for (const m of sets.button.children) m.name = `${m.name}, tone=plain`; }],
@@ -201,6 +215,15 @@ const shapes = (sheet: Any, title: string): { caption: string; shape: Any }[] =>
   eq(await due(f), [], '7: without components the sheet is current');
   standInComponents(f.host, f.fc);
   eq(await due(f), ['Overview, in use'], '7: once they are built, In use is due');
+  // It searches no page itself, and hands back between the sets it asks about.
+  let searches = 0, turns = 0;
+  const held = componentSets(f);
+  for (const p of f.host.pages as Any[]) { const find = p.findAllWithCriteria; Object.defineProperty(p, 'findAllWithCriteria', { value: (c: Any) => { if (c.types.includes('COMPONENT_SET')) searches++; return find(c); }, configurable: true }); }
+  await behindSections(f.host.pages, async () => { turns++; }, held.filter((s: Any) => s.name !== 'button'));
+  const some = turns;
+  turns = 0;
+  await behindSections(f.host.pages, async () => { turns++; }, []);
+  eq([searches, some >= 1, turns >= 3], [0, true, true], '7: with no search of its own, handing back set by set');
   await run(f);
   eq([await due(f), all(sheetOf(f)).filter((n) => n.name === 'Buttons').length], [[], 2], '7: and the run places them');
 }

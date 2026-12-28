@@ -2211,6 +2211,10 @@ const prism3Set = (sets: readonly SgNode[], id: string): SgNode | null => {
 /** On the In use section: which of those sets the file had when it was drawn. */
 const CARD_SETS_KEY = 'prism3-style-guide-card-sets';
 const cardSets = (sets: readonly SgNode[]): string[] => CARD_SETS.filter((id) => !!prism3Set(sets, id));
+/** Of a read of the file's components, a page at a time, the sets the card takes: told by the types and names that read
+ *  kept, so no node is asked again (#3301). */
+export const cardSetsIn = <T>(read: { nodes: readonly T[]; kinds: readonly string[]; names: readonly string[] }): T[] =>
+  read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT_SET' && (CARD_SETS as readonly string[]).includes(read.names[i]));
 /** Whether a person put a note, lock or the like on a component the sheet placed, or in it (`carriesNotes` leaves those to
  *  here: it can't ask for the component). True where that can't be told. */
 const notedPlaced = async (f: SgNode): Promise<boolean> => {
@@ -2504,16 +2508,22 @@ const DRAWN_ON: ReadonlySet<string> = new Set([PRIMITIVE_PAGE, SEMANTIC_PAGE, GR
  * A SHEET LAID OUT BY AN EARLIER BUILD (#3928), or by a run closed before it was done, has its first unchanged section due, and
  * the run that draws it lays out every sheet on the page. One whose every section was changed by hand waits for that.
  */
-export const behindSections = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined): Promise<Set<string>> => {
+export const behindSections = async (pages: readonly SgPage[], tick: () => Promise<void> = async () => undefined, sets: readonly unknown[] = []): Promise<Set<string>> => {
   const out = new Set<string>();
-  /** Whether a component the card takes has been built since the section was drawn. */
-  const builtSince = (f: SgNode): boolean => {
-    const sets = pages.flatMap((p) => ((p as { findAllWithCriteria?(c: { types: string[] }): readonly unknown[] }).findAllWithCriteria?.({ types: ['COMPONENT_SET'] }) ?? []) as readonly SgNode[]), had = readRecord(f, CARD_SETS_KEY).split(',');
-    return cardSets(sets).some((id) => !had.includes(id));
+  /** Whether a component the card takes has been built since the section was drawn, asked of `sets`, which the caller
+   *  holds: no page is searched for them here. Whether Prism3 built a set is read off each of its members, a set a turn. */
+  const builtSince = async (f: SgNode): Promise<boolean> => {
+    const had = readRecord(f, CARD_SETS_KEY).split(',');
+    for (const id of CARD_SETS.filter((x) => !had.includes(x))) {
+      const there = !!prism3Set(sets as readonly SgNode[], id);
+      await tick();
+      if (there) return true;
+    }
+    return false;
   };
   for (const p of pages.filter((x) => DRAWN_ON.has(x.name))) for (const f of (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [LOOK_KEY] } }) ?? framesIn(p)) as readonly SgNode[]) {
     const key = readRecord(f, TABLE_KEY);
-    if (!key || !isSheetLook(f) || !markedOwn(f, MARK_KEY) || (readRecord(f, LOOK_KEY) === lookOf(key) && !(key.endsWith('|use') && builtSince(f)))) continue;
+    if (!key || !isSheetLook(f) || !markedOwn(f, MARK_KEY) || (readRecord(f, LOOK_KEY) === lookOf(key) && !(key.endsWith('|use') && await builtSince(f)))) continue;
     // Without the hidden rows a run closed partway left in it: the next run takes those out, and nobody changed the rest.
     if (await tablePrint(f, false) === readRecord(f, PRINT_KEY)) out.add(key);
     await tick();
