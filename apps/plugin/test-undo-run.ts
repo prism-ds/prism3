@@ -73,7 +73,9 @@ Object.assign(globalThis, { __html__: '', PRISM3_BUILD: '2026-12-27T00:00:00Z tr
 type Msg = { type: string; [k: string]: any };
 const posted: Msg[] = [];
 let heard: null | ((m: Msg) => void) = null;
-ui.postMessage = (m: Msg) => { posted.push(m); heard?.(m); };
+// A brand the host sends after an agent's write is on the panel's screen, and it says so, as the panel does (#6009): otherwise
+// its next Theme asks first, and writes nothing.
+ui.postMessage = (m: Msg) => { posted.push(m); heard?.(m); if (m.type === 'restore-input' && m.sent) ui.onmessage({ type: 'brand-taken', sent: m.sent }, {}); };
 const main = await import('./src/main');
 const { ROUTES } = await import('./src/agent-dispatch');
 const send = (m: Msg): void => ui.onmessage(m, {});

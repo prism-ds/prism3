@@ -20,7 +20,7 @@ import { pendingModeRenames, type SharedDataPort } from './persist-figma';
 import type { PreflightPlan } from './preflight';
 import type { SgContract } from './style-guide';
 import type { ThemeRecord } from './theme-record';
-import type { VarCollection } from './write-figma';
+import { modesAsideOf, type ModeAside, type VarCollection } from './write-figma';
 
 /** The names each added brand's Figma mode can have, newest first, as the panel sends them (`modesWere`, `messages.ts`), with
  *  a mode moved at load found under its old name too. A mode with no entry is matched by its own name. */
@@ -108,6 +108,22 @@ export const beforeMoves = (plan: PreflightPlan, moves: readonly ModeMove[]): Pr
 export const modesAsideNote = (moves: readonly ModeMove[]): string => {
   const names = [...new Map(moves.filter((m) => m.aside).map((m) => [m.from, m.to]))];
   return names.length ? `${names.length} removed ${names.length === 1 ? 'mode' : 'modes'} renamed, since a new one has the name (${names.map(([from, to]) => `${from}→${to}`).join(', ')}). Layers set to ${names.length === 1 ? 'it stay on it' : 'them stay on them'}` : '';
+};
+
+/** The modes a person made under a name Theme writes (#5279), in each collection it writes: `reconcileModes` renames each. */
+export type HandMode = ModeAside & { collection: string; of: VarCollection };
+export const handModesOf = (collections: readonly VarCollection[], planned: NonNullable<PreflightPlan['modes']>): HandMode[] =>
+  collections.flatMap((c) => {
+    const names = [...new Set(planned.filter((p) => p.collection === c.name).flatMap((p) => p.names))];
+    return names.length ? modesAsideOf(c, names).map((m) => ({ ...m, collection: c.name, of: c })) : [];
+  });
+/** The run log's line for them, one mode to a clause. DRAFT copy. */
+export const handModesNote = (modes: readonly HandMode[]): string => {
+  const by = new Map<string, string[]>();
+  for (const m of modes) by.set(`${m.from}→${m.to}`, [...(by.get(`${m.from}→${m.to}`) ?? []), m.collection]);
+  if (!by.size) return '';
+  const one = by.size === 1 && modes.length === 1;
+  return `Kept ${one ? 'a mode' : 'modes'} you made, under ${one ? 'a new name' : 'new names'}, since Prism3 writes one with that name (${[...by].map(([move, cols]) => `${move} on ${cols.join(' and ')}`).join(', ')}). Layers set to ${one ? 'it stay on it' : 'them stay on them'}`;
 };
 
 /** The style rename pass's rules for the renamed modes' own shadow styles, `shadow-<mode>/<step>`. */

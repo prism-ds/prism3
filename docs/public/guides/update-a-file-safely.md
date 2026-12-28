@@ -244,19 +244,24 @@ Before it removes a usage sheet, a spec or a style guide, the tab saves a named 
 ### When a custom mode becomes a brand
 
 Every custom mode is a brand of its own. In a file an earlier version wrote, a custom mode was one of the modes of `color`. The next Update file with **Theme** adds it to the `brand` collection, under the mode's own name, with every appearance the file has on. <!-- src: packages/engine/brand-mode.ts@"export const modesAsBrands".."return { ...c, brand };\n  });\n};" -->
-The old mode stays where it was, with the values it had, and frames set to it look as they did. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
+The old mode stays where it was, with the values it had, and frames set to it look as they did. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#24de2057 -->
 The run log names it. <!-- src: apps/plugin/src/prune-figma.ts@"export const supersededBrandModesItem".."offers to remove"#4d0064d5 -->
 
 To move a frame, set its `brand` mode to the brand and its `color` mode to Light or Dark. Then remove the old mode in **Clean up**.
 
 A mode that started from Dark, in a file with Dark off, is different. Its `brand` mode shows light colors, and the old mode holds the only dark ones, so **Clean up** does not list it. <!-- src: apps/plugin/src/prune-figma.ts@"export const unmovedModesOf".."!theme.modes.includes(c.base)" -->
 
+### When you made a mode Prism3 now writes
+
+If you added a mode by hand, such as `dark` on `size`, and Prism3 later writes one with that name, yours is kept. It gets a number after its name, so `dark` becomes `dark-2`. Its values stay, and so do the frames set to it. <!-- src: apps/plugin/src/write-figma.ts@"export const modesAsideOf".."\n};" -->
+The run log names each one. <!-- src: apps/plugin/src/rename-modes.ts@"export const handModesNote".."\n};"#9567795b -->
+
 ### When a brand is renamed or removed
 
 Before you update, the Queue's row for variables and styles names each brand this update adds or stops writing. <!-- src: apps/studio/src/state/file-brands.ts@"export const brandChangeLines".."now.length > 0))];\n};"#6dff84a4 -->
 
 - **You removed the only added brand.** Frames set to it change to the main brand.
-- **You removed one of several.** Frames set to it keep its colors and fonts, but can take the main brand's weights, corners and motion. Its mode stays in the `brand` collection, and the run log names it.
+- **You removed one of several.** Frames set to it keep its colors and fonts, but can take the main brand's weights, corners, control heights and motion. Its mode stays in the `brand` collection, and the run log names it.
 - **You renamed a brand.** Its mode is renamed too, so frames set to it stay on it.
 
 Every update saves a version first, so you can also go back in Figma's version history.
@@ -267,7 +272,7 @@ A brand you remove, and another you add, are two brands, whatever you call the s
 
 An older file with a custom mode named like an added brand's generated high contrast works like a rename. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file. It also becomes a brand, a mode of the `brand` collection. <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 --> <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
 
-Prism3 only knows about a change made in this panel. If a mode's name changed outside it, such as in a design.md you then open here, the mode arrives as a new one, and the old mode stays. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
+Prism3 only knows about a change made in this panel. If a mode's name changed outside it, such as in a design.md you then open here, the mode arrives as a new one, and the old mode stays. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#24de2057 -->
 
 To move frames off an old mode, then remove it. Removing a mode removes its values from every variable in the collection, so move the frames first: <!-- src: apps/plugin/src/prune-figma.ts@"*   • MODES of a plan".."*     guarantees a survivor, since Figma refuses to remove a collection's last mode.\n *"#979f9c19 -->
 
@@ -280,6 +285,8 @@ To move frames off an old mode, then remove it. Removing a mode removes its valu
 | You see | Why | What to do |
 |---|---|---|
 | `✗ N conflicts`, "Nothing was written." | The file holds a same-named collection or style that Prism3 did not create, or a variable of another type. <!-- src: apps/plugin/src/preflight.ts@"return `Nothing was " --> | The **Already in this file** dialog lists each conflict. Choose **Skip** or **Rename** for each, or one choice and **Apply to all**, then **Apply**. Rename adds " (Prism3)" to Prism3's copy. <!-- src: apps/studio/src/state/collisions.ts@"title: 'Already in this".."go: 'Apply'," --> |
+| `✗ not applied`, "This file's brand changed since Prism3 last read it." | A teammate or an agent wrote another brand, or an undo changed it, after this panel last read the file. Nothing was written. <!-- src: apps/plugin/src/main.ts@"const BRAND_MOVED_LINE" --> | In **The file's brand changed**, choose **Load the file's brand** to see it here, with **Undo reset** to go back, or **Replace it** to write the brand on screen after a saved version. <!-- src: apps/studio/src/shell/brand-moved.ts@"export const BRAND_MOVED_COPY".."} as const;" --> |
+| `✗ not applied`, "Prism3 can't tell whether this file's variables and styles are still its saved brand's" | Prism3's variables or styles changed and the file's saved brand doesn't show why: someone else may still be updating the file, or one was changed by hand. It also shows once for a file whose theme an older Prism3 or an agent's scripts wrote. Nothing was written. <!-- src: apps/plugin/src/main.ts@"const VALUES_MOVED_LINE" --> | If someone else is updating the file, choose **Cancel** and try again when they finish. Otherwise choose **Replace it** to write the brand on screen after a saved version. <!-- src: apps/studio/src/shell/brand-moved.ts@"export const BRAND_MOVED_COPY".."} as const;" --> |
 | "*Name* is already running. Try again when it finishes." | Another write is already running, from the panel or an agent. *Name* is that write, as its History row names it. <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" --> | Wait for it to finish. |
 | "A newer release of Prism3 (…) wrote this file, so this one (…) won't change it." | Someone with a newer release of Prism3 wrote to this file. An older version would put its older values and drawings back, so it writes nothing and lists nothing as due. You can still open the file, look through it and preview Clean up. <!-- src: apps/plugin/src/build-stamp.ts@"export const newerFileMessage".."won't change it" --> | Close Prism3 and open it again to get the update. If you added it from a folder, import a newer version. Nothing in the file changed. |
 | "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it." | The brand saved in this file didn't open. The drawer's **Update file** button, Clean up's delete and every other write stay off. <!-- src: apps/studio/src/main.ts@"const RESTORE_OFF_HINT" --> | Close the plugin and open it again: it reads the saved brand again as it opens. If the brand still doesn't open, import its `design.md` (the **Import a design.md** card on Start). |

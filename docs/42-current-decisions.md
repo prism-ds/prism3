@@ -169,6 +169,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | the shadcn theme keeps shadcn's own dark rule, so a light section inside a dark page stays out | 2026-12-24 | `docs/47-brands-as-modes.md` §4.10 | #4472 |
 | the MCP takes a `brands` list beside `brand` | 2026-12-24 | `docs/47-brands-as-modes.md` §4.11 | #4472 |
 | Studio's custom modes list becomes "Brands in this file", one row per brand; Remove takes the whole brand, and Add a brand copies the main brand's Light (Q-AM1 A) | 2026-12-23 | `docs/47-brands-as-modes.md` §4.12 | #4472 |
+| a mode's own density reaches Figma, as modes of `size` and `control`; its heading sizes and text spacing don't, and Prism3 says so (#5279 A) | 2026-12-27 | `docs/47-brands-as-modes.md` §4.13 | #5279 |
 | a brand's Arabic type is a mode of one `script` collection, one size step up with taller lines, set by `scripts` (Q1 A, Q3 A) | 2026-12-21 | `docs/10-figma-materialization.md` §3 | #5510 |
 | a brand's heaviest weight limits its Arabic text too, per brand and mode, so both scripts look about equally heavy (Q-RC5 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |
 | a brand's right-to-left components are sets of their own, `rtl/<component>`, made from the left-to-right ones and listed in `rtlComponents` (Q2 A, Q-RC1 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |

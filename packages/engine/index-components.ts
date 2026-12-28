@@ -41,4 +41,5 @@ export { componentSizesErrors, resolveComponentSizes, narrowSizes, applySizePlan
 // The right-to-left components setting (#5510): what a brand may list, and the sets it gets. Both executors draw them; no surface offers them yet.
 export { RTL_CHOICES } from './rtl-components';
 export { rtlSets, type RtlNodePlan, type RtlPlan, type RtlSet } from './rtl-plan';
+export { rtlSpec, type RtlFlip, type RtlMove, type RtlSide, type RtlSpec, type RtlWhen } from './rtl-spec';
 export { PICTURE_ICON, PICTURE_SAMPLE, pictureSource, type PictureCoord, type PictureSource } from './picture-plan';

@@ -75,6 +75,19 @@ Form components can have right-to-left versions in Figma too. [Design right-to-l
 
 The preview doesn't show Arabic text yet. <!-- src: apps/studio/src/preview/brand.ts@"export const mountBrandPreview".."lend.styleGuide(card, paint);"#1e6ae9bb -->
 
+## Give a mode its own density or type
+
+Dark, or an added brand, can have its own density, heading sizes, line height and letter spacing. Pick the mode in the preview header, then change the setting. Not all of them reach Figma:
+
+| Setting | In Figma |
+|---|---|
+| Density | Yes, for control heights. For Dark, set the frame's `size` and `control` modes to `dark`, as well as its `color` mode. For an added brand, the frame's `brand` mode is enough. <!-- src: packages/engine/emit-figma-dims.ts@"size: perDensity('size', sizeVarsFor)".."control: perDensity('control'" --> |
+| Heading sizes | No. In Dark, "Figma uses Light’s heading sizes. Code uses this mode’s." An added brand uses the main brand's. <!-- src: apps/studio/src/domains/type.ts@"figmaSizes: (whose: string)" --> |
+| Line height and letter spacing | No. In Dark, "Figma uses Light’s text spacing. Code uses this mode’s." An added brand uses the main brand's. <!-- src: apps/studio/src/domains/type.ts@"figmaSpacing: (whose: string)" --> |
+
+The token files and the CSS hold all of them. Studio says what stays behind under each setting. <!-- src: apps/studio/src/domains/type.ts@"const figmaTypeOf"#a9daca46 -->
+The run log also says it, once for each mode or brand, each time Update file writes the theme. <!-- src: apps/plugin/src/apply-summary.ts@"export const typeLeftBehindNotes".."Code keeps ${x.name}'s own"#fcba889e -->
+
 ## Read the preview
 
 Each tab shows its levers on one side and a preview on the other. <!-- src: apps/studio/src/shell/frame.ts@"* WHAT EACH PAGE SHOWS".."* below), each mounted"#7ed29f7d -->
@@ -93,7 +106,7 @@ A contrast miss is reported, never blocked. On **Foreground fills**, for example
 - After a reload, Studio still knows you have edits: choosing another brand asks before it replaces them. <!-- src: apps/studio/src/persist-local.ts@"export const restoreSession".."}\n};"#c104504b -->
 - If another tab has saved since, this one stops saving and asks which brand to keep. **Undo load** brings the other back until your next edit. <!-- src: apps/studio/src/shell/bar.ts@"undo.textContent = 'Undo load'" -->
 - If this browser can't save, because site data is blocked or there is no space left, Studio says so and offers your `design.md`. <!-- src: apps/studio/src/state/messages.ts@"title: 'This browser isn’t saving your edits.'" -->
-- In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#26025999 -->
+- In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#a19584ae -->
 
 If a stored brand can't be opened, the web Studio offers it as a download instead of discarding it: a `design.md`, or the saved text as it is when Studio can't read it. <!-- src: apps/studio/src/saving.ts@"export const savedFile".."text/markdown'];" -->
 

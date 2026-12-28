@@ -130,7 +130,7 @@ export { buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles } from './em
 import { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript, buildFigmaTextStyles } from './emit-figma-font';
 import { isEntry } from './entry-point';
 export type { FigmaTextStyleProp, FigmaTextStyle, FigmaTextStylesFile } from './emit-figma-font';
-export { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript, buildFigmaTextStyles, SCRIPT_COLLECTION, darkHasOwnType, fontStyleName, FONT_FLUID_MODES } from './emit-figma-font';
+export { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript, buildFigmaTextStyles, SCRIPT_COLLECTION, darkHasOwnType, typeLeftBehind, fontStyleName, FONT_FLUID_MODES } from './emit-figma-font';
 // ---------------------------------------------------------------------------
 // DIMS + LAYOUT — the geometric FLOAT axes. `pxFromValue` / `aliasFigName`, the scope
 // maps, `FigmaDimsCollections`, `buildFigmaDims`, `buildFigmaLayout`, and `LAYOUT_MODES`
@@ -207,10 +207,10 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
     // `dimension` is a CORE primitive group and no longer a collection of its own (#1097) — it is
     // merged into `core` below, alongside the palette and the font primitives.
     if (key === 'dimension') continue;
-    if (key === 'radius') {
+    if (Array.isArray(val)) {   // `radius`, and since #5279 `size` and `control`, on the same rule
       const arr = val as FigmaCollectionFile[];
-      if (arr.length === 1) add('radius.json', arr[0]);
-      else for (const c of arr) add(`radius.${c.$mode}.json`, c);
+      if (arr.length === 1) add(`${key}.json`, arr[0]);
+      else for (const c of arr) add(`${key}.${c.$mode}.json`, c);
     } else {
       const coll = val as FigmaCollectionFile;
       add(`${coll.$collection}.json`, coll);
@@ -219,7 +219,7 @@ export const figmaArtifacts = (theme: Theme): { artifacts: FigmaArtifact[]; summ
   const dimsCount = (Object.entries(dims) as Array<[string, FigmaCollectionFile | FigmaCollectionFile[]]>)
     .filter(([key]) => key !== 'dimension')   // counted under `core`, where it now lives
     .reduce((n, [, v]) => {
-      if (Array.isArray(v)) return n + v[0].variables.length; // radius: count once (same names across modes)
+      if (Array.isArray(v)) return n + v[0].variables.length; // count once (same names across modes)
       return n + v.variables.length;
     }, 0);
 

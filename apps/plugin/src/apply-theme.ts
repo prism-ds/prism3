@@ -30,8 +30,9 @@ const RESOLVE_PASSES = 8;
 import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
-import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
-import { beforeMoves, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
+import { brandMark, markOf, pendingModeRenames, persistInput, restoreInput } from './persist-figma';
+import { heldAgrees, notedStyles, readValues, sayComing, stampHeld, writeNotes, type WriteNotes } from './file-moved';
+import { beforeMoves, handModesOf, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { brandTooLarge } from './brand-size';
@@ -90,10 +91,12 @@ export type ThemePace = { check: () => void; stage: (stage: ApplyStage, done: nu
 /**
  * Preload fonts, pre-flight, then the guarded write — exactly `main.ts`'s sequence before #111 moved it.
  * Returns the plans alongside so the caller's report reads the same objects that were written. `beforeWrite` runs once
- * between the two, which is where the plugin saves its named version.
+ * between the two, which is where the plugin saves its named version, and starts `notes` (#6009) when it read the file itself.
  */
-export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: () => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown) => {
+export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: (notes: WriteNotes) => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown) => {
   pace?.check();
+  const notes = writeNotes();
+  const tick = Object.assign(async () => { await pace?.tick(); }, { wrote: notes.wrote });
   const plans = themePlans(input);
   // THE COLLISION CHOICE (#1909, Q112 A): with the person's Skip or Rename for every collision, the plans below are the
   // ones the choice made, and the pre-flight runs again over them. Without a choice for each, they stay as built, so the
@@ -171,12 +174,18 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
     async () => {
       // THE NAMED VERSION (#2828), after the pre-flight passed and before the first write, so a refused apply saves none.
       // The rename pass below is a write too. A host that refuses throws here and nothing is written.
-      await beforeWrite?.();
+      await beforeWrite?.(notes);
+      // #6009: what the file holds as the write starts, known only when it is what the saved brand's stamp says (`file-moved.ts`).
+      if (!notes.started) {
+        const { mark } = brandMark(host.root), now = await readValues(host, tick);
+        notes.start(now, (!mark && !!now?.bare) || await heldAgrees(host.root, mark, now, tick));
+      }
       // THE IN-PROGRESS MARK (#3697 M3): the print of what was written is cleared before the first write and stamped again
       // after the last. A run that throws part-way, or a plugin closed mid-run, leaves new variables under the old stored
       // brand; with the old print beside it, the recount (`themeDue`) read the file as matching that brand. With no print,
       // the file reads as due until a whole run stamps it (`theme-emission.ts`: a file with no print reads as differing).
       stampEmission(host.root, '');
+      sayComing(host.root, markOf(input));   // #6009: the brand this is writing, for a window that has not its saved brand yet
       // #6013: this build is writing the theme, said before the first write so a run that stops part-way says so too.
       stampBuild(host.root, ['theme']);
       // #5198 slice 2: the record of each value written goes with the print, and is stamped again with it after the last write.
@@ -193,6 +202,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // reintroduce a chain without a change on this line.
       const mig = await beginMigration(host.variables);
       renameModes(moves);
+      // #5279: the modes a person made under a name written below, read now for the run log. Each writer steps its own aside.
+      const handModes = handModesOf(await host.variables.getLocalVariableCollectionsAsync(), preflightPlanOf(exec, names).modes ?? []);
       // THE BINDING TARGETS' COLLECTIONS (#1904): the ones the pre-flight checked, so every style, text-style and wash
       // binding below resolves where it looked. After the rename pre-pass, so each carries the name the writers find.
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
@@ -207,45 +218,46 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE BRAND LAYER'S TWINS (#4472, `write-brand.ts`): first of every variable, literal values only, so every row
       // below that aliases a twin finds it. Their own aliases bind at the end of the motion stage. A one-brand file: no-op.
       const keptModes = await keptModesOf(brandPlan, host.variables);
-      const bt = await writeBrandTwins(brandCuts, vars, mig, pace?.tick, bindIn);
-      const f = await applyFloatPlan(floatPlan, vars, mig, pace?.tick, bindIn);
+      const bt = await writeBrandTwins(brandCuts, vars, mig, tick, bindIn);
+      const f = await applyFloatPlan(floatPlan, vars, mig, tick, bindIn);
       // Colour axis (#108): the `core` palette slice + the one `color` collection, per-mode alias-bound.
       // The pointer-tier executor that used to run next went with the tier (#1148) — there is no second
       // collection to alias into, so the cross-call ordering dependency it existed for is gone too.
       await pace?.stage('color', 1);
-      const r = await applyWritePlan(colorPlan, vars, mig, pace?.tick, names, bindIn);
+      const r = await applyWritePlan(colorPlan, vars, mig, tick, names, bindIn);
       // STYLE axes (shadow/gradient lane): Effect Styles (shadow/* + shadow-dark/*) + Paint Styles
       // (gradients, baked stops). The global `figma` structurally satisfies the StylesApi port.
       await pace?.stage('styles', 2);
       // THE STYLE RENAME PASS (#1040): a style the engine renamed takes its new name in place first, so the writer
       // finds it under that name and the layers using it follow. A no-op while the record is empty.
       const sr = await renameStylesForPlan(stylesPlan, host, renames.length ? [...modeStyleRules(renames), ...STYLE_RENAMES] : undefined);
-      const s = await applyStylesPlan(stylesPlan, host, pace?.tick, bindIn);
+      const noted = notedStyles(stylesPlan, host, tick);
+      const s = await applyStylesPlan(stylesPlan, noted.port, noted.tick, bindIn);
       // GRID STYLES (#1480): one reusable Figma Grid Style per breakpoint (`sm`, …; renamed in place from `Grid / sm`, #2467), sourced from
       // the same layout data as the numeric `layout` collection. STATIC — a grid style cannot mode-switch
       // off a variable — so N breakpoints = N styles, coexisting with the variables (the responsive source
       // of truth). The global `figma` structurally satisfies the GridStylesApi port (createGridStyle +
       // getLocalGridStylesAsync). No binding, so nothing here can miss.
       await pace?.stage('grid', 3);
-      const gs = await applyGridStylePlan(gridPlan, host, pace?.tick);
+      const gs = await applyGridStylePlan(gridPlan, host, tick);
       // TYPOGRAPHY (#237): core/font + type-sets variables first (bound targets must exist), then Text
       // Styles.
       await pace?.stage('type-vars', 4);
-      const tv = await applyVarCollectionPlan(cutPlans, vars, mig, pace?.tick, bindIn);
+      const tv = await applyVarCollectionPlan(cutPlans, vars, mig, tick, bindIn);
       // THE WEIGHT VARIABLES THE BRAND NO LONGER USES (#4474, owner decision A), after the weight roles alias their new
       // weights. Narrow: only `…/font/weight/<n>` in the font plan's own collection (`retire-weights.ts`).
       const rw = await retireUnusedWeights(host.variables, cutPlans);
       // The Text Style port needs figma's style/font surface + figma.variables' getter (`theme-ports.ts`).
       await pace?.stage('text-styles', 5);
       const tr = await renameTextStylesForPlan(textPlan, textApiOf(host));   // #1040, as for the styles above
-      const ts = await applyTextStylePlan(textPlan, { ...textApiOf(host), holds: holdsRow }, pace?.tick, bindIn);
+      const ts = await applyTextStylePlan(textPlan, { ...textApiOf(host), holds: holdsRow }, tick, bindIn);
       // MOTION (#2412): TIMING durations + EASING curves, roles and springs, through the same mixed-type
       // executor. AFTER the FLOAT axes (#4589): a `motion/distance/*` aliases the `space/*` variable they wrote.
       await pace?.stage('motion', 6);
-      const mv = await applyVarCollectionPlan(motionPlan, vars, mig, pace?.tick, bindIn);
+      const mv = await applyVarCollectionPlan(motionPlan, vars, mig, tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
-      const bl = await bindBrandTwins(brandCuts, bt, vars, mig, pace?.tick, bindIn, host);
-      await fillKeptModes(keptModes, brandPlan, host.variables);
+      const bl = await bindBrandTwins(brandCuts, bt, vars, mig, tick, bindIn, host);
+      await fillKeptModes(keptModes, brandPlan, host.variables, tick);
       const cols = await host.variables.getLocalVariableCollectionsAsync();
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
@@ -262,9 +274,15 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // #4472 (Q-AM1 A): and the brands `brand` still holds that this theme doesn't, a removed or renamed one's mode.
       const brandCol = cols.find((c) => c.name === brandPlan[0]?.name);
       const lb = brandCol ? staleModesOf(brandCol.modes, brandPlan[0]!.modes, ownedModeIds(brandCol)).map((m) => m.name) : [];
+      // #5279: and a mode `size` or `control` still holds after its density came off. Kept, at the heights it had.
+      const ld = ['size', 'control'].flatMap((name) => {
+        const col = cols.find((c) => c.name === name), plan = floatPlan.find((p) => p.name === name);
+        const modes = col && plan ? staleModesOf(col.modes, plan.modes, ownedModeIds(col)).map((m) => m.name) : [];
+        return modes.length ? [{ collection: name, modes }] : [];
+      });
       // THE ANIMATION STYLES (#2857 phase 3), after the preset variables they bind exist. A host with no animation styles
       // skips this and says so (`supportsAnimationStyles`).
-      const as = await applyAnimationStylesPlan(plans.animationPlan, host, pace?.tick, bindIn);
+      const as = await applyAnimationStylesPlan(plans.animationPlan, host, tick, bindIn);
       // THE `core` VARIABLES NO SLICE OWNS (#1109), read after the three `core` writers ran: each reports its own slice,
       // so a variable in a group none of them owns was in no report. Only here are all three slices in scope.
       const uc = await unownedCore(host.variables, names.core, [
@@ -291,7 +309,12 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
       if (print) stampRecord(host.root, recordOf(plans), print);
-      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, styleRenames: [...sr, ...tr], modeMoves: moves };
+      // #6009: and what this window knows it holds, so a later panel can tell whether its variables and styles are this
+      // brand's. Never read back: another window's values could be in the file by now. Whole or not: a run that missed a
+      // target still left these values with this brand.
+      const held = notes.values();
+      await stampHeld(host.root, markOf(input), held, tick);
+      return { held, mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, lb, ld, handModes, styleRenames: [...sr, ...tr], modeMoves: moves };
     },
   );
   return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts };

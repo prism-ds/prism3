@@ -6064,7 +6064,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     const rows = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="rtl-set"]')].map((n) => [n.querySelector('.p3-check-name').textContent,
       `${n.getAttribute('aria-checked') === 'true' ? 'on' : 'off'}${n.getAttribute('aria-disabled') === 'true' ? ', held' : ''}: ${n.querySelector('.p3-check-note').textContent}`])));
     const line = async () => { await goPlace(page, 'components'); return page.evaluate(() => { const n = document.querySelector('[data-p3="shared-rtl"]'); return n && `${n.querySelector('.p3-lever-name').textContent}: ${n.querySelector('.p3-readout').textContent}`; }); };
-    await page.evaluate(() => { window.__rtlq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue') window.__rtlq.push(`${m.on ? '+' : '-'}${m.ids.join()}`); }); });
+    await page.evaluate(() => { window.__rtlq = []; window.__rtlHeard = 0; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request' && m.input?.rtlComponents?.includes('checkbox-group')) window.__rtlHeard++; if (m?.type === 'add-queue') window.__rtlq.push(`${m.on ? '+' : '-'}${m.ids.join()}`); }); });
     const posted = async (n) => { await page.waitForFunction((k) => window.__rtlq.length >= k, n, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(60); return page.evaluate(() => window.__rtlq.splice(0).join(' ')); };
     ok(await line() === 'Right-to-left components: Off', `${where}: Components says they are off while Arabic is (${await line()})`);
     await hooks.click(q('shared-rtl-link'));
@@ -6095,6 +6095,8 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     } else {
       ok(await posted(1) === '+rtl/checkbox-group', `${where}: the group is listed and queued at once`);
       // The file: Text field and Select built. Select is on no list.
+      // The host hears of the tick first: a brand it sends before that is held, and the edit stays (#6009).
+      await page.waitForFunction(() => window.__rtlHeard > 0, null, { timeout: 5000 });
       await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field', 'password-field'] } });
       await postMsg(page, { type: 'file-sets', present: ['button', 'rtl/text-field', 'rtl/select'], setUp: true, due: {}, queued: [] });
       await goPlace(page, 'brand');
@@ -6370,7 +6372,7 @@ for (const typing of [false, true]) {
     await postMsg(page, F);
     await hooks.need(page, '[data-p3="update-theme-brand"]', WAIT);
     const lines = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-theme-brand"]')].map((n) => n.textContent));
-    ok(JSON.stringify(lines) === JSON.stringify(['Adds Brand 3.', 'Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners and motion. Move them to another brand, then remove its mode in Clean up.']),
+    ok(JSON.stringify(lines) === JSON.stringify(['Adds Brand 3.', 'Stops writing Brand B. Frames set to it keep its colors and fonts, but can take Prism3’s weights, corners, control heights and motion. Move them to another brand, then remove its mode in Clean up.']),
       `#4472 update: the Theme row names the brand it adds, the one it stops writing, and what its frames do (${JSON.stringify(lines)})`);
     ok(errors.length === 0, `#4472 plugin: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } catch (e) {
@@ -10704,6 +10706,12 @@ for (const host of ['web', 'figma']) {
         await page.waitForFunction(() => document.querySelector('[data-p3="lh-swap"][data-name="normal"]')?.value === '');
       }
     }
+    // #5279 (owner decision A): what a mode sets here that stays out of Figma, said where it is set. DRAFT words, typed here.
+    const left = () => page.evaluate(() => ['type-figma-sizes', 'type-figma-spacing'].map((k) => [...document.querySelectorAll(`[data-p3="${k}"]`)].map((e) => e.textContent)));
+    const SIZES = 'Figma uses Light’s heading sizes. Code uses this mode’s.', SPACING = 'Figma uses Light’s text spacing. Code uses this mode’s.';
+    const inDark = await left();
+    ok(JSON.stringify(inDark) === JSON.stringify([[SIZES, SIZES, SIZES], [SPACING, SPACING]]),
+      `#5279: previewing Dark, the display, title and eyebrow sizes and both text spacing lists say Figma uses Light's (${JSON.stringify(inDark)})`);
     // Dark: the same line height writes the same bytes as from Light (Q54).
     await pick(BODY_LH, 5);
     await close();
@@ -10711,6 +10719,7 @@ for (const host of ['web', 'figma']) {
     await pick(BODY_LH, -1);
     await close();
     await chooseMode(page, 'light');
+    ok(JSON.stringify(await left()) === '[[],[]]', '#5279: in Light, which Figma does use, neither line is drawn');
     // The extra small captions (Q809 A): caption sm on writes captionFloor 10, off unsets it; caption xs shows its
     // warning, then off.
     const isOn = (sel) => page.waitForFunction((x) => document.querySelector(x)?.getAttribute('aria-checked') === 'true', sel);
@@ -33329,6 +33338,13 @@ try {
   await page.waitForFunction(() => window.__m.some((m) => m.type === 'due-request' && m.modesWere?.deal), null, WAIT).catch(() => {});
   const after = await page.evaluate(() => JSON.stringify(window.__m.filter((m) => m.type === 'due-request').at(-1)?.modesWere ?? null));
   ok(after === '{"deal":["sale"]}', `#5828 written: after the run, a second rename is from the name that run wrote (${after})`);
+  // #6009: Replace it is a Theme write too. Mutation: `earlierModeNames()` dropped from the replacement's post → this arm.
+  await page.evaluate(() => { window.__m = []; });
+  await postMsg(page, { type: 'apply-result', ok: false, headline: '✗ not applied', summary: 'Nothing was written.', lines: ['Nothing was written.'], brandMoved: { loadable: true } });
+  await hooks.click(page.locator('[data-p3="brand-moved-replace"]'), WAIT);
+  await page.waitForFunction(() => window.__m.some((m) => m.type === 'apply-theme'), null, WAIT).catch(() => {});
+  const replaced = await page.evaluate(() => { const m = window.__m.find((x) => x.type === 'apply-theme'); return JSON.stringify([m?.replace ?? null, m?.modesWere ?? null]); });
+  ok(replaced === '[true,{"deal":["sale"]}]', `#5828 #6009 replaced: Replace it carries the name the file has for a renamed mode (${replaced})`);
   ok(errors.length === 0, `#5828: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
 } catch (e) {
   ok(false, `#5828: the case stopped — ${stopped(e)}`);

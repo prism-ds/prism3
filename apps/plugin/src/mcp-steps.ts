@@ -33,6 +33,7 @@ import { applyGridStylePlan } from './write-grid-styles';
 import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
 import { preflightApply, capacityOf, nameHash } from './preflight';
+import { handModesOf } from './rename-modes';
 import type { PreflightPlan } from './preflight';
 import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, spellScriptTwins, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
@@ -196,6 +197,7 @@ export const hostOf = (ledgerIn: Ledger | undefined): { host: ThemeHost; shared:
   const fv = live.variables;
   const wrap = (c: VarCollection): LedgerCollection => ({
     real: c,
+    baked: true,
     get id() { return c.id; },
     get name() { return c.name; },
     set name(n: string) { c.name = n; },
@@ -356,6 +358,9 @@ export const runCapacity = async (raw: unknown): Promise<StepReport> => {
     // really be removed, which a ledger-wrapped collection does not model.
     void host;
     const found = await capacityOf({ modes: d.modes }, planned, preflightApiOf(figma as unknown as ThemeHost));
+    // #5279: the modes a person made under a planned name, which the write steps rename. Read here, before the first of them.
+    const hand = handModesOf(await (figma as unknown as ThemeHost).variables.getLocalVariableCollectionsAsync(), d.modes ?? []);
+    if (hand.length) r.handModes = hand.map(({ collection, from, to }) => ({ collection, from, to }));
     if (found?.variableLimit) r.variableLimit = found.variableLimit;
     if (found?.limit) r.limit = found.limit;
     r.ok = !found;
@@ -371,6 +376,17 @@ export const runCapacity = async (raw: unknown): Promise<StepReport> => {
   }
   return r;
 };
+
+/**
+ * STEP ASIDE (#5279), only in a run with a ledger baked in, first of its writes: each mode a person made under a planned name takes
+ * a new one, as `reconcileModes` does on a host that keeps the records. There, every later step reads the live stamp. Here
+ * each reads the same baked ledger, which can't tell a person's mode from one an earlier step of the run added.
+ */
+export const runStepAside = (raw: unknown) => writeStep(raw, 'step-aside', async (host, d, r) => {
+  const hand = handModesOf(await host.variables.getLocalVariableCollectionsAsync(), d.modes as NonNullable<PreflightPlan['modes']>);
+  for (const m of hand) m.of.renameMode(m.modeId, m.to);
+  r.handModes = hand.map(({ collection, from, to }) => ({ collection, from, to }));
+});
 
 /** COLOR (#108): a slice of the `WritePlan` — palette rows, `color` create rows, or `color` alias rows. */
 export const runColor = (raw: unknown) => writeStep(raw, 'color', async (host, d, r) => {
