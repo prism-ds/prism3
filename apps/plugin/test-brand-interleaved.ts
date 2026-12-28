@@ -169,7 +169,8 @@ for (const op of OPS) {
   // Alone first: what it leaves, its waits, and that the next Update file doesn't ask.
   let alone = await play(op, -1, null);
   let stop = -1;
-  if (op.partWay) { stop = Math.floor((alone.writes + alone.points.length) / 2); alone = await play(op, -1, null, stop); if (alone.ok) throw new Error('premise: the write stopped part-way'); }
+  if (op.partWay) { const half = Math.floor((alone.writes + alone.points.length) / 2); stop = alone.points.findIndex((p, i) => i >= half && p !== 'hand-back');   // a host call: a hand-back's throw is nobody's to catch
+    alone = await play(op, -1, null, stop); if (alone.ok) throw new Error('premise: the write stopped part-way'); }
   const left = shot(), leaves = state(left), sent = alone.brand;
   const quiet = await apply(NEXT);
   lay(left, ALL); await open();
