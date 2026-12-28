@@ -1290,7 +1290,8 @@ const turnSwitch = async (page, sel) => {
   const agree = page.locator('[data-p3="gradients-off-confirm-go"]');
   if (await agree.count()) await hooks.click(agree);
 };
-const goPlace = async (page, place) => {
+const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count() && await t.isVisible()) await hooks.click(t); };
+const goPlace = async (page, place, folded = false) => {
   const { narrow, rail, at } = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return { narrow: f?.dataset.w === 'narrow', rail: f?.dataset.shell === 'rail', at: f?.dataset.place ?? '' }; });
   const [tabSel, subSel] = PLACE_CLICKS[place];
   // #2909: on the plugin's rail, Components is an area of its own (`rail-components`), and Theme's tab row comes back
@@ -1303,6 +1304,8 @@ const goPlace = async (page, place) => {
   }
   if (subSel) await hooks.click(page.locator(subSel));
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
+  // #5484: the settings that measure contrast sit in a closed group; most cases here are about them, so it is opened as a person would.
+  if (place === 'color-contrast' && !folded) await openHow(page);
   await within(page, `goPlace(${place}): the fonts`, page.evaluate(() => document.fonts.ready.then(() => true)));
 };
 
@@ -18874,6 +18877,8 @@ const RO_EXCEPTIONS = [
   'motion-tile', 'motion-wall-more', 'motion-details', 'preset-tweak-details',
   // #5484: the filters hide rows, and write nothing.
   'changed-filter-all', 'changed-filter-changed', 'changed-filter-below',
+  // #5484: Contrast's fold only shows settings; the pairs near the limit and another mode are places to look.
+  'contrast-how-toggle', 'contrast-near-link', 'contrast-other-mode',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
@@ -37444,6 +37449,129 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
   } finally { await ctx.close(); }
 }
 } // 5484-sweep
+
+if (runs('5484-fix')) {
+console.log(`\n#5484 — Contrast: what is below contrast comes first, and is fixed where it is listed\n${'='.repeat(78)}`);
+// Q-CT5 A. EXPECTED is typed: the color set too light, its ratio, its floor and what Automatic gives.
+// MUTATIONS → by name: the button writing nothing (`set.write` dropped, color-contrast.ts) → `Use automatic fixes it in one
+// press`; the list drawn after the settings → `failures come first`; the fold left open → `the settings that measure it are closed`.
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-fix ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const look = () => page.evaluate(() => {
+    const pane = document.querySelector('[data-p3="contrast-levers"]'), t = (s, r = pane) => r.querySelector(s)?.textContent.trim() ?? null, how = pane.querySelector('[data-p3="contrast-how"]');
+    return { state: t('[data-p3="contrast-state"]'), first: pane.querySelector('.p3-lsec')?.dataset.p3,
+      fixes: [...pane.querySelectorAll('[data-p3="contrast-fix"]')].map((n) => ({ role: n.dataset.role, fixed: n.dataset.fixed ?? null, name: t('.p3-cfix-name', n), line: t('.p3-cfix-line', n), subs: [...n.querySelectorAll('.p3-cfix-words .p3-sub')].map((x) => x.textContent), acts: [...n.querySelectorAll('.p3-cfix-acts button')].map((x) => x.textContent) })),
+      how: pane.querySelector('[data-p3="contrast-how-toggle"]')?.getAttribute('aria-expanded'), howSeen: how?.checkVisibility() ?? null, count: Number(/^(\d+) settings$/.exec(t('[data-p3="contrast-how-toggle"] .p3-sub') ?? '')?.[1]), items: how?.querySelectorAll('.p3-lever, .p3-fillrows').length,
+      focus: document.activeElement?.dataset.p3 ?? null, overhang: pane.scrollWidth > pane.clientWidth + 1 };
+  });
+  const setLight = async () => {
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('[data-p3="fill-pick"][data-role="text.secondary"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="300"]'));
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+  };
+  let step = 'opening';
+  try {
+    step = 'nothing to fix';
+    await goPlace(page, 'color-contrast', true);
+    const a = await look();
+    ok(a.state === 'Light passes every check' && a.fixes.length === 0 && a.first === 'contrast-failing', `${where}: #5484 with nothing below contrast it says so (${JSON.stringify(a.state)})`);
+    ok(a.how === 'false' && a.howSeen === false && a.count === a.items && a.count > 0, `${where}: #5484 the settings that measure it are closed, and counted (${JSON.stringify([a.how, a.count, a.items])})`);
+    step = 'one color too light';
+    await setLight();
+    await goPlace(page, 'color-contrast', true);
+    const b = await look();
+    ok(b.first === 'contrast-failing' && b.state === '2 colors are below contrast in Light' && b.fixes.length === 1 && b.fixes[0].role === 'text.secondary' && !b.overhang, `${where}: #5484 failures come first, one fix for a text color and the icon that matches it (${JSON.stringify([b.state, b.fixes.map((x) => x.role)])})`);
+    ok(JSON.stringify([b.fixes[0]?.name, b.fixes[0]?.line, b.fixes[0]?.subs, b.fixes[0]?.acts]) === JSON.stringify(['Secondary text', '2.05:1 on the contrast background, Neutral 050. Text needs 4.5:1.',
+      ['You chose Neutral 300. Automatic is Neutral 550, at 4.87:1.', 'Fixed with it: Secondary icon.'], ['Use automatic', 'Choose another shade']]), `${where}: #5484 it says what fails, what was chosen and what Automatic is (${JSON.stringify(b.fixes[0])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-fix-${host}.png`) });
+    await hooks.click(page.locator('[data-p3="contrast-fix-auto"]'));
+    const c = await look();
+    ok(c.state === 'Light passes every check' && c.fixes.length === 0 && c.focus === 'contrast-state', `${where}: #5484 Use automatic fixes it in one press, and focus goes to the result (${JSON.stringify([c.state, c.focus])})`);
+    step = 'another shade';
+    await setLight();
+    await goPlace(page, 'color-contrast', true);
+    await hooks.click(page.locator('[data-p3="contrast-fix-choose"]'));
+    ok((await page.locator('.p3-picker-hint').textContent()).startsWith('Changed by you. Automatic is Neutral 550. Secondary text needs 4.5:1.'), `${where}: #5484 Choose another shade opens the shades there, with their floor`);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="700"]'));
+    const d = await look();
+    ok(d.state === 'Light passes every check' && d.fixes[0]?.fixed === 'true' && /^Fixed\. It measures \d+\.\d\d:1 now\.$/.test(d.fixes[0]?.line ?? ''), `${where}: #5484 a shade that passes says it is fixed, and its shades stay open (${JSON.stringify(d.fixes)})`);
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+    ok((await look()).fixes.length === 0, `${where}: #5484 closed, the fixed color leaves the list`);
+    step = 'close to the limit';
+    await hooks.click(page.locator('[data-p3="contrast-near-link"]'));
+    const near = await page.evaluate(() => { const b = document.querySelector('[data-p3="contrast-filter-near"]'); return [b?.checkVisibility() ?? false, b?.getAttribute('aria-pressed'), document.activeElement === b]; });
+    ok(JSON.stringify(near) === '[true,"true",true]', `${where}: #5484 Close to the limit shows those pairs in the preview (${JSON.stringify(near)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// The review of #6774, one case each, in the built panel. The ratios are typed. MUTATIONS → by name: a shade rated against
+// the failing color's ink → `a fill that moves a link`; the tint read as its solid color → `a see-through ground`; "Fixed"
+// read from the list of cards → `not Fixed while it still fails`.
+{
+  const where = '5484-fix web light 1280, review';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const setShade = async (place, pick, step) => {
+    await goPlace(page, place);
+    await hooks.click(page.locator(pick));
+    await hooks.click(page.locator(`[data-p3="step-picker-step"][data-step="${step}"]`));
+    await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+  };
+  const card = (role) => `[data-p3="contrast-fix"][data-role="${role}"]`;
+  // Every shade's number is in once none is still being measured.
+  const rated = () => page.waitForFunction(() => { const all = [...document.querySelectorAll('[data-p3="contrast-levers"] .p3-step-ratio')]; return all.length > 0 && all.every((n) => /\d:1/.test(n.textContent)); }, null, { timeout: 15000 }).catch(() => {});
+  const shades = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="contrast-levers"] [data-p3="step-picker-step"]')].map((b) => [b.dataset.step, `${b.querySelector('.p3-step-ratio').textContent.trim()}${b.dataset.below ? ' below' : ''}`])));
+  const kept = () => page.evaluate(() => JSON.stringify([Object.entries(localStorage).sort(), document.querySelector('[data-p3="frame"]')?.dataset.place, [...document.querySelectorAll('[data-p3="undo-load"]')].map((b) => b.disabled)]));
+  const reset = async () => { await goPlace(page, 'color-contrast', true); await hooks.click(page.locator('[data-p3="contrast-fix-auto"]').first()); };
+  let step = 'a fill that moves a link';
+  try {
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="foreground.primary"]', '600');
+    await goPlace(page, 'color-contrast', true);
+    const before = await kept();
+    await hooks.click(page.locator(`${card('text.link.rest')} [data-p3="contrast-fix-choose"]`));
+    await rated();
+    const a = await shades();
+    ok(JSON.stringify([a['025'], a['100'], a['450'], a['600']]) === JSON.stringify(['4.92:1', '5.98:1', '15.89:1', '4.02:1 below']), `${where}: #5484 a fill that moves a link shows what the link would measure after each shade (${JSON.stringify([a['025'], a['100'], a['450'], a['600']])})`);
+    ok(before === await kept(), `${where}: #5484 opening the shades keeps the brand as it was stored`);
+    await reset();
+    step = 'a see-through ground';
+    await chooseMode(page, 'dark');
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="text.warning"]', '500');
+    await goPlace(page, 'color-contrast', true);
+    const said = await page.locator(`${card('text.warning')} .p3-cfix-words .p3-sub`).first().textContent();
+    const sw = await page.locator(`${card('text.warning')} .p3-cfix-sw`).evaluate((n) => [n.style.backgroundColor, n.style.color]);
+    await hooks.click(page.locator(`${card('text.warning')} [data-p3="contrast-fix-choose"]`));
+    await rated();
+    const b = await shades();
+    ok(/Automatic is Warning 300, at 5\.45:1\./.test(said) && sw[0] !== sw[1] && JSON.stringify([b['100'], b['300'], b['500']]) === JSON.stringify(['9.89:1', '5.45:1', '2.79:1 below']), `${where}: #5484 a see-through ground is measured as it shows (${JSON.stringify([said, sw, b['100'], b['300'], b['500']])})`);
+    await reset();
+    step = 'not Fixed while it still fails';
+    const stillFails = async (role, pickStep, ratio) => {
+      await goPlace(page, 'color-contrast', true);
+      await hooks.click(page.locator(`${card(role)} [data-p3="contrast-fix-choose"]`));
+      await rated();
+      await hooks.click(page.locator(`[data-p3="contrast-levers"] [data-p3="step-picker-step"][data-step="${pickStep}"]`));
+      const line = await page.locator(`${card(role)} .p3-cfix-line`).first().textContent();
+      const fixed = await page.locator(card(role)).first().getAttribute('data-fixed');
+      ok(fixed === null && !/Fixed/.test(line) && line.includes(ratio), `${where}: #5484 ${role} is not Fixed while it still fails (${JSON.stringify([fixed, line])})`);
+    };
+    await setShade('color-fills', '[data-p3="fill-pick"][data-role="foreground.primary"]', '100');
+    await stillFails('text.brand', '025', '2.88:1');
+    await reset();
+    await chooseMode(page, 'light');
+    await setShade('color-interactive', '.p3-pick[data-role="interactive.primary.text.hover"]', '450');
+    await goPlace(page, 'color-contrast', true);
+    const own = await page.locator('[data-p3="contrast-fix"]').first().getAttribute('data-role');
+    await stillFails(own, '025', '1.00:1');
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-fix
 
 if (runs('5484-changed')) {
 console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and the two filters\n${'='.repeat(78)}`);
