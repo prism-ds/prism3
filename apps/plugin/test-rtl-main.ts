@@ -10,7 +10,7 @@
  *
  * Mutations, each failing by name: the script mode's check dropped, or `noArabicType` never sent → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
- * `seatRtl` never moving → `B below` and `C`; a set sent under everything → `C Checkbox`; `ledgerNow` or `readPresent` reading the
+ * `seatRtl` never moving → `B left`, `C` and `M`; a set sent under or right of its component → `C Checkbox` and `M`; a set beside one left out of `blockersAt` → `M a set put`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`;
  * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
  * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
@@ -167,9 +167,9 @@ console.log('\nB. a right-to-left set first, on pages with nothing else');
   const heads = pageNamed('Textarea').children.filter((n) => data(n, 'headerFor') === 'rtl');
   ok(heads.length === 1, `B header: one, tagged as theirs (${heads.length}); test-page-header.ts reads its words`);
   const page = pageNamed('Icons & assets').children, block = page.filter(inBlock), rest = page.filter((n) => !inBlock(n));
-  ok(block.length === 2 && edge(block, 'top') >= edge(rest, 'bottom') + 160, `B below: the mirrored grip and its header sit under the icons (${edge(block, 'top')} under ${edge(rest, 'bottom')})`);
   const left = (ns: Node[]): number => Math.min(...ns.map((n) => Number(n.x)));
-  ok(left(block) === left(rest), `B below: and starts at the page's left edge, with the icons (${left(block)}, ${left(rest)})`);
+  const right = Math.max(...block.map((n) => Number(n.x) + Number(n.width)));
+  ok(block.length === 2 && right + 160 <= left(rest), `B left: the mirrored grip and its header sit left of the icons (${right}, icons from ${left(rest)})`);
   ok(!!setOf('rtl/textarea') && pageNamed('Textarea').children.some((n) => /"def":"rtl\/textarea"/.test(data(n, 'furniture'))), 'B labels: the set has its canvas labels');
 }
 
@@ -189,9 +189,9 @@ const layout = (name: string, ltr: string): void => {
   ok(clean(await build('checkbox-group')) && clean(await build('rtl/checkbox-group')) && clean(await build('rtl/text-field')), 'C the rest build clean');
   layout('Checkbox', 'checkbox-group');
   const row = setOf('rtl/checkbox-row')!, group = setOf('rtl/checkbox-group')!, ltrRow = setOf('checkbox-row')!;
-  const gap = Number(row.y) - (Number(ltrRow.y) + Number(ltrRow.height));
-  ok(row.x === ltrRow.x && gap >= 160 && gap < 400, `C Checkbox: and go next to their component, not under the tallest set on the page (${row.x}, ${gap} below it)`);
-  ok(row.y === group.y && Number(group.x) >= Number(row.x) + Number(row.width) + 160, `C Checkbox: the two right-to-left sets share a row, clear of each other (${row.x}+${row.width}, ${group.x})`);
+  const sets = pageNamed('Checkbox').children.filter((n) => !inBlock(n) && n.type === 'COMPONENT_SET');
+  ok(Math.max(Number(row.x) + Number(row.width), Number(group.x) + Number(group.width)) + 160 <= Math.min(...sets.map((n) => Number(n.x))) && row.y === ltrRow.y, `C Checkbox: and go left of the page's sets, level with their component, not under the tallest (${row.x},${row.y})`);
+  ok(Number(group.y) >= Number(row.y) + Number(row.height) + 160, `C Checkbox: the two right-to-left sets sit in a column, clear of each other (${row.y}+${row.height}, ${group.y})`);
 }
 
 console.log('\nD. what the file reads as after');
@@ -328,6 +328,10 @@ console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-lef
   panelHeight = 2000;
   const page = pageNamed('Checkbox'), panelOf = (): Node | undefined => page.children.find((n) => /"state":"live"/.test(data(n, 'docPanel')));
   drop(panelOf());
+  // Where a file built before #6802 has its block: under everything on the page.
+  const under = edge(page.children.filter((n) => !inBlock(n)), 'bottom') + 160 - edge(page.children.filter(inBlock), 'top');
+  const toward = Number(setOf('checkbox-row')!.x) - Math.min(...page.children.filter(inBlock).map((n) => Number(n.x)));
+  for (const n of page.children.filter(inBlock)) { n.x = Number(n.x) + toward; n.y = Number(n.y) + under; }
   const top = (): number => edge(page.children.filter(inBlock), 'top');
   const was = top();
   const u = await update(['checkbox-row']);
@@ -494,6 +498,50 @@ console.log('\nL. a component renamed since the file was built (#6529)');
   const off = await send({ type: 'file-sets-request' }, ['file-sets']);
   ok(JSON.stringify(off?.due?.[`rtl/${now}`]) === '{"state":"off","by":"list"}', `L one the brand doesn't list is named, not lost (${JSON.stringify(off?.due?.[`rtl/${now}`])})`);
   ledger.pop();
+}
+
+console.log('\nM. usage sheets and specs after a right-to-left set has landed (#6802)');
+{
+  persistInput(root as never, brand);
+  const page = pageNamed('Text field');
+  for (const n of [...page.children]) leave(n);
+  const panels = (): Node[] => page.children.filter((n) => /"state":"live"/.test(data(n, 'docPanel')));
+  const box = (n: Node) => [Number(n.x), Number(n.y), Number(n.x) + Number(n.width), Number(n.y) + Number(n.height)] as const;
+  const over = (): string => page.children.filter(inBlock).flatMap((b) => panels().filter((r) => { const [a, c] = [box(b), box(r)]; return a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1]; }).map(() => b.name)).join();
+  const places = (): string => JSON.stringify(page.children.filter(inBlock).map((n) => [n.name, n.x, n.y]));
+  await build('text-field');
+  const set = setOf('text-field') as any, tall = shim.createFrame() as any;
+  tall.name = 'Our tall sheet';
+  page.appendChild(tall);
+  tall.x = set.x; tall.y = set.y + set.height + 160;
+  tall.resize(900, 5000);
+  // Something on the left too, so that the nearest spot with no regard to sheets would be right of the set.
+  const left = shim.createFrame() as any;
+  left.name = 'Our notes';
+  page.appendChild(left);
+  left.x = Number(set.x) - 3600; left.y = Number(set.y) - 1000;
+  left.resize(3400, 7000);
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null, specs: { choice: 'all', list: [] } } }, ['doc-settings']);
+  ok(clean(await build('rtl/text-field')), 'M the right-to-left set builds');
+  // Right of the set is where its sheets go today, and under it, running right, where they go next (#6811).
+  const rightmost = Math.max(...page.children.filter(inBlock).map((n) => box(n)[2]));
+  ok(rightmost <= Number(set.x) - 160, `M it lands left of its component, where no sheet row reaches (${rightmost}, component at ${set.x})`);
+  const was = places();
+  for (const n of panels()) leave(n);
+  const b = await build('text-field');
+  ok(panels().length === 1 && over() === '' && places() === was, `M the usage sheet drawn next lies over none of it, and nothing moves (${panels().length}, ${over() || 'clear'}, ${said(b)})`);
+  const specs = await send({ type: 'draw-specs' }, ['component-update-result', 'component-result', 'panels-result', 'spec-result']).catch((e) => ({ error: String(e) }));
+  const sheet = page.children.find((n) => data(n, 'specPanel') !== '');
+  ok(!!sheet && !/sits where the sheet goes/.test(JSON.stringify(specs)) && places() === was, `M and Draw specs has its place too (${JSON.stringify(specs).slice(0, 200)})`);
+
+  // One somebody has put beside the component, where the sheet goes: it stays, and the run says why there's no sheet.
+  for (const n of panels()) leave(n);
+  const block = page.children.filter(inBlock), mirrored = setOf('rtl/text-field') as any;
+  const [dx, dy] = [Number(set.x) + Number(set.width) + 40 - Number(mirrored.x), Number(set.y) - Number(mirrored.y)];
+  for (const n of block) { n.x = Number(n.x) + dx; n.y = Number(n.y) + dy; }
+  const put = places();
+  const h = await build('text-field');
+  ok(panels().length === 0 && places() === put && /No usage sheet.*sits right of the set/.test(String(h?.lines?.join())), `M a set put where the sheet goes keeps its place, and no sheet is drawn over it (${panels().length}, ${said(h)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

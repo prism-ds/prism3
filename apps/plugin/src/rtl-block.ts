@@ -1,6 +1,6 @@
 /**
- * THE RIGHT-TO-LEFT SETS ON A PAGE (#5510 PR 7): a block of their own under one header, next to their component.
- * `seatRtl` places the sets a run created, at the nearest spot that is clear of everything else on the page (#6802).
+ * THE RIGHT-TO-LEFT SETS ON A PAGE (#5510 PR 7): a block of their own under one header, left of their component.
+ * `seatRtl` places the sets a run created, at the nearest spot there that is clear of everything else (#6802).
  * Nothing that was in the file before the run moves.
  */
 import { SET_GAP, pageBox } from './write-components';
@@ -51,25 +51,24 @@ const crowds = (a: Box, b: Box): boolean => meets({ x: a.x - SET_GAP, y: a.y - S
 type Size = { width: number; height: number };
 
 /**
- * THE NEAREST SPOT FOR A GROUP OF `size` BESIDE `beside`, `SET_GAP` clear of every one of `obstacles` and never higher
- * than `beside`; a diagonal spot counts `SET_GAP` farther. `header`, the size of a header still to be drawn, is kept
- * clear over the group and the block it joins (`block`). Spots are tried at the edges of what is on the page. The nearest
- * wins; among equals, under `beside`, then right and left, or right first where the group joins a block. A spot past
- * everything is always clear, so one is found.
+ * THE NEAREST SPOT FOR A GROUP OF `size` LEFT OF `edge`, `SET_GAP` clear of it and of every one of `obstacles`, never
+ * higher than `beside`. `edge` is where the page's left-to-right sets start: a component's usage sheets and specs run
+ * right of its set, and under it rightward (#6811), so none of them reaches left of it. `header`, the size of a header
+ * still to be drawn, is kept clear over the group and the block it joins (`block`). Spots are tried at the edges of what
+ * is on the page. The nearest wins; among equals, under a block it joins, then level with `beside`. A spot past
+ * everything on the left is always clear, so one is found.
  */
-const nearestClear = (size: Size, beside: Box, obstacles: readonly Box[], block: readonly Box[], header: Size | null): { x: number; y: number } => {
+const nearestClear = (size: Size, beside: Box, edge: number, obstacles: readonly Box[], block: readonly Box[], header: Size | null): { x: number; y: number } => {
   const head = header ? HEADER_GAP + header.height : 0, wide = header ? Math.max(size.width, header.width) : size.width;
   // The header sits `HEADER_GAP` over its own block, nearer than `SET_GAP`, so it is held clear of everything else.
   const others = obstacles.filter((o) => !block.includes(o));
-  const xs = new Set([beside.x, beside.x + beside.width + SET_GAP, beside.x - SET_GAP - wide]);
-  const ys = new Set([beside.y, beside.y + head, beside.y + beside.height + SET_GAP, beside.y + beside.height + SET_GAP + head]);
+  const right = beside.x + beside.width, bottom = beside.y + beside.height;
+  const xs = new Set([edge - SET_GAP - wide, edge - SET_GAP - size.width, beside.x]);
+  const ys = new Set([beside.y, bottom + SET_GAP, bottom + SET_GAP + head]);
   for (const o of obstacles) {
     for (const x of [o.x, o.x + o.width + SET_GAP, o.x - SET_GAP - wide]) xs.add(x);
-    for (const y of [o.y, o.y + o.height + SET_GAP + head, o.y - SET_GAP - size.height]) ys.add(y);
+    for (const y of [o.y + o.height + SET_GAP, o.y + o.height + SET_GAP + head, o.y - SET_GAP - size.height]) ys.add(y);
   }
-  const joins = block.length > 0, right = beside.x + beside.width, bottom = beside.y + beside.height;
-  // Under its component, the first set has the header's room over it too. That room is not distance.
-  const between = joins ? 0 : head;
   let best: { x: number; y: number; cost: readonly number[] } | undefined;
   const nearer = (a: readonly number[], b: readonly number[]): boolean => { const i = a.findIndex((v, k) => v !== b[k]); return i >= 0 && a[i]! < b[i]!; };
   for (const x of xs) for (const y of ys) {
@@ -78,14 +77,10 @@ const nearestClear = (size: Size, beside: Box, obstacles: readonly Box[], block:
     const at = { width: size.width, height: size.height, x, y };
     const all = header ? union([...block, at]) : at;
     const over = header ? { x: all.x, y: all.y - head, width: Math.max(all.width, header.width), height: header.height } : null;
-    // Measured from the group itself: the header is wide, and would make a far spot read as near.
-    const column = at.x < right && at.x + at.width > beside.x, row = at.y < bottom && at.y + at.height > beside.y;
-    const under = column && at.y >= bottom, after = at.x >= right && row, before = at.x + at.width <= beside.x && row;
-    // Summed, so a diagonal spot is no nearer than a straight one. Right under its component, the header's room is not distance.
-    const away = Math.max(0, beside.x - (at.x + at.width), at.x - right) + Math.max(0, at.y - bottom - (under ? between : 0))
-      + (under || after || before ? 0 : SET_GAP); // a diagonal spot reads as farther than a straight one
-    const side = joins ? (after ? 0 : under ? 1 : before ? 2 : 3) : (under ? 0 : after ? 1 : before ? 2 : 3);
-    const cost = [away, side, Math.abs(at.x - beside.x) + Math.abs(at.y - beside.y)];
+    if (at.x + at.width + SET_GAP > edge || (!!over && over.x + over.width + SET_GAP > edge)) continue;
+    const away = Math.max(0, beside.x - (at.x + at.width), at.x - right) + Math.max(0, at.y - bottom);
+    const under = block.length > 0 && at.x < right && at.x + at.width > beside.x && at.y >= bottom;
+    const cost = [away, under ? 0 : 1, at.y - beside.y, Math.abs(at.x - beside.x)];
     if (best && !nearer(cost, best.cost)) continue;
     if (obstacles.some((o) => crowds(at, o)) || (!!over && others.some((o) => crowds(over, o)))) continue;
     best = { x, y, cost };
@@ -95,8 +90,9 @@ const nearestClear = (size: Size, beside: Box, obstacles: readonly Box[], block:
 
 /**
  * SEAT THE RIGHT-TO-LEFT SETS THIS RUN CREATED, each with what was drawn for it, once everything else on the page is drawn
- * (#6802). The first goes next to its component, whatever is below it; the next beside the block. A set that was in the
- * file before the run is somebody's to place, and stays.
+ * (#6802). They go left of the page's left-to-right sets, the first level with its component and the next beside the block,
+ * so no usage or specs sheet drawn later needs their place. A set that was in the file before the run is somebody's to
+ * place, and stays.
  */
 export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: Stood, header: Size | null): void => {
   const kids = page.children as readonly XNode[], block = kids.filter(isRtlNode);
@@ -108,14 +104,18 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
   const obstacles = stays.map(boxOf), placed = stays.flatMap((c, i) => (isRtlNode(c) ? [obstacles[i]!] : []));
   // Room for a header only over a block this run makes. One already there is headed, or takes a header where it lies.
   const old = placed.length > 0;
+  const sets = stays.filter((c) => (c.type === 'COMPONENT_SET' || c.type === 'COMPONENT') && !isRtlNode(c));
   for (const set of made) {
     const group = withDrawn(set), at = union(group.map(boxOf));
     // Its component: the left-to-right set of that name. A mirrored icon has none, so it goes beside what the page holds.
-    const own = stays.filter((c) => (c.type === 'COMPONENT_SET' || c.type === 'COMPONENT') && !isRtlNode(c) && c.name === sourceIdOf(setNameOf(set.name ?? ''))).flatMap(withDrawn);
-    const others = own.length ? own : stays.filter((c) => !isRtlNode(c));
+    const own = sets.filter((c) => c.name === sourceIdOf(setNameOf(set.name ?? '')));
+    const beside = (own.length ? own : sets).flatMap(withDrawn).map(boxOf);
     // Nothing to go beside: the page holds only what this run made, and the first of it stays where the build put it.
-    if (!placed.length && !others.length) { placed.push(at); obstacles.push(at); continue; }
-    const to = nearestClear(at, union(placed.length ? placed : others.map(boxOf)), obstacles, placed, old ? null : header);
+    if (!sets.length) { placed.push(at); obstacles.push(at); continue; }
+    const edge = union(sets.flatMap(withDrawn).map(boxOf)).x;
+    // Beside the block already there, where it lies left of the sets; one that lies anywhere else isn't joined.
+    const joins = placed.length > 0 && union(placed).x + union(placed).width + SET_GAP <= edge;
+    const to = nearestClear(at, joins ? union(placed) : union(beside), edge, obstacles, joins ? placed : [], old ? null : header);
     for (const n of group) { n.x = (n.x ?? 0) + to.x - at.x; n.y = (n.y ?? 0) + to.y - at.y; }
     const now = { ...at, ...to };
     placed.push(now);
