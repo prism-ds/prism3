@@ -38,7 +38,7 @@ import { glyph, h, hook } from '../shell/dom';
 import { choice, keepFocus, leverBlock, leverOf, markRefused, pageEdit, promoteLever, stateLine, subLine, switchButton, type LeverBlock } from '../ui/lever-kit';
 import { fmtRatio, stepPicker } from '../ui/step-picker';
 import { resolvedShade, shadeName } from '../ui/changed';
-import { FIX_COPY, autoRatio, fixesIn, groundName, type Fix } from '../state/contrast-fixes';
+import { FIX_COPY, autoRatio, cardNow, fixesIn, groundName, rateShade, type Fix } from '../state/contrast-fixes';
 import { NEAR_FLOOR_MARGIN } from '../state/contrast-pairs';
 import { isDerived, resolvedModes, verdictOf } from '../state/verdict';
 import type { PageLends } from '../preview/brand';
@@ -270,7 +270,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[],
     const el = hook(h('div', 'p3-cfix'), 'contrast-fix');
     el.dataset.role = lead.role;
     if (!still) el.dataset.fixed = 'true';
-    const roles = rolesIn(mode), ink = roles[lead.role]?.hex ?? lead.inkHex, ground = roles[lead.check.against]?.hex ?? lead.groundHex;
+    const roles = rolesIn(mode), ink = lead.inkHex, ground = lead.groundHex;
     const sw = h('span', 'p3-cfix-sw', lead.kind === 'text' ? 'Aa' : '');
     sw.dataset.content = '';
     sw.setAttribute('aria-hidden', 'true');
@@ -279,15 +279,13 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[],
     if (lead.kind !== 'text') { const block = h('i'); block.style.background = ink; sw.append(block); }
     const name = h('h3', 'p3-cfix-name', lead.label), id = `p3-cfix-${lead.role.replace(/[^\w]/g, '-')}`;
     name.id = id;
-    const now = resolvedModes(theme).find((m) => m.mode === mode);
-    const ratio = now ? Math.min(...contrastChecks(now, theme.colorFormat).filter((c) => c.role === lead.role).map((c) => c.ratio)) : lead.check.ratio;
-    const said = h('p', 'p3-cfix-line', still ? FIX_COPY.measures(fmtRatio(lead.check.ratio), groundName(lead.check.against), lead.kind, `${lead.check.min}:1`) : FIX_COPY.fixed(fmtRatio(ratio)));
+    const said = h('p', 'p3-cfix-line', still ? FIX_COPY.measures(fmtRatio(lead.check.ratio), groundName(lead.check.against), lead.kind, `${lead.check.min}:1`) : FIX_COPY.fixed(fmtRatio(lead.check.ratio)));
     said.prepend(glyph(still ? 'x' : 'check'), ' ');
     const words = h('div', 'p3-cfix-words');
     words.append(name, said);
     const auto = set?.held ? set.auto() : null;
     if (still && set?.held && auto) {
-      const r = autoRatio(fix, auto);
+      const r = autoRatio(fix, mode);
       words.append(h('p', 'p3-sub', FIX_COPY.chose(shadeName(set.held), role === lead.role ? null : set.label.charAt(0).toLowerCase() + set.label.slice(1), resolvedShade(auto), r === null ? null : fmtRatio(r))));
     }
     if (still && fix.also.length) words.append(hook(h('p', 'p3-sub', FIX_COPY.also(fix.also.map((f) => f.label))), 'contrast-fix-also'));
@@ -300,7 +298,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[],
     acts.setAttribute('aria-labelledby', id);
     const key = `row:${role}`;
     if (set) {
-      const open = fixing?.fix.lead.role === lead.role;
+      const open = fixing?.fix.lead.role === lead.role && fixing.fix.set?.role === set.role;
       if (set.held) acts.append(fixButton(FIX_COPY.auto, 'contrast-fix-auto', 'p3-btn-page', () => {
         fixing = null;
         edit(key, () => set.write(undefined));
@@ -315,14 +313,12 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[],
       acts.append(pick);
       el.append(acts);
       if (open) {
-        const at = stepOfPath(roles[role]?.path), onInk = role === lead.role;
+        const at = stepOfPath(roles[role]?.path);
         const pk = stepPicker({
           name: set.label, token: `color.${role}`, modeLabel: modeLabel(mode), current: set.held ?? at, overridden: !!set.held, blockBelow: set.blockBelow,
           palettes: set.palettes.map((p) => ({ palette: p, steps: stepsOf(p).map((k) => ({ key: k, hex: stepHex(p, k)! })) })),
-          against: {
-            hex: onInk ? ground : ink, name: onInk ? lead.check.against : lead.role, floor: lead.check.min,
-            also: set.also?.map((g) => roles[g]?.hex).filter((x): x is string => !!x),
-          },
+          // What the card's color would measure after each pick: a pick can move it without being either color of its check.
+          against: null, rate: (palette, step) => rateShade(fix, mode, { palette, step }), hint: FIX_COPY.needs(lead.label, `${lead.check.min}:1`),
           autoShade: auto ? resolvedShade(auto) : shadeName(at),
           onPick: (palette, step) => edit(key, () => set.write({ palette, step })), onAuto: () => edit(key, () => set.write(undefined)),
           onClose: () => {
@@ -351,8 +347,10 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[],
     sec.append(title);
     if (!colors) sec.append(h('p', 'p3-sub', FIX_COPY.checks(n)));
     const held = fixing?.fix;
-    const here = held ? fixes.find((f) => f.lead.role === held.lead.role) : undefined;
-    if (held && !here) sec.append(fixCard(held, false));
+    if (held && !fixes.some((f) => f.lead.role === held.lead.role && f.set?.role === held.set?.role)) {
+      const now = cardNow(held, mode);
+      sec.append(fixCard(now.fix, now.still));
+    }
     for (const f of fixes) sec.append(fixCard(f, true));
     // The first other mode with a failure, one press away.
     const other = v.per.find((m) => m.mode !== mode && m.f > 0);

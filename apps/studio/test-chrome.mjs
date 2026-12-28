@@ -37477,7 +37477,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await setLight();
     await goPlace(page, 'color-contrast', true);
     await hooks.click(page.locator('[data-p3="contrast-fix-choose"]'));
-    ok((await page.locator('.p3-picker-hint').textContent()).startsWith('Changed by you. Automatic is Neutral 550. Floor 4.5:1'), `${where}: #5484 Choose another shade opens the shades there, with their floor`);
+    ok((await page.locator('.p3-picker-hint').textContent()).startsWith('Changed by you. Automatic is Neutral 550. Secondary text needs 4.5:1.'), `${where}: #5484 Choose another shade opens the shades there, with their floor`);
     await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="700"]'));
     const d = await look();
     ok(d.state === 'Light passes every check' && d.fixes[0]?.fixed === 'true' && /^Fixed\. It measures \d+\.\d\d:1 now\.$/.test(d.fixes[0]?.line ?? ''), `${where}: #5484 a shade that passes says it is fixed, and its shades stay open (${JSON.stringify(d.fixes)})`);
@@ -37518,7 +37518,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await hooks.click(page.locator(`${card('text.link.rest')} [data-p3="contrast-fix-choose"]`));
     await rated();
     const a = await shades();
-    ok(JSON.stringify([a['025'], a['100'], a['450'], a['600']]) === JSON.stringify(['4.92:1', '5.98:1', '15.90:1', '4.03:1 below']), `${where}: #5484 a fill that moves a link shows what the link would measure after each shade (${JSON.stringify([a['025'], a['100'], a['450'], a['600']])})`);
+    ok(JSON.stringify([a['025'], a['100'], a['450'], a['600']]) === JSON.stringify(['4.92:1', '5.98:1', '15.89:1', '4.02:1 below']), `${where}: #5484 a fill that moves a link shows what the link would measure after each shade (${JSON.stringify([a['025'], a['100'], a['450'], a['600']])})`);
     ok(before === await kept(), `${where}: #5484 opening the shades keeps the brand as it was stored`);
     await reset();
     step = 'a see-through ground';
@@ -37530,7 +37530,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
     await hooks.click(page.locator(`${card('text.warning')} [data-p3="contrast-fix-choose"]`));
     await rated();
     const b = await shades();
-    ok(/Automatic is Warning 300, at 5\.46:1\./.test(said) && sw[0] !== sw[1] && JSON.stringify([b['100'], b['300'], b['500']]) === JSON.stringify(['9.90:1', '5.46:1', '2.80:1 below']), `${where}: #5484 a see-through ground is measured as it shows (${JSON.stringify([said, sw, b['100'], b['300'], b['500']])})`);
+    ok(/Automatic is Warning 300, at 5\.45:1\./.test(said) && sw[0] !== sw[1] && JSON.stringify([b['100'], b['300'], b['500']]) === JSON.stringify(['9.89:1', '5.45:1', '2.79:1 below']), `${where}: #5484 a see-through ground is measured as it shows (${JSON.stringify([said, sw, b['100'], b['300'], b['500']])})`);
     await reset();
     step = 'not Fixed while it still fails';
     const stillFails = async (role, pickStep, ratio) => {

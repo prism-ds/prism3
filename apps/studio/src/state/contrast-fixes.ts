@@ -9,17 +9,17 @@
  *
  * WRITES are the rows' own (`setRowOverride`, `writeInteractiveRow`), so a fix here is the brand a press on the row makes.
  */
-import { contrast, contrastChecks, hexToRgb, resolveAllModes, type ContrastCheck, type Theme } from '@prism3/engine';
-import { brandState, theme } from './store';
+import { contrastChecks, resolveAllModes, type ContrastCheck, type ModeResult, type Theme } from '@prism3/engine';
+import { brandState, theme, themeAfter } from './store';
 import { resolvedModes } from './verdict';
 import {
-  BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOREGROUND_ROWS, ICON_ROWS, TEXT_ROWS, iconsPaired, overrideOf, paletteOf, rolesIn, setRowOverride, stepHex, stepOfPath, type FillRow,
+  BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOREGROUND_ROWS, ICON_ROWS, TEXT_ROWS, iconsPaired, overrideOf, paletteOf, groundHexOf, rolesIn, setRowOverride, type FillRow,
 } from './fills-input';
 import {
-  DISABLED_ROWS, INTERACTIVE_ROWS, anchorOf, baselineRoleOf, interactivePaletteOf, interactiveRowsFor, isTextLinkRow, linkSurfacesOf, overrideHeldOf, pickerPalettesOf, unanchored, unoverridden, writeInteractiveRow,
+  DISABLED_ROWS, INTERACTIVE_ROWS, anchorOf, baselineRoleOf, interactivePaletteOf, interactiveRowsFor, isTextLinkRow, overrideHeldOf, pickerPalettesOf, unanchored, unoverridden, writeInteractiveRow,
   type InteractiveRow,
 } from './interactive-input';
-import { homeOfRole, kindOf, type HomePage, type PairKind } from './contrast-pairs';
+import { homeOfRole, kindOf, washHex, type HomePage, type PairKind } from './contrast-pairs';
 
 export type Shade = { readonly palette: string; readonly step: string };
 /** A color as it resolves: what Automatic gives, which may be a wash, or a color with no step (White). */
@@ -32,9 +32,8 @@ export type SetRow = {
   /** What it takes with nothing set, by its own path. Resolved when asked for: it costs a resolve. */
   readonly auto: () => AutoColor | undefined;
   readonly write: (s: Shade | undefined) => void;
-  /** A text link can't be set below its floor (#2990), on its ground or on the `also` surfaces it sits on. */
+  /** A text link can't be set below its floor (#2990). */
   readonly blockBelow: boolean;
-  readonly also?: readonly string[];
 };
 export type Failure = { readonly role: string; readonly label: string; readonly kind: PairKind; readonly check: ContrastCheck; readonly inkHex: string; readonly groundHex: string };
 export type Fix = {
@@ -101,15 +100,21 @@ export const setRowOf = (role: string, mode: string): SetRow | null => {
   const link = r.write === 'link-family' ? overrideOf(mode, r.role) : undefined;
   return { role: r.role, label: plainName(r.role), palettes: pickerPalettesOf(mode, r), blockBelow: isTextLinkRow(r),
     held: anchor !== undefined ? { palette, step: String(anchor) } : link !== undefined ? { palette, step: link } : overrideHeldOf(mode, r),
-    also: isTextLinkRow(r) ? linkSurfacesOf(r.role) : undefined,
     auto: () => baselineRoleOf(r.role, mode, r.write === 'anchor' ? unanchored(mode, r.column!) : unoverridden(r.role, mode)),
     write: (s) => writeInteractiveRow(mode, r, s && (r.write === 'inverse-fill' || s.palette !== palette ? `${s.palette}::${s.step}` : s.step)) };
 };
 
-const groundHexOf = (roles: ReturnType<typeof rolesIn>, against: string): string => {
-  const at = stepOfPath(`palette.${against}`);
-  return roles[against]?.hex ?? (at && stepHex(at.palette, at.step)) ?? '#ffffff';
+/** A failing (or once failing) check, with the colors it is drawn in: a see-through ground as it shows (`washHex`). */
+const failureOf = (m: ModeResult, roles: ReturnType<typeof rolesIn>, c: ContrastCheck): Failure => {
+  const inkHex = roles[c.role]?.hex ?? '#000000';
+  return { role: c.role, label: plainName(c.role), kind: kindOf(c.role), check: c, inkHex,
+    groundHex: washHex(m, c.against, inkHex, theme.colorFormat) ?? groundHexOf(roles, c.against) ?? '#ffffff' };
 };
+
+const fails = (c: ContrastCheck): boolean => c.ratio + 1e-9 < c.min;
+/** The check of `role` with the least to spare: every check it is held to passes when this one does. */
+const tightest = (m: ModeResult, format: Theme['colorFormat'], role: string): ContrastCheck | null =>
+  contrastChecks(m, format).filter((c) => c.role === role).reduce<ContrastCheck | null>((a, c) => (!a || c.ratio - c.min < a.ratio - a.min ? c : a), null);
 
 /** Every fix `mode` needs, worst first, kept until the theme changes: a cause may cost a resolve. */
 let kept: { theme: Theme; mode: string; fixes: Fix[] } | null = null;
@@ -151,7 +156,7 @@ const findFixes = (mode: string): Fix[] => {
   const by = new Map<string, Failure[]>();
   for (const c of worst.values()) {
     const cause = causeOf(c), set = setRowOf(cause, mode)?.role ?? cause;
-    const f: Failure = { role: c.role, label: plainName(c.role), kind: kindOf(c.role), check: c, inkHex: roles[c.role]?.hex ?? '#000000', groundHex: groundHexOf(roles, c.against) };
+    const f = failureOf(m, roles, c);
     by.set(set, [...(by.get(set) ?? []), f]);
   }
   const margin = (f: Failure): number => f.check.ratio - f.check.min;
@@ -162,10 +167,37 @@ const findFixes = (mode: string): Fix[] => {
   }).sort((a, b) => margin(a.lead) - margin(b.lead));
 };
 
-/** The lead's ratio with its own color on automatic. Null when the color to change is its ground, where the lead may move
- *  too, and for a see-through color, which has no ratio of its own. */
-export const autoRatio = (fix: Fix, auto: AutoColor): number | null =>
-  auto.hex && (auto.alpha ?? 1) >= 1 && fix.set?.role === fix.lead.role ? contrast(hexToRgb(auto.hex), hexToRgb(fix.lead.groundHex)) : null;
+/** An open card's color as it stands now: its tightest check, and whether that still fails. `still` is read from the
+ *  color's own checks, never from whether a card is led by it: a pick can move it into another card's "Fixed with it". */
+export const cardNow = (held: Fix, mode: string): { fix: Fix; still: boolean } => {
+  const m = resolvedModes(theme).find((x) => x.mode === mode), c = m && tightest(m, theme.colorFormat, held.lead.role);
+  const set = held.set && setRowOf(held.set.role, mode);
+  return { fix: { ...held, set, also: [], lead: m && c ? failureOf(m, rolesIn(mode), c) : held.lead }, still: !!c && fails(c) };
+};
+
+/** What the card's color would measure after a pick: the page's own check, on the theme the pick would make. */
+export type Rating = { readonly ratio: number; readonly below: boolean };
+const rated = new WeakMap<Theme, Map<string, Rating | null>>();
+/** `shade` undefined is Automatic. A text link is also held to its own floor, which no pick may go under (#2990). Kept
+ *  until the theme changes: each costs a resolve. */
+export const rateShade = (fix: Fix, mode: string, shade: Shade | undefined): Rating | null => {
+  const set = fix.set;
+  if (!set) return null;
+  const kept = rated.get(theme) ?? rated.set(theme, new Map()).get(theme)!;
+  const key = [mode, fix.lead.role, set.role, shade?.palette, shade?.step].join('|');
+  const was = kept.get(key);
+  if (was !== undefined) return was;
+  const after = themeAfter(() => set.write(shade)), m = after && resolveAllModes(after).find((x) => x.mode === mode);
+  const own = m ? tightest(m, after!.colorFormat, fix.lead.role) : null;
+  const gate = m && set.blockBelow ? tightest(m, after!.colorFormat, set.role) : null;
+  const out = own ? { ratio: own.ratio, below: fails(own) || (!!gate && fails(gate)) } : null;
+  kept.set(key, out);
+  return out;
+};
+
+/** The lead's ratio with its own color on automatic. Null when the color to change is another one. */
+export const autoRatio = (fix: Fix, mode: string): number | null =>
+  (fix.set?.role === fix.lead.role ? rateShade(fix, mode, undefined)?.ratio ?? null : null);
 
 export const FIX_COPY = {
   below: (n: number, mode: string): string => `${n} ${n === 1 ? 'color is' : 'colors are'} below contrast in ${mode}`,
@@ -175,6 +207,7 @@ export const FIX_COPY = {
   chose: (shade: string, target: string | null, auto: string, ratio: string | null): string => `You chose ${shade}${target ? ` for ${target}` : ''}. Automatic is ${auto}${ratio ? `, at ${ratio}` : ''}.`,
   also: (names: readonly string[]): string => `Fixed with it: ${names.join('; ')}.`,
   fixed: (ratio: string): string => `Fixed. It measures ${ratio} now.`,
+  needs: (color: string, min: string): string => `${color} needs ${min}. Each step shows what it would measure.`,
   auto: 'Use automatic',
   choose: 'Choose another shade',
   open: (page: string): string => `Open ${page}`,

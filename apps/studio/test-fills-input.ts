@@ -1287,9 +1287,15 @@ console.log('\n#6058 the Gradients switch');
   ok(more.length === 0 && f?.lead.role === 'text.secondary' && f.lead.check.ratio.toFixed(2) === '2.05' && f.lead.check.min === 4.5 && f.also.map((x) => x.role).join() === 'icon.secondary',
     `#5484 a text color set too light is one fix, and the icon that matches it goes with it (${JSON.stringify([f?.lead.role, f?.lead.check.ratio, f?.also.map((x) => x.role), more.length])})`);
   const auto = f!.set!.auto()!;
-  ok(JSON.stringify([f?.set?.held, auto.path?.split('.').slice(-2)]) === '[{"palette":"neutral","step":"300"},["neutral","550"]]' && CF.autoRatio(f!, auto)!.toFixed(2) === '4.87',
+  ok(JSON.stringify([f?.set?.held, auto.path?.split('.').slice(-2)]) === '[{"palette":"neutral","step":"300"},["neutral","550"]]' && CF.autoRatio(f!, 'light')!.toFixed(2) === '4.87',
     `#5484 the fix says what was chosen and what Automatic is (${JSON.stringify([f?.set?.held, auto.path])})`);
   ok(CF.fixesIn('dark').length === 0, '#5484 a color set in Light needs no fix in Dark');
+  // Trying a shade is not making it: the brand, the theme and what is kept stay as they were.
+  const mine = JSON.stringify(store.brandState), live = store.brandState, was = store.theme, good = JSON.stringify(store.lastGoodInput);
+  const at550 = CF.rateShade(f!, 'light', { palette: 'neutral', step: '550' }), at300 = CF.rateShade(f!, 'light', { palette: 'neutral', step: '300' });
+  ok(at550?.ratio.toFixed(2) === '4.87' && at550.below === false && at300?.ratio.toFixed(2) === '2.05' && at300.below === true,
+    `#5484 a shade is rated by what the color would measure after it (${JSON.stringify([at550, at300])})`);
+  ok(store.brandState === live && JSON.stringify(store.brandState) === mine && store.theme === was && JSON.stringify(store.lastGoodInput) === good, '#5484 rating a shade leaves the brand and the theme as they were');
   f!.set!.write(undefined); store.rebuild();
   ok(pristine() && CF.fixesIn('light').length === 0, '#5484 Use automatic leaves the brand as it was before the color was set');
   // One color set by hand at a time, on each kind of row: every failure it makes is one fix, on that color.
