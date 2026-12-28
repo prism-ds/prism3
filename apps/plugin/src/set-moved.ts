@@ -13,10 +13,6 @@
  * makes is never read as the designer's. An anchor that is gone (the designer deleted it, or a later draw replaced it
  * without a mark) reads as not moved: the safe direction, today's reading.
  *
- * THE PANEL'S OWN PLACE (Q5012.1 B, second half), for a set drawn before the mark: each live usage panel the read's
- * census already collected is compared with where its set puts it (`panelSpot`, the rule `docPanelDue` reads), and on
- * the set's parent. A set whose panel is out of place reads as moved. Not for a set the mark covers: its mark says it.
- *
  * ONLY WHILE PANELS ARE ADDED, the panel half: the update draws a panel only then, so with panels not added a set dragged
  * from its panel alone is not read moved (it would stay "moved" for good). A panel draw that returns early (no
  * `_Doc-block`, no parent) leaves the earlier panel anchor in place, so a set moved from its panel reads moved until a
@@ -28,8 +24,6 @@
  * WHAT IT DECIDES: only that the set is due (reason `moved`, `dueOf`), so Update file lists it and its scoped check
  * runs. The check still decides what is drawn (`furnitureDue`, `docPanelDue`), read as the draw would draw it.
  */
-import { panelSpot } from './doc-panel';
-
 export const SET_MARK_NS = 'prism3';
 export const SET_MARK_KEY = 'furniture-at';
 /** One node a draw made for the set, and where it sat against the set then. */
@@ -89,23 +83,14 @@ export const anchorMoved = (set: MarkNode, a: Anchor, node: MarkNode | null | un
   return !near((node.x ?? 0) - (set.x ?? 0), a.dx) || !near((node.y ?? 0) - (set.y ?? 0), a.dy);
 };
 
-/** A live usage panel out of the place its set puts it (`panelSpot`), or on another parent than the set. */
-export const panelOutOfPlace = (set: MarkNode, panel: MarkNode): boolean => {
-  if (panel.removed) return false;
-  if (idOf(panel.parent) !== idOf(set.parent)) return true;
-  const at = panelSpot(set);
-  return !near(panel.x ?? 0, at.x) || !near(panel.y ?? 0, at.y);
-};
-
 /**
  * The sets, by def id, that were moved away from their furniture. `sets` are the present sets' nodes by def id, as the
- * read found them; `panels` the live usage panels the census collected, each with the set id its tag names; `lookup`
+ * read found them; `lookup`
  * the host's node lookup by id (`figma.getNodeByIdAsync`), asked once per anchor. Never throws: a set it cannot read
  * reads as not moved.
  */
 export const movedSetsOf = async (
   sets: ReadonlyMap<string, MarkNode>,
-  panels: readonly { node: MarkNode; set: string }[],
   lookup: (id: string) => Promise<MarkNode | null>,
   /** Whether usage panels are added in this file (`docSettingsNow().panels`). While they are not, the update never draws
    *  a panel, so the panel half (its anchor and the census) is not read: a set dragged from its panel alone would
@@ -123,8 +108,6 @@ export const movedSetsOf = async (
         try { node = await lookup(a.id); } catch { node = null; }
         moved = anchorMoved(set, a, node);
       }
-      // A set drawn before the mark, or whose mark names no panel: its live panel's own place.
-      if (!moved && panelsAdded && !mark?.panel) moved = panels.some((p) => p.set === idOf(set) && panelOutOfPlace(set, p.node));
       if (moved) out.push(def);
     } catch { /* not moved */ }
   }

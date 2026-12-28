@@ -45,10 +45,10 @@ import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } fr
 import type { PruneGroups, PruneHold, PruneWhy, SetResult } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
-import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf } from './update-scope';
+import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, queueListOf, setupRowOf } from './update-scope';
 
 /** #4994 PR A: the update step's scope rules live in `update-scope.ts`, shared with the plugin's main thread. */
-export { byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf };
+export { byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, queueListOf, setupRowOf };
 export type { CatalogOrder } from './update-scope';
 
 /** `update` is the in-place update of the due sets (Q2909.8 A); `sets` builds the add queue (#3129); `cover` draws the
@@ -69,7 +69,7 @@ export type FileSets = { readonly present: readonly string[]; readonly setUp: bo
   /** #3110: one of the host's own reads after open (the ledger's, then the file's against the stored brand), not an
    *  answer to the panel's request. */
   readonly atOpen?: boolean;
-  /** #3308 (Q3308.3 A): the file has no `_Doc-block`, and these are the sets it is built from that the file lacks. */
+  /** #5412: the file has no `_Doc-block`, which a specs sheet is drawn from, and these are the sets it is built from that the file lacks. */
   readonly docBlockLacks?: readonly string[];
   /** #5510: the file has no Arabic type yet, and the right-to-left sets of the brand it was measured against (`waitsForTheme`). */
   readonly noArabicType?: true;
@@ -102,12 +102,6 @@ export const queuedOf = (catalog: Catalog, f: Pick<FileSets, 'present'> | null, 
  *  adds (`adding`), each component Docs keeps a spec for, so a component built now gets its spec in the same run. */
 export const specRunOf = (f: Pick<FileSets, 'specs'> | null, kept: OutputChoice | null, leads: readonly string[], adding: readonly string[]): string[] =>
   [...new Set([...(f?.specs ?? []), ...(kept ? adding.filter((id) => leads.includes(id) && keeps(kept, id)) : [])])];
-/** #3308 (Q3308.3 A): USAGE PANELS ON A FIRST RUN. While Documentation has the panels on and the file has no
- *  `_Doc-block`, the run's sets step builds the sets the template is made from first, then the template, so every queued
- *  set gets its panel. These are the ones the queue does not hold, which To add's "Also adds" line names
- *  (`alsoAddsOf`), here in list order, less the sets a queued one nests, which its own row names. Empty with the panels off, with nothing queued, or once the file holds the template (#3311). */
-export const docBlockAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[], panels: boolean): string[] =>
-  (panels && queued.length ? templateAlsoOf(catalog, f, [...queued, ...neededOf(catalog, queued, f?.present ?? []).keys()]) : []);
 /** #6631: every set a build of `_Doc-block` adds that the run doesn't list as its own (`queued`): the ones the template is made
  *  from that the file lacks, and the ones those nest. In Components' list order. A private part is built but never named. */
 export const templateAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued: readonly string[]): string[] => {
@@ -115,43 +109,11 @@ export const templateAlsoOf = (catalog: Catalog, f: TemplateFile | null, queued:
   return inListOrder(catalog, new Set([...lacks, ...neededOf(catalog, lacks, f?.present ?? []).keys()])).filter((id) => !queued.includes(id) && !isPrivate(id));
 };
 type TemplateFile = Pick<FileSets, 'docBlockLacks'> & Partial<Pick<FileSets, 'present'>>;
-/** #3306 Q3306.5 A, with the owner's call on the merge with #3308: To add's ONE "Also adds" line. It names everything
- *  the run builds alongside the queued sets that the file lacks: the sets they nest (`neededOf`, derived on read, never
- *  stored) and, on a first run with the usage panels on, the sets `_Doc-block` is made from (`docBlockAlsoOf`). Each set
- *  once, as Components names it, in its list order. A private `_` part is still built but never named here (owner, B).
- *  The badge does not count these, and the `sets` step does not list them. */
-export const alsoAddsOf = (catalog: Catalog, f: Pick<FileSets, 'present' | 'docBlockLacks'> | null, queue: readonly string[] | null, panels: boolean): string[] => {
-  if (!f || !queue) return [];
-  const queued = queuedOf(catalog, f, queue);
-  const ids = new Set([...neededOf(catalog, queued, f.present).keys(), ...docBlockAlsoOf(catalog, f, queued, panels)]);
-  return inListOrder(catalog, [...ids].filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id));
-};
-/** The queue in the order the sets step builds it (#3308): the queued sets `_Doc-block` is made from first, so the
- *  template exists before any other set's panel is drawn; else the queue's own order. */
-export const runOrderOf = (f: Pick<FileSets, 'docBlockLacks'> | null, queued: readonly string[], panels: boolean): string[] => {
-  const lacks = panels ? f?.docBlockLacks : undefined;
-  if (!lacks) return [...queued];
-  const first = queued.filter((id) => lacks.includes(id));
-  return [...first, ...queued.filter((id) => !first.includes(id))];
-};
-/** #4809: THE USAGE PANELS' PREREQUISITES. While usage panels are added, the file has no `_Doc-block` and lacks some of
- *  the sets it is made from (`docBlockLacks`), and the run's update draws the Usage panels group's sets (`panelDefs`), the
- *  run's sets step goes BEFORE its update, so the template exists when the update draws those panels. That step builds
- *  the queue in `runOrderOf`'s order or, with nothing queued, the lacking sets in catalog order; its first build asks for
- *  `_Doc-block` first (#3308's `docBlock`) and makes every lacking set and the template. Null otherwise: the run is as it
- *  was, the update before the queue. #3308's prerequisite rode only a queued build, so a run whose only work was the
- *  panels never built the template, and drew no panel. When: `panelsWaitOf` (#5006), the rule the agent's `update-file`
- *  reads too. */
-export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks'> | null, queued: readonly string[], panels: boolean, panelDefs: readonly string[]): string[] | null => {
-  if (!f || !panelsWaitOf(f, panels, panelDefs)) return null;
-  return queued.length ? runOrderOf(f, queued, panels) : catalog.filter((e) => f.docBlockLacks!.includes(e.id) && e.buildable).map((e) => e.id);
-};
-/** #4809 (owner decision A, 2026-12-03): a PANELS-ONLY run whose sets step builds the template's sets first
- *  (`panelsFirstOf` non-null, nothing queued) names them under the Usage panels group in To add's own "Also adds" line
- *  (`UPDATE_COPY.alsoAdds`), as `alsoAddsOf` names them: each as Components names it, in list order, a private part
- *  unnamed, the sets those nest included (`templateAlsoOf`). Empty with a queue, whose To add line already names them, or with `first` null. */
-export const panelsAlsoOf = (catalog: Catalog, f: TemplateFile, first: readonly string[] | null, queued: readonly string[]): string[] =>
-  first && !queued.length ? templateAlsoOf(catalog, f, []).map((id) => displayNameOf(catalog, id)) : [];
+/** #3306 Q3306.5 A: To add's "Also adds" names: the sets the queued ones nest (`neededOf`, derived on read, never stored) that the
+ *  file lacks. Each set once, as Components names it, in its list order. A private `_` part is still built but never named here
+ *  (owner, B). The badge does not count these, and the `sets` step does not list them. */
+export const alsoAddsOf = (catalog: Catalog, f: Pick<FileSets, 'present'> | null, queue: readonly string[] | null): string[] =>
+  f && queue ? inListOrder(catalog, [...neededOf(catalog, queuedOf(catalog, f, queue), f.present).keys()].filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
 /** #6631: WHAT THE PERSON CHOSE IN THE QUEUE, held apart from the ticks drawn, so a new reading of the file never undoes it.
  *  `own`: each row whose checkbox they pressed, by set id or `item=<row>`, whether or not the row is listed now. `cleared`:
  *  they cleared the list, so a row they never pressed is out, one that arrives later included. #6788: null in `own` is a tick
@@ -289,17 +251,13 @@ export const listedTicks = (t: Ticks, guides: number | null): Ticks => (t.guides
 export const setupOfferedOf = (f: Pick<FileSets, 'setUp' | 'setupIncomplete'>): boolean => setupRowOf(f) !== null;
 
 /** The steps a set of ticks runs, in order. Set up file is a step only while it is offered (`setupOfferedOf`); `sets`
- *  only while it has a set to build (the add queue, `queuedOf`, or the panels' prerequisites, `panelsFirstOf`); `cover`
+ *  only while it has a set to build (the add queue, `queuedOf`); `cover`
  *  after Set up file and Theme both run on a file that is not set up (#3308, Q3308.4 A), or (#5415) for a Cover row left
- *  in. `setsFirst` (#4809,
- *  `panelsFirstOf`): the sets step goes before the update. `retire` (#4100): icons are ticked for removal, which the
+ *  in. `retire` (#4100): icons are ticked for removal, which the
  *  update step does, so it runs with no set to update too. `specs` (#4876): the Specs row is listed (`specRunOf`). */
-export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[], setsFirst = false, retire = false, specs = false): StepKey[] => {
-  const steps = STEP_ORDER.filter((k) => (k === 'setup' ? setupOfferedOf(f) && t.setup : k === 'sets' ? queued.length > 0 : k === 'update' ? t.update.size > 0 || retire
+export const stepsOf = (t: Ticks, f: FileSets, queued: readonly string[], retire = false, specs = false): StepKey[] =>
+  STEP_ORDER.filter((k) => (k === 'setup' ? setupOfferedOf(f) && t.setup : k === 'sets' ? queued.length > 0 : k === 'update' ? t.update.size > 0 || retire
     : k === 'specs' ? t.specs && specs : k === 'cover' ? (!f.setUp && t.setup && t.theme) || (t.cover && !!f.cover) : t[k]));
-  const u = steps.indexOf('update');
-  return setsFirst && u >= 0 && steps.includes('sets') ? [...steps.slice(0, u), 'sets', ...steps.slice(u).filter((k) => k !== 'sets')] : steps;
-};
 
 /** The brand Update file's due read, its check and its update measure against (Q699 A, #3023 Q701 B): the panel's when
  *  the run's steps include Theme, which stores it before the update; else nothing, and the host reads the file's stored
@@ -511,7 +469,7 @@ export const masterOf = (k: number, n: number): 'on' | 'mixed' | 'off' => (n > 0
 
 /** #5198 slice 4: Clean up's groups, in the board's order. A collection is a row in Variables, its stale variables or,
  *  for one no plan writes, the whole collection: the board draws no group of its own for it (asked on #5198). */
-export const CLEAN_GROUPS = ['styles', 'variables', 'modes', 'furniture', 'panels', 'specs', 'tables', 'cover', 'pages'] as const;
+export const CLEAN_GROUPS = ['styles', 'variables', 'modes', 'furniture', 'panels', 'specs', 'tables', 'earlier', 'cover', 'pages'] as const;
 export type CleanGroup = typeof CLEAN_GROUPS[number];
 
 /** The words of the checklist that Components' tags and History draw on the web too. Each is a constant of its own, and
@@ -684,8 +642,8 @@ export const UPDATE_COPY = {
     p.cover ? 'cover' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
   panels: 'Usage',
-  panelsAll: 'No component in this file has its usage sheet yet. Each is drawn beside its component, and components move apart to make room. No variant changes.',
-  panelsSome: (n: number): string => `${n} component${n === 1 ? ' in this file has' : 's in this file have'} no usage sheet. Each is drawn beside its component, and components move apart to make room. No variant changes.`,
+  panelsAll: 'No component in this file has its usage sheet yet. Each is drawn under its component. No component moves and no variant changes.',
+  panelsSome: (n: number): string => `${n} component${n === 1 ? ' in this file has' : 's in this file have'} no usage sheet. Each is drawn under its component. No component moves and no variant changes.`,
   panelsShow: (n: number): string => `Show the ${n} components`,
   cleanPanels: (n: number): string => `${n} usage sheet${n === 1 ? '' : 's'} already in this file.`,
   /** #4809: DRAFT, no switch to turn on again. */
@@ -853,13 +811,13 @@ export const UPDATE_COPY = {
     return `Couldn’t remove these ${what}: ${why}. Nothing was changed.`;
   },
   cleanUncounted: (what: string, why: string): string => `Couldn’t read the ${what} in this file: ${why.replace(/\.$/, '')}.`,
-  cleanWhat: { panels: 'usage sheets', specs: 'specs sheets', tables: 'style guides', cover: 'cover' },
+  cleanWhat: { panels: 'usage sheets', specs: 'specs sheets', tables: 'style guides', earlier: 'earlier usage sheets', cover: 'cover' },
   /** #6010, DRAFT: nothing to remove, with what stays named under it. */
   cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's
    *  checkbox list. The group labels, in `CLEAN_GROUPS` order. */
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', furniture: 'Canvas labels and backdrops',
-    panels: 'Usage', specs: 'Specs', tables: 'Style guides', cover: 'Cover', pages: 'Pages' } as Record<CleanGroup, string>,
+    panels: 'Usage', specs: 'Specs', tables: 'Style guides', earlier: 'Earlier docs', cover: 'Cover', pages: 'Pages' } as Record<CleanGroup, string>,
   styleKind: { paint: 'Color', text: 'Text', effect: 'Effect', grid: 'Grid' } as Record<string, string>,
   /** The master, its count (`countOf`) muted after it. */
   cleanMaster: 'Remove',
@@ -874,6 +832,8 @@ export const UPDATE_COPY = {
   cleanPanelLine: 'Usage sheet · set to None in Docs',
   /** #5411, DRAFT for the owner: a spec's second line, its status word (`cleanWord.specs`) and the note under the group. */
   cleanSpecLine: 'Specs sheet · set to None in Docs',
+  /** DRAFT (#4488, Q4488.6 A). */
+  cleanEarlierLine: 'Edited by hand, and kept when its sheet was drawn again.',
   cleanSpecsKeep: 'Sheets edited by hand stay. Choosing components in Docs draws the rest back.',
   /** #5411, DRAFT for the owner: a table's second line with style guides on None, its status word (`cleanWord.guides`) and
    *  the note under the group. */
@@ -1061,6 +1021,8 @@ export type CleanHold =
   /** #5411: a set's spec, with Docs › Specs on None. */
   | { readonly kind: 'spec'; readonly set: string }
   | { readonly kind: 'table'; readonly id: string }
+  /** #4488 (Q4488.6 A): a usage drawing somebody edited, kept in its page's Earlier docs, by its layer. */
+  | { readonly kind: 'earlier'; readonly id: string }
   /** #4882 (Q-DX9 A): the cover, with Docs › Cover on None. */
   | { readonly kind: 'cover' }
   | { readonly kind: 'page'; readonly name: string };
@@ -1093,6 +1055,8 @@ export const cleanItemsOf = (o: {
   readonly panels: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
   /** #5411: the specs, counted as the usage panels are, while Docs › Specs is None. */
   readonly specs?: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
+  /** #4488: the usage drawings in Earlier docs, whatever Docs is set to. */
+  readonly earlier?: { readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
   readonly tables: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
   /** #4882: the cover nobody changed, while Docs › Cover is None. */
   readonly cover?: { readonly removable: number } | null;
@@ -1135,6 +1099,8 @@ export const cleanItemsOf = (o: {
     line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : t.unrecorded ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
     // A run removes the tables nobody changed by itself, so one still listed was edited, moved or copied, or can't be checked.
     ...(off.includes(t) ? {} : { why: t.unrecorded ? 'unchecked' as const : 'edited' as const }) });
+  // Each holds somebody's own work, so it starts unticked.
+  for (const s of o.earlier?.sets ?? []) out.push({ key: `earlier=${s.set}`, group: 'earlier', name: s.name, n: 1, word: W.retired, line: UPDATE_COPY.cleanEarlierLine, tile: { row: 'usage-panels' }, hold: { kind: 'earlier', id: s.set }, why: 'edited' });
   if (o.cover && o.cover.removable > 0) out.push({ key: 'cover', group: 'cover', name: UPDATE_COPY.cover, n: 1, word: W.cover,
     line: UPDATE_COPY.cleanCoverLine, tile: { row: 'setup' }, hold: { kind: 'cover' }, unticked: true });
   // #5392: an empty former page per row, named as the Pages panel names it (no "↳ "), held by its full name.
@@ -1152,16 +1118,17 @@ export const cleanCountsOf = (items: readonly CleanItem[], held: ReadonlySet<str
 
 /**
  * #5198 slice 4: what Remove sends for the rows held: the prune's `hold` (styles, collections, modes, sets' furniture),
- * the usage panels' held sets, and the retired tables to remove (the ones not held). Each is null when every one of its
- * rows is held, or it has none: that removal is not run at all.
+ * the usage panels' held sets, and the retired tables and the drawings in Earlier docs to remove (the ones not held).
+ * Each is null when every one of its rows is held, or it has none: that removal is not run at all.
  */
 export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<string>): {
-  readonly prune: PruneHold | null; readonly panels: readonly string[] | null; readonly specs: readonly string[] | null; readonly tables: readonly string[] | null; readonly cover: boolean } => {
+  readonly prune: PruneHold | null; readonly panels: readonly string[] | null; readonly specs: readonly string[] | null; readonly tables: readonly string[] | null; readonly earlier: readonly string[] | null; readonly cover: boolean } => {
   const of = (kinds: readonly CleanHold['kind'][]): CleanItem[] => items.filter((x) => kinds.includes(x.hold.kind));
   const pruneRows = of(['style', 'collection', 'mode', 'furniture', 'page']);
   const panelRows = of(['panel']);
   const specRows = of(['spec']);
   const tableRows = of(['table']);
+  const earlierRows = of(['earlier']);
   const heldOf = (rows: readonly CleanItem[]): CleanHold[] => rows.filter((x) => held.has(x.key)).map((x) => x.hold);
   const ph = heldOf(pruneRows);
   const prune: PruneHold = {
@@ -1176,6 +1143,7 @@ export const cleanRemovalOf = (items: readonly CleanItem[], held: ReadonlySet<st
     prune: pruneRows.some((x) => !held.has(x.key)) ? prune : null,
     panels: panelRows.some((x) => !held.has(x.key)) ? heldOf(panelRows).flatMap((h) => (h.kind === 'panel' ? [h.set] : [])) : null,
     specs: specRows.some((x) => !held.has(x.key)) ? heldOf(specRows).flatMap((h) => (h.kind === 'spec' ? [h.set] : [])) : null,
+    earlier: earlierRows.some((x) => !held.has(x.key)) ? earlierRows.flatMap((x) => (!held.has(x.key) && x.hold.kind === 'earlier' ? [x.hold.id] : [])) : null,
     cover: of(['cover']).some((x) => !held.has(x.key)),
     tables: tableRows.some((x) => !held.has(x.key)) ? tableRows.flatMap((x) => (!held.has(x.key) && x.hold.kind === 'table' ? [x.hold.id] : [])) : null,
   };

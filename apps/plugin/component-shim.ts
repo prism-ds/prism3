@@ -201,6 +201,8 @@ export type ShimOpts = {
    *  names, is not modeled, because no live read covers it; and clearing the growth does not bring the hug back. The
    *  executor clears the growth first; `live rule/tab-item` in `test-update-apply.ts` holds that. */
   growRefusesHug?: boolean;
+  /** THE SPACE BETWEEN A HUGGING ROW'S CHILDREN IS PART OF ITS WIDTH (#4488), opt-in: older suites' sizes are typed without it. */
+  rowGaps?: boolean;
   /** AN EMPTY HUG KEEPS ITS SIZE (#6198), under `layoutModel`, on unless `false`. The host lays out visible children only,
    *  and an auto-layout frame with none has nothing to hug, so each axis that hugs keeps the size it last had: what it
    *  measured before its last visible child was hidden or removed, or `createFrame`'s 100 when nothing in it was ever
@@ -1110,7 +1112,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
     // A child its parent fills: out of a column's hug, at its natural width in a row's (see `fillsX`).
     const w = (c: Node): number => (fillsX(c) ? (column ? 0 : naturalWidth(c)) : (c.width as number) || 0);
     // A COLUMN's cross axis is its width: the widest child, not the sum (`layoutModel` only).
-    const hug = column ? kids.reduce((a, c) => Math.max(a, w(c)), 0) : kids.reduce((a, c) => a + w(c), 0);
+    const hug = column ? kids.reduce((a, c) => Math.max(a, w(c)), 0) : kids.reduce((a, c) => a + w(c), 0) + (opts.rowGaps ? Math.max(0, kids.length - 1) * gapOf(node) : 0);
     // THE LITERAL WIDTH FLOOR (`minWidth`, #1343a), under `layoutModel`: a 320 control holds the field's
     // column at 320 on the host, so a wider-or-narrower nested message does not move the field's width.
     const floor = opts.layoutModel && typeof node.minWidth === 'number' ? node.minWidth : 0;

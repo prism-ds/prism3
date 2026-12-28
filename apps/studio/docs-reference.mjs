@@ -73,7 +73,7 @@ const conventions = page('figma-conventions', ({ pages, components, icons, nativ
       ['icons', [...rules(icons), `<ul class="cols">${icons.glyphs.map((g) => `<li>${code(`${icons.namespace}/${g}`)}</li>`).join('')}</ul>`]],
       ['slots', [...rules(nativeSlots), table(heads(['set', 'property', 'settings', 'preferred']), nativeSlots.slots.map((s) => [code(s.component), code(s.property), settings(s.settings), names(s.preferred ?? [])]))]],
       ['variables', [...rules(variables), table(heads(['collection', 'modes']), variables.collections.map((c) => [code(c.name), names(c.modes ?? [])]))]],
-      ['furniture', [...rules(canvasFurniture, canvasFurniture.aboutFrame, canvasFurniture.coverFrame, canvasFurniture.usagePanel, canvasFurniture.fileTemplates), para(names(canvasFurniture.fileTemplates.names))]],
+      ['furniture', [...rules(canvasFurniture, canvasFurniture.aboutFrame, canvasFurniture.coverFrame, canvasFurniture.usagePanel, canvasFurniture.specsTemplate, canvasFurniture.fileTemplates), para(names(canvasFurniture.fileTemplates.names))]],
     ],
   };
 });

@@ -23,8 +23,8 @@
  */
 import { SECTION_W, SHEET_PAD, badgePart, ensureDocsParts, followWidth, headerPart, kitOf, rowPart, sectionPart, stagePart, textPart, type DocsPart, type DocsPartsApi, type DocsPartsPage, type Kit, type PartNode } from './docs-parts';
 import { CODE_STYLE, TOOL_MONO, variantValues } from './doc-block';
-import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, panelModes, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
-import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen } from './part-markers';
+import { NON_TEXT_FLOOR, codeRuns, fixedInk, groundExample, groundCaption, groundIn, type PNode, type PanelApi, type PanelVariable } from './doc-panel';
+import { anatomyMembers, find, partMarkers, reveal, type MarkedSpecimen, type AnatomyMark } from './part-markers';
 import { byTail } from './brand-type';
 import { boundable, tailFinder } from './host-lookups';
 import { USAGE_WORDS, words, type UsageExample, type UsagePlan, type UsageRow, type UsageSection, type UsageStage } from './usage-plan';
@@ -35,12 +35,10 @@ export const NOTES_W = 400;
 export const USAGE_SHEET_W = SECTION_W + NOTES_W + 3 * SHEET_PAD;
 /** Between the two sheets, as between two style guide sheets. */
 export const USAGE_GAP = 200;
+export const USAGE_WIDTH = 2 * USAGE_SHEET_W + USAGE_GAP;
 /** Between the Do list and the Don't list. */
 const TWO_GAP = 24;
 const STAGE_GAP = 16;
-
-/** The modes the sheets show. An added brand's own colors are hidden, and in a collection that has none of these (#6523). */
-export const usageModes = (api: Pick<PanelApi, 'variables'>): ReturnType<typeof panelModes> => panelModes(api, boundable);
 
 /** A mode of the file's colors, for a stage to be pinned to. */
 export interface UsageMode { collection: unknown; modeId: string }
@@ -205,6 +203,8 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
     const i = m.createInstance?.();
     if (!i) { miss(`an example of ${plan.def}`); return undefined; }
     made.push(i);
+    // The name a hand-edit check knows an example by: what is in it is the set's, and no edit of the sheet (`printView`).
+    i.name = 'specimen';
     const f = k.frame('Example', 'VERTICAL', { itemSpacing: 12 }), stage = room ? k.frame('Numbered', 'VERTICAL') : f;
     f.clipsContent = false;
     stage.clipsContent = false;
@@ -232,17 +232,18 @@ export const drawUsage = async (api: PanelApi & DocsPartsApi, partsPage: DocsPar
   const drawAnatomy = async (into: PartNode, s: UsageSection): Promise<void> => {
     const first = set.children?.[0], was = variantValues(first?.name);
     const on = stage(into, false);
+    const refused = new Set<AnatomyMark>();
     let left = [...s.marks ?? []];
     for (const { member } of anatomyMembers(set, left)) {
       const now = variantValues(member.name);
       const x = await example(on, member, member === first ? '' : W.shown(Object.keys(now).filter((a) => now[a] !== was[a]).map((a) => `${a} ${words(now[a])}`).join(', ') || String(member.name)), 'quiet', true);
-      const here = x ? left.filter((m) => reveal(x.spec, m.path, () => undefined)) : [];
+      const here = x ? left.filter((m) => reveal(x.spec, m.path, () => refused.add(m))) : [];
       // One that held the parts and could not show them says nothing the first doesn't.
       if (!here.length && member !== first) { drop(x?.frame); continue; }
       left = left.filter((m) => !here.includes(m));
       if (x && here.length) marked.push({ spec: x.spec, stage: x.stage as unknown as PNode, marks: here });
     }
-    for (const m of left) miss(`part ${m.n} (${m.part}) is shown by no member of ${plan.def}'s set`);
+    for (const m of left) miss(refused.has(m) ? `part ${m.n} (${m.part}) stayed hidden, because Figma refused to show it` : `part ${m.n} (${m.part}) is shown by no member of ${plan.def}'s set`);
   };
   const doDont = async (into: PartNode, d: { do: string[]; dont: string[] }): Promise<void> => {
     const two = add(into, k.frame('Do and Don’t', 'HORIZONTAL', { itemSpacing: TWO_GAP })), width = (SECTION_W - TWO_GAP) / 2, inner = width - 80;

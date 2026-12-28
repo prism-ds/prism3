@@ -2,8 +2,9 @@
  * WHOSE VALUES THE FILE'S THEME HOLDS, READ FROM ITS VARIABLES AND STYLES (#6009).
  *
  * THE RULE.
- *   1. A window knows a value in one of three ways: it set it, the file showed as the panel opened (or loaded its brand) that
- *      the value goes with the saved brand, or the person said to replace it. Undo reset takes back what a load showed.
+ *   1. A window knows a value in one of three ways: it set it, the file showed that the value goes with the saved brand (as the
+ *      panel opened, as it loaded the brand, or since, as after a version is restored: #6832), or the person said to replace it.
+ *      Undo reset takes back what a load showed.
  *   2. What it set is noted in the same step it is set (`writeNotes`), before the thread is handed back. It is never learned
  *      by reading the file after a write, since another window's values can have arrived by then.
  *   3. What it knows after a write is what it knew just before, with what it set on top. The stamp it leaves beside the saved

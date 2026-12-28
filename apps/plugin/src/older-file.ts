@@ -35,7 +35,7 @@ import { NS, canon, type SharedDataPort } from './persist-figma';
 import { availableStylesByFamily, fillMissingWeights, resolveCutPlan } from './preload-fonts';
 import { unrenamed } from './prune-figma';
 import { fontPreloadApiOf, type ThemeHost } from './theme-ports';
-import { readRecord, stylePrint, valueOf, type ThemeRecord } from './theme-record';
+import { RECORD_KEY, readRecord, stylePrint, valueOf, type ThemeRecord } from './theme-record';
 import { unrecordedOf, type AnimationStyleNode } from './write-animation-styles';
 import { ownedModeIds, type VariablesApi } from './write-figma';
 
@@ -87,6 +87,10 @@ const byName = <T extends { name: string }>(list: readonly T[]): Map<string, T> 
 
 /** A file no stamping version ever wrote: no stamp, and no word for a brand on its way. */
 export const beforeStamps = (root: SharedDataPort): boolean => !root.getSharedPluginData(NS, HELD_KEY) && !root.getSharedPluginData(NS, COMING_KEY);
+
+/** What the last Theme left beside the saved brand. A hand edit moves none of it, so when it moved to a file `beforeStamps`, an older
+ *  version came back, by a restore or an undo, and its record goes with its values (#6832). */
+export const themeData = (root: SharedDataPort): string => [HELD_KEY, COMING_KEY, RECORD_KEY].map((k) => root.getSharedPluginData(NS, k)).join('\n');
 
 /** What a write may change without its being asked about, and the record can't vouch for (Q6804-2): an engine update moves each of
  *  these too, and a stamp compares none. Nothing else is let by. */

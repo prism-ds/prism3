@@ -47,7 +47,7 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { FileShim } from './file-shim';
 import { dryWrite, fileAgrees, runApplyTheme, themePlans } from './src/apply-theme';
 import { NOT_COMPARED, unvouched } from './src/older-file';
-import { NS, brandMark, storedInput } from './src/persist-figma';
+import { NS, brandMark, restoreInput, storedInput } from './src/persist-figma';
 import { EMISSION_KEY } from './src/theme-emission';
 import { COMING_KEY, HELD_KEY, readValues, wordFor } from './src/file-moved';
 import * as store from '../studio/src/state/store';
@@ -632,9 +632,97 @@ console.log('\na file last written before the stamp, or with an older saved bran
   await press();
   restore();
   const whileOpen = await send({ type: 'apply-theme', input: mineNow }, 'apply-result');
-  ok(whileOpen?.ok === false && !!whileOpen?.brandMoved, `#6804 older/restored under an open panel: a version restored while Prism3 is open is a change it didn't make, so it asks (${whileOpen?.ok}, ${JSON.stringify(whileOpen?.brandMoved)})`);
+  ok(whileOpen?.ok === false && !!whileOpen?.brandMoved, `#6804 older/restored under an open panel: a version restored while Prism3 is open, with another brand on screen than the one it holds, so it asks (${whileOpen?.ok}, ${JSON.stringify(whileOpen?.brandMoved)})`);
   const reopened = await press();
   ok(reopened?.ok === true, `#6804 older/restored, then opened: the restored file is as its own version left it, so nothing is asked (${reopened?.ok}, ${JSON.stringify(reopened?.brandMoved)})`);
+
+  // The same with the saved brand on screen, untouched (#6832): Update file moves only what the engine did, or a value Prism3 repairs as it
+  // reads the file (`asRead`), and the panel stays open while the version is restored. Mutations: the record not asked in `stopTheme` →
+  // `#6832 restored/the theme untouched`; `markAsRead` not → `#6832 restored/a value moved on opening`; believed without comparing →
+  // `#6832 restored/a color by hand`; asked though what Theme left never moved → `#6832 not restored/…`.
+  const asRead = (): BrandInput => restoreInput(file.root as any)!;
+  const update = (): Promise<any> => send({ type: 'apply-theme', input: asRead() }, 'apply-result');
+  const here = (): string => [values(), styles(), JSON.stringify(held())].join();
+  const primary = (): any => file.vars.find((v: any) => /palette\/primary\/600$/.test(v.name));
+  const pink = (): void => { const v = primary(); v.valuesByMode[Object.keys(v.valuesByMode)[0]!] = { r: 1, g: 0, b: 0.4, a: 1 }; };
+  for (const [name, dot] of [['the theme untouched', null], ['a value moved on opening', 80]] as const) {
+    await older(dot);
+    const back = snap(), was = values();
+    await reopen();
+    const first = await update(), wrote = values();
+    if (wrote === was) throw new Error('premise: the update moves values under the same saved brand');
+    for (const time of ['once', 'twice']) {
+      back();
+      const now = await update();
+      ok(first?.ok === true && now?.ok === true && values() === wrote, `#6832 restored/${name}, ${time}: under an open panel, nobody changed it, so nothing is asked and Theme is written (${first?.ok}, ${now?.ok}, ${JSON.stringify(now?.brandMoved)})`);
+    }
+    // What somebody did change after the restore still stops it, and stays.
+    for (const [edit, make] of [['a color', pink], ['a shadow', () => { const s = file.styles.effect[0]; s.effects = s.effects.map((e: any, i: number) => (i ? e : { ...e, radius: 77 })); }]] as const) {
+      back(); make();
+      const at = here();
+      versions = 0;
+      const r = await update();
+      ok(r?.ok === false && r?.brandMoved?.variables === true && here() === at && versions === 0, `#6832 restored/${edit} by hand, ${name}: it asks, and nothing is written (${r?.ok}, ${JSON.stringify(r?.brandMoved)})`);
+      await send({ type: 'apply-theme', input: asRead(), replace: true }, 'apply-result');
+    }
+    back();
+    let at = '';
+    onVersion = () => { pink(); at = here(); };
+    const mid = await update();
+    ok(mid?.ok === false && !!mid?.brandMoved && at !== '' && here() === at, `#6832 restored/a color while the version saves, ${name}: the second look asks, and nothing is written (${mid?.ok}, ${JSON.stringify(mid?.brandMoved)})`);
+    await send({ type: 'apply-theme', input: asRead(), replace: true }, 'apply-result');
+  }
+  // A version with a stamp vouches for its own values, whichever way its saved brand spells them.
+  await settle(SAVED);
+  blob(80); for (const k of [HELD_KEY, COMING_KEY]) restamp(k);
+  const stamped = snap();
+  await reopen();
+  const s1 = await update();
+  stamped();
+  const s2 = await update();
+  ok(s1?.ok === true && s2?.ok === true, `#6832 restored/a value moved on opening, with a stamp: under an open panel, nothing is asked (${s1?.ok}, ${s2?.ok}, ${JSON.stringify(s2?.brandMoved)})`);
+  const linked = file.vars.find((v: any) => { const x: any = Object.values(v.valuesByMode)[0]; return x?.type === 'VARIABLE_ALIAS' && file.vars.find((t: any) => t.id === x.id)?.name.includes('/palette/'); });
+  /** A link taken off by hand, its color kept: an open panel sees it, and the record, which holds what a link comes to, can't. */
+  const unlink = (): void => { for (const m of Object.keys(linked.valuesByMode)) { const x = linked.valuesByMode[m], t = file.vars.find((v: any) => v.id === x.id); linked.valuesByMode[m] = structuredClone(Object.values(t.valuesByMode)[0]); } };
+  // No restore, so the panel goes by what it saw.
+  await older();
+  await reopen();
+  await send({ type: 'saved-input-request' }, 'saved-input');   // answers once the read at open is done
+  unlink();
+  const offAt = here(), off = await update();
+  ok(off?.ok === false && off?.brandMoved?.variables === true && here() === offAt, `#6832 not restored/a link taken off by hand, its color kept: it asks, and stays (${off?.ok}, ${JSON.stringify(off?.brandMoved)})`);
+  // After a restore, the first look makes the file known, so the second one sees the link too. Mutation: `fileSeen` and `reaches` not set.
+  await older();
+  const plain = snap();
+  await reopen();
+  await update();
+  plain();
+  let linkAt = '';
+  onVersion = () => { unlink(); linkAt = here(); };
+  const linkOff = await update();
+  ok(linkOff?.ok === false && linkOff?.brandMoved?.variables === true && linkAt !== '' && here() === linkAt, `#6832 restored/a link taken off while the version saves: the second look asks, and it stays (${linkOff?.ok}, ${JSON.stringify(linkOff?.brandMoved)})`);
+  // Undo reset during the write of a loaded brand, as `#6009 undo/during the write`, in a file with no stamp. Mutation: `!undone` dropped.
+  await older();
+  const other = snap(), mineIs = withHue(50);
+  await reopen();
+  await send({ type: 'apply-theme', input: mineIs }, 'apply-result');
+  other();
+  const asks = await send({ type: 'apply-theme', input: mineIs }, 'apply-result');
+  const got = await send({ type: 'saved-input-request' }, 'saved-input');
+  toMain({ type: 'brand-taken', sent: got?.sent });
+  onVersion = () => { toMain({ type: 'brand-taken', sent: got?.sent, undone: true }); };
+  const loaded = await update(), loadedAt = here();
+  const over = await send({ type: 'apply-theme', input: mineIs }, 'apply-result');
+  ok(asks?.ok === false && loaded?.ok === true && over?.ok === false && over?.brandMoved?.loadable === true && here() === loadedAt, `#6832 restored/Undo reset while the loaded brand is written: the brand on screen again isn't written over the file's with no question (${asks?.ok}, ${loaded?.ok}, ${over?.ok}, ${JSON.stringify(over?.brandMoved)})`);
+  // Opened on a color changed by hand, then the version from before it restored: the same stamp, word and record. Mutation: `!was.sure` dropped.
+  await older();
+  const clean = snap();
+  pink();
+  await reopen();
+  const dirty = await update();
+  clean();
+  const mended = await update();
+  ok(dirty?.ok === false && mended?.ok === true, `#6832 restored/to before a change the panel opened on: it asked about the change, and doesn't once it is gone (${dirty?.ok}, ${mended?.ok}, ${JSON.stringify(mended?.brandMoved)})`);
 
   // What somebody did change, in the same older file, before Prism3 was opened on it or while it was open.
   const edits: [string, () => void | Promise<unknown>][] = [

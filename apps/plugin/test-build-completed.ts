@@ -43,7 +43,7 @@
  * (`withFurnitureItems(applyVerdict(r), …)`) → `templates/update verdict`. The warning (Q284.3 A) dropped from the
  * build's post (`main.ts`, `withTemplateWarning({ type: 'component-result', … })`) → `templates/build warns`; from the
  * Update's → `templates/update warns`; a warning with every template present → `templates/build clean`,
- * `templates/update clean`. #3467 (Q2 A): a missing `_Doc-block` turning the run ⚠ again (`withTemplateWarning`'s
+ * `templates/update clean`. #3467 (Q2 A): a missing File Components page turning the run ⚠ again (`withTemplateWarning`'s
  * warn filter) → `#3467 note/build` and `#3467 note/update`; its note dropped (`docBlockNotes`) → `#3467 note/build
  * causes`, `causes/build`, `causes/update`. #3326: `withTemplateWarning`'s causes dropped (its `templateCauses`) → `causes/build`,
  * `causes/update`; the build's own causes sent on a clean run → `causes/clean`. `updateTargets` (`main.ts`) giving no target its `doc` → `panel/update due`; the per-def
@@ -331,7 +331,7 @@ sharedData.set('prism3:prism3:asBuilt', JSON.stringify({ v: 1, sets: { badge: { 
 const fs2 = (await ask({ type: 'file-sets-request' }, 'file-sets'))[0];
 ok(fs2?.due?.badge?.state === 'due' && fs2?.due?.badge?.reason === 'definition', `ledger/due: an entry for another def reads as due for its definition (${JSON.stringify(fs2?.due)})`);
 // #3205: THE PANEL FORMAT, through the real `main.ts`. Badge leads its family, so with the usage panels on its entry
-// carries the panel format it was checked at (`ledgerNow`). #4809: this file has no `_Doc-block`, so Badge has no panel,
+// carries the panel format it was checked at (`ledgerNow`). #4809: this file has no File Components page, so Badge has no panel,
 // and an entry from before the format (none recorded) is not due for a panel it does not have: it reads current, in the
 // full read and the badge's recount alike, and both list it for Update file's Usage panels group (`unpaneled`), which
 // draws it. The credit on a drawn panel is held by `test-doc-panel.ts` (`format due/offered`) and
@@ -367,10 +367,10 @@ ok(JSON.stringify(chk2?.missing) === JSON.stringify(['button']) && chk2?.sets?.l
 // 1b. #2598: a file with no `_Label` is told so, in the verdict the build posts and in the Update's summary. The
 //     expected line is typed here, from the issue; the actual is what `main.ts` posted. This host has no `_Label`
 //     (nothing in it makes one), so the furniture `furnishSet` draws beside Badge finds no template.
-// #846: the file has no `_Doc-block` either. Since #3467 (Q2 A, Q5 A) that is a line of its own, the run's note, with the
-// fix for this file: it holds the theme and Badge, not Tag, List Item or Divider.
+// #4488: the file has no File Components page either, where the usage sheets' shared parts go. Since #3467 (Q2 A) that is a
+// line of its own, the run's note, with the fix.
 const NO_LABEL = 'No canvas labels drawn: this file has no _Label component. Run Set up file, then build again';
-const NO_PANEL = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and build again';
+const NO_PANEL = 'No usage sheets drawn: this file has no File Components page. Run Set up file, then build again';
 ok(!!first && (first.lines as string[]).includes(NO_LABEL) && String(first.summary).includes(NO_LABEL)
   && (first.lines as string[]).includes(NO_PANEL) && String(first.summary).includes(NO_PANEL),
   `templates/build verdict: the build's component-result carries the missing-template line (${JSON.stringify(first?.lines)})`);
@@ -420,7 +420,7 @@ ok(typeof hash === 'string', `fixture: the Update's check finds Badge and return
 const applied = (await runAction((sink) => ACTIONS.updateComponents('badge', hash ?? null, undefined, undefined, sink as never))).posts
   .find((m) => m?.type === 'component-update-result');
 const NO_LABEL_UPDATE = 'No canvas labels drawn: this file has no _Label component. Run Set up file, then run Update file again';
-const NO_PANEL_UPDATE = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and run Update file again';
+const NO_PANEL_UPDATE = 'No usage sheets drawn: this file has no File Components page. Run Set up file, then run Update file again';
 ok(!!applied && String(applied.summary).includes(NO_LABEL_UPDATE) && (applied.lines as string[]).some((l) => l.startsWith(NO_LABEL_UPDATE))
   && String(applied.summary).includes(NO_PANEL_UPDATE) && (applied.lines as string[]).some((l) => l.startsWith(NO_PANEL_UPDATE)),
   `templates/update verdict: the Update's component-update-result summary carries the missing-template line (${JSON.stringify(applied?.summary)})`);
@@ -432,7 +432,7 @@ const mUpdated = manifest()?.sets?.find((s) => s.def === 'badge');
 ok(!!mUpdated && mUpdated.id === set?.id, `#4469 manifest/update: the Update lists the set it read in the file's manifest, by its id (${JSON.stringify(mUpdated && mUpdated.id)})`);
 ok(fs3?.due?.badge?.state === 'current' && ledger().badge?.def !== 'another-def', `ledger/update: the update records the set it acted on, current again (${JSON.stringify(fs3?.due)})`);
 // #3349 review: an update over a lead set whose entry has no panel format records today's, so the set reads current, not
-// due for its panel on every read after. This file has no `_Doc-block`, so no panel is drawn: the record does not wait on
+// due for its panel on every read after. This file has no File Components page, so no panel is drawn: the record does not wait on
 // the draw. Mutation: `main.ts`'s apply record giving `panel: undefined` → `format due/recorded by main`. #4809: before
 // the update, Badge (no panel) reads current and is listed for a panel, not due for one.
 ok(JSON.stringify(fsBefore?.due?.badge) === '{"state":"current"}' && (fsBefore?.unpaneled ?? []).includes('badge') && (ledger().badge as { panel?: number })?.panel === PANEL_FORMAT && JSON.stringify(fs3?.due?.badge) === '{"state":"current"}',
@@ -528,7 +528,7 @@ ok(!!applied && applied.ok === false && String(applied.headline).startsWith('⚠
 // #3326 PR 1 (Q3326.1 A): the posted verdicts name the warning's cause as data, Badge with the template line for it as
 // its reason, so the drawer never finds it by position (the owner's run showed a per-set line as the reason). Literal.
 const causeOf = (m: Record<string, any> | undefined) => JSON.stringify(m?.causes);
-// #3467 (Q2 A): the missing `_Doc-block` is the run's note beside it, never Badge's problem.
+// #3467 (Q2 A): the missing File Components page is the run's note beside it, never Badge's problem.
 const noteOf = (line: string) => { const at = line.indexOf('. '); return { kind: 'note', subject: null, what: `${line.slice(0, at)}.`, reasons: [`${line.slice(at + 2)}.`] }; };
 ok(causeOf(first) === JSON.stringify([noteOf(NO_PANEL), { kind: 'warn', subject: 'badge', what: 'built with problems', reasons: [`${NO_LABEL}.`] }]),
   `causes/build: the build's verdict names Badge as built with problems, the template line its reason, and the usage panels as a note (${causeOf(first)})`);
@@ -537,20 +537,18 @@ ok(causeOf(applied) === JSON.stringify([noteOf(NO_PANEL_UPDATE), { kind: 'warn',
 // Then Set up file's own template builder makes them, as the line asks, and the same build and Update read ✓ again.
 const { ensureFurnitureTemplates } = await import('./src/furniture-templates');
 const componentsPage = mkPage(false);
-componentsPage.name = '↳ File Components';
+componentsPage.name = 'Templates';
 // Figma's `createComponent`, as the shim makes a component: a frame made one.
 const templatesApi = { ...shim, createComponent: () => shim.createComponentFromNode(shim.createFrame()) };
 const made = await ensureFurnitureTemplates(templatesApi as never, componentsPage as never);
 ok(made.built.includes('_Label'), `fixture: Set up file's template builder makes _Label in this host (${JSON.stringify(made)})`);
-// #3467 (Q2 A): with `_Label` and the backdrops in the file and only `_Doc-block` missing, the build and the Update stay
-// `ok` and ✓, and say so as their one note. Literals. The file holds Divider by now (built above), so the fix names two.
+// #3467 (Q2 A): with `_Label` and the backdrops in the file and only the File Components page missing, the build and the Update stay
+// `ok` and ✓, and say so as their one note. Literals.
 {
-  const NO_PANEL = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, then run Set up file and build again';
-  const NO_PANEL_UPDATE = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, then run Set up file and run Update file again';
   const noted = await build('badge');
   ok(!!noted && noted.ok === true && noted.completed === true && String(noted.headline).startsWith('✓')
     && (noted.lines as string[]).includes(NO_PANEL) && !(noted.lines as string[]).includes(NO_LABEL),
-    `#3467 note/build: only _Doc-block missing, the build stays ✓, ok, and carries the usage-panel line (ok ${noted?.ok}, "${noted?.headline}", ${JSON.stringify(noted?.lines)})`);
+    `#3467 note/build: only the File Components page missing, the build stays ✓, ok, and carries the usage-panel line (ok ${noted?.ok}, "${noted?.headline}", ${JSON.stringify(noted?.lines)})`);
   ok(causeOf(noted) === JSON.stringify([noteOf(NO_PANEL)]), `#3467 note/build causes: its one cause is the note (${causeOf(noted)})`);
   const chkN = await runAction((sink) => ACTIONS.updateComponents('badge', null, undefined, undefined, sink as never));
   const hashN = (chkN.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string })?.previewHash;
@@ -558,10 +556,12 @@ ok(made.built.includes('_Label'), `fixture: Set up file's template builder makes
     .find((m) => m?.type === 'component-update-result');
   ok(!!appliedN && appliedN.ok === true && String(appliedN.headline).startsWith('✓') && String(appliedN.summary).includes(NO_PANEL_UPDATE)
     && causeOf(appliedN) === JSON.stringify([noteOf(NO_PANEL_UPDATE)]),
-    `#3467 note/update: only _Doc-block missing, the Update stays ✓, ok, with the line in its summary and the note its one cause (ok ${appliedN?.ok}, "${appliedN?.headline}", ${causeOf(appliedN)})`);
+    `#3467 note/update: only the File Components page missing, the Update stays ✓, ok, with the line in its summary and the note its one cause (ok ${appliedN?.ok}, "${appliedN?.headline}", ${causeOf(appliedN)})`);
 }
-// And a `_Doc-block` (#846), one Heading variant: this host has no Tag, List.Item or Divider for Set up file to build the
-// whole set from, and what these arms read is only whether a missing template makes the run a warning.
+// And with the File Components page Set up file makes, where the sheets' shared parts go.
+componentsPage.name = '↳ File Components';
+(shim as unknown as { createComponent: unknown }).createComponent = templatesApi.createComponent;
+// And a `_Doc-block`, one Heading variant, for the specs drawn below: this host has no Tag, List.Item or Divider for the whole one.
 const block = shim.createComponentFromNode(shim.createFrame());
 block.name = 'Type=Heading, Size=sm';
 componentsPage.appendChild(block);
@@ -570,10 +570,10 @@ const withTemplates = await build('badge');
 ok(!!withTemplates && withTemplates.ok === true && String(withTemplates.headline).startsWith('✓')
   && !(withTemplates.lines as string[]).some((l) => l.startsWith('No canvas labels') || l.startsWith('No usage sheets')),
   `templates/build clean: with the templates in the file, the same build stays ✓ (ok ${withTemplates?.ok}, "${withTemplates?.headline}", ${JSON.stringify(withTemplates?.lines)})`);
-// #846: the build drew the usage panel beside the set, through `main.ts`'s own wiring.
+// #846: the build drew the usage sheets under the set, through `main.ts`'s own wiring.
 const livePanels = (badgePage?.children ?? []).filter((c) => { try { return JSON.parse(String((c as any).getSharedPluginData?.('prism3', 'docPanel') || 'null'))?.state === 'live'; } catch { return false; } });
-ok(livePanels.length === 1 && (livePanels[0] as any).x >= Number(set?.x ?? 0) + Number(set?.width ?? 0),
-  `panel/build: the build drew one usage panel right of the Badge set (${livePanels.length})`);
+ok(livePanels.length === 1 && (livePanels[0] as any).x === Number(set?.x ?? 0) && (livePanels[0] as any).y >= Number(set?.y ?? 0) + Number(set?.height ?? 0),
+  `panel/build: the build drew one usage frame under the Badge set (${livePanels.length})`);
 // Q2830.3 A: specs are drawn on request only ("Draw specs"), so the build that drew the usage panel tagged no spec panel.
 const specPanels = (): string[] => { const walk = (n: any): any[] => [n, ...((n.children ?? []) as any[]).flatMap(walk)]; return pages.flatMap((p) => p.children.flatMap(walk)).filter((n) => readSpecTag(n)).map((n) => String(n.name)); };
 ok(!specPanels().length, `specs/never on build: the build draws no spec panel (${specPanels().join(', ') || 'none tagged'})`);
@@ -588,7 +588,7 @@ ok(causeOf(withTemplates) === '[]' && causeOf(applied2) === '[]',
 // #846: the real Update's dry run reads the panel (`updateTargets` gives each target its def) and its apply redraws it
 // (the per-def `furnish` hook passes `panelFor`). The panel is nudged off its spot, so it is the set's only work.
 const livePanel = () => (badgePage?.children ?? []).filter((c) => { try { return JSON.parse(String((c as any).getSharedPluginData?.('prism3', 'docPanel') || 'null'))?.state === 'live'; } catch { return false; } });
-const spotX = Number(set?.x ?? 0) + Number(set?.width ?? 0) + 40;
+const spotX = Number(set?.x ?? 0);
 (livePanel()[0] as any).x = spotX + 50;
 const check3 = await runAction((sink) => ACTIONS.updateComponents('badge', null, undefined, undefined, sink as never));
 const pre3 = check3.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string; sets?: { furniture?: { panels?: number } }[] } | undefined;
@@ -601,11 +601,9 @@ ok(!specPanels().length, `specs/never on update: the Update that redrew the usag
 // redrew Badge's usage panel through the real draw, which marks the set with it. The set is dragged WITH its labels, so
 // the labels' anchor holds and only the panel, left behind, can say the set moved. With panels not added in Docs the
 // Update never draws a panel, so the read must not list the set for one (else it stays "moved" for good); with panels
-// added it lists it, and the run redraws the panel beside the set, after which it reads current. Positions typed here.
+// added it lists it, and the run redraws the sheets under the set, after which it reads current. Positions typed here.
 // MUTATIONS: `drawDocPanel` writes no panel mark → `moved/panel marked`; the panel half read whatever the Docs switch
-// says (`movedNow` passes `true`) → `moved/panel off`, `moved/census off`; the anchor half ungated → `moved/panel off`;
-// the census half ungated (`panelsAdded &&` removed in `movedSetsOf`) → `moved/census off`; the census read removed →
-// `moved/census due`.
+// says (`movedNow` passes `true`) → `moved/panel off`.
 {
   const markOf = (): any => { try { return JSON.parse(String((set as any)?.getSharedPluginData?.('prism3', 'furniture-at') || 'null')); } catch { return null; } };
   // Every frame made from here on carries an id, as Figma's nodes do (this suite's shim runs without `identities`, which
@@ -629,26 +627,13 @@ ok(!specPanels().length, `specs/never on update: the Update that redrew the usag
   ok(labels.length > 0 && !(off?.state === 'due' && off?.reason === 'moved'),
     `moved/panel off: with panels not added, a set dragged from its panel alone is not read moved (${JSON.stringify(off)})`);
   ok(on?.state === 'due' && on?.reason === 'moved', `moved/panel due: with panels added, the same drag reads Badge due, moved (${JSON.stringify(on)})`);
-  // THE CENSUS HALF (#5012 re-review should-fix @ 6c88db58), the path for a file drawn before #5012: the set's mark is
-  // cleared of its panel, so only the census (the live panel against where its set puts it) can say the set moved. The
-  // same switch gates it: not added, current; added, moved.
-  const { panel: _drawn, ...noPanel } = markOf() ?? {};
-  (set as any).setSharedPluginData('prism3', 'furniture-at', noPanel.furniture ? JSON.stringify(noPanel) : '');
-  panelsOff();
-  const censusOff = await badgeDue();
-  panelsOn();
-  const censusOn = await badgeDue();
-  ok(!markOf()?.panel && !(censusOff?.state === 'due' && censusOff?.reason === 'moved'),
-    `moved/census off: with no panel mark and panels not added, the census does not read Badge moved (${JSON.stringify(censusOff)})`);
-  ok(censusOn?.state === 'due' && censusOn?.reason === 'moved',
-    `moved/census due: with no panel mark and panels added, the census reads Badge due, moved (${JSON.stringify(censusOn)})`);
   const check5 = await runAction((sink) => ACTIONS.updateComponents('badge', null, undefined, undefined, sink as never));
   const pre5 = check5.data.find((d) => (d.update as { mode?: string })?.mode === 'preview')?.update as { previewHash?: string } | undefined;
   await runAction((sink) => ACTIONS.updateComponents('badge', pre5?.previewHash ?? null, undefined, undefined, sink as never));
-  const spot5 = Number((set as any)?.x ?? 0) + Number((set as any)?.width ?? 0) + 40;
+  const spot5 = Number((set as any)?.x ?? 0);
   const after = await badgeDue();
   ok(livePanel().length === 1 && Number((livePanel()[0] as any).x) === spot5 && after?.state === 'current',
-    `moved/panel settled: the run redraws the panel beside the dragged set, at ${spot5}, and Badge reads current (${JSON.stringify({ at: livePanel().map((c) => (c as any).x), after })})`);
+    `moved/panel settled: the run redraws the sheets under the dragged set, at ${spot5}, and Badge reads current (${JSON.stringify({ at: livePanel().map((c) => (c as any).x), after })})`);
   shim.createFrame = makeFrame;
 }
 

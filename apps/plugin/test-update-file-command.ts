@@ -34,13 +34,8 @@
  *   apply/runs        a confirm with the check's hash is announced and runs the update over skeleton alone, in its words.
  *   apply/after       a fresh read: skeleton current; tooltip still due; focus-ring off; spinner not checked; tag queued.
  *   hold/panel        while the confirm writes, the panel's own Update file run (`update-sets`) is refused by the write's hold.
- *   #5006 (owner decision, 2026-12-17): then spinner is recorded with kept changes and usage panels are added, in a file
- *   with no `_Doc-block` and none of the four sets it is made from.
- *   #5006 wait/panel  the panel's rules would build the template's sets first (`panelsFirstOf`), for focus-ring, skeleton.
- *   #5006 wait/check  `update-file` still lists the Usage panels group, leaves those same sets out of `updates`, and names
- *                     them, what `_Doc-block` lacks and `build-components` (`panelsLeftOut`, its verdict's last line).
- *   #5006 wait/confirm its confirm updates and writes nothing, with the same line.
- *   kept/groups       then the template is in (a stand-in `_Doc-block`): with no choice, spinner is listed and left out,
+ *   #5006: then spinner is recorded with kept changes and usage sheets are added.
+ *   kept/groups       with no choice, spinner is listed and left out,
  *                     and the Usage panels group (focus-ring, skeleton) is checked and runs.
  *   kept/choice       spinner's own overwrite (`choices.sets`) brings it into the check and the update, as the panel's
  *                     checklist does with that choice, under the panel's hash.
@@ -63,10 +58,7 @@
  * unguarded (the bare `updateFile`) → `hold/panel`; `staleRefusal` always saying the file changed → `apply/stale`,
  * `#5622 another check's hash`, `#5622 update-components`; always saying no check gave it → `#5622 file moved`; the per-set choices ignored (`kept: new Map()` in `updateFile`) →
  * `kept/choice`, `kept/runs`, `kept/after`; the alias broken (`agent-dispatch.ts`'s `update-components` route sending a
- * no-def call to `updateComponents` again) → `alias/check`, `alias/stale`, `alias/choice`, `alias/runs`; #5006: `updateFile`
- * no longer reading `panelsWaitOf` (its `waits` false) → `#5006 wait/check`, `#5006 wait/confirm`; `panelsWaitOf`
- * (`update-scope.ts`) ignoring `docBlockLacks` (the template already in the file) → `kept/groups`, `kept/choice`,
- * `kept/runs`; #5402: a row left out of `groups` in `main.ts`, or `themeRow` read against the file's brand alone, or the
+ * no-def call to `updateComponents` again) → `alias/check`, `alias/stale`, `alias/choice`, `alias/runs`; #5402: a row left out of `groups` in `main.ts`, or `themeRow` read against the file's brand alone, or the
  * guides, the specs or the cover not listed → `#5402 rows/…`; the line that names the rows dropped → `#5402 rows/…: the check names`.
  */
 import { readFileSync } from 'node:fs';
@@ -350,50 +342,6 @@ const CHOSEN_UPDATES = ['focus-ring', 'skeleton', 'spinner'];
 const CHOSEN_PANEL_SCOPE = ['tooltip', 'focus-ring', 'skeleton', 'spinner'];
 const CHOICE = { sets: { spinner: { handEdits: 'overwrite' } } };
 
-// #5006 (owner decision, 2026-12-17): THE PANELS WAIT ON THE TEMPLATE. Usage panels are added, and the file has no
-// `_Doc-block` and none of the four sets it is made from. The panel's Update file would build them first
-// (`panelsFirstOf`: the queued Tag, the one of the four the queue holds). The agent's `update-file` runs no sets step, so
-// it leaves the Usage panels group out of its update, still lists the group, and names what it left out and
-// `build-components`, in its data and its verdict. Both paths agree: the sets the panel builds the template for are
-// the sets the command leaves out. Every expected value is typed here.
-const LACKS = ['badge', 'tag', 'list-item', 'divider'];
-const LEFT_OUT = { sets: ['focus-ring', 'skeleton'], lacks: LACKS, run: 'build-components' };
-const LEFT_OUT_LINE = 'Usage left out: focus-ring, skeleton. This file has no _Doc-block. Run build-components first (it builds badge, tag, list-item, divider and _Doc-block), then update-file again.';
-// The verdict's summary, as the agent reads it, ends with the line on a line of its own, then the build clause (#2177).
-const LEFT_OUT_TAIL = `\n${LEFT_OUT_LINE} Built from tree-test0000 at 2026-12-06T00:00:00Z.`;
-{
-  const fw = await send({ type: 'file-sets-request' }, ['file-sets']) as FileSets & { queued: string[] };
-  const fwf = { ...fw, error: fw?.error ?? null } as FileSets;
-  const wTicks = { ...defaultTicks(catalog, fwf, fw?.queued ?? null), setup: false, theme: false };
-  const wPanels = panelSetsOf(catalog, fwf, fw?.queued ?? null);
-  const wc = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, fwf), wTicks, wPanels, keptSetsOf(catalog, fwf)) }, ['update-check']);
-  const wPanelDefs = updateDefsOf(wTicks, wc, wPanels, keptSetsOf(catalog, fwf)).filter((id) => wPanels.includes(id));
-  const wFirst = panelsFirstOf(catalog, fwf, fw?.queued ?? [], true, wPanelDefs);
-  ok(same(fw?.docBlockLacks, LACKS) && same(wPanelDefs, LEFT_OUT.sets) && same(wFirst, ['tag']),
-    `#5006 wait/panel: the panel's run would build the template's sets first (the queued Tag) before drawing the Usage panels group's focus-ring and skeleton (${JSON.stringify({ lacks: fw?.docBlockLacks, panelDefs: wPanelDefs, first: wFirst })})`);
-  const before = fileData();
-  const wDry = await agent({});
-  const w0 = wDry.result?.result?.data?.updateFile;
-  const wSummary = String(wDry.result?.result?.verdict?.summary ?? '');
-  ok(sameRows(w0?.groups, KEPT_GROUPS) && same(w0?.updates, []) && same(w0?.panelsLeftOut, LEFT_OUT) && same(w0?.panelsLeftOut?.sets, wPanelDefs)
-    && wSummary.endsWith(LEFT_OUT_TAIL) && fileData() === before,
-    `#5006 wait/check: update-file lists the Usage panels group, leaves it out of the update, the same sets the panel builds the template for, and its verdict names them and build-components on its last line, ahead of the build clause (${JSON.stringify({ groups: w0?.groups?.panels, updates: w0?.updates, leftOut: w0?.panelsLeftOut, tail: wSummary.slice(-320), error: wDry.result?.error })})`);
-  const wRun = await agent({ confirm: true, previewHash: w0?.previewHash });
-  const wOut: any[] = wRun.result?.result?.data?.update?.outcomes ?? [];
-  ok(wOut.length === 0 && String(wRun.result?.result?.verdict?.summary ?? '').endsWith(LEFT_OUT_TAIL) && fileData() === before,
-    `#5006 wait/confirm: its confirm updates nothing, writes nothing, and says the same line (${JSON.stringify({ outcomes: wOut.map((o) => o.def), headline: wRun.result?.result?.verdict?.headline, tail: String(wRun.result?.result?.verdict?.summary ?? '').slice(-320), error: wRun.result?.error })})`);
-}
-// Then the template is in the file (a stand-in `_Doc-block`, one variant, as `test-build-completed.ts` makes it): nothing
-// waits, so the Usage panels group runs, as the arms below read it. (mutation: `panelsWaitOf` ignoring `docBlockLacks`
-// → `kept/groups`)
-const standIn = (() => {
-  const block = shim.createComponentFromNode(shim.createFrame());
-  block.name = 'Type=Heading, Size=sm';
-  page.appendChild(block);
-  const set = shim.combineAsVariants([block], page);
-  set.name = '_Doc-block';
-  return set;
-})();
 const keptDry = await agent({});
 const k0 = keptDry.result?.result?.data?.updateFile;
 ok(sameRows(k0?.groups, KEPT_GROUPS) && same(k0?.sets?.map((x: any) => x.def), KEPT_SCOPE) && same(k0?.updates, KEPT_UPDATES),
@@ -420,10 +368,7 @@ const fKept = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(same(stateOf(fKept), { skeleton: 'current', tooltip: 'due', 'focus-ring': 'off', spinner: 'current' }),
   `kept/after: a fresh read finds spinner current, its kept changes written (${JSON.stringify(stateOf(fKept))})`);
 
-// The stand-in template goes again (it has one variant, so a panel drawn from it is a warning), so the Usage panels group
-// waits as in the #5006 arms, and spinner's held change is recorded again: the alias arms below compare the two
-// commands over spinner's update alone.
-standIn.remove();
+// Spinner's held change is recorded again: the alias arms below compare the two commands over the same work.
 const holdSpinner = (): void => recordSets(root as never, { spinner: { ...entryFor(spinnerDef, figmaAnatomySet(spinnerDef, { swapTarget: SWAP_TARGET })), held: { members: 1, changes: ['a change kept back'] } } });
 holdSpinner();
 // #5309: then the alias's confirm, under its own check's hash, runs what update-file's own check and confirm run on the
@@ -451,6 +396,9 @@ ok(same(ac, fileCheck.result?.result?.data?.updateFile) && aliasRun.busy && alia
   const verdict = (r: any): { ok?: boolean; headline?: string; summary?: string; completed?: boolean } => r.result?.result?.verdict ?? {};
   const said = (r: any): string => String(verdict(r).summary ?? '');
   const was = readDocSettings(root as never);
+  // Usage off: this host's sets have no page to draw it on, which is a warning of its own.
+  const noUsage = { ...was, panels: false, usage: { choice: 'none', list: [] } };
+  writeDocSettings(root as never, noUsage as never);
   holdSpinner();
   const check = await refuse(() => agent({ choices: CHOICE }));
   ok(said(check).includes(LINE) && !said(check).includes('figma-refused'), `#6134 check: a refused read is said, in Prism3's words (${JSON.stringify(verdict(check)).slice(0, 700)})`);
@@ -458,7 +406,7 @@ ok(same(ac, fileCheck.result?.result?.data?.updateFile) && aliasRun.busy && alia
   ok(outs(run).join() === 'spinner' && said(run).includes(LINE) && String(verdict(run).headline).startsWith('⚠') && verdict(run).ok === false && verdict(run).completed === true, `#6134 run: a run that updated its sets is a warning that says it (${JSON.stringify(verdict(run)).slice(0, 700)})`);
   const last = (await agent({ limit: 1 }, undefined, 'activity')).result?.result?.data?.runs?.[0];
   ok(JSON.stringify(last?.causes ?? []).includes('figma-refused') && !String(last?.summary).includes('figma-refused'), `#6134 cause: Figma's own words are in the run's cause alone (${JSON.stringify(last?.causes)})`);
-  writeDocSettings(root as never, { ...was, styleGuide: { choice: 'none' } } as never);
+  writeDocSettings(root as never, { ...noUsage, styleGuide: { choice: 'none' } } as never);
   holdSpinner();
   const none = await refuse(() => agent({ choices: CHOICE }));
   const noneRun = await refuse(() => agent({ confirm: true, previewHash: none.result?.result?.data?.updateFile?.previewHash, choices: CHOICE }));

@@ -1,6 +1,7 @@
 /**
  * PICTURES OF THE USAGE SHEETS (#4488, PR 6): `npx tsx tools/docs-sheets/usage.ts <out dir> [brand/component …]`, and with
- * `today` first in the list, of the panel the plugin draws now, for a before. The set is
+ * `before` first in the list, of the panel the sheets replaced (`apps/plugin/older-usage-panel.ts`), or `place`, of
+ * a component's page before and after an Update file over a panel somebody wrote in. The set is
  * the engine's own plans (`apps/plugin/plan-set.ts`), the sheets are drawn by the plugin's drawing into `docs-shim.ts`, and
  * a browser lays them out. Its boxes are handed back before the numbered markers go on, as Figma's layout would be. Not a
  * gate: `apps/plugin/test-usage-sheet.ts` holds what can be asserted.
@@ -14,14 +15,17 @@ import { componentDefs } from '@prism3/engine/components';
 import { wholeFile } from '../../apps/plugin/docs-shim';
 import { setInDocs } from '../../apps/plugin/plan-set';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from '../../apps/plugin/src/doc-block';
-import { drawDocPanel, panelWidthFor } from '../../apps/plugin/src/doc-panel';
+import { drawOlderPanel, panelWidthFor } from '../../apps/plugin/older-usage-panel';
+import { usageModes } from '../../apps/plugin/src/doc-panel';
 import { planUsage } from '../../apps/plugin/src/usage-plan';
-import { drawUsage, usageModes } from '../../apps/plugin/src/usage-sheet';
+import { drawUsage } from '../../apps/plugin/src/usage-sheet';
+import { drawDocPanel } from '../../apps/plugin/src/usage-draw';
+import { settleEarlier } from '../../apps/plugin/src/sheet-place';
 import { htmlOf } from './html';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const HERE = dirname(fileURLToPath(import.meta.url));
-const [out = 'docs-usage-out', ...rest] = process.argv.slice(2), today = rest[0] === 'today', asked = today ? rest.slice(1) : rest;
+const [out = 'docs-usage-out', ...rest] = process.argv.slice(2), before = rest[0] === 'before', place = rest[0] === 'place', asked = before || place ? rest.slice(1) : rest;
 mkdirSync(out, { recursive: true });
 const { chromium } = createRequire(import.meta.url)('playwright') as typeof import('playwright');
 const browser = await chromium.launch();
@@ -54,14 +58,14 @@ const shot = async (what: string): Promise<void> => {
     Object.assign(strip._own, { layoutMode: 'VERTICAL', layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'HUG' });
     await layout(strip);
   }
-  if (today) {
+  if (before) {
     const lib = host.page('Library');
     for (const d of DOC_BLOCK_DEFS) setInDocs(host, lib, d, (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>)[brand]);
     set._setParent(page); if (!page._kids.includes(set)) page._kids.push(set);
     await ensureDocBlock(host.api, parts);
-    const from = [host.writes, host.reads], o = await drawDocPanel(host.api, set, componentDefs.find((d) => d.id === id)!, { names });
+    const from = [host.writes, host.reads], o = await drawOlderPanel(host.api, set, componentDefs.find((d) => d.id === id)!, { names });
     const panel = page._kids.find((n: Any) => n.name.endsWith(' usage'));
-    console.log(`today ${what}: ${1 + panel.findAll(() => true).length} layers, ${panel.findAll((n: Any) => n.type === 'INSTANCE' && !host.instanceAbove(n, false)).length} instances, ${host.writes - from[0]} writes, ${host.reads - from[1]} reads; misses: ${[...o.misses, ...o.skipped].join('; ') || 'none'}`);
+    console.log(`before ${what}: ${1 + panel.findAll(() => true).length} layers, ${panel.findAll((n: Any) => n.type === 'INSTANCE' && !host.instanceAbove(n, false)).length} instances, ${host.writes - from[0]} writes, ${host.reads - from[1]} reads; misses: ${[...o.misses, ...o.skipped].join('; ') || 'none'}`);
     panel._own.width = panelWidthFor(set);   // it widens to fit a stage no host here has laid out
     // What Figma stretches or shares out, said the way the browser is told it.
     for (const n of panel.findAll(() => true)) {
@@ -73,9 +77,36 @@ const shot = async (what: string): Promise<void> => {
     for (const mode of color.modes.slice(0, 2)) {
       page.setExplicitVariableModeForCollection(color, mode.modeId);
       for (const n of panel._kids.filter((x: Any) => /^part /.test(x.name))) n._own.visible = false;   // placed from Figma's layout, which this has none of
-      await show(panel, `today-${brand}-${id}-${mode.name}`);
-      await (await tab.$(`[data-n="${panel.id}"]`))!.screenshot({ path: join(out, `today-${brand}-${id}-${mode.name}.png`) });
+      await show(panel, `before-${brand}-${id}-${mode.name}`);
+      await (await tab.$(`[data-n="${panel.id}"]`))!.screenshot({ path: join(out, `before-${brand}-${id}-${mode.name}.png`) });
     }
+    await tab.close();
+    return;
+  }
+  if (place) {
+    const lib = host.page('Library'), brandInput = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>)[brand];
+    for (const d of DOC_BLOCK_DEFS) setInDocs(host, lib, d, brandInput);
+    set._setParent(page); if (!page._kids.includes(set)) page._kids.push(set);
+    await ensureDocBlock(host.api, parts);
+    const def = componentDefs.find((d) => d.id === id)!, lay = async (): Promise<void> => { for (const n of [...page._kids]) await layout(n); };
+    // A set's variants in rows, as the plugin's own layout is no part of this.
+    Object.assign(set._own, { layoutMode: 'VERTICAL', layoutSizingHorizontal: 'HUG', layoutSizingVertical: 'HUG', itemSpacing: 24, x: 0, y: 0 });
+    await lay();
+    await drawOlderPanel(host.api, set, def, { names });
+    const panel = page._kids.find((n: Any) => n.name.endsWith(' usage'));
+    panel._own.width = panelWidthFor(set);
+    const line = panel.findAll((n: Any) => n.type === 'TEXT' && n.name === 'text' && String(n.characters).length > 20)[0];
+    line._own.characters = 'Our own words: ask the brand team before using this one.';
+    const whole = async (name: string): Promise<void> => {
+      await lay();
+      settleEarlier(page);
+      await show(page, name);
+      await tab.setViewportSize({ width: 4800, height: Math.ceil(Math.max(...page._kids.map((n: Any) => n.y + n.height))) + 80 });
+      await tab.screenshot({ path: join(out, `${name}.png`) });
+    };
+    await whole(`place-before-${brand}-${id}`);
+    await drawDocPanel(host.api, set, def, { names });
+    await whole(`place-after-${brand}-${id}`);
     await tab.close();
     return;
   }

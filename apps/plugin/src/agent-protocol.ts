@@ -149,18 +149,14 @@ export type AgentArgs = {
    *  the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options, then the specs `groups.specs` lists. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
    *  same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme and Components ·
-   *  added are `file-setup`, `apply-theme` and `build-components`. #5006: while usage panels are
-   *  added and the file has no `_Doc-block` and lacks sets it is made from, the drawer builds those first; this does not,
-   *  so it leaves the Usage panels group out of `updates` (still listed in `groups.panels`), and its data carries
-   *  `panelsLeftOut` { sets, lacks, run: build-components } and its verdict a line saying so: run `build-components`
-   *  first, then `update-file` again. */
+   *  added are `file-setup`, `apply-theme` and `build-components`. */
   'update-file': { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs };
   /** #2265: record the as-built baseline on members built before it existed. No `def` means every set. */
   'capture-baseline': { def?: string };
   /** #2283: the one-time Adopt (§10 Q4). Records and stamps members Prism3 did not build, so an update can
    *  bring them to the plan in place. No `def` means every set. */
   'adopt-members': { def?: string };
-  /** #2830 phase 2: draw the specs of the components Docs › Specs keeps, beside the usage panel or, with none, in its place.
+  /** #2830 phase 2: draw the specs of the components Docs › Specs keeps, beside the usage sheets or, with none, in their place.
    *  No `def` means every kept component whose set is in the file; a `def` draws that one. With Specs on None, or for a
    *  component the choice leaves out, it is refused and says how to add it: `docs-select`. */
   'draw-specs': { def?: string };

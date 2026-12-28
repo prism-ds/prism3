@@ -2258,8 +2258,7 @@ const postCurrent = (): void => {
   const id = run ? currentOf(run) : null;
   if (!id) return;
   setHost({ componentState: 'pending', componentProgress: null, openDetail: null, componentDef: id });
-  // #3308 (Q3308.3 A): Update file's sets step asks each build to make `_Doc-block` first, when the file lacks it.
-  commit.postComponents(id, !!updateRun && stepOf(updateRun) === 'sets');
+  commit.postComponents(id);
 };
 /** Build these sets (#2700: the action bar's selection, or Subcomponents' "Build all"), one after another. Refuses
  *  while a build runs, the panel's or an agent's (the one re-fire guard, #1956 decision 4), and drops a set the catalog
@@ -2373,13 +2372,13 @@ const documentationLend: DocumentationLend = {
 };
 /** #3137 Q3137.7 A: count the drawn usage panels, or remove the unedited ones (`panels-clean`). A removal waits while a
  *  write is out or after a failed restore; a count is a read. */
-const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'cover'): void => {
-  const slot = of === 'specs' ? 'specsClean' : of === 'cover' ? 'coverClean' : 'panelsClean';
+const panelsClean = (confirm: boolean, hold?: readonly string[], of?: 'specs' | 'earlier' | 'cover', take?: readonly string[]): void => {
+  const slot = of === 'specs' ? 'specsClean' : of === 'earlier' ? 'earlierClean' : of === 'cover' ? 'coverClean' : 'panelsClean';
   if (!commit.isFigma || host[slot].busy) return;
   if (confirm && (updateRun || restoreFailure)) return;
   setHost({ [slot]: { ...host[slot], busy: confirm ? 'remove' : 'count', verdict: null, unread: null } });
   invalidate('host:update');
-  commit.postPanelsClean(confirm, hold, of);
+  commit.postPanelsClean(confirm, hold, of, take);
 };
 
 // ---- Update file (#2909 IA v2 phase 1) ------------------------------------------------------------------
@@ -2524,6 +2523,8 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     commit.postAddQueue([], false);
     askFileSets(runTheme(steps));
     commit.requestHandEdits();
+    // #4488: the run may have set drawings aside, so a list of Earlier docs already read is read again.
+    if (host.earlierClean.count) panelsClean(false, undefined, 'earlier');
     updateChanged();
     commit.postUpdateRun(n, false);   // #6722: after the run's last records, History's among them
     return;
@@ -2770,7 +2771,7 @@ const ownWriteView = (): AgentRunView | null => {
   const view = (k: OpKey, more: Partial<AgentRunView> = {}): AgentRunView => ({ id: `own:${k}`, title: OP_TITLE[k], own: true, progress: null, item: null, clock: soloClock(`own:${k}`), stopsAfter: null, ...more });
   if (host.sheetState === 'pending') return view('specs');
   if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && host.remapState === 'pending') return view('remap', { progress: host.remapProgress, stopsAfter: 'layer', ...(remapShowing() ? { onPage: true as const } : {}) });
-  if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
+  if (host.pruneBusy === 'delete' || host.panelsClean.busy === 'remove' || host.earlierClean.busy === 'remove' || host.styleGuideCleanup === 'pending') return view('prune');
   if (host.styleGuideState === 'pending') return view('styleguide', { progress: host.styleGuideProgress, stopsAfter: 'table' });
   if (host.componentState !== 'pending') return null;
   const many = run && run.ids.length > 1 ? run : null;
@@ -2808,7 +2809,7 @@ const updateFileLend: UpdateFileLend = {
     retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, dropped: updateDropped, panels: host.docSettings?.panels === true,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
-    panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, coverKept: host.docSettings?.cover ?? null, coverClean: host.coverClean, updatesOffError: host.updatesOffError,
+    panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, earlierClean: host.earlierClean, coverKept: host.docSettings?.cover ?? null, coverClean: host.coverClean, updatesOffError: host.updatesOffError,
     // #4480 (Q2 A), #4762: the tables the step will draw (`guidesRunOf`, as `guidesDrawOptions` draws them): the queued and
     // the stale. The row is listed, and ticked, and the badge counts it, while this is above zero.
     guides: host.styleGuideCatalog && !host.styleGuideCatalog.error ? guidesRunOf(host.styleGuideCatalog.catalog, readSaved(host.docSettings?.styleGuide)).size : null,
@@ -2833,7 +2834,7 @@ const updateFileLend: UpdateFileLend = {
   }),
   stopAgent: (id) => { if (id === 'own:styleguide') commit.cancelStyleGuide(); else if (id === 'own:components') stopSets(); else if (id === 'own:remap') commit.stopRemap(); else commit.postAgentStop(id); },
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
-  panelsClean: (confirm, hold, of) => panelsClean(confirm, hold, of),
+  panelsClean,
   queueSets,
   // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
   check: (theme) => { if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },

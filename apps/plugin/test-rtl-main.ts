@@ -10,16 +10,17 @@
  *
  * Mutations, each failing by name: the script mode's check dropped, or `noArabicType` never sent → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
- * `seatRtl` never moving → `B left`, `C` and `M`; a set sent under or right of its component → `C Checkbox` and `M`; a set beside one left out of `blockersAt` → `M a set put`; `ledgerNow` or `readPresent` reading the
+ * `seatRtl` never moving → `B left`, `C` and `M`; a set sent under or right of its component → `C Checkbox` and `M`; a right-to-left set left out of what a sheet keeps off (`sheetSpot`) → `I`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`;
  * the build's own-set check dropped, `readPresent` reading the name alone, the update's check dropped → `G` (`isRtlNode` by name alone →
- * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `blockersAt` counting the block, `settleRtlAfterUpdate` never run, `rtlMoves` always true → `I`.
+ * `test-page-header.ts` 7); the update's script mode unread or not passed on → `H`; `settleSheets` not run after an update → `N a set that reaches`; `settleRtl` counting a sheet → `test-usage-place.ts` `right to left`.
  * `formerDefIds` or `currentDefId` reading a right-to-left id as it is, or `readPresent` keeping the name it found → `L`.
  * the build refusing only when no set of the name is Prism3's (`!named.some(prism3Built)`) → `G2` both rows; refusing whenever there is one
  * (`named.length`) → `G2 a rebuild`; the panel not told the brand's sets (`rtlSets`), or told of Arabic type only for a brand that lists some, `waitsForTheme`
  * ignoring the list, `offRowsOf` reading only what the file calls off → `K`; `stood` not passed to `settleRtlAfterUpdate`, or to `headerOver` → `J`.
  */
 import { makeShim, type Node } from './component-shim';
+import { settleRtl } from './src/rtl-block';
 import { componentDefs, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
 import { COMPONENT_RENAMES, EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput, type ComponentRename } from '@prism3/engine';
 import { catalogFor } from './src/catalog';
@@ -228,9 +229,8 @@ console.log('\nF. the usage panel that names a set');
   persistInput(root as never, brand);
   // The run before may still hold the file, and a save is refused while one does.
   for (let i = 0; i < 50 && (await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']))?.settings?.panels !== true; i++) await new Promise((res) => realTimeout(res, 20));
-  const parts = await send({ type: 'build-components', def: 'link', docBlock: true }, ['component-result']);
   const id = String((setOf('textarea') as any).id);
-  ok(clean(parts) && !!pages.flatMap((p) => p.children).find((n) => n.name === '_Doc-block'), `F fixture: the file holds what a usage panel is drawn from (${said(parts)})`);
+ok(pages.some((p) => p.name === '\u21b3 File Components'), 'F fixture: the file has the page the sheets\' shared parts go on');
   const hash = async (): Promise<string> => (await send({ type: 'update-check-request', defs: ['textarea'] }, ['update-check']))?.previewHash;
   const run = async (): Promise<any> => send({ type: 'update-sets', defs: ['textarea'], previewHash: await hash(), handEdits: 'keep' }, ['component-update-result']);
   const u = await run();
@@ -323,7 +323,7 @@ console.log('\nH. an update in a file with no Arabic type');
   ok(set.children.length === n + 1 && set.explicitVariableModes?.['VC:script'] === 'MODE:arabic', `H and the set is updated once the type is there, in Arabic (${set.children.length}, ${JSON.stringify(set.explicitVariableModes)})`);
 }
 
-console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-left sets');
+console.log('\nI. usage sheets as tall as they are in Figma, and the right-to-left sets');
 {
   panelHeight = 2000;
   const page = pageNamed('Checkbox'), panelOf = (): Node | undefined => page.children.find((n) => /"state":"live"/.test(data(n, 'docPanel')));
@@ -334,23 +334,21 @@ console.log('\nI. a usage panel as tall as it is in Figma, over the right-to-lef
   for (const n of page.children.filter(inBlock)) { n.x = Number(n.x) + toward; n.y = Number(n.y) + under; }
   const top = (): number => edge(page.children.filter(inBlock), 'top');
   const was = top();
+  const blockEnd = (): number => edge(page.children.filter(inBlock), 'bottom');
   const u = await update(['checkbox-row']);
-  ok(!!panelOf() && top() >= Number(panelOf()!.y) + 2000 + 160, `I an update draws the panel, and the block goes below it (${panelOf() ? 'drawn' : 'none'}, ${was} to ${top()})`);
-  ok((u?.lines ?? []).includes('rtl/checkbox-row: the set moved to its place on the page.'), `I and says it moved (${JSON.stringify(u?.lines?.slice(0, 3))})`);
-  const down = top() - was;
-  // Its room beside the set is made now, so with the block back where it was, the block alone is in the way.
-  drop(panelOf());
-  for (const n of page.children.filter(inBlock)) n.y = Number(n.y) - down;
+  ok(!!panelOf() && top() === was && Number(panelOf()!.y) >= blockEnd() + 160 && !(u?.lines ?? []).some((l: string) => l.startsWith('rtl/')), `I an update draws the sheets below the block, which stays next to its component (${panelOf()?.y} under ${blockEnd()}, ${was} to ${top()})`);
+  // The same with the block's updates off, and with the sheets left where the block now is: they make way, and it stays.
   (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', 'designer');
-  const h = await update(['checkbox-row']);
-  ok(!panelOf() && top() === was && /"rtl\/checkbox-(row|group)" sits right of the set/.test(String(h?.lines?.join())), `I a set with its updates off holds the block still, and no panel lies on it (${top()})`);
+  (panelOf() as any).y = was;
+  await update(['checkbox-row']);
+  ok(!!panelOf() && top() === was && Number(panelOf()!.y) >= blockEnd() + 160, `I sheets a right-to-left set reaches make way for it, its updates off or on (${panelOf()?.y} under ${blockEnd()})`);
   (setOf('rtl/checkbox-row') as any).setSharedPluginData('prism3', 'updatesOff', '');
-  // A build, on the page that has only its right-to-left set so far: that set stays, and the new one and its panel keep off it (#6802).
+  // A build, on the page that has only its right-to-left set so far: that set stays, and the new one and its sheets keep off it (#6802).
   const field = pageNamed('Text field'), only = field.children.every((n) => n.type !== 'COMPONENT_SET' || RTL.test(String(n.name)));
   const stayed = JSON.stringify(field.children.filter(inBlock).map((n) => [n.name, n.x, n.y]));
   const b = await build('text-field'), at = field.children.filter(inBlock), over = field.children.filter((n) => !inBlock(n));
   ok(only && over.some((n) => data(n, 'docPanel') && n.height === 2000) && !/No usage sheet/.test(String(b?.lines?.join()))
-    && JSON.stringify(at.map((n) => [n.name, n.x, n.y])) === stayed && over.filter((n) => n.type === 'COMPONENT_SET' || data(n, 'docPanel')).every((n) => Number(n.x) >= Math.max(...at.map((r) => Number(r.x) + Number(r.width)))), `I a build beside a right-to-left set in the file leaves it where it is, and draws its panel clear of it (${only})`);
+    && JSON.stringify(at.map((n) => [n.name, n.x, n.y])) === stayed && over.filter((n) => n.type === 'COMPONENT_SET' || data(n, 'docPanel')).every((n) => Number(n.x) >= Math.max(...at.map((r) => Number(r.x) + Number(r.width)))), `I a build beside a right-to-left set in the file leaves it where it is, and draws its sheets clear of it (${only})`);
 }
 
 console.log('\nI2. Choice tile and its group (#6546)');
@@ -523,7 +521,7 @@ console.log('\nM. usage sheets and specs after a right-to-left set has landed (#
   left.resize(3400, 7000);
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null, specs: { choice: 'all', list: [] } } }, ['doc-settings']);
   ok(clean(await build('rtl/text-field')), 'M the right-to-left set builds');
-  // Right of the set is where its sheets go today, and under it, running right, where they go next (#6811).
+  // Its sheets go under the set, running right, and its specs to the right of those (#4488).
   const rightmost = Math.max(...page.children.filter(inBlock).map((n) => box(n)[2]));
   ok(rightmost <= Number(set.x) - 160, `M it lands left of its component, where no sheet row reaches (${rightmost}, component at ${set.x})`);
   const was = places();
@@ -534,14 +532,14 @@ console.log('\nM. usage sheets and specs after a right-to-left set has landed (#
   const sheet = page.children.find((n) => data(n, 'specPanel') !== '');
   ok(!!sheet && !/sits where the sheet goes/.test(JSON.stringify(specs)) && places() === was, `M and Draw specs has its place too (${JSON.stringify(specs).slice(0, 200)})`);
 
-  // One somebody has put beside the component, where the sheet goes: it stays, and the run says why there's no sheet.
-  for (const n of panels()) leave(n);
+  // One somebody has put under the component, where the sheets go: it stays, and they go below it.
+  for (const n of [...panels(), tall]) leave(n);
   const block = page.children.filter(inBlock), mirrored = setOf('rtl/text-field') as any;
-  const [dx, dy] = [Number(set.x) + Number(set.width) + 40 - Number(mirrored.x), Number(set.y) - Number(mirrored.y)];
+  const [dx, dy] = [Number(set.x) - Number(mirrored.x), Number(set.y) + Number(set.height) + 300 - Number(mirrored.y)];
   for (const n of block) { n.x = Number(n.x) + dx; n.y = Number(n.y) + dy; }
   const put = places();
-  const h = await build('text-field');
-  ok(panels().length === 0 && places() === put && /No usage sheet.*sits right of the set/.test(String(h?.lines?.join())), `M a set put where the sheet goes keeps its place, and no sheet is drawn over it (${panels().length}, ${said(h)})`);
+  const h = await build('text-field'), low = Math.max(...page.children.filter(inBlock).map((n) => box(n)[3]));
+  ok(panels().length === 1 && over() === '' && places() === put && Number(panels()[0]!.y) >= low + 160, `M a set put where the sheets go keeps its place, and they are drawn below it (${panels()[0]?.y} under ${low}, ${over() || 'clear'}, ${said(h)})`);
 }
 
 console.log('\nN. three places a right-to-left set can be caught (#6815)');
@@ -553,18 +551,19 @@ console.log('\nN. three places a right-to-left set can be caught (#6815)');
   const shift = (ns: Node[], x: number, y: number): void => { const [dx, dy] = [x - Math.min(...ns.map((n) => Number(n.x))), y - Math.min(...ns.map((n) => Number(n.y)))]; for (const n of ns) { n.x = Number(n.x) + dx; n.y = Number(n.y) + dy; } };
   const field = pageNamed('Text field'), clear = (page: ShimPage): void => { for (const n of [...page.children]) leave(n); };
 
-  // 1. One somebody has put below the component, in the sheet's column.
+  // 1. One somebody has put below the component, where its sheets go.
   clear(field);
   await build('text-field');
   await build('rtl/text-field');
-  const set = setOf('text-field') as any;
-  shift(field.children.filter(inBlock), set.x + set.width + 40, set.y + set.height + 160);
+  const set = setOf('text-field') as any, lowest = (page: ShimPage): number => Math.max(...page.children.filter(inBlock).map((n) => Number(n.y) + Number(n.height)));
+  shift(field.children.filter(inBlock), set.x + 40, set.y + set.height + 160);
   leave(panel(field)!);
   const put = places(field.children.filter(inBlock));
-  const b = await build('text-field');
-  ok(!panel(field) && places(field.children.filter(inBlock)) === put && /No usage sheet.*sits right of the set/.test(String(b?.lines?.join())), `N a build draws no sheet over a set that starts below its component, and moves nothing (${panel(field) ? 'drawn over it' : 'none drawn'}, ${said(b)})`);
-  const u = await update(['text-field']);
-  ok(!!panel(field) && places(field.children.filter(inBlock)) !== put, `N and an update still draws it, moving that set out of the way (${said(u)})`);
+  for (const [how, run] of [['a build', () => build('text-field')], ['an update', () => update(['text-field'])]] as const) {
+    const r = await run();
+    ok(places(field.children.filter(inBlock)) === put && Number(panel(field)?.y) >= lowest(field) + 160, `N ${how} moves no right-to-left set below its component, and draws the sheets under it (${panel(field)?.y} under ${lowest(field)}, ${said(r)})`);
+    leave(panel(field)!);
+  }
 
   // 2. A person's own small component, far to the left and far below, and in nobody's row.
   clear(field);
@@ -577,20 +576,24 @@ console.log('\nN. three places a right-to-left set can be caught (#6815)');
   const at = Math.min(...field.children.filter(inBlock).map((n) => Number(n.x)));
   ok(at > Number(left.x) - 4000 && at < Number(left.x), `N a component of theirs far off doesn't send the new set out to it (${at}, component at ${left.x}, theirs at ${theirs.x})`);
 
-  // 3. An old set below, which the sheet reaches, and a new one beside the component, which it doesn't.
+  // 3. A set the component now lies over, and another it doesn't.
   const boxes = pageNamed('Checkbox');
   clear(boxes);
   await build('checkbox-row');
   await build('checkbox-group');
   await build('rtl/checkbox-group');
-  const row = setOf('checkbox-row') as any;
-  leave(panel(boxes)!);
-  for (const n of [...boxes.children].filter((c) => data(c, 'docPanel') !== '')) leave(n);
-  const old = unit(boxes, 'rtl/checkbox-row');
-  shift(old, row.x + row.width + 40, row.y + row.height + 400);
-  const [wasOld, wasNew] = [places(old), places(unit(boxes, 'rtl/checkbox-group'))];
-  const moved = await update(['checkbox-row']);
-  ok(!!panel(boxes) && places(old) !== wasOld && places(unit(boxes, 'rtl/checkbox-group')) === wasNew, `N an update moves the set the sheet grew over, and not the one it doesn't touch (${places(unit(boxes, 'rtl/checkbox-group')) === wasNew ? 'the other stayed' : 'both moved'}, ${said(moved)})`);
+  const row = setOf('checkbox-row') as any, old = unit(boxes, 'rtl/checkbox-row');
+  shift(old, row.x + 40, row.y + row.height - 20);
+  const [wasOld, wasNew] = [places(old), places(unit(boxes, 'rtl/checkbox-group'))], far = settleRtl(boxes);
+  ok(far > 0 && places(old) !== wasOld && places(unit(boxes, 'rtl/checkbox-group')) === wasNew, `N a component that grew over one right-to-left set moves that one, and not the other (${far}, ${places(unit(boxes, 'rtl/checkbox-group')) === wasNew ? 'the other stayed' : 'both moved'})`);
+
+  // 4. Update file moves a component's sheets out of the way of a set beside it, though that component isn't in the run (#4488).
+  for (const n of boxes.children.filter(inBlock)) leave(n);
+  const sheets = panel(boxes) as any, group = setOf('checkbox-group') as any;
+  shift(unit(boxes, 'checkbox-group'), row.x, sheets.y + 200);
+  leave(unit(boxes, 'checkbox-group').find((n) => n !== group)!);
+  const low = Number(group.y) + Number(group.height), r = await update(['checkbox-group']);
+  ok(panel(boxes) === sheets && Number(sheets.y) >= low + 160, `N a set that reaches another component's sheets in an update moves them (${sheets.y} under ${low}, ${said(r)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

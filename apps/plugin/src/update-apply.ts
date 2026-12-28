@@ -63,15 +63,15 @@ import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove
 import { unplacedMiss } from './style-guide';
 import { blockHeadersLines, placeBlockHeaders, type BlockHeaderApi, type BlockHeaderDue } from './page-header';
 import { settleRtlAfterUpdate, stoodOver, type Stood } from './rtl-block';
+import { settleSheets } from './sheet-place';
 import { readTag, furnitureDueCount, drawnOfDue, type FurnitureDue, type FurnitureOutcome } from './canvas-furniture';
 import { rerecordSpecPanels } from './spec-panel';
-import { withDocBlock } from './doc-block';
 import { editsHeld, waitsOnEdits } from './item-edits';
-import { docPanelReaches, isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
+import { isLivePanel, readPanelTag, recordBarePrints, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { WHY, type Reason } from './update-reasons';
-import { drawnOf, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
+import { drawnOf, asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, changesLine, holders, waitsFor, waitsWith, type Goer, ownWorkNow, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, canvasLine, canvasRefusedLine, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -1553,16 +1553,14 @@ const liveSets = async (host: ApplyHost, targets: readonly UpdateTarget[], previ
     live.push({ name: p.set, set, blocked: p.blockers.length > 0 || !!p.updatesOff || res.outcomes.some((o) => o.set === p.set && !!o.refused), lead: !!t.doc });
   }
   live.push(...(pageOldSets(host, targets, live.map((x) => x.set) as never, opts.ledger) as never as typeof live));
-  // #6414: the other sets on a page where the check found a lead's panel needs room, for their place only.
-  const draws = new Set(preview.roomFor ?? []);
-  return [...live, ...pageRiders(live, new Set(live.filter((l) => draws.has(l.name)).map((l) => l.set))) as typeof live];
+  return live;
 };
 /** The pages those sets are on. */
 const livePages = async (...of: Parameters<typeof liveSets>): Promise<{ id?: string; children: readonly unknown[] }[]> =>
   [...new Set((await liveSets(...of)).map((l) => l.set.parent as { id?: string; children: readonly unknown[] } | null))].filter((p) => !!p);
 const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { choices?: UpdateChoices; ledger?: readonly ComponentRename[] }, before?: (names: string[]) => Promise<boolean>, snug?: ReadonlySet<string>): Promise<string[]> => {
   const live = await liveSets(host, targets, preview, res, opts);
-  const moves = pageSetMoves(live as never, snug, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  const moves = pageSetMoves(live as never, snug);
   if (!moves.size || (before && !await before([...moves.keys()]))) return [];
   const old = new Set(pageOldSets(host, targets, [], opts.ledger).map((x) => x.name));
   const moved: string[] = [];
@@ -1611,7 +1609,7 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   // #4954: with no draw, nothing due is drawn.
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
-  const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never);
   // #2456: drawing sets an edited panel aside under another name, with a fresh one under its own, so what List item or Banner
   // waits for is named again after.
   type Out = ApplyResult['outcomes'][number];
@@ -1650,6 +1648,8 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
     const o = res.outcomes.find((x) => x.set === name);
     if (o) { o.setMoved = true; delete o.asPreviewed; } else res.rode = [...new Set([...(res.rode ?? []), name])];
   }
+  // #4488: last, the sheets under them, which make way for every set. CAUGHT: a sheet left where it is reads as due.
+  for (const p of pages) try { settleSheets(p); } catch { /* the next run moves it */ }
 };
 
 /** The sets a run changed, for the publish description: any member write, a merge included (#4091 review nit). */

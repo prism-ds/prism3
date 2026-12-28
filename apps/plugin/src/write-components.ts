@@ -55,6 +55,7 @@
  * assertion instead, because with no caller the port could have drifted out of satisfaction with the
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
+import { isSheetNode } from './sheet-place';
 import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyInnerOverrides, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
@@ -1093,7 +1094,7 @@ export const pageBox = (n: { type?: string; name?: string; x?: number; y?: numbe
   header: (n.type === 'INSTANCE' || n.type === 'FRAME') && typeof n.name === 'string' && n.name.toLowerCase() === PAGE_HEADER_NAME,
 });
 const pageBoxes = (page: CompPageTarget): PageBox[] =>
-  ((page.children ?? []) as Parameters<typeof pageBox>[0][]).map(pageBox);
+  ((page.children ?? []) as Parameters<typeof pageBox>[0][]).filter((n) => !isSheetNode(n)).map(pageBox);
 
 /**
  * WHERE A NEW SET GOES ON A PAGE THAT ALREADY HAS CONTENT (#1750) — `null` on an empty page, which leaves the

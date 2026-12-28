@@ -22,9 +22,9 @@
  *   · the badge recount passes none (`main.ts`, `fileDue`) → `moved/recount`;
  *   · the panel's parser drops the `moved` reason (`write-adapter.ts`) → `moved/due`, `moved/check`, `moved/run`, `moved/settled`;
  *   · the mark records the set's own position instead of the anchor's offset (`markAnchor`, `anchorMoved`) →
- *     `moved/together`, `moved/recount`, `moved/due`, `census/marked`;
+ *     `moved/together`, `moved/recount`, `moved/due`, `mark/moved`;
  *   · a moved set read as due for its panel format, not `moved` (`dueOf`) → `moved/recount`, `moved/due`;
- *   · the panel census read removed (`movedSetsOf`) → `census/moved`.
+ *   · the panel half of the mark not read (`movedSetsOf`) → `mark/moved`; read with usage off → `mark/usage off`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -37,7 +37,6 @@ import { writeDocSettings } from './src/doc-settings';
 import { drawFurniture, furnitureLayout, readTag } from './src/canvas-furniture';
 import { ensureFurnitureTemplates } from './src/furniture-templates';
 import { movedSetsOf, SET_MARK_KEY, SET_MARK_NS, type MarkNode } from './src/set-moved';
-import { PANEL_GAP } from './src/doc-panel';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
 import { dueSetsOf, statusWordOf, UPDATE_COPY, type FileSets } from '../studio/src/state/update-file';
 import { leafForDef } from './src/file-taxonomy';
@@ -232,25 +231,17 @@ ok(JSON.stringify(placesOf(MOVED)) === JSON.stringify(want),
 const f2 = asPanel(await send({ type: 'file-sets-request' }, ['file-sets']));
 ok(IDS.every((id) => f2?.due?.[id]?.state === 'current'), `moved/settled: after the run both sets read current (${JSON.stringify(whys(f2))})`);
 
-// THE PANEL'S OWN PLACE (Q5012.1 B), for a set drawn before the mark: the live panel the census found, against where its
-// set puts it, typed here: the set's right edge plus the gap, level with its top.
+// THE SHEETS' OWN PLACE (Q5012.1 B): the frame a set's mark names, against where the mark says it sat, typed here: under the set,
+// at its left edge. Sheets from before the mark are a panel of the look before, so they are due already (`docPanelDue`).
 {
-  const parent = { id: 'P:1' };
-  const other = { id: 'P:2' };
-  const set = (x: number, y: number, mark = ''): MarkNode => ({ id: 'S:1', x, y, width: 300, parent, getSharedPluginData: () => mark });
-  const panel = (x: number, y: number, p: unknown = parent): MarkNode => ({ id: 'F:1', x, y, parent: p });
-  const none = async () => null;
-  const at = await movedSetsOf(new Map([['button', set(0, 0)]]), [{ node: panel(300 + PANEL_GAP, 0), set: 'S:1' }], none);
-  const off = await movedSetsOf(new Map([['button', set(500, 40)]]), [{ node: panel(300 + PANEL_GAP, 0), set: 'S:1' }], none);
-  const away = await movedSetsOf(new Map([['button', set(0, 0)]]), [{ node: panel(300 + PANEL_GAP, 0, other), set: 'S:1' }], none);
-  const elsewhere = await movedSetsOf(new Map([['button', set(500, 40)]]), [{ node: panel(300 + PANEL_GAP, 0), set: 'S:9' }], none);
-  ok(at.length === 0 && off.join() === 'button' && away.join() === 'button' && elsewhere.length === 0,
-    `census/moved: an unmarked set whose panel sits beside it reads in place; one dragged from it, or whose panel is on another parent, reads moved; another set's panel says nothing (${JSON.stringify({ at, off, away, elsewhere })})`);
-  // A set whose mark names its panel is read by the mark alone: its anchor in place, the census is not asked.
-  const marked = JSON.stringify({ v: 1, panel: { id: 'F:1', dx: 300 + PANEL_GAP, dy: 0, parent: 'P:1' } });
-  const anchor = panel(800 + PANEL_GAP, 0);
-  const byMark = await movedSetsOf(new Map([['button', { ...set(500, 0, marked) }]]), [{ node: panel(300 + PANEL_GAP, 0), set: 'S:1' }], async () => anchor);
-  ok(byMark.length === 0, `census/marked: a set whose mark names its panel is read by the mark, not the census (${JSON.stringify(byMark)})`);
+  const parent = { id: 'P:1' }, other = { id: 'P:2' };
+  const marked = JSON.stringify({ v: 1, panel: { id: 'F:1', dx: 0, dy: 460, parent: 'P:1' } });
+  const set = (x: number, y: number, on: unknown = parent): MarkNode => ({ id: 'S:1', x, y, width: 300, parent: on, getSharedPluginData: () => marked });
+  const read = (s: MarkNode, panels = true): Promise<string[]> => movedSetsOf(new Map([['button', s]]), async () => ({ id: 'F:1', x: 500, y: 460, parent }), panels);
+  const at = await read(set(500, 0)), off = await read(set(900, 40)), away = await read(set(500, 0, other)), panelsOff = await read(set(900, 40), false);
+  ok(at.length === 0 && off.join() === 'button' && away.join() === 'button',
+    `mark/moved: a set over its sheets reads in place; one dragged from them, or to another parent, reads moved (${JSON.stringify({ at, off, away })})`);
+  ok(panelsOff.length === 0, `mark/usage off: with Docs › Usage on None the sheets aren't read, so a set dragged from them isn't due for good (${JSON.stringify(panelsOff)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

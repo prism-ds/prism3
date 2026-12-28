@@ -14,7 +14,6 @@
  *   leave a size's height out, or a row's empty value unwritten  → `sizes/each caption`, `rows/one with no value`
  *   show nothing where a property was renamed                    → `renamed/…`
  *   read an added brand's hidden colors as the roles             → `two brands/…`
- *   read past them in today's panel too, or move one of its marks → `today’s panel/…`
  *   leave a section's last row undrawn, or the last Don’t        → `every/no planned word is left undrawn`
  *   cut Avoid when to two sentences                             → `words/…`
  *   leave the stage's mode pin out                              → `draw/Light and Dark`
@@ -32,12 +31,12 @@ import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { componentDefs } from '@prism3/engine/components';
 import { themedFile, wholeFile, type DocsHost } from './docs-shim';
 import { setInDocs } from './plan-set';
-import { drawDocPanel as drawOnMain } from './older-usage-panel';
 import { DOC_BLOCK_DEFS, ensureDocBlock } from './src/doc-block';
-import { codeRuns, drawDocPanel, leadsPanel, linkLine, planDocPanel, wholeDraw } from './src/doc-panel';
+import { drawOlderPanel, linkLine, planOlderPanel } from './older-usage-panel';
+import { codeRuns, leadsPanel, usageModes, wholeDraw } from './src/doc-panel';
 import { badgePart, ensureDocsParts, headerPart, rowPart, sectionPart, stagePart, textPart } from './src/docs-parts';
 import { linkedDefs, planUsage, type UsagePlan } from './src/usage-plan';
-import { drawUsage, memberFor, usageExamples, usageModes, type UsageContext } from './src/usage-sheet';
+import { drawUsage, memberFor, usageExamples, type UsageContext } from './src/usage-sheet';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let failed = 0, count = 0;
@@ -57,7 +56,7 @@ const leads = componentDefs.filter((d) => leadsPanel(d.id));
 
 // ── what they say ──
 /**
- * EVERY WORD AND EVERY CHIP OF TODAY'S PANEL, block by block, held against the place on the sheets that has it. Nothing is passed over:
+ * EVERY WORD AND EVERY CHIP OF THE LAST RELEASE'S PANEL, block by block, held against the place on the sheets that has it. Nothing is passed over:
  * a kind of block this doesn't know stops the suite, and what the sheets leave out on purpose is typed in `LEFT_OUT`.
  */
 const LEFT_OUT = ['Every variant is in the set to the left.'];   // where the set was, which the sheets are now under
@@ -67,7 +66,7 @@ const TITLED: Record<string, string> = { Purpose: 'About', 'Use when': 'When to 
 const chip = (c: string): string => ({ True: 'on', False: 'off' } as Record<string, string>)[c] ?? c.toLowerCase();
 const flat = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const missingFrom = (id: string): string[] => {
-  const p = planDocPanel(def(id), { modes: ['light', 'dark'], names }), u = planUsage(def(id), { modes: ['light', 'dark'], names });
+  const p = planOlderPanel(def(id), { modes: ['light', 'dark'], names }), u = planUsage(def(id), { modes: ['light', 'dark'], names });
   const sections = u.sheets.flatMap((s) => s.sections), rowsOf = (x: string) => sections.find((s) => s.id === x)?.rows ?? [], out: string[] = [];
   const all = u.sheets.flatMap((s) => [u.title, u.lede, ...s.notes.flatMap((n) => [n.title, n.text.join(' ')]), ...s.sections.flatMap((x) => [x.line, ...(x.doDont ? [...x.doDont.do, ...x.doDont.dont] : []), ...x.rows.flatMap((r) => [r.name, r.text ?? '', ...(r.links ?? []).map((l) => l.name)])])]);
   const said = (w: string): void => { if (w && !LEFT_OUT.includes(w) && !all.some((x) => x.includes(w))) out.push(w); };
@@ -107,7 +106,7 @@ ok(componentDefs.length >= 77, `words/every component is asked (${componentDefs.
 for (const d of componentDefs) {
   // One with no panel of its own is on its family's, whose lead is asked.
   if (leads.includes(d)) is(missingFrom(d.id), [], `words/${d.id}: every word and chip its panel holds is on a sheet`);
-  else ok(!leadsPanel(d.id), `words/${d.id}: no panel of its own today`);
+  else ok(!leadsPanel(d.id), `words/${d.id}: no usage of its own`);
 }
 {
   const p = planUsage(def('button'), { modes: ['light', 'dark'], names, rtl: (id) => id === 'button' });
@@ -259,49 +258,6 @@ const two = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).prism
   }
 }
 
-// ── today's panel, which still ships ──
-/**
- * TODAY'S PANEL IS `main`'S, LAYER FOR LAYER, in each example file and in one with an added brand: drawn by `src/doc-panel.ts` and by
- * the file as it stood before this change (`older-usage-panel.ts`), over the same set. Compared: every layer in order with all that was
- * written to it, its modes, its stored data and what it is a copy of; where it stands; and what the run says. A layer's id is read as its
- * place in the page, since no two drawings share one.
- */
-const dump = (page: Any, said: unknown): string[] => {
-  const all = layers(page), place = new Map(all.map((n, i) => [String(n.id), `#${i}`]));
-  const named = (v: unknown): unknown => (typeof v === 'string' ? v.replace(/\b\d+:\d+\b/g, (x) => place.get(x) ?? x) : v);
-  const plainOf = (v: Any): Any => (v && typeof v === 'object' ? (v._own ? `layer ${v.name}` : Array.isArray(v) ? v.map(plainOf) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plainOf(x)]))) : named(v));
-  return [...all.map((n, i) => `${i} ${n.name}: ${JSON.stringify(plainOf([n.type, n._own, n._data, n.explicitVariableModes, n.type === 'INSTANCE' ? n.mainComponent?.name : undefined, n._kids.length]))}`), `the run: ${JSON.stringify(plainOf(said))}`];
-};
-{
-  const brands = EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>, files: [string, DocsHost, BrandInput][] = [];
-  for (const b of Object.keys(brands)) files.push([b, fileOf(b).host, brands[b]]);
-  files.push(['two brands', await themedFile(brands.prism3), brands.prism3]);
-  ok(files[files.length - 1][1].vars.some((v) => (v as Any).hiddenFromPublishing), 'today’s panel/one file holds an added brand');
-  for (const [file, host, brand] of files) {
-    const lib = host.page('Library'), parts = host.pages.find((p) => p.name === '↳ File Components') ?? host.page('↳ File Components'), page = host.page('Compared');
-    for (const id of DOC_BLOCK_DEFS) setInDocs(host, lib, id, brand);
-    await ensureDocBlock(host.api, parts);
-    host.current = page;
-    const off: string[] = []; let compared = 0;
-    for (const x of leads) {
-      const set = setInDocs(host, page, x.id, brand), had = { ...set._data };
-      const drawn = async (draw: typeof drawDocPanel): Promise<string[]> => {
-        const said = await draw(host.api, set, x, { names }), out = dump(page, said);
-        for (const n of [...page.children]) if (n !== set) n.remove();
-        for (const k of Object.keys(set._data)) delete set._data[k];
-        Object.assign(set._data, had);
-        return out;
-      };
-      const now = await drawn(drawDocPanel), was = await drawn(drawOnMain as unknown as typeof drawDocPanel), at = now.findIndex((l, i) => l !== was[i]);
-      if (at >= 0 || now.length !== was.length) off.push(`${x.id}: ${String(now[at]).slice(0, 160)}, was ${String(was[at]).slice(0, 160)}`);
-      compared += was.length;
-      set.remove();
-    }
-    is(off.slice(0, 3), [], `today’s panel/${file}: the same as main’s, for all ${leads.length} components (${compared} layers and lines)`);
-    ok(compared > leads.length * 100, `today’s panel/${file}: with panels to compare`);
-  }
-}
-
 /** What a drawing leaves out of its plan: a title, a note, a section's line, a row (its name and its text on one part), a Do or a Don't. */
 const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   const word = (w: string): string => codeRuns(w).text, all = texts(frame), out: string[] = [];
@@ -321,7 +277,7 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
   return out;
 };
 
-// ── what they cost, beside today's panel in the same file model ──
+// ── what they cost, beside the panel they took the place of ──
 {
   const O = fileOf('harbor'), lib = O.host.page('Library');
   for (const id of DOC_BLOCK_DEFS) setInDocs(O.host, lib, id, O.brand);
@@ -336,7 +292,7 @@ const undrawn = (plan: UsagePlan, frame: Any): string[] => {
     if (d.misses.length) missed.push(`${x.id}: ${d.misses.join('; ')}`);
     s.remove(); (d.frame as Any).remove();
     const t = setInDocs(O.host, O.page, x.id, O.brand), b = O.host.writes + O.host.reads, w1 = O.host.writes;
-    await drawDocPanel(O.host.api, t, x, { names });
+    await drawOlderPanel(O.host.api, t, x, { names });
     const was = O.host.writes + O.host.reads - b, wrote = O.host.writes - w1, panel = O.page.children.find((k: Any) => k.name.endsWith(' usage')), pn = layers(panel).length;
     panel.remove(); t.remove();
     if (n > pn || calls > was) over.push(`${x.id}: ${n} layers and ${calls} calls, over ${pn} and ${was}`);

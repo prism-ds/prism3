@@ -32,6 +32,7 @@ import type { TableMove } from './style-guide';
 export { tableMovesDue, relocateTables, type TableMove } from './style-guide';
 import { resolveComponentPage, type PagesApi, type PageLike } from './file-setup';
 import { ownerSet, prism3Set, type PNode } from './doc-panel';
+import { isSheetNode, settleSheets } from './sheet-place';
 import { SET_GAP, STAMP_KEY } from './write-components';
 import { NS } from './persist-figma';
 import { builtByPrism3, readBaseline } from './member-baseline';
@@ -108,7 +109,7 @@ export const relocateSets = async (api: PagesApi, t: Taxonomy = TAXONOMY): Promi
     if (!from || !nodes.length || !to || to === from) continue;
     const kids = [...(from.children ?? [])];
     const own = [...nodes, ...kids.filter((k) => !nodes.includes(k) && nodes.includes(ownerSet(k, kids) as PNode))];
-    const there = [...(to.children ?? [])];
+    const there = (to.children ?? []).filter((n) => !isSheetNode(n));
     // Level with the page's top set; single components level with its top component too (the icons, on Icons & assets).
     const single = nodes[0].type === 'COMPONENT';
     const sets = there.filter((n) => n.type === 'COMPONENT_SET' || (single && n.type === 'COMPONENT'));
@@ -122,6 +123,8 @@ export const relocateSets = async (api: PagesApi, t: Taxonomy = TAXONOMY): Promi
       n.x = (n.x ?? 0) + dx;
       n.y = (n.y ?? 0) + dy;
     }
+    // The sheets on the page it joined make way for it (#4488).
+    try { settleSheets(to); } catch { /* the next update moves them */ }
     moved.push(m);
     left.add(from);
   }

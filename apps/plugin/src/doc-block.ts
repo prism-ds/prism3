@@ -1,6 +1,6 @@
 /**
  * THE `_Doc-block` TEMPLATE (#846 phase 2; wireframe approved 2026-10-19, owner decision Q406 follow-up 10 A) — the
- * building blocks the usage panel beside each component set is drawn from (`doc-panel.ts`).
+ * building blocks a specs sheet is drawn from (`spec-panel.ts`). The usage sheets have parts of their own (`docs-parts.ts`).
  *
  * ONE MORE PLUGIN-ONLY TEMPLATE beside `_Label` and `_inverse-backdrop` (`furniture-templates.ts`):
  * built by Set up file onto `↳ File Components`, never an engine def, so a client restyles a block in one place and

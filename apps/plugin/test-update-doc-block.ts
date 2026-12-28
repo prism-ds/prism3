@@ -1,73 +1,38 @@
 /**
- * #3308 (Q3308.3 A) — USAGE PANELS ON A FIRST RUN, THROUGH THE REAL `main.ts`, UNDER THE STRICT HOST: a fresh file, the
- * owner's five families ticked on Components (Button, Checkbox group, Icon, Link, Badge), then Update file.
+ * USAGE SHEETS ON A FIRST RUN, THROUGH THE REAL `main.ts`, UNDER THE STRICT HOST (#3308, #4488): a fresh file, the owner's
+ * five families ticked on Components (Button, Checkbox group, Icon, Link, Badge), then Update file.
  *
  *   npx tsx apps/plugin/test-update-doc-block.ts
  *
- * The owner's run built five sets "with problems", each for one reason: "No usage sheets drawn: this file has no
- * _Doc-block component". Set up file, the run's first step, cannot build `_Doc-block` until Badge, Tag, List item and
- * Divider exist. The owner chose A: with Documentation's usage panels on and no `_Doc-block`, Update file's run also
- * builds those four first (listed as "Also builds"), then `_Doc-block`, before the queued sets, so every queued set gets
- * its usage panel in one run. With the panels off nothing changes (#3311).
+ * The owner's run once built five sets "with problems": usage was drawn from `_Doc-block`, which four other sets had to be
+ * built for. Usage sheets need only the page Set up file makes, so every set gets its usage and nothing is built for it. A
+ * specs sheet still needs `_Doc-block`, which its own step builds (`test-docs-choices.ts`, `first run`).
  *
- *   1. `panels/on`: Set up file, then the file's read (`file-sets`) names the four the file lacks. The panel's own
- *      functions list the three the queue does not hold as "Also builds" (`docBlockAlsoOf`) and put the queued Badge
- *      first (`runOrderOf`). Each set is posted once, as Update file's sets step posts it (`docBlock: true`), straight
- *      after the last answer. Every queued set completes clean, no answer carries a "No usage panel" line, the first
- *      names the sets it built first and `_Doc-block`, and each queued set's family has a live usage panel.
- *   2. `panels/off`: the same file shape, fresh, with Documentation's usage panels off: the same posts build none of
- *      Tag, List item and Divider, and no `_Doc-block`; the panel lists nothing as "Also builds" and keeps the queue's
- *      order.
- *   3. `no ask`: panels on, a build posted without the ask (the Components page's) builds none of them. Since #3467
- *      (Q2 A, Q5 A) that build is ok and ✓, its one cause a note naming this file's fix (`#3467 note`); with `_Label`
- *      gone too it is ⚠ for `_Label` alone (`#3467 label still warns`).
- *   4. `some held` (review S1): a file that already holds Badge, built with the panels off, then the panels on and Link
- *      queued. The file's read names only the three it lacks, "Also builds" lists them and not Badge, and Link's build
- *      builds them and `_Doc-block`, leaving the file's one Badge set as it was. The file's next read, now that it
- *      holds `_Doc-block`, posts no `docBlockLacks` at all.
- *
- *   5. `agent` (#3467 Q1 A): the agent's `build-components`, through the dispatcher's own route (`ROUTES`) into the
- *      plugin's action table, makes Update file's ask: Link's build builds Badge, Tag, List Item and Divider, then
- *      `_Doc-block`, and Link gets its usage panel.
+ *   0. `#4809 new file`: no Docs record, so no usage. `0b`: usage added, then an Update file with no other work. `0c`: with no theme.
+ *   1. `panels/on`: Set up file, then each queued set posted once, in the queue's order. Each completes clean with its family's usage.
+ *   2. `panels/off`: the same with usage off draws none.
+ *   3. `#3467 label still warns`: with `_Label` gone the run is ⚠ for it alone, and the sheets are drawn.
+ *   5. `agent` (#3467 Q1 A): the agent's `build-components`, through the dispatcher's own route (`ROUTES`), draws the sheets too.
  *   6. `setup incomplete` (#3467 Q3 A, Q4 A): the file's read lists what Set up file would build, by name: everything on
- *      a fresh file (not `_Doc-block`, which cannot be built yet); nothing once set up; `_Doc-block` once the four sets
- *      are in; each deleted template and cell set, with `setUp` still true; nothing again after Set up file.
- *
- *   7. `#4928` (JOB 129, JOB 132): an existing file holding Popover and Menu with no panel, and Veil with its own; then
- *      Update file over the three. Popover and Menu are sets of one member, with no canvas furniture, and the check and
- *      the apply reached a usage panel only through the furniture, so the census listed both panels and the run drew
- *      neither. Each is now read due, drawn beside its own set, and named under its own set in the run's lines.
- *
- * #4900 (JOB 128): the owner's Mac drew Tag's panel, the first one waiting, straight after building `_Doc-block`, and its
- * anatomy specimen kept the swap's Badge default: a new instance listed the template's Specimen property only from the
- * host's next turn. The host here does the same (`propsListedNextTurn`), and `0b` and `1` read each waiting panel's
- * specimen off the canvas (`specimensIn`). With that switch off, the build that drew them without waiting passes both.
+ *      a fresh file (not `_Doc-block`, which cannot be built yet); nothing once set up; `_Doc-block` only where a spec is kept and
+ *      its four sets are in; each deleted template and cell set, with `setUp` still true; nothing again after Set up file.
+ *   6b. `#4953`, 7. `#4928` (JOB 129, JOB 132): Popover, Menu and Page nav, sets of one member with no canvas furniture, get their
+ *      usage from a build and from Update file, named under their own set.
+ *   8. `#5898`: Badge's usage, due again, stays when Figma refuses the draw partway, which leaves nothing half-drawn, and is
+ *      replaced otherwise, under a designer's note too.
  *
  * THE HOST is #3323's (`test-update-owner-run.ts`): the shared component shim with its strict default (#3215), a fresh
  * file's pages added as properties the host lacks, and the shim's own `liveRoot` search over every page (`pages`), so a
  * set that nests another finds it built. (`test-update-fresh.ts`'s patched search cannot build a nesting set: #3325.)
  *
- *   8. `#5898`: Badge's panel, due again, stays when a designer's note is over it or Figma refuses the draw partway, which
- *      leaves nothing half-drawn, and is replaced when nothing is in the way.
- *
  * INDEPENDENCE (docs/34): what is read is what `main.ts` posted and what is on the shim's pages; the expected orders,
  * names and lines are literals typed here.
  *
- * MUTATIONS, each failing by name: the build ignoring the ask (`blockFirst` false in `main.ts`) → `panels/on: sets/…`
- * and `panels/on: _Doc-block`; the ask ignoring the panels switch → `panels/off: nothing extra`; the panel's sets step
- * not asking (`postCurrent`) is held by the chrome arm, not here; `runOrderOf` keeping the queue's order → `panels/on:
- * run order`; `docBlockAlsoOf` ignoring the switch → `panels/off: also builds`; the file's read ignoring presence
- * (`fileSets`' `docBlockLacks` filter) → `some held: the file's read …` and `some held: also builds`; the block-first
- * loop ignoring presence (its `presentNames` skip) → `some held: sets/link: builds …` (its "Also built" names Badge;
- * the rebuild is in place, so the Badge set's id alone would not show it); the file's read ignoring whether the file
- * holds `_Doc-block` (its `findDocBlock` check) → `some held: once the file holds _Doc-block …`.
- * #3467: the agent route without `{ docBlock: true }` (`agent-dispatch.ts`) → `agent: build-components link: builds …`
- * and `agent: _Doc-block …`; `withTemplateWarning` warning on `_Doc-block` again → `#3467 note: … ok and ✓`; the read's
- * `_Doc-block` check dropped (`setup-incomplete.ts`) → `setup incomplete/doc block`, `setup incomplete/deleted`; its
- * "once it can be built" condition dropped → `setup incomplete/fresh`; its furniture-template checks dropped →
- * `setup incomplete/deleted`; the read not posted (`main.ts` `fileSets`) → every `setup incomplete/…` arm that lists.
- * #4900: `docBlockNow` drawing the waiting panels without `docBlockListed`'s wait (`main.ts`), its probe answering true
- * at once, or its wait not handing the thread back (`async () => {}`) → `#4900 panels-only: …` and `#4900 panels/on: …`.
+ * MUTATIONS, each failing by name: `drawDocPanel` asking for `_Doc-block` → `panels/on: every queued set's family …`, `agent: …`; the build ignoring the usage switch → `panels/off: no usage …`; `docBlockKept`
+ * (`main.ts`) counting usage → `setup incomplete/usage alone`; the read's `_Doc-block` check dropped (`setup-incomplete.ts`) →
+ * `setup incomplete/doc block`, `setup incomplete/deleted`; its "once it can be built" condition dropped → `setup
+ * incomplete/fresh`; its furniture-template checks dropped → `setup incomplete/deleted`; the read not posted (`main.ts`
+ * `fileSets`) → every `setup incomplete/…` arm that lists.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -77,8 +42,8 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
-import { displayNameOf, groupsOf, toggleSets } from '../studio/src/state/component-groups';
-import { badgeCount, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, panelSetsOf, panelsFirstOf, queuedOf, seenOf, runOrderOf, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
+import { groupsOf, toggleSets } from '../studio/src/state/component-groups';
+import { badgeCount, checkScopeOf, defaultTicks, dueSetsOf, panelSetsOf, queuedOf, seenOf, stepsOf, updateDefsOf, type FileSets } from '../studio/src/state/update-file';
 import { panelFamily, readPanelTag, type PNode } from './src/doc-panel';
 import { catalogWith, writtenBy } from './run-builds';
 import { leafForDef } from './src/file-taxonomy';
@@ -188,9 +153,6 @@ const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promi
 const said = (r: any): string => (r ? JSON.stringify({ type: r.type, ok: r.ok, completed: r.completed, headline: r.headline ?? r.message }) : 'no answer in 120 s');
 
 
-const DOC_BLOCK_LINE = 'No usage sheets drawn: this file has no _Doc-block component. Run Set up file, then build again';
-// #3467 (Q5 A): the line names the fix for the file as the build left it. Link nests Icon and Focus Ring, none of the four.
-const LINK_NOTE_LINE = 'No usage sheets drawn: this file has no _Doc-block component. Build badge, tag, list-item, divider, then run Set up file and build again';
 const placeOf = (id: string) => { const at = leafForDef(id); return at ? { page: at.leaf.page, section: at.section.header } : null; };
 const catalog = catalogOf(componentDefs, (d) => figmaAnatomySet(d, { swapTarget: CATALOG_SWAP_TARGET }), placeOf);
 const rows = groupsOf(catalog).flatMap((s) => s.rows);
@@ -205,28 +167,6 @@ const queued = queuedOf(catalog, { present: [] }, queue);
 /** Every node on the file's pages. */
 const onPages = (): Node[] => { const out: Node[] = []; const walk = (n: Node) => { out.push(n); for (const c of (n.children as Node[] | undefined) ?? []) walk(c); }; for (const p of pages) for (const c of p.children) walk(c); return out; };
 const setNamed = (name: string): boolean => onPages().some((n) => n.type === 'COMPONENT_SET' && n.name === name);
-/**
- * #4900: EACH SPECIMEN IN `def`'s LIVE USAGE PANEL, as what its block's `Specimen` property shows: `def` when it names a
- * member of `def`'s set, the swap's default (a Badge member) otherwise, `none` with no property listed. Read off the
- * panel's `Type=Specimen` block instances, in the order drawn, and the sets' members by id: the shim's instances carry
- * none of their main's layers, so the swapped-in member is read from the property, as the panel wrote it.
- */
-const specimensIn = (def: string): string[] => {
-  const ofSet = (id: unknown): string | undefined => onPages().find((n) => n.type === 'COMPONENT_SET' && (n.children as Node[] | undefined ?? []).some((m) => m.id === id))?.name as string | undefined;
-  const panel = onPages().find((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' && t.def === def; });
-  const out: string[] = [];
-  const walk = (n: Node): void => {
-    const main = (n as { mainComponent?: { name?: string } }).mainComponent;
-    if (n.type === 'INSTANCE' && main?.name === 'Type=Specimen, Size=sm') {
-      const props = ((n as { componentProperties?: Record<string, { value: unknown }> }).componentProperties) ?? {};
-      const key = Object.keys(props).find((k) => k.startsWith('Specimen#'));
-      out.push(key ? ofSet(props[key].value) ?? `? ${String(props[key].value)}` : 'none');
-    }
-    for (const c of (n.children as Node[] | undefined) ?? []) walk(c);
-  };
-  if (panel) walk(panel);
-  return out;
-};
 const livePanels = (): string[] => onPages().flatMap((n) => { const t = readPanelTag(n as unknown as PNode); return t?.state === 'live' ? [t.def] : []; });
 /** Back to a fresh file: one empty page, no data. The shim keeps its own counters, which no assertion reads. */
 const freshFile = (): void => {
@@ -241,7 +181,7 @@ const setUp = async (arm: string): Promise<void> => {
   const r = await send({ type: 'file-setup' }, ['file-setup-result']);
   ok(r?.type === 'file-setup-result' && r.ok === true, `${arm}: Set up file answers ok (${said(r)})`);
 };
-const build = async (id: string, ask: boolean): Promise<any> => send(ask ? { type: 'build-components', def: id, docBlock: true } : { type: 'build-components', def: id }, ['component-result']);
+const build = async (id: string): Promise<any> => send({ type: 'build-components', def: id }, ['component-result']);
 
 console.log("Usage panels on a first run: the owner's selection, Update file (#3308 Q3308.3 A)");
 
@@ -251,18 +191,17 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   `fixture: the owner's ticks queue nine sets (${queued.join(', ')})`);
 
 /* ── 0. a new file: no usage panels added (#4809, owner decision 2026-12-03, item 1) ──────────────────────────────── */
-// No Docs record at all, as a new file has. The dialog's ask (`docBlock: true`, Update file's sets step) and the agent's
-// `build-components` (which makes the same ask, #3467 Q1 A) each build only the set asked for and the sets it nests: no
+// No Docs record at all, as a new file has. The panel's build and the agent's `build-components` each build only the set asked for and the sets it nests: no
 // Badge, Tag, List item or Divider for `_Doc-block`, no `_Doc-block`, no panel, and no "No usage sheets drawn" note.
 // MUTATIONS: no record (or an old one) read as added whatever the file holds (`storedDocSettingsOf`'s `hasPanels` for
 // `true`) → every `#4809 new file: …` arm; the build ignoring the added state (`panelsAdded` true in `main.ts`) →
 // `#4809 new file: dialog …` and `#4809 new file: agent …`.
 {
   await setUp('#4809 new file');
-  const r = await build('link', true);
+  const r = await build('link');
   const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
   ok(r?.type === 'component-result' && r.completed === true && r.ok === true && !lines.some((l) => l.startsWith('No usage sheets drawn') || l.includes('_Doc-block')),
-    `#4809 new file: dialog: Link's build, asked as Update file asks, is clean and names no _Doc-block (${said(r)} ${JSON.stringify(lines.filter((l) => l.includes('_Doc-block') || l.startsWith('No usage')))})`);
+    `#4809 new file: dialog: Link's build is clean and names no _Doc-block (${said(r)} ${JSON.stringify(lines.filter((l) => l.includes('_Doc-block') || l.startsWith('No usage')))})`);
   ok(!['badge', 'tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block') && livePanels().length === 0,
     `#4809 new file: dialog: no Badge, Tag, List item, Divider or _Doc-block, and no usage panel (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'}; ${livePanels().length} panels)`);
   const f = await fileRead();
@@ -281,19 +220,16 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
 /* ── 0b. the owner's Mac check, step 4–5: Add, then a panels-only Update file (#4809, JOB 124) ─────────────────────── */
 // A new file, Link built with no panel, then Docs' add. The Mac run listed Link and Focus Ring as Due (reason panel) and
 // the badge rose by two, then Update file drew nothing: "this file has no _Doc-block", on every run after it, since
-// #3308's prerequisite rode only a queued build and this run queued none. Here the run is Update file's own, from the
-// panel's functions over the plugin's answers: the Usage panels group lists the two, the badge rises by one, and the run
-// builds `_Doc-block`'s four sets and `_Doc-block` before its update draws the panels. The update's apply over sets this
-// host built reads them as another's (a host limit: the same lines with the sets step left out), so the panel it then
-// draws is the Mac check's step 5; here, the template is in the file before the update, and the update names none missing.
+// the panels were drawn from a template the file didn't have. Usage sheets need only the page Set up file makes (#4488). Here
+// the run is Update file's own, from the panel's functions over the plugin's answers: the Usage panels group lists the two,
+// the badge rises by one, and the run is one update, which draws both and adds no other set.
 // MUTATIONS: `dueOf`'s format credit reading a set with no panel again (its `unpaneled` skip, `as-built-ledger.ts`) →
-// `#4809 panels-only: after the add …` and `… the badge …`; the prerequisite gated on a queue again (`panelsFirstOf`
-// returning null with nothing queued, `apps/studio/src/state/update-file.ts`) → `#4809 panels-only: the run …` and
-// every arm after it that reads the run's work.
+// `#4809 panels-only: after the add …` and `… the badge …`; the draw asking for a set the file lacks → `#4809 panels-only: the
+// update draws …`.
 {
   freshFile();
   await setUp('#4809 panels-only');
-  const b = await build('link', true);
+  const b = await build('link');
   ok(b?.completed === true && b?.ok === true && livePanels().length === 0 && !setNamed('_Doc-block'),
     `#4809 panels-only: Link built before the add: no panel, no _Doc-block (${said(b)}; ${livePanels().length} panels)`);
   const saved = await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
@@ -303,7 +239,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   ok(JSON.stringify(f?.unpaneled) === '["focus-ring","link"]' && f?.due?.link?.state === 'current' && f?.due?.['focus-ring']?.state === 'current'
     && JSON.stringify(live?.due?.link) === '{"state":"current"}' && JSON.stringify(live?.due?.['focus-ring']) === '{"state":"current"}',
     `#4809 panels-only: after the add, Link and Focus Ring have no panel and read current, not Due for their panel, in the read and the badge's recount (${JSON.stringify({ unpaneled: f?.unpaneled, link: f?.due?.link, focus: f?.due?.['focus-ring'], liveLink: live?.due?.link, liveFocus: live?.due?.['focus-ring'] })})`);
-  const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.docBlockLacks ? { docBlockLacks: f.docBlockLacks } : {}), ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
+  const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
   const liveView = { present: live?.present ?? [], theme: false, error: null, due: live?.due ?? {}, ...(live?.unpaneled ? { unpaneled: live.unpaneled, panelLeads: live.panelLeads } : {}) };
   const panelSets = panelSetsOf(catalog, view, []);
   ok(JSON.stringify(panelSets) === '["focus-ring","link"]' && dueSetsOf(catalog, view).length === 0,
@@ -315,54 +251,27 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const scope = checkScopeOf(dueSetsOf(catalog, view), t, panelSets);
   const answered = await send({ type: 'update-check-request', defs: scope }, ['update-check']);
   const updatable = updateDefsOf(t, answered ?? { sets: [] }, panelSets);
-  const first = panelsFirstOf(catalog, view, [], true, updatable.filter((id) => panelSets.includes(id)));
-  const steps = stepsOf({ ...t, update: new Set(updatable) }, view, first ?? [], first !== null);
-  ok(t.panels && JSON.stringify(updatable) === '["focus-ring","link"]' && JSON.stringify(first) === '["badge","tag","divider","list-item"]' && JSON.stringify(steps) === '["sets","update"]',
-    `#4809 panels-only: the run builds _Doc-block's four sets first, then updates Link and Focus Ring (${JSON.stringify({ ticked: t.panels, updatable, sets: first, steps })})`);
-  // The sets step, as the panel's build queue posts it: each set once, asking for `_Doc-block` first, a set an earlier
-  // build already made recorded, not posted (#3359).
-  const made = new Set<string>();
-  for (const id of first ?? []) {
-    if (made.has(id)) continue;
-    const r = await build(id, true);
-    for (const x of Array.isArray(r?.alsoBuilt) ? r.alsoBuilt : []) made.add(x);
-    ok(r?.completed === true && r?.ok === true, `#4809 panels-only: sets/${id}: completed, clean (${said(r)})`);
-  }
-  ok(setNamed('_Doc-block') && ['badge', 'tag', 'list-item', 'divider'].every(setNamed),
-    `#4809 panels-only: the run built _Doc-block and its four sets (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
-  // JOB 126 (B): the sets step drew one panel each beside Badge, Tag and Divider, once the template was in. List item
-  // gets none: it is not its family's lead, and its family's one panel goes beside List (#2927), which this file lacks.
-  // Literal, sorted. (mutation: `docBlockNow` no longer drawing the waiting panels → this arm, `(none)`)
-  ok(JSON.stringify([...livePanels()].sort()) === '["badge","divider","tag","title"]' && panelFamily('list-item')?.lead === 'list',
-    `#4809 panels-only: the sets step draws one panel each beside Badge, Divider, Tag and the Title List item nests, and none beside List item, whose family's panel is List's (${livePanels().sort().join(', ') || 'none'})`);
-  // #4900 (JOB 128): each waiting panel was drawn once `_Doc-block`'s instances list its Specimen property, so each one's
-  // specimen is its own set. On the Mac, Tag's (drawn first) showed the swap's Badge default. Literal: one Specimen block
-  // each here, since the shim's instances carry no layers to mark more parts on. (mutation: `docBlockNow` drawing the
-  // waiting panels without `docBlockListed`'s wait, or that wait not handing the thread back → this arm, `none` each)
-  const shown = JSON.stringify(Object.fromEntries(['tag', 'divider', 'badge'].map((d) => [d, specimensIn(d)])));
-  ok(shown === '{"tag":["tag"],"divider":["divider"],"badge":["badge"]}',
-    `#4900 panels-only: each waiting panel's specimen is its own set: Tag's shows Tag, not the swap's Badge default (${shown})`);
-  // The update step: checked again (the sets step moved the file), held against what was reviewed, then applied.
+  const steps = stepsOf({ ...t, update: new Set(updatable) }, view, []);
+  ok(t.panels && JSON.stringify(updatable) === '["focus-ring","link"]' && JSON.stringify(steps) === '["update"]',
+    `#4809 panels-only: the run is one update of Link and Focus Ring (${JSON.stringify({ ticked: t.panels, updatable, steps })})`);
+  // The update step: checked again, held against what was reviewed, then applied. This host reads the sets it built as another's, so
+  // what the update draws is `#4928 drawn`'s to hold.
   const again = await send({ type: 'update-check-request', defs: updatable }, ['update-check']);
   const seen = seenOf(updatable, answered?.sets ?? [], again?.sets ?? []);
   ok(!!again && updatable.length > 0 && updatable.every((d) => seen[d]?.[0] === again.sets.find((c: any) => c.def === d)?.hash),
     `#4809 panels-only: the update's check again reads Link and Focus Ring as reviewed (${JSON.stringify((again?.sets ?? []).map((c: any) => [c.def, c.hash, (answered?.sets ?? []).find((x: any) => x.def === c.def)?.hash]))})`);
   const u = await send({ type: 'update-sets', defs: updatable, previewHash: again?.previewHash, handEdits: 'keep', seen }, ['component-update-result']);
   const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
-  ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage sheets drawn')),
-    `#4809 panels-only: the update draws the panels, with no "No usage sheets drawn" line (${said(u)} ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
+  ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage sheets drawn'))
+    && !['badge', 'tag', 'list-item', 'divider', '_Doc-block'].some(setNamed), `#4809 panels-only: the update runs, says nothing of a page or set the sheets lack, and adds no set and no _Doc-block (${said(u)})`);
 }
 
-/* ── 0c. an unthemed file, panels added, no Theme step (#4892, the review nit on `panelsFirstOf`) ─────────────────── */
-// `panelsFirstOf` does not ask whether the file holds the theme `_Doc-block` binds. Measured here, it need not: in a
-// file with no variables and no text styles, the scoped check reads Link and Focus Ring as blocked by the theme, and
-// `updateDefsOf` keeps only the panel sets the check does not block, so `panelsFirstOf` is handed none, answers null, and
-// the run has no sets step. A build asked as that step asks (`docBlock: true`) builds the set alone: the build's own ask
-// reads the theme (`docBlockThemed`). Once Theme has run (the variables and styles put back), the same plan builds the
-// template's sets first, then `_Doc-block`, so the file converges on the next Update file. Expected values typed by hand.
-// MUTATIONS: `updateDefsOf` keeping a panel set the check blocks (its `!c.blocked` dropped, `update-file.ts`) →
-// `#4892 unthemed: the run …`; the build's ask not reading the theme (`docBlockThemed` dropped from `blockFirst`,
-// `main.ts`) → `#4892 unthemed: asked …`.
+/* ── 0c. an unthemed file, panels added, no Theme step (#4892) ─────────────────── */
+// In a file with no variables and no text styles, the scoped check reads Link and Focus Ring as blocked by the theme, and
+// `updateDefsOf` keeps only the panel sets the check does not block, so the run has no step. Once Theme has run (the
+// variables and styles put back), the same plan is one update. Expected values typed by hand.
+// MUTATION: `updateDefsOf` keeping a panel set the check blocks (its `!c.blocked` dropped, `update-file.ts`) →
+// `#4892 unthemed: the run …`.
 {
   freshFile();
   const textStyles = (await shim.getLocalTextStylesAsync()) as unknown[];
@@ -371,48 +280,39 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   try {
     await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
     await setUp('#4892 unthemed');
-    const b = await build('link', false);
-    ok(b?.completed === true && setNamed('link') && livePanels().length === 0 && !setNamed('_Doc-block'),
-      `#4892 unthemed: fixture: Link built in a file with no theme, with no panel and no _Doc-block (${said(b)})`);
+    const b = await build('link');
+    for (const n of onPages().filter((x) => readPanelTag(x as unknown as PNode))) detach(n);
+    ok(b?.completed === true && setNamed('link') && !setNamed('_Doc-block'),
+      `#4892 unthemed: fixture: Link built in a file with no theme, with no _Doc-block (${said(b)})`);
     const f = await fileRead();
-    const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.docBlockLacks ? { docBlockLacks: f.docBlockLacks } : {}), ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
+    const view: FileSets = { present: f?.present ?? [], setUp: f?.setUp === true, error: null, due: f?.due ?? {}, ...(f?.unpaneled ? { unpaneled: f.unpaneled, panelLeads: f.panelLeads } : {}) };
     const panelSets = panelSetsOf(catalog, view, []);
     const t = defaultTicks(catalog, view, []);
     const answered = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, view), t, panelSets) }, ['update-check']);
     const blocked = (answered?.sets ?? []).filter((c: any) => c.blocked && c.themeBlocked).map((c: any) => c.def).sort();
     const updatable = updateDefsOf(t, answered ?? { sets: [] }, panelSets);
-    const firstSets = panelsFirstOf(catalog, view, [], t.panels, updatable.filter((id) => panelSets.includes(id)));
-    const steps = stepsOf({ ...t, update: new Set(updatable) }, view, firstSets ?? [], firstSets !== null);
-    ok(t.panels && !t.theme && JSON.stringify(panelSets) === '["focus-ring","link"]' && JSON.stringify(f?.docBlockLacks) === '["badge","tag","list-item","divider"]'
-      && JSON.stringify(blocked) === '["focus-ring","link"]' && JSON.stringify(updatable) === '[]' && firstSets === null && !steps.includes('sets'),
-      `#4892 unthemed: the run, Theme unticked, updates no panel set the check blocks on the theme, so it builds none of _Doc-block's sets (${JSON.stringify({ panels: t.panels, theme: t.theme, panelSets, lacks: f?.docBlockLacks, blocked, updatable, first: firstSets, steps })})`);
-    const a = await build('badge', true);
-    ok(a?.completed === true && setNamed('badge') && !['tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block'),
-      `#4892 unthemed: asked as the sets step asks, Badge's build builds Badge alone: no Tag, List item, Divider or _Doc-block (${said(a)}; ${['tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+    const steps = stepsOf({ ...t, update: new Set(updatable) }, view, []);
+    ok(t.panels && !t.theme && JSON.stringify(panelSets) === '["focus-ring","link"]' 
+      && JSON.stringify(blocked) === '["focus-ring","link"]' && JSON.stringify(updatable) === '[]' && !steps.length,
+      `#4892 unthemed: the run, Theme unticked, updates no panel set the check blocks on the theme (${JSON.stringify({ panels: t.panels, theme: t.theme, panelSets, blocked, updatable, steps })})`);
   } finally {
     for (const v of THEME_VARS) themeVars.add(v);
     textStyles.push(...keptStyles);
   }
-  // Theme has run: the next Update file's plan builds the three sets the file lacks, then the update.
+  // Theme has run: the next Update file's plan is the update.
   const f2 = await fileRead();
-  const view2: FileSets = { present: f2?.present ?? [], setUp: f2?.setUp === true, error: null, due: f2?.due ?? {}, ...(f2?.docBlockLacks ? { docBlockLacks: f2.docBlockLacks } : {}), ...(f2?.unpaneled ? { unpaneled: f2.unpaneled, panelLeads: f2.panelLeads } : {}) };
+  const view2: FileSets = { present: f2?.present ?? [], setUp: f2?.setUp === true, error: null, due: f2?.due ?? {}, ...(f2?.unpaneled ? { unpaneled: f2.unpaneled, panelLeads: f2.panelLeads } : {}) };
   const panelSets2 = panelSetsOf(catalog, view2, []);
   const t2 = defaultTicks(catalog, view2, []);
   const answered2 = await send({ type: 'update-check-request', defs: checkScopeOf(dueSetsOf(catalog, view2), t2, panelSets2) }, ['update-check']);
   const updatable2 = updateDefsOf(t2, answered2 ?? { sets: [] }, panelSets2);
-  const first2 = panelsFirstOf(catalog, view2, [], t2.panels, updatable2.filter((id) => panelSets2.includes(id)));
-  const steps2 = stepsOf({ ...t2, update: new Set(updatable2) }, view2, first2 ?? [], first2 !== null);
-  ok(JSON.stringify(first2) === '["tag","divider","list-item"]' && JSON.stringify(steps2) === '["sets","update"]',
-    `#4892 unthemed: once Theme has run, the next run builds the three sets _Doc-block lacks first, then updates (${JSON.stringify({ updatable: updatable2, first: first2, steps: steps2 })})`);
-  const made = new Set<string>();
-  for (const id of first2 ?? []) { if (made.has(id)) continue; const r = await build(id, true); for (const x of Array.isArray(r?.alsoBuilt) ? r.alsoBuilt : []) made.add(x); }
-  ok(setNamed('_Doc-block') && ['badge', 'tag', 'list-item', 'divider'].every(setNamed),
-    `#4892 unthemed: and that sets step builds _Doc-block (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
+  const steps2 = stepsOf({ ...t2, update: new Set(updatable2) }, view2, []);
+  ok(JSON.stringify(updatable2) === '["focus-ring","link"]' && JSON.stringify(steps2) === '["update"]', `#4892 unthemed: once Theme has run, the next run updates both (${JSON.stringify({ updatable: updatable2, steps: steps2 })})`);
 }
 
 /** #6631: `run-builds.ts` names the sets the real `main.ts` just built for this message, in its order. */
 const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, r: any): void => {
-  const said6631 = writtenBy(catalogWith(brand), file, [{ type: 'build-components', def, docBlock: true }]).map((x) => x.id);
+  const said6631 = writtenBy(catalogWith(brand), file, [{ type: 'build-components', def }]).map((x) => x.id);
   ok(JSON.stringify(said6631) === JSON.stringify([...(r?.alsoBuilt ?? []), def]), `#6631 ${at}: run-builds.ts says what main.ts built for ${def} (${said6631.join(', ')}; built ${[...(r?.alsoBuilt ?? []), def].join(', ')})`);
 };
 /* ── 1. panels on ─────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -421,49 +321,23 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   // #4809: added in Docs, as the add saves it.
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
   await setUp('panels/on');
-  const f = await fileRead();
-  ok(JSON.stringify(f?.docBlockLacks) === JSON.stringify(['badge', 'tag', 'list-item', 'divider']),
-    `panels/on: the file's read names the four sets _Doc-block is built from, all lacking (${JSON.stringify(f?.docBlockLacks)})`);
-  const fileSets = { present: (f?.present ?? []) as string[], docBlockLacks: f?.docBlockLacks as string[] | undefined };
-  const also = docBlockAlsoOf(catalog, fileSets, queued, true);
-  ok(JSON.stringify(also) === JSON.stringify(['tag', 'divider', 'list-item', 'title']) && JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item', 'Title']),
-    `panels/on: also builds: Tag, Divider and List Item, the three the queue does not hold, and the Title List Item nests, in Components' order (${JSON.stringify(also)} → ${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
-  const order = runOrderOf(fileSets, queued, true);
-  ok(JSON.stringify(order) === JSON.stringify(['badge', 'button', 'button-destructive', 'button-group', 'button-neutral', 'link', 'checkbox-group', 'checkbox-row', 'icon']),
-    `panels/on: run order: the queued Badge first, then the queue's order (${order.join(', ')})`);
-  for (const [i, id] of order.entries()) {
-    const r = await build(id, true);
+  for (const [i, id] of queued.entries()) {
+    const r = await build(id);
     const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
-    ok(r?.type === 'component-result' && r.completed === true && r.ok === true,
-      `panels/on: sets/${id}: completed, clean (${said(r)})`);
-    // The reason the owner's five sets had: the file had no template. (Checkbox.Row, built again after Checkbox group
-    // built it first, the double build #3320 removes, redraws its family's panel; the shim's search finds no frame, so
-    // that redraw cannot find the panel it replaces and reads it as in the way. That is the shim's, not this decision's.)
-    ok(!lines.includes(DOC_BLOCK_LINE) && !lines.some((l) => l.startsWith('No usage sheets drawn')),
-      `panels/on: sets/${id}: no "No usage sheets drawn" problem (${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
-    if (i === 0) ok(lines.includes('Also built: icon, focus-ring, tag, title, list-item, divider') && lines.includes('Built _Doc-block'),
-      `panels/on: sets/${id}: names what it built first, then _Doc-block (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
-    // #3359: and sends them as data, the ids the panel's run skips. Literal. (mutation: `main.ts` not sending
-    // `alsoBuilt` → `panels/on: sets/badge: also built as data`)
-    if (i === 0) ok(JSON.stringify(r?.alsoBuilt) === JSON.stringify(['icon', 'focus-ring', 'tag', 'title', 'list-item', 'divider']),
-      `panels/on: sets/${id}: also built as data: the result carries the ids it built first (${JSON.stringify(r?.alsoBuilt ?? null)})`);
+    ok(r?.type === 'component-result' && r.completed === true && r.ok === true && !lines.some((l) => l.startsWith('No usage')),
+      `panels/on: sets/${id}: completed, clean, with its sheets (${said(r)}; ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
+    // #3359: what it built first is sent as data, the ids the panel's run skips. Literal: what Button nests, and nothing for its
+    // sheets. (mutation: `main.ts` not sending `alsoBuilt` → this arm)
+    if (i === 0) ok(lines.includes('Also built: icon, spinner, focus-ring') && JSON.stringify(r?.alsoBuilt) === JSON.stringify(['icon', 'spinner', 'focus-ring']),
+      `panels/on: sets/${id}: names what it built first, as a line and as data (${JSON.stringify(r?.alsoBuilt ?? null)})`);
     // #6631: `run-builds.ts` tells Updates' random check (Chrome section 6631-any) what a run builds. It has to say what `main.ts` did.
-    if (i === 0) heldTo('panels/on', { present: [], template: false, panels: true }, id, r);
-    // #4900: main's queued path draws the same waiting panels, Tag's first, so the same holds. Literal, as in `0b`.
-    // (mutation: as `#4900 panels-only` → this arm)
-    if (i === 0) {
-      const shown = JSON.stringify(Object.fromEntries(['tag', 'divider', 'badge'].map((d) => [d, specimensIn(d)])));
-      ok(shown === '{"tag":["tag"],"divider":["divider"],"badge":["badge"]}',
-        `#4900 panels/on: sets/${id}: each waiting panel's specimen is its own set: Tag's shows Tag, not the swap's Badge default (${shown})`);
-    }
+    if (i === 0) heldTo('panels/on', { present: [], template: false }, id, r);
   }
-  ok(setNamed('_Doc-block'), 'panels/on: _Doc-block: the template is in the file');
-  ok(['badge', 'tag', 'list-item', 'divider'].every(setNamed), `panels/on: the four sets _Doc-block is built from are in the file`);
+  ok(!['tag', 'list-item', '_Doc-block'].some(setNamed), `panels/on: nothing is built for the sheets: no Tag, List item or _Doc-block (${['tag', 'list-item', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
   const panels = livePanels();
   const leads = [...new Set(queued.flatMap((id) => { const fam = panelFamily(id); return fam ? [fam.lead] : []; }))];
   ok(JSON.stringify(leads) === JSON.stringify(['button', 'link', 'badge', 'checkbox-row']) && leads.every((l) => panels.includes(l)),
-    `panels/on: every queued set's family has its usage panel: ${leads.join(', ')} (live panels: ${[...new Set(panels)].join(', ')})`);
-  ok(['tag', 'divider'].every((l) => panels.includes(l)), `panels/on: the sets built first have theirs too: tag, divider (${[...new Set(panels)].join(', ')})`);
+    `panels/on: every queued set's family has its usage: ${leads.join(', ')} (live: ${panels.join(', ')})`);
 }
 
 /* ── 2. panels off ────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -472,13 +346,8 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   const saved = await send({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, ['doc-settings']);
   ok(saved?.settings?.panels === false, `panels/off: Documentation's usage panels are off (${JSON.stringify(saved?.settings)})`);
   await setUp('panels/off');
-  const f = await fileRead();
-  const fileSets = { docBlockLacks: f?.docBlockLacks as string[] | undefined };
-  ok(docBlockAlsoOf(catalog, fileSets, queued, false).length === 0, `panels/off: also builds: nothing (${JSON.stringify(docBlockAlsoOf(catalog, fileSets, queued, false))})`);
-  const order = runOrderOf(fileSets, queued, false);
-  ok(JSON.stringify(order) === JSON.stringify(queued), `panels/off: run order: the queue's own (${order.join(', ')})`);
-  for (const id of order) {
-    const r = await build(id, true);
+  for (const id of queued) {
+    const r = await build(id);
     ok(r?.type === 'component-result' && r.completed === true, `panels/off: sets/${id}: completed (${said(r)})`);
   }
   ok(!['tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block'),
@@ -486,68 +355,22 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   ok(livePanels().length === 0, `panels/off: no usage panel drawn (${livePanels().length})`);
 }
 
-/* ── 3. panels on, no ask ─────────────────────────────────────────────────────────────────────────────────────── */
+/* ── 3. a file with no `_Label` ─────────────────────────────────────────────────────────────────────────────────── */
 {
   freshFile();
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
-  await setUp('no ask');
-  const r = await build('link', false);
-  const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
-  ok(r?.type === 'component-result' && lines.includes(LINK_NOTE_LINE) && !lines.includes(DOC_BLOCK_LINE),
-    `no ask: a build without the ask (the Components page's) builds no template: its panel waits for _Doc-block, and the line names this file's fix (${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
-  ok(!['badge', 'tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block'),
-    `no ask: nothing extra: no Badge, Tag, List item, Divider or _Doc-block (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'})`);
-  // #3467 (Q2 A): that is a note. The set was built correctly, so the run stays ok and ✓, and says it once as a note.
-  ok(r?.ok === true && r?.completed === true && String(r?.headline).startsWith('✓'),
-    `#3467 note: a missing _Doc-block leaves the build ok and ✓ (${said(r)})`);
-  ok(JSON.stringify(r?.causes) === JSON.stringify([{ kind: 'note', subject: null, what: 'No usage sheets drawn: this file has no _Doc-block component.', reasons: ['Build badge, tag, list-item, divider, then run Set up file and build again.'] }]),
-    `#3467 note: its one cause is the note, with this file's fix (${JSON.stringify(r?.causes)})`);
-  // `_Label` keeps Q284.3 A's warning: the same build with the label template gone is ⚠, not ok, for `_Label`.
+  await setUp('no label');
+  // `_Label` keeps Q284.3 A's warning: a build with the label template gone is ⚠, not ok, for `_Label` alone.
   const fc = pages.find((p) => p.name === '↳ File Components');
   const label = fc?.children.find((n) => n.type === 'COMPONENT_SET' && n.name === '_Label');
   if (label) detach(label);
-  const w = await build('link', false);
-  ok(!!label && w?.ok === false && String(w?.headline).startsWith('⚠')
-    && (w?.causes ?? []).some((c: any) => c.kind === 'warn' && c.subject === 'link' && JSON.stringify(c.reasons) === JSON.stringify(['No canvas labels drawn: this file has no _Label component. Run Set up file, then build again.'])),
-    `#3467 label still warns: with no _Label, the build is ⚠ and not ok, Link's cause the label line (${said(w)} ${JSON.stringify(w?.causes)})`);
+  const w = await build('link');
+  ok(!!label && w?.ok === false && String(w?.headline).startsWith('⚠') && livePanels().includes('link')
+    && JSON.stringify((w?.causes ?? []).filter((c: any) => c.subject === 'link').map((c: any) => [c.kind, c.reasons])) === JSON.stringify([['warn', ['No canvas labels drawn: this file has no _Label component. Run Set up file, then build again.']]]),
+    `#3467 label still warns: with no _Label, the build is ⚠ and not ok, Link's cause the label line, and its sheets are drawn (${said(w)} ${JSON.stringify(w?.causes)})`);
 }
 
-/* ── 4. a file that already holds one of the four (review S1) ──────────────────────────────────────────────────── */
-{
-  freshFile();
-  // Badge built with the panels off: the file holds it, with no `_Doc-block`.
-  await send({ type: 'doc-settings-save', settings: { panels: false, cover: true, styleGuide: null } }, ['doc-settings']);
-  await setUp('some held');
-  const b = await build('badge', true);
-  ok(b?.type === 'component-result' && b.completed === true && setNamed('badge') && !setNamed('_Doc-block'),
-    `some held: Badge built with the panels off, and no _Doc-block (${said(b)})`);
-  const badgeSets = (): string[] => onPages().filter((n) => n.type === 'COMPONENT_SET' && n.name === 'badge').map((n) => n.id);
-  const badgeBefore = badgeSets();
-  await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
-  const f = await fileRead();
-  ok(JSON.stringify(f?.docBlockLacks) === JSON.stringify(['tag', 'list-item', 'divider']),
-    `some held: the file's read names only the three the file lacks, not the Badge it holds (${JSON.stringify(f?.docBlockLacks)})`);
-  const fileSets = { present: (f?.present ?? []) as string[], docBlockLacks: f?.docBlockLacks as string[] | undefined };
-  const also = docBlockAlsoOf(catalog, fileSets, ['link'], true);
-  ok(JSON.stringify(also.map((id) => displayNameOf(catalog, id))) === JSON.stringify(['Tag', 'Divider', 'List Item', 'Title']),
-    `some held: also builds: Tag, Divider, List Item and its Title, not Badge (${also.map((id) => displayNameOf(catalog, id)).join(', ')})`);
-  const r = await build('link', true);
-  const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
-  ok(r?.type === 'component-result' && r.completed === true && r.ok === true, `some held: sets/link: completed, clean (${said(r)})`);
-  ok(lines.includes('Also built: icon, focus-ring, tag, title, list-item, divider') && lines.includes('Built _Doc-block'),
-    `some held: sets/link: builds the three the file lacks (with the sets they nest), then _Doc-block, and not Badge (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
-  heldTo('some held', { present: ['badge'], template: false, panels: true }, 'link', r);
-  ok(badgeBefore.length === 1 && JSON.stringify(badgeSets()) === JSON.stringify(badgeBefore),
-    `some held: Badge is not rebuilt: the file's one Badge set is the one it held (${JSON.stringify(badgeBefore)} → ${JSON.stringify(badgeSets())})`);
-  ok(setNamed('_Doc-block') && livePanels().includes('link'), `some held: _Doc-block is in the file and Link has its usage panel (${[...new Set(livePanels())].join(', ')})`);
-  // Once the file holds `_Doc-block` (#3311), its read names nothing to build first, so To add lists no "Also builds".
-  // The key itself is absent: an empty list would still be posted under a read that ignored the template.
-  const held = await fileRead();
-  ok(held?.type === 'file-sets' && !('docBlockLacks' in held),
-    `some held: once the file holds _Doc-block, its read names nothing to build first (${JSON.stringify(held?.docBlockLacks)})`);
-}
-
-/* ── 5. the agent's build makes Update file's ask (#3467 Q1 A) ─────────────────────────────────────────────────── */
+/* ── 5. the agent's build draws the sheets too (#3467 Q1 A) ─────────────────────────────────────────────────── */
 {
   freshFile();
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
@@ -560,9 +383,8 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   const r = posts.find((m) => m?.type === 'component-result');
   const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
   ok(r?.completed === true && r?.ok === true && String(r?.headline).startsWith('✓'), `agent: build-components link: completed, clean (${said(r)})`);
-  ok(lines.includes('Also built: badge, icon, focus-ring, tag, title, list-item, divider') && lines.includes('Built _Doc-block'),
-    `agent: build-components link: builds Badge, Tag, List Item and Divider with what Link nests, then _Doc-block, as Update file's ask does (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
-  ok(setNamed('_Doc-block') && livePanels().includes('link'), `agent: _Doc-block is in the file and Link has its usage panel (${[...new Set(livePanels())].join(', ')})`);
+  ok(lines.includes('Also built: icon, focus-ring') && !setNamed('_Doc-block') && JSON.stringify(livePanels().sort()) === '["focus-ring","link"]',
+    `agent: build-components link: builds what Link nests and nothing for its sheets, which it draws (${JSON.stringify(lines.filter((l) => l.startsWith('Also built')))}; ${livePanels().sort().join(', ')})`);
 }
 
 /* ── 5b. old Docs records (#4809, owner decision 2026-12-03, item 2) ───────────────────────────────────────────── */
@@ -574,7 +396,7 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   freshFile();
   sharedData.set('prism3:prism3:docSettings', JSON.stringify({ panels: true, cover: true, styleGuide: null }));
   await setUp('#4809 old record, no panels');
-  const r = await build('badge', true);
+  const r = await build('badge');
   ok(r?.completed === true && livePanels().length === 0 && !setNamed('_Doc-block') && JSON.parse(sharedData.get('prism3:prism3:docSettings') ?? 'null')?.panelsAdded === false,
     `#4809 old record, no panels: an old record in a file with no panel counts as not added: no panel, no _Doc-block, and "not added" kept (${said(r)}; ${sharedData.get('prism3:prism3:docSettings')})`);
 }
@@ -589,17 +411,21 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   await setUp('setup incomplete');
   const done = await fileRead();
   ok(done?.setUp === true && !('setupIncomplete' in done), `setup incomplete/set up: after Set up file, nothing is listed (${JSON.stringify(done?.setupIncomplete)})`);
-  // The four sets, built without the ask: `_Doc-block` can now be built, so it is listed; the file is still set up.
-  for (const id of ['badge', 'tag', 'list-item', 'divider']) await build(id, false);
+  // The four sets, and specs kept, which are drawn from `_Doc-block`: it can now be built, so it is listed; the file is still set
+  // up. With usage sheets kept and no spec, nothing needs it.
+  for (const id of ['badge', 'tag', 'list-item', 'divider']) await build(id);
+  const usageOnly = await fileRead();
+  ok(!('setupIncomplete' in usageOnly), `setup incomplete/usage alone: usage sheets need no _Doc-block, so it isn't listed (${JSON.stringify(usageOnly?.setupIncomplete)})`);
+  await send({ type: 'doc-settings-save', settings: { panels: true, cover: null, styleGuide: null, specs: { choice: 'all', list: [] } } }, ['doc-settings']);
   const ready = await fileRead();
   ok(ready?.setUp === true && JSON.stringify(ready?.setupIncomplete) === JSON.stringify(['_Doc-block']),
     `setup incomplete/doc block: with Badge, Tag, List Item, Divider and the theme in the file, _Doc-block is listed, and isSetUp is unchanged (${JSON.stringify({ setUp: ready?.setUp, list: ready?.setupIncomplete })})`);
-  // #5826: with usage panels set to None, no part of the file needs `_Doc-block`, so it is not listed; back to All, it is.
+  // #5826: with usage and specs set to None, no part of the file needs `_Doc-block`, so it is not listed; back to All, it is.
   // (mutation: `docBlockKept` answering true → `setup incomplete/none kept`)
-  await send({ type: 'doc-settings-save', settings: { panels: false, usage: { choice: 'none', list: [] }, cover: null, styleGuide: null } }, ['doc-settings']);
+  await send({ type: 'doc-settings-save', settings: { panels: false, usage: { choice: 'none', list: [] }, cover: null, styleGuide: null, specs: { choice: 'none', list: [] } } }, ['doc-settings']);
   const noneKept = await fileRead();
   ok(noneKept?.setUp === true && !('setupIncomplete' in noneKept), `setup incomplete/none kept: with no usage panel and no spec kept, _Doc-block is not listed (${JSON.stringify(noneKept?.setupIncomplete)})`);
-  await send({ type: 'doc-settings-save', settings: { panels: true, usage: { choice: 'all', list: [] }, cover: null, styleGuide: null } }, ['doc-settings']);
+  await send({ type: 'doc-settings-save', settings: { panels: true, usage: { choice: 'all', list: [] }, cover: null, styleGuide: null, specs: { choice: 'all', list: [] } } }, ['doc-settings']);
   // Two of setup's pieces deleted: each is listed by name, and the file still counts as set up (P8).
   const fc = pages.find((p) => p.name === '↳ File Components');
   for (const name of ['_Label', '_inverse-backdrop']) { const n = fc?.children.find((c) => c.name === name); if (n) detach(n); }
@@ -616,8 +442,8 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
 /* ── 6b. a build draws the panel of a set with no furniture (#4953) ───────────────────────────────────────────────── */
 // Popover, Menu and Page nav are each a set of one member that leads its family, with no canvas furniture, and `buildOne`
 // drew a panel only beside the furniture it drew: each built ✓ with no panel, listed as missing until the next Update
-// file. Popover comes first, in a file with no `_Doc-block`: its build makes the template, then draws its panel. The
-// defs, and the one panel each beside its set, are literals typed here. The census, a second build and a deleted set are
+// file. Popover comes first, in a file with no other set for its sheets. The
+// defs, and the one drawing each under its set, are literals typed here. The census, a second build and a deleted set are
 // in `test-build-completed.ts` (`#4953 …`): this host's search finds no panel frame.
 // MUTATION: the build drawing a panel only beside furniture again (`beside` = `drawn`, `main.ts`) → `#4953 built: …` for
 // each set.
@@ -630,13 +456,13 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   const beside = (def: string): boolean => {
     const set = setOf(def), ps = panelsOf(def);
     return !!set && ps.length === 1 && readPanelTag(ps[0] as unknown as PNode)?.set === set.id && ps[0].parent === set.parent
-      && Number(ps[0].x) === Number(set.x) + Number(set.width) + 40 && Number(ps[0].y) === Number(set.y);
+      && Number(ps[0].x) === Number(set.x) && Number(ps[0].y) === Number(set.y) + Number(set.height) + 160;
   };
   for (const id of ['popover', 'menu', 'page-nav']) {
-    const r = await build(id, true);
+    const r = await build(id);
     const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
     ok(r?.completed === true && r?.ok === true && beside(id) && !lines.some((l) => l.startsWith('No usage sheet')),
-      `#4953 built: ${id}'s build draws its one usage panel, 40 right of its set and top in line (${said(r)}; ${panelsOf(id).length} panels)`);
+      `#4953 built: ${id}'s build draws its usage once, 160 under its set and left in line (${said(r)}; ${panelsOf(id).length} panels)`);
   }
 }
 
@@ -659,7 +485,7 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   freshFile();
   await setUp('#4928');
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
-  // Badge first, so its build makes `_Doc-block`. Then every set Popover and Menu nest, each in its own build, before
+  // Every set Popover and Menu nest, each in its own build, before
   // them: the Mac's file had them all long before this run. Built as Popover's and Menu's own "Also built", a nested set
   // gains its properties in the same run its parent's instances are made, and this host (`propsListedNextTurn`, #4900)
   // lists them on those instances only once the thread has been handed back. Whether it has, inside one build, rests on
@@ -672,7 +498,7 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   for (const id of ['badge', 'spinner', 'button', 'flush-icon-button', 'button-group', 'menu-item', 'popover', 'menu', 'veil']) {
     if (id === 'popover') await panelsSet(false);
     if (id === 'veil') await panelsSet(true);
-    const r = await build(id, true);
+    const r = await build(id);
     ok(r?.completed === true && r?.ok === true, `#4928 fixture: ${id} built, clean (${said(r)})`);
   }
   const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
@@ -710,15 +536,15 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
 }
 
 /* ── 8. a panel whose new draw can't land stays (#5898) ───────────────────────────────────────────────────────────── */
-// Badge's panel, drawn from an older plan, redrawn three ways through Update file: with a designer's note over it, with
+// Badge's panel, drawn from an older plan, redrawn three ways through Update file: with a designer's note on it, with
 // Figma refusing a frame partway, and with nothing in the way. Expected values are literals.
-// MUTATIONS: the earlier panels removed before the draw again → `#5898 blocked: …` and `#5898 refused: …`; the earlier ones
-// left out of what the overlap check ignores → `#5898 clear: …`; the clean-up of a refused draw dropped → `#5898 refused, nothing left`.
+// MUTATIONS: the earlier panels removed before the draw again → `#5898 refused: …`; what already lay on them read as in their way
+// (`sheetSpot`'s `was`) → `#5898 note: …`; the clean-up of a refused draw dropped → `#5898 refused, nothing left`.
 {
   freshFile();
   await setUp('#5898');
   await send({ type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, ['doc-settings']);
-  const b = await build('badge', true);
+  const b = await build('badge');
   const below = (n: { children?: unknown }): Node[] => ((n.children as Node[] | undefined) ?? []).flatMap((c) => [c, ...below(c)]);
   for (const pg of pages) Object.assign(pg, { findAllWithCriteria(c: { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) {
     return below(pg).filter((n) => (!c.types || c.types.includes(String(n.type)))
@@ -728,7 +554,7 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   for (const pg of pages) { const data = new Map<string, string>(); Object.assign(pg, { getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}/${k}`, v); } }); }
   const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === 'badge') as any;
   const mine = (): any[] => set.parent.children.filter((n: any) => { const t = readPanelTag(n as PNode); return t?.state === 'live' && t.def === 'badge'; });
-  const old = mine()[0];
+  const first = mine()[0];
   ok(b?.completed === true && mine().length === 1, `#5898 fixture: Badge is built with its panel (${said(b)})`);
   // The Cover page is left out: each run redraws "About this library" there.
   const ids = (): string => pages.filter((p) => p.name !== 'Cover').flatMap((p) => p.children.map((n) => String(n.id))).sort().join();
@@ -737,20 +563,13 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
     const c = await send({ type: 'update-check-request', defs: ['badge'] }, ['update-check']);
     return send({ type: 'update-sets', defs: ['badge'], previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']);
   };
-  const note = shim.createFrame() as any; note.name = 'Review note'; note.resize(200, 80); set.parent.appendChild(note); note.x = old.x; note.y = old.y;
-  const u1 = await update();
-  ok(mine().length === 1 && mine()[0] === old && set.parent.children.includes(note), `#5898 blocked: with a note over it, the panel stays (${mine().length} live, the same one: ${mine()[0] === old})`);
-  ok((u1?.lines ?? []).some((l: string) => l.includes('The usage sheet for badge stays as it was: "Review note" sits right of the set, where the sheet goes. Move it, then build again or run Update file')), `#5898 blocked, said: the run says the panel stays and what to move (${JSON.stringify(u1?.lines)})`);
-  // The panel is behind, so the file goes on listing the set, on a run that finds the note still there too.
-  // Mutations (`main.ts`): `owed` always false → `#5898 blocked, listed` and `#5898 refused, listed`; `panelBeside`'s
-  // record dropped → `#5898 built, listed`.
   const dueNow = async (): Promise<string> => JSON.stringify((await fileRead())?.due?.badge);
-  const d1 = await dueNow();
-  const c1 = await send({ type: 'update-check-request', defs: ['badge'] }, ['update-check']);
-  await send({ type: 'update-sets', defs: ['badge'], previewHash: c1?.previewHash, handEdits: 'keep' }, ['component-update-result']);
-  const d2 = await dueNow();
-  ok(d1 === '{"state":"due","reason":"panel"}' && d2 === d1 && mine()[0] === old, `#5898 blocked, listed: the set stays listed for its panel, after the run and after another with the note still there (${d1}, ${d2})`);
-  note.remove();
+  // Under a designer's note, the sheets are drawn again where they were, and the note stays on them (#4488, Q4488.3 A).
+  const note = shim.createFrame() as any; note.name = 'Review note'; note.resize(200, 80); set.parent.appendChild(note); note.x = first.x; note.y = first.y;
+  await update();
+  ok(mine().length === 1 && mine()[0] !== first && mine()[0].x === first.x && mine()[0].y === first.y && note.x === first.x && note.y === first.y && await dueNow() === '{"state":"current"}',
+    `#5898 note: with a note on them, the sheets are drawn again under it, and neither moves (${mine().length} live, ${mine()[0].x},${mine()[0].y})`);
+  const old = mine()[0];
   const before = ids();
   // Refused from the first frame made after the panel's own, so a half-drawn "Badge usage" is on the open page.
   refuse = { get createFrame() { return onPages().some((n) => n.name === old.name && !readPanelTag(n as unknown as PNode)) ? 'always' as const : undefined; } };
@@ -764,12 +583,13 @@ const heldTo = (at: string, file: Parameters<typeof writtenBy>[1], def: string, 
   ok(mine().length === 1 && mine()[0] !== old && !set.parent.children.includes(old) && mine()[0].x === old.x && mine()[0].y === old.y, `#5898 clear: with nothing in the way, the new panel takes the old one's place (${mine().length} live; ${said(u3)})`);
   const d4 = await dueNow();
   ok(d4 === '{"state":"current"}', `#5898 clear, listed: once drawn, the set reads up to date (${d4})`);
-  // Build draws the panel too, and records the set before it does.
+  // Build draws the sheets too, and records the set before it does.
   const again = mine()[0];
-  set.parent.appendChild(note); note.x = again.x; note.y = again.y;
-  const b2 = await build('badge', true);
+  refuse = { get createFrame() { return onPages().some((n) => n.name === again.name && !readPanelTag(n as unknown as PNode)) ? 'always' as const : undefined; } };
+  const b2 = await build('badge');
+  refuse = undefined;
   const d5 = await dueNow();
-  ok(mine()[0] === again && d5 === '{"state":"due","reason":"panel"}', `#5898 built, listed: Badge built again with a note over its panel keeps the panel, and is listed (${d5}; ${said(b2)})`);
+  ok(mine()[0] === again && d5 === '{"state":"due","reason":"panel"}', `#5898 built, listed: Badge built again with its sheets refused keeps the ones it had, and is listed (${d5}; ${said(b2)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

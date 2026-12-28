@@ -70,9 +70,7 @@ export type AgentActions = {
    *  refusal's `data.conflicts[].key`; without them, an apply that collides is refused. */
   /** `modesWere` (#5828): the panel's own, never an agent's. */
   applyTheme(input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void>;
-  /** `options.docBlock`: Update file's sets step (#3308 Q3308.3 A) and the agent's build (#3467 Q1 A) both pass it, so a
-   *  first build on a themed file builds `_Doc-block` first, as the panel's first run does. */
-  buildComponents(def: string | undefined, sink: ActionSink, options?: { readonly docBlock?: boolean }): Promise<void>;
+  buildComponents(def: string | undefined, sink: ActionSink): Promise<void>;
   fileSetup(sink: ActionSink): Promise<void>;
   styleGuide(options: StyleGuideOptions, sink: ActionSink): Promise<void>;
   /** `previewHash`: `null` for a preview, the preview's hash for a confirm (#3697 R6), as `updateComponents` takes it. */
@@ -101,7 +99,7 @@ export type AgentActions = {
    *  the ones due. */
   drawSpecs(def: string | undefined, scope: 'file' | 'due', sink: ActionSink): Promise<void>;
   /** #3137 Q3137.7 A: Clean up's usage panels: a count (`confirm` false), or the removal of the unedited ones. */
-  panelsClean(confirm: boolean, hold: readonly string[], of: 'specs' | 'tables' | 'cover' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void>;
+  panelsClean(confirm: boolean, hold: readonly string[], of: 'specs' | 'tables' | 'earlier' | 'cover' | undefined, previewHash: string | null | undefined, sink: ActionSink, /** #4488: the drawings in Earlier docs to remove, the ones ticked. */ take?: readonly string[]): Promise<void>;
   /** #3394: color overrides, previewed (`previewHash` null) or written through `applyTheme`, this table's own entry. */
   setOverride(changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void>;
   /** #5329 (Q5316.1 A): every node write, as ONE operation, "Layer edits". `run` is the command's own write through the
@@ -257,8 +255,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
   'panels-add': (_c, a, sink) => a.panelsAdd(sink),
   'docs-select': (c, a, sink) => a.docsSelect((c as Extract<ValidCommand, { cmd: 'docs-select' }>).args, sink),
   'style-guide-select': (c, a, sink) => a.styleGuideSelect((c as Extract<ValidCommand, { cmd: 'style-guide-select' }>).args, sink),
-  // #3467 Q1 A: the same `docBlock` ask as Update file's sets step (`apps/studio/src/main.ts`), through the same handler.
-  'build-components': (c, a, sink) => a.buildComponents((c as Extract<ValidCommand, { cmd: 'build-components' }>).args.def, sink, { docBlock: true }),
+  'build-components': (c, a, sink) => a.buildComponents((c as Extract<ValidCommand, { cmd: 'build-components' }>).args.def, sink),
   'file-setup': (_c, a, sink) => a.fileSetup(sink),
   'style-guide': (c, a, sink) => a.styleGuide((c as Extract<ValidCommand, { cmd: 'style-guide' }>).args, sink),
   prune: (c, a, sink) => {

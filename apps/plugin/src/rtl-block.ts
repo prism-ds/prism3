@@ -7,6 +7,7 @@ import { SET_GAP, pageBox } from './write-components';
 import { setNameOf, sourceIdOf } from './build-deps';
 import { isRtlName, isRtlNode, prism3Built, readTag, RTL_HEADER, rtlMoves, type XNode } from './canvas-furniture';
 import { ensureHeaderOver, HEADER_GAP, headerFor, headerSize, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
+import { isSheetNode, settleSheets } from './sheet-place';
 
 /** The header's words (owner decision Q-RC9 A, 2026-12-24). */
 export const RTL_HEADER_COPY = { title: 'Right to left', description: 'For Arabic and other right-to-left pages.', primary: RTL_HEADER };
@@ -14,16 +15,18 @@ export const RTL_HEADER_COPY = { title: 'Right to left', description: 'For Arabi
 /** The header over a set a build landed, as `headerFor` finds it, or the block's own for a right-to-left set. The block's
  *  is called once the run's builds are done, so it seats the run's new sets first, with the header's room over them. */
 export const headerOver = (defId: string, pageName: string, defs: Parameters<typeof headerFor>[2], stood?: Stood): ReturnType<typeof headerFor> => {
-  if (!isRtlName(defId)) return headerFor(defId, pageName, defs, (n) => isRtlNode(n as XNode));
-  return {
-    key: `${pageName}\u0000${RTL_HEADER}`,
-    label: async (api: PageHeaderApi, page: HeaderPage): Promise<PageHeaderOutcome> => {
-      // CAUGHT: the sets are built, and one not moved sits where the build put it, clear of the rest.
-      if (stood) try { seatRtl(page, stood, headerSize(api)); } catch { /* left where the build put it */ }
-      return ensureHeaderOver(api, page, RTL_HEADER, RTL_HEADER_COPY, () => (page.children as readonly HNode[]).filter((n) => isRtlNode(n as XNode)));
-    },
-  };
+  const own = isRtlName(defId) ? blockHeader(pageName, stood) : headerFor(defId, pageName, defs, (n) => isRtlNode(n as XNode));
+  // CAUGHT: a sheet left where it stands is moved by the next update.
+  return own && { key: own.key, label: async (api, page): Promise<PageHeaderOutcome> => { const o = await own.label(api, page); try { settleSheets(page); } catch { /* the next update moves them */ } return o; } };
 };
+const blockHeader = (pageName: string, stood?: Stood): NonNullable<ReturnType<typeof headerFor>> => ({
+  key: `${pageName}\u0000${RTL_HEADER}`,
+  label: async (api: PageHeaderApi, page: HeaderPage): Promise<PageHeaderOutcome> => {
+    // CAUGHT: the sets are built, and one not moved sits where the build put it, clear of the rest.
+    if (stood) try { seatRtl(page, stood, headerSize(api)); } catch { /* left where the build put it */ }
+    return ensureHeaderOver(api, page, RTL_HEADER, RTL_HEADER_COPY, () => (page.children as readonly HNode[]).filter((n) => isRtlNode(n as XNode)));
+  },
+});
 
 /** `main.ts` calls this for what a def built as components of their own. A mirrored icon is seated with the block
  *  (`seatRtl`), and a left-to-right one is already clear of it, so there is nothing to do here. */
@@ -52,8 +55,8 @@ type Size = { width: number; height: number };
 
 /**
  * THE NEAREST SPOT FOR A GROUP OF `size` LEFT OF `edge`, `SET_GAP` clear of it and of every one of `obstacles`, never
- * higher than `beside`. `edge` is where the page's left-to-right sets start: a component's usage sheets and specs run
- * right of its set, and under it rightward (#6811), so none of them reaches left of it. `header`, the size of a header
+ * higher than `beside`. `edge` is where the page's left-to-right sets start: a component's usage sheets and specs
+ * run rightward under its set (#4488), so none of them reaches left of it. `header`, the size of a header
  * still to be drawn, is kept clear over the group and the block it joins (`block`). Spots are tried at the edges of what
  * is on the page. The nearest wins; among equals, under a block it joins, then level with `beside`. A spot past
  * everything on the left is always clear, so one is found.
@@ -130,7 +133,8 @@ export const seatRtl = (page: { readonly children: readonly unknown[] }, stood: 
 
 /**
  * MOVE DOWN WHAT AN UPDATE DREW OVER, `SET_GAP` clear of what it lay under, and past the rest of the block. Each set moves
- * with what was drawn for it, and the header with the set under it; one that nothing lies over stays (#6815). One a
+ * with what was drawn for it, and the header with the set under it; one that nothing lies over stays (#6815). Not for a
+ * sheet: those make way for the block, as they do for every set (`settleSheets`). One a
  * designer placed stays, and so does one over something in `stood` that hasn't moved or changed size since. Returns the
  * farthest any moved.
  */
@@ -138,7 +142,7 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, stood
   const all = page.children as readonly XNode[], block = all.filter(isRtlNode);
   const shown = all.filter((n) => n.visible !== false);
   const still = (n: XNode): boolean => { const was = stood?.over.get(n.id ?? ''), b = boxOf(n); return !!was && was.x === b.x && was.y === b.y && was.width === b.width && was.height === b.height; };
-  const rest = shown.filter((n) => !block.includes(n) && !still(n)).map(boxOf);
+  const rest = shown.filter((n) => !block.includes(n) && !isSheetNode(n) && !still(n)).map(boxOf);
   const sets = block.filter((n) => n.type === 'COMPONENT_SET' || n.type === 'COMPONENT').sort((a, b) => (a.y ?? 0) - (b.y ?? 0));
   const units = sets.map((set) => [set, ...block.filter((c) => c !== set && !sets.includes(c) && readTag(c)?.set === set.id)]);
   // The header, and anything whose set is gone, goes with the topmost set.
@@ -166,8 +170,7 @@ export const settleRtl = (page: { readonly children: readonly unknown[] }, stood
   return far;
 };
 
-/** AFTER AN UPDATE HAS DRAWN: a set that grew, or its new usage panel, can reach a right-to-left set. That one makes room,
- *  as the sets beside a panel do (#6414). Returns the names of the sets it moved. */
+/** AFTER AN UPDATE HAS DRAWN: a set that grew can reach a right-to-left set. That one makes room. Returns the names of the sets it moved. */
 export const settleRtlAfterUpdate = (page: { readonly children: readonly unknown[] }, stood?: Stood): string[] => {
   if (!rtlMoves(page.children)) return [];
   const sets = (page.children as readonly XNode[]).filter((n) => n.type === 'COMPONENT_SET' && isRtlNode(n));

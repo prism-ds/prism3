@@ -43,14 +43,15 @@ const ok = (cond: boolean, label: string, detail = ''): void => {
 };
 
 /** The text of every string and template literal in a TypeScript source, comments dropped. A small lexer, not a parser:
- *  it tracks line and block comments, the three quote kinds and `${…}` nesting inside templates. A `/` that starts a
- *  regex literal is read as code, which only matters if a regex holds a quote; the scanned trees' do not unbalance it
- *  (a literal that ran on would join two strings, and the representation counts below would still hold). */
+ *  it tracks line and block comments, the three quote kinds and `${…}` nesting inside templates. A regex
+ *  literal is stepped over, since one that holds a quote would be read as the start of a string: a `/` starts one where a
+ *  value can't have just ended. */
 export const literals = (src: string): string[] => {
   const out: string[] = [];
   const stack: number[] = []; // brace depth at each open `${`, so the matching `}` resumes the template
   let depth = 0;
   let i = 0;
+  let inClass = false; // in a regex's `[…]`, where a `/` doesn't end it
   const readQuoted = (q: string): void => {
     let s = '';
     i++;
@@ -73,6 +74,11 @@ export const literals = (src: string): string[] => {
     const c = src[i];
     if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
     if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 2; continue; }
+    if (c === '/' && /(^|[(,=:[!&|?{};+]|=>|\breturn|\btypeof)$/.test(src.slice(Math.max(0, i - 40), i).trimEnd())) {
+      for (i++; i < src.length && src[i] !== '\n' && (src[i] !== '/' || inClass); i++) { if (src[i] === '\\') i++; else if (src[i] === '[') inClass = true; else if (src[i] === ']') inClass = false; }
+      inClass = false; i++;
+      continue;
+    }
     if (c === '"' || c === "'") { readQuoted(c); continue; }
     if (c === '`') { i++; readTemplate(); continue; }
     if (c === '{') { depth++; i++; continue; }
@@ -131,8 +137,8 @@ for (const [, n] of RETIRED) {
 }
 
 // The lexer itself, on a known input: a comment is dropped, a template's pieces and a nested literal are read.
-const probe = literals("// 'Prune stale'\nconst a = `x ${f('Clean up')} y`; /* \"Update components\" */ const b = \"ok\";");
-ok(JSON.stringify(probe) === JSON.stringify(['x ', 'Clean up', ' y', 'ok']), `#4184 the literal lexer drops comments and reads template pieces (${JSON.stringify(probe)})`);
+const probe = literals("// 'Prune stale'\nconst a = `x ${f('Clean up')} y`; /* \"Update components\" */ const c = s.replace(/[/`\"]`/g, ''), b = d / 2 / \"ok\";");
+ok(JSON.stringify(probe) === JSON.stringify(['x ', 'Clean up', ' y', '', 'ok']), `#4184 the literal lexer drops comments and regular expressions, and reads template pieces (${JSON.stringify(probe)})`);
 
 // CANONICAL: the tables that draw the names.
 ok(OP_TITLE.prune === 'Clean up', `#4184 the Activity row for removing stale items is "Clean up" (${OP_TITLE.prune})`);

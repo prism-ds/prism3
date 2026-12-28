@@ -62,9 +62,11 @@ import { FURNITURE_KEY, FURNITURE_NS, furnitureDue, furnitureDueCount, furniture
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { withDocBlock } from './doc-block';
 import { editsHeld, waitsOnEdits } from './item-edits';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, prism3Set, readPanelTag, type PanelApi, type PNode, type HasRtl, panelSpotBlockers } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, prism3Set, usageModes, type HasRtl, type PanelApi, type PNode } from './doc-panel';
+import { docPanelDue } from './usage-draw';
+import { planUsage } from './usage-plan';
+import { isSheetNode } from './sheet-place';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
 import { artworkSignature, BASELINE_KEY, BASELINE_V, KEEPS_SIZE, builtWith, faceMark, instSignature, nodeSignature, setInsides, UNLISTED_INSIDE, UNREAD, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, earlierLone, earlierLoneName, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, sizeMoved, upgradeRecord, withLateLinks, withRenamedMains, writeBaseline, writeUpgrade, type Baseline, type InnerWord, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -2246,9 +2248,9 @@ export type PageSet = { name: string; set: LiveSet; blocked: boolean; lead?: boo
  * wasn't asked about. Read from the page's top-level nodes as they sit (`respaceSets`), so the dry run lists the moves
  * the file shows now, and the apply, called again after its sets land, moves them by their new sizes.
  */
-export const pageSetMoves = (found: readonly PageSet[], snug: ReadonlySet<string> = new Set(), reach: PanelReach = 0): Map<string, { from: { x: number; y: number }; to: { x: number; y: number } }> => {
+export const pageSetMoves = (found: readonly PageSet[], snug: ReadonlySet<string> = new Set()): Map<string, { from: { x: number; y: number }; to: { x: number; y: number } }> => {
   const out = new Map<string, { from: { x: number; y: number }; to: { x: number; y: number } }>();
-  for (const { here, kids, boxes } of pageViews(found, reach)) {
+  for (const { here, kids, boxes } of pageViews(found)) {
     const ids = new Set(here.filter((f) => snug.has(f.name)).map((f) => String(kids.indexOf(f.set as never))));
     for (const m of respaceSets(boxes, ids)) {
       const f = here.find((x) => x.set === (kids[Number(m.id)] as LiveSet));
@@ -2265,33 +2267,19 @@ export const pageOldSets = (host: Parameters<typeof oldSetsOf>[0], targets: read
 
 /** The sets, by name, that sit at exactly `SET_GAP` from their left neighbor on their pages (`snugSets`, #2734), on the
  *  pages `pageSetMoves` would re-space. Read by the apply just before it redraws the furniture. */
-export const pageSnugSets = (found: readonly PageSet[], reach: PanelReach = 0): Set<string> => {
+export const pageSnugSets = (found: readonly PageSet[]): Set<string> => {
   const out = new Set<string>();
-  for (const { here, kids, boxes } of pageViews(found, reach)) {
+  for (const { here, kids, boxes } of pageViews(found)) {
     const ids = snugSets(boxes);
     for (const f of here) if (ids.has(String(kids.indexOf(f.set as never)))) out.add(f.name);
   }
   return out;
 };
 
-/** #6414 (owner decision A, 2026-12-24): THE OTHER SETS ON A PAGE WHERE A LEAD'S PANEL NEEDS ROOM. Each set Prism3 built
- *  beside one of `leads` that the run was not asked about, read for its place only: the page can then be laid out, and it
- *  moves along to make room. Nothing else about it is read or written. One whose updates are off holds the page still, as
- *  it does when the run names it (#2956). */
-export const pageRiders = (found: readonly PageSet[], leads: ReadonlySet<LiveSet>): PageSet[] => {
-  const read = new Set(found.map((f) => f.set));
-  const pages = new Set(found.filter((f) => leads.has(f.set)).map((f) => f.set.parent as { children?: readonly unknown[] } | null | undefined));
-  return [...pages].flatMap((p) => { try { return ((p?.children ?? []) as LiveSet[])
-    .filter((k) => (k as { type?: unknown }).type === 'COMPONENT_SET' && !read.has(k) && setBuiltByPrism3(k as never))
-    .map((set) => ({ name: String((set as { name?: unknown }).name ?? ''), set, blocked: !!readUpdatesOff(set), lead: false })); } catch { return []; } });
-};
-
 /** Each page that takes part in the re-spacing, with its top-level nodes read as `respaceSets` reads them. A page takes
- *  part only when every set Prism3 built on it is one this update reads and none is blocked. `reach` is how far a
- *  set's usage panel and spec column reach right of it (`docPanelReaches`, #846, #2830): 0 when the file cannot draw one,
- *  else each set's own, its panel as wide as its specimens need (#2970 Q1 A); a number reaches that far for every set.
- *  Only a set whose `lead` is not false reaches it: one panel per family, beside its lead's set (#2927). */
-const pageViews = (found: readonly PageSet[], reach: PanelReach = 0) => {
+ *  part only when every set Prism3 built on it is one this update reads and none is blocked. A page's sheets
+ *  are left out (#4488, Q4488.3 A): they sit under the sets and make way for them (`settleSheets`), so none of them spaces a set. */
+const pageViews = (found: readonly PageSet[]) => {
   const pages = new Map<unknown, typeof found[number][]>();
   for (const f of found) {
     const page = f.set.parent as { children?: readonly unknown[] } | null | undefined;
@@ -2301,7 +2289,7 @@ const pageViews = (found: readonly PageSet[], reach: PanelReach = 0) => {
   const views: { here: typeof found[number][]; kids: { id?: unknown; type?: unknown; name?: unknown; x?: unknown; y?: unknown; width?: unknown; height?: unknown; children?: readonly unknown[] }[]; boxes: RespaceBox[] }[] = [];
   // #6758: a page with something on it that can't be read is left as it stands, and the others are still spaced.
   for (const [page, here] of pages) try {
-    const kids = (page as { children: readonly unknown[] }).children as { id?: unknown; type?: unknown; name?: unknown; x?: unknown; y?: unknown; width?: unknown; height?: unknown; children?: readonly unknown[] }[];
+    const kids = ((page as { children: readonly unknown[] }).children as { id?: unknown; type?: unknown; name?: unknown; x?: unknown; y?: unknown; width?: unknown; height?: unknown; children?: readonly unknown[] }[]).filter((k) => !isSheetNode(k));
     const read = new Set(here.map((f) => f.set));
     const ours = kids.filter((k) => k.type === 'COMPONENT_SET' && setBuiltByPrism3(k));
     if (here.some((f) => f.blocked) || !ours.every((k) => read.has(k as LiveSet))) continue;
@@ -2312,30 +2300,9 @@ const pageViews = (found: readonly PageSet[], reach: PanelReach = 0) => {
       id: String(i), type: String(k.type ?? ''), x: Number(k.x ?? 0), y: Number(k.y ?? 0), width: Number(k.width ?? 0), height: Number(k.height ?? 0),
       header: (k.type === 'INSTANCE' || k.type === 'FRAME') && String(k.name ?? '').toLowerCase() === '_section-header',
       prism3: k.type === 'COMPONENT_SET' && setBuiltByPrism3(k),
-      // A live spec panel (#2830) is its set's furniture too: it moves with the set and never blocks it.
-      furniture: !!readTag(k as never) || isLivePanel(k as PNode) || isLiveSpecPanel(k),
-      of: at.get(readTag(k as never)?.set ?? readPanelTag(k as PNode)?.set ?? (isLiveSpecPanel(k) ? readSpecTag(k)?.set : undefined) ?? ''),
+      furniture: !!readTag(k as never),
+      of: at.get(readTag(k as never)?.set ?? ''),
     }));
-    // A SET'S USAGE PANEL IS PART OF ITS VISIBLE BOX (#846), as its labels are: a live panel is furniture of its set,
-    // so the next set is spaced from the panel's edge and the panel moves with its set (`respaceLive`). A Prism3 set
-    // with no live panel yet, in a file that can draw one, reaches as far as the panel will: that is the room the
-    // update makes for it. A panel kept aside after a hand edit is the designer's, and stays put like any other node.
-    // The spec column (#2830, Q2830.1 B) is reserved the same way: a lead set with no live spec panel reaches past where
-    // one goes, `SPEC_WIDTH` at the end of its reach, so drawing specs later never needs the row spaced again.
-    // A drawn panel narrower than its set now needs (a member widened since) is reserved at the width it will be drawn
-    // at, and the spec column past the wider of the two (#2970 Q1 A).
-    if (reach !== 0) {
-      const specs = new Set(boxes.filter((b) => b.of !== undefined && isLiveSpecPanel(kids[Number(b.id)])).map((b) => b.of));
-      const leads = new Set(here.filter((f) => f.lead !== false).map((f) => String(kids.indexOf(f.set as never))));
-      for (const b of boxes.filter((x) => x.prism3 && leads.has(x.id))) {
-        const r = typeof reach === 'number' ? reach : reach(kids[Number(b.id)]);
-        if (r <= 0) continue;
-        const live = boxes.find((x) => x.of === b.id && isLivePanel(kids[Number(x.id)] as PNode));
-        const w = r - PANEL_GAP - SPEC_GAP - SPEC_WIDTH;
-        if (!live || live.width < w) boxes.push({ id: `panel:${b.id}`, type: 'FRAME', x: b.x + b.width + PANEL_GAP, y: b.y, width: w, height: b.height, furniture: true, of: b.id });
-        if (!specs.has(b.id)) boxes.push({ id: `specs:${b.id}`, type: 'FRAME', x: b.x + b.width + PANEL_GAP + Math.max(w, live?.width ?? 0) + SPEC_GAP, y: b.y, width: SPEC_WIDTH, height: b.height, furniture: true, of: b.id });
-      }
-    }
     views.push({ here, kids, boxes });
   } catch { /* its sets stay where they are */ }
   return views;
@@ -2398,9 +2365,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   const out: UpdatePreview = { sets: [], missing: [], refused: [] };
   const found: { preview: SetPreview; set: LiveSet; lead: boolean; off?: true }[] = [];
   // The file's modes for the panels' Theming, read once, and only when a target has a panel to check.
-  let modesRead: ReturnType<typeof panelModes> | undefined;
-  const modes = () => (modesRead ??= panelModes(host as unknown as Pick<PanelApi, 'variables'>));
-  const blockedPanels: { preview: SetPreview; set: LiveSet; due: FurnitureDue; by: PNode[] }[] = [];
+  let modesRead: ReturnType<typeof usageModes> | undefined;
+  const modes = () => (modesRead ??= usageModes(host as unknown as Pick<PanelApi, 'variables'>));
   // Every set found first, so a set this update renames (#2759) counts as present for the sets that nest it. #3302: a
   // set's members are read below, a set at a time, so the check can say how far it has got.
   const viewed: { t: UpdateTarget; v: Spot }[] = [];
@@ -2520,16 +2486,11 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
     // the panel is read for every lead, and the labels only for a set that has them.
     if (!t.single && !preview.blockers.length && (hasFurniture(t.def) || t.doc)) {
       const due: FurnitureDue = hasFurniture(t.def) ? furnitureDue(host as unknown as Pick<FurnitureApi, 'root'>, v.set as unknown as XNode, furnitureLayout(t.plans), t.def) : { labels: 0, backdrops: 0, clear: 0 };
-      // THE USAGE PANEL (#846): due when missing, drawn from another plan, or not where the set puts it, unless its last
-      // draw was blocked by what still sits there. Then it is due only if this update moves every blocker (below).
+      // THE USAGE SHEETS (#846, #4488): due when missing, drawn from another plan, or out of their set's place.
       if (t.doc) {
-        const plan = planDocPanel(t.doc.def, { modes: (await modes()).modes, names: t.doc.names, rtl: t.doc.rtl });
-        const panels = docPanelDue(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, true), v.set as unknown as PNode, plan);
+        const plan = planUsage(t.doc.def, { modes: (await modes()).modes, names: t.doc.names, rtl: t.doc.rtl });
+        const panels = docPanelDue(host as unknown as Pick<PanelApi, 'root'>, v.set as unknown as PNode, plan);
         if (panels) due.panels = panels;
-        else {
-          const by = docPanelBlockers(host as unknown as Pick<PanelApi, 'root'>, v.set as unknown as PNode, plan);
-          if (by.length) blockedPanels.push({ preview, set: v.set, due, by });
-        }
       }
       if (furnitureDueCount(due)) preview.furniture = due;
     }
@@ -2577,9 +2538,9 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // behind is taken back, so nothing counts on it.
   for (const [i, { t, v }] of order.entries()) {
     const told = (preview: SetPreview | null): void => progress?.({ done: i + 1, total, next: order[i + 1]?.t.def ?? null, set: { def: t.def, preview } });
-    const was = [out.sets, found, blockedPanels].map((l) => l.length), sized = sizing.length;
+    const was = [out.sets, found].map((l) => l.length), sized = sizing.length;
     try { await checkOne(t, v, told); } catch (e) {
-      [out.sets, found, blockedPanels].forEach((l, k) => { l.length = was[k]; });
+      [out.sets, found].forEach((l, k) => { l.length = was[k]; });
       if (sizing.length > sized) sizing.shift();
       if (v.kind === 'found') for (const n of [...providedNames(t, v.name), ...renamedTo(t, v)]) { addedThisRun.delete(n); addedAfterTheme.delete(n); }
       out.refused.push({ def: t.def, reason: unreadWhy(e) });
@@ -2614,39 +2575,8 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }
   // #2542: the sets that move on their pages, read once every set has been.
   const asked: PageSet[] = [...found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead })), ...pageOldSets(host, targets, found.map((f) => f.set), ledger)];
-  // #6414: and the other sets on a page where a lead's panel is to be drawn and its place is taken. A panel redrawn where
-  // it sits needs no room, so then no set the run wasn't asked about is read or moved.
-  const crowd = new Map<LiveSet, readonly PNode[]>(blockedPanels.map((b) => [b.set, b.by] as const));
-  for (const f of found) if (f.preview.furniture?.panels) { const by = panelSpotBlockers(f.set as unknown as PNode); if (by.length) crowd.set(f.set, by); }
-  const reach = docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc)));
-  // Whether every node in the way of a lead's panel is, or belongs to, a set these moves take past it.
-  const clears = (set: LiveSet, by: readonly PNode[], sets: readonly PageSet[], moved: ReadonlyMap<string, unknown>): boolean => {
-    const kids = ((set.parent as { children?: readonly unknown[] } | null)?.children ?? []) as PNode[];
-    return by.every((n) => { const o = ownerSet(n, kids); return !!o && sets.some((x) => x.set === (o as unknown) && moved.has(x.name)); });
-  };
-  // They come along only for a panel that then gets drawn: with something in its way that won't move, a person's own
-  // layer among them, they stay (review of #6485).
-  const riders = (() => {
-    for (;;) {
-      const got = pageRiders(asked, new Set(crowd.keys())), all = [...asked, ...got], moved = pageSetMoves(all, undefined, reach);
-      const stuck = [...crowd].filter(([set, by]) => !clears(set, by, all, moved));
-      if (!stuck.length) return got;
-      for (const [set] of stuck) crowd.delete(set);
-    }
-  })();
-  if (riders.length) out.roomFor = found.filter((f) => crowd.has(f.set)).map((f) => f.preview.set);
-  const placed = [...asked, ...riders];
-  const moves = pageSetMoves(placed, undefined, reach);
+  const moves = pageSetMoves(asked);
   for (const f of found) { const m = moves.get(f.preview.set); if (m) f.preview.setMove = m; }
-  const rides = riders.flatMap((x) => { const m = moves.get(x.name); return m ? [{ set: x.name, ...m }] : []; });
-  if (rides.length) out.rides = rides;
-  // A BLOCKED PANEL THIS UPDATE CLEARS (#846): every node in its way is, or belongs to, a set this update moves, and the
-  // move spaces that set past the panel. Then it is due, and the apply draws it once the sets have moved.
-  for (const b of blockedPanels) {
-    if (!clears(b.set, b.by, placed, moves)) continue;
-    b.due.panels = 1;
-    b.preview.furniture = b.due;
-  }
   // THE PAGE ORDER (#2568): read once for the file, whichever sets the targets name, since the pages are the file's.
   const pages = host.root.children ? pagesOutOfOrder(host.root.children) : [];
   if (pages.length) out.pages = pages;

@@ -145,7 +145,7 @@ const setup = await send({ type: 'file-setup' }, ['file-setup-result']);
 ok(setup?.type === 'file-setup-result' && setup.ok === true, `setup: Set up file answers ok (${said(setup)})`);
 const theme = await send({ type: 'apply-theme', input: brand }, ['apply-result']);
 ok(theme?.type === 'apply-result', `theme: Theme answers with its result (${theme?.type ?? 'no answer'})`);
-const link = await send({ type: 'build-components', def: 'link', docBlock: true }, ['component-result']);
+const link = await send({ type: 'build-components', def: 'link' }, ['component-result']);
 ok(link?.type === 'component-result' && link.completed === true && link.ok === true, `build/link: answered by a component-result that completed, clean (${said(link)})`);
 
 // 2. Update file's read, against the file's own brand (no panel brand posted).

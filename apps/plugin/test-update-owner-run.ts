@@ -13,11 +13,10 @@
  *      the order Update file posts them (`queuedOf`). Each set is posted once, straight after the last answer, as the
  *      panel's build queue does (`runAfterResult`).
  *   3. Each answer is a `component-result` that COMPLETED. The owner's strip counted "Built 9 sets · 5 with problems",
- *      each problem the missing `_Doc-block`. Since #3467 (Q2 A) that is a note, not a problem: all nine are clean, and
- *      the five whose family draws a usage panel each carry the note, with the fix that works on the file as that build
- *      left it (Q5 A), held against literals.
+ *      each problem a usage panel the file couldn't draw yet. Usage sheets need only the page Set up file makes (#4488), so
+ *      all nine are clean, none with a note, and each family's sheets are drawn.
  *   4. Those answers, recorded as the panel records them, go through the panel's `runVerdict` and `stepDone`: the run
- *      moves on to the style guides, its sets step clean, and the run carries the latest note (`runCauses`, #3467).
+ *      moves on to the style guides, its sets step clean. A note a clean set carries is the run's too (`runCauses`, #3467).
  *
  * THE HOST is the shared component shim with its strict default (#3215: no opt-out, so the host and root methods
  * are fixed as Figma's are). The suite adds what a fresh file has that the shim lacks (its pages, the UI channel) as new
@@ -28,13 +27,13 @@
  * INDEPENDENCE (docs/34): what is read is what `main.ts` posted; the expected kinds, headlines and reasons are typed
  * here as literals. The queue is the panel's own functions over the plugin's defs, as the panel computes it.
  *
- * Mutations this fails by name: a missing `_Doc-block` turning the run `⚠` again (`withTemplateWarning`'s warn filter,
- * `canvas-furniture.ts`) → `sets/<id>: … clean` and `run/verdict`; `runCauses` skipping a clean set's note
+ * Mutations this fails by name: the usage sheets asking for a set the file lacks (`drawDocPanel`) → `run/usage`; `runCauses` skipping a clean set's note
  * (`build-queue.ts`) → `#3467 run/note`. Before #3467 this file also held `stepDone` ignoring `warn` and `runVerdict`'s
  * "⚠"; with every set clean it no longer can, and `test-update-file.ts` (`run/warn goes on`) and
  * `apps/studio/test-component-groups.ts` (`a run with problems says how many, marked a warning`) hold them.
  */
 import { makeShim } from './component-shim';
+import { readPanelTag } from './src/doc-panel';
 import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles } from '@prism3/engine/components';
 import type { BrandInput } from '@prism3/engine';
@@ -170,12 +169,8 @@ const order = queuedOf(catalog, { present: [] }, queue);
 ok(JSON.stringify(order) === JSON.stringify(['button', 'button-destructive', 'button-group', 'button-neutral', 'link', 'badge', 'checkbox-group', 'checkbox-row', 'icon']),
   `queue: the owner's ticks queue nine sets, in the order Update file posts them (${order.join(', ')})`);
 
-// 3. Each set, posted once, straight after the last answer. Every one completes, clean (#3467 Q2 A). Button, Link, Badge,
-//    Checkbox.Group and Checkbox.Row, the owner's five with problems, each say no usage panel was drawn, as a note with
-//    the fix for the file as its build left it: Badge is in the file from its own build on, so the later lines drop it.
-const NOTE_BEFORE_BADGE = 'No usage sheets drawn: this file has no _Doc-block component. Build badge, tag, list-item, divider, then run Set up file and build again';
-const NOTE_AFTER_BADGE = 'No usage sheets drawn: this file has no _Doc-block component. Build tag, list-item, divider, then run Set up file and build again';
-const NOTED: Record<string, string> = { button: NOTE_BEFORE_BADGE, link: NOTE_BEFORE_BADGE, badge: NOTE_AFTER_BADGE, 'checkbox-group': NOTE_AFTER_BADGE, 'checkbox-row': NOTE_AFTER_BADGE };
+// 3. Each set, posted once, straight after the last answer. Every one completes, clean (#3467 Q2 A). Set up file made the
+//    File Components page, so each family's usage sheets are drawn with its lead, with no other set built for them (#4488).
 // Posted in the run's order, as the panel posts them: `startRun` puts each set after the queued sets it nests (#3320).
 let run = startRun('selection', order, catalog);
 const answers: { id: string; r: any }[] = [];
@@ -184,16 +179,10 @@ for (const id of run.ids) {
   answers.push({ id, r });
   const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
   const causes: any[] = Array.isArray(r?.causes) ? r.causes : [];
-  const note = NOTED[id];
   ok(r?.type === 'component-result' && r.completed === true && r.ok === true && String(r.headline).startsWith('✓'),
     `sets/${id}: answered by a component-result that completed, clean (${said(r)})`);
-  // The line a set with a usage panel has: Set up file, the run's first step, cannot draw the _Doc-block template on a
-  // fresh file. A set with no panel family has none.
-  const wanted = note ? [note] : [];
-  ok(JSON.stringify(lines.filter((l) => l.startsWith('No usage'))) === JSON.stringify(wanted),
-    `sets/${id}: ${note ? `its note line is "${note}"` : 'no usage-panel line'} (${JSON.stringify(lines.filter((l) => l.startsWith('No usage') || l.startsWith('⚠')))})`);
-  ok(causes.every((c) => c.kind === 'note') && causes.length === (note ? 1 : 0),
-    `#3467 sets/${id}: ${note ? 'one cause, a note' : 'no cause'}, and no problem (${JSON.stringify(causes)})`);
+  ok(!lines.some((l) => l.startsWith('No usage') || l.startsWith('⚠')), `sets/${id}: no line about usage (${JSON.stringify(lines.filter((l) => l.startsWith('No usage') || l.startsWith('⚠')))})`);
+  ok(!causes.length, `#3467 sets/${id}: no cause, a note or a problem (${JSON.stringify(causes)})`);
 }
 // Checkbox.Row, posted before Checkbox.Group (which nests it), is built once: no member is found already present. The
 // owner's "built twice" (#3308 item 3) is #3320's fix.
@@ -207,9 +196,14 @@ for (const { id, r } of answers) run = record(run, { id, result: r?.ok ? 'ok' : 
 const verdict = runVerdict(run, catalog);
 ok(verdict.ok === true && verdict.headline === 'Built 9 sets',
   `run/verdict: the queue's verdict is clean, "Built 9 sets" (${JSON.stringify({ ok: verdict.ok, headline: verdict.headline })})`);
-// #3467: the run keeps the latest note, a clean set's, so Activity says it once with the file's current fix.
-ok(JSON.stringify(verdict.causes) === JSON.stringify([{ kind: 'note', subject: null, what: 'No usage sheets drawn: this file has no _Doc-block component.', reasons: ['Build tag, list-item, divider, then run Set up file and build again.'] }]),
-  `#3467 run/note: the run carries one note, the last build's (${JSON.stringify(verdict.causes)})`);
+const drawn = pages.flatMap((p) => p.children).map((n) => readPanelTag(n as never)).filter((t) => t?.state === 'live').map((t) => t!.def).sort();
+ok(JSON.stringify(drawn) === JSON.stringify(['badge', 'button', 'checkbox-row', 'field-label', 'field-message', 'focus-ring', 'link']), `run/usage: a first run draws the usage of each family it built, the parts' own included (${drawn.join(', ')})`);
+// #3467: a run keeps a clean set's note, so Activity says it once.
+const note = { kind: 'note' as const, subject: null, what: 'No usage sheets drawn: this file has no File Components page.', reasons: ['Run Set up file, then build again.'] };
+let again = startRun('selection', order, catalog);
+for (const { id } of answers) again = record(again, { id, result: 'ok', headline: '✓', causes: [note] });
+const noted = runVerdict(again, catalog);
+ok(noted.ok === true && JSON.stringify(noted.causes) === JSON.stringify([note]) && !verdict.causes?.length, `#3467 run/note: the run carries a clean set's note, and none here (${JSON.stringify([noted.causes, verdict.causes])})`);
 let u = startUpdate(['setup', 'sets', 'guides'], order);
 u = stepDone(u, setup?.ok === true, String(setup?.headline ?? ''));
 // Every set did what it was asked (each answer completed), so the sets step is a warning, not a failure.
