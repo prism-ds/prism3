@@ -58,7 +58,7 @@ import { ENGINE_VERSION } from '@prism3/engine';
 import { attach, brandType, byTail, layerKey, loadLooks, looksFor, stylesOf, wear, type BrandType, type Face, type Look, type Styles, type TypeApi, type Want } from './brand-type';
 import { REGULAR, SEMIBOLD, fontKey, solid, type FNode, type FileComponentsApi } from './file-components';
 import { fnv } from './style-guide';
-import { ABOUT_NAME, ABOUT_ONLY_CHECK, ABOUT_ONLY_DONE, coverPage as aboutCoverPage } from './about-frame';
+import { ABOUT_NAME, ABOUT_ONLY_CHECK, ABOUT_ONLY_DONE, coverPage as aboutCoverPage, plain } from './about-frame';
 import { restoreInput, type SharedDataPort } from './persist-figma';
 import { wholeDraw } from './doc-panel';
 
@@ -339,20 +339,69 @@ export const coverDue = async (
 /** #5414: whether the file holds a cover Prism3 drew, edited or not: what a Docs record from before the add is read by. */
 export const holdsCover = (root: CoverRoot): boolean => { const page = root.children ? coverPage(root) : null; return !!page && !!ownCover(page); };
 
-/** #4882 (Q-DX9 A): the cover Clean up may remove: the one Prism3 drew, still as drawn, with nothing put in its logo slot. A
- *  redraw leaves the slot alone, so a logo there is not an edit to it, but removing the frame would take the logo. An effect,
- *  a fade, a rounded corner or a turn keeps it too: a redraw leaves those on the layer, so the fingerprint doesn't read them.
- *  None while two frames carry the record, since one is somebody's copy. */
-export const removableCover = (root: CoverRoot): CNode | null => {
+/**
+ * WHAT CLEAN UP MAY REMOVE (#4882, Q-DX9 A): the cover Prism3 drew, only while EVERYTHING on it reads as Prism3 draws it.
+ * The fingerprint (`coverPrint`) answers what an Update must not redraw, so it leaves out what a redraw keeps or writes: the
+ * version's words, the logo slot, and what a redraw never touches (an effect, a lock, a link). A removal takes all of that,
+ * so it is read here field by field, against what Prism3 sets or what Figma gives a new layer. A value that can't be read,
+ * or a text style that can't be, keeps the cover. None while two frames carry the record, since one is somebody's copy. A
+ * cover in the first design reads as unlike this one and stays.
+ */
+export const removableCover = async (root: CoverRoot, api: { getStyleByIdAsync?(id: string): Promise<unknown> }): Promise<CNode | null> => {
   const page = root.children ? coverPage(root) : null, ours = (page?.children ?? []).filter((n) => recordOf(n));
-  if (ours.length !== 1 || isEdited(ours[0], recordOf(ours[0])!)) return null;
-  const filled = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
-  const used = (n: CNode): boolean => (isSlot(n) ? filled(n.children) || filled(n.fills) || filled(n.strokes) : (n.children ?? []).some(used));
-  const styled = (n: CNode): boolean => {
-    const s = n as { effects?: unknown; opacity?: number; cornerRadius?: unknown; rotation?: number };
-    return filled(s.effects) || (s.opacity ?? 1) !== 1 || (s.cornerRadius ?? 0) !== 0 || (n !== ours[0] && (s.rotation ?? 0) !== 0) || (n.children ?? []).some(styled);
+  if (ours.length !== 1) return null;
+  const frame = ours[0], record = recordOf(frame)!;
+  if (record.design !== COVER_DESIGN || isEdited(frame, record)) return null;
+  const parts = ['brand', 'subtitle', 'version', 'logo'].map((p) => (frame.children ?? []).filter((c) => partOf(c) === p));
+  if ((frame.children ?? []).length !== parts.length || parts.some((p) => p.length !== 1)) return null;
+  // The words Prism3 wrote there, and no others: the fingerprint leaves them out, since an Update writes them.
+  if (parts[2][0].characters !== coverVersion(record.engine)) return null;
+  if (!reads(frame, { ...LAYER_AS_DRAWN, clipsContent: true, layoutMode: 'NONE', guides: [], explicitVariableModes: {} }, BOUND_PAINT)) return null;
+  const slot = parts[3][0];
+  if (!reads(slot, { ...LAYER_AS_DRAWN, name: LOGO_NAME, visible: true, clipsContent: false, layoutMode: 'NONE', fills: [], strokes: [], children: [], explicitVariableModes: {},
+    x: COVER_WIDTH - EDGE_INSET - LOGO_WIDTH, y: EDGE_INSET, width: LOGO_WIDTH, height: LOGO_HEIGHT }, BOUND_PAINT)) return null;
+  for (const [i, part] of PART_ORDER.entries()) if (!(await textAsDrawn(parts[i][0], part, api))) return null;
+  return frame;
+};
+
+/** What every layer of a new cover reads: Figma's own for a new layer, since Prism3 sets none of these. */
+const LAYER_AS_DRAWN: Record<string, unknown> = {
+  opacity: 1, effects: [], effectStyleId: '', fillStyleId: '', strokeStyleId: '', gridStyleId: '', locked: false, exportSettings: [], isMask: false,
+  reactions: [], annotations: [], devStatus: null, rotation: 0, cornerRadius: 0, cornerSmoothing: 0, layoutPositioning: 'AUTO', layoutGrids: [],
+  dashPattern: [], constraints: { horizontal: 'MIN', vertical: 'MIN' }, minWidth: null, maxWidth: null, minHeight: null, maxHeight: null, targetAspectRatio: null,
+};
+/** The fields a layer may hold bound: its paints, and a text's face. Any other binding is somebody's. */
+const BOUND_PAINT: readonly string[] = ['fills', 'textRangeFills'];
+/** What a text style sets. In a style these are the style's; setting one by hand takes the style off, which the print reads. */
+const STYLE_SETS: readonly string[] = ['fontFamily', 'fontStyle', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textCase', 'paragraphSpacing', 'paragraphIndent', 'listSpacing', 'leadingTrim'];
+/** Whether each field of `want` reads so on `n`, and nothing but `bound` is bound. A field this layer doesn't have passes; one
+ *  Figma won't give does not. */
+const reads = (n: CNode, want: Record<string, unknown>, bound: readonly string[]): boolean => {
+  const at = n as unknown as Record<string, unknown>;
+  try {
+    return Object.entries(want).every(([k, v]) => { const got = at[k]; return got === undefined || (got === null && k === 'constraints') || plain(got) === plain(v); })
+      && ['blendMode'].every((k) => at[k] === undefined || at[k] === 'PASS_THROUGH' || at[k] === 'NORMAL')
+      && Object.keys((at.boundVariables ?? {}) as object).every((k) => bound.includes(k));
+  } catch { return false; }
+};
+/** One of the three texts: aligned, sized and set as `addText` and `place` leave it, with its style's own case and spacing. */
+const textAsDrawn = async (t: CNode, part: CoverPart, api: { getStyleByIdAsync?(id: string): Promise<unknown> }): Promise<boolean> => {
+  const id = styleId(t), spec = TEXT_PARTS[part];
+  let style: Record<string, unknown> | null = null;
+  if (id) try { style = (await api.getStyleByIdAsync?.(id) ?? null) as Record<string, unknown> | null; } catch { return false; }
+  if (id && !style) return false;
+  const type = style ? { textCase: style.textCase, letterSpacing: style.letterSpacing, lineHeight: style.lineHeight }
+    : { textCase: 'ORIGINAL', letterSpacing: percent(spec.tracking), lineHeight: percent(spec.leading),
+      paragraphSpacing: 0, paragraphIndent: 0, listSpacing: 0, leadingTrim: 'NONE', hangingPunctuation: false, hangingList: false };
+  const listed = (): boolean => {
+    try { return ((t as { getStyledTextSegments?(f: string[]): { listOptions?: { type?: unknown }; indentation?: unknown }[] }).getStyledTextSegments?.(['listOptions', 'indentation']) ?? []).some((s) => (s.listOptions?.type ?? 'NONE') !== 'NONE' || !!s.indentation); }
+    catch { return true; }
   };
-  return used(ours[0]) || styled(ours[0]) ? null : ours[0];
+  return !listed() && reads(t, {
+    ...LAYER_AS_DRAWN, ...type, textDecoration: 'NONE', textAlignHorizontal: part === 'version' ? 'LEFT' : 'CENTER', textAlignVertical: 'TOP',
+    textAutoResize: part === 'version' ? 'WIDTH_AND_HEIGHT' : 'HEIGHT', textTruncation: 'DISABLED', maxLines: null, hyperlink: null,
+    ...(part === 'version' ? {} : { width: COVER_WIDTH - 2 * TEXT_INSET }),
+  }, [...BOUND_PAINT, ...(style ? STYLE_SETS : ['fontFamily', 'fontStyle'])]);
 };
 
 /** #4882: the cover's own layer, when somebody edited it. */

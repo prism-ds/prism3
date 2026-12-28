@@ -831,6 +831,14 @@ console.log('\nClean up offers a cover set to None (#4882)');
   let st = await read(page);
   ok(canon(sentOf(st, 'panels-clean').filter((m) => m.of === 'cover')) === canon([{ type: 'panels-clean', confirm: false, of: 'cover' }]) && !sentOf(st, 'panels-clean').some((m) => m.confirm), `Q-DX9 clean: asked: opening Clean up asks for the cover once, and removes nothing (${JSON.stringify(sentOf(st, 'panels-clean'))})`);
   ok(canon(await list()) === canon({ name: 'Cover', line: 'Cover · set to None in Docs', word: 'Set to None', ticked: 'false', remove: true }), `Q-DX9 clean: unticked: the cover is listed, and Remove waits for a tick (${JSON.stringify(await list())})`);
+  // The master stands for the rows with no reason to start unticked, so it never ticks the cover (mutation: `plain` taking
+  // the unticked row → `Q-DX9 clean: master`).
+  await post(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 1, removable: 1, removed: 0, kept: 0, sets: [{ set: '7:1', name: 'Badge', n: 1 }] });
+  await until(page, 'a usage row beside the cover', () => !!document.querySelector('[data-p3="clean-group-panels"]'));
+  const master = async () => { await hooks.click(page.locator('[data-p3="clean-master"]')); await settle(page); return [(await list()).ticked, await page.locator('[data-p3="clean-group-panels"] [data-p3="clean-pick"]').getAttribute('aria-checked')]; };
+  const offAll = await master(), onAll = await master();
+  ok(canon([offAll, onAll]) === canon([['false', 'false'], ['false', 'true']]), `Q-DX9 clean: master: it unticks and ticks the other rows, never the cover (${JSON.stringify([offAll, onAll])})`);
+  await master();
   await hooks.click(page.locator('[data-p3="clean-group-cover"] [data-p3="clean-pick"]'));
   ok((await list()).ticked === 'true' && (await list()).remove === false, `Q-DX9 clean: ticked, Remove takes it (${JSON.stringify(await list())})`);
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));

@@ -2554,11 +2554,13 @@ const docsState = async (seq: number, edits: boolean): Promise<void> => {
     // The theme's variables and styles, across turns: a newer request or a write ends the read where it is.
     const cat = await readStyleGuideCatalog(read, () => { if (over()) throw OVER; });
     if (over()) return busy();
+    const stays = !docs.cover && holdsCover(root) && !(await removableCover(root, figma));
+    if (over()) return busy();
     const rows: DocsState = {
       guides: guidesRow(cat, guidesNow()),
       usage: waits.length ? { ...usageNow, waits } : usageNow,
       specs: specsDocsRow(docs.specs ?? NONE_KEPT, specs),
-      cover: coverRow(!!docs.cover, cover, setUp, !docs.cover && holdsCover(root) && !removableCover(root)),
+      cover: coverRow(!!docs.cover, cover, setUp, stays),
     };
     const outputs = ['guides', 'usage', 'specs', 'cover'] as const;
     const state = Object.fromEntries(outputs.map((o) => { const failed = docsFailed.of(o, rows[o]); return [o, failed.length ? { ...rows[o], failed } : rows[o]]; })) as unknown as DocsState;
@@ -3790,12 +3792,12 @@ const coverClean = async (confirm: boolean, sink: ActionSink): Promise<void> => 
     legacyHasCover = holdsCover(root);
     const off = (): boolean => docSettingsNow().cover === false;
     if (confirm && !off()) throw new Error('this file keeps a cover. Set Docs › Cover to None first');
-    if (confirm && removableCover(root)) {
+    if (confirm && await removableCover(root, figma)) {
       await saveVersion(figma, { run: 'panels', specs: false, cover: true });
-      const frame = removableCover(root);
+      const frame = await removableCover(root, figma);
       if (frame) { frame.remove?.(); removed = 1; }
     }
-    const drawn = holdsCover(root) ? 1 : 0, left = off() ? removableCover(root) : null;
+    const drawn = holdsCover(root) ? 1 : 0, left = off() ? await removableCover(root, figma) : null;
     sink.post({ type: 'panels-clean-result', of, ok: true, applied: confirm, drawn, removable: left ? 1 : 0, removed, kept: confirm ? drawn : 0, sets: left ? [{ set: String((left as { id?: unknown }).id ?? ''), name: 'Cover', n: 1 }] : [] });
   } catch (e) {
     sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed, kept: 0, error: (e as Error)?.message ?? String(e) });
