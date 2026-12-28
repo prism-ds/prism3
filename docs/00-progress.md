@@ -10,6 +10,442 @@
 
 ---
 
+## (2026-12-28) — A Docs run says what it draws, and why it failed (#4882 PR 6, #6801)
+
+**What changed.** Docs' Update file reads the file behind a short list of what it will draw, each row of the run says what it is doing, the result says what was drawn, one press saves one version, and a run that failed or was stopped says why on the row (Q-DX7 A).
+
+**Root causes (#6801).**
+- The Queue was drawn while Docs' run waited for its check, so a component due for its usage sheet alone read as a component about to be updated.
+- Usage sheets are drawn after the update's own pass, in `settle`, which reported nothing. The panel heard `finish`, then silence.
+- "33 sets updated" was the update's count of sets written to, which a drawn sheet is part of. The host now says when sheets were all it wrote (`usage`).
+- Each part of a run saved a version before its first write. A press is one undo step (#6722), so the step keeps the version too (`undo-step.ts`, `kept`), and whatever ends the step saves again.
+
+**Deliberate.** The waiting list has nothing to tick, so "press a control while it waits and the run is left to you" now applies only to the list a run that couldn't start leaves behind. The arms that pressed controls during the check moved there.
+
+**Trap.** A `draw` reading is kept apart from the update's own reading (`StripRun.drawing`), so the count a stopped run reports is unchanged by it.
+
+---
+
+## (2026-12-28) — Switch row can be right to left (#6818)
+
+**What changed.** A brand can list `switch-row` in `rtlComponents`. It gets `rtl/switch-row`, 4 variants, and a hidden
+`_rtl/switch-control`, 16 variants, so thirteen components and their parts come to 421 variants, from 0.242.0.
+
+**The row mirrored already; its switch did not.** `rtlSets` points a nested name at a right-to-left set only for a listed
+component or one of `RTL_PARTS`. Listing the row alone would have traded the label and the switch and left the thumb on the
+left-to-right sides. Switch control is now one of the parts. Checkbox control and Radio control stay as they are, since they
+look the same from either side.
+
+**Parts are cut to the right-to-left states too.** Before, a hidden part was built whole; Field label and Field message have
+no other state, so they are unchanged. Switch control would have come with hover, pressed and focus, which the row's set
+doesn't offer elsewhere.
+
+**No executor change,** so no executor revision. The thumb's side is its track's alignment, which the mirror already swaps.
+
+![Switch row beside its right-to-left set, and the hidden control, light and dark](../../assets/6818-switch-row-rtl.png)
+
+Drawn in Chromium from what the plugin builds in the stand-in host, with Prism3's colors. The text is in a system font, not
+the brand's.
+
+---
+
+## (2026-12-28) — Style guides gain an Overview sheet (#4488, PR 8)
+
+The brand at a glance, first among the style guides, as approved on #4488 (Q4488.1 C).
+
+- **It is seven more tables, not a new kind of drawing.** Their rows are borrowed from the tables already planned, so choosing, stopping, kept notes, due rows and Clean up came with the sheet writer. Only three shapes are new: a color ramp, the In use card and a motion bar.
+- **Component instances needed their own reading, and the first one was wrong.** It read an instance as its name, variant and words, and dropped the size of everything around it, so a person's red fill, note or resize read as unchanged and Clean up could have removed their work (review of #6813). The rule that holds is a comparison: each layer of the instance against the component's own layer, keeping what differs. The in-memory file hid two cases, because its swap leaves the old layers in place where Figma rebuilds them.
+- **A new first sheet found two faults in the row layout.** Drawn below the page, it took the row down with it; and a sheet a person had dragged away still held its place, so its neighbor landed on it.
+- **The width is the brief's, not the other sheets'.** The drawing is 2200 with a side column, which #3928 took off the other sheets two days later. Built as the brief says, and asked on the PR.
+- **Tests draw stand-in sets** (`standInComponents` in `docs-shim.ts`): the real executor needs a richer host. The real components in the card have not been seen in Figma.
+
+---
+
+## (2026-12-28) — The two usage sheets, planned and drawn, with nothing drawing them yet (#4488, PR 6 part 1)
+
+A component's usage as Overview and Guidance: `usage-plan.ts` says what is on each, `usage-sheet.ts` draws them from the shared Docs parts. No command calls it, so a file sees nothing and `main.js` doesn't carry it. Part 2 switches Update file over and removes the panel.
+
+- **One frame holds both sheets,** with no fill. It will carry the tag the panel has, so the census, Clean up, the hand-edit check and the moves keep asking one layer.
+- **Examples are placed, not swapped in.** The panel swapped a variant into its block, which is where #4900 came from. It is also why the sheets take a third fewer layers: a block brought every row it hid.
+- **The numbered markers moved to `part-markers.ts`,** as they were, so the panel and the sheets draw one number in one look. `PANEL_FORMAT` is unchanged, and no drawn panel reads as due.
+- **Trap: `drawMarkers` grows the padding of whatever is passed as the stage.** On a sheet that is a frame around each example and not the stage, or a caption would sit in the gutter.
+- **`plan-set.ts` is a fixture.** It writes the engine's plans as layers, nested components included. It is no check of the executor.
+- **Every word and chip of the panel is compared, for all 77 components.** The first test passed over the chips, and three rows' States and twelve components' values were on neither sheet. A property the set doesn't carry now has a row that says so, and each row says when it is chosen.
+- **An added brand's hidden colors are not the roles (#6523), and only the sheets read past them** (`usageModes`). Doing it in `panelModes` for the panel too gave that file a Dark example on a light stage, because the block template's own stage stays bound to the hidden color. The panel goes in part 2, so it is left as it was.
+- **Today's panel is held to `main`'s, layer for layer.** `older-usage-panel.ts` is `doc-panel.ts` as it stood before this change, and `test-usage-sheet.ts` draws both for every component in each example file and in one with an added brand. Stored results would have failed on the next change to any component's definition.
+- **Trap: a browser case that ticks a row by hand can untick it.** "6722 … pressed twice" failed in CI, and in 6 of 36 runs of `main` under load. After a write, Theme's row is held for a moment and then ticked again by the next reading, and the case's click could land after that. It now waits for the tick.
+
+---
+
+## (2026-12-28) — A long label wraps at its group's width in Checkbox and Radio groups (#6199)
+
+**What changed.** The two groups set the layers inside each row to fill (`nestFill` on a nested part, `FigmaNodePlan.nestFill`), so a long label or helper text wraps at whatever width the group has. The rows are drawn as they were, and a row placed alone still hugs. `EXECUTOR_REVISION` 112.
+
+**Why, and what a diff cannot show.** Figma has no layer that both hugs a text and wraps it, so a row can't do both by itself. A script run in real Figma on 2026-12-27 tried six shapes. Only this one passed, and no grid did. The writes use `layoutSizingHorizontal` because that is the call the script measured on layers inside an instance. The primitives this executor uses everywhere else were not measured there.
+
+**Order matters.** The row is filled first, then its layers from the outside in. A fill written inside a layer that still hugs freezes that layer at its width. An update leaves a layer that reads FIXED, because that is a width somebody set, so a wrong order would look like a person's edit and stay.
+
+**What it does not reach.** No component groups Switch rows, so nothing fills one from outside: that is a question for the owner on the PR. A row added fresh from the slot's list has none of the group's settings. A duplicated row has them.
+
+**The test.** `test-long-text.ts` lays a placed copy out with `placed.ts`, which is held to the numbers the Figma script read. It also lists every other text that stays on one line, with the reason. Six belong to Tooltip, Nav item, Step item and Pagination item, and are left for later.
+
+---
+
+## (2026-12-28) — Three cases left in where a right-to-left set lands (#6815)
+
+0.242.0. From the review of #6810:
+
+- **A build and a set below its component.** `blockersAt` left it out on the promise that something moves it, which only an update does. A build now passes `rtlStays`, so every right-to-left set in the panel's place keeps the panel out.
+- **The left edge.** It was the leftmost component of any kind on the page. It now counts the component's own set, what shares its row, and what Prism3 built.
+- **An update's make-room.** `settleRtl` moved the whole block. It now moves each set, with its labels, only where something lies over it; the header goes with the topmost set.
+
+Trap: a set that moves has to clear the rest of the block too, but lying near another block node must not be what makes it move, since the header sits over its own set.
+
+---
+
+## (2026-12-28) — An older file isn't asked about when nobody changed it, and Replace it goes on with the run (#6804)
+
+**The cause was not the suspected one.** #6804 saw Prism3 move the radio dot from 80% to 70% on opening, then stop Update file with "The file may have changed". The move plays no part. The check compares the saved brand as the file stores it, before any repair, so a file with a stamp and an old value never asks (`test-brand-moved.ts`, "a value moved on opening, with a stamp", passed before the fix). The file asked because its theme was last written before #6074, which added the stamp. **Every** such file asked, value moved or not.
+
+**What stands in for the stamp.** The value record (`theme-record.ts`, #5198) holds each value Theme wrote and a print of each style. #6074 ruled it out as a stamp because it holds the plans, before a font's own spelling, a weight's stand-in or Figma's rounding. `older-file.ts` allows for those three, and is asked only where there is nothing better: a file with no stamp **and no word for a brand on its way**. Once a stamping version has written, a missing stamp is a write part-way and still asks.
+
+**Compared with what was written, never with today's plans.** The first idea, comparing the file with what the engine would write now, fails on any engine update: between December 11 and today about 200 colors and 14 dark shadows moved under an unchanged brand. So a style's row is put together again from what the file holds, in today's row's shape, and its print is compared with the recorded one. Equal prints mean the file holds what was written. A row whose shape has since changed can't match, so it asks.
+
+**Checked against real older versions.** Files were written with the plugin's own code from 2026-12-11, 2026-12-22 and the commit before #6074, then read with this one, with every number at float32, with a family that spells its cuts its own way and one that lacks weights. All are recognized. About 180 values and styles in each of three, changed one at a time, all ask. CI can't check out old commits, so the suite makes such a file from one brand's theme saved under another.
+
+**What still asks, on purpose.** A file with no whole record: its theme was last written before 2026-12-11, or by a run that missed something. A value, a style or a mode that somebody changed. A file a stamping version wrote and then an older one, or an agent's scripts, wrote over. A version restored while Prism3 is open.
+
+**What Theme would write decides, not the record's list.** Two reviews of #6806 each found an edit written over with no question, and both had one cause: the check went by the places the record names, and Theme writes in others. The second was a primitive's one value, which Theme writes in every mode of `core` it made, where the record names the first alone. So the check now runs the real Theme write over a stand-in for the file (`dry-run.ts`), which reads the file and writes to a copy. Each place that would change must hold what the record says, or it asks. It runs for the saved brand as the panel opens, and for the brand on screen before the write, since that one can write a mode the saved brand leaves alone. No list of places is kept, so a new writer is covered without a change here. A host call the stand-in doesn't know throws, and the file asks.
+
+**Animation styles are looked at beside it.** The stand-in has none. Theme leaves one a person changed, told by a record on the style, so the check asks only about one that this plan writes and that has no record (`unrecordedOf`, which finds a row's style as the writer does). The three travel styles from before that record are written no more, and don't ask.
+
+**What it costs.** Each property is read from the file once (`readOnce`): about 18,000 reads on the largest example, where the first version made 431,000. The saved brand's plans are built once where the brand on screen is the same one. Building them is a pause of about a second in the engine Figma's sandbox is built on, as the recount at open already has.
+
+**The test walks it.** `#6804 walk/…` changes every value and style in a file by hand, asks the check, and then runs the real Theme. Whatever that wrote over had to be on the check's list: 4,226 values and 97 styles for two brands. It reads what was written off the file, not from the dry run.
+
+**A link into a mode left behind.** A linked variable is read in the mode of the same name only where the last Theme wrote it one. Older versions left new font variables blank in `core`'s old brand mode, so an untouched two-brand file asked.
+
+**A field the record doesn't have.** The first version rebuilt a style from the fields in today's row and dropped the rest, so a gradient's opacity, or a shadow shown behind its layer, was written over with no question (the review of #6806). Now such a field is unchanged only at the value Figma gives a new one (`NEW` in `older-file.ts`, taken from the plugin typings field by field), and one nobody has heard of asks. The same reading found a line height or letter spacing linked to a variable, a 1.5% line height taken for 150%, an easing set to a preset on the same curve, and a text style's paragraph, list and trim settings. **Trap:** if Figma starts giving back a new field on a style nobody touched, every older file asks until it is added to `NEW`.
+
+**What it can't see.** The record holds what a link resolves to, not the link, so a variable pointed at another one of the same value reads as unchanged. It has no descriptions, scopes, code names or publishing settings, and an engine update moves descriptions too (11 to 15 per brand between 2026-12-22 and 2026-12-28), so asking about those would ask about most older files. Figma gives a variable font's axes for every style, with nothing to tell a hand-set one by. A stamp compares none of these either. And a mode, variable or style another window has just added reads as a leftover until its word arrives. The word is that window's first write, and it is looked for as the panel opens, as Update file starts and again after the version is saved.
+
+**Leftovers aren't somebody's.** A variable, style or mode of Prism3's own that the record doesn't name was left by an earlier Theme (a renamed token, a brand taken out). Theme doesn't write it, so it doesn't ask, unless today's engine writes that name.
+
+**Replace goes on.** The refusal ends the run, as any failed step does. The panel keeps the run as it was before Theme (`runAsked`), and **Replace it** takes it up there, with earlier steps' results kept. It is a new run to undo and to time, since the question stood between. Cancel and Load drop it. A Theme written later on a collision's choice also clears "The last update stopped at Theme: not applied".
+
+---
+
+## (2026-12-28) — Card row: cards in equal columns, with the space between them a brand setting (#2934)
+
+**What changed.** Card row is a component a brand can add: any card, in equal columns, under an optional title and a View all link. It is two, three or four across on a desktop, two on a tablet, one or two on a phone. "Space between cards" is a brand setting that starts at the page gutter. The drawing code gained one ability, a grid (`grid` on a part), at `EXECUTOR_REVISION` 111; it redraws nothing that shipped before.
+
+**Why / what a diff cannot show.** Figma refuses a grid on a native slot, so the slot holds one and Columns is set there (Q-CA7 A). A grid has no primary or counter axis, so its plan states neither: it hugs down, its cards are set to Fill, and every row is set to Hug after the cards are in, because the rows exist only then. Leave that out and cards overlap from the second row on.
+
+**Traps for whoever re-verifies.**
+- A page-grid token is one path per breakpoint in code and one Figma variable with a mode per breakpoint. A def names the `md` path, `figmaVarName` drops the breakpoint, and `refOfVar` puts `md` back. Anything that turns a variable's name into a token path by swapping slashes for dots misses `grid/*`.
+- CSS measures a container's content box. The 768 and 1024 steps are on the space the row sits in, margins included, so the query container carries no padding. Put the margins on it and a 768 page steps at 816.
+- The as-built record reads a grid's fields on a grid alone, so no other layer's record moved.
+
+**Held for the owner.** The names, the copy, the title style, the placeholder card, where `smallColumns` lives and the borrowed tile drawing, all listed on the PR. Not tried in Figma: a space that differs from the gutter, two across on a phone, and an Image placeholder filling a column.
+
+**A gate that had to learn something.** `lint-push-base.ts` replays a fold about component numbers from today's tree. This is the first PR since the last release to add a guaranteed token name, so the tree owed a token bump that belongs to a different fold, and the replay failed on it. `settleStamps` now settles that bump as it already settled pending deprecations (#4165).
+
+---
+
+## (2026-12-28) — Three fields say how to keep typed text at the right on an Arabic page (#6767)
+
+Text field, Textarea and Search field now ask for `text-align: match-parent` (with `-webkit-match-parent` before it) and `dir="auto"` where a developer reads it: `accessibility.aria`, which the component page and `components.ai.json` carry, Password field included. The right-to-left entries under `anatomy.codeOnly` say it too, but those are maintainer-only (#1623): review caught that the first version reached no shipped page. The public right-to-left guide says the same. 0.242.0.
+
+Measured in Chromium 151 first, for all three, in a `dir="rtl"` page with `dir="auto"` on the field: an empty field, English text and digits sat at the left without the two lines, and at the right with them. Arabic text, and a line that starts with the right-to-left mark, sat at the right either way. The same lines also move Arabic text typed on an English page to the left, with its label.
+
+When measuring a textarea's ink, set `resize: none`: the grip paints at the far corner and reads as text. Safari and Firefox were not checked.
+
+---
+
+## (2026-12-28) — The cover is a row like the others, and Clean up can take it (#4882, PR 7)
+
+**What changed.** Docs' Cover row is one choice, None or Cover (Q-DX9 A), in place of the add and the switch. The saved record is the same yes or no, so nothing migrates and "Add recommended docs" still sets it in its one save. While it is None, Updates' Clean up lists the drawn cover and removes it once ticked, after saving a version. That answers the question left on #5414. The switch's lost focus (#6678) goes with the switch.
+
+**The logo slot is why "edited" is not enough.** `coverPrint` leaves the slot out on purpose, so a pasted logo never counts against a redraw. A removal takes the whole frame, so `removableCover` reads the slot as well: anything in it, or a fill or stroke on it, keeps the cover. It also keeps every cover while two frames carry the record, since a duplicate carries it too and one of them is somebody's.
+
+**Offered only as drawn (review of #6812).** The first build listed the edits it knew to look for, on top of the fingerprint, and a rewritten version line, an underline or a lock got through. A removal now reads every field of each layer against what Prism3 sets or Figma gives a new layer, and anything it can't read keeps the cover. So a cover in the first design is never offered. The fingerprint stays as it was, since it answers another question: what an Update must not redraw.
+
+**A trap for tests:** the component shim has no `getStyleByIdAsync`, and its text styles hold no case, spacing or line height. A test of the cover's removal supplies both, or every styled text reads as "can't tell".
+
+**The row starts unticked**, unlike the sheets under Clean up: it is one frame and often the file's thumbnail. That is a reading for the owner, on the PR.
+
+**About this library** is still drawn on the Cover page under None, as #5414 decided on 2026-12-22 (#6801, point 5). The row now says so.
+
+**Not in the agent's route.** `panels-clean` takes no `cover`, so an agent can't remove one. `prune` was not used either: it would have handed the cover to every agent that confirms a prune.
+
+**A trap for tests.** A stand-in host whose record has the cover off must answer the cover count, or Clean up's Remove waits for it.
+
+---
+
+## (2026-12-28) — A new right-to-left set lands left of its component (#6802)
+
+The right-to-left block was put under everything on its page, so one tall spec sheet sent `rtl/text-field` about 8,000px down. `seatRtl` (`rtl-block.ts`) now places a run's new sets once the run has drawn everything else: left of the page's left-to-right sets, level with their component, 160 clear of every node, with room for the header. 0.242.0.
+
+Why left, and not the nearest spot on any side. The first version took the nearest spot, often right of the component, and review showed a later build drawing the usage sheet over it: that column is the usage sheet's and the specs sheet's, and #6811 puts wider sheets in a row under each set, running right. The left of the sets is the one side none of them reaches.
+
+A set that was in the file before the run doesn't move in a build. The build no longer calls `settleRtl`; an update still does, as before. `blockersAt` (`doc-panel.ts`) now counts a right-to-left set that starts above the set's bottom, so a sheet isn't drawn over one somebody put beside the component. It still leaves out one that starts below, which the update moves.
+
+Traps for whoever changes the spot-picking:
+
+- **The header over a block sits 80 above it, closer than the 160 kept between sets.** Testing its strip against the block's own sets finds no spot.
+- **The header is as wide as its variant,** so it, not the set, decides how far left a new block starts.
+- **`seatLoose` is now empty** but `main.ts` still calls it. #6798 was open on `main.ts`, so the call and the export can go in a later change.
+- A right-to-left set built before its component sits where the build put it. The left-to-right set added later clears the block's full width, its header included.
+
+---
+
+## (2026-12-28) — A component's sheet draws both directions side by side (#5510, PR 10, drawings)
+
+**What it does.** Where a file has a component's right-to-left set, the "Right to left" section on its sheet now opens with a drawing: the same variant left to right and right to left. A line in the measurements' color marks where typing goes on (Q-RC19 A): the left end of Arabic, the right end of digits. A component with no such set keeps its tables only. Selecting `rtl/text-field` draws Text field's own sheet, as the approved page has it.
+
+**The file decides, not the brand's list.** The main thread looks for a set of that name Prism3 built: on the component's page, then on the others. It looks only when the brand has a right-to-left script, so any other file isn't searched and its sheet is the same to the byte.
+
+**Everything is set on the copies.** The icon switches, the sample Arabic and the script's mode are all set on the drawn copies. The components aren't touched, so `EXECUTOR_REVISION` stays.
+
+**The line follows the words that are there.** A set somebody reworded into English gets its line at the right end. A digit is no letter, so a number alone goes to the right, Arabic digits included. Where the end can't be told (several lines, or a wide box Figma gives no bounds for), there is no line, the caption doesn't mention one, and the result counts it.
+
+**Trap: a copy doesn't inherit its set's mode.** The executor leaves the Arabic mode on the set, so a copy placed on a sheet falls back to the Latin font. The mode is set on each right-to-left copy.
+
+**Trap: default words.** Select has no text cursor, so it was first drawn at rest, with an English placeholder on its Arabic side. Every component is drawn filled where it can be.
+
+**Trap: a name isn't enough, on either side.** The set somebody selects is checked too: one Prism3 didn't build here, or one from a library, gets a sheet of its own and never this file's Text field. The first review found that. The result says "It covers both directions." only when the sheet shows both.
+
+**#6791** is closed here: Pagination item's two arrows are typed as "Flips".
+
+**`both-ways.ts`** builds a component in both directions with the plugin's own executor and copies it into the docs stand-in. The test and the pictures share it, so the pictures now show nested labels and icons.
+
+**Not checked:** Figma itself, and the sample Arabic by a reader of it.
+
+---
+
+## (2026-12-28) — A tick in Updates ends a row's hold for good (#6788)
+
+The tick did clear the hold: it wrote `own[row] = true`. The finished run then used the tick up by deleting it
+(`picksAfter`), so the row fell back to the list-wide `cleared` that "untick all" had set, and was held again. The new
+check was not at fault. A component line did the same, and so did the sweep at an opening, which dropped the tick of a
+row that had gone.
+
+A used tick is now `null` in `Picks.own` rather than absent: nothing is written again, and the row follows its default
+even under a clear. A new clear drops the nulls, so it holds every row again. Deleting `cleared` after a run was the
+other option and is wrong: it would tick every row the person left out.
+
+That exposed a second defect, on `main` for a list never cleared too: the recount held from before a run still said
+"Theme is due", so the Queue drew Theme ticked straight after writing it. A clean `apply-result` now takes that off the
+held recount (`host-session.ts`). Some chrome arms had leaned on the stale count for "Theme is due again"; they now say
+so with a later count and open the drawer over it.
+
+### From review: an added set run with the drawer closed
+
+A run's build clears the set's queue key, and with the drawer closed the panel read that as a person taking the set out,
+so it forgot the pick, the used tick with it. A set a finished run carried out (`builtByRun`), or one the file's read
+holds, now keeps its pick; only a set that left the queue unbuilt is forgotten. The run's own record is needed: the queue
+answer at a run's end can arrive before any read that holds the set.
+
+---
+
+## (2026-12-28) — "About this library" is drawn as a Docs sheet (#4882, Q-DX8 A)
+
+PR 12 of the Docs build. The frame on the Cover page is now made from the shared parts (`docs-parts.ts`), on the brand's page color. The words are unchanged.
+
+- **The record gained `design`.** A frame with none is due on its own, so an older file's is redrawn on its next Update file even with the same engine.
+- **A fourth print form.** An instance is read only through what it sets itself (`doc-panel.ts`'s `asLeft`), so a restyled part or a new theme isn't an edit. Older records are still compared in their own forms.
+- **A piece is drawn plain where its part can't be:** no File Components page, or a part set in a font this computer won't load, since its words can't be written.
+- **Trap:** the component shim can't instantiate the row's variants, so `test-update-cover.ts` and the older sections of `test-library-about.ts` run the plain path. The parts path is held over `docs-shim.ts`.
+
+---
+
+## (2026-12-28) — Theme leaves a person's own values alone in a mode they added to `core` (#6782)
+
+**What changed.** Theme used to write every palette color and dimension into every mode `core` has. It now fills only the modes an apply is known to have written. In a person's mode it writes only as it makes a new variable, so that variable doesn't read as blank. Update file and the agent paste share the writer, so both are fixed, and so is the paste with a ledger.
+
+**Why / what a diff cannot show.**
+- **The stamp alone wasn't proof.** The first stamp on an older file lists every mode the collection holds (#1581), so a person's mode from before it read as Prism3's from then on. Dropping that seed would have stopped Clean up offering real leftovers in those files. Instead the modes no apply wrote are also listed under `modes:presumed`: Clean up still offers them, and nothing writes over them. The cost is that a real leftover in such a file is no longer refreshed.
+- **A file stamped before this change can't be told apart.** If its first stamp took in a person's mode, that mode still counts as Prism3's.
+- **The same doubt applied to a planned name.** A `dark` mode on `size` from before the stamp now steps aside once Prism3 writes one, as #5279 does for a mode added later.
+- **That can catch Prism3's own mode.** In a file with no stamp, a breakpoint taken off and put back steps aside as `lg-2`, and layers set to it stop following the theme (from review). Claiming it could destroy hand-made values, so it stays the safer guess. The run log used to say "modes you made" for it. It now says it can't tell who made them (DRAFT).
+- **The paste's own report read by position too.** With a person's mode first on `core`, it called their red a mismatch, which could have sent an agent to "repair" it. It now checks the mode the theme plans.
+- **The palette wrote its first value by position.** With a person's mode moved to the front of the list, that would have been their mode. It now goes to the first mode Prism3 wrote.
+- **Font variables were blank, not overwritten.** The font pass never wrote a mode it didn't plan, so a new font size or weight had no value in any extra mode. It has one now, a weight role's alias included.
+- **A font weight the brand drops** is deleted on re-apply (#4474), and took a person's value with it. One they changed is kept; a 0, which is the blank an older run left, doesn't count as changed.
+- **A person's mode no longer follows the brand**, even for the values they never touched. Nothing in the file says which ones those are.
+- **The other collections** already wrote only the modes they plan. A new variable there is still blank in a person's mode: #6793.
+
+---
+
+## (2026-12-28) — Docs offers the recommended docs in a file with none (#4882, PR 5)
+
+**What changed.** A file with no docs shows a card above the four rows, "Add recommended docs" (Q-DX3 A). One press saves All style guides, All usage and the cover in one record, and leaves specs as the file has them. It draws nothing; Update file, where focus goes next, does that.
+
+**When it shows.** Every row at None and nothing of any row drawn (`offersRecommended`, `state/docs-page.ts`). It reads two things, and needs both. The record is what a press changes at once, so the card goes before the host has answered. The host's `docs-state` is what knows a sheet is drawn under None. Each alone offers the preset over a file that has something.
+
+**Not about specs sent.** The press sends no `specs`, so the file's list, kept under None, is untouched.
+
+**A file that only uses the library** needed no code: it opens on the library home, which takes the page's place, so Docs is not reachable until a brand is set up in it.
+
+**Not counted.** A sheet drawn by Draw sheet for selection for a component no row keeps is nobody's row, so such a file is still offered. The press leaves it alone.
+
+**A file not set up** is offered too. Its Update file opens Updates, as PR 4 left it, so the docs take one press more there.
+
+---
+
+## (2026-12-28) — Contrast opens on what fails, and fixes it there (#5484)
+
+**What changed.** Color › Contrast leads with every color below contrast in the mode in view, worst first: what it measures and on what, what was chosen, what Automatic gives, and two buttons, "Use automatic" and "Choose another shade", which opens the shades in place (Q-CT5 A). With nothing to fix it says the mode passes. "Close to the limit" shows those pairs in the preview. The settings that measure contrast fold into one closed, counted group, "How contrast is checked", which a search opens.
+
+**Why / what a diff cannot show.** One fix can answer for several failures, so they are grouped by the color a person set: the color itself, the text an icon matches, the ground, or, where none of those holds, the set color whose removal makes the failure go (`state/contrast-fixes.ts`). A dark tint can drag a link below contrast without touching it, which no naming rule finds. The count is of colors, where the preview header counts checks: a color on two grounds is one color and two checks. A color fixed by a shade stays in the list until its shades are closed, so nothing moves under the press.
+
+Carried onto `main` as step 6 of the Color and Type redesign. What Automatic gives is read by its own path, as the rows read it since step 3, so a fix no longer assumes the row's own ramp; a text link's shades are measured on the surfaces it sits on too.
+
+A shade is rated by what the card's color would measure after it, on the theme the pick would make (`themeAfter`, on a copy of the brand), because a color can move the failing one without being either side of its check: a primary fill moves a link. Shades are measured after the picker is on the page, in slices. An open card says "Fixed" only when every check on its own color passes.
+
+---
+
+## (2026-12-28) — A component's sheet says what changes right to left (#5510, PR 10, tables)
+
+**What it does.** In a file whose brand has Arabic, the sheet Docs › Specs draws has one more section, "Right to left", after "Built from": what moves, what flips, and where typing goes on (owner decisions Q-RC17, Q-RC18 and Q-RC19, all A). 70 of the 77 components have one. The drawings, and the text cursor marked on them, are the next PR.
+
+**Read off the mirror, not off prose.** `rtl-spec.ts` mirrors each member with `mirrorLayout`, which the right-to-left sets are built with, and lists what differs. So the sheet can't say a part moves that a set leaves where it is.
+
+**Only what shows, and only where.** The mirror swaps start and end on every box that says so, seen or not. A row is on the sheet only where a person can see the difference, and it names the variants if it isn't all that have the part.
+- A row inside a row that reverses too is one row, as the approved drawing had it.
+- A component as wide as its content has no side to start at, unless another component stretches it (Checkbox row in its group). Two shapes drawn the same, such as Divider's lines, trade places unseen. Two components never do: a range Slider's handles are drawn alike, and each has a value.
+- A nested part says which side its content starts at, read at the variant it's nested at.
+- The first review found a wrong row on Tooltip and on Divider. The rule was wrong, not two cases: 206 rows became 200, and 64 of them name their variants, up from 31.
+- `rtl-visible.ts` is the check: a small layout of its own that places every variant both ways. It holds each row to what moved, in every variant the row names and in none it leaves out, and it finds what moves with no row. Its first form missed two dropped rows, so the test now leaves out each row in turn and has to notice. That found Slider's number fields, which had none.
+
+**A set that a ticked group brings is named too.** The brand stores only `checkbox-group`, and the engine also builds `rtl/checkbox-row`. The sheet reads what each group brings from the Languages list's own data.
+
+**No other brand's sheet changes.** Every component's plan for a brand without Arabic was compared with `main`'s: 77 of 77 the same to the byte. What a sheet keeps to tell whether it's out of date reads the component alone, so turning Arabic on doesn't make one read as out of date either. The section appears at the next redraw.
+
+**The approved Text field drawing left out one thing.** It gave `dir="auto"` alone for an empty field with the cursor at the right edge. Chromium puts it at the left without `text-align: match-parent`, so every typed field shows both. Three definitions don't say so: #6767.
+
+**All of it runs in the panel,** so `main.js` doesn't grow.
+
+**Trap.** The panel may not read a glyph's outline: most provider marks reach it without theirs (`drop-mark-outlines.mjs`). The mirror flipped glyphs and layout in one function, so CI's `readers/artwork` failed. `rtl-layout.ts` is now the layout half, and `rtl-plan.ts` adds the glyphs.
+
+**The words are approved** (Q-RC22 A), Textarea and Search field follow Text field's typing rule (Q-RC20 A), and the six that only say "Never" keep the section (Q-RC21 A).
+
+**Trap.** The six components that only ever say "Never" (Wallet button, Checkbox control, Radio control, Image, Spinner, Accordion's indicator) are in the 70, because that is the number the owner decided on.
+
+---
+
+## (2026-12-28) — An open panel no longer puts an old brand back over a teammate's or an agent's (#6009)
+
+**What changed.** `main.ts` keeps the brand the file held when this panel last read or wrote it (`fileSeen`: the saved brand through `brandMark`, and the file's variables through `file-moved.ts`). A Theme write from the panel stops when the file holds another one, and the panel offers "Load the file's brand" or "Replace it". An agent's `apply-theme` is refused while the panel has unsaved edits, with the refusal `set-override` already used. Once written, its brand is sent to the panel.
+
+**Why the file's brand and not the one on screen.** An imported brand is unlike the file's and must still apply. Only the file moving under the panel is a reason to stop. The check runs before anything else and again after the version is saved, because that save can take seconds. A file whose saved brand is gone, with its variables as they were, stops nothing. Nor does one that now holds the brand being written.
+
+**Why the variables too.** With two windows on one file in Figma, comparing the saved brand alone let the old brand back with no question. For that to happen, the first window's own copy of the saved brand must still have been the old one, or empty: every other way past the check is closed. Why it was, only Figma can say. So the variables' values are compared as well, before the run and again after the version is saved. When they moved and the saved brand didn't, the panel asks and offers no Load, since the saved brand here is the old one.
+
+**The rule, written once in `file-moved.ts`.** A window knows a value because it set it, because the file showed as the panel opened (or loaded its brand) that the value goes with the saved brand, or because the person said to replace it. What it set is noted in the same step it is set, before the thread is handed back. What it knows after a write is what it knew just before, with that on top, and the stamp (`themeHeld`) it leaves beside the saved brand holds the same, so a panel that opens later knows it too. Just before a write the file is read again. Anything the window doesn't know, or can't tell, stops the write and asks.
+
+**Never read back.** The stamp was first taken by reading the file after the write, so values another window wrote just before that read were taken as this one's, and the old brand later went back with no question. The write that stops part-way read back too. Both reads are gone. The variable, text, grid and animation executors say each value as they set it (`Tick.wrote`). `write-styles.ts` doesn't, because the component build shares it and a change there asks every built component to update (`EXECUTOR_REVISION`), so `notedStyles` works out its row from its tick.
+
+**Why not stamp the plans.** The plans come before a font's own spelling, a Skip or Rename, a value Figma refused and Figma's rounding, so the plugin would ask when nothing had changed. The value record beside the stamp holds the plans, which is why it can't answer.
+
+**What isn't set but is this window's.** Figma fills an added mode for every variable in the collection, and every mode of a new variable. `writeNotes` works those out. Miss one and the plugin asks with nobody else there: `test-brand-interleaved.ts`, "one window alone".
+
+**An agent's `apply-theme`** isn't asked about the file (choice 2 is only about unsaved edits). What it finds counts as known only when the stamp says so. Leftovers it doesn't know stay out of its stamp, so the next Update file asks.
+
+**When the plugin can't tell, it asks.** A failed read, no stamp, or a stamp for another brand. So a file whose theme an older Prism3 or the agent paste wrote is asked about once, until the panel next writes it. The paste leaves no stamp.
+
+**Tested as a table.** `test-brand-interleaved.ts` plays every operation, by each wait inside it, by six things that can arrive there, and judges from the file alone. It found two more on its first runs: a saved brand that arrived while the last check was reading was written over, and Reset called a whole new brand unknown.
+
+**`set-override` too.** It adds its change to the saved brand and writes the whole of it, so on an old saved brand one border color brought the old palette back. It is refused as `file-moved`, at the preview, at the write, and again after the version is saved.
+
+**What no read of the variables and styles can see.** The brand's name, the button icons, the smallest button width and the border weight change neither. Only the saved brand shows those, so for the seconds before it lands, the word below is what shows them.
+
+**What it also asks about.** A Prism3 variable or style changed by hand. Theme wrote over both before, without a word. One added by hand isn't asked about: Theme doesn't touch it.
+
+**Trap: styles with no mark.** An agent paste through its ledger, and the test stand-in, leave styles unmarked. The check also knows Theme's styles by the engine's own description, or it would skip them silently.
+
+**The stand-in.** `FileShim.otherWindow` is a second window whose variables arrive here and whose root data waits for `deliver`. It models what the live check showed, not a measured rule of Figma's.
+
+**Replace covers one brand.** It allows the brand the last refusal was about. If the file moves again before the click, the panel asks again.
+
+**"Unsaved" is the panel's word.** `due-request` carries `unsaved`, which is Reset's own rule (`canReset`). Comparing the panel with the file would read a teammate's change, or a brand migrated at load, as the designer's edits, and lock the agent out.
+
+**A word for the brand being written.** Removing one of several brands (#4472) usually moves no variable, since its mode and colors stay for Clean up. Only the saved brand showed it, and Theme writes that last, so Update file pressed meanwhile put the removed brand back. The saved brand isn't slow to arrive: each value takes about a second, and it is written 5 to 7 seconds after the first. So Theme's first write is now a hash of the brand it is writing (`themeComing`), left in the file. A word for another brand than the saved one makes a window ask, unless that word is its own from a write that stopped. After a write that stopped, it takes the word it wrote, never the one in the file.
+
+**Undo reset takes the knowledge back.** Load makes the file's brand known, and Undo reset then puts the brand from before it on screen. The next Update file wrote that over the other window's with no question. The panel now says the brand is off the screen again (`brand-taken` with `undone`), and the host goes back to what it knew before. Pressed while a write runs, it stands after that write ends.
+
+**With Theme writing only what differs (#6595).** A value left alone was read as the one this window would set, in the step it would have set it, so it is noted as this window's. That holds only while the look is made as each value's turn comes. A look made once a run would skip a value another window landed since, then stamp it as this one's: `#6009 left alone/never taken`.
+
+**Measured in Figma, 2026-12-27, two windows.** Each value reaches the other window within about a second. The window that updates writes the variables first, and the saved brand and stamp 5 to 7 seconds later. The stamp often reads blank for up to a second before the new one. `#6009 mid-write` presses Update file at each of those moments.
+
+**An edit made in the last quarter second.** The recount waits 250 ms, so the main thread may not have heard of an edit when an agent's brand lands. The panel then holds the file's brand and offers it in the strip, as a late boot read is held (#3697 R9). Only an edit counts: a recount waiting because a run ended held a brand that should have loaded, which main's `ia2` chrome case caught.
+
+**Known when it is on screen, not when it is sent.** The host numbers each brand it sends after open, and the panel answers `brand-taken` with that number once it is loaded. The number, not the brand, because every brand the panel posts must go through `posted()` (#3883). A brand its engine refuses, or holds behind a fresh edit, isn't known, so the next Theme write asks again.
+
+**An imported brand counts as unsaved** in a file that holds none, edited or not, so an agent's theme can't replace it on screen.
+
+**Trap for tests.** A `due-request` with no `unsaved` counts as unsaved edits, so a suite that drives an agent's `apply-theme` after one says `unsaved: false`. A suite that writes a second brand straight into the file has the panel read it (`saved-input-request`, then `brand-taken`) before the panel's next apply.
+
+**Not covered.** What arrives after the last check has read it, and before this window sets the same value, is written over. What is left of the other window's change is still asked about at the next Update file. An animation style's entries go in one at a time, each waiting on Figma, so its value is noted after the last one. Two windows writing at the same moment is #5966's.
+
+**With #6646.** `main` made `runApply` the one place that posts a Theme, and it posts nothing while no brand is chosen. Replace it
+now goes through it too, so that guard holds all three ways in. `test-start-screen.mjs` §4d, "with Updates", holds the two
+together: a brand that arrives on Start with Updates open or closed, over a typed draft, after a failed restore, or late.
+
+---
+
+## (2026-12-28) — A mode's own density reaches Figma, and Prism3 says what stays behind (#5279)
+
+**What changed.** A mode with its own density is now a mode of the `size` and `control` collections in Figma, and an added brand's density goes through its `brand` twins. A mode's own heading sizes and text spacing still don't reach Figma. Type says so under those settings, Update file's run log names each mode or brand that sets them, and the guides say it too (all DRAFT).
+
+**Why / what a diff cannot show.**
+- **No brand without a per-mode density moves.** The Figma files of the three example brands, each pair of them, and each with a Dark that sets radius, tempo and text spacing were hashed before and after: identical.
+- **The label inset is worked out, not read.** The token files can't give a fixed number a per-mode value (#296), so an option row's inset has no override there. Read off its leaf, a spacious Dark's label sat up to 2px above its control's center. Both sides now use `rowLabelInset`.
+- **Heights only**, by the older decision in `docs/28` §5.4.3: padding and gaps stay at the brand's density.
+- **Dark's heights need the frame's `size` and `control` modes set**, since a Figma collection doesn't follow another's mode. Radius works the same way.
+- **A control's corner still ignores a mode that sets only its own radius** in Figma. It was so before, and carrying it would have moved files this change must not. Filed as #6768. The CLI paste path writes `radius` in fewer modes than Apply Theme does: #6769.
+- **Removing one of several brands** (#6091) can now also move that brand's control heights, once no brand left differs there. Update file's Theme line and the guide listed weights, corners and motion; both now name control heights.
+- **A person's own mode is kept** (from review). Someone who wanted a compact Dark had to make a `dark` mode on `size` by hand, and modes were claimed by name, so the update wrote over it. Now a mode the stamp doesn't list steps aside as `dark-2`. It is in the shared mode step, so `radius` and every other collection are covered, in Update file and in the paste. Each mode is stamped as it is added, so a run that stops part-way can't make Prism3's own look like a person's.
+- **On a host that refuses shared data**, each paste script reads the same saved ledger, so a later script would take a mode an earlier one had just added for a person's. One step before the writes moves them, and the rest don't look.
+- **Leftover modes on `size` and `control` are named** in the run log, as on `core` and `brand`.
+
+---
+
+## (2026-12-28) — A failed check says why and what it leaves out, and a Stop during the check reads as one (#6758)
+
+**What changed.** Three things a person met when Update file's check failed. The line that says so is at the top of the Queue, in the boxed
+warning, with the host's reason and the ticked sets this update leaves out. Each of those rows keeps its tick and its menu and says "Not in
+this update · its check failed". And a Stop pressed during the check ends "Stopped after the check", a warning, where it read "Stopped at
+the update" in red. Every new sentence is a DRAFT.
+
+**The rows stay where they are, not under "Can't update".** That group has no menu, and turning off one set's updates from its ⋯ is how a
+person got past a check that kept failing. The foot counts only what the run writes, so "2 of 52" can't promise sets it won't send, and it
+no longer says a version is saved first when no set is written. The run lists the sets it left out, as it does a held one.
+
+**Which set failed is on its own row, not in this line.** Once one unreadable set waits by itself (#6762), a check fails as a whole only
+for the whole file's sake, so there is no one set to name here.
+
+**The Stop had two ends.** Pressed while the host's own check ran, it already read right, because the host posts a last count. Pressed while
+the panel checked the sets again after Theme, no count comes, and the ended step read as a failure. The headline is the host's own either
+way, so the verdict goes by it, and only when Stop was pressed.
+
+**The run's second check ends a run three ways.** It failed as a whole: the ended run says why and names everything it never reached, the
+sets waiting to be added too, unless they were added first. A set changed since it was reviewed: the run stops, as before. A set can't be
+read any more: that isn't a change, so the update goes on under the second check's hash, and the plugin leaves that set and names it. Such
+a run still ends on the update, as any run with a set left out of it does.
+
+**A set that waits says why on its row.** The panel read every "It waits …" line as "a reason Studio doesn't recognize", the hand-edit
+lines already on `main` among them (#6775). They are written for a person, so they are said as they come. A test reads each one from the
+plugin's source. Holding every other line the plugin can send is left to #6775.
+
+---
+
+## (2026-12-28) — The menu arrow test reads past a release's own notes (#6780)
+
+`nav-item menu arrow carry/kept` in `test-update-apply.ts` checks that no line of the update's preview says a kept arrow was lost, by looking for the word "collapsed". The preview ends with the release notes for the sets in it, and 0.241.0's name `expansion`'s value "collapsed", so the check failed on the folded tree and nowhere else. It now skips the lines that start with "Breaking: ", "New: " or "Fix: ". Nothing the plugin does changed. Listing an item that has nothing to carry still fails it by name.
+
+---
+
 ## (2026-12-27) — Buttons shows pictures in its details, with the specimen under them (#6749)
 
 In the plugin, Buttons was the one family on Components whose details showed one sample and no pictures. It now has the
