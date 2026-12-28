@@ -52,7 +52,8 @@ export const retireUnusedWeights = async (vars: VariablesApi, plans: readonly Va
     const theirs = ours ? col.modes.map((m) => m.modeId).filter((id) => !proven.includes(id)) : [];
     for (const v of stale) {
       const name = v.name;   // read first: a removed variable throws on every read, as the host's does
-      const set = theirs.some((id) => JSON.stringify(v.valuesByMode[id]) !== JSON.stringify(v.valuesByMode[ours!]));
+      // 0 is Figma's blank, which an earlier Prism3 left there as it made the variable: nobody set it.
+      const set = theirs.some((id) => v.valuesByMode[id] && JSON.stringify(v.valuesByMode[id]) !== JSON.stringify(v.valuesByMode[ours!]));
       if (aliased.has(v.id) || set || !v.remove) { kept.push(name); continue; }
       v.remove();
       removed.push(name);

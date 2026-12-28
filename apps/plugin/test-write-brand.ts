@@ -74,7 +74,9 @@
  *   T  A MODE A PERSON ADDED TO `core` (#6782) — by Update file, the agent paste and the paste with a ledger: what they set holds,
  *      a variable the run makes has a value there, and a leftover mode of Prism3's own is filled. Mutations: `isNew` true for
  *      every row → `#6782 T: … a person set …`; false → `#6782 T: … this run made …`; the palette's first mode by position →
- *      `#6782 T: … first mode too`; `provenModeIds` returning the whole stamp → `#6782 T: … with no stamp …`.
+ *      `#6782 T: … first mode too`; `provenModeIds` returning the whole stamp → `#6782 T: … with no stamp …`; `modes:presumed` dropped
+ *      in `mergeLedgers` → the same, with a ledger; `presumed` not set in `modesAsideOf` → `#6782 T: … doesn't say a person …`; the
+ *      palette compared in the first mode → `#6782 T: … the paste's report …`.
  */
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
@@ -1193,6 +1195,8 @@ const main = async () => {
       return id;
     };
     const OWNED = 'modes:owned';
+    const { compareReadback } = await import('./mcp-paste');
+    const { presumedModesNote } = await import('./src/rename-modes');
     for (const path of ['Update file', 'the agent paste', 'the paste with a ledger'] as const) {
       const ledgered = path === 'the paste with a ledger';
       const start = async () => {
@@ -1204,7 +1208,7 @@ const main = async () => {
           const out: any[] = [];
           for (const st of number(themeScripts(i, ledger ? { ledger } : {}))) out.push(await new AsyncFunction('figma', st.js)(f));
           if (ledgered) ledger = mergeLedgers(out, ledger);
-          return { ok: out.every((r) => r.ok) };
+          return { ok: out.every((r) => r.ok), out };
         };
         await run(A);
         const core = col(f, 'core');
@@ -1212,7 +1216,8 @@ const main = async () => {
           if (to) { if (ledgered) ledger.collections[core.id].data[`prism3/${OWNED}`] = JSON.stringify(to); else core.setSharedPluginData('prism3', OWNED, to.length ? JSON.stringify(to) : ''); }
           return JSON.parse((ledgered ? ledger.collections[core.id].data[`prism3/${OWNED}`] : core.getSharedPluginData('prism3', OWNED)) || '[]');
         };
-        return { f, run, core, stamp };
+        const forget = (): void => { if (ledgered) ledger.collections = {}; else for (const c of f.collections) c.setSharedPluginData('prism3', OWNED, ''); };
+        return { f, run, core, stamp, forget };
       };
       {
         const { f, run, core, stamp } = await start();
@@ -1232,6 +1237,11 @@ const main = async () => {
         ok(r.ok && J([v(f, DIM).valuesByMode[mine], v(f, PAL).valuesByMode[mine], v(f, FAM).valuesByMode[mine]]) === J([35, RED, 'Georgia']) && !moved.length && w.length > 0,
           `#6782 T: ${path}: a dimension, a color and a font a person set in their core mode hold, and so does the rest of it (${J([v(f, DIM).valuesByMode[mine], v(f, PAL).valuesByMode[mine], moved.length, moved.slice(0, 3)])})`);
         const def = core.modes[0].modeId;
+        const reads = async (i: BrandInput): Promise<string[]> => {
+          const out: any[] = [];
+          for (const st of number(themeScripts(i)).filter((x) => x.phase === 'readback')) out.push(await new AsyncFunction('figma', st.js)(f));
+          return compareReadback(themePlans(i), out).findings.filter((x) => x.category === 'value').map((x) => `${x.name} ${x.detail}`);
+        };
         const blank = NEW.filter((n) => v(f, n).valuesByMode[mine] === undefined || J(v(f, n).valuesByMode[mine]) !== J(v(f, n).valuesByMode[def]));
         ok(!blank.length && (v(f, NEW[3]!).valuesByMode[mine] as any)?.type === 'VARIABLE_ALIAS', `#6782 T: ${path}: a core variable this run made has its Default value in their mode, a weight role's alias too (${J(blank)})`);
         const stale = f.vars.filter((x: any) => /\/core\/(palette|dimension)\//.test(x.name) && J(x.valuesByMode[old]) !== J(x.valuesByMode[def])).map((x: any) => x.name)
@@ -1242,21 +1252,45 @@ const main = async () => {
         await run(A);
         ok(v(f, DIM).valuesByMode[mine] === 35 && J(v(f, PAL).valuesByMode[mine]) === J(RED) && J(v(f, PAL).valuesByMode[def]) === J(themePlans(A).colorPlan.palette.find((p) => p.name === PAL)!.value),
           `#6782 T: ${path}: it holds as the first mode too, and Default takes the brand's color (${J([v(f, PAL).valuesByMode[mine], v(f, PAL).valuesByMode[def]])})`);
+        const good = await reads(A);
+        v(f, PAL).setValueForMode(def, { r: 0, g: 1, b: 0, a: 1 });
+        const bad = await reads(A);
+        ok(!good.length && bad.length === 1 && bad[0]!.startsWith(`${PAL} @Default`), `#6782 T: ${path}: the paste's report finds nothing wrong with their color, and names Default's when that is wrong (${J([good, bad])})`);
       }
       // A FILE THEMED BEFORE MODES WERE STAMPED: nothing says whose the mode is, so it is never written over, on the run that
       // starts the stamp or on the next. Clean up still offers it, as it always has in such a file (#1581).
-      if (!ledgered) {
-        const { f, run, core, stamp } = await start();
+      // With a ledger, it is one that lost its collections and kept the brand, so the pre-flight still passes.
+      {
+        const { f, run, core, stamp, forget } = await start();
         const mine = addAsFigma(f, core, 'kiosk');
         v(f, DIM).setValueForMode(mine, 35); v(f, PAL).setValueForMode(mine, RED);
         const size = col(f, 'size'), H = 'pds3/size/md/height', dark = addAsFigma(f, size, 'dark');
         v(f, H).setValueForMode(dark, 40);
-        for (const c of f.collections) c.setSharedPluginData('prism3', OWNED, '');
+        forget();
         const got: string[] = [];
         for (const i of [B, A]) { await run(i); got.push(J([v(f, DIM).valuesByMode[mine], v(f, PAL).valuesByMode[mine]])); }
         ok(got.every((x) => x === J([35, RED])) && stamp().includes(mine), `#6782 T: ${path}: with no stamp in the file their values hold, on the first run and the next (${got.join(' then ')})`);
         await run({ ...A, modeLevers: { dark: { density: 'compact' } } } as BrandInput);
         ok(v(f, H).valuesByMode[dark] === 40 && size.modes.find((m: any) => m.modeId === dark)?.name === 'dark-2', `#6782 T: ${path}: and a dark mode on size from before the stamp steps aside once Prism3 writes one (${J([v(f, H).valuesByMode[dark], size.modes.map((m: any) => m.name)])})`);
+      }
+      // PRISM3'S OWN MODES IN SUCH A FILE: fewer breakpoints, then all of them again, and nobody added a mode. Nothing says who made
+      // `lg`, so it steps aside with its values, and no line says a person made it. With the stamp, it is taken back.
+      for (const stamped of [false, true]) {
+        const { f, run, forget } = await start();
+        const bps = (breakpoints: number[]): BrandInput => ({ ...A, layout: { ...(A as any).layout, breakpoints } }) as BrandInput;
+        const FIVE = bps([0, 768, 1024, 1280, 1536]), layout = col(f, 'layout');
+        await run(FIVE);
+        const was = new Map(layout.modes.map((m: any) => [m.name, m.modeId])), names = [...was.keys()] as string[], dropped = names.slice(2);
+        const vals = (): string => J(f.vars.filter((x: any) => x.variableCollectionId === layout.id).map((x: any) => dropped.map((n) => x.valuesByMode[was.get(n) as string])));
+        if (!stamped) forget();
+        await run(bps([0, 768]));
+        const held = vals(), r = await run(FIVE);
+        const said = path === 'Update file' ? r.result.handModes : r.out.find((x: any) => x.handModes?.length)?.handModes ?? [];
+        const now = dropped.map((n) => layout.modes.find((m: any) => m.modeId === was.get(n)).name);
+        if (stamped) ok(!said.length && J(now) === J(dropped) && layout.modes.length === names.length, `#6782 T: ${path}: breakpoints taken off and put back use their own modes again, with the stamp (${J([now, said])})`);
+        else ok(dropped.length === 3 && J(now) === J(dropped.map((n) => `${n}-2`)) && vals() === held && said.length === 3 && said.every((m: any) => m.presumed === true)
+          && presumedModesNote(said).includes(`${dropped[0]}→${dropped[0]}-2 on layout`) && !/you made/.test(presumedModesNote(said)),
+          `#6782 T: ${path}: with no stamp they step aside with their values, and the run doesn't say a person made them (${J([now, said])})`);
       }
     }
   }

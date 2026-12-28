@@ -333,8 +333,9 @@ export const stampOwnedModes = (collection: VarCollection, written: Iterable<str
   return union;
 };
 
-/** A person's mode under a name the plan writes, and the name it takes instead. */
-export type ModeAside = { modeId: string; from: string; to: string };
+/** A mode under a name the plan writes, and the name it takes instead. A person's, or `presumed`: one from before the stamp, which
+ *  may be Prism3's own (#6782), so nothing may say a person made it. */
+export type ModeAside = { modeId: string; from: string; to: string; presumed?: true };
 /**
  * THE MODES A PERSON MADE UNDER A PLANNED NAME (#5279): in a collection Prism3 has stamped, one the stamp doesn't list, or
  * only presumes (#6782). Someone who wanted a compact Dark made a `dark` mode on `size` by hand, and claiming it by name would
@@ -348,12 +349,12 @@ export const modesAsideOf = (collection: VarCollection, planned: readonly string
   if (modes.length < 2) return [];   // its one mode is the default one
   const owned = new Set(provenModeIds(collection));
   if (!owned.size) return [];
-  const used = new Set([...modes.map((m) => m.name), ...planned]);
+  const used = new Set([...modes.map((m) => m.name), ...planned]), listed = ownedModeIds(collection);
   return [...claimModes(modes, planned)].filter(([, id]) => !owned.has(id)).map(([from, modeId]) => {
     let n = 2;
     while (used.has(`${from}-${n}`)) n++;
     used.add(`${from}-${n}`);
-    return { modeId, from, to: `${from}-${n}` };
+    return { modeId, from, to: `${from}-${n}`, ...(listed.includes(modeId) ? { presumed: true as const } : {}) };
   });
 };
 

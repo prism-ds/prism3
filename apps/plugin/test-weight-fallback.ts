@@ -136,7 +136,7 @@ console.log('\nretire — a weight a person set in their own core mode is kept')
 {
   const faces = new Map<string, { family: string; style: string }>();
   for (const b of [harbor, withEmphasis(harbor, 700)]) for (const r of themePlans(b).textPlan) faces.set(`${r.fontFamilyPrimary}|${r.fontStyle}`, { family: r.fontFamilyPrimary, style: r.fontStyle });
-  for (const set of [650, 600]) {
+  for (const set of [650, 600, 0]) {
     const file = new FileShim();
     file.faces = [...faces.values()];
     await runApplyTheme(harbor, file as any);
@@ -149,7 +149,7 @@ console.log('\nretire — a weight a person set in their own core mode is kept')
     const second = await runApplyTheme(withEmphasis(harbor, 700), file as any);
     const rw = second.guarded.ok ? second.guarded.result.rw : null;
     ok(set === 650 ? file.vars.includes(w600) && !!rw?.kept.includes(name) : !file.vars.includes(w600) && !!rw?.removed.includes(name),
-      `#6782 retire/${set === 650 ? 'a value a person set is kept' : 'one they left as it was is removed'} (${JSON.stringify(rw)})`);
+      `#6782 retire/${set === 650 ? 'a value a person set is kept' : set ? 'one they left as it was is removed' : 'one an older run left blank is removed'} (${JSON.stringify(rw)})`);
   }
 }
 

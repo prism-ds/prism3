@@ -468,6 +468,11 @@ expects to rebuild the Prism3 template, which clears its extra modes there.
 In any other, a person's values stay as they are, and Theme writes there only as it makes a variable, so nothing new reads as
 blank. A mode found in a file with no stamp is listed under `modes:presumed` as well: Clean up offers it, and no write touches it.
 
+The cost is Prism3's own modes in such a file, in any collection. One the theme stops writing and later writes again, such as a
+`layout` breakpoint, steps aside as `lg-2`: layers set to it keep the old values and stop following the theme until they are set
+to the new `lg`. Claiming it by name could destroy a person's values, so this is the safer guess. The run log says it was renamed,
+and that Prism3 can't tell who made it. With the stamp in place, the mode is taken back.
+
 ### 4.10 Decided (2026-12-24, #4472): the shadcn theme keeps shadcn's own dark rule, so a light section inside a dark page stays out
 
 Q-WB1 A. The shadcn/ui and Tailwind themes switch dark on shadcn's `.dark` alone. An element inside `.dark` can change brand
