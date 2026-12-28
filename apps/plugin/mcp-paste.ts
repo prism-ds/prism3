@@ -247,8 +247,8 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   // writes: the step reads it as unstamped, so `stampOwnedModes` seeds its stamp with every mode it holds now (the
   // pre-#1581 presumption), a designer's mode included, and `mergeLedgers` unions that seed into the merged ledger. No
   // mode is duplicated or removed (`claimModes` matches by name), and the pre-flight still reads the ledger whole. The
-  // over-claim reaches nothing that reads mode ids but `runStepAside` (#5279), which then leaves such a mode where it is: in a
-  // ledger every other paste step reads a stamp only as present or absent, and the plugin's opt-in mode prune reads the stamp on the live collection, never a ledger (#4770). The one presence
+  // seed is also listed as presumed (`modes:presumed`, #6782), so no step writes over such a mode, and `runStepAside` (#5279)
+  // moves it aside when its name is planned. The plugin's opt-in mode prune reads the stamp on the live collection, never a ledger (#4770). The one presence
   // read in a write step, the motion retype (`replacesOnRetype`), reads it absent and refuses rather than replaces.
   const renames = renameMap().collections;
   const ledgerFor = (names: readonly string[]): { ledger?: Ledger } => {
@@ -302,14 +302,14 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
     // carries only the records it reads (#4749): with the whole ledger baked in, a ledger run went under the margin.
     const capData = { ...writeCommon('capacity'), modes: pf.modes ?? [], planned: [...byCol].map(([collection, set]) => ({ collection, hashes: [...set].join('') })), ...(brandFonts.length ? { brandFonts } : {}) };
     add({ phase: 'preflight', kind: 'preflight', label: 'capacity', purpose: 'Checks the file can hold what this apply adds: Figma\'s 5,000 variables per collection, then the plan\'s modes per collection (a scratch collection is made and removed to read that cap). With more than one brand, also lists each brand\'s fonts this Figma doesn\'t have.',
-      expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it. `handModes` names each mode a person made under a name Prism3 writes: it is renamed, with its values and layers, so tell them. `brandFonts` names a brand\'s missing fonts: report it, and go on.' }, 'runCapacity', capData);
+      expect: '{ ok: true } — `variableLimit` or `limit` means: stop, write nothing, report it. `handModes` names each mode a person made under a name Prism3 writes: it is renamed, with its values and layers, so tell them. One marked `presumed` is from before Prism3 kept track of its modes: say it was renamed, not that they made it. `brandFonts` names a brand\'s missing fonts: report it, and go on.' }, 'runCapacity', capData);
   }
 
   // #5279: with a ledger baked in, a person's modes step aside in one step before the writes (`runStepAside`).
   if (opts.ledger) {
     const modes = pf.modes ?? [];
     add({ phase: 'theme', kind: 'step-aside', label: 'step aside', purpose: 'Renames each mode a person made under a name Prism3 writes, so its values and layers are kept. Changes nothing when there is none.',
-      expect: '{ ok: true } — `handModes` names each one: tell the person.' }, 'runStepAside', { ...writeCommon('step aside', modes.map((m) => m.collection)), modes });
+      expect: '{ ok: true } — `handModes` names each one: tell the person. One marked `presumed` may be Prism3\'s own, so don\'t say they made it.' }, 'runStepAside', { ...writeCommon('step aside', modes.map((m) => m.collection)), modes });
   }
 
   // THE BRAND LAYER'S TWINS (#4472) — first, as in Apply Theme: literal values only, sliced by row, so every row the
@@ -717,12 +717,14 @@ type Rgba = { r: number; g: number; b: number; a?: number };
 /** An EASING value (#2412): Figma's `MotionEasing`, a cubic bezier or a `bounce`-only spring. */
 type Easing = { type: string; easingFunctionCubicBezier?: Record<string, number>; easingFunctionSpring?: Record<string, number> };
 type Val = number | string | boolean | Rgba | Easing | { alias: string; opacity?: number | string } | null;
-export type ExpectedVar = { collection: string; type: string; scopes: string[]; hidden: boolean; description: string; values: Val[]; modes: string[] | 'first' };
+export type ExpectedVar = { collection: string; type: string; scopes: string[]; hidden: boolean; description: string; values: Val[]; modes: string[] };
 
 /** Every variable the plans write, keyed by name, with what each mode should hold. */
 export const expectedVariables = (p: ThemePlans): Map<string, ExpectedVar> => {
   const out = new Map<string, ExpectedVar>();
-  for (const r of p.colorPlan.palette) out.set(r.name, { collection: 'core', type: 'COLOR', scopes: r.scopes, hidden: r.hidden, description: r.description, values: [r.value], modes: 'first' });
+  // In the mode the `core` plans name, not the first in the list: a person can move their own there (#6782).
+  const coreModes = (p.floatPlan.find((c) => c.name === 'core')?.modes ?? ['Default']).slice(0, 1);
+  for (const r of p.colorPlan.palette) out.set(r.name, { collection: 'core', type: 'COLOR', scopes: r.scopes, hidden: r.hidden, description: r.description, values: [r.value], modes: coreModes });
   const { modes, create, aliases } = p.colorPlan.color;
   const al = new Map(aliases.map((a) => [a.name, a] as const));
   // A tinted wash's alias carries its opacity variable (#1646), which the read-back reports by name.
@@ -793,8 +795,7 @@ export const compareReadback = (p: ThemePlans, results: StepReport[], fallbacks:
     if ([...scopes].sort().join() !== [...e.scopes].sort().join()) findings.push({ category: 'scopes', name, detail: `[${scopes.join(', ')}], planned [${e.scopes.join(', ')}]` });
     if (hidden !== e.hidden) findings.push({ category: 'hidden', name, detail: `hiddenFromPublishing ${hidden}, planned ${e.hidden}` });
     if (description !== e.description) findings.push({ category: 'description', name, detail: 'differs from the plan' });
-    const modeNames = e.modes === 'first' ? [colByName.get(collection)?.modes[0] ?? ''] : e.modes;
-    modeNames.forEach((m, i) => {
+    e.modes.forEach((m, i) => {
       const want = e.values[i];
       const got = values[m];
       // #4498: a cut the paste filled with the nearest weight, and named, holds what it was meant to.

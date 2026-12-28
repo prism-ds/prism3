@@ -10132,6 +10132,7 @@ for (const host of ['web', 'figma']) {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
     'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+    'tools/docs-sheets/about.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
     'tools/docs-sheets/component-sheet.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
